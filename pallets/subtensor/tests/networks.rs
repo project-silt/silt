@@ -132,7 +132,7 @@ fn test_network_set_emission_ratios_dispatch_info_ok() {
         let call = RuntimeCall::SubtensorModule(SubtensorCall::sudo_set_emission_values{ netuids, emission });
         assert_eq!(call.get_dispatch_info(), DispatchInfo {
                 weight: frame_support::weights::Weight::from_ref_time(0),
-                class: DispatchClass::Normal,
+                class: DispatchClass::Operational,
                 pays_fee: Pays::No
         });
 });}

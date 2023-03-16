@@ -13,7 +13,7 @@ mod mock;
 	subscribing::subscribe() tests
 *********************************************/
 
-/// Tests a basic registration dispatch passes.
+// Tests a basic registration dispatch passes.
 #[test]
 fn test_registration_subscribe_ok_dispatch_info_ok() {
 	new_test_ext().execute_with(|| {
@@ -101,15 +101,15 @@ fn test_burned_registration_ok() {
 		let netuid: u16 = 1;
 		let tempo: u16 = 13;
 		let hotkey_account_id = 1;
-		let burn_cost:u64 = 1000;
-		let coldkey_account_id = 667; // Neighbour of the beast, har har
+		let burn_cost = 1000;
+		let coldkey_account_id: u64 = 667; // Neighbour of the beast, har har
 		//add network
 		SubtensorModule::set_burn( netuid, burn_cost);
 		add_network(netuid, tempo, 0);
 		// Give it some $$$ in his coldkey balance
 		SubtensorModule::add_balance_to_coldkey_account( &coldkey_account_id, 10000 );
 		// Subscribe and check extrinsic output
-		assert_ok!(SubtensorModule::burned_register(<<Test as Config>::RuntimeOrigin>::signed(hotkey_account_id), netuid,  hotkey_account_id, coldkey_account_id));
+		assert_ok!(SubtensorModule::burned_register(<<Test as Config>::RuntimeOrigin>::signed(coldkey_account_id), netuid,  hotkey_account_id));
 		// Check if balance has  decreased to pay for the burn.
 		assert_eq!(SubtensorModule::get_coldkey_balance(&coldkey_account_id) as u64, 10000 - burn_cost); // funds drained on reg.
 		// Check if neuron has added to the specified network(netuid)
@@ -144,13 +144,13 @@ fn test_burn_adjustment() {
 		let hotkey_account_id_1 = 1;
 		let coldkey_account_id_1 = 1; 
 		SubtensorModule::add_balance_to_coldkey_account( &coldkey_account_id_1, 10000 );
-		assert_ok!(SubtensorModule::burned_register(<<Test as Config>::RuntimeOrigin>::signed(hotkey_account_id_1), netuid,  hotkey_account_id_1, coldkey_account_id_1));
+		assert_ok!(SubtensorModule::burned_register(<<Test as Config>::RuntimeOrigin>::signed(hotkey_account_id_1), netuid,  hotkey_account_id_1));
 
 		// Register key 2.
 		let hotkey_account_id_2 = 2;
 		let coldkey_account_id_2 = 2; 
 		SubtensorModule::add_balance_to_coldkey_account( &coldkey_account_id_2, 10000 );
-		assert_ok!(SubtensorModule::burned_register(<<Test as Config>::RuntimeOrigin>::signed(hotkey_account_id_2), netuid,  hotkey_account_id_2, coldkey_account_id_2));
+		assert_ok!(SubtensorModule::burned_register(<<Test as Config>::RuntimeOrigin>::signed(hotkey_account_id_2), netuid,  hotkey_account_id_2));
 
 		// We are over the number of regs allowed this interval.
 		// Step the block and trigger the adjustment.
@@ -647,7 +647,7 @@ fn test_network_connection_requirement() {
 		// Lets register key 4 with higher prunining score.
 		let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number( netuid_b, 0, 10142084);
 		assert_ok!( SubtensorModule::register(<<Test as Config>::RuntimeOrigin>::signed( hotkeys[3] ), netuid_b, 0, nonce, work, hotkeys[3], coldkeys[3]) );
-		SubtensorModule::set_pruning_score_for_uid( netuid_b, SubtensorModule::get_uid_for_net_and_hotkey( netuid_b, &hotkeys[2] ).unwrap(), 1); // Set prunning score to 1.
+		SubtensorModule::set_pruning_score_for_uid( netuid_b, SubtensorModule::get_uid_for_net_and_hotkey( netuid_b, &hotkeys[3] ).unwrap(), 1); // Set prunning score to 1.
 
 		// Attempted register of key 3 fails because of bad prunning score on B.
 		let (nonce, work): (u64, Vec<u8>) = SubtensorModule::create_work_for_block_number( netuid_a, 0, 11142084);
