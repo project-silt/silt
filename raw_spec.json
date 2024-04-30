@@ -2,7 +2,9 @@
   "name": "Bittensor",
   "id": "bittensor",
   "chainType": "Live",
-  "bootNodes": [],
+  "bootNodes": [
+    "/dns/bootnode.finney.chain.opentensor.ai/tcp/30333/ws/p2p/12D3KooWRwbMb85RWnT8DSXSYMWQtuDwh4LJzndoRrTDotTR5gDC"
+  ],
   "telemetryEndpoints": null,
   "protocolId": "bittensor",
   "properties": {
@@ -11,6 +13,9 @@
     "tokenSymbol": "TAO"
   },
   "codeSubstitutes": {},
+  "badBlocks": [
+    "0x0c750bce18f9abeff87087ad88ef1f3503ffed4fa89497c19bfaa1f736790bd6"
+  ],
   "genesis": {
     "raw": {
       "top": {
