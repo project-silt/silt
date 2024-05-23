@@ -1,4 +1,4 @@
-name: Testnet CI
+name: Testnet Deploy Check
 
 on:
   pull_request:
