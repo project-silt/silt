@@ -1,8 +1,6 @@
 name: Devnet CI
 
 on:
-  push:
-    branches: [devnet]
   pull_request:
     branches: [devnet]
 
