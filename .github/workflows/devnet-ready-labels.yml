@@ -1,4 +1,4 @@
-name: Companion Labels (devnet)
+name: devnet-companion Label Check
 on:
   pull_request:
     types: [opened, labeled, unlabeled, synchronize]
