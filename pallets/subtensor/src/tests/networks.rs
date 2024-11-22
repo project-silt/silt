@@ -1,10 +1,8 @@
-use crate::mock::*;
+use super::mock::*;
+use crate::{ColdkeySwapScheduleDuration, DissolveNetworkScheduleDuration, Event};
 use frame_support::assert_ok;
 use frame_system::Config;
-use pallet_subtensor::{ColdkeySwapScheduleDuration, DissolveNetworkScheduleDuration, Event};
 use sp_core::U256;
-
-mod mock;
 
 #[test]
 fn test_registration_ok() {
@@ -199,7 +197,7 @@ fn test_new_owner_schedule_dissolve_network_execution() {
         );
         run_to_block(current_block + 1);
         // become network owner after call scheduled
-        pallet_subtensor::SubnetOwner::<Test>::insert(netuid, new_network_owner_account_id);
+        crate::SubnetOwner::<Test>::insert(netuid, new_network_owner_account_id);
 
         run_to_block(execution_block);
         // network exists since the caller is no the network owner
@@ -270,7 +268,7 @@ fn test_schedule_dissolve_network_execution_with_coldkey_swap() {
 
         run_to_block(execution_block);
         assert_eq!(
-            pallet_subtensor::SubnetOwner::<Test>::get(netuid),
+            crate::SubnetOwner::<Test>::get(netuid),
             new_network_owner_account_id
         );
 
