@@ -4,9 +4,9 @@ use codec::Encode;
 use frame_support::weights::Weight;
 use frame_support::{assert_err, assert_noop, assert_ok};
 use frame_system::{Config, RawOrigin};
-mod mock;
-use mock::*;
-use pallet_subtensor::*;
+
+use super::mock::*;
+use crate::*;
 use sp_core::H256;
 use sp_core::U256;
 use sp_runtime::SaturatedConversion;
@@ -140,7 +140,7 @@ fn test_swap_last_tx_block_delegate_take() {
         let coldkey = U256::from(3);
         let mut weight = Weight::zero();
 
-        pallet_subtensor::LastTxBlockDelegateTake::<Test>::insert(old_hotkey, 1000);
+        crate::LastTxBlockDelegateTake::<Test>::insert(old_hotkey, 1000);
         assert_ok!(SubtensorModule::perform_hotkey_swap(
             &old_hotkey,
             &new_hotkey,
