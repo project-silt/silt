@@ -3,14 +3,14 @@ use codec::Encode;
 use frame_support::weights::Weight;
 use frame_support::{assert_err, assert_noop, assert_ok};
 use frame_system::{Config, RawOrigin};
-mod mock;
+
+use super::mock::*;
+use crate::*;
+use crate::{Call, ColdkeySwapScheduleDuration, Error};
 use frame_support::error::BadOrigin;
 use frame_support::traits::schedule::v3::Named as ScheduleNamed;
 use frame_support::traits::schedule::DispatchTime;
 use frame_support::traits::OnInitialize;
-use mock::*;
-use pallet_subtensor::*;
-use pallet_subtensor::{Call, ColdkeySwapScheduleDuration, Error};
 use sp_core::H256;
 use sp_core::U256;
 use sp_runtime::DispatchError;
@@ -904,7 +904,7 @@ fn test_do_swap_coldkey_with_subnet_ownership() {
         register_ok_neuron(netuid, hotkey, old_coldkey, 0);
 
         // Set TotalNetworks because swap relies on it
-        pallet_subtensor::TotalNetworks::<Test>::set(1);
+        crate::TotalNetworks::<Test>::set(1);
 
         SubtensorModule::add_balance_to_coldkey_account(&old_coldkey, stake_amount + swap_cost);
         SubnetOwner::<Test>::insert(netuid, old_coldkey);
