@@ -2,20 +2,16 @@
   "name": "Bittensor",
   "id": "bittensor",
   "chainType": "Development",
-  "bootNodes": [
-    "/ip4/127.0.0.1/tcp/30333/p2p/12D3KooWR8N9YmnzjeiCKKPysf2MWWMk4HHFh8uYW6WqRHjBWxoC"
-  ],
+  "bootNodes": [],
   "telemetryEndpoints": null,
   "protocolId": "bittensor",
   "properties": {
     "ss58Format": 42,
     "tokenDecimals": 9,
-    "tokenSymbol": "TAO"
+    "tokenSymbol": "testTAO"
   },
   "forkBlocks": null,
-  "badBlocks": [
-    "0xc174d485de4bc3813ac249fe078af605c74ff91d07b0a396cf75fa04f81fa312"
-  ],
+  "badBlocks": [],
   "codeSubstitutes": {},
   "genesis": {
     "runtimeGenesis": {
