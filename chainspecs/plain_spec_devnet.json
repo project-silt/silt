@@ -2,9 +2,7 @@
   "name": "Bittensor",
   "id": "bittensor",
   "chainType": "Development",
-  "bootNodes": [
-    "/ip4/127.0.0.1/tcp/30333/p2p/12D3KooWMZEfQEAciv3U2dqnhqtqt943aAjWHdq9m8wjJZamVPQY"
-  ],
+  "bootNodes": [],
   "telemetryEndpoints": null,
   "protocolId": "bittensor",
   "properties": {
