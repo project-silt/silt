@@ -146,7 +146,7 @@
                 "type": "uint32"
             }
         ],
-        "name": "registerLeasedNetworkThroughCrowdloan",
+        "name": "createLeaseCrowdloan",
         "outputs": [],
         "stateMutability": "payable",
         "type": "function"
