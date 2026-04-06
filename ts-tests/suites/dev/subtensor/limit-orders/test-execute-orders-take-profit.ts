@@ -79,7 +79,7 @@ describeSuite({
                     feeRecipient: alice.address,
                 });
 
-                await devExecuteOrders(polkadotJs, context, alice, [signed])
+                await devExecuteOrders(polkadotJs, context, alice, [signed]);
                 
                 const events = await polkadotJs.query.system.events();
                 expect(filterEvents(events, "OrderExecuted").length).toBe(1);
