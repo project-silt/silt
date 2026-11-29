@@ -221,15 +221,37 @@ class Chain:
         )
         return tx_hash
 
-    def wait(self, signed, since, finalized=True):
+    def wait(self, signed, since, finalized=True, parent=None):
         deadline = time.monotonic() + self.timeout
         height = since + 1
         while time.monotonic() < deadline:
             top, _ = self.head(finalized)
-            while height <= top:
+            # Mining can replace an already scanned block or even the preview
+            # parent. Resume at the shared ancestor of the provisional suffix.
+            if not finalized:
+                while parent and self.call("chain_getBlockHash", height - 1) != parent:
+                    require(
+                        time.monotonic() < deadline and height > 1,
+                        "could not locate a shared mining history",
+                    )
+                    old = self.call("chain_getHeader", parent)
+                    require(
+                        old,
+                        "node pruned a mining header needed to locate the transaction",
+                    )
+                    parent, height = old["parentHash"], height - 1
+            while height <= top and time.monotonic() < deadline:
                 block_hash = self.call("chain_getBlockHash", height)
+                if not finalized and not block_hash:
+                    break
                 block = self.call("chain_getBlock", block_hash)
                 require(block, f"node lacks requested block {height}")
+                if (
+                    not finalized
+                    and parent
+                    and block["block"]["header"]["parentHash"] != parent
+                ):
+                    break
                 if signed["extrinsic"] in block["block"]["extrinsics"]:
                     receipt = self.query(
                         {"Receipt": {"tx": list(bytes.fromhex(signed["tx_id"]))}},
@@ -243,7 +265,7 @@ class Chain:
                         "tx_id": signed["tx_id"],
                         "extrinsic_hash": signed["extrinsic_hash"],
                     }
-                height += 1
+                parent, height = block_hash, height + 1
             time.sleep(0.35)
         raise TimeoutError(
             f"timed out waiting for inclusion of {signed['extrinsic_hash']}"
@@ -260,7 +282,7 @@ class Chain:
             data={"genesis": self.genesis, "nonce": preview["nonce"], "action": action},
         )
         self.submit(signed)
-        record = self.wait(signed, preview["height"], finalized)
+        record = self.wait(signed, preview["height"], finalized, preview["block"])
         require(
             record["receipt"] is not None,
             "included SDK transaction has no runtime receipt",
