@@ -83,10 +83,27 @@ impl ImportVerifier {
             );
             self.verify_certificate(&header, &proof.1, mined)?;
         }
+        self.finalize_checked(
+            hash,
+            *header.number(),
+            proof,
+            initial.finalized_hash,
+            clear_pending,
+        )
+    }
+
+    fn finalize_checked(
+        &self,
+        hash: H256,
+        height: u32,
+        proof: Justification,
+        checked_finalized: H256,
+        clear_pending: bool,
+    ) -> Result<(), String> {
         self.client
             .lock_import_and_run(|op| -> sp_blockchain::Result<()> {
                 let info = self.client.info();
-                if *header.number() <= info.finalized_number {
+                if height <= info.finalized_number {
                     if sp_blockchain::tree_route(&*self.client, info.finalized_hash, hash)?
                         .common_block()
                         .hash
@@ -95,16 +112,15 @@ impl ImportVerifier {
                         return Err(sp_blockchain::Error::NotInFinalizedChain);
                     }
                 } else {
-                    if initial.finalized_hash != info.finalized_hash {
+                    if checked_finalized != info.finalized_hash {
                         return Err(sp_blockchain::Error::Backend(
                             "checkpoint slot moved during verification".into(),
                         ));
                     }
-                    let selected = head_after_finalizing(&*self.client, hash)?;
+                    // For a known block the SDK finalizer selects the certified
+                    // fork or retains a best descendant in this transaction.
+                    // The database permits only one mark_head per operation.
                     self.client.apply_finality(op, hash, Some(proof), true)?;
-                    // Preserve a higher-work descendant, or select the certified
-                    // fork itself. Both operations update in the same DB batch.
-                    op.op.mark_head(selected)?;
                 }
                 if clear_pending {
                     op.op.insert_aux([(PENDING.to_vec(), None)])?;
@@ -118,8 +134,88 @@ impl ImportVerifier {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_client_api::{backend::NewBlockState, in_mem::Blockchain};
+    use sc_client_api::{
+        backend::{Backend, NewBlockState},
+        in_mem::Blockchain,
+    };
+    use sc_service::{BuildGenesisBlock, TFullBackend};
     use silt_runtime::Header;
+    use std::sync::Arc;
+
+    struct EmptyGenesis(Arc<TFullBackend<Block>>);
+
+    impl BuildGenesisBlock<Block> for EmptyGenesis {
+        type BlockImportOperation = <TFullBackend<Block> as Backend<Block>>::BlockImportOperation;
+
+        fn build_genesis_block(self) -> sp_blockchain::Result<(Block, Self::BlockImportOperation)> {
+            let mut op = self.0.begin_operation()?;
+            let version = sp_runtime::StateVersion::V1;
+            let root = op.set_genesis_state(Default::default(), true, version)?;
+            Ok((
+                sc_service::construct_genesis_block::<Block>(root, version),
+                op,
+            ))
+        }
+    }
+
+    #[test]
+    fn known_certified_fork_changes_paritydb_head_once_and_preserves_best_descendants() {
+        let dir = tempfile::tempdir().unwrap();
+        let backend = sc_service::new_db_backend(sc_client_db::DatabaseSettings {
+            trie_cache_maximum_size: None,
+            state_pruning: None,
+            source: sc_service::DatabaseSource::ParityDb {
+                path: dir.path().to_owned(),
+            },
+            blocks_pruning: sc_service::BlocksPruning::KeepAll,
+            pruning_filters: vec![],
+            metrics_registry: None,
+        })
+        .unwrap();
+        let client: crate::service::Client = sc_service::client::new_with_backend(
+            backend.clone(),
+            sc_executor::WasmExecutor::builder().build(),
+            EmptyGenesis(backend),
+            Box::new(sp_core::testing::TaskExecutor::new()),
+            None,
+            None,
+            Default::default(),
+        )
+        .unwrap();
+        let v = ImportVerifier::new(Arc::new(client), None).unwrap();
+        let genesis = v.client.info().genesis_hash;
+        let add = |parent, height, tag, state| {
+            let h = Header::new(
+                height,
+                H256::repeat_byte(tag),
+                H256::zero(),
+                parent,
+                Default::default(),
+            );
+            let hash = h.hash();
+            v.client
+                .lock_import_and_run(|op| op.op.set_block_data(h, Some(vec![]), None, state, true))
+                .unwrap();
+            hash
+        };
+        let a = add(genesis, 1, 1, NewBlockState::Best);
+        let _a2 = add(a, 2, 2, NewBlockState::Best);
+        let b = add(genesis, 1, 3, NewBlockState::Normal);
+        v.finalize_checked(b, 1, (ENGINE, vec![1]), genesis, false)
+            .unwrap();
+        assert_eq!(v.client.info().best_hash, b);
+        assert_eq!(v.client.info().finalized_hash, b);
+        assert_eq!(v.client.hash(1).unwrap(), Some(b));
+        assert_eq!(v.client.hash(2).unwrap(), None);
+
+        let b2 = add(b, 2, 4, NewBlockState::Best);
+        let b3 = add(b2, 3, 5, NewBlockState::Best);
+        v.finalize_checked(b2, 2, (ENGINE, vec![2]), b, false)
+            .unwrap();
+        assert_eq!(v.client.info().best_hash, b3);
+        assert_eq!(v.client.info().finalized_hash, b2);
+        assert_eq!(v.client.hash(3).unwrap(), Some(b3));
+    }
     fn add(db: &Blockchain<Block>, parent: H256, h: u32, tag: u8) -> H256 {
         let hdr = Header::new(
             h,

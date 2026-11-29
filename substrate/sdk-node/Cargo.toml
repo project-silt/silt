@@ -34,6 +34,7 @@ sp-runtime = "=50.0.0"
 tokio = { version = "1", features = ["rt", "time"] }
 
 [dev-dependencies]
+sc-client-db = { version = "=0.57.0", default-features = false }
 tempfile = "3"
 
 [profile.dev]
