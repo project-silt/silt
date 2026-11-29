@@ -1,0 +1,45 @@
+{
+  "source_commit": "aba8d0b51c31be0e134ac2c55733b9fffd42aeba",
+  "image_id": "sha256:6f275ca8fc1bf98a575e39d66dad0f9b7bd508b306ea55a5ffdff1ab17d6e515",
+  "scope": "Original incomplete rehearsal. Console logs identify a new third PoW terminal after reconnection. This run stopped before its supply checks.",
+  "incomplete_receipt_sha256": "7de0272eeb34522399ab6f35796bd30b092f77b3dc487a2b6fd839b48673b8eb",
+  "validator_console_evidence": {
+    "0": {
+      "full_console_sha256": "9c613617ec78d427a0d0641a774f6a5055129baceab515e6a83d8c3d3df21012",
+      "excerpts": [
+        "2026-11-29 10:06:06 🏆 Imported #32 (0xcb95…2e6e → 0xe509…b78e)",
+        "2026-11-29 10:06:55 ♻️  Reorg on #32,0xe509…b78e to #32,0x66b3…b141, common ancestor #24,0xa595…1f6a",
+        "2026-11-29 10:06:55 🏆 Imported #32 (0xcebc…3cde → 0x66b3…b141)",
+        "2026-11-29 10:07:21 🏆 Imported #33 (0x66b3…b141 → 0x446a…ad21)"
+      ]
+    },
+    "1": {
+      "full_console_sha256": "bb25d654a604448f72b6f188335629157e92cc7d502355eb0cd499ed4723b531",
+      "excerpts": [
+        "2026-11-29 10:06:06 🏆 Imported #32 (0xcb95…2e6e → 0xe509…b78e)",
+        "2026-11-29 10:06:55 ♻️  Reorg on #32,0xe509…b78e to #32,0x66b3…b141, common ancestor #24,0xa595…1f6a",
+        "2026-11-29 10:06:55 🏆 Imported #32 (0xcebc…3cde → 0x66b3…b141)",
+        "2026-11-29 10:07:21 🏆 Imported #33 (0x66b3…b141 → 0x446a…ad21)"
+      ]
+    },
+    "2": {
+      "full_console_sha256": "eaa75036d879df1e6d7c9a5c1d13fa825775a1bc773d15a18ab64cb81079d4df",
+      "excerpts": [
+        "2026-11-29 10:06:11 🏆 Imported #32 (0xd940…9482 → 0xe542…998a)",
+        "2026-11-29 10:06:46 ♻️  Reorg on #32,0xe542…998a to #24,0xa595…1f6a, common ancestor #23,0xe659…ff3b",
+        "2026-11-29 10:06:55 🏆 Imported #32 (0xcebc…3cde → 0x66b3…b141)",
+        "2026-11-29 10:06:57 🆕 Imported #32 (0xcb95…2e6e → 0xe509…b78e)",
+        "2026-11-29 10:07:21 🏆 Imported #33 (0x66b3…b141 → 0x446a…ad21)"
+      ]
+    },
+    "3": {
+      "full_console_sha256": "003ee8bed06052486183e1dd41656466abd3d2276f5fb615a262c99e2c419ad4",
+      "excerpts": [
+        "2026-11-29 10:06:11 🏆 Imported #32 (0xd940…9482 → 0xe542…998a)",
+        "2026-11-29 10:07:24 ♻️  Reorg on #32,0xe542…998a to #24,0xa595…1f6a, common ancestor #23,0xe659…ff3b",
+        "2026-11-29 10:07:24 🏆 Imported #32 (0xcebc…3cde → 0x66b3…b141)",
+        "2026-11-29 10:07:24 🏆 Imported #33 (0x66b3…b141 → 0x446a…ad21)"
+      ]
+    }
+  }
+}

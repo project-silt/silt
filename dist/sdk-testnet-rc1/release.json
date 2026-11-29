@@ -1,0 +1,32 @@
+{
+  "source_commit": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "source_inventory_files": 268,
+  "source_package_reproduced": true,
+  "raw_spec_reproduced": true,
+  "platform": "linux/arm64",
+  "image_tag": "silt-sdk:rc",
+  "image_id": "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+  "exported_image_reloaded": true,
+  "binary_sha256": {
+    "/usr/local/bin/silt-sdk-node": "c6440bba4d9750a2bcd999b745350fa4810832a855459d3691ec24183eb57955",
+    "/usr/local/bin/silt-wallet": "e14f1f2ab2b4df17a35b427743efd50c1d2ee48baff451c1d0e468c5d2ea5fb5",
+    "/usr/local/bin/silt-custody": "f69cb8e897db4f9075d67b45423852b6d01efdacab9495dacf59e138bc00fae5",
+    "/usr/local/share/silt/runtime.wasm": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed"
+  },
+  "genesis_hash": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "finalized": {
+    "height": 105,
+    "hash": "0xaafd8f85f5ffcbd22fa9a5ac452a7a6c4ea1b97d9821cd5ab0adea5889d2f5a5",
+    "stateRoot": "0xef095fe3ac056ce76da9cfe16112a7e32479ca0b4dc2331f0e09dbc1611e8623",
+    "nodes": 5
+  },
+  "rebuild_image_id": "sha256:6b798477686571c6b4baeb46aedbed6e306a0d09706c5ab6e6340ee29b9b9f73",
+  "rebuild_payloads_and_raw_spec_identical": true,
+  "live_reconnect_finalized": {
+    "height": 105,
+    "hash": "0x3b679f6b283ff022c0fa12cc5f8d0f7ff3b28c46c878b45535c0db43692c0e66",
+    "stateRoot": "0xa6d49a657560ec19489d53e9df2aaa85d2faf9984cf9f4cccacabbff64e684fd",
+    "nodes": 5
+  },
+  "live_reconnect_selected_observed_terminal": true
+}

@@ -1,0 +1,17 @@
+{
+  "archive": "silt-sdk-testnet-rc1-linux-arm64.tar.gz",
+  "sha256": "d76117e2b56106c57e48d7d1e8b9335b590fc24426fec0ba47773013d19286e5",
+  "size": 72681035,
+  "two_archive_builds_identical": true,
+  "verified_members": {
+    "SHA256SUMS": "f03c8b45878475feec7bd716bba7ee2fea59bb5fa4a2ae7452c2f963f36657a2",
+    "START.md": "8a58ae177341cf61abdb96a655bd70bcda1b74c508e74d0a127fcc82c8a463ae",
+    "acceptance.json": "32b3da3999699ce142cf7f738cba1465a28a0406ead5879fc3439aaa9885c0ba",
+    "live-mining-acceptance.json": "47199fe0a43c5540727b0797ac55666c3933491bc2be3efc99ebc7f6db76fbdf",
+    "release.json": "8122a7b5b9c4ec827faf0affb92bddfa0742afc19b2cb985383137c615447a39",
+    "silt-raw.json": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08",
+    "silt-sdk-testnet-linux-arm64.docker.tar": "d165d596e985db3f66b55dc6450415da7951a17e9b6ade3a49a56fb4dbcc1a2e",
+    "silt-sdk-testnet-source.tar.gz": "288d47070a934a5d28ee7612583e9aee2700ce240de099fdefadc7671b85d2a2",
+    "silt-sdk-testnet-source.tar.gz.sha256": "471993d0b5d912fed6247c9f2d76548905f448e4d7aa77b180c5ddf2b2ecc045"
+  }
+}

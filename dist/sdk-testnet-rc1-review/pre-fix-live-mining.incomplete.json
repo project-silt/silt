@@ -1,0 +1,310 @@
+{
+  "scope": "Local Docker Engine; independent processes with locally operated test keys",
+  "image": "sha256:6f275ca8fc1bf98a575e39d66dad0f9b7bd508b306ea55a5ffdff1ab17d6e515",
+  "parameters_sha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793",
+  "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08",
+  "image_binaries": [
+    "59d7eb21e73203de910240a4301229e1f1bc14972d09a50f6e07943da9bb8af9  /usr/local/bin/silt-sdk-node",
+    "e14f1f2ab2b4df17a35b427743efd50c1d2ee48baff451c1d0e468c5d2ea5fb5  /usr/local/bin/silt-wallet",
+    "f69cb8e897db4f9075d67b45423852b6d01efdacab9495dacf59e138bc00fae5  /usr/local/bin/silt-custody",
+    "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed  /usr/local/share/silt/runtime.wasm"
+  ],
+  "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "accounts": [
+    "9d4462c56084525c37e74bdca7e885d2cc93150a60662664d3319b9a9962ba12",
+    "cb1e6f4e96c7e1d993f7d352454b83d02131f7990aed036c06164846f2255721",
+    "9a8e836b303e4b098dcba7a45e8e9dff473709d44c1b1436a1e74675420f7b8b",
+    "bc22279efdb304ceacd22ca2e33a2139baab926ecbaf6c2057e73d63c9c8389f"
+  ],
+  "public_peer_ids": [
+    "12D3KooWKUYJ15pjd7TwZ4vDar1kegp42rzKv6JDQURkKG7Nch2r",
+    "12D3KooWHLeLkugSviCYkebQZ3zrXSTo1Y1RXtFKSWDdjdskRv1u",
+    "12D3KooWBKeKGKEZu8y3n7n3YvNALAP4mhwKYHuBc5ouJ1ssvJP1",
+    "12D3KooWB7xZihzkY6xzkuCL1xGRHLxmWuNd6YS77HzSUX6B8jNK"
+  ],
+  "election": {
+    "committee": [
+      [
+        [
+          154,
+          142,
+          131,
+          107,
+          48,
+          62,
+          75,
+          9,
+          141,
+          203,
+          167,
+          164,
+          94,
+          142,
+          157,
+          255,
+          71,
+          55,
+          9,
+          212,
+          76,
+          27,
+          20,
+          54,
+          161,
+          231,
+          70,
+          117,
+          66,
+          15,
+          123,
+          139
+        ],
+        150000000
+      ],
+      [
+        [
+          157,
+          68,
+          98,
+          197,
+          96,
+          132,
+          82,
+          92,
+          55,
+          231,
+          75,
+          220,
+          167,
+          232,
+          133,
+          210,
+          204,
+          147,
+          21,
+          10,
+          96,
+          102,
+          38,
+          100,
+          211,
+          49,
+          155,
+          154,
+          153,
+          98,
+          186,
+          18
+        ],
+        150000000
+      ],
+      [
+        [
+          188,
+          34,
+          39,
+          158,
+          253,
+          179,
+          4,
+          206,
+          172,
+          210,
+          44,
+          162,
+          227,
+          58,
+          33,
+          57,
+          186,
+          171,
+          146,
+          110,
+          203,
+          175,
+          108,
+          32,
+          87,
+          231,
+          61,
+          99,
+          201,
+          200,
+          56,
+          159
+        ],
+        150000000
+      ],
+      [
+        [
+          203,
+          30,
+          111,
+          78,
+          150,
+          199,
+          225,
+          217,
+          147,
+          247,
+          211,
+          82,
+          69,
+          75,
+          131,
+          208,
+          33,
+          49,
+          247,
+          153,
+          10,
+          237,
+          3,
+          108,
+          6,
+          22,
+          72,
+          70,
+          242,
+          37,
+          87,
+          33
+        ],
+        150000000
+      ]
+    ],
+    "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+    "hash": "0x5b60f9209724c428eee091d4604827dc8f2700850ecbeeefbe66141fbddfdcad",
+    "height": 20
+  },
+  "shared_23": "0xe6596249117204fd4768567967bdb1f73ae2e957bd19e7faa79fe20ace11ff3b",
+  "custody_at_22": {
+    "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+    "block": "0x016dab43dfac08f4e60f53c3e67ca7fcb5ba9b16fbe97d95861b8f07a8e2f9f4",
+    "state_root": "0x8294f4764c9e89a68f5ed6a5ca14c2b572610fbb155b8c5c9032b22c662f33bf",
+    "storage_rows": {
+      "Silt.PowIssued": 1,
+      "Silt.Free": 4,
+      "Silt.Bonds": 4,
+      "Silt.Immature": 1,
+      "SiltTransactions.NativeTotals": 1
+    },
+    "height": 22,
+    "last_mining_height": 22,
+    "pow_issued": 5500000000,
+    "pos_issued": 0,
+    "burned": 0,
+    "existing": 5500000000,
+    "custody": {
+      "liquid": 4650000000,
+      "bonded": 600000000,
+      "nominated": 0,
+      "immature": 250000000,
+      "unbonding": 0,
+      "bids": 0,
+      "service_reserves": 0,
+      "fee_grants": 0
+    },
+    "funded_positions": {
+      "candidates": 4,
+      "nominators": 0
+    },
+    "subnets": {}
+  },
+  "partition": {
+    "port_reachability": [
+      [
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        false,
+        false,
+        true,
+        true
+      ],
+      [
+        false,
+        false,
+        true,
+        true
+      ]
+    ],
+    "groups": [
+      {
+        "24": "0xa5954f24eee91dadefd9350eb1c7539dae8805972bd16b6fa3d8fa9f92b01f6a",
+        "32": "0xe5096a07e40afe8c050d01e7181a1c0f8bbcfcc5ad684bc15ed012165546b78e",
+        "supply": {
+          "bids": 0,
+          "burned": 0,
+          "fee": 1000000,
+          "fee_grants": 0,
+          "next_registration": 1000000000,
+          "pos": 0,
+          "pow": 8000000000,
+          "service_sponsorship": 0,
+          "unbonding": 0
+        }
+      },
+      {
+        "24": "0x1c43d72fa4b6a81699e4f6b0c2992570488d7193fde51c35f7487951e136664a",
+        "32": "0xe542faa16c1378275eccf47b9f2841737adea50408d24e1eec44f7b178a3998a",
+        "supply": {
+          "bids": 0,
+          "burned": 0,
+          "fee": 1000000,
+          "fee_grants": 0,
+          "next_registration": 1000000000,
+          "pos": 0,
+          "pow": 8000000000,
+          "service_sponsorship": 0,
+          "unbonding": 0
+        }
+      }
+    ],
+    "finalized_height_while_isolated": 22
+  },
+  "exit_heads": [
+    {
+      "node": 0,
+      "best": "0x55e64fb46bae84373f49ed4a3a90c17118e16e11c96287cdbe39f5fd65e09cce",
+      "best_height": 50,
+      "final": "0x55e64fb46bae84373f49ed4a3a90c17118e16e11c96287cdbe39f5fd65e09cce",
+      "final_height": 50,
+      "canonical_at_final": "0x55e64fb46bae84373f49ed4a3a90c17118e16e11c96287cdbe39f5fd65e09cce"
+    },
+    {
+      "node": 1,
+      "best": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80",
+      "best_height": 51,
+      "final": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80",
+      "final_height": 51,
+      "canonical_at_final": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80"
+    },
+    {
+      "node": 2,
+      "best": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80",
+      "best_height": 51,
+      "final": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80",
+      "final_height": 51,
+      "canonical_at_final": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80"
+    },
+    {
+      "node": 3,
+      "best": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80",
+      "best_height": 51,
+      "final": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80",
+      "final_height": 51,
+      "canonical_at_final": "0x005e937a294ebb3f2e2cb2d7bb1ad0f1a3889bb8ab2e505456649eaf87422a80"
+    }
+  ],
+  "complete": false
+}

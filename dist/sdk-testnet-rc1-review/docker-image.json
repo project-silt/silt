@@ -1,0 +1,21 @@
+{
+  "id": "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+  "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "os": "linux",
+  "architecture": "arm64",
+  "wasmInstalledPath": "/usr/local/share/silt/runtime.wasm",
+  "wasmSha256": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed",
+  "execution": [
+    "docker",
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--read-only",
+    "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+    "sha256sum",
+    "/usr/local/share/silt/runtime.wasm"
+  ],
+  "installedFileCheckExitCode": 0,
+  "wasmBytes": 1718043
+}

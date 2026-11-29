@@ -9,6 +9,7 @@ Example: python3 substrate/localnet/docker_cpu.py --cpu 'Apple M5, 32 GB' --repo
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import re
@@ -32,7 +33,6 @@ def digest(path):
 
 def inside(mode, cpu):
     """Runs as the default unprivileged user in the isolated measurement container."""
-    import os
     import resource
 
     sys.path.insert(0, "/opt/silt/substrate/localnet")
@@ -154,6 +154,7 @@ def measure(args):
                 str(context / "image.id"),
                 str(context),
             ],
+            env={**os.environ, "BUILDX_GIT_INFO": "0", "BUILDX_GIT_LABELS": "0"},
             check=True,
         )
         tested = (context / "image.id").read_text().strip()

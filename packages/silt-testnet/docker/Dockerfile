@@ -1,5 +1,5 @@
 # Build from the project root with the release directory as the context:
-# docker build -f packages/silt-testnet/docker/Dockerfile -t silt-operator:v8-local dist
+# BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build -f packages/silt-testnet/docker/Dockerfile -t silt-operator:v8-local dist
 FROM rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94 AS build
 WORKDIR /opt/silt
 COPY silt-operator-testnet-v8.tar.gz /tmp/release.tar.gz

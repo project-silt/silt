@@ -1,0 +1,35 @@
+{
+  "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08",
+  "runtime_sha256": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed",
+  "properties": {
+    "ss58Format": 42,
+    "tokenDecimals": 9,
+    "tokenSymbol": "SILT"
+  },
+  "zero_custody_initial_storage_rows": {
+    "Silt.Bonds": 0,
+    "Silt.Free": 0,
+    "Silt.Immature": 0,
+    "Silt.NativeBurned": 0,
+    "Silt.Nominees": 0,
+    "Silt.PosIssued": 0,
+    "Silt.PowIssued": 0,
+    "Silt.TerminalPow": 0,
+    "SiltEconomy.GrantEscrow": 0,
+    "SiltEconomy.Grants": 0,
+    "SiltMarket.Books": 0,
+    "SiltMarket.NativeEscrow": 0,
+    "SiltServices.Escrow": 0,
+    "SiltServices.Offers": 0,
+    "SiltServices.Purchases": 0,
+    "SiltServices.Sponsors": 0,
+    "SiltStake.UnlockTotal": 0,
+    "SiltStake.Unlocking": 0,
+    "SiltSubnets.Holdings": 0,
+    "SiltSubnets.Networks": 0,
+    "SiltTransactions.NativeTotals": 0
+  },
+  "top_key_count": 20,
+  "child_tries": 0
+}

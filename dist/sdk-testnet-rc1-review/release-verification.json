@@ -1,0 +1,107 @@
+{
+  "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "sourceTree": "0426451b44f86190b998a779042099ab7c2cf4b7",
+  "priorRevisionCompared": "6875fc1187a57b4745238fcb793770ada2f77a5a",
+  "substrateSourceTree": "ac5004acfd204ee5fc23729bd315fb2fc96b94c1",
+  "priorSubstrateSourceTree": "ad1a32a2a1a6ebacba81da18a00b47c87175976d",
+  "linuxImageId": "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+  "linuxRuntimeWasmSha256": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed",
+  "cleanTests": {
+    "passed": 326,
+    "failed": 0,
+    "skipped": 0
+  },
+  "postGenesisHeightsWithThreeMatchingRoots": 396,
+  "firstHandoffFixture": {
+    "chargedFailedCalls": 1,
+    "finalHash": "0x31ad045016ad540a32e48d2b52564f8a159b105dce3a56d1445f7bdaab2bd27a",
+    "firstPos": 10,
+    "genesis": "0xac422d46ff9acfde6fbbdba4dfd71eb57542b3c9b25528ee66d30c79f02a08fa",
+    "height": 12,
+    "posGrains": 750000000,
+    "powGrains": 2250000000,
+    "signedTransactions": 3,
+    "stateRootsSha256": "f7ee04c3472b6f537a026d4a9a2675e56cc5973ecc32c63c83d38dc32a2dc1b1",
+    "wasmSha256": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed"
+  },
+  "largestFundedFixture": {
+    "candidates": 128,
+    "nominators": 512,
+    "seats": 4,
+    "positiveRewardAccounts": 516,
+    "finalHeight": 110
+  },
+  "evidenceSha256": {
+    "summary.json": "28df32f8a45b54e409aac7fa5345455282faae3632f8130201a1cac9b47b0b8b",
+    "wasm-parity.json": "aef608c80566a9a194aae4823eb57cf1fdcc69bb7a89be1c75e1e77690f8c42d",
+    "wasm-stake-load.json": "2739917055e8d779c1cf1cc47430793dedacd3124f8514e47f601c425be397b6",
+    "height-roots.json": "9af3bfbdf389e4fddf5f8077031ccd56394f8e590f121b5aec35072fe8e95c9d",
+    "guest-comparison.json": "d26eddd3977b4810a5aab2c4173b514d2ca11e409a7e48357910b1095ad97d90",
+    "docker-image.json": "94260ca87b4f38d3126f3c0e095da343698f11b080f4364aaaa64dd871c924f6"
+  },
+  "runnerSha256": {
+    "capture_roots.py": "bb58cde56d066afc67339a99cb7e1dd305cb455cc588c882f47f030705286005",
+    "compare_guests.py": "cfd92c640ecc21ac34a9b595dc172a9ee28b2519a9b3274e522447586df09b15",
+    "index_qa.py": "6f76664c81667d7f32a86ebdeb9996f0de19c333c6528c1360bcb0c167d41730",
+    "inspect_image.py": "626673a5ede85eb80de50bb14d11ba313eec3eb1bf40327714d61714b3dba532",
+    "verify.py": "e04c9eb4f25903ce2a2d6606fa1cdafee6e916f61129503cc719613eea5cff8c",
+    "verify_wasm.py": "db3cc9f9d6cf04b7e629f7d2fbf1cf56bce3ab66bddb1210fe3d3262e5bcb496"
+  },
+  "releaseCodeTrees": {
+    "substrate/runtime": {
+      "current": "fdf22dc2054d4b3287576ef6ea21b52b83ea6463",
+      "prior": "fdf22dc2054d4b3287576ef6ea21b52b83ea6463"
+    },
+    "substrate/sdk-node": {
+      "current": "5c4a0e6892abe8f18b313bd11791dd8ddb0deb8e",
+      "prior": "8902f286330ca1f97fbb558aa5bdb36766455e2b"
+    },
+    "substrate/consensus": {
+      "current": "95d242cb2b3a8d0415ed9a1142333980594f6c15",
+      "prior": "95d242cb2b3a8d0415ed9a1142333980594f6c15"
+    },
+    "substrate/election": {
+      "current": "2f5ac8736fa9dab08d2546741cd7f11d1426f6a4",
+      "prior": "2f5ac8736fa9dab08d2546741cd7f11d1426f6a4"
+    },
+    "substrate/clients/wallet": {
+      "current": "a473702dc8393956b61238ba36e45033b59a8ae7",
+      "prior": "a473702dc8393956b61238ba36e45033b59a8ae7"
+    },
+    "substrate/replay": {
+      "current": "a8e7cb7ecc975741469fd421ca85ee9a2b6208a6",
+      "prior": "a8e7cb7ecc975741469fd421ca85ee9a2b6208a6"
+    }
+  },
+  "changedReleaseCodeTrees": [
+    "substrate/sdk-node"
+  ],
+  "hostChanges": "The SDK host changed fork download, certified fork finalization and cached tip reselection. The runtime, election, consensus library, wallet and replay crate retain the preceding source trees.",
+  "changedPaths": [
+    "AUDIT.md",
+    "substrate/localnet/verified-sdk-dependencies.json",
+    "substrate/sdk-node/Cargo.lock",
+    "substrate/sdk-node/Cargo.toml",
+    "substrate/sdk-node/src/commit.rs",
+    "substrate/sdk-node/src/consensus.rs",
+    "substrate/sdk-node/src/finality.rs",
+    "substrate/sdk-node/src/service.rs"
+  ],
+  "acceptanceSha256": "32b3da3999699ce142cf7f738cba1465a28a0406ead5879fc3439aaa9885c0ba",
+  "liveAcceptanceSha256": "47199fe0a43c5540727b0797ac55666c3933491bc2be3efc99ebc7f6db76fbdf",
+  "publishedEvidenceSha256": {
+    "summary.json": "28df32f8a45b54e409aac7fa5345455282faae3632f8130201a1cac9b47b0b8b",
+    "wasm-parity.json": "aef608c80566a9a194aae4823eb57cf1fdcc69bb7a89be1c75e1e77690f8c42d",
+    "wasm-stake-load.json": "2739917055e8d779c1cf1cc47430793dedacd3124f8514e47f601c425be397b6",
+    "height-roots.json": "9af3bfbdf389e4fddf5f8077031ccd56394f8e590f121b5aec35072fe8e95c9d",
+    "guest-comparison.json": "d26eddd3977b4810a5aab2c4173b514d2ca11e409a7e48357910b1095ad97d90",
+    "docker-image.json": "94260ca87b4f38d3126f3c0e095da343698f11b080f4364aaaa64dd871c924f6",
+    "rustsec.json": "8407a7bc3a58f68af76076695798fcb58cbe75cfd6f23a35f3e9609f98f465f1",
+    "genesis-review.json": "5409d426449088c2ba07306cd388a4bd6a9be3e3d7c8e5927d6915dea5fa087d",
+    "debian-packages.tsv": "55e23a6e9739e4a50c8108f8f78048cf95438ff74279ff0e26349d13ed868eb7",
+    "build-and-test-logs.tar.gz": "21088590a72a4b6392fa83a09bda06b9654b916f15ff8252ee804121f49e1427",
+    "node-logs.tar.gz": "8c58325ac4b60d8cf6f16d4d764a2f92421f3814c96b53a1940f9d9e06e88717",
+    "verification-runners.tar.gz": "cc1ebf2e1f2e76f3b6ebcee80fc486d81cefcf8af93732dbd3e5c946fd68896c",
+    "docker-run.log": "a84d6402a75fec5935d1f6533c75cb521bc046d4efb883dc3e30d0a0ced016a0"
+  }
+}

@@ -6,11 +6,13 @@ After the first staking block, a funded holder can register a subnet, sponsor a 
 
 ## Build one release and agree on genesis
 
-From the release source root, with Docker running:
+Use Docker Buildx 0.10 or newer. The build records `SILT_REVISION` in the image and keeps the checkout’s Git location out of automatic attestations and image labels. [Docker build variables](https://docs.docker.com/build/building/variables/#buildx_git_info)
+
+Run from the release source root with Docker running.
 
 ```sh
 SILT_REVISION=$(cat SOURCE_COMMIT 2>/dev/null || git rev-parse HEAD)
-docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:rc .
+BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:rc .
 docker run --rm --network none --mount "type=bind,src=$PWD/packages/silt-testnet,dst=/params,readonly" \
   silt-sdk:rc silt-sdk-node build-spec --parameters /params/sdk-testnet-spec.json \
   --runtime-wasm /usr/local/share/silt/runtime.wasm > silt-raw.json
@@ -56,7 +58,7 @@ Recipients can run `shasum -a 256 -c SHA256SUMS` inside the distribution directo
 For a compiler-cache-independent check, build the exported sources with the same Dockerfile and a fresh `SILT_CACHE_INSTANCE` value. Cargo can use the registry populated by the first build in offline mode. The recipe fixes the OpenSSL build timestamp. Add `--rebuild-image silt-sdk:rebuild` to the packaging command to require matching SHA-256 values for the node, wallet, custody decoder, runtime Wasm and raw genesis.
 
 ```sh
-docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" \
+BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" \
   --build-arg SILT_CACHE_INSTANCE="rebuild-$(date +%s)" --build-arg CARGO_NET_OFFLINE=true \
   -t silt-sdk:rebuild -f packages/silt-testnet/docker/SDK.Dockerfile .
 ```

@@ -1,0 +1,11 @@
+controlled (acceptance.log, SHA-256 dc0db8870afd63c9307f1ec0a9e8675f69bb404f856cc63f9709759b8cb0db1e)
+Each operator mined three canonical blocks.
+Partition recovered, fourth validator restarted and cold observer independently verified block 33.
+{"output": "/silt/workload.json", "finalized": [105, "0xaafd8f85f5ffcbd22fa9a5ac452a7a6c4ea1b97d9821cd5ab0adea5889d2f5a5"], "events": 55}
+{"height": 105, "hash": "0xaafd8f85f5ffcbd22fa9a5ac452a7a6c4ea1b97d9821cd5ab0adea5889d2f5a5", "stateRoot": "0xef095fe3ac056ce76da9cfe16112a7e32479ca0b4dc2331f0e09dbc1611e8623", "nodes": 5}
+
+live mining (live-acceptance.log, SHA-256 4cc4ac054baa0cbb79f1e71f5f510a67c00dc0f847149a3d5bf5537a1297620f)
+Each operator mined three canonical blocks.
+Partition recovered, fourth validator restarted and cold observer independently verified block 33.
+{"output": "/silt/workload.json", "finalized": [105, "0x3b679f6b283ff022c0fa12cc5f8d0f7ff3b28c46c878b45535c0db43692c0e66"], "events": 55}
+{"height": 105, "hash": "0x3b679f6b283ff022c0fa12cc5f8d0f7ff3b28c46c878b45535c0db43692c0e66", "stateRoot": "0xa6d49a657560ec19489d53e9df2aaa85d2faf9984cf9f4cccacabbff64e684fd", "nodes": 5}

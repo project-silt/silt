@@ -1,0 +1,49 @@
+{
+  "sha256": "47199fe0a43c5540727b0797ac55666c3933491bc2be3efc99ebc7f6db76fbdf",
+  "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "first_staking_block": "0xec8d7afcca225337901ad0f2a24d7e2b9df299e7b0199d237f42d50851aa7e78",
+  "single_reward_grains": 250000000,
+  "final": {
+    "height": 105,
+    "hash": "0x3b679f6b283ff022c0fa12cc5f8d0f7ff3b28c46c878b45535c0db43692c0e66",
+    "stateRoot": "0xa6d49a657560ec19489d53e9df2aaa85d2faf9984cf9f4cccacabbff64e684fd",
+    "nodes": 5
+  },
+  "issued": 26250000000,
+  "burned": 2999895834,
+  "existing": 23250104166,
+  "custody": {
+    "liquid": 22600104166,
+    "bonded": 600000000,
+    "nominated": 50000000,
+    "immature": 0,
+    "unbonding": 0,
+    "bids": 0,
+    "service_reserves": 0,
+    "fee_grants": 0
+  },
+  "subnets": {
+    "SCI": {
+      "issued": 250000000,
+      "lot": 1000,
+      "tasks": 0,
+      "liquid": 250000000,
+      "asks": 0,
+      "services": 0
+    },
+    "VEC": {
+      "issued": 250000000,
+      "lot": 1000,
+      "tasks": 0,
+      "liquid": 250000000,
+      "asks": 0,
+      "services": 0
+    }
+  },
+  "fee_sale_grains": 1000000,
+  "service_grains": 1,
+  "load_seconds": 2.9240915020000102,
+  "load_blocks": {
+    "105": 16
+  }
+}

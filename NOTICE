@@ -1,0 +1,23 @@
+Silt
+Copyright 2026 Silt contributors
+
+The original Silt source code and documentation are licensed under the Apache
+License, Version 2.0. A copy is provided in LICENSE.
+
+Third-party components
+
+Silt uses the Polkadot SDK, including Substrate, developed by Parity
+Technologies (UK) Ltd. and other contributors. SDK crates have individual
+licenses. For example, sp-runtime, frame-support and sp-npos-elections use
+Apache-2.0. The node links sc-service under GPL-3.0-or-later WITH
+Classpath-exception-2.0.
+
+The Linux SDK node also depends on option-ext and webpki-roots, each under
+MPL-2.0. The optional RandomX benchmark uses RandomX under BSD-3-Clause.
+Its Docker build installs the upstream license alongside the benchmark tools.
+
+For each Rust target, the corresponding Cargo.lock identifies pinned
+dependencies. Each upstream package supplies its own license terms and
+attribution. When redistributing a compiled node, wallet, runtime or image,
+include the licenses and attribution required for the components it contains
+and make covered source code available as their licenses require.

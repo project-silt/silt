@@ -2,6 +2,8 @@
 
 **Current target.** The release candidate uses the standard SDK service, Wasm executor, transaction pool and Litep2p transport. Its short rehearsal elects four funded seats and targets block 32 as the last mining block when the election funds on time. Assess readiness with the same SDK image, raw genesis and recovered chain for every acceptance step. The older receipts below document their named host and protocol version. [SDK operator guide](packages/silt-testnet/SDK-OPERATORS.md) · [Candidate acceptance and audit](AUDIT.md#independent-testnet-candidate)
 
+**Local candidate complete.** RC1 at `83c262a` passed five-node SDK acceptance through finalized block 105. Two Linux builds reproduced the shipped binaries, Wasm and raw genesis. The public source includes the build instructions and local acceptance records. The binary operator kit remains local. Independent operators, wide-area validation and a mainnet decision are the remaining milestones. [Verified release and remaining tasks](dist/sdk-testnet-rc1-review/README.md) · [Operator quick start](dist/sdk-testnet-rc1-review/START.md)
+
 **Starting point.** The first native subnet ran on three v7 localnet processes. A worker started with zero SILT and zero VEC, submitted work with an owner-authorized fee, then sold 50,000 of its earned VEC grains into a funded bid to cover a fee of 1,000,000 SILT grains. It sent 17 VEC grains and finished with zero SILT. The run also included a research subnet with an empty book. The JavaScript v9 ledger and native v6 handoff remain regression baselines. [Native transaction receipts](substrate/localnet/verified-subnet-economy.json) · [Handoff baseline](AUDIT.md#native-v6-launch-decision)
 
 A checked item has met its stated local acceptance criteria. Independent deployment and review are recorded separately under item 14.
@@ -26,7 +28,7 @@ A checked item has met its stated local acceptance criteria. Independent deploym
 
 ### Solo Docker testing
 
-The local-only milestone passed on one Apple M5 running Docker Desktop. The image build recipe, public evidence and reproduction commands are in the [solo Docker kit](dist/silt-solo-docker.tar.gz). The two public release criteria below remain open.
+The following historical v8 and v9 host milestones passed on one Apple M5 running Docker Desktop. The SDK RC1 results are linked at the top of this roadmap. The image build recipe, public evidence and reproduction commands are in the [solo Docker kit](dist/silt-solo-docker.tar.gz). The two public release criteria below remain open.
 
 - [x] Build the distributed source archive as a native Linux ARM64 image and verify its release checksums, genesis and wallet tools. [Image receipt](substrate/localnet/verified-docker-image.json)
 - [x] Split four equally bonded validators into two pairs before block 24. Keep the split through two different blocks 32, reconnect three validators and restore the fourth from disk. All four held finality at 22 during isolation. The canonical block 33 issued 250,000,000 SILT grains once. A replacement key and the recovered validator later certified block 74. [Handoff and rotation receipt](substrate/localnet/verified-docker-handoff.json)

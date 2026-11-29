@@ -1,0 +1,163 @@
+{
+  "utc": "2026-11-29T10:22:02.512362+00:00",
+  "revision": "6875fc1187a57b4745238fcb793770ada2f77a5a",
+  "image": "sha256:5393c993f686ca1980849c24f9eadce55bb307873ea57d36a9791d94309a3e03",
+  "observations": {
+    "controlled": [
+      {
+        "index": 0,
+        "container": "running",
+        "peer": "12D3KooWJ5GcU5oP6cfen9SYTTxRKPgvoG3SescuE44phCHNcyjh",
+        "peers": [
+          {
+            "peerId": "12D3KooWBULrp8yqYFkRo4FPLjQ8tjQTX9TLWhyiMy6mL11tUa9J",
+            "roles": "FULL",
+            "bestHash": "0x635133520d32176662cfa185a2b6b3dd62a90b42c696a6e608e455b42c923479",
+            "bestNumber": 32
+          },
+          {
+            "peerId": "12D3KooWDb37ibanE5Q4nFFJLZJZhAcsN2sv3yBWWTh6w2Y39GDL",
+            "roles": "FULL",
+            "bestHash": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+            "bestNumber": 24
+          }
+        ],
+        "final": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+        "final_height": 24,
+        "best": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+        "best_height": 24,
+        "height32": null,
+        "has_winning_tip_by_hash": false,
+        "console_excerpt": [
+          "2026-11-29 10:18:45 \u267b\ufe0f  Reorg on #32,0x1d13\u2026e3a0 to #24,0x443a\u20264ecb, common ancestor #23,0x669e\u20264fd8"
+        ],
+        "captured_log_sha256": "2ec8ccd18445e74407b260948854c8ffd8915953bc0f00a372fbb3933cca6c13"
+      },
+      {
+        "index": 1,
+        "container": "running",
+        "peer": "12D3KooWDb37ibanE5Q4nFFJLZJZhAcsN2sv3yBWWTh6w2Y39GDL",
+        "peers": [
+          {
+            "peerId": "12D3KooWFGdAVqZ9ZZ3CkfsKgZfUdkQuPoebTUVBou4hzAz3MF3i",
+            "roles": "FULL",
+            "bestHash": "0x7036f5dbfa940893941d5ea597ca6d1becfc1b8a58f48d9a0e69e6017ce083d6",
+            "bestNumber": 22
+          },
+          {
+            "peerId": "12D3KooWJ5GcU5oP6cfen9SYTTxRKPgvoG3SescuE44phCHNcyjh",
+            "roles": "FULL",
+            "bestHash": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+            "bestNumber": 24
+          },
+          {
+            "peerId": "12D3KooWBULrp8yqYFkRo4FPLjQ8tjQTX9TLWhyiMy6mL11tUa9J",
+            "roles": "FULL",
+            "bestHash": "0x635133520d32176662cfa185a2b6b3dd62a90b42c696a6e608e455b42c923479",
+            "bestNumber": 32
+          }
+        ],
+        "final": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+        "final_height": 24,
+        "best": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+        "best_height": 24,
+        "height32": null,
+        "has_winning_tip_by_hash": false,
+        "console_excerpt": [
+          "2026-11-29 10:18:45 \u267b\ufe0f  Reorg on #32,0x1d13\u2026e3a0 to #24,0x443a\u20264ecb, common ancestor #23,0x669e\u20264fd8"
+        ],
+        "captured_log_sha256": "cd80594998b378e5bc8958ef4f54853a1f01695a5e86e32ff0cfc92d0c87c1b8"
+      },
+      {
+        "index": 2,
+        "container": "running",
+        "peer": "12D3KooWBULrp8yqYFkRo4FPLjQ8tjQTX9TLWhyiMy6mL11tUa9J",
+        "peers": [
+          {
+            "peerId": "12D3KooWJ5GcU5oP6cfen9SYTTxRKPgvoG3SescuE44phCHNcyjh",
+            "roles": "FULL",
+            "bestHash": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+            "bestNumber": 24
+          },
+          {
+            "peerId": "12D3KooWDb37ibanE5Q4nFFJLZJZhAcsN2sv3yBWWTh6w2Y39GDL",
+            "roles": "FULL",
+            "bestHash": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+            "bestNumber": 24
+          }
+        ],
+        "final": "0x443a97d54494f48b9ceb3e7c7b9cb6694f6fd90d75aae8fad96268b352a64ecb",
+        "final_height": 24,
+        "best": "0x635133520d32176662cfa185a2b6b3dd62a90b42c696a6e608e455b42c923479",
+        "best_height": 32,
+        "height32": "0x635133520d32176662cfa185a2b6b3dd62a90b42c696a6e608e455b42c923479",
+        "has_winning_tip_by_hash": true,
+        "console_excerpt": [],
+        "captured_log_sha256": "3168cc8ae90314fd6a81fd8412f7869ec50e3dac018ea389d951f3c220bf34da"
+      },
+      {
+        "index": 3,
+        "container": "exited"
+      }
+    ],
+    "live": [
+      {
+        "index": 0,
+        "container": "running",
+        "peer": "12D3KooWHTz89BV5RGtK4UzxWrtUsp9tr6zqrhF3s8edHR7tVacn",
+        "peers": [
+          {
+            "peerId": "12D3KooWLwgKMxRGsArinKLDiyBYrTAQvwGBWvN2nDTbVLY7UvtX",
+            "roles": "FULL",
+            "bestHash": "0xcc8236ef5781b9c46a3356d0d51df03c332480b9d1e7f07642cb54ae5268654b",
+            "bestNumber": 32
+          }
+        ],
+        "final": "0x541bb9b19c98c71e0dfd664fbc6e548527e6dac5d26fbf227b515feda8d51124",
+        "final_height": 24,
+        "best": "0xcc8236ef5781b9c46a3356d0d51df03c332480b9d1e7f07642cb54ae5268654b",
+        "best_height": 32,
+        "height32": "0xcc8236ef5781b9c46a3356d0d51df03c332480b9d1e7f07642cb54ae5268654b",
+        "console_excerpt": [
+          "2026-11-29 10:16:54 \u267b\ufe0f  Reorg on #32,0xd26c\u202662f7 to #32,0xcc82\u2026654b, common ancestor #23,0x42c9\u2026eb2d"
+        ],
+        "captured_log_sha256": "3d1a5ec168771d6e13ea546abed9ca70377cadeb64b87de1a0f90a4883426e06"
+      },
+      {
+        "index": 1,
+        "container": "running",
+        "rpc_error": "urllib.error.URLError: <urlopen error [Errno 111] Connection refused>",
+        "console_excerpt": [
+          "   6: <sc_service::client::client::Client<sc_client_db::Backend<sp_runtime::generic::block::Block<sp_runtime::generic::header::Header<u32, sp_runtime::traits::BlakeTwo256>, sp_runtime::OpaqueExtrinsic>>, sc_service::client::call_executor::LocalCallExecutor<sp_runtime::generic::block::Block<sp_runtime::generic::header::Header<u32, sp_runtime::traits::BlakeTwo256>, sp_runtime::OpaqueExtrinsic>, sc_client_db::Backend<sp_runtime::generic::block::Block<sp_runtime::generic::header::Header<u32, sp_runtime::traits::BlakeTwo256>, sp_runtime::OpaqueExtrinsic>>, sc_executor::executor::WasmExecutor>, sp_runtime::generic::block::Block<sp_runtime::generic::header::Header<u32, sp_runtime::traits::BlakeTwo256>, sp_runtime::OpaqueExtrinsic>, silt_runtime::sdk::RuntimeApi> as sc_client_api::backend::LockImportRun<sp_runtime::generic::block::Block<sp_runtime::generic::header::Header<u32, sp_runtime::traits::BlakeTwo256>, sp_runtime::OpaqueExtrinsic>, sc_client_db::Backend<sp_runtime::generic::block::Block<sp_runtime::generic::header::Header<u32, sp_runtime::traits::BlakeTwo256>, sp_runtime::OpaqueExtrinsic>>>>::lock_import_and_run::<(), sp_blockchain::error::Error, <silt_sdk_node::consensus::ImportVerifier>::commit_proof::{closure#1}>",
+          "   7: <silt_sdk_node::consensus::ImportVerifier>::commit_proof",
+          "Thread 'tokio-rt-worker' panicked at 'Only one set head per operation is allowed', /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sc-client-db-0.57.0/src/lib.rs:1067"
+        ],
+        "captured_log_sha256": "09c4c9c30d7c694c9ffe1f462fbd9e7d0bedd30014c724b94a9d1bce442a9d49"
+      },
+      {
+        "index": 2,
+        "container": "running",
+        "peer": "12D3KooWLwgKMxRGsArinKLDiyBYrTAQvwGBWvN2nDTbVLY7UvtX",
+        "peers": [
+          {
+            "peerId": "12D3KooWHTz89BV5RGtK4UzxWrtUsp9tr6zqrhF3s8edHR7tVacn",
+            "roles": "FULL",
+            "bestHash": "0xcc8236ef5781b9c46a3356d0d51df03c332480b9d1e7f07642cb54ae5268654b",
+            "bestNumber": 32
+          }
+        ],
+        "final": "0x541bb9b19c98c71e0dfd664fbc6e548527e6dac5d26fbf227b515feda8d51124",
+        "final_height": 24,
+        "best": "0xcc8236ef5781b9c46a3356d0d51df03c332480b9d1e7f07642cb54ae5268654b",
+        "best_height": 32,
+        "height32": "0xcc8236ef5781b9c46a3356d0d51df03c332480b9d1e7f07642cb54ae5268654b",
+        "console_excerpt": [],
+        "captured_log_sha256": "ec7042111d8eb38fc2467aa0e9783aa9d2b388337e88e896f64b7d7b55b2fde4"
+      },
+      {
+        "index": 3,
+        "container": "exited"
+      }
+    ]
+  }
+}

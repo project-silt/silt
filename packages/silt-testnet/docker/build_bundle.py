@@ -17,6 +17,8 @@ def files():
     runner = "substrate/localnet/"
     kit = "packages/silt-testnet/"
     result = [
+        "LICENSE",
+        "NOTICE",
         RELEASE,
         RELEASE + ".sha256",
         "dist/silt-operator-testnet-v8-verification.json",

@@ -1,0 +1,570 @@
+{
+  "advisory_db": "3eebb903ba6c43f60c57dc0e15fa61eef06231d1",
+  "audit_tool": "cargo-audit-audit 0.23.0",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "scope": "RustSec lockfile checks and normal target dependency edges. Crate yanks excluded.",
+  "builds": [
+    {
+      "name": "node",
+      "manifest": "substrate/sdk-node/Cargo.toml",
+      "target": "aarch64-unknown-linux-gnu",
+      "features": [],
+      "lock_sha256": "e9d237b9e974424d75846150815a6ffafa280390aa7d424be00b170beb6c00bc",
+      "matches": [
+        {
+          "advisory": "RUSTSEC-2026-0543",
+          "package": "chrono@0.4.45",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "sc-cli@0.65.0",
+            "sc-telemetry@34.0.0",
+            "sc-tracing@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0387",
+          "package": "crypto-bigint@0.5.5",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "elliptic-curve@0.13.8"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0388",
+          "package": "derivative@2.2.0",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2025-0057",
+          "package": "fxhash@0.2.1",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "fxprof-processed-profile@0.6.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0258",
+          "package": "h2@0.3.27",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0119",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0487",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0489",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0490",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0491",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0505",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0511",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0512",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0530",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0531",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0550",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0551",
+          "package": "hickory-proto@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "hickory-resolver@0.24.4",
+            "libp2p-mdns@0.46.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0514",
+          "package": "hickory-resolver@0.24.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "libp2p-dns@0.42.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0384",
+          "package": "instant@0.1.13",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "parking_lot@0.11.2",
+            "parking_lot_core@0.8.6"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0525",
+          "package": "libp2p-quic@0.11.1",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2025-0161",
+          "package": "libsecp256k1@0.7.2",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "sp-core@44.0.0",
+            "sp-io@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0002",
+          "package": "lru@0.12.5",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "libp2p-identify@0.45.0",
+            "libp2p-swarm@0.45.1"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0253",
+          "package": "lru@0.12.5",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "libp2p-identify@0.45.0",
+            "libp2p-swarm@0.45.1"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0253",
+          "package": "lru@0.7.8",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "tracing-log@0.2.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0186",
+          "package": "memmap2@0.5.10",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "parity-db@0.4.13"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2022-0061",
+          "package": "parity-wasm@0.45.0",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "sp-version@48.0.0",
+            "wasm-instrument@0.4.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0436",
+          "package": "paste@1.0.15",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "frame-support@50.0.0",
+            "netlink-packet-core@0.8.2",
+            "sp-core@44.0.0",
+            "sp-runtime@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0441",
+          "package": "pin-utils@0.1.1",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "wasm-timer@0.2.5"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0370",
+          "package": "proc-macro-error@1.0.4",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "aquamarine@0.5.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2025-0009",
+          "package": "ring@0.16.20",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2025-0010",
+          "package": "ring@0.16.20",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0098",
+          "package": "rustls-webpki@0.101.7",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0099",
+          "package": "rustls-webpki@0.101.7",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0104",
+          "package": "rustls-webpki@0.101.7",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0382",
+          "package": "rustls-webpki@0.101.7",
+          "kind": "vulnerability",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0381",
+          "package": "webpki-roots@0.25.4",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "libp2p-websocket@0.44.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0395",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0397",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0399",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0400",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0401",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0402",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0403",
+          "package": "zstd-safe@6.0.6",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0404",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2026-0406",
+          "package": "zstd-safe@6.0.6",
+          "kind": "unsound",
+          "normal_dependency": true,
+          "direct_users": [
+            "zstd@0.12.4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wallet",
+      "manifest": "substrate/clients/wallet/Cargo.toml",
+      "target": "aarch64-unknown-linux-gnu",
+      "features": [],
+      "lock_sha256": "97be43afef0d0dbc47ee25ca0f3105c6b49979d23b968eafb07af34c9ddd929a",
+      "matches": [
+        {
+          "advisory": "RUSTSEC-2026-0543",
+          "package": "chrono@0.4.45",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0387",
+          "package": "crypto-bigint@0.5.5",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "elliptic-curve@0.13.8"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0388",
+          "package": "derivative@2.2.0",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2025-0161",
+          "package": "libsecp256k1@0.7.2",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "sp-core@44.0.0",
+            "sp-io@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2022-0061",
+          "package": "parity-wasm@0.45.0",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "sp-version@48.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0436",
+          "package": "paste@1.0.15",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "frame-support@50.0.0",
+            "sp-core@44.0.0",
+            "sp-runtime@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0370",
+          "package": "proc-macro-error@1.0.4",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "aquamarine@0.5.0"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "runtime",
+      "manifest": "substrate/runtime/Cargo.toml",
+      "target": "wasm32v1-none",
+      "features": [
+        "--no-default-features",
+        "--features",
+        "sdk"
+      ],
+      "lock_sha256": "29e7433a60ba343e3a896398b361f7185ebea920afc245363a562a5fd6bd7633",
+      "matches": [
+        {
+          "advisory": "RUSTSEC-2026-0543",
+          "package": "chrono@0.4.45",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2026-0387",
+          "package": "crypto-bigint@0.5.5",
+          "kind": "vulnerability",
+          "normal_dependency": true,
+          "direct_users": [
+            "elliptic-curve@0.13.8"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0388",
+          "package": "derivative@2.2.0",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2025-0161",
+          "package": "libsecp256k1@0.7.2",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "sp-core@44.0.0",
+            "sp-io@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2022-0061",
+          "package": "parity-wasm@0.45.0",
+          "kind": "unmaintained",
+          "normal_dependency": false,
+          "direct_users": []
+        },
+        {
+          "advisory": "RUSTSEC-2024-0436",
+          "package": "paste@1.0.15",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "frame-support@50.0.0",
+            "sp-core@44.0.0",
+            "sp-runtime@50.0.0"
+          ]
+        },
+        {
+          "advisory": "RUSTSEC-2024-0370",
+          "package": "proc-macro-error@1.0.4",
+          "kind": "unmaintained",
+          "normal_dependency": true,
+          "direct_users": [
+            "aquamarine@0.5.0"
+          ]
+        }
+      ]
+    }
+  ]
+}

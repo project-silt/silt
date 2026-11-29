@@ -1,0 +1,13 @@
+{
+  "image_id": "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+  "source_commit": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08",
+  "finalized": 0,
+  "issued": 0,
+  "burned": 0,
+  "ss58_prefix": 42,
+  "private_keys_exported": false,
+  "network": "none",
+  "packaged_node_started": true
+}

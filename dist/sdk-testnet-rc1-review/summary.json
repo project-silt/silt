@@ -1,0 +1,244 @@
+{
+  "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "sourceTree": "0426451b44f86190b998a779042099ab7c2cf4b7",
+  "cloneMethod": "git clone --no-local --single-branch from local filesystem",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "node": "v26.5.0",
+  "npm": "11.17.0",
+  "python": "Python 3.12.13",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "offlineCargo": true,
+  "trackedChangesBefore": [],
+  "trackedChangesAfter": [],
+  "totals": {
+    "passed": 326,
+    "failed": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "javascript",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "startUtc": "2026-11-29T10:29:24.395916+00:00",
+      "elapsedSeconds": 4.98,
+      "exitCode": 0,
+      "counts": {
+        "passed": 158,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "javascript.log",
+      "logSha256": "506a23332555cfb7f87ef25fbb12e572a7d1b4381597c81a71a8d56c7310a63c"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "python-clients",
+      "command": [
+        "/opt/homebrew/bin/python3.12",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "test",
+        "-p",
+        "test_sdk_*.py",
+        "-v"
+      ],
+      "startUtc": "2026-11-29T10:29:29.382572+00:00",
+      "elapsedSeconds": 0.22,
+      "exitCode": 0,
+      "counts": {
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "python-clients.log",
+      "logSha256": "242f5b6a800d56b58cf793e799207138b36ece989de5f17a32f7cceeb7984ca1"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "consensus",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/consensus/Cargo.toml"
+      ],
+      "startUtc": "2026-11-29T10:29:24.396425+00:00",
+      "elapsedSeconds": 6.45,
+      "exitCode": 0,
+      "counts": {
+        "passed": 22,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "consensus.log",
+      "logSha256": "7445616dfcfb429888b22591923a7cb58e53954ccf3ea5fb2aa79f037f8c3f0a"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "election",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/election/Cargo.toml"
+      ],
+      "startUtc": "2026-11-29T10:29:30.844188+00:00",
+      "elapsedSeconds": 1.76,
+      "exitCode": 0,
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "election.log",
+      "logSha256": "c7d0b255c27152d3fa3e9f6d24cf06163ffd3363fc4bf9a09a2be39faa840756"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "wallet",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/clients/wallet/Cargo.toml"
+      ],
+      "startUtc": "2026-11-29T10:29:32.609281+00:00",
+      "elapsedSeconds": 5.75,
+      "exitCode": 0,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "wallet.log",
+      "logSha256": "57588b53c4d0d737d6d7ca556a718e5f8a5609da366852e231487a19c36533f3"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "legacy-node",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/node/Cargo.toml"
+      ],
+      "startUtc": "2026-11-29T10:29:38.361712+00:00",
+      "elapsedSeconds": 21.32,
+      "exitCode": 0,
+      "counts": {
+        "passed": 28,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "legacy-node.log",
+      "logSha256": "05135a393e2b30d441d7f85932f3fd43f36d5607cb3bbae32ec524a261531dba"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "runtime",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/runtime/Cargo.toml"
+      ],
+      "startUtc": "2026-11-29T10:29:59.684323+00:00",
+      "elapsedSeconds": 6.09,
+      "exitCode": 0,
+      "counts": {
+        "passed": 39,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "runtime.log",
+      "logSha256": "2838bbc473feffad2f1dfc089379d7e429e793b74d21fd7245054ec59a542b1d"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "runtime-sdk",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/runtime/Cargo.toml",
+        "--features",
+        "sdk"
+      ],
+      "startUtc": "2026-11-29T10:30:05.776264+00:00",
+      "elapsedSeconds": 5.41,
+      "exitCode": 0,
+      "counts": {
+        "passed": 46,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "runtime-sdk.log",
+      "logSha256": "29586c95b7de15c9388e00b38bca42904304c63c4c4f6f88564d32da1fd525da"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "sdk-node",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/sdk-node/Cargo.toml"
+      ],
+      "startUtc": "2026-11-29T10:29:24.396514+00:00",
+      "elapsedSeconds": 19.06,
+      "exitCode": 0,
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "sdk-node.log",
+      "logSha256": "f7e4cb1cc78d457f66ccc27626808935d20c061d523b684b34a95663d787e57f"
+    },
+    {
+      "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+      "suite": "replay",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "substrate/replay/Cargo.toml",
+        "--features",
+        "sdk"
+      ],
+      "startUtc": "2026-11-29T10:29:43.459988+00:00",
+      "elapsedSeconds": 11.66,
+      "exitCode": 0,
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "log": "replay.log",
+      "logSha256": "3ef20a4098ea9b44547eedf30736e39b14f4077b9ab953d2beaff40a0f497a6d"
+    }
+  ]
+}

@@ -3,10 +3,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 from build_package import ROOT, build_revision
 
@@ -26,6 +28,58 @@ def read(*command):
 def check(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def plain_git_remote(value):
+    if not isinstance(value, str) or re.search(r"[\s\\?#\x00-\x1f\x7f]", value):
+        return False
+    if "://" not in value:
+        # Common scp-style Git remotes; exclude file URLs and Windows drives.
+        return bool(re.fullmatch(r"(?!(?:file|[a-z]):)(?:git@)?[\w.-]+:[^:]+", value, re.I))
+    try:
+        url = urlsplit(value)
+        return (url.scheme in {"http", "https", "git", "ssh"} and bool(url.hostname)
+                and bool(url.path.strip("/")) and url.password is None
+                and (url.username is None or (url.scheme == "ssh" and url.username == "git")))
+    except ValueError:
+        return False
+
+
+def check_git_origins(node, parent=None):
+    if isinstance(node, list):
+        for item in node:
+            check_git_origins(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("vcs:source", "org.opencontainers.image.source") or (parent, key) == ("vcs", "source"):
+                check(value in (None, "") or plain_git_remote(value),
+                      "unsafe Git origin in exported image metadata; rebuild with the operator instructions")
+            else:
+                check_git_origins(value, key)
+
+
+def verify_image_origins(path):
+    with tarfile.open(path, "r:") as archive:
+        # docker save supplies a legacy manifest and may also include an OCI index
+        # pointing at separate BuildKit provenance blobs outside the image layers.
+        legacy = json.load(archive.extractfile("manifest.json"))
+        pending = [entry["Config"] for entry in legacy]
+        if "index.json" in archive.getnames():
+            pending.append("index.json")
+        seen = set()
+        while pending:
+            name = pending.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            doc = json.load(archive.extractfile(name))
+            check_git_origins(doc)
+            for field in ("config", "manifests", "layers", "blobs"):
+                entries = doc.get(field, [])
+                for item in entries if isinstance(entries, list) else [entries]:
+                    if item.get("mediaType", "").endswith(("+json", ".json")):
+                        algorithm, digest = item["digest"].split(":", 1)
+                        pending.append(f"blobs/{algorithm}/{digest}")
 
 
 def verify_source(archive, revision):
@@ -111,6 +165,7 @@ def package(image, acceptance, output, rebuild=None, live_acceptance=None):
               "generated genesis differs from the accepted raw specification")
         image_file = bundle / f'silt-sdk-testnet-{info["Os"]}-{info["Architecture"]}.docker.tar'
         subprocess.run(["docker", "image", "save", "--output", image_file, image], check=True)
+        verify_image_origins(image_file)
         loaded = read("docker", "image", "load", "--input", image_file).decode()
         check(any(line == f"Loaded image: {image}" for line in loaded.splitlines()) and
               json.loads(read("docker", "image", "inspect", image))[0]["Id"] == info["Id"],

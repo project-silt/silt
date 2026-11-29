@@ -1,0 +1,78 @@
+{
+  "source_commit": "310c6c239d7ec57ab03c22c9debf737ed763e3b7",
+  "source_archive_sha256": "31ac967f3ece8c5c1878a30f64fedb280bd13358e1ec27fdc86080bc6feeb122",
+  "checked_source_files": 266,
+  "input_parameters_sha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793",
+  "canonical_dockerfile_sha256": "98d1b443c07e44254609ca6f155e3e70e669be3d5cc60831274625ddc9912257",
+  "cold_dockerfile_sha256": "6d87b9310848a7f38576494df1ff1a103c539fa041b23db07183410ac653d9f5",
+  "compiled_target_reused": false,
+  "offline_cargo": true,
+  "local_inputs": "Same pinned toolchain image and local previously downloaded Cargo sources. New Cargo target without network during compilation.",
+  "original": {
+    "tag": "silt-sdk:rc",
+    "image": "sha256:904e5d7fe2f7113aeb28b6de94de9ab1f41d67219ab5add457886eefbe8f1f4e",
+    "platform": "linux/arm64",
+    "revision": "310c6c239d7ec57ab03c22c9debf737ed763e3b7",
+    "payloads": {
+      "/usr/local/bin/silt-sdk-node": "cd406e248f82ece7def43452279a167f6a4e50c12ebb0b5a05e20355ba73c18a",
+      "/usr/local/bin/silt-wallet": "e14f1f2ab2b4df17a35b427743efd50c1d2ee48baff451c1d0e468c5d2ea5fb5",
+      "/usr/local/bin/silt-custody": "f69cb8e897db4f9075d67b45423852b6d01efdacab9495dacf59e138bc00fae5",
+      "/usr/local/share/silt/runtime.wasm": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed"
+    },
+    "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08"
+  },
+  "independent_build": {
+    "tag": "silt-sdk:reproduction-310c6c2",
+    "image": "sha256:05b00221e2329f0578696df9dad27670de722b8d0f46ac9c4b40f6d84651624a",
+    "platform": "linux/arm64",
+    "revision": "310c6c239d7ec57ab03c22c9debf737ed763e3b7",
+    "payloads": {
+      "/usr/local/bin/silt-sdk-node": "f7d962dbc799ae763b05ef0bfcfa96d303c4b108230bb4ef1e95f7fd9617b478",
+      "/usr/local/bin/silt-wallet": "e14f1f2ab2b4df17a35b427743efd50c1d2ee48baff451c1d0e468c5d2ea5fb5",
+      "/usr/local/bin/silt-custody": "f69cb8e897db4f9075d67b45423852b6d01efdacab9495dacf59e138bc00fae5",
+      "/usr/local/share/silt/runtime.wasm": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed"
+    },
+    "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08"
+  },
+  "matching_payloads": {
+    "/usr/local/bin/silt-sdk-node": false,
+    "/usr/local/bin/silt-wallet": true,
+    "/usr/local/bin/silt-custody": true,
+    "/usr/local/share/silt/runtime.wasm": true
+  },
+  "matching_specs": true,
+  "matching_release_revision": true,
+  "matching_acceptance_image": true,
+  "public_build_log_sha256": "58f8da7b02c67de7d8ff35b2a608a7d384783c17a7a63fef8c5dcdfcc4c04380",
+  "complete": false,
+  "node_binary_difference": {
+    "diagnosis": "Vendored OpenSSL embeds build time; GNU build ID also changes. Every byte outside the two fields matched.",
+    "origin": "openssl-src 300.6.1+3.6.3 openssl/util/mkbuildinf.pl lines 19 and 35 use SOURCE_DATE_EPOCH or current wall clock.",
+    "difference_count": 23,
+    "differing_stamp_byte_offsets": [
+      33677888,
+      33677889,
+      33677892
+    ],
+    "original": {
+      "size": 70634752,
+      "text_sha256": "3edc0404687bd6b8b64ec0fb8f77c6e0457aee538e1f93d0363b69ecc34f1b73",
+      "text_bytes": 29722636,
+      "build_stamp": "built on: Sun Nov 29 09:03:13 2026 UTC",
+      "build_stamp_offset": 33677864,
+      "build_id": "3b4c23af06128b9b434b939a57eafcea423fa037",
+      "build_id_offset": 668,
+      "normalized_sha256": "76e2c541ab7708616023631f3a6171d05617318091e176528694b7bc7c4c8b45"
+    },
+    "independent_build": {
+      "size": 70634752,
+      "text_sha256": "3edc0404687bd6b8b64ec0fb8f77c6e0457aee538e1f93d0363b69ecc34f1b73",
+      "text_bytes": 29722636,
+      "build_stamp": "built on: Sun Nov 29 09:45:11 2026 UTC",
+      "build_stamp_offset": 33677864,
+      "build_id": "09498721336ec320edd1fea50dc01e07387f3e10",
+      "build_id_offset": 668,
+      "normalized_sha256": "76e2c541ab7708616023631f3a6171d05617318091e176528694b7bc7c4c8b45"
+    }
+  }
+}

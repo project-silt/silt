@@ -1,0 +1,51 @@
+{
+  "source_commit": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "source_archive_sha256": "288d47070a934a5d28ee7612583e9aee2700ce240de099fdefadc7671b85d2a2",
+  "verified_manifest_entries": 268,
+  "parameters_sha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793",
+  "frozen_dockerfile_sha256": "6b94dfc473d093f6d4e8657bd4512245b873582d655232e9bd9d8bedd2f9c135",
+  "build_platform": "linux/arm64",
+  "independent_target_cache_instance": "independent-83c262a",
+  "source_date_epoch": 0,
+  "independent_cargo_offline": true,
+  "scope": "Same local Docker host with separate compiled-target cache, reused locked crate sources and pinned base/toolchain layers.",
+  "rust_compilation_lines": 1114,
+  "public_build_log_sha256": "2211f0027e77e2383548573ad783a40ee1a329dd85d59fa0bfd80738017cae96",
+  "primary": {
+    "tag": "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+    "image_id": "sha256:8782192488364ef4eeb65a5a3d96a8ed22be514b49b53be5fe6dea9e40d9823c",
+    "platform": "linux/arm64",
+    "source_revision_label": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+    "payload_sha256": {
+      "/usr/local/bin/silt-sdk-node": "c6440bba4d9750a2bcd999b745350fa4810832a855459d3691ec24183eb57955",
+      "/usr/local/bin/silt-wallet": "e14f1f2ab2b4df17a35b427743efd50c1d2ee48baff451c1d0e468c5d2ea5fb5",
+      "/usr/local/bin/silt-custody": "f69cb8e897db4f9075d67b45423852b6d01efdacab9495dacf59e138bc00fae5",
+      "/usr/local/share/silt/runtime.wasm": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed"
+    },
+    "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08"
+  },
+  "independent": {
+    "tag": "silt-sdk:reproduction-83c262a",
+    "image_id": "sha256:6b798477686571c6b4baeb46aedbed6e306a0d09706c5ab6e6340ee29b9b9f73",
+    "platform": "linux/arm64",
+    "source_revision_label": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+    "payload_sha256": {
+      "/usr/local/bin/silt-sdk-node": "c6440bba4d9750a2bcd999b745350fa4810832a855459d3691ec24183eb57955",
+      "/usr/local/bin/silt-wallet": "e14f1f2ab2b4df17a35b427743efd50c1d2ee48baff451c1d0e468c5d2ea5fb5",
+      "/usr/local/bin/silt-custody": "f69cb8e897db4f9075d67b45423852b6d01efdacab9495dacf59e138bc00fae5",
+      "/usr/local/share/silt/runtime.wasm": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed"
+    },
+    "raw_spec_sha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08"
+  },
+  "payload_match": {
+    "/usr/local/bin/silt-sdk-node": true,
+    "/usr/local/bin/silt-wallet": true,
+    "/usr/local/bin/silt-custody": true,
+    "/usr/local/share/silt/runtime.wasm": true
+  },
+  "raw_spec_match": true,
+  "revision_match": true,
+  "same_as_acceptance": true,
+  "same_as_live-acceptance": true,
+  "complete": true
+}

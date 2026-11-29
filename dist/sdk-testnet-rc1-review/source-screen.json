@@ -1,0 +1,11 @@
+{
+  "source_commit": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "source_archive_sha256": "288d47070a934a5d28ee7612583e9aee2700ce240de099fdefadc7671b85d2a2",
+  "files_and_nested_payloads_scanned": 274,
+  "nested_archive_members": {
+    "substrate/localnet/verified-docker-mining.tar.gz": 4
+  },
+  "matched_key_or_credential_formats": 0,
+  "top_level_license_or_notice": [],
+  "scope": "Filename and common credential-format screening, including nested compressed receipts. The check covers these formats only."
+}

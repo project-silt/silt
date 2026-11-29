@@ -7,7 +7,7 @@ One person can reproduce these tests on Docker Desktop or a Linux Docker engine.
 From the project root, with Docker running and Python 3 available on the host, build the image from the v8 source archive. The Dockerfile checks the archive SHA-256 and each packaged file before compiling. The initial build requires registry access. Run the timed mining test on a native CPU architecture.
 
 ```sh
-docker build -f packages/silt-testnet/docker/Dockerfile -t silt-operator:v8-local dist
+BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build -f packages/silt-testnet/docker/Dockerfile -t silt-operator:v8-local dist
 docker run --rm --network none silt-operator:v8-local silt-node wallet genesis --genesis /opt/silt/testnet-spec.json
 ```
 

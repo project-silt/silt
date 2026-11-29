@@ -9,3 +9,6 @@ private-node/
 control.token
 /dist/*.docker.tar
 /dist/**/*.docker.tar
+/dist/silt-sdk-testnet-rc1-linux-arm64.tar.gz
+/dist/sdk-testnet-rc1/silt-raw.json
+/silt-raw.json

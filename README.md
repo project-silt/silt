@@ -2,6 +2,8 @@
 
 Silt is a universal incentive network. Early participants mine **SILT**, then holders nominate the validators that secure the chain. An individual subnet issues its own token, identified by a ticker such as VEC or EDIT. Its participants can use that token to pay for services and trade it against SILT on a funded order book.
 
+**Testnet release candidate 1** passed two five-node Linux ARM64 Docker rehearsals on one machine. In each run, all five nodes agreed on a chain and the first staking block paid once. This repository contains the source and the records of those tests. You can build the node and generate the raw genesis from source. [SDK build instructions](packages/silt-testnet/SDK-OPERATORS.md) · [Release audit](dist/sdk-testnet-rc1-review/README.md) · [Frozen RC1 source](dist/sdk-testnet-rc1/silt-sdk-testnet-source.tar.gz)
+
 The testnet candidate uses the standard Polkadot SDK service, peer network, runtime executor and transaction pool. A prefix-42 wallet with a Silt ML-DSA signer submits SCALE extrinsics to the ordinary Substrate RPC. Subnet owners can open concurrent work for multiple workers. An objective checker rewards correct submissions; a reviewed subnet combines eligible reviewers' signed scores under its published rules. This follows the Finney-era pattern of validators scoring miners. Each Silt subnet controls its scoring and role split within its independent issuance budget. [SDK operator guide](packages/silt-testnet/SDK-OPERATORS.md) · [Release audit](AUDIT.md#independent-testnet-candidate) · [Finney-era Subtensor epoch code](https://github.com/RaoFoundation/subtensor/blob/1f92aa1843bc6065002b8fe8b0beb24bf3020f63/pallets/subtensor/src/epoch/run_epoch.rs#L224-L265)
 
 The historical native host and JavaScript reference ledger remain available for replay and regression testing. [Historical Docker rehearsals](packages/silt-testnet/docker/README.md) · [Historical v8 operator guide](packages/silt-testnet/START-HERE.md) · [Roadmap](ROADMAP.md)
@@ -17,9 +19,13 @@ Every token on a new Silt chain has nine decimal places. A **grain** is the smal
 
 One operator can perform either validator role or both. Each role has its own eligibility and payment rules. A subnet can use an objective checker and pay 100% to miners.
 
+## Run the SDK release candidate
+
+Clone this repository and follow the SDK operator procedure to build the Docker image. The local rehearsal starts four miners and an observer, funds the validator election at height 20, and tests the handoff from mining at block 32 to staking at block 33. Both phases target three seconds per block. Independent operators must authenticate the election hash from their own Silt nodes before enabling finality. [SDK operator procedure](packages/silt-testnet/SDK-OPERATORS.md) · [Holder and subnet walkthrough](packages/silt-testnet/SDK-HOLDERS.md)
+
 ## Use the native subnet localnet
 
-The v7 genesis enables the subnet economy after the anchored PoW-to-NPoS handoff. The following drills create disposable localnet keys, mine from empty genesis, and submit independently signed holder transactions through a public observer. Provide fresh report paths.
+**Historical v7 host.** The v7 genesis enables the subnet economy after the anchored PoW-to-NPoS handoff. The following drills create disposable localnet keys, mine from empty genesis, and submit independently signed holder transactions through a public observer. Provide fresh report paths.
 
 ```sh
 cargo build --locked --manifest-path substrate/node/Cargo.toml
@@ -67,6 +73,8 @@ python3 substrate/localnet/runtime_upgrade.py --node substrate/node/target/debug
 
 ## Run the reference ledger
 
+**JavaScript v9 reference implementation.** The commands below run the local simulator used for protocol regression tests.
+
 Use Node.js 24.8 or later with native ML-DSA-65 support. The demo was tested on Node 26.5.0 with OpenSSL 3.6.3. It uses the Node standard library and runs locally.
 
 ```sh
@@ -99,13 +107,13 @@ Post-quantum security here concerns authorization and integrity under current co
 
 A fresh v9 genesis has **zero SILT, zero premine and zero validators**. To acquire the first SILT a miner creates a post-quantum payout address and searches for a valid block. Including a mining payout requires no funded account. Rewards mature after the configured number of blocks. A holder can then transfer SILT, lock SILT to stand as a validator candidate, or nominate candidates.
 
-**Mining on an ordinary computer.** The prototype’s SHA-384 Hashcash miner tries numbers until the block’s hash falls below the target. Each guess is cheap and independent. At the starting difficulty each has a 1-in-4,096 chance of winning. A node can check the winning guess in one try. The winner receives the block reward, and the network adjusts the difficulty every 32 mining blocks. A single Apple M5 core running the local reference miner tried about 1.8 million guesses per second in a short fixed-difficulty test. On a shared network a miner’s expected reward depends on its share of accepted work. [Mining code](src/pow.mjs)
+**JavaScript reference miner.** The prototype’s SHA-384 Hashcash miner tries numbers until the block’s hash falls below the target. Each guess is cheap and independent. At the starting difficulty each has a 1-in-4,096 chance of winning. A node can check the winning guess in one try. The winner receives the block reward, and the network adjusts the difficulty every 32 mining blocks. A single Apple M5 core running the local reference miner tried about 1.8 million guesses per second in a short fixed-difficulty test. On a shared network a miner’s expected reward depends on its share of accepted work. [Mining code](src/pow.mjs)
 
 **For a public launch, RandomX is the preferred candidate for home miners.** It gives each guess a small program to run and memory to read. Those tasks fit ordinary processors and reduce the advantage of custom mining hardware. Efficient mining requires roughly 2.5 GiB of available memory. If one person runs ten comparable computers, they still get roughly ten times as many chances as someone running one. [RandomX design and CPU requirements](https://github.com/tevador/RandomX)
 
 A wallet with a “Start mining” button would let a newcomer create an address and begin with zero SILT. Solo mining and an optional decentralized pool would let smaller miners retain control over which blocks they build. These are public-launch design choices. Monero’s P2Pool illustrates how miners can share payouts while building their own blocks. Silt’s implementation today is a local SHA-384 miner. Whoever controls most of the active mining power can dominate block production, and one operator can own multiple wallets or validator keys. [Monero mining options](https://www.getmonero.org/get-started/mining/#p2pool-the-best-of-both-solo-and-pool-mining)
 
-**The earliest PoS block for a default v9 chain is 400,001.** The first 400,000 mined blocks issue 100,000 SILT and take about 13 days 21 hours at the three-second target. A miner who has 50 spendable SILT can lock 10 of it to stand as a validator and keep the rest, less the transaction fee, available. Until the handoff, miners continue producing blocks and receive the subsidy. Bonding earns no staking reward during PoW.
+**The JavaScript v9 defaults put the earliest PoS block at 400,001.** The first 400,000 mined blocks issue 100,000 SILT and take about 13 days 21 hours at the three-second target. A miner who has 50 spendable SILT can lock 10 of it to stand as a validator and keep the rest, less the transaction fee, available. Until the handoff, miners continue producing blocks and receive the subsidy. Bonding earns no staking reward during PoW.
 
 A candidate needs 10 SILT of personal stake plus the 0.001 SILT transaction fee. Holders can lock their own SILT and approve up to 16 candidates in one nomination. Each grain can back at most one seat. Tiny positions can have zero backing for a session if every fractional allocation rounds below one grain. The holder retains the locked amount. An election fills up to 16 seats. The minimum self-bond allows someone to stand for election. The support needed to win depends on the other candidates and nominations.
 
@@ -122,6 +130,8 @@ The block timestamp has one-second resolution. Three ticks make one target block
 The local demo uses simulated slot times. Actual propagation, competing blocks, missed slots and finality under independent operators have yet to be measured.
 
 ### Bringing up a Substrate localnet and testnet
+
+**Historical v5 and v6 host.** These instructions reproduce earlier handoff experiments. Current operators should use the SDK release procedure above.
 
 The Rust host runs a native FRAME runtime, maintains Substrate V1 tries, and verifies SCALE headers, SHA-384 mining seals and ML-DSA-65 quorum certificates. Peers exchange signed blocks over loopback, maintain separate journals, and re-execute the chain on import or restart. The SDK's sequential Phragmén election selects validators from actual bonded and nominated mining rewards. [Node](substrate/node/src/chain.rs) · [Runtime](substrate/runtime/src/lib.rs) · [Election](substrate/election/src/lib.rs)
 
@@ -293,3 +303,7 @@ Gamma’s proposed V487 design burns alpha to create dollar-denominated, subnet-
 The historical reference is the March 2023 Finney fork after Nakamoto and the October 2023 subnet release, through the pre-dTAO period. Null is a later owner-selected subnet reward mechanism. Yuma remains the documented default. Silt uses that separation of subnet evaluation and chain security. [Finney history](https://blog.bittensor.com/tao-token-economy-explained-17a3a90cd44e) · [October subnet release](https://blog.bittensor.com/october-network-update-29abbcf13a87) · [Null consensus](https://www.bittensor.com/docs/guides/null-consensus)
 
 I chose a standalone implementation because this design supplies native currency for securing the base chain and prices work tokens through funded bids and asks. The original Dynamic TAO proposal ties subnet pricing and emission allocation to constant-product markets. Silt borrows Stellar’s ledger-native standing offers and maker-price fills. These sources informed the design. [Dynamic TAO paper](https://learnbittensor.org/papers/dynamic-tao.pdf) · [RaoFoundation Subtensor](https://github.com/RaoFoundation/subtensor) · [Stellar order books](https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools)
+
+## License
+
+Silt’s original code is available under the Apache License, Version 2.0. You can fork it, modify it, run your own chain, and distribute it commercially. The license includes a contributor patent grant. Keep the license and applicable notices with redistributions and identify files you change. Dependencies retain their upstream terms. [License](LICENSE) · [Notices](NOTICE)

@@ -1,0 +1,130 @@
+{
+  "sourceRevision": "83c262a783c01240b36d8e7146bd9f9dbd96a4b2",
+  "scope": "Byte-level section comparison of the earlier local Apple-built Wasm and shipped Linux-built Wasm. Matching ABI/type sections are checked independently of the executable instruction/data hashes. Embedded paths directly demonstrate build-environment differences. This report makes no whole-program equivalence claim.",
+  "prior": {
+    "sha256": "e27e6c287eef4512efad9de8f004471f3f80ef8d92099917a06a9b968aa8bdcb",
+    "bytes": 1718970,
+    "registryPrefixCounts": {
+      "/private/tmp/silt-sdk-proof.JcVMqP/registry/registry/src": 34
+    }
+  },
+  "delivered": {
+    "sha256": "1ae18a6ee38102e833512bca24ab913854ae36b02b4ce99e99e1fc8098b9b9ed",
+    "bytes": 1718043,
+    "registryPrefixCounts": {
+      "/usr/local/cargo/registry/src": 34
+    }
+  },
+  "functionBodyCount": [
+    1804,
+    1804
+  ],
+  "functionBodiesWithEqualBytecodeAtSameIndex": 926,
+  "sections": {
+    "types": {
+      "equal": true,
+      "priorSha256": "49dcf791303985a87039a8d3551add6bd21c71dc6a093f32b2e26e7e1d8566b3",
+      "deliveredSha256": "49dcf791303985a87039a8d3551add6bd21c71dc6a093f32b2e26e7e1d8566b3",
+      "priorBytes": 501,
+      "deliveredBytes": 501
+    },
+    "imports": {
+      "equal": true,
+      "priorSha256": "0b470123e9bdf1ebb8fc6869b126784679726305a10b118382c90a2786d0ae92",
+      "deliveredSha256": "0b470123e9bdf1ebb8fc6869b126784679726305a10b118382c90a2786d0ae92",
+      "priorBytes": 764,
+      "deliveredBytes": 764
+    },
+    "functionTypes": {
+      "equal": false,
+      "priorSha256": "10f15c81caaed0c850e4761c6304bc7a84d89cd632fb5d0d6ccfee18d124fcf8",
+      "deliveredSha256": "ce306251c1b43dfdc1192e106d1843d102c89757ca2b5c1decfd2f78f785bb41",
+      "priorBytes": 1806,
+      "deliveredBytes": 1806
+    },
+    "tables": {
+      "equal": true,
+      "priorSha256": "e086a9bcce09beca920b328068bbe97585214be2ac4158544fc91127715e1a10",
+      "deliveredSha256": "e086a9bcce09beca920b328068bbe97585214be2ac4158544fc91127715e1a10",
+      "priorBytes": 7,
+      "deliveredBytes": 7
+    },
+    "memory": {
+      "equal": true,
+      "priorSha256": "e3c4e8c4be74ea7897d60436685f5014a88654a4f415f7e08b959984bf15f5d0",
+      "deliveredSha256": "e3c4e8c4be74ea7897d60436685f5014a88654a4f415f7e08b959984bf15f5d0",
+      "priorBytes": 3,
+      "deliveredBytes": 3
+    },
+    "globals": {
+      "equal": false,
+      "priorSha256": "41776f851c10015127d609cf315b4c082d457d99733181ff8ef21dc7433da99e",
+      "deliveredSha256": "3484b0cbfd12fec9264e11607da5196611463468d0b106ffd4dde15e1f5bdecd",
+      "priorBytes": 17,
+      "deliveredBytes": 17
+    },
+    "exports": {
+      "equal": true,
+      "priorSha256": "ed40103c3f591f68b969bf27c5b770e38236bd7755639583230e94b87c0ec3e9",
+      "deliveredSha256": "ed40103c3f591f68b969bf27c5b770e38236bd7755639583230e94b87c0ec3e9",
+      "priorBytes": 606,
+      "deliveredBytes": 606
+    },
+    "elements": {
+      "equal": false,
+      "priorSha256": "d82b34374701ae94e74845155824d3f9e0d21e15e41638a8e9d5ea167c5ff7cc",
+      "deliveredSha256": "1e590663bd68dd819a87193b1aa369dae8d6bf2143b4415ec95c3cab53bceb9c",
+      "priorBytes": 809,
+      "deliveredBytes": 809
+    },
+    "code": {
+      "equal": false,
+      "priorSha256": "6aade3fe7cf017636842744b88db44effd5c15b839a4633897e2dd04a047fcfd",
+      "deliveredSha256": "f615b3ed7c99dacd667d8baeb8eb33b6dd6221c1f7f0e754ee3c12d222fc6dc8",
+      "priorBytes": 1310600,
+      "deliveredBytes": 1310628
+    },
+    "data": {
+      "equal": false,
+      "priorSha256": "5945bf28b8193b08e8ea4ec8a5e5baa5bb8d531e4b37378f07905aff06efb8ea",
+      "deliveredSha256": "f80cf878f66d349dccc9abc239f81d3caddd22c4685690771010870267f87e75",
+      "priorBytes": 85675,
+      "deliveredBytes": 84715
+    },
+    "custom:runtime_version": {
+      "equal": true,
+      "priorSha256": "5250975440992e0d447a60ebf56f3382285eef80ec0f96c7878a91e23fc49c7f",
+      "deliveredSha256": "5250975440992e0d447a60ebf56f3382285eef80ec0f96c7878a91e23fc49c7f",
+      "priorBytes": 36,
+      "deliveredBytes": 36
+    },
+    "custom:runtime_apis": {
+      "equal": true,
+      "priorSha256": "93438e51b5fad33db897262d4ac55f8d74d807190389b36cd16c97b44ab85a6c",
+      "deliveredSha256": "93438e51b5fad33db897262d4ac55f8d74d807190389b36cd16c97b44ab85a6c",
+      "priorBytes": 84,
+      "deliveredBytes": 84
+    },
+    "custom:name": {
+      "equal": false,
+      "priorSha256": "4919e41cf45d4b7e1c9738a5957d0cec4f7b81c7abcdee30cb5b72099bbb5840",
+      "deliveredSha256": "6c910202e9fe79681f2258c31688935c93e603e750d262ca788521d53ee701dc",
+      "priorBytes": 317867,
+      "deliveredBytes": 317872
+    },
+    "custom:producers": {
+      "equal": true,
+      "priorSha256": "3941f6bfc58b58dba10f0e3014bb2a002a2f007672067caa757cf885288aab3d",
+      "deliveredSha256": "3941f6bfc58b58dba10f0e3014bb2a002a2f007672067caa757cf885288aab3d",
+      "priorBytes": 68,
+      "deliveredBytes": 68
+    },
+    "custom:target_features": {
+      "equal": true,
+      "priorSha256": "b95909aba0bb0b51178fbe0c20118b26e96470b5ba8ed751564e2e5f1b6713a3",
+      "deliveredSha256": "b95909aba0bb0b51178fbe0c20118b26e96470b5ba8ed751564e2e5f1b6713a3",
+      "priorBytes": 18,
+      "deliveredBytes": 18
+    }
+  }
+}
