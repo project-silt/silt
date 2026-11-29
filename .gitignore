@@ -8,3 +8,4 @@ private-node/
 *.key
 control.token
 /dist/*.docker.tar
+/dist/**/*.docker.tar

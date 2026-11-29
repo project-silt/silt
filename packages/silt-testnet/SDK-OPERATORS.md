@@ -34,6 +34,15 @@ python3 substrate/localnet/sdk_docker.py --image silt-sdk:rc --output silt-accep
 
 The rehearsal creates local operator keys, Docker networks and volumes, then removes its containers and volumes on exit. A successful report includes the shared election, both terminal branches, finalized custody and the participant transactions. A failed run writes a partial report with `complete: false`. The nodes in separate containers all share one physical host.
 
+Maintainers can assemble an offline distribution from a clean checkout of the tested commit. Keep the acceptance report and output directory outside that checkout. The packager matches the commit label, image ID, executable hashes and raw spec against the completed run. It exports and reloads that local image, then generates the source archive twice and verifies its contents.
+
+```sh
+python3 packages/silt-testnet/package_sdk_release.py --image silt-sdk:rc \
+  --acceptance /path/to/silt-acceptance.json --output /path/to/new-release-directory
+```
+
+Recipients can run `shasum -a 256 -c SHA256SUMS` inside the distribution directory. Authenticate the digest of `SHA256SUMS` with the distributor before use.
+
 ## Start an operator
 
 The examples below use the executables from the image. Mount a private data directory writable only by the operator at `/data` and the agreed spec read-only at `/chain/silt-raw.json`. Keep the whole data directory on durable storage. Set up the peer connection with the other operators' reachable multiaddresses. The default RPC port is 9944 and the peer port is 30333. Use the local RPC endpoint for wallet commands.
