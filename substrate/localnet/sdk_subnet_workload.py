@@ -1,0 +1,566 @@
+"""Exercise two parallel subnets using documented SDK RPC and fresh holder keys."""
+
+import argparse
+import hashlib
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "clients"))
+from sdk_wallet import Chain, local, require
+
+GRAIN = 10**9
+FEE = 10**6
+
+
+def asset(ticker):
+    return list(ticker.encode("ascii"))
+
+
+def digest(data):
+    return list(hashlib.sha384(data).digest())
+
+
+def paid(call, fee="Native"):
+    return {"Paid": {"fee": fee, "call": call}}
+
+
+class Run:
+    def __init__(self, args):
+        self.chain = Chain(args.wallet, args.rpc, args.genesis, args.timeout)
+        self.work = args.keys_dir
+        self.work.mkdir(mode=0o700)
+        self.keys = {"owner": args.owner_key}
+        for name in ("worker1", "worker2", "r1", "r2", "r3", "provider", "recipient"):
+            key = self.work / (name + ".key")
+            local(args.wallet, "keygen", key)
+            self.keys[name] = key
+        self.accounts = {
+            name: list(bytes.fromhex(local(args.wallet, "address", path)["account"]))
+            for name, path in self.keys.items()
+        }
+        self.workers = sorted(("worker1", "worker2"), key=self.accounts.__getitem__)
+        self.events = {}
+
+    def query(self, name, **params):
+        return self.chain.query({name: params} if params else name)
+
+    def tx(self, name, actor, call, fee="Native"):
+        entry = self.chain.send(self.keys[actor], paid(call, fee))
+        self.events[name] = entry
+        return entry
+
+    def grant(self, name, who, call, expires):
+        worker = self.accounts[who]
+        nonce = self.query("Account", account=worker)["nonce"]
+        call_hash = local(self.chain.wallet, "hash-call", data=call)
+        self.tx(
+            name + " grant",
+            "owner",
+            {
+                "Grant": {
+                    "worker": worker,
+                    "nonce": nonce,
+                    "expires": expires,
+                    "call_hash": list(bytes.fromhex(call_hash)),
+                }
+            },
+        )
+        return {"Grant": {"sponsor": self.accounts["owner"]}}
+
+    def sponsor(self, name, who, call, expires):
+        self.tx(name, who, call, self.grant(name, who, call, expires))
+
+    def finish_round(self, ticker, review=False, reject=False):
+        rows = self.accounts
+        start = self.chain.head()[0]
+        submit_until = start + 120
+        review_until = submit_until + 120 if review else submit_until
+        work_files = [self.work / (ticker + "-job-" + name) for name in self.workers]
+        outputs = [self.work / (ticker + "-result-" + name) for name in self.workers]
+        assignments = []
+        for i, (worker, brief, out) in enumerate(
+            zip(self.workers, work_files, outputs)
+        ):
+            brief.write_bytes(f"Check if {i + 2} + {i + 2} = {2 * (i + 2)}".encode())
+            out.write_bytes(f"{i + 2}+{i + 2}={2 * (i + 2)}".encode())
+            assignment = (
+                {"Review": {"brief": digest(brief.read_bytes())}}
+                if review
+                else {"Dot": {"left": [i + 2], "right": [i + 2]}}
+            )
+            assignments.append([rows[worker], assignment])
+        prefix = ticker + (" rejected" if reject else "")
+        view = self.query("Subnet", asset=asset(ticker))
+        version = view["subnet"]["version"]
+        self.tx(
+            prefix + " open",
+            "owner",
+            {
+                "Subnet": {
+                    "OpenRound": {
+                        "id": asset(ticker),
+                        "version": version,
+                        "submit_until": submit_until,
+                        "review_until": review_until,
+                        "jobs": assignments,
+                    }
+                }
+            },
+        )
+        current = self.query("Subnet", asset=asset(ticker))["round"]
+        require(
+            current["jobs"] == assignments, "owner terms or assignment list changed"
+        )
+        terms = {
+            "id": asset(ticker),
+            "round": current["id"],
+            "version": version,
+            "terms": current["terms"],
+        }
+        for i, (worker, out) in enumerate(zip(self.workers, outputs)):
+            observed = self.query("Subnet", asset=asset(ticker))["round"]
+            require(
+                observed["jobs"][i] == assignments[i]
+                and observed["terms"] == terms["terms"],
+                "worker received different job",
+            )
+            output = (
+                {"Artifact": digest(out.read_bytes())}
+                if review
+                else {"Integer": (i + 2) ** 2}
+            )
+            self.sponsor(
+                prefix + " submit " + worker,
+                worker,
+                {"Subnet": {"SubmitRound": {**terms, "output": output}}},
+                submit_until,
+            )
+        if review:
+            for reviewer, weights in zip(
+                ("r1", "r2", "r3"),
+                [[0, 0]] * 3 if reject else [[65535, 0], [0, 1], [0, 0]],
+            ):
+                confirmed = self.query("Subnet", asset=asset(ticker))
+                policy = confirmed["subnet"]["rules"]["policy"]["Review"]
+                require(rows[reviewer] in policy["reviewers"], "unregistered reviewer")
+                signed_outputs = confirmed["round"]["outputs"]
+                scores = []
+                for i, (brief, out) in enumerate(zip(work_files, outputs)):
+                    hashed = digest(out.read_bytes())
+                    require(
+                        assignments[i][1]["Review"]["brief"]
+                        == digest(brief.read_bytes())
+                        and signed_outputs[i] == {"Artifact": hashed},
+                        "reviewed bytes differ from on-chain commitments",
+                    )
+                    scores.append([hashed, weights[i]])
+                self.sponsor(
+                    prefix + " ballot " + reviewer,
+                    reviewer,
+                    {"Subnet": {"VoteRound": {**terms, "scores": scores}}},
+                    review_until,
+                )
+        else:
+            self.tx(prefix + " close", "owner", {"Subnet": {"CloseRound": terms}})
+        final = self.query("Subnet", asset=asset(ticker))
+        last = final["last_round"]
+        require(
+            final["round"] is None
+            and last["terms"] == terms["terms"]
+            and last["verdict"] == ("Rejected" if reject else "Accepted"),
+            "round remains open or settled different terms",
+        )
+        reward = 0 if reject else 250_000_000
+        require(
+            last["minted"] == reward
+            and sum(v for _, v in last["miners"] + last["reviewers"])
+            + last["owner_reward"]
+            == reward,
+            "incorrect role allocation or duplicated subsidy",
+        )
+        if not reject:
+            expected = 62_500_000 if review else 125_000_000
+            require(
+                last["miners"] == [[rows[w], expected] for w in self.workers],
+                "worker allocations disagree with scores",
+            )
+        self.events[prefix + " settlement"] = last
+
+    def register(self, ticker, policy, split, fixed):
+        base = self.query("Supply")
+        self.tx(
+            ticker + " register",
+            "owner",
+            {
+                "Subnet": {
+                    "Register": {
+                        "id": asset(ticker),
+                        "lot_size": 1000,
+                        "fixed": fixed,
+                        "max_burn": base["next_registration"],
+                        "bootstrap_miner": None,
+                        "rules": {
+                            "policy": policy,
+                            "split": split,
+                            "admission": "Open",
+                        },
+                    }
+                }
+            },
+        )
+        subnet = self.query("Subnet", asset=asset(ticker))["subnet"]
+        after = self.query("Supply")
+        require(
+            after["burned"] - base["burned"] == subnet["registration_burn"]
+            and subnet["registration_burn"] >= GRAIN
+            and subnet["issued"] == 0
+            and subnet["fixed"] == fixed,
+            "registration burn or initial supply mismatch",
+        )
+
+    def place(self, name, ticker, side, quantity, price):
+        self.tx(
+            name,
+            "owner",
+            {
+                "Market": {
+                    "Place": {
+                        "asset": asset(ticker),
+                        "side": side,
+                        "quantity": quantity,
+                        "price": price,
+                    }
+                }
+            },
+        )
+
+    def book_fee(self, ticker, deadline):
+        return {
+            "Book": {
+                "asset": asset(ticker),
+                "min_price": 1000,
+                "max_tokens": FEE,
+                "max_change": 0,
+                "valid_until": deadline,
+            }
+        }
+
+    def transfer(self, who, to, qty):
+        return {
+            "Subnet": {
+                "Transfer": {"id": asset("SCI"), "to": self.accounts[to], "amount": qty}
+            }
+        }
+
+    def wait_past(self, height):
+        until = time.monotonic() + self.chain.timeout
+        while self.chain.head()[0] <= height:
+            if time.monotonic() >= until:
+                raise TimeoutError(f"finality did not pass {height}")
+            time.sleep(0.4)
+
+    def last_bid(self):
+        c = self.chain
+        transfer = self.transfer("worker1", "recipient", 1)
+        deadline = c.head()[0] + 10
+        fee = self.book_fee("SCI", deadline)
+        try:
+            c.prepare(self.keys["worker1"], paid(transfer, fee))
+        except ValueError as err:
+            require(
+                "bid" in str(err).lower() or "liquidity" in str(err).lower(),
+                f"unexpected empty-book refusal: {err}",
+            )
+            self.events["empty book"] = {"failure": str(err)}
+        else:
+            raise ValueError("empty order book quoted as funded")
+        self.place("one funded fee bid", "SCI", "Buy", FEE, 1000)
+        start = c.head()[0]
+        deadline = start + 6
+        fee = self.book_fee("SCI", deadline)
+        signed = {}
+        start_nonces = {}
+        for worker in self.workers:
+            preview = c.prepare(self.keys[worker], paid(transfer, fee))
+            start_nonces[worker] = preview["nonce"]
+            signed[worker] = local(
+                c.wallet,
+                "sign",
+                self.keys[worker],
+                data={
+                    "genesis": c.genesis,
+                    "nonce": preview["nonce"],
+                    "action": preview["action"],
+                },
+            )
+        for worker in self.workers:
+            try:
+                c.submit(signed[worker])
+            except ValueError as err:
+                # A successful first inclusion may already have spent the only
+                # bid. Confirm exactly one settlement from finalized history below.
+                self.events["pool refusal " + worker] = str(err)
+        self.wait_past(deadline)
+        seen = []
+        for height in range(start + 1, deadline + 1):
+            block = c.call("chain_getBlockHash", height)
+            for name, tx in signed.items():
+                row = c.query(
+                    {"Receipt": {"tx": list(bytes.fromhex(tx["tx_id"]))}}, block
+                )
+                if row:
+                    seen.append((name, height, row))
+        require(
+            len(seen) == 1
+            and seen[0][2]["error"] is None
+            and seen[0][2]["fee"] == FEE
+            and seen[0][2]["asset_sold"] == FEE
+            and seen[0][2]["native_change"] == 0,
+            "last bid funded an unexpected number of transactions",
+        )
+        for worker in self.workers:
+            funds = self.query("Account", account=self.accounts[worker])
+            require(
+                funds["nonce"] == start_nonces[worker] + int(worker == seen[0][0])
+                and funds["free"] == 0,
+                "losing fee claim spent funds or a participating wallet obtained unwanted SILT",
+            )
+        self.events["competing fee claims"] = seen
+        return seen[0][0]
+
+    def path_payment(self, worker):
+        self.place("fund path and fee bid", "VEC", "Buy", FEE + 1_000, 1000)
+        start = self.chain.head()[0]
+        path = {
+            "Market": {
+                "PathPay": {
+                    "sell": asset("VEC"),
+                    "buy": asset("SCI"),
+                    "recipient": self.accounts["recipient"],
+                    "max_input": 1000,
+                    "min_output": 1000,
+                    "valid_until": start + 50,
+                }
+            }
+        }
+        fee = self.book_fee("VEC", start + 50)
+        before = self.query("Book", asset=asset("VEC"))
+        try:
+            self.chain.prepare(self.keys[worker], paid(path, fee))
+        except ValueError as err:
+            require("ask" in str(err).lower(), f"unexpected path refusal: {err}")
+            self.events["empty second leg"] = {"failure": str(err)}
+        else:
+            raise ValueError("path quote succeeded without an ask")
+        require(
+            before == self.query("Book", asset=asset("VEC")),
+            "path quote changed the fee book",
+        )
+        self.place("fund SCI ask", "SCI", "Sell", 1000, 1000)
+        result = self.tx("atomic VEC-SILT-SCI payment", worker, path, fee)
+        quote = result["preflight"]["path_quote"]
+        require(
+            quote["input"] == 1000
+            and quote["output"] == 1000
+            and result["receipt"]["asset_sold"] == FEE,
+            "routed payment used unexpected fills",
+        )
+
+    def service(self, worker):
+        c = self.chain
+        self.tx(
+            "fund provider",
+            "owner",
+            {"Transfer": {"to": self.accounts["provider"], "amount": 30 * FEE}},
+        )
+        fee = self.book_fee("SCI", c.head()[0] + 100)
+        self.place("SCI service fee bid", "SCI", "Buy", FEE, 1000)
+        terms = b"Return the SHA-384 commitment to the buyer's supplied bytes."
+        window = 6
+        offer = self.tx(
+            "publish service",
+            "provider",
+            {
+                "Service": {
+                    "Publish": {
+                        "asset": asset("SCI"),
+                        "terms": digest(terms),
+                        "endpoint": list(b"silt:sha384-echo"),
+                        "price": 1,
+                        "window": window,
+                        "sponsorship": 2 * FEE,
+                    }
+                }
+            },
+        )
+
+        def object_id(entry, kind):
+            preview = entry["preflight"]
+            return list(
+                bytes.fromhex(
+                    local(
+                        c.wallet,
+                        "service-id",
+                        c.genesis,
+                        bytes(preview["account"]).hex(),
+                        str(preview["nonce"]),
+                        kind,
+                    )
+                )
+            )
+
+        offer_id = object_id(offer, "offer")
+        request = b"Smallest possible SCI invoice"
+
+        def buy(label, fee):
+            return self.tx(
+                label,
+                worker,
+                {
+                    "Service": {
+                        "Buy": {
+                            "offer": offer_id,
+                            "request": digest(request),
+                            "max_price": 1,
+                            "valid_until": c.head()[0] + 40,
+                        }
+                    }
+                },
+                fee,
+            )
+
+        purchase = buy("worker buys one service grain", fee)
+        order = object_id(purchase, "order")
+        state = self.query("Purchase", id=order)
+        require(
+            state["price"] == 1 and state["request"] == digest(request),
+            "purchase did not escrow one verified grain",
+        )
+        proof = local(
+            c.wallet,
+            "accept",
+            self.keys[worker],
+            data={
+                "genesis": c.genesis,
+                "order": bytes(order).hex(),
+                "result": hashlib.sha384(request).hexdigest(),
+            },
+        )
+        self.tx(
+            "provider delivers",
+            "provider",
+            {
+                "Service": {
+                    "Deliver": {
+                        "order": order,
+                        "result": digest(request),
+                        "buyer_acceptance": proof,
+                    }
+                }
+            },
+        )
+        require(
+            self.query("Purchase", id=order) is None
+            and self.query(
+                "Holding", asset=asset("SCI"), account=self.accounts["provider"]
+            )["balance"]
+            == 1,
+            "provider did not receive exactly one grain",
+        )
+        before = self.query(
+            "Holding", asset=asset("SCI"), account=self.accounts[worker]
+        )["balance"]
+        second = buy("buy for timeout", "Service")
+        timed = object_id(second, "order")
+        self.wait_past(self.query("Purchase", id=timed)["deadline"])
+        self.tx(
+            "sponsored refund",
+            worker,
+            {"Service": {"Refund": {"order": timed}}},
+            "Service",
+        )
+        require(
+            self.query("Purchase", id=timed) is None
+            and self.query("Subnet", asset=asset("SCI"))["services"] == 0
+            and self.query(
+                "Holding", asset=asset("SCI"), account=self.accounts[worker]
+            )["balance"]
+            == before
+            and self.query("Account", account=self.accounts[worker])["free"] == 0,
+            "service refund or zero-SILT custody disagrees",
+        )
+
+    def execute(self):
+        for worker in self.workers:
+            require(
+                self.query("Account", account=self.accounts[worker])["free"] == 0,
+                "expected zero-SILT worker",
+            )
+        self.register("VEC", "Dot", {"miner": 10000, "owner": 0, "reviewers": 0}, True)
+        self.register(
+            "SCI",
+            {
+                "Review": {
+                    "rules": list(
+                        b"Score submitted arithmetic observations independently. Zero means reject."
+                    ),
+                    "reviewers": [self.accounts[x] for x in ("r1", "r2", "r3")],
+                    "threshold": 2,
+                }
+            },
+            {"miner": 5000, "owner": 0, "reviewers": 5000},
+            False,
+        )
+        self.finish_round("VEC")
+        self.finish_round("SCI", True)
+        self.finish_round("SCI", True, True)
+        require(
+            self.query("Subnet", asset=asset("SCI"))["subnet"]["issued"] == 250_000_000,
+            "rejected research issued extra SCI",
+        )
+        worker = self.last_bid()
+        self.path_payment(worker)
+        self.service(worker)
+        return {
+            "genesis": self.chain.genesis,
+            "finalized": self.chain.head(),
+            "accounts": self.accounts,
+            "events": self.events,
+            "supply": self.query("Supply"),
+        }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--wallet", default="silt-wallet")
+    p.add_argument("--rpc", default="http://127.0.0.1:9944")
+    p.add_argument("--genesis", required=True)
+    p.add_argument("--owner-key", type=Path, required=True)
+    p.add_argument(
+        "--keys-dir",
+        type=Path,
+        required=True,
+        help="new directory for this disposable run",
+    )
+    p.add_argument("--timeout", type=int, default=180)
+    p.add_argument("--output", type=Path, required=True)
+    args = p.parse_args()
+    report = Run(args).execute()
+    with args.output.open("x") as f:
+        json.dump(report, f, indent=2)
+        f.write("\n")
+    print(
+        json.dumps(
+            {
+                "output": str(args.output),
+                "finalized": report["finalized"],
+                "events": len(report["events"]),
+            }
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

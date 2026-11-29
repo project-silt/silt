@@ -1,0 +1,317 @@
+"""Sign locally, submit via standard Substrate RPC, and read finalized Silt receipts."""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def normalize_hash(value):
+    require(
+        isinstance(value, str) and re.fullmatch(r"(?:0x)?[a-fA-F0-9]{64}", value),
+        "expected a 32-byte hexadecimal hash",
+    )
+    return "0x" + value.removeprefix("0x").lower()
+
+
+def local(wallet, *args, data=None):
+    proc = subprocess.run(
+        [str(wallet), *map(str, args)],
+        input=json.dumps(data),
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    require(proc.returncode == 0, proc.stderr.strip() or "wallet failed")
+    return json.loads(proc.stdout)
+
+
+def rpc(endpoint, method, params):
+    req = Request(
+        endpoint,
+        data=json.dumps(
+            {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        ).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urlopen(req, timeout=10) as response:
+        raw = response.read(8 * 1024 * 1024 + 1)
+    require(len(raw) <= 8 * 1024 * 1024, "RPC response exceeds 8 MiB")
+    reply = json.loads(raw)
+    require(
+        reply.get("jsonrpc") == "2.0" and reply.get("id") == 1,
+        "mismatched RPC response",
+    )
+    require("error" not in reply, f"{method}: {reply.get('error')}")
+    return reply["result"]
+
+
+class Chain:
+    def __init__(self, wallet, endpoint, genesis, timeout=180):
+        self.wallet, self.endpoint, self.timeout = wallet, endpoint, timeout
+        self.genesis = normalize_hash(genesis)
+        require(
+            self.call("chain_getBlockHash", 0) == self.genesis,
+            "unexpected genesis on RPC endpoint",
+        )
+
+    def call(self, method, *params):
+        return rpc(self.endpoint, method, list(params))
+
+    def head(self, finalized=True):
+        if finalized:
+            block_hash = self.call("chain_getFinalizedHead")
+            height = int(self.call("chain_getHeader", block_hash)["number"], 16)
+        else:
+            block_hash = self.call("chain_getBlockHash")
+            height = int(self.call("chain_getHeader", block_hash)["number"], 16)
+        return height, block_hash
+
+    def query(self, query, block=None):
+        if block is None:
+            block = self.head()[1]
+        encoded = local(self.wallet, "query-encode", data=query)
+        result = self.call("state_call", "SiltApi_holder_query", encoded, block)
+        response = local(self.wallet, "query-decode", data=result)
+        require("Error" not in response, response.get("Error"))
+        key = query if isinstance(query, str) else next(iter(query))
+        return response[key]
+
+    def account(self, value):
+        return list(
+            bytes.fromhex(local(self.wallet, "decode-address", value)["account"])
+        )
+
+    def prepare(self, key, action, finalized=True):
+        """Take every pre-sign quote from one immutable state; expose actual fills and limits."""
+        height, block = self.head(finalized)
+        actor = list(bytes.fromhex(local(self.wallet, "address", key)["account"]))
+        funds = self.query({"Account": {"account": actor}}, block)
+        quote = {
+            "height": height,
+            "block": block,
+            "account": actor,
+            "nonce": funds["nonce"],
+            "action": action,
+        }
+        paid = action.get("Paid")
+        if paid is None:
+            return quote
+        fee, call = paid["fee"], paid["call"]
+        supply = self.query("Supply", block)
+        base = supply["fee"]
+        book_fee = fee.get("Book") if isinstance(fee, dict) else None
+        if book_fee is not None:
+            asset = book_fee["asset"]
+            q = self.query(
+                {
+                    "FeeQuote": {
+                        "asset": asset,
+                        "payer": actor,
+                        "min_price": book_fee["min_price"],
+                    }
+                },
+                block,
+            )
+            held = self.query({"Holding": {"asset": asset, "account": actor}}, block)[
+                "balance"
+            ]
+            require(
+                q["tokens_sold"] <= min(held, book_fee["max_tokens"])
+                and height < book_fee["valid_until"],
+                "fee quote exceeds token balance, signed limit or expiry",
+            )
+            require(
+                book_fee["max_change"] is None
+                or q["native_change"] <= book_fee["max_change"],
+                "fee quote exceeds signed change ceiling",
+            )
+            quote["fee_quote"] = {
+                **q,
+                "ticker": bytes(asset).decode("ascii"),
+                "grains_per_token": 10**9,
+            }
+        elif fee == "Native":
+            require(
+                funds["free"] >= base, "insufficient available SILT for the chain fee"
+            )
+        elif isinstance(fee, dict) and "Grant" in fee:
+            grant = self.query(
+                {
+                    "Grant": {
+                        "sponsor": fee["Grant"]["sponsor"],
+                        "worker": actor,
+                        "nonce": funds["nonce"],
+                    }
+                },
+                block,
+            )
+            require(
+                grant
+                and bytes(grant[0]).hex() == local(self.wallet, "hash-call", data=call)
+                and height < grant[1],
+                "grant missing, expired, or bound to another call",
+            )
+        if "PathPay" in call.get("Market", {}):
+            path = call["Market"]["PathPay"]
+            q = self.query(
+                {
+                    "PathQuote": {
+                        "payer": actor,
+                        "sell": path["sell"],
+                        "buy": path["buy"],
+                        "min_output": path["min_output"],
+                        "book_fee": book_fee,
+                    }
+                },
+                block,
+            )
+            held = self.query(
+                {"Holding": {"asset": path["sell"], "account": actor}}, block
+            )["balance"]
+            charged = (
+                quote.get("fee_quote", {}).get("tokens_sold", 0)
+                if book_fee and book_fee["asset"] == path["sell"]
+                else 0
+            )
+            require(
+                q["input"] <= min(held - charged, path["max_input"])
+                and height < path["valid_until"],
+                "path quote exceeds balance, signed input limit or expiry",
+            )
+            quote["path_quote"] = q
+        if "Buy" in call.get("Service", {}):
+            buy = call["Service"]["Buy"]
+            offer = self.query({"Offer": {"id": buy["offer"]}}, block)
+            require(
+                offer
+                and offer["price"] <= buy["max_price"]
+                and height < buy["valid_until"],
+                "expired or repriced offer",
+            )
+            require(
+                fee != "Service" or offer["sponsorship"] >= 2 * base,
+                "insufficient service sponsorship",
+            )
+            quote["invoice"] = {
+                "asset": bytes(offer["asset"]).decode(),
+                "grains": offer["price"],
+                "grains_per_token": 10**9,
+            }
+        return quote
+
+    def submit(self, signed):
+        require(
+            normalize_hash(signed["genesis"]) == self.genesis,
+            "signed transaction belongs to another chain",
+        )
+        tx_hash = self.call("author_submitExtrinsic", signed["extrinsic"])
+        require(
+            tx_hash == signed["extrinsic_hash"],
+            "returned extrinsic hash disagrees with signed bytes",
+        )
+        return tx_hash
+
+    def wait(self, signed, since, finalized=True):
+        deadline = time.monotonic() + self.timeout
+        height = since + 1
+        while time.monotonic() < deadline:
+            top, _ = self.head(finalized)
+            while height <= top:
+                block_hash = self.call("chain_getBlockHash", height)
+                block = self.call("chain_getBlock", block_hash)
+                require(block, f"node lacks requested block {height}")
+                if signed["extrinsic"] in block["block"]["extrinsics"]:
+                    receipt = self.query(
+                        {"Receipt": {"tx": list(bytes.fromhex(signed["tx_id"]))}},
+                        block_hash,
+                    )
+                    return {
+                        "height": height,
+                        "block": block_hash,
+                        "finalized": finalized,
+                        "receipt": receipt,
+                        "tx_id": signed["tx_id"],
+                        "extrinsic_hash": signed["extrinsic_hash"],
+                    }
+                height += 1
+            time.sleep(0.35)
+        raise TimeoutError(
+            f"timed out waiting for inclusion of {signed['extrinsic_hash']}"
+        )
+
+    def send(self, key, action, finalized=True, expected_nonce=None):
+        preview = self.prepare(key, action, finalized)
+        if expected_nonce is not None:
+            require(preview["nonce"] == expected_nonce, "account nonce changed")
+        signed = local(
+            self.wallet,
+            "sign",
+            key,
+            data={"genesis": self.genesis, "nonce": preview["nonce"], "action": action},
+        )
+        self.submit(signed)
+        record = self.wait(signed, preview["height"], finalized)
+        require(
+            record["receipt"] is not None,
+            "included SDK transaction has no runtime receipt",
+        )
+        receipt = record["receipt"]
+        require(
+            receipt["account"] == preview["account"]
+            and receipt["nonce"] == preview["nonce"],
+            "runtime receipt identifies a different signer or nonce",
+        )
+        reason = receipt["error"]
+        require(
+            reason is None,
+            f"charged dispatch failure at {record['block']}: {bytes(reason or []).decode()}",
+        )
+        return {**record, "preflight": preview}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--wallet", default="silt-wallet")
+    p.add_argument("--rpc", default="http://127.0.0.1:9944")
+    p.add_argument("--genesis", required=True)
+    p.add_argument("--timeout", type=int, default=180)
+    sub = p.add_subparsers(dest="command", required=True)
+    query = sub.add_parser("query")
+    query.add_argument("input", type=Path)
+    query.add_argument("--at")
+    for name in ("preview", "send"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("key", type=Path)
+        cmd.add_argument("input", type=Path)
+        cmd.add_argument(
+            "--mined",
+            action="store_true",
+            help="use the provisional mining tip before the first checkpoint",
+        )
+    a = p.parse_args()
+    chain = Chain(a.wallet, a.rpc, a.genesis, a.timeout)
+    data = json.loads(a.input.read_bytes())
+    if a.command == "query":
+        answer = chain.query(data, normalize_hash(a.at) if a.at else None)
+    elif a.command == "preview":
+        answer = chain.prepare(a.key, data, not a.mined)
+    else:
+        answer = chain.send(a.key, data, not a.mined)
+    print(json.dumps(answer, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, TimeoutError) as err:
+        sys.exit(str(err))

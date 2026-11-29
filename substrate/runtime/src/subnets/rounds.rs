@@ -75,8 +75,9 @@ impl Round {
     }
 }
 
-/// Largest remainder with the input's canonical account order as final tie break.
-fn distribute(pot: u64, weights: &[u64]) -> Vec<u64> {
+/// Largest remainder. Equal residuals use canonical account order rotated by
+/// previous issuance so a repeated one-grain tie alternates between workers.
+fn distribute(pot: u64, weights: &[u64], cursor: u64) -> Vec<u64> {
     let total: u128 = weights.iter().copied().map(u128::from).sum();
     if total == 0 {
         return alloc::vec![0; weights.len()];
@@ -86,11 +87,16 @@ fn distribute(pot: u64, weights: &[u64]) -> Vec<u64> {
     for (i, &weight) in weights.iter().enumerate() {
         let amount = u128::from(pot) * u128::from(weight);
         out.push((amount / total) as u64);
-        ranked.push((core::cmp::Reverse(amount % total), i));
+        let start = (cursor % weights.len() as u64) as usize;
+        ranked.push((
+            core::cmp::Reverse(amount % total),
+            (i + weights.len() - start) % weights.len(),
+            i,
+        ));
     }
     ranked.sort_unstable();
     let remaining = pot - out.iter().sum::<u64>();
-    for (_, i) in ranked.into_iter().take(remaining as usize) {
+    for (_, _, i) in ranked.into_iter().take(remaining as usize) {
         out[i] += 1;
     }
     out
@@ -234,7 +240,11 @@ pub(super) fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), Stri
             }
             let supports = weights.iter().any(|w| *w != 0);
             if supports {
-                for (sum, add) in work.weights.iter_mut().zip(distribute(ROW_UNITS, &weights)) {
+                for (sum, add) in work
+                    .weights
+                    .iter_mut()
+                    .zip(distribute(ROW_UNITS, &weights, 0))
+                {
                     *sum = sum.checked_add(add).ok_or("score overflow")?;
                 }
             }
@@ -288,6 +298,7 @@ fn settle_round(id: &AssetId, height: u32, mut net: Subnet, mut work: Round) -> 
         _ if work.weights.iter().any(|w| *w != 0) => Verdict::Accepted,
         _ => Verdict::Expired,
     };
+    let [past_miner, _, past_reviewers] = policy::entitlements(net.rules.split, net.issued);
     let [miner, owner, reviewers] = if verdict == Verdict::Accepted {
         claim_budget(id, &mut net, height)?
     } else {
@@ -304,7 +315,11 @@ fn settle_round(id: &AssetId, height: u32, mut net: Subnet, mut work: Round) -> 
         owner_reward: owner,
         minted: miner + owner + reviewers,
     };
-    for ((worker, _), grains) in work.jobs.iter().zip(distribute(miner, &work.weights)) {
+    for ((worker, _), grains) in work
+        .jobs
+        .iter()
+        .zip(distribute(miner, &work.weights, past_miner))
+    {
         credit(id, worker, grains)?;
         receipt
             .miners
@@ -312,7 +327,11 @@ fn settle_round(id: &AssetId, height: u32, mut net: Subnet, mut work: Round) -> 
             .map_err(|_| "too many workers")?;
     }
     work.ballots.as_mut().sort_unstable_by_key(|row| row.0);
-    let shares = distribute(reviewers, &alloc::vec![1; work.ballots.len()]);
+    let shares = distribute(
+        reviewers,
+        &alloc::vec![1; work.ballots.len()],
+        past_reviewers,
+    );
     for ((reviewer, _), grains) in work.ballots.iter().zip(shares) {
         credit(id, reviewer, grains)?;
         receipt

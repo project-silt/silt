@@ -1,0 +1,577 @@
+"""Run the SDK testnet partition, recovery and economic acceptance on one Docker Engine."""
+
+import argparse
+import hashlib
+import ipaddress
+import json
+import secrets
+import tempfile
+import time
+from contextlib import ExitStack
+from pathlib import Path
+
+from docker_handoff import PROBE, docker, parallel
+from handoff import require
+
+ROOT = Path(__file__).resolve().parents[2]
+RPC = "http://127.0.0.1:9944"
+DATA = "/silt"
+RAW = DATA + "/raw.json"
+SEED = DATA + "/operator.key"
+PID = DATA + "/node.pid"
+CLIENTS = "/opt/silt/substrate/clients"
+WORKLOAD = "/opt/silt/substrate/localnet/sdk_subnet_workload.py"
+REWARD = 250_000_000
+RPC_SCRIPT = """import json,sys
+sys.path.insert(0,sys.argv[1])
+from sdk_wallet import rpc
+print(json.dumps(rpc(sys.argv[2],sys.argv[3],json.load(sys.stdin))))"""
+QUERY = """import json,sys
+sys.path.insert(0,sys.argv[1])
+from sdk_wallet import Chain
+c=Chain("silt-wallet",sys.argv[2],sys.argv[3])
+print(json.dumps(c.query(json.load(sys.stdin),sys.argv[4])))"""
+LAUNCH = """import os,sys
+log=open('/silt/node.log','ab',buffering=0)
+os.dup2(log.fileno(),1); os.dup2(log.fileno(),2)
+with open('/silt/node.pid','w') as f: f.write(str(os.getpid()))
+os.execvp(sys.argv[1],sys.argv[1:])"""
+STOP = """import os,signal,sys,time
+from pathlib import Path
+p=Path('/silt/node.pid')
+if p.is_file():
+    pid=int(p.read_text()); command=Path('/proc')/str(pid)/'cmdline'
+    if command.is_file() and command.read_bytes().split(b'\\0')[0].endswith(b'silt-sdk-node'):
+        os.kill(pid,signal.SIGINT)
+        for _ in range(450):
+            if not command.is_file() or not command.read_bytes(): break
+            time.sleep(.1)
+        else: raise RuntimeError('node did not stop cleanly')
+    p.unlink()
+"""
+
+
+def wait(label, check, timeout=150):
+    end = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < end:
+        try:
+            result = check()
+            if result:
+                return result
+        except (RuntimeError, ValueError, KeyError) as err:
+            last = str(err)
+        time.sleep(0.35)
+    raise TimeoutError(f"{label}: {last or 'condition did not become true'}")
+
+
+def common_hash(nodes, height):
+    hashes = parallel(nodes, lambda n: n.rpc("chain_getBlockHash", height))
+    return hashes[0] if hashes[0] and all(h == hashes[0] for h in hashes) else None
+
+
+class Node:
+    def __init__(self, index, run, image, stack, networks, subnets, raw, label):
+        self.index = index
+        self.side = 0 if index < 2 else 1
+        self.name = f"{run}-{index}"
+        self.networks = networks
+        self.local = str(subnets[self.side].network_address + (10 + index))
+        self.transit = str(subnets[2].network_address + (10 + index))
+        self.genesis = self.anchor = self.address = self.id = None
+        volume = self.name + "-data"
+        docker("volume", "create", "--label", label, volume)
+        stack.callback(docker, "volume", "rm", volume)
+        docker(
+            "run",
+            "-d",
+            "--name",
+            self.name,
+            "--label",
+            label,
+            "--network",
+            networks[self.side],
+            "--ip",
+            self.local,
+            "--mount",
+            f"type=volume,source={volume},target={DATA}",
+            image,
+            "sleep",
+            "infinity",
+        )
+        stack.callback(docker, "rm", "-f", self.name)
+        self.connect()
+        docker("cp", raw, self.name + ":" + RAW)
+        if index < 4:
+            ident = json.loads(self.inside("silt-wallet", "keygen", SEED))
+            self.account = ident["account"]
+            self.address = ident["address"]
+        self.peers = []
+
+    def inside(self, *args, stdin=None, timeout=60):
+        return docker(
+            "exec",
+            *(["-i"] if stdin is not None else []),
+            self.name,
+            *args,
+            input_text=stdin,
+            timeout=timeout,
+        )
+
+    def connect(self):
+        docker("network", "connect", "--ip", self.transit, self.networks[2], self.name)
+
+    def disconnect(self):
+        docker("network", "disconnect", self.networks[2], self.name)
+
+    def rpc(self, method, *params):
+        return json.loads(
+            self.inside(
+                "python3",
+                "-c",
+                RPC_SCRIPT,
+                CLIENTS,
+                RPC,
+                method,
+                stdin=json.dumps(params),
+            )
+        )
+
+    def query(self, what, block):
+        return json.loads(
+            self.inside(
+                "python3",
+                "-c",
+                QUERY,
+                CLIENTS,
+                RPC,
+                self.genesis,
+                block,
+                stdin=json.dumps(what),
+            )
+        )
+
+    def addr(self, peer):
+        return peer.local if self.side == peer.side else peer.transit
+
+    def start(self, mining_until=None):
+        args = [
+            "silt-sdk-node",
+            "--chain",
+            RAW,
+            "--base-path",
+            DATA + "/chain",
+            "--database",
+            "paritydb",
+            "--state-pruning",
+            "archive",
+            "--blocks-pruning",
+            "archive",
+            "--name",
+            self.name,
+            "--listen-addr",
+            "/ip4/0.0.0.0/tcp/30333",
+            "--rpc-port",
+            "9944",
+            "--no-telemetry",
+            "--no-mdns",
+            "--allow-private-ip",
+            "--sync",
+            "full",
+        ]
+        for p in self.peers:
+            args.extend(
+                ["--reserved-nodes", f"/ip4/{self.addr(p)}/tcp/30333/p2p/{p.id}"]
+            )
+        if self.anchor:
+            args += ["--election-anchor", self.anchor]
+        if self.index < 4:
+            args += ["--validator-key", SEED]
+        if mining_until is not None:
+            args += ["--mine-to", self.address, "--mine-until", str(mining_until)]
+        docker("exec", "-d", self.name, "python3", "-c", LAUNCH, *args)
+        try:
+            found = wait(
+                f"SDK RPC on {self.name}", lambda: self.rpc("system_localPeerId"), 140
+            )
+        except TimeoutError as err:
+            raise RuntimeError(
+                self.inside("tail", "-n", "18", DATA + "/node.log")
+            ) from err
+        require(self.id is None or self.id == found, "node identity changed at restart")
+        self.id = found
+        return self
+
+    def restart(self, mining_until=None):
+        self.inside("python3", "-c", STOP)
+        return self.start(mining_until)
+
+    def best(self):
+        return int(self.rpc("chain_getHeader")["number"], 16)
+
+    def final(self):
+        h = self.rpc("chain_getFinalizedHead")
+        return int(self.rpc("chain_getHeader", h)["number"], 16)
+
+    def sign(self, action, nonce):
+        request = {"genesis": self.genesis, "action": action, "nonce": nonce}
+        return json.loads(
+            self.inside("silt-wallet", "sign", SEED, stdin=json.dumps(request))
+        )
+
+    def matrix(self, participants):
+        return json.loads(
+            self.inside("python3", "-c", PROBE, *[self.addr(p) for p in participants])
+        )
+
+    def custody(self, h):
+        return json.loads(
+            self.inside(
+                "python3",
+                CLIENTS + "/sdk_custody.py",
+                "--rpc",
+                RPC,
+                "--height",
+                str(h),
+                "--decoder",
+                "silt-custody",
+                timeout=180,
+            )
+        )
+
+
+def boot_network(stack, run, label):
+    names = []
+    nets = []
+    for suffix in ("left", "right", "shared"):
+        name = run + "-" + suffix
+        docker("network", "create", "--internal", "--label", label, name)
+        stack.callback(docker, "network", "rm", name)
+        cfg = json.loads(docker("network", "inspect", name))[0]["IPAM"]["Config"]
+        net = next(
+            ipaddress.ip_network(c["Subnet"]) for c in cfg if "." in c.get("Subnet", "")
+        )
+        require(net.num_addresses >= 32, "Docker test bridge needs 32 IPv4 addresses")
+        names.append(name)
+        nets.append(net)
+    return names, nets
+
+
+def submit_bonds(nodes, amount):
+    signed = parallel(nodes, lambda n: n.sign({"Bond": {"amount": amount}}, 0))
+    for ack in signed:
+        actual = nodes[1].rpc("author_submitExtrinsic", ack["extrinsic"])
+        require(actual == ack["extrinsic_hash"], "SDK returned wrong extrinsic hash")
+    # The miner is restarted to raise its local ceiling. Its peers retain each
+    # signed bond; reaching a common election requires all four in canonical blocks.
+    nodes[0].restart(20)
+    for ack in signed:
+        try:
+            nodes[0].rpc("author_submitExtrinsic", ack["extrinsic"])
+        except RuntimeError as err:
+            if not any(
+                word in str(err).lower()
+                for word in ("already", "stale", "outdated", "duplicate")
+            ):
+                raise
+    wait("shared block 20", lambda: common_hash(nodes, 20), 240)
+    manifests = parallel(nodes, lambda n: n.rpc("silt_electionManifest"))
+    m = manifests[0]
+    require(
+        m
+        and all(x == m for x in manifests)
+        and m["height"] == 20
+        and m["genesis"] == nodes[0].genesis,
+        "operators obtained different or delayed first elections",
+    )
+    require(
+        {bytes(k).hex(): v for k, v in m["committee"]}
+        == {n.account: amount for n in nodes},
+        "election lost a bonded operator",
+    )
+    return m
+
+
+def run(args, tmp, report):
+    info = json.loads(docker("image", "inspect", args.image))[0]
+    require(info["Os"] == "linux", "the candidate must be a Linux image")
+    image = info["Id"]
+    report.update(
+        scope="Local Docker Engine; independent processes with locally operated test keys",
+        image=image,
+    )
+    run_id = "silt-sdk-" + secrets.token_hex(5)
+    label = "org.silt.localnet.run=" + run_id
+    raw = tmp / "raw.json"
+    parameters = json.loads(args.parameters.read_bytes())
+    require(
+        all(
+            parameters.get(k) == v
+            for k, v in {
+                "pow_blocks": 32,
+                "snapshot_height": 24,
+                "bootstrap_height": 20,
+                "seats": 4,
+                "min_signers": 3,
+                "min_self_bond": 150_000_000,
+                "min_signing_stake": 450_000_000,
+                "maturity": 1,
+            }.items()
+        ),
+        "this partition schedule requires the candidate's short testnet parameters",
+    )
+    spec = docker(
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        f"type=bind,source={args.parameters.resolve()},target=/parameters.json,readonly",
+        image,
+        "silt-sdk-node",
+        "build-spec",
+        "--parameters",
+        "/parameters.json",
+        "--runtime-wasm",
+        "/usr/local/share/silt/runtime.wasm",
+        timeout=150,
+    )
+    raw.write_text(spec + "\n")
+    report["parameters_sha256"] = hashlib.sha256(
+        args.parameters.read_bytes()
+    ).hexdigest()
+    report["raw_spec_sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
+    report["image_binaries"] = docker(
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        image,
+        "sha256sum",
+        "/usr/local/bin/silt-sdk-node",
+        "/usr/local/bin/silt-wallet",
+        "/usr/local/bin/silt-custody",
+        "/usr/local/share/silt/runtime.wasm",
+    ).splitlines()
+    with ExitStack() as stack:
+        names, nets = boot_network(stack, run_id, label)
+        nodes = [
+            Node(i, run_id, image, stack, names, nets, raw, label) for i in range(4)
+        ]
+
+        def preserve_logs():
+            if args.logs:
+                for n in nodes:
+                    docker(
+                        "cp",
+                        n.name + ":" + DATA + "/node.log",
+                        args.logs / (n.name + ".log"),
+                    )
+
+        stack.callback(preserve_logs)
+        parallel(nodes, lambda n: n.start())
+        h0 = common_hash(nodes, 0)
+        require(h0, "genesis differs")
+        report.update(
+            genesis=h0,
+            accounts=[n.account for n in nodes],
+            public_peer_ids=[n.id for n in nodes],
+        )
+        for n in nodes:
+            n.genesis = h0
+            n.peers = [p for p in nodes if p is not n]
+        parallel(nodes, lambda n: n.restart())
+        wait(
+            "four connected peer sets",
+            lambda: all(n.rpc("system_health")["peers"] >= 3 for n in nodes),
+        )
+        for i, node in enumerate(nodes):
+            cap = 3 * (i + 1)
+            node.restart(cap)
+            wait(
+                f"all peers imported the mining reward through {cap}",
+                lambda: common_hash(nodes, cap),
+                240,
+            )
+        print("Each operator mined three canonical blocks.", flush=True)
+        m = submit_bonds(nodes, parameters["min_self_bond"])
+        report["election"] = m
+        for n in nodes:
+            n.anchor = f"{m['height']}:{m['hash']}"
+        parallel(nodes, lambda n: n.restart(23 if n.index == 0 else None))
+        wait(
+            "shared block 23 and overlapping finality at 22",
+            lambda: common_hash(nodes, 23) and all(n.final() == 22 for n in nodes),
+            240,
+        )
+        report["shared_23"] = common_hash(nodes, 23)
+        report["custody_at_22"] = nodes[0].custody(22)
+        for n in nodes[2:]:
+            n.disconnect()
+        routes = parallel(nodes, lambda n: n.matrix(nodes))
+        require(
+            routes == [[p.side == n.side for p in nodes] for n in nodes],
+            "isolation route probe failed",
+        )
+        # Both pairs mine from the same block 23. Both first-vote journals remain on disk.
+        parallel([nodes[0], nodes[2]], lambda n: n.restart(32))
+        branches = []
+        for pair in (nodes[:2], nodes[2:]):
+            wait(
+                "isolated pair reached its terminal mining block",
+                lambda: common_hash(pair, 32),
+                350,
+            )
+            branch = {str(h): common_hash(pair, h) for h in (24, 32)}
+            branch["supply"] = pair[0].query("Supply", branch["32"])
+            require(
+                branch["supply"]["pow"] == 32 * REWARD
+                and branch["supply"]["pos"] == 0
+                and all(n.final() == 22 for n in pair),
+                "isolated pair finalized or minted staking rewards",
+            )
+            branches.append(branch)
+        require(
+            all(branches[0][str(h)] != branches[1][str(h)] for h in (24, 32)),
+            "split did not yield two distinct histories",
+        )
+        report["partition"] = {
+            "port_reachability": routes,
+            "groups": branches,
+            "finalized_height_while_isolated": 22,
+        }
+        offline = nodes[-1]
+        offline.inside("python3", "-c", STOP)
+        docker("stop", offline.name)
+        require(
+            docker("inspect", "--format", "{{.State.Running}}", offline.name)
+            == "false",
+            "fourth validator is still online",
+        )
+        nodes[2].connect()
+        wait(
+            "three validators restored first staking finality",
+            lambda: all(n.final() >= 33 for n in nodes[:3]),
+            400,
+        )
+        docker("start", offline.name)
+        offline.connect()
+        offline.start()
+        wait(
+            "fourth validator rejoined and verified first session",
+            lambda: all(n.final() >= 49 for n in nodes),
+            300,
+        )
+        cold = Node(4, run_id, image, stack, names, nets, raw, label)
+        cold.genesis = h0
+        cold.anchor = nodes[0].anchor
+        cold.peers = nodes[:]
+        cold.start()
+        all_nodes = nodes + [cold]
+        wait(
+            "cold observer and validators finalized the same session",
+            lambda: cold.final() >= 49 and common_hash(all_nodes, 49),
+            400,
+        )
+        h32, h33 = [common_hash(all_nodes, h) for h in (32, 33)]
+        require(
+            h32 in [b["32"] for b in branches] and h33,
+            "reconnected chain did not select a mined checkpoint",
+        )
+        h = cold.rpc("chain_getHeader", h33)
+        require(
+            h["parentHash"] == h32,
+            "staking block does not extend the selected terminal block",
+        )
+        supply32 = cold.query("Supply", h32)
+        supply33 = cold.query("Supply", h33)
+        require(
+            supply32["pow"] == supply33["pow"] == 32 * REWARD
+            and supply32["pos"] == 0
+            and supply33["pos"] == REWARD,
+            "handoff did not pay exactly one staking subsidy",
+        )
+        report["handoff"] = {
+            "terminal": h32,
+            "first_pos": h33,
+            "supply32": supply32,
+            "supply33": supply33,
+            "fourth_validator": offline.account,
+            "cold_observer": cold.id,
+            "hash49": common_hash(all_nodes, 49),
+        }
+        report["custody_at_33"] = cold.custody(33)
+        print(
+            "Partition recovered, fourth validator restarted and cold observer independently verified block 33.",
+            flush=True,
+        )
+        workload = nodes[0].inside(
+            "python3",
+            WORKLOAD,
+            "--genesis",
+            h0,
+            "--rpc",
+            RPC,
+            "--owner-key",
+            SEED,
+            "--keys-dir",
+            DATA + "/holders",
+            "--output",
+            DATA + "/workload.json",
+            timeout=2400,
+        )
+        report["workload"] = json.loads(nodes[0].inside("cat", DATA + "/workload.json"))
+        print(workload, flush=True)
+        final_height = report["workload"]["finalized"][0]
+        wait(
+            "all peers confirmed final workload height",
+            lambda: all(n.final() >= final_height for n in all_nodes),
+            300,
+        )
+        final_hash = common_hash(all_nodes, final_height)
+        require(final_hash, "finalized paths differ after workload")
+        headers = parallel(all_nodes, lambda n: n.rpc("chain_getHeader", final_hash))
+        require(all(h == headers[0] for h in headers), "finalized state roots differ")
+        report["custody_after_workload"] = cold.custody(final_height)
+        report["final"] = {
+            "height": final_height,
+            "hash": final_hash,
+            "stateRoot": headers[0]["stateRoot"],
+            "nodes": len(all_nodes),
+        }
+        return report
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--image", required=True)
+    p.add_argument(
+        "--parameters",
+        type=Path,
+        default=ROOT / "packages/silt-testnet/sdk-testnet-spec.json",
+    )
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument(
+        "--logs", type=Path, help="new directory for per-node public console logs"
+    )
+    args = p.parse_args()
+    require(not args.output.exists(), "choose a fresh evidence file")
+    if args.logs:
+        args.logs.mkdir()
+    with tempfile.TemporaryDirectory(prefix="silt-sdk-acceptance-") as tmp:
+        report = {}
+        try:
+            run(args, Path(tmp), report)
+        except Exception:
+            # A partial report keeps its explicit status and cannot be confused with passing evidence.
+            with args.output.with_suffix(".incomplete.json").open("x") as f:
+                json.dump(report | {"complete": False}, f, indent=2)
+            raise
+    with args.output.open("x") as f:
+        json.dump(report | {"complete": True}, f, indent=2)
+        f.write("\n")
+    print(json.dumps(report["final"]))
+
+
+if __name__ == "__main__":
+    main()

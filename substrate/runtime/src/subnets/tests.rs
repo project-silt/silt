@@ -820,6 +820,116 @@ fn weighted_round_rounding_conserves_the_last_grain_and_enforces_admission() {
             &[(WORKER, 1), (BUYER, 0)]
         );
         assert_eq!(get(&id).unwrap().issued, 1);
+        call(
+            OWNER,
+            height + 1,
+            open_round(&id, false, height + 2, height + 2),
+        )
+        .unwrap();
+        call(WORKER, height + 1, send_result(&id, Output::Integer(3))).unwrap();
+        call(BUYER, height + 1, send_result(&id, Output::Integer(6))).unwrap();
+        call(C, height + 1, close(&id)).unwrap();
+        assert_eq!(
+            last_round(&id).unwrap().miners.as_slice(),
+            &[(WORKER, 0), (BUYER, 1)]
+        );
+        assert_eq!(get(&id).unwrap().issued, 2);
         audit(&id, 0).unwrap();
+    });
+}
+
+#[test]
+fn signed_fee_grants_cover_only_the_bound_parallel_job_and_nonce() {
+    use crate::{Action, EconomicCall, FeePayment, Genesis, SignedTx, BASE_FEE};
+    use silt_consensus::Signer;
+    let owner = Signer::from_seed(&[31; 32]);
+    let workers = [Signer::from_seed(&[32; 32]), Signer::from_seed(&[33; 32])];
+    let mut roster = workers.iter().collect::<Vec<_>>();
+    roster.sort_by_key(|w| w.account());
+    let asset = id("LAB");
+    let apply = |signer: &Signer, height, fee, call: EconomicCall| {
+        let who = signer.account();
+        let nonce = crate::NextNonce::<Runtime>::get(who);
+        let action = Action::Paid { fee, call };
+        let auth = signer.sign_action(&GENESIS, &(nonce, &action).encode());
+        let tx = SignedTx {
+            nonce,
+            action,
+            auth,
+        };
+        crate::apply_tx(&GENESIS, &Genesis::default(), height, &tx)
+    };
+    sp_io::TestExternalities::default().execute_with(|| {
+        crate::EconomyEnabled::<Runtime>::put(true);
+        crate::TerminalPow::<Runtime>::put([3; 32]);
+        Free::<Runtime>::insert(owner.account(), 2 * GRAIN_UNIT);
+        let as_owner = |h, call| apply(&owner, h, FeePayment::Native, call);
+        as_owner(
+            1,
+            EconomicCall::Subnet(register("LAB", objective(), true, None, GRAIN_UNIT)),
+        )
+        .unwrap();
+        let jobs = roster
+            .iter()
+            .map(|who| {
+                (
+                    who.account(),
+                    Assignment::Dot {
+                        left: vec![2].try_into().unwrap(),
+                        right: vec![3].try_into().unwrap(),
+                    },
+                )
+            })
+            .collect::<Vec<_>>()
+            .try_into()
+            .unwrap();
+        let open = EconomicCall::Subnet(SubnetCall::OpenRound {
+            id: asset.clone(),
+            version: 1,
+            submit_until: 20,
+            review_until: 20,
+            jobs,
+        });
+        // A historical chain rejects this new wire shape before charging a fee.
+        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);
+        assert!(as_owner(2, open.clone()).is_err());
+        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), before);
+        enable_parallel_work();
+        as_owner(2, open).unwrap();
+        let submit = EconomicCall::Subnet(send_result(&asset, Output::Integer(6)));
+        let spoof = EconomicCall::Subnet(send_result(&asset, Output::Integer(5)));
+        for who in &roster {
+            let worker = who.account();
+            assert_eq!(Free::<Runtime>::get(worker), 0);
+            as_owner(
+                3,
+                EconomicCall::Grant {
+                    worker,
+                    nonce: 0,
+                    expires: 20,
+                    call_hash: crate::economy::call_hash(&submit),
+                },
+            )
+            .unwrap();
+            let grant = FeePayment::Grant {
+                sponsor: owner.account(),
+            };
+            assert!(apply(who, 4, grant.clone(), spoof.clone()).is_err());
+            assert_eq!(crate::NextNonce::<Runtime>::get(worker), 0);
+            apply(who, 4, grant, submit.clone()).unwrap();
+            assert_eq!(crate::NextNonce::<Runtime>::get(worker), 1);
+            assert_eq!(Free::<Runtime>::get(worker), 0);
+            assert!(crate::economy::grant_terms(owner.account(), worker, 0).is_none());
+        }
+        as_owner(5, EconomicCall::Subnet(close(&asset))).unwrap();
+        let receipts = crate::economy::receipts();
+        assert!(receipts
+            .iter()
+            .all(|r| r.error.is_none() && r.fee == BASE_FEE));
+        assert_eq!(crate::economy::sponsor_escrow(), 0);
+        for signer in roster {
+            assert_eq!(balance(&asset, &signer.account()), INITIAL_SUBSIDY / 2);
+        }
+        audit(&asset, 0).unwrap();
     });
 }
