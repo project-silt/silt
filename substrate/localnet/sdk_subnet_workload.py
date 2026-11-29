@@ -806,7 +806,21 @@ def main():
     p.add_argument("--timeout", type=int, default=180)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    report = Run(args).execute()
+    trial = Run(args)
+    try:
+        report = trial.execute()
+    except Exception as error:
+        partial = {
+            "complete": False,
+            "error": str(error),
+            "genesis": trial.chain.genesis,
+            "accounts": trial.accounts,
+            "events": trial.events,
+        }
+        with args.output.with_suffix(".incomplete.json").open("x") as f:
+            json.dump(partial, f, indent=2)
+            f.write("\n")
+        raise
     with args.output.open("x") as f:
         json.dump(report, f, indent=2)
         f.write("\n")

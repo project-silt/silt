@@ -214,8 +214,9 @@ class Node:
         return int(self.rpc("chain_getHeader", h)["number"], 16)
 
     def tips(self):
-        best = self.rpc("chain_getBlockHash")
+        # Fix the finalized reference first: finality may advance while RPC calls run.
         final = self.rpc("chain_getFinalizedHead")
+        best = self.rpc("chain_getBlockHash")
         height = int(self.rpc("chain_getHeader", final)["number"], 16)
         return {
             "node": self.index,
@@ -525,6 +526,23 @@ def run(args, tmp, report):
             "hash49": common_hash(all_nodes, 49),
         }
         report["custody_at_33"] = cold.custody(33)
+        body = cold.rpc("chain_getBlock", h33)["block"]["extrinsics"]
+        opaque_hex = bool(body) and all(
+            isinstance(x, str)
+            and x.startswith("0x")
+            and len(x) > 2
+            and bytes.fromhex(x[2:]).hex() == x[2:].lower()
+            for x in body
+        )
+        report["block_rpc"] = {
+            "height": 33,
+            "extrinsics": len(body),
+            "opaque_hex": opaque_hex,
+        }
+        if not args.workload_from_checkout:
+            require(
+                opaque_hex, "packaged SDK block RPC did not return standard SCALE hex"
+            )
         print(
             "Partition recovered, fourth validator restarted and cold observer independently verified block 33.",
             flush=True,
@@ -546,21 +564,30 @@ def run(args, tmp, report):
                     file.read_bytes()
                 ).hexdigest()
                 docker("cp", file, nodes[0].name + ":/opt/silt/" + rel)
-        workload = nodes[0].inside(
-            "python3",
-            WORKLOAD,
-            "--genesis",
-            h0,
-            "--rpc",
-            RPC,
-            "--owner-key",
-            SEED,
-            "--keys-dir",
-            DATA + "/holders",
-            "--output",
-            DATA + "/workload.json",
-            timeout=2400,
-        )
+        try:
+            workload = nodes[0].inside(
+                "python3",
+                WORKLOAD,
+                "--genesis",
+                h0,
+                "--rpc",
+                RPC,
+                "--owner-key",
+                SEED,
+                "--keys-dir",
+                DATA + "/holders",
+                "--output",
+                DATA + "/workload.json",
+                timeout=2400,
+            )
+        except RuntimeError:
+            partial = nodes[0].inside(
+                "python3",
+                "-c",
+                "from pathlib import Path; p=Path('/silt/workload.incomplete.json'); print(p.read_text() if p.is_file() else 'null')",
+            )
+            report["incomplete_workload"] = json.loads(partial)
+            raise
         report["workload"] = json.loads(nodes[0].inside("cat", DATA + "/workload.json"))
         print(workload, flush=True)
         final_height = report["workload"]["finalized"][0]
