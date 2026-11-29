@@ -1,0 +1,86 @@
+{
+  "scope": "Native SDK v10 block-builder APIs, one funded validator, signed transfers, in-memory trie. Each population submits 2,048 transfers in full blocks and checks final balances and exact recorded holdings. Signing, networking, consensus and Wasm execution are outside these timers.",
+  "cpu": "Apple M5",
+  "architecture": "arm64",
+  "runtimeWasmSha256": "12276229c20d39aae4ff9f6e44c0d9b8a6da3cb0e4932cadd00c46c56151ebc0",
+  "sourceSha256": "cee8eebd2e8ddafb48b590cc77a1f36f77878c556fe3b0b858adf978597b50be",
+  "build": "RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --manifest-path substrate/runtime/Cargo.toml --target wasm32v1-none --no-default-features --features sdk --crate-type cdylib -- -C link-arg=--export=__heap_base",
+  "command": "SILT_RUNTIME_WASM=substrate/runtime/target/wasm32v1-none/release/silt_runtime.wasm cargo run --locked --release --features sdk --manifest-path substrate/runtime/Cargo.toml --example active_accounts",
+  "measurements": [
+    {
+      "active_signing_accounts": 64,
+      "transfers_per_block": 64,
+      "included_transfers": 2048,
+      "height": 75,
+      "gross_issued_grains": 18750000000,
+      "empty_block": {
+        "n": 32,
+        "median_ns": 63792,
+        "p95_ns": 97709,
+        "max_ns": 116708
+      },
+      "signed_block": {
+        "n": 32,
+        "median_ns": 8526041,
+        "p95_ns": 10752500,
+        "max_ns": 12674125
+      },
+      "trie_commit": {
+        "n": 32,
+        "median_ns": 33625,
+        "p95_ns": 84750,
+        "max_ns": 147875
+      }
+    },
+    {
+      "active_signing_accounts": 512,
+      "transfers_per_block": 64,
+      "included_transfers": 2048,
+      "height": 85,
+      "gross_issued_grains": 21250000000,
+      "empty_block": {
+        "n": 32,
+        "median_ns": 101417,
+        "p95_ns": 140041,
+        "max_ns": 186250
+      },
+      "signed_block": {
+        "n": 32,
+        "median_ns": 8547041,
+        "p95_ns": 11756750,
+        "max_ns": 12641541
+      },
+      "trie_commit": {
+        "n": 32,
+        "median_ns": 43625,
+        "p95_ns": 143167,
+        "max_ns": 234417
+      }
+    },
+    {
+      "active_signing_accounts": 2048,
+      "transfers_per_block": 64,
+      "included_transfers": 2048,
+      "height": 121,
+      "gross_issued_grains": 30250000000,
+      "empty_block": {
+        "n": 32,
+        "median_ns": 73791,
+        "p95_ns": 111875,
+        "max_ns": 154542
+      },
+      "signed_block": {
+        "n": 32,
+        "median_ns": 8741250,
+        "p95_ns": 10975875,
+        "max_ns": 12453000
+      },
+      "trie_commit": {
+        "n": 32,
+        "median_ns": 48625,
+        "p95_ns": 79583,
+        "max_ns": 493333
+      }
+    }
+  ]
+}
