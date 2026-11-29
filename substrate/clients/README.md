@@ -1,4 +1,8 @@
-# Buy and deliver a file using subnet grains
+# Silt participant clients
+
+For the SDK testnet, follow the [holder walkthrough](../../packages/silt-testnet/SDK-HOLDERS.md) to register a subnet, earn its token and purchase a service. The [SDK wallet reference](SDK-WALLET.md) describes the signer, transaction format and parallel round rules.
+
+## Buy and deliver a file on the historical v8 host
 
 The provider echoes up to 65,536 bytes exactly. The buyer checks the published terms, pins the endpoint, and signs a maximum price in the subnet’s own grains. The provider reserves enough SILT for the purchase fee and a possible refund. The buyer needs the invoice amount in subnet tokens and may hold zero SILT.
 
