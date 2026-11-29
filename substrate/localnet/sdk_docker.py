@@ -12,7 +12,7 @@ from pathlib import Path
 
 from docker_handoff import PROBE, docker, parallel
 from handoff import require
-from sdk_checkpoints import verify_paths
+from sdk_checkpoints import verify_paths, verify_workload_checkpoint
 
 ROOT = Path(__file__).resolve().parents[2]
 RPC = "http://127.0.0.1:9944"
@@ -639,6 +639,7 @@ def run(args, tmp, report):
             "stateRoot": headers[0]["stateRoot"],
             "nodes": len(all_nodes),
         }
+        verify_workload_checkpoint(report)
         return report
 
 

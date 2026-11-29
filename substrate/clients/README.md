@@ -69,6 +69,8 @@ Each paid command prints the finalized fee and payment preview on standard error
 
 The buyer commits the SHA-384 digest of the request when purchasing. To download, the buyer answers a fresh, single-use 30-second challenge bound to the genesis and purchase. The client verifies the provider's ML-DSA signature over the purchase and returned bytes. At acceptance it reads the saved file again, verifies the signature, and authorizes delivery. The provider verifies the buyer signature before submitting settlement. The buyer saves the provider’s acknowledged transaction ID and height next to the order in `order.json.settlement.json`, then waits for its local node to finalize that height and checks that the purchase left escrow. If the local verification times out, keep both files and repeat the same `accept` command. It verifies the existing acknowledgement without contacting the provider or submitting another payment. The node needs historical state at the settlement height and its parent for this check. [Lagged-buyer regression](../localnet/verified-service-buyer-lag.json)
 
+If the provider settles the order and its response is lost before the buyer saves `order.json.settlement.json`, the v8 buyer cannot recover that acknowledgement automatically. Ask the provider for the transaction ID and height. Check your node’s finalized records for delivery of that order before retrying or paying for a new purchase.
+
 If the provider is unavailable or the result cannot be authenticated, the buyer can reclaim the invoice after the on-chain deadline. This command talks directly to the public node and can run while the provider is offline.
 
 ```sh

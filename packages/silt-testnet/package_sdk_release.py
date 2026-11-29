@@ -4,13 +4,16 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shutil
 import subprocess
+import sys
 import tarfile
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 from build_package import ROOT, build_revision
+
+sys.path.insert(0, str(ROOT / "substrate" / "localnet"))
+from sdk_checkpoints import verify_workload_checkpoint
 
 
 def sha256(path):
@@ -103,10 +106,16 @@ def verify_source(archive, revision):
         return len(expected)
 
 
-def paired_run(primary, path):
-    live = json.loads(path.read_bytes())
-    check(live.get("complete") is True and "diagnostic_workload_sources" not in live,
-          "the live-miner rehearsal must complete using the packaged clients")
+def read_acceptance(path):
+    data = path.read_bytes()
+    receipt = json.loads(data)
+    check(receipt.get("complete") is True and "diagnostic_workload_sources" not in receipt,
+          "a complete run using only the packaged clients is required")
+    verify_workload_checkpoint(receipt)
+    return data, receipt
+
+
+def check_paired_runs(primary, live):
     check(primary["partition"].get("mining_during_reconnect") is False and
           live["partition"].get("mining_during_reconnect") is True,
           "one controlled and one live-miner rehearsal are required")
@@ -114,15 +123,14 @@ def paired_run(primary, path):
         check(primary[key] == live[key], "rehearsals differ in " + key)
     check(set(primary["accounts"]).isdisjoint(live["accounts"]),
           "the second rehearsal must use independent operator keys")
-    return live
 
 
 def package(image, acceptance, output, rebuild=None, live_acceptance=None):
     check(not output.exists(), "select a new release directory")
-    result = json.loads(acceptance.read_bytes())
-    check(result.get("complete") is True and "diagnostic_workload_sources" not in result,
-          "a complete run using only the packaged clients is required")
-    live = paired_run(result, live_acceptance) if live_acceptance else None
+    acceptance_data, result = read_acceptance(acceptance)
+    if live_acceptance:
+        live_data, live = read_acceptance(live_acceptance)
+        check_paired_runs(result, live)
     check(not read("git", "status", "--porcelain"), "package from a clean checkout")
     commit = read("git", "rev-parse", "HEAD").decode().strip()
     info = json.loads(read("docker", "image", "inspect", image))[0]
@@ -170,7 +178,7 @@ def package(image, acceptance, output, rebuild=None, live_acceptance=None):
         check(any(line == f"Loaded image: {image}" for line in loaded.splitlines()) and
               json.loads(read("docker", "image", "inspect", image))[0]["Id"] == info["Id"],
               "reloading the exported image did not reproduce the accepted image")
-        shutil.copyfile(acceptance, bundle / "acceptance.json")
+        (bundle / "acceptance.json").write_bytes(acceptance_data)
         release = {"source_commit": commit, "source_inventory_files": files,
                    "source_package_reproduced": True, "raw_spec_reproduced": True,
                    "platform": f'{info["Os"]}/{info["Architecture"]}', "image_tag": image,
@@ -180,8 +188,8 @@ def package(image, acceptance, output, rebuild=None, live_acceptance=None):
         if rebuild:
             release["rebuild_image_id"] = rebuilt["Id"]
             release["rebuild_payloads_and_raw_spec_identical"] = True
-        if live:
-            shutil.copyfile(live_acceptance, bundle / "live-mining-acceptance.json")
+        if live_acceptance:
+            (bundle / "live-mining-acceptance.json").write_bytes(live_data)
             release["live_reconnect_finalized"] = live["final"]
             release["live_reconnect_selected_observed_terminal"] = live["handoff"]["selected_observed_terminal"]
         (bundle / "release.json").write_text(json.dumps(release, indent=2) + "\n")

@@ -21,6 +21,8 @@ shasum -a 256 silt-raw.json
 
 Distribute the **same raw spec** and compare its checksum over an authenticated channel. It contains the actual runtime Wasm. The supplied rehearsal parameters target three-second blocks, have four seats and mature mining rewards after one block. Each elected candidate needs at least 0.15 SILT of its own. A certificate needs three signers, at least 0.45 SILT and strictly more than two-thirds of elected backing. The earliest funded election is height 20 and the earliest terminal mining block is 32. If funding arrives late the handoff moves with the funded election. Public mining distribution, maturity, seat count and stake requirements need independent measurements before mainnet.
 
+If you change the mining window or state-pruning depth, keep the successor election's state available through the first staking block. The node reads that state to verify which validators can sign the handoff. The Docker rehearsal uses archive state and an eight-block gap between the election snapshot and the last mined block.
+
 An operator with the release's Linux ARM64 Docker image archive can load it offline. Compare the supplied SHA-256 first, then check the image ID against the release report. With the source archive, verify its checksum, extract it, enter `silt-sdk-testnet/` and run `shasum -a 256 -c FILES.sha256`. The `SOURCE_COMMIT` file identifies the Git revision.
 
 ```sh
@@ -78,6 +80,10 @@ Use the printed **address** for `SILT_ADDRESS` and the boot node's multiaddress 
 silt-sdk-node --chain /chain/silt-raw.json --base-path /data/node --database paritydb --sync full \
   --mine-to "$SILT_ADDRESS" --validator-key /data/operator.key --bootnodes "$BOOTNODE"
 ```
+
+A boot node helps peers find one another. Checkpoint ballots travel only between directly connected peers. To finalize a block, the leader must collect enough votes in each voting phase from its own signer and connected elected validators. The votes must meet the minimum signer count, the minimum signing stake, and strictly more than two-thirds of the elected backing. An observer can relay blocks but cannot forward votes.
+
+For the four-validator rehearsal, exchange each validator's peer ID and reachable multiaddress. Add the other three with repeated `--reserved-nodes` flags, as in the Docker rehearsal. If blocks sync but finality stalls, compare the local `system_peers` results against those IDs and the elected backing, restore any missing quorum connections, and check that `chain_getFinalizedHead` advances. Recheck connectivity when the validator set changes.
 
 Get the public genesis hash from the local node. Compare it with the other operators, then set `SILT_GENESIS` to that exact `0x`-prefixed hash. These read-only JSON-RPC examples use Python, which is included in the release image.
 

@@ -2,12 +2,31 @@
 
 import hashlib
 import json
+import re
 import sys
 
 
 def check(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def verify_workload_checkpoint(report):
+    final = report["final"]
+    workload = report["workload"]
+    custody = report["custody_after_workload"]
+    height, block, root = final["height"], final["hash"], final["stateRoot"]
+    genesis = report["genesis"]
+    check(type(height) is int and height > 0 and
+          all(isinstance(value, str) and re.fullmatch(r"0x[0-9a-f]{64}", value)
+              for value in (block, root, genesis)), "invalid final workload checkpoint")
+    check(workload["genesis"] == custody["genesis"] == genesis,
+          "workload or custody genesis differs from the peers")
+    check(workload["finalized"] == [height, block],
+          "workload finalized block differs from the peers")
+    check((custody["height"], custody["block"]) == (height, block),
+          "custody block differs from the peers")
+    check(custody["state_root"] == root, "custody state root differs from the peers")
 
 
 def observe(call):

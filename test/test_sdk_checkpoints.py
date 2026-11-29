@@ -2,12 +2,17 @@
 
 import copy
 import hashlib
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate/localnet"))
-from sdk_checkpoints import observe, verify_paths
+from sdk_checkpoints import observe, verify_paths, verify_workload_checkpoint
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packages/silt-testnet"))
+from package_sdk_release import package
 
 
 def hx(data):
@@ -98,6 +103,50 @@ class HandoffEvidence(unittest.TestCase):
             view["staking_header"]["stateRoot"] = checksum(b"other state")
         with self.assertRaisesRegex(ValueError, "staking header hash differs"):
             self.check(False)
+
+
+class FinalWorkloadEvidence(unittest.TestCase):
+    def setUp(self):
+        genesis, block, root = (checksum(x) for x in (b"genesis", b"block", b"root"))
+        self.report = {
+            "complete": True, "genesis": genesis,
+            "workload": {"genesis": genesis, "finalized": [105, block]},
+            "custody_after_workload": {"genesis": genesis, "height": 105, "block": block,
+                                       "state_root": root},
+            "final": {"height": 105, "hash": block, "stateRoot": root},
+        }
+
+    def test_workload_and_custody_match_the_same_peer_checkpoint(self):
+        verify_workload_checkpoint(self.report)
+        other = checksum(b"other")
+        for section, field, value, reason in (
+            ("workload", "finalized", [105, other], "workload finalized block"),
+            ("workload", "finalized", [104, self.report["final"]["hash"]], "workload finalized block"),
+            ("custody_after_workload", "block", other, "custody block"),
+            ("custody_after_workload", "height", 104, "custody block"),
+            ("custody_after_workload", "state_root", other, "custody state root"),
+            ("custody_after_workload", "genesis", other, "genesis"),
+            ("workload", "genesis", other, "genesis"),
+        ):
+            with self.subTest(section=section, field=field):
+                receipt = copy.deepcopy(self.report)
+                receipt[section][field] = value
+                with self.assertRaisesRegex(ValueError, reason):
+                    verify_workload_checkpoint(receipt)
+
+    def test_packager_checks_each_receipt_before_using_git_or_docker(self):
+        mismatch = copy.deepcopy(self.report)
+        mismatch["workload"]["finalized"][1] = checksum(b"different finalized block")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            good, bad = folder / "good.json", folder / "bad.json"
+            good.write_text(json.dumps(self.report))
+            bad.write_text(json.dumps(mismatch))
+            for primary, live in ((bad, None), (good, bad)):
+                with self.subTest(primary=primary.name), self.assertRaisesRegex(
+                    ValueError, "workload finalized block"
+                ):
+                    package("test", primary, folder / "release", live_acceptance=live)
 
 
 if __name__ == "__main__":

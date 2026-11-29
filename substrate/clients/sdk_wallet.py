@@ -88,11 +88,12 @@ class Chain:
     def head(self, finalized=True):
         if finalized:
             block_hash = self.call("chain_getFinalizedHead")
-            height = int(self.call("chain_getHeader", block_hash)["number"], 16)
         else:
             block_hash = self.call("chain_getBlockHash")
-            height = int(self.call("chain_getHeader", block_hash)["number"], 16)
-        return height, block_hash
+        block_hash = normalize_hash(block_hash)
+        header = self.call("chain_getHeader", block_hash)
+        require(header, "node lacks the requested head header")
+        return int(header["number"], 16), block_hash
 
     def query(self, query, block=None):
         if block is None:
@@ -140,11 +141,11 @@ class Chain:
                 },
                 block,
             )
-            held = self.query({"Holding": {"asset": asset, "account": actor}}, block)[
+            fee_balance = self.query({"Holding": {"asset": asset, "account": actor}}, block)[
                 "balance"
             ]
             require(
-                q["tokens_sold"] <= min(held, book_fee["max_tokens"])
+                q["tokens_sold"] <= min(fee_balance, book_fee["max_tokens"])
                 and height < book_fee["valid_until"],
                 "fee quote exceeds token balance, signed limit or expiry",
             )
@@ -207,8 +208,9 @@ class Chain:
                 "path quote exceeds balance, signed input limit or expiry",
             )
             quote["path_quote"] = q
-        if "Buy" in call.get("Service", {}):
-            buy = call["Service"]["Buy"]
+        service = call.get("Service", {})
+        if "Buy" in service:
+            buy = service["Buy"]
             offer = self.query({"Offer": {"id": buy["offer"]}}, block)
             require(
                 offer
@@ -216,15 +218,37 @@ class Chain:
                 and height < buy["valid_until"],
                 "expired or repriced offer",
             )
+            require(offer["provider"] != actor, "buyer must differ from provider")
             require(
                 fee != "Service" or offer["sponsorship"] >= 2 * base,
                 "insufficient service sponsorship",
             )
+            if book_fee is not None and book_fee["asset"] == offer["asset"]:
+                available = fee_balance - quote["fee_quote"]["tokens_sold"]
+            else:
+                available = self.query(
+                    {"Holding": {"asset": offer["asset"], "account": actor}}, block
+                )["balance"]
+            require(available >= offer["price"], "insufficient subnet grains for the invoice after fees")
             quote["invoice"] = {
                 "asset": bytes(offer["asset"]).decode(),
                 "grains": offer["price"],
                 "grains_per_token": 10**9,
             }
+        elif "Deliver" in service or "Refund" in service:
+            delivering = "Deliver" in service
+            order = service["Deliver" if delivering else "Refund"]["order"]
+            purchase = self.query({"Purchase": {"id": order}}, block)
+            require(purchase is not None, "purchase is closed or unknown")
+            # The earliest inclusion is the child of the quoted block.
+            if delivering:
+                require(actor == purchase["provider"], "only the provider can deliver")
+                require(height < purchase["deadline"], "delivery window expired")
+                require(fee != "Service", "service sponsorship unavailable for delivery")
+            else:
+                require(actor == purchase["buyer"], "only the buyer can refund")
+                require(height >= purchase["deadline"], "refund unavailable before the deadline passes")
+                require(fee != "Service" or purchase["refund_fee"] == base, "no reserved refund fee")
         return quote
 
     def submit(self, signed):
@@ -247,9 +271,20 @@ class Chain:
             "signed extrinsic hash differs from its bytes",
         )
         deadline = time.monotonic() + self.timeout
+        timeout_message = f"timed out waiting for inclusion of {signed['extrinsic_hash']}"
         height = since + 1
         while time.monotonic() < deadline:
-            top, _ = self.head(finalized)
+            top, tip = self.head(finalized)
+            if finalized and height <= top:
+                # Pin every new height to the reported finality head. A best-chain
+                # height index may be missing or point to a different fork.
+                finalized_path = [tip]
+                for n in range(top, height, -1):
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(timeout_message)
+                    header = self.call("chain_getHeader", finalized_path[-1])
+                    require(header and int(header["number"], 16) == n, "missing or inconsistent finalized header")
+                    finalized_path.append(normalize_hash(header["parentHash"]))
             # Mining can replace an already scanned block or even the preview
             # parent. Resume at the shared ancestor of the provisional suffix.
             if not finalized:
@@ -265,16 +300,17 @@ class Chain:
                     )
                     parent, height = old["parentHash"], height - 1
             while height <= top and time.monotonic() < deadline:
-                block_hash = self.call("chain_getBlockHash", height)
-                if not finalized and not block_hash:
+                block_hash = finalized_path.pop() if finalized else self.call("chain_getBlockHash", height)
+                if not block_hash:
                     break
                 block = self.call("chain_getBlock", block_hash)
                 require(block, f"node lacks requested block {height}")
-                if (
-                    not finalized
-                    and parent
-                    and block["block"]["header"]["parentHash"] != parent
-                ):
+                header = block["block"]["header"]
+                if finalized:
+                    require(int(header["number"], 16) == height and
+                            (parent is None or header["parentHash"] == parent),
+                            "block body disagrees with finalized ancestry")
+                elif parent and header["parentHash"] != parent:
                     break
                 if any(extrinsic_bytes(item) == wanted for item in block["block"]["extrinsics"]):
                     receipt = self.query(
@@ -291,9 +327,7 @@ class Chain:
                     }
                 parent, height = block_hash, height + 1
             time.sleep(0.35)
-        raise TimeoutError(
-            f"timed out waiting for inclusion of {signed['extrinsic_hash']}"
-        )
+        raise TimeoutError(timeout_message)
 
     def send(self, key, action, finalized=True, expected_nonce=None):
         preview = self.prepare(key, action, finalized)
