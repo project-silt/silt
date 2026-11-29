@@ -13,6 +13,11 @@ use sp_runtime::TransactionOutcome;
 
 mod policy;
 pub use policy::{Assignment, Digest48, Instruction, Output, Policy, Reviewers, RulesText, Split};
+mod rounds;
+pub use rounds::{
+    enable_parallel_work, last_round, parallel_work_enabled, round, Jobs, Round, RoundSettlement,
+    Scores,
+};
 
 pub type AssetId = BoundedVec<u8, ConstU32<12>>;
 pub const GRAIN_UNIT: u64 = 1_000_000_000;
@@ -265,6 +270,45 @@ pub enum SubnetCall {
         id: AssetId,
         task: u64,
     },
+    OpenRound {
+        id: AssetId,
+        version: u32,
+        submit_until: u32,
+        review_until: u32,
+        jobs: Jobs,
+    },
+    SubmitRound {
+        id: AssetId,
+        version: u32,
+        round: u64,
+        terms: Digest48,
+        output: Output,
+    },
+    VoteRound {
+        id: AssetId,
+        version: u32,
+        round: u64,
+        terms: Digest48,
+        scores: Scores,
+    },
+    CloseRound {
+        id: AssetId,
+        version: u32,
+        round: u64,
+        terms: Digest48,
+    },
+}
+
+impl SubnetCall {
+    pub fn requires_parallel_work(&self) -> bool {
+        matches!(
+            self,
+            Self::OpenRound { .. }
+                | Self::SubmitRound { .. }
+                | Self::VoteRound { .. }
+                | Self::CloseRound { .. }
+        )
+    }
 }
 
 #[frame_support::storage_alias]
@@ -545,7 +589,12 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
         }
         Edit { id, version, .. } | Freeze { id, version } => {
             let mut net = get(id).ok_or("unknown subnet")?;
-            if net.version != *version || net.fixed || net.owner != *actor || net.active.is_some() {
+            if net.version != *version
+                || net.fixed
+                || net.owner != *actor
+                || net.active.is_some()
+                || rounds::is_open(id)
+            {
                 return Err(
                     "policy change requires the current version of an idle, owner-editable subnet"
                         .into(),
@@ -624,6 +673,7 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             if net.version != *version
                 || !admitted(id, actor)
                 || net.active.as_ref().is_some_and(|t| t.worker == *actor)
+                || rounds::assigned(id, actor)
             {
                 return Err("cannot leave this miner slot".into());
             }
@@ -653,6 +703,8 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             if net.owner != *actor
                 || net.version != *version
                 || net.active.is_some()
+                || rounds::is_open(id)
+                || rounds::paid_at(id, height)
                 || *deadline <= height
                 || *deadline - height > 4096
                 || net
@@ -769,7 +821,35 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             Networks::insert(id, net);
             Ok(())
         }
+        OpenRound { .. } | SubmitRound { .. } | VoteRound { .. } | CloseRound { .. } => {
+            rounds::apply(ctx, call)
+        }
     }
+}
+
+fn claim_budget(id: &AssetId, net: &mut Subnet, height: u32) -> Result<[u64; 3], String> {
+    if net
+        .last
+        .as_ref()
+        .is_some_and(|s| s.verdict == Verdict::Accepted && s.height == height)
+        || rounds::paid_at(id, height)
+    {
+        return Err("subnet height allowance already claimed".into());
+    }
+    let age = height
+        .checked_sub(net.born)
+        .and_then(|d| d.checked_add(1))
+        .ok_or("invalid subnet age")?;
+    let reward = crate::subsidy(age);
+    let after = net
+        .issued
+        .checked_add(reward)
+        .filter(|v| *v <= silt_election::MAX_ISSUED_GRAINS)
+        .ok_or("subnet issuance cap")?;
+    let old = policy::entitlements(net.rules.split, net.issued);
+    let new = policy::entitlements(net.rules.split, after);
+    net.issued = after;
+    Ok([new[0] - old[0], new[1] - old[1], new[2] - old[2]])
 }
 
 fn settle(
@@ -780,24 +860,12 @@ fn settle(
     verdict: Verdict,
 ) -> Result<(), String> {
     let accepted = verdict == Verdict::Accepted;
-    let reward = if accepted {
-        crate::subsidy(
-            height
-                .checked_sub(net.born)
-                .and_then(|d| d.checked_add(1))
-                .ok_or("invalid subnet age")?,
-        )
-    } else {
-        0
-    };
-    let after = net
-        .issued
-        .checked_add(reward)
-        .filter(|v| *v <= silt_election::MAX_ISSUED_GRAINS)
-        .ok_or("subnet issuance cap")?;
     let old = policy::entitlements(net.rules.split, net.issued);
-    let new = policy::entitlements(net.rules.split, after);
-    let [miner, owner, reviewers] = [new[0] - old[0], new[1] - old[1], new[2] - old[2]];
+    let [miner, owner, reviewers] = if accepted {
+        claim_budget(id, net, height)?
+    } else {
+        [0; 3]
+    };
     credit(id, &work.worker, miner)?;
     credit(id, &net.owner, owner)?;
     if reviewers > 0 {
@@ -821,7 +889,6 @@ fn settle(
         work.bounty,
     )?;
     credit(id, &net.owner, work.review_escrow)?;
-    net.issued = after;
     net.last = Some(Settlement {
         id: work.id,
         worker: work.worker,
@@ -829,7 +896,7 @@ fn settle(
         result: work.result,
         verdict,
         height,
-        minted: reward,
+        minted: miner + owner + reviewers,
         bounty: work.bounty,
         miner_reward: miner,
         owner_reward: owner,

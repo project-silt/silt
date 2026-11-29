@@ -550,3 +550,276 @@ fn bounded_registry_pages_have_no_duplicates_omissions_or_historical_cursor_gues
         assert!(page(None, 5).unwrap().next_after.is_none());
     });
 }
+
+fn open_round(id: &AssetId, review: bool, submit_until: u32, review_until: u32) -> SubnetCall {
+    let jobs = [WORKER, BUYER]
+        .into_iter()
+        .enumerate()
+        .map(|(i, account)| {
+            let assignment = if review {
+                Assignment::Review {
+                    brief: digest(i as u8),
+                }
+            } else {
+                Assignment::Dot {
+                    left: vec![3].try_into().unwrap(),
+                    right: vec![i as i32 + 1].try_into().unwrap(),
+                }
+            };
+            (account, assignment)
+        })
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    SubnetCall::OpenRound {
+        id: id.clone(),
+        version: 1,
+        submit_until,
+        review_until,
+        jobs,
+    }
+}
+fn send_result(id: &AssetId, output: Output) -> SubnetCall {
+    let work = round(id).unwrap();
+    SubnetCall::SubmitRound {
+        id: id.clone(),
+        round: work.id,
+        version: work.version,
+        terms: work.terms,
+        output,
+    }
+}
+fn ballot(id: &AssetId, scores: &[(Option<u8>, u16)]) -> SubnetCall {
+    let work = round(id).unwrap();
+    SubnetCall::VoteRound {
+        id: id.clone(),
+        round: work.id,
+        version: work.version,
+        terms: work.terms,
+        scores: scores
+            .iter()
+            .map(|(byte, weight)| (byte.map(digest), *weight))
+            .collect::<Vec<_>>()
+            .try_into()
+            .unwrap(),
+    }
+}
+fn close(id: &AssetId) -> SubnetCall {
+    let work = round(id).unwrap();
+    SubnetCall::CloseRound {
+        id: id.clone(),
+        round: work.id,
+        version: work.version,
+        terms: work.terms,
+    }
+}
+
+#[test]
+fn parallel_objective_work_shares_a_single_allowance_with_legacy_tasks() {
+    setup(|| {
+        let id = id("VEC");
+        call(
+            OWNER,
+            1,
+            register("VEC", objective(), true, None, GRAIN_UNIT),
+        )
+        .unwrap();
+        let open = open_round(&id, false, 5, 5);
+        assert_eq!(open.encode()[0], 10);
+        assert_eq!(integer(&id, 9, 1).encode()[0], 7);
+        assert!(call(OWNER, 1, open.clone()).is_err());
+        assert_eq!(get(&id).unwrap().sequence, 0);
+        enable_parallel_work();
+        call(OWNER, 1, open.clone()).unwrap();
+        assert!(call(OWNER, 1, objective_job(&id, 1, 5)).is_err());
+        assert!(call(OWNER, 1, open.clone()).is_err());
+        assert!(call(A, 2, send_result(&id, Output::Integer(3))).is_err());
+        assert!(call(WORKER, 2, send_result(&id, Output::Integer(6))).is_err());
+        let mut wrong_terms = send_result(&id, Output::Integer(3));
+        if let SubnetCall::SubmitRound { terms, .. } = &mut wrong_terms {
+            *terms = digest(0);
+        }
+        assert!(call(WORKER, 2, wrong_terms).is_err());
+        call(WORKER, 2, send_result(&id, Output::Integer(3))).unwrap();
+        assert!(call(WORKER, 2, send_result(&id, Output::Integer(3))).is_err());
+        assert!(call(OWNER, 2, close(&id)).is_err());
+        call(BUYER, 3, send_result(&id, Output::Integer(6))).unwrap();
+        let finalizer = close(&id);
+        call(C, 3, finalizer.clone()).unwrap();
+        assert!(call(C, 3, finalizer).is_err());
+        assert_eq!(
+            (balance(&id, &WORKER), balance(&id, &BUYER)),
+            (INITIAL_SUBSIDY / 2, INITIAL_SUBSIDY / 2)
+        );
+        assert_eq!(last_round(&id).unwrap().minted, INITIAL_SUBSIDY);
+        assert!(call(OWNER, 3, objective_job(&id, 1, 5)).is_err());
+        assert!(call(OWNER, 3, open.clone()).is_err());
+        call(OWNER, 4, objective_job(&id, 1, 5)).unwrap();
+        call(WORKER, 4, integer(&id, 2, 1)).unwrap();
+        assert!(call(OWNER, 4, open).is_err());
+        assert_eq!(get(&id).unwrap().issued, 2 * INITIAL_SUBSIDY);
+        audit(&id, 0).unwrap();
+    });
+}
+
+#[test]
+fn reviewed_parallel_work_normalizes_independent_scores_and_pays_dissenters_deterministically() {
+    let run = |order: [Account; 3]| {
+        let mut result = None;
+        setup(|| {
+            enable_parallel_work();
+            let id = id("SCI");
+            call(
+                OWNER,
+                1,
+                register("SCI", research(), false, None, GRAIN_UNIT),
+            )
+            .unwrap();
+            call(OWNER, 1, open_round(&id, true, 4, 6)).unwrap();
+            assert!(call(
+                OWNER,
+                1,
+                SubnetCall::Edit {
+                    id: id.clone(),
+                    version: 1,
+                    rules: objective()
+                }
+            )
+            .is_err());
+            call(WORKER, 2, send_result(&id, Output::Artifact(digest(12)))).unwrap();
+            assert!(call(A, 2, ballot(&id, &[(Some(12), 5), (None, 0)])).is_err());
+            call(BUYER, 3, send_result(&id, Output::Artifact(digest(13)))).unwrap();
+            assert!(call(A, 3, ballot(&id, &[(Some(13), 1), (Some(12), 1)])).is_err());
+            assert!(call(WORKER, 3, ballot(&id, &[(Some(12), 1), (Some(13), 1)])).is_err());
+            for (i, reviewer) in order.into_iter().enumerate() {
+                let weights = if reviewer == A {
+                    [65_535, 0]
+                } else if reviewer == B {
+                    [0, 1]
+                } else {
+                    [0, 0]
+                };
+                let vote = ballot(&id, &[(Some(12), weights[0]), (Some(13), weights[1])]);
+                call(reviewer, 3, vote.clone()).unwrap();
+                assert!(call(reviewer, 3, vote).is_err());
+                if i < 2 {
+                    assert_eq!(get(&id).unwrap().issued, 0);
+                }
+            }
+            assert!(round(&id).is_none());
+            let receipt = last_round(&id).unwrap();
+            assert_eq!(receipt.verdict, Verdict::Accepted);
+            assert_eq!(
+                receipt.miners.as_slice(),
+                &[(WORKER, 62_500_000), (BUYER, 62_500_000)]
+            );
+            assert_eq!(
+                receipt.reviewers.as_slice(),
+                &[(A, 41_666_667), (B, 41_666_667), (C, 41_666_666)]
+            );
+            assert_eq!(get(&id).unwrap().issued, INITIAL_SUBSIDY);
+            audit(&id, 0).unwrap();
+            result = Some(receipt);
+        });
+        result.unwrap()
+    };
+    assert_eq!(run([A, B, C]), run([C, B, A]));
+}
+
+#[test]
+fn partial_rounds_bind_missing_outputs_and_fail_closed_at_quorum_and_policy_boundaries() {
+    setup(|| {
+        enable_parallel_work();
+        let id = id("SCI");
+        call(
+            OWNER,
+            1,
+            register("SCI", research(), false, None, GRAIN_UNIT),
+        )
+        .unwrap();
+        call(OWNER, 1, open_round(&id, true, 3, 5)).unwrap();
+        call(WORKER, 3, send_result(&id, Output::Artifact(digest(1)))).unwrap();
+        let replay = ballot(&id, &[(Some(1), 5), (None, 0)]);
+        assert!(call(A, 3, replay.clone()).is_err());
+        assert!(call(BUYER, 4, send_result(&id, Output::Artifact(digest(2)))).is_err());
+        assert!(call(A, 4, ballot(&id, &[(Some(1), 5), (None, 1)])).is_err());
+        call(A, 4, replay.clone()).unwrap();
+        assert!(call(OWNER, 5, close(&id)).is_err());
+        assert!(call(B, 6, ballot(&id, &[(Some(1), 5), (None, 0)])).is_err());
+        call(BUYER, 6, close(&id)).unwrap();
+        assert_eq!(last_round(&id).unwrap().verdict, Verdict::Expired);
+        assert_eq!(get(&id).unwrap().issued, 0);
+
+        call(OWNER, 6, open_round(&id, true, 7, 9)).unwrap();
+        call(WORKER, 7, send_result(&id, Output::Artifact(digest(1)))).unwrap();
+        assert!(call(B, 8, replay).is_err());
+        let reject = ballot(&id, &[(Some(1), 0), (None, 0)]);
+        call(A, 8, reject.clone()).unwrap();
+        call(B, 8, reject).unwrap();
+        call(C, 10, close(&id)).unwrap();
+        assert_eq!(last_round(&id).unwrap().verdict, Verdict::Rejected);
+        assert_eq!(get(&id).unwrap().issued, 0);
+
+        call(OWNER, 10, open_round(&id, true, 11, 13)).unwrap();
+        call(WORKER, 11, send_result(&id, Output::Artifact(digest(1)))).unwrap();
+        let approve = ballot(&id, &[(Some(1), 5), (None, 0)]);
+        call(A, 12, approve.clone()).unwrap();
+        call(B, 13, approve).unwrap();
+        call(C, 14, close(&id)).unwrap();
+        assert_eq!(last_round(&id).unwrap().verdict, Verdict::Accepted);
+        assert_eq!(balance(&id, &WORKER), INITIAL_SUBSIDY / 2);
+        assert_eq!(balance(&id, &BUYER), 0);
+        audit(&id, 0).unwrap();
+    });
+}
+
+#[test]
+fn weighted_round_rounding_conserves_the_last_grain_and_enforces_admission() {
+    setup(|| {
+        enable_parallel_work();
+        let id = id("VEC");
+        let mut rules = objective();
+        rules.admission = Admission::Fee {
+            asset: FeeAsset::Silt,
+            amount: 1,
+            capacity: Some(2),
+        };
+        call(OWNER, 1, register("VEC", rules, false, None, GRAIN_UNIT)).unwrap();
+        let height = ERA * 27 + 1;
+        assert_eq!(crate::subsidy(height), 1);
+        let open = open_round(&id, false, height + 1, height + 1);
+        assert!(call(OWNER, height, open.clone()).is_err());
+        for who in [WORKER, BUYER] {
+            Free::<Runtime>::insert(who, 1);
+            call(
+                who,
+                height,
+                SubnetCall::Join {
+                    id: id.clone(),
+                    version: 1,
+                    proof_nonce: None,
+                },
+            )
+            .unwrap();
+        }
+        call(OWNER, height, open).unwrap();
+        assert!(call(
+            WORKER,
+            height,
+            SubnetCall::Leave {
+                id: id.clone(),
+                version: 1
+            }
+        )
+        .is_err());
+        call(BUYER, height, send_result(&id, Output::Integer(6))).unwrap();
+        call(WORKER, height, send_result(&id, Output::Integer(3))).unwrap();
+        call(C, height, close(&id)).unwrap();
+        assert_eq!(
+            last_round(&id).unwrap().miners.as_slice(),
+            &[(WORKER, 1), (BUYER, 0)]
+        );
+        assert_eq!(get(&id).unwrap().issued, 1);
+        audit(&id, 0).unwrap();
+    });
+}

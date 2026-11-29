@@ -88,6 +88,9 @@ pub fn receipts() -> Vec<Receipt> {
 pub fn sponsor_escrow() -> u64 {
     GrantEscrow::get()
 }
+pub fn grant_terms(sponsor: Account, worker: Account, nonce: u64) -> Option<([u8; 32], u32)> {
+    Grants::get((sponsor, worker, nonce))
+}
 pub fn call_hash(call: &EconomicCall) -> [u8; 32] {
     sp_io::hashing::blake2_256(&call.encode())
 }
@@ -175,6 +178,11 @@ pub(super) fn execute_signed(
 ) -> Result<u64, String> {
     let mut sold = 0;
     let mut change = 0;
+    if let Action::Paid { call: EconomicCall::Subnet(call), .. } = &tx.action {
+        if call.requires_parallel_work() && !subnets::parallel_work_enabled() {
+            return Err("parallel work is unavailable on this chain".into());
+        }
+    }
     let result = match &tx.action {
         Action::Paid { fee, call } => {
             if !TerminalPow::<Runtime>::exists() {
@@ -241,6 +249,10 @@ pub(super) fn execute_signed(
 pub struct SubnetView {
     pub id: subnets::AssetId,
     pub subnet: subnets::Subnet,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub round: Option<subnets::Round>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_round: Option<subnets::RoundSettlement>,
     pub balances: Vec<(Account, u64)>,
     pub book: market::Book,
     pub service_escrow: u64,
@@ -259,6 +271,8 @@ pub fn snapshot() -> Snapshot {
     let height = crate::System::block_number();
     let subnets = subnets::entries()
         .map(|(id, subnet)| SubnetView {
+            round: subnets::round(&id),
+            last_round: subnets::last_round(&id),
             book: market::book(&id).expect("registered subnet has a market"),
             balances: subnets::balances(&id),
             service_escrow: services::token_escrow(&id),
