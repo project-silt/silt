@@ -1,0 +1,34 @@
+{
+  "scope": "Linux ARM64 release build and application smoke test on one Docker Desktop host",
+  "build_command": "docker build -f packages/silt-testnet/docker/Dockerfile -t silt-operator:v8-local dist",
+  "source_archive": "silt-operator-testnet-v8.tar.gz",
+  "source_sha256": "797d4a6a458013a88967d3d9e4491bb58a455352ada39a67be48eff474e28b15",
+  "dockerfile_sha256": "c0956b53f953f21829e989c6dfef1c17605c00eecc40a41256c0a8e0dccd95d2",
+  "build_base": "rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94",
+  "runtime_base": "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+  "image_id": "sha256:068e77ead7a956a21537dbefad57aadb82cac7000cfd2c93228422b9b2e16fe2",
+  "os": "linux",
+  "architecture": "arm64",
+  "isolated_smoke_test": {
+    "verified_inventory_files": 195,
+    "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+    "python": "3.12.16",
+    "architecture": "aarch64",
+    "linux_kernel": "7.0.12-linuxkit",
+    "effective_uid": 65534,
+    "rootfs_read_only": true,
+    "node_sha256": "c361331cf595517a0174358e5251a77a994de2ba3e319bcc0bd404f0e5e6a7e2",
+    "benchmark_sha256": "fc2992ffc2ddeed3cf4f6354ecc8dd9ba3c3f6ac07ce9203dd90793159acb2b5",
+    "native_nonce_loop_smoke": {
+      "threads": 1,
+      "rounds_per_thread": 2,
+      "difficulty": 8,
+      "trials": 13,
+      "seconds": 0.000138542,
+      "hashes_per_second": 93834.36069928254
+    },
+    "operator_init_ss58_address_matches_wallet": true,
+    "operator_key_and_control_token_are_owner_only": true,
+    "shipped_holder_and_mining_commands_loaded": true
+  }
+}

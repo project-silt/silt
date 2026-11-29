@@ -1,0 +1,517 @@
+[
+  {
+    "offsetSeconds": 2,
+    "offsetPeers": [
+      "a",
+      "c",
+      "d"
+    ],
+    "profile": {
+      "pow_blocks": 32,
+      "snapshot_height": 24,
+      "difficulty": 256,
+      "seats": 4,
+      "min_signers": 3,
+      "min_signing_stake": 750000000,
+      "min_self_bond": 150000000,
+      "maturity": 1,
+      "bootstrap_height": 20,
+      "pow_bootstrap_recovery": true,
+      "bootstrap_ratification": true
+    },
+    "binarySha256": "201cd6ce764c203b5b90c60917621748c45b3741216d7f23b443a9ea0f2121a2",
+    "firstPrepared": {
+      "a": {
+        "checkpoint": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "child": "9180fb771d88cd1c2be84e59936ba25b9311a9dfe59e1579b791064e4cf48a86",
+        "hash": "9180fb771d88cd1c2be84e59936ba25b9311a9dfe59e1579b791064e4cf48a86",
+        "height": 24,
+        "parent": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "view": 0
+      },
+      "b": {
+        "checkpoint": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "child": "c110becf2a667d360811a16e562fa8c98ef5df47fd8d3c6ce172f9c40e8e19e1",
+        "hash": "c110becf2a667d360811a16e562fa8c98ef5df47fd8d3c6ce172f9c40e8e19e1",
+        "height": 24,
+        "parent": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "view": 0
+      },
+      "c": {
+        "checkpoint": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "child": "9180fb771d88cd1c2be84e59936ba25b9311a9dfe59e1579b791064e4cf48a86",
+        "hash": "9180fb771d88cd1c2be84e59936ba25b9311a9dfe59e1579b791064e4cf48a86",
+        "height": 24,
+        "parent": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "view": 0
+      },
+      "e": {
+        "checkpoint": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "child": "c110becf2a667d360811a16e562fa8c98ef5df47fd8d3c6ce172f9c40e8e19e1",
+        "hash": "c110becf2a667d360811a16e562fa8c98ef5df47fd8d3c6ce172f9c40e8e19e1",
+        "height": 24,
+        "parent": "a44d128c0862c82304acb8c5b955276ca54600724b8adb6e4339f246079a09e7",
+        "view": 0
+      }
+    },
+    "beforeHeal": {
+      "a": {
+        "clockView": 299315427,
+        "retryView": 299315427,
+        "journalView": 0,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "b": {
+        "clockView": 299315426,
+        "retryView": 299315426,
+        "journalView": 299315426,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "c": {
+        "clockView": 299315427,
+        "retryView": 299315427,
+        "journalView": 0,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "e": {
+        "clockView": 299315426,
+        "retryView": 299315426,
+        "journalView": 299315426,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      }
+    },
+    "blockedConnections": 2574,
+    "secondsToHandoff": 3.26,
+    "checkpoint": {
+      "height": 24,
+      "hash": "9180fb771d88cd1c2be84e59936ba25b9311a9dfe59e1579b791064e4cf48a86",
+      "view": 299315427,
+      "signers": [
+        "fab80f00fb5b338e6aaed76000fae4a69f7f1c0c109178768c784d439b430a37",
+        "217c62673de9603d9739490c42dde5777dd0c1b4347b6995264373ff19c17f2d",
+        "a972fa7103788ce879120e5c3d6296e2432ef6f0fcc1bde22e39669fabc5c68c"
+      ],
+      "signedGrains": 920000000,
+      "electorateGrains": 1230000000
+    },
+    "firstPos": {
+      "height": 33,
+      "kind": "pos",
+      "hash": "56f0292fb6f2506e4b4f03db4b093980626e68bc2cb8ef0de9f647ccf7052921",
+      "parent": "78967590481dcd2ce5ac4539483dddce15f5a212c8ec9aee5a193e76546277ec",
+      "stateRoot": "20e331cec39724be7d857711a3602368edd50b91c0fc4dd3737b0336dd4a099c",
+      "powIssued": 8000000000,
+      "posIssued": 250000000,
+      "existing": 8250000000
+    },
+    "payouts": {
+      "maturingCoinbaseGrains": 250000000,
+      "terminalMiner": "69492c52dc6559f4c78fe6b72f4fd4ab2afe80bab41cab651cd951a7cff56d66",
+      "stakingSharesGrains": {
+        "5fe80356dc74b46d0255e510bc161f74c8b5d3d06b6cd4830a28ae0645e83552": 62248996,
+        "a972fa7103788ce879120e5c3d6296e2432ef6f0fcc1bde22e39669fabc5c68c": 60240964,
+        "fab80f00fb5b338e6aaed76000fae4a69f7f1c0c109178768c784d439b430a37": 36144578,
+        "e348246e34f93f58acc061b31fb800df18f061c729575d8d00a834707bc8392a": 30120482,
+        "69492c52dc6559f4c78fe6b72f4fd4ab2afe80bab41cab651cd951a7cff56d66": 61244980
+      },
+      "observedLiquidDeltas": {
+        "217c62673de9603d9739490c42dde5777dd0c1b4347b6995264373ff19c17f2d": 0,
+        "5fe80356dc74b46d0255e510bc161f74c8b5d3d06b6cd4830a28ae0645e83552": 62248996,
+        "69492c52dc6559f4c78fe6b72f4fd4ab2afe80bab41cab651cd951a7cff56d66": 311244980,
+        "a972fa7103788ce879120e5c3d6296e2432ef6f0fcc1bde22e39669fabc5c68c": 60240964,
+        "e348246e34f93f58acc061b31fb800df18f061c729575d8d00a834707bc8392a": 30120482,
+        "fab80f00fb5b338e6aaed76000fae4a69f7f1c0c109178768c784d439b430a37": 36144578
+      },
+      "bondAndNonceChangesFrom23": {
+        "69492c52dc6559f4c78fe6b72f4fd4ab2afe80bab41cab651cd951a7cff56d66": {
+          "bonds": 20000000,
+          "nonces": 1
+        },
+        "a972fa7103788ce879120e5c3d6296e2432ef6f0fcc1bde22e39669fabc5c68c": {
+          "bonds": 0,
+          "nonces": 0
+        }
+      }
+    },
+    "finalTip": {
+      "height": 35,
+      "kind": "pos",
+      "hash": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "parent": "e109b6f0a4edbbe05355999fee5c8aa12ce74d8b9619cdd4b2542abb37dccf6a",
+      "stateRoot": "5d903b3068320faf40af419bf2925beb98ad35b7ed6a802dd0ae39be59fa407a",
+      "powIssued": 8000000000,
+      "posIssued": 750000000,
+      "existing": 8750000000
+    },
+    "finalizedByPeer": {
+      "a": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "b": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "c": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "d": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "e": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "f": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881",
+      "g": "1dbb44df47733878dc7bd5f3895e0210f8198deb74607b142b6ffaaaefa0b881"
+    }
+  },
+  {
+    "offsetSeconds": 12,
+    "offsetPeers": [
+      "a",
+      "c",
+      "d"
+    ],
+    "profile": {
+      "pow_blocks": 32,
+      "snapshot_height": 24,
+      "difficulty": 256,
+      "seats": 4,
+      "min_signers": 3,
+      "min_signing_stake": 750000000,
+      "min_self_bond": 150000000,
+      "maturity": 1,
+      "bootstrap_height": 20,
+      "pow_bootstrap_recovery": true,
+      "bootstrap_ratification": true
+    },
+    "binarySha256": "201cd6ce764c203b5b90c60917621748c45b3741216d7f23b443a9ea0f2121a2",
+    "firstPrepared": {
+      "a": {
+        "checkpoint": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "child": "1de7e108de623481106b579de3a99d534a7cff55131faa4da94cd7a5a8644dee",
+        "hash": "1de7e108de623481106b579de3a99d534a7cff55131faa4da94cd7a5a8644dee",
+        "height": 24,
+        "parent": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "view": 0
+      },
+      "b": {
+        "checkpoint": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "child": "62df9bd6b0261f9f953d8b73fdf8b561ffddc54d8af8ab21d1a8936ec06319d2",
+        "hash": "62df9bd6b0261f9f953d8b73fdf8b561ffddc54d8af8ab21d1a8936ec06319d2",
+        "height": 24,
+        "parent": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "view": 0
+      },
+      "c": {
+        "checkpoint": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "child": "1de7e108de623481106b579de3a99d534a7cff55131faa4da94cd7a5a8644dee",
+        "hash": "1de7e108de623481106b579de3a99d534a7cff55131faa4da94cd7a5a8644dee",
+        "height": 24,
+        "parent": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "view": 0
+      },
+      "e": {
+        "checkpoint": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "child": "62df9bd6b0261f9f953d8b73fdf8b561ffddc54d8af8ab21d1a8936ec06319d2",
+        "hash": "62df9bd6b0261f9f953d8b73fdf8b561ffddc54d8af8ab21d1a8936ec06319d2",
+        "height": 24,
+        "parent": "284eee2c0d8e43a9e42ab022c86ab1970526e8111becaaa585e0c21eddd230ae",
+        "view": 0
+      }
+    },
+    "beforeHeal": {
+      "a": {
+        "clockView": 299315430,
+        "retryView": 299315430,
+        "journalView": 0,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "b": {
+        "clockView": 299315428,
+        "retryView": 299315428,
+        "journalView": 0,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "c": {
+        "clockView": 299315430,
+        "retryView": 299315430,
+        "journalView": 0,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "e": {
+        "clockView": 299315428,
+        "retryView": 299315428,
+        "journalView": 0,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      }
+    },
+    "blockedConnections": 1068,
+    "secondsStalled": 25.39,
+    "pollsDuringStall": 50,
+    "samplesDuringStall": [
+      {
+        "afterSeconds": 0.0,
+        "peers": {
+          "a": {
+            "clockView": 299315430,
+            "retryView": 299315430,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "b": {
+            "clockView": 299315428,
+            "retryView": 299315428,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "c": {
+            "clockView": 299315430,
+            "retryView": 299315430,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "e": {
+            "clockView": 299315428,
+            "retryView": 299315428,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          }
+        }
+      },
+      {
+        "afterSeconds": 2.05,
+        "peers": {
+          "a": {
+            "clockView": 299315431,
+            "retryView": 299315431,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "b": {
+            "clockView": 299315429,
+            "retryView": 299315429,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "c": {
+            "clockView": 299315431,
+            "retryView": 299315431,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "e": {
+            "clockView": 299315429,
+            "retryView": 299315429,
+            "journalView": 0,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          }
+        }
+      },
+      {
+        "afterSeconds": 8.12,
+        "peers": {
+          "a": {
+            "clockView": 299315432,
+            "retryView": 299315432,
+            "journalView": 299315432,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "b": {
+            "clockView": 299315430,
+            "retryView": 299315430,
+            "journalView": 299315430,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "c": {
+            "clockView": 299315432,
+            "retryView": 299315432,
+            "journalView": 299315432,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "e": {
+            "clockView": 299315430,
+            "retryView": 299315430,
+            "journalView": 299315430,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          }
+        }
+      },
+      {
+        "afterSeconds": 14.23,
+        "peers": {
+          "a": {
+            "clockView": 299315433,
+            "retryView": 299315433,
+            "journalView": 299315433,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "b": {
+            "clockView": 299315431,
+            "retryView": 299315431,
+            "journalView": 299315431,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "c": {
+            "clockView": 299315433,
+            "retryView": 299315433,
+            "journalView": 299315433,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "e": {
+            "clockView": 299315431,
+            "retryView": 299315431,
+            "journalView": 299315431,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          }
+        }
+      },
+      {
+        "afterSeconds": 19.83,
+        "peers": {
+          "a": {
+            "clockView": 299315434,
+            "retryView": 299315434,
+            "journalView": 299315433,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "b": {
+            "clockView": 299315432,
+            "retryView": 299315432,
+            "journalView": 299315431,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "c": {
+            "clockView": 299315434,
+            "retryView": 299315434,
+            "journalView": 299315433,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          },
+          "e": {
+            "clockView": 299315432,
+            "retryView": 299315432,
+            "journalView": 299315431,
+            "finalizedHeight": 22,
+            "viewSeconds": 6
+          }
+        }
+      }
+    ],
+    "afterClockCorrection": {
+      "a": {
+        "clockView": 299315432,
+        "retryView": 299315433,
+        "journalView": 299315433,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "b": {
+        "clockView": 299315432,
+        "retryView": 299315432,
+        "journalView": 299315431,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "c": {
+        "clockView": 299315432,
+        "retryView": 299315433,
+        "journalView": 299315433,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      },
+      "e": {
+        "clockView": 299315432,
+        "retryView": 299315432,
+        "journalView": 299315431,
+        "finalizedHeight": 22,
+        "viewSeconds": 6
+      }
+    },
+    "secondsToHandoff": 1.32,
+    "checkpoint": {
+      "height": 24,
+      "hash": "62df9bd6b0261f9f953d8b73fdf8b561ffddc54d8af8ab21d1a8936ec06319d2",
+      "view": 299315433,
+      "signers": [
+        "c0dec9830172ed411aa4a76bf1996fdf2f1491cb7a5f31d2f6460961c4432ec5",
+        "fbf7e726015583f7e937aa728c7b1c18d900ce34c95429f64bdda30cb8c96de6",
+        "aab7f03f9de10ab2c522e61f01bc8a55a5e2ff33359a3e4effe41c7abf1d55b6"
+      ],
+      "signedGrains": 900000000,
+      "electorateGrains": 1230000000
+    },
+    "firstPos": {
+      "height": 33,
+      "kind": "pos",
+      "hash": "66b7dad16da3b01e59fcd0f10f990abf781645c50840e5e705f6cb99bb4e97aa",
+      "parent": "731fbb929d74b8ab169771fc00346494cf39eb46388e4ca1b601222741dab951",
+      "stateRoot": "46976b39c6cfb58512a24391465d4fd1470bff4d7f5f3e9dbad9bd505fe1586e",
+      "powIssued": 8000000000,
+      "posIssued": 250000000,
+      "existing": 8250000000
+    },
+    "payouts": {
+      "maturingCoinbaseGrains": 250000000,
+      "terminalMiner": "fbf7e726015583f7e937aa728c7b1c18d900ce34c95429f64bdda30cb8c96de6",
+      "stakingSharesGrains": {
+        "aab7f03f9de10ab2c522e61f01bc8a55a5e2ff33359a3e4effe41c7abf1d55b6": 63008129,
+        "fbf7e726015583f7e937aa728c7b1c18d900ce34c95429f64bdda30cb8c96de6": 60975612,
+        "d068496d4eece8b6dae4b9755fc1e9995d467dc03703d44d6c32f05c21de0eda": 36585365,
+        "bae1effd67f0dbbcbd93da7d25004e47408f3398483f5cdb08bc1b91bc7990c6": 30487805,
+        "c0dec9830172ed411aa4a76bf1996fdf2f1491cb7a5f31d2f6460961c4432ec5": 58943089
+      },
+      "observedLiquidDeltas": {
+        "aab7f03f9de10ab2c522e61f01bc8a55a5e2ff33359a3e4effe41c7abf1d55b6": 63008129,
+        "bae1effd67f0dbbcbd93da7d25004e47408f3398483f5cdb08bc1b91bc7990c6": 30487805,
+        "c0dec9830172ed411aa4a76bf1996fdf2f1491cb7a5f31d2f6460961c4432ec5": 58943089,
+        "d068496d4eece8b6dae4b9755fc1e9995d467dc03703d44d6c32f05c21de0eda": 36585365,
+        "f8f1a283f422970e711e0db640f95e0ff51506c069152739ba4a1d830621ebec": 0,
+        "fbf7e726015583f7e937aa728c7b1c18d900ce34c95429f64bdda30cb8c96de6": 310975612
+      },
+      "bondAndNonceChangesFrom23": {
+        "f8f1a283f422970e711e0db640f95e0ff51506c069152739ba4a1d830621ebec": {
+          "bonds": 0,
+          "nonces": 0
+        },
+        "fbf7e726015583f7e937aa728c7b1c18d900ce34c95429f64bdda30cb8c96de6": {
+          "bonds": 13,
+          "nonces": 1
+        }
+      }
+    },
+    "finalTip": {
+      "height": 35,
+      "kind": "pos",
+      "hash": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "parent": "08640b25b83592265e5041262ca0dc8cbbbfa31b4a6d4c71ebab20f34cc2bdc0",
+      "stateRoot": "ae0ab02ecbd9b35db738226b18945159a022cb67541cfb259742e5b7d4be4f45",
+      "powIssued": 8000000000,
+      "posIssued": 750000000,
+      "existing": 8750000000
+    },
+    "finalizedByPeer": {
+      "a": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "b": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "c": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "d": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "e": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "f": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d",
+      "g": "371764b73843d187b525e532f3d2846f03c38412c3d6e69658406a7a09fe506d"
+    }
+  }
+]

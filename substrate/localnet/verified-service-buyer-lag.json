@@ -1,0 +1,17 @@
+{
+  "scope": "lagged loopback RPC fixture; stock buyer CLI and native ML-DSA signatures",
+  "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+  "providerAcknowledgedHeight": 8,
+  "buyerFinalizedAtTimeout": 7,
+  "buyerFinalizedAtRetry": 8,
+  "providerSubmissions": 1,
+  "prematureReceiptLookups": 0,
+  "pollsWhileBehind": 5,
+  "resumedReceipt": {
+    "order": "1111111111111111111111111111111111111111111111111111111111111111",
+    "sha384": "f46baa2010c44936dab29cad69fbb0e059dc31f5fa20edf302ba612a4d8fe6334faa3fe863c70e0b7a1f4a54f388b4b1",
+    "height": 8,
+    "block_hash": "0000000000000000000000000000000000000000000000000000000000000008",
+    "tx": "3333333333333333333333333333333333333333333333333333333333333333"
+  }
+}

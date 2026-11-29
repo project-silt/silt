@@ -1,0 +1,205 @@
+{
+  "cpu": "Apple M5, 10-core, 32 GB",
+  "arch": "arm64",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "runtime": "native release",
+  "state": "synthetic funded height 100000000, committed in-memory FRAME trie",
+  "binarySha256": "17cf0963d2306c5557cf3255827cbb298497dc8d0616b73e2c9161115410d3bc",
+  "fixtureSourceSha256": "ff53d9ace92b1aa826b2a4947ceffdf35c78ea86a1e2134be394db4aed496332",
+  "measurements": [
+    {
+      "operation": "verify_ml_dsa65",
+      "idle_subnets": 0,
+      "samples": 256,
+      "median_ns": 76125,
+      "p95_ns": 91833,
+      "max_ns": 106542
+    },
+    {
+      "operation": "live_storage",
+      "idle_subnets": 0,
+      "keys": 20,
+      "key_value_bytes": 1173
+    },
+    {
+      "operation": "empty_runtime_block",
+      "idle_subnets": 0,
+      "samples": 24,
+      "median_ns": 59458,
+      "p95_ns": 73667,
+      "max_ns": 103250
+    },
+    {
+      "operation": "verify_127_instructions_and_settle",
+      "idle_subnets": 0,
+      "samples": 48,
+      "median_ns": 6916,
+      "p95_ns": 8458,
+      "max_ns": 17458
+    },
+    {
+      "operation": "single_subnet_read",
+      "idle_subnets": 0,
+      "samples": 250,
+      "median_ns": 1417,
+      "p95_ns": 1500,
+      "max_ns": 1916
+    },
+    {
+      "operation": "all_subnets_snapshot",
+      "idle_subnets": 0,
+      "samples": 5,
+      "median_ns": 11167,
+      "p95_ns": 14500,
+      "max_ns": 14500
+    },
+    {
+      "operation": "match_1_distinct_makers",
+      "idle_subnets": 0,
+      "samples": 8,
+      "median_ns": 10209,
+      "p95_ns": 11125,
+      "max_ns": 11125
+    },
+    {
+      "operation": "match_32_distinct_makers",
+      "idle_subnets": 0,
+      "samples": 8,
+      "median_ns": 95083,
+      "p95_ns": 114875,
+      "max_ns": 114875
+    },
+    {
+      "operation": "match_256_distinct_makers",
+      "idle_subnets": 0,
+      "samples": 8,
+      "median_ns": 783500,
+      "p95_ns": 807458,
+      "max_ns": 807458
+    },
+    {
+      "operation": "live_storage",
+      "idle_subnets": 128,
+      "keys": 148,
+      "key_value_bytes": 18985
+    },
+    {
+      "operation": "empty_runtime_block",
+      "idle_subnets": 128,
+      "samples": 24,
+      "median_ns": 50958,
+      "p95_ns": 61458,
+      "max_ns": 65958
+    },
+    {
+      "operation": "verify_127_instructions_and_settle",
+      "idle_subnets": 128,
+      "samples": 48,
+      "median_ns": 8666,
+      "p95_ns": 11500,
+      "max_ns": 28583
+    },
+    {
+      "operation": "single_subnet_read",
+      "idle_subnets": 128,
+      "samples": 250,
+      "median_ns": 1833,
+      "p95_ns": 1875,
+      "max_ns": 2334
+    },
+    {
+      "operation": "all_subnets_snapshot",
+      "idle_subnets": 128,
+      "samples": 5,
+      "median_ns": 749417,
+      "p95_ns": 758208,
+      "max_ns": 758208
+    },
+    {
+      "operation": "match_1_distinct_makers",
+      "idle_subnets": 128,
+      "samples": 8,
+      "median_ns": 10792,
+      "p95_ns": 17708,
+      "max_ns": 17708
+    },
+    {
+      "operation": "match_32_distinct_makers",
+      "idle_subnets": 128,
+      "samples": 8,
+      "median_ns": 113334,
+      "p95_ns": 131333,
+      "max_ns": 131333
+    },
+    {
+      "operation": "match_256_distinct_makers",
+      "idle_subnets": 128,
+      "samples": 8,
+      "median_ns": 893583,
+      "p95_ns": 940791,
+      "max_ns": 940791
+    },
+    {
+      "operation": "live_storage",
+      "idle_subnets": 2048,
+      "keys": 2068,
+      "key_value_bytes": 288834
+    },
+    {
+      "operation": "empty_runtime_block",
+      "idle_subnets": 2048,
+      "samples": 24,
+      "median_ns": 53084,
+      "p95_ns": 70375,
+      "max_ns": 81250
+    },
+    {
+      "operation": "verify_127_instructions_and_settle",
+      "idle_subnets": 2048,
+      "samples": 48,
+      "median_ns": 10084,
+      "p95_ns": 15917,
+      "max_ns": 22000
+    },
+    {
+      "operation": "single_subnet_read",
+      "idle_subnets": 2048,
+      "samples": 250,
+      "median_ns": 2083,
+      "p95_ns": 2167,
+      "max_ns": 26125
+    },
+    {
+      "operation": "all_subnets_snapshot",
+      "idle_subnets": 2048,
+      "samples": 5,
+      "median_ns": 12967083,
+      "p95_ns": 13566584,
+      "max_ns": 13566584
+    },
+    {
+      "operation": "match_1_distinct_makers",
+      "idle_subnets": 2048,
+      "samples": 8,
+      "median_ns": 11209,
+      "p95_ns": 14167,
+      "max_ns": 14167
+    },
+    {
+      "operation": "match_32_distinct_makers",
+      "idle_subnets": 2048,
+      "samples": 8,
+      "median_ns": 114500,
+      "p95_ns": 127917,
+      "max_ns": 127917
+    },
+    {
+      "operation": "match_256_distinct_makers",
+      "idle_subnets": 2048,
+      "samples": 8,
+      "median_ns": 957250,
+      "p95_ns": 1013875,
+      "max_ns": 1013875
+    }
+  ]
+}

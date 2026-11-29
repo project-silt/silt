@@ -1,0 +1,261 @@
+{
+  "scenario": "split-before-first-election",
+  "profile": {
+    "pow_blocks": 32,
+    "snapshot_height": 24,
+    "difficulty": 256,
+    "seats": 4,
+    "min_signers": 3,
+    "min_signing_stake": 750000000,
+    "min_self_bond": 150000000,
+    "maturity": 1,
+    "bootstrap_height": 20
+  },
+  "commonHeight": 19,
+  "commonHash": "324ba44b6e5eeca2be5bb7891378756c657cf6d215a68e5c6ef46344870b97cb",
+  "rosters": [
+    [
+      "a",
+      "b",
+      "d",
+      "e"
+    ],
+    [
+      "a",
+      "b",
+      "c",
+      "e"
+    ]
+  ],
+  "electionHashes": [
+    "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+    "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4"
+  ],
+  "initialVotes": {
+    "a": {
+      "checkpoint": "268b66bba3f67dc9121596f97657ab277dda784c3170c7a934de7f561bc7b5f2",
+      "child": "7fcccc26de0905dd7b918f32aa14787bd2cc2d2d12f29e69dc2e8601d3dac951",
+      "hash": "7fcccc26de0905dd7b918f32aa14787bd2cc2d2d12f29e69dc2e8601d3dac951",
+      "height": 22,
+      "parent": "268b66bba3f67dc9121596f97657ab277dda784c3170c7a934de7f561bc7b5f2",
+      "view": 0
+    },
+    "d": {
+      "checkpoint": "268b66bba3f67dc9121596f97657ab277dda784c3170c7a934de7f561bc7b5f2",
+      "child": "7fcccc26de0905dd7b918f32aa14787bd2cc2d2d12f29e69dc2e8601d3dac951",
+      "hash": "7fcccc26de0905dd7b918f32aa14787bd2cc2d2d12f29e69dc2e8601d3dac951",
+      "height": 22,
+      "parent": "268b66bba3f67dc9121596f97657ab277dda784c3170c7a934de7f561bc7b5f2",
+      "view": 0
+    },
+    "b": {
+      "checkpoint": "ee67b480dea3f6106961ebb55da692395b9ad1e831a8ae0eeac7c78c75e91aa0",
+      "child": "cad17da733938f3ddb99097d58b2e579d27c04a9e09057fa9de4383d65a45c2c",
+      "hash": "cad17da733938f3ddb99097d58b2e579d27c04a9e09057fa9de4383d65a45c2c",
+      "height": 22,
+      "parent": "ee67b480dea3f6106961ebb55da692395b9ad1e831a8ae0eeac7c78c75e91aa0",
+      "view": 0
+    },
+    "e": {
+      "checkpoint": "ee67b480dea3f6106961ebb55da692395b9ad1e831a8ae0eeac7c78c75e91aa0",
+      "child": "cad17da733938f3ddb99097d58b2e579d27c04a9e09057fa9de4383d65a45c2c",
+      "hash": "cad17da733938f3ddb99097d58b2e579d27c04a9e09057fa9de4383d65a45c2c",
+      "height": 22,
+      "parent": "ee67b480dea3f6106961ebb55da692395b9ad1e831a8ae0eeac7c78c75e91aa0",
+      "view": 0
+    }
+  },
+  "beforeReconnect": {
+    "a": {
+      "tip": {
+        "height": 32,
+        "kind": "pow",
+        "hash": "aa1027038dceada3f7722ded8083e64205cdfa907259fced9742763549d29530",
+        "parent": "24985ba6cfb9ec98911db01721b9800dcf3a0178fbe08a2feda98f87aee0b214",
+        "stateRoot": "7b0753cad7150d5173e54532c16f630eec0db2f7e735df15af57eeaafb8b24ab",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      "firstElection": "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "b": {
+      "tip": {
+        "height": 33,
+        "kind": "pow",
+        "hash": "78e5c04bcbbb3cefeabbe78835fce1df721a8db4e7478300f5a8535611e14546",
+        "parent": "f022842dfede5f06fdaad60e3e2cbd6e4f2c42ccb3bac54b7defea6fd1333813",
+        "stateRoot": "1978467f3080c62d75dcac844ac9f9a7d40e40f931d7592e6f251112bc5ab692",
+        "powIssued": 8250000000,
+        "posIssued": 0,
+        "existing": 8250000000
+      },
+      "firstElection": "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "c": {
+      "tip": {
+        "height": 32,
+        "kind": "pow",
+        "hash": "aa1027038dceada3f7722ded8083e64205cdfa907259fced9742763549d29530",
+        "parent": "24985ba6cfb9ec98911db01721b9800dcf3a0178fbe08a2feda98f87aee0b214",
+        "stateRoot": "7b0753cad7150d5173e54532c16f630eec0db2f7e735df15af57eeaafb8b24ab",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      "firstElection": "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "d": {
+      "tip": {
+        "height": 32,
+        "kind": "pow",
+        "hash": "aa1027038dceada3f7722ded8083e64205cdfa907259fced9742763549d29530",
+        "parent": "24985ba6cfb9ec98911db01721b9800dcf3a0178fbe08a2feda98f87aee0b214",
+        "stateRoot": "7b0753cad7150d5173e54532c16f630eec0db2f7e735df15af57eeaafb8b24ab",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      "firstElection": "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "e": {
+      "tip": {
+        "height": 33,
+        "kind": "pow",
+        "hash": "78e5c04bcbbb3cefeabbe78835fce1df721a8db4e7478300f5a8535611e14546",
+        "parent": "f022842dfede5f06fdaad60e3e2cbd6e4f2c42ccb3bac54b7defea6fd1333813",
+        "stateRoot": "1978467f3080c62d75dcac844ac9f9a7d40e40f931d7592e6f251112bc5ab692",
+        "powIssued": 8250000000,
+        "posIssued": 0,
+        "existing": 8250000000
+      },
+      "firstElection": "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "f": {
+      "tip": {
+        "height": 33,
+        "kind": "pow",
+        "hash": "78e5c04bcbbb3cefeabbe78835fce1df721a8db4e7478300f5a8535611e14546",
+        "parent": "f022842dfede5f06fdaad60e3e2cbd6e4f2c42ccb3bac54b7defea6fd1333813",
+        "stateRoot": "1978467f3080c62d75dcac844ac9f9a7d40e40f931d7592e6f251112bc5ab692",
+        "powIssued": 8250000000,
+        "posIssued": 0,
+        "existing": 8250000000
+      },
+      "firstElection": "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    }
+  },
+  "afterReconnect": {
+    "a": {
+      "tip": {
+        "height": 32,
+        "kind": "pow",
+        "hash": "aa1027038dceada3f7722ded8083e64205cdfa907259fced9742763549d29530",
+        "parent": "24985ba6cfb9ec98911db01721b9800dcf3a0178fbe08a2feda98f87aee0b214",
+        "stateRoot": "7b0753cad7150d5173e54532c16f630eec0db2f7e735df15af57eeaafb8b24ab",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      "firstElection": "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "b": {
+      "tip": {
+        "height": 33,
+        "kind": "pow",
+        "hash": "78e5c04bcbbb3cefeabbe78835fce1df721a8db4e7478300f5a8535611e14546",
+        "parent": "f022842dfede5f06fdaad60e3e2cbd6e4f2c42ccb3bac54b7defea6fd1333813",
+        "stateRoot": "1978467f3080c62d75dcac844ac9f9a7d40e40f931d7592e6f251112bc5ab692",
+        "powIssued": 8250000000,
+        "posIssued": 0,
+        "existing": 8250000000
+      },
+      "firstElection": "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "c": {
+      "tip": {
+        "height": 32,
+        "kind": "pow",
+        "hash": "aa1027038dceada3f7722ded8083e64205cdfa907259fced9742763549d29530",
+        "parent": "24985ba6cfb9ec98911db01721b9800dcf3a0178fbe08a2feda98f87aee0b214",
+        "stateRoot": "7b0753cad7150d5173e54532c16f630eec0db2f7e735df15af57eeaafb8b24ab",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      "firstElection": "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "d": {
+      "tip": {
+        "height": 32,
+        "kind": "pow",
+        "hash": "aa1027038dceada3f7722ded8083e64205cdfa907259fced9742763549d29530",
+        "parent": "24985ba6cfb9ec98911db01721b9800dcf3a0178fbe08a2feda98f87aee0b214",
+        "stateRoot": "7b0753cad7150d5173e54532c16f630eec0db2f7e735df15af57eeaafb8b24ab",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      "firstElection": "2ac7b419af6d7a0ffa9434b021915e85f35c663789023d877715b60fc765e241",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "e": {
+      "tip": {
+        "height": 33,
+        "kind": "pow",
+        "hash": "78e5c04bcbbb3cefeabbe78835fce1df721a8db4e7478300f5a8535611e14546",
+        "parent": "f022842dfede5f06fdaad60e3e2cbd6e4f2c42ccb3bac54b7defea6fd1333813",
+        "stateRoot": "1978467f3080c62d75dcac844ac9f9a7d40e40f931d7592e6f251112bc5ab692",
+        "powIssued": 8250000000,
+        "posIssued": 0,
+        "existing": 8250000000
+      },
+      "firstElection": "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    },
+    "f": {
+      "tip": {
+        "height": 33,
+        "kind": "pow",
+        "hash": "78e5c04bcbbb3cefeabbe78835fce1df721a8db4e7478300f5a8535611e14546",
+        "parent": "f022842dfede5f06fdaad60e3e2cbd6e4f2c42ccb3bac54b7defea6fd1333813",
+        "stateRoot": "1978467f3080c62d75dcac844ac9f9a7d40e40f931d7592e6f251112bc5ab692",
+        "powIssued": 8250000000,
+        "posIssued": 0,
+        "existing": 8250000000
+      },
+      "firstElection": "d6fd018bea59ede70a46c8c979a4a5f14b548e63571f29b850eea013fb1babd4",
+      "finalizedHeight": 0,
+      "finalizedHash": "0x952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97"
+    }
+  },
+  "firstPosByNode": {},
+  "reconnectedProbes": {
+    "d": "324ba44b6e5eeca2be5bb7891378756c657cf6d215a68e5c6ef46344870b97cb",
+    "b": "324ba44b6e5eeca2be5bb7891378756c657cf6d215a68e5c6ef46344870b97cb"
+  },
+  "convergedToPos": false,
+  "secondsObservedAfterReconnect": 55.25,
+  "blockedConnections": 1161,
+  "binarySha256": "33f3cb0cd40050476256d6f636c206808775c17fab1cbb2b860a612ccc25e75b"
+}

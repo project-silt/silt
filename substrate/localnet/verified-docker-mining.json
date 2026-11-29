@@ -1,0 +1,277 @@
+{
+  "scope": "One Docker engine; two independently keyed mining containers and one observer; one physical host.",
+  "profile": {
+    "pow_blocks": 224,
+    "snapshot_height": 216,
+    "bootstrap_height": 208,
+    "anchored_launch": true,
+    "economy": true,
+    "sessions": true,
+    "difficulty": 19140303,
+    "seats": 4,
+    "min_signers": 3,
+    "min_self_bond": 150000000,
+    "min_signing_stake": 450000000,
+    "maturity": 1,
+    "mining_start_ms": 1795920026929
+  },
+  "genesis": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+  "specSha256": "62c28444f1270abf0fb045cf7a58b5d8a31ea37aab74ad6b598e608605c246a8",
+  "targetSeconds": 3,
+  "authoringIntervalMs": 50,
+  "collectorPollingMs": 80,
+  "engine": "linux/aarch64 10 29.7.2",
+  "dockerContext": "desktop-linux",
+  "hostMachine": "arm64",
+  "imageId": "sha256:068e77ead7a956a21537dbefad57aadb82cac7000cfd2c93228422b9b2e16fe2",
+  "imagePlatform": "linux/arm64",
+  "nodeSha256": "c361331cf595517a0174358e5251a77a994de2ba3e319bcc0bd404f0e5e6a7e2",
+  "singleThreadCalibration": {
+    "threads": 1,
+    "rounds_per_thread": 512,
+    "difficulty": 32768,
+    "trials": 15388819,
+    "seconds": 2.412002418,
+    "hashes_per_second": 6380100.9837959455
+  },
+  "benchmarkSha256": "fc2992ffc2ddeed3cf4f6354ecc8dd9ba3c3f6ac07ce9203dd90793159acb2b5",
+  "defaultInitialDifficulty": 19140303,
+  "stageChanges": [
+    {
+      "observedHeight": 0,
+      "observedHash": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+      "miner": "miner-a",
+      "action": "mine-on",
+      "minerHeightAfterCommand": 0
+    },
+    {
+      "observedHeight": 48,
+      "observedHash": "80e27c4acf4fb366fd00dfd83f836a528f254fdeb5d677ad5450b456d8553d97",
+      "miner": "miner-b",
+      "action": "mine-on",
+      "minerHeightAfterCommand": 48
+    },
+    {
+      "observedHeight": 96,
+      "observedHash": "c6da74cddfcd120bb9785ee4500c9dcf0fd44047f7f8b0e0ac8182ab8ebb5ce2",
+      "miner": "miner-b",
+      "action": "mine-off",
+      "minerHeightAfterCommand": 96
+    },
+    {
+      "observedHeight": 144,
+      "observedHash": "216faa4230ec6f2d05a06147f668882d3de553e37e190abe0beff832238a9954",
+      "miner": "miner-b",
+      "action": "mine-on",
+      "minerHeightAfterCommand": 144
+    }
+  ],
+  "retargets": [
+    {
+      "height": 19,
+      "difficulty": 21578695
+    },
+    {
+      "height": 35,
+      "difficulty": 12608674
+    },
+    {
+      "height": 51,
+      "difficulty": 22249783
+    },
+    {
+      "height": 67,
+      "difficulty": 29096569
+    },
+    {
+      "height": 83,
+      "difficulty": 34168448
+    },
+    {
+      "height": 99,
+      "difficulty": 42668336
+    },
+    {
+      "height": 115,
+      "difficulty": 17044040
+    },
+    {
+      "height": 131,
+      "difficulty": 12658619
+    },
+    {
+      "height": 147,
+      "difficulty": 17529172
+    },
+    {
+      "height": 163,
+      "difficulty": 37200471
+    },
+    {
+      "height": 179,
+      "difficulty": 36012072
+    }
+  ],
+  "observerStages": [
+    {
+      "from": 1,
+      "through": 48,
+      "observerIntervalsSeconds": {
+        "n": 47,
+        "mean": 3.141551361702128,
+        "p50": 2.1271719999999985,
+        "p95": 8.709154999999999,
+        "max": 18.439545
+      },
+      "observedChainWorkPerSecond": 5737548.173278855,
+      "headerIntervalsSeconds": {
+        "n": 47,
+        "mean": 3.2220425531914896,
+        "p50": 2.105,
+        "p95": 8.658,
+        "max": 18.457
+      },
+      "minDifficulty": 12608674,
+      "maxDifficulty": 21578695
+    },
+    {
+      "from": 49,
+      "through": 96,
+      "observerIntervalsSeconds": {
+        "n": 47,
+        "mean": 2.331619957446809,
+        "p50": 1.8564820000000182,
+        "p95": 7.353391999999992,
+        "max": 8.079524999999995
+      },
+      "observedChainWorkPerSecond": 11976958.052851537,
+      "headerIntervalsSeconds": {
+        "n": 47,
+        "mean": 2.436446808510638,
+        "p50": 2.042,
+        "p95": 7.319,
+        "max": 8.059
+      },
+      "minDifficulty": 12608674,
+      "maxDifficulty": 34168448
+    },
+    {
+      "from": 97,
+      "through": 144,
+      "observerIntervalsSeconds": {
+        "n": 47,
+        "mean": 4.507986808510639,
+        "p50": 3.436347000000009,
+        "p95": 14.587641999999992,
+        "max": 25.085618000000018
+      },
+      "observedChainWorkPerSecond": 5506950.028832986,
+      "headerIntervalsSeconds": {
+        "n": 47,
+        "mean": 4.660446808510638,
+        "p50": 3.438,
+        "p95": 14.671,
+        "max": 25.066
+      },
+      "minDifficulty": 12658619,
+      "maxDifficulty": 42668336
+    },
+    {
+      "from": 145,
+      "through": 192,
+      "observerIntervalsSeconds": {
+        "n": 47,
+        "mean": 2.1881405744680853,
+        "p50": 1.8004349999999976,
+        "p95": 6.002381999999983,
+        "max": 9.021436999999976
+      },
+      "observedChainWorkPerSecond": 13540126.564469527,
+      "headerIntervalsSeconds": {
+        "n": 47,
+        "mean": 2.1817234042553193,
+        "p50": 1.813,
+        "p95": 6.088,
+        "max": 9.077
+      },
+      "minDifficulty": 12658619,
+      "maxDifficulty": 37200471
+    }
+  ],
+  "comparison": {
+    "genesis": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+    "through": 192,
+    "operators": [
+      "miner-a",
+      "miner-b",
+      "observer"
+    ],
+    "receiptSha256": [
+      "95d7b93048673f032b1a07bb0b11ce93f8885e36d6fd8dfd93ae747dfe29eb7b",
+      "eebef534f3cc0d461a1d342fe1994df6ff058e040e48f7bc125de6f63456d1e1",
+      "2d3420d9846950628586312043da54a094a98592eb178c766e6fa32e15b937c1"
+    ],
+    "disagreeingHeights": [],
+    "uniqueLocallyDisplacedTips": 0,
+    "commonTimedObservations": 192
+  },
+  "sharedClockFirstObservationSpreadMs": {
+    "n": 192,
+    "mean": 35.489583333333336,
+    "p50": 4.0,
+    "p95": 85,
+    "max": 114
+  },
+  "observerReadout": [
+    {
+      "label": "miner-a",
+      "missedPolls": 0,
+      "observedTips": 192,
+      "observedDisplacedTips": 0,
+      "canonicalObserved": 192
+    },
+    {
+      "label": "miner-b",
+      "missedPolls": 0,
+      "observedTips": 192,
+      "observedDisplacedTips": 0,
+      "canonicalObserved": 192
+    },
+    {
+      "label": "observer",
+      "missedPolls": 0,
+      "observedTips": 192,
+      "observedDisplacedTips": 0,
+      "canonicalObserved": 192
+    }
+  ],
+  "canonicalThrough": 192,
+  "canonicalHash": "df7a644b8c1709e848ef82bb6395a2beffdce762e1f88c8e3f5422d4a06dcb59",
+  "canonicalStateRoot": "87fd167ca859611f5b7aeb18f5f4cea29b9cbbc98847e9ef4e0b34d0404eb8e6",
+  "powIssued": 48000000000,
+  "stakingIssued": 0,
+  "existing": 48000000000,
+  "minerRewardsIncludingImmatureGrains": {
+    "miner-a": 36500000000,
+    "miner-b": 11500000000
+  },
+  "convergedStoppedTip": {
+    "finalized": 0,
+    "genesis": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+    "hash": "7ba8def1ee387675fa5cdf16a5e180b83d87403e7256fef86b96d6f79f641245",
+    "height": 198,
+    "oldestState": 0,
+    "retainedWork": null
+  },
+  "interpretation": "First-seen gaps include polling and local peering. Search timestamps precede successful seals. Displaced tips count only observed departures. No wide-area or second-CPU measurement.",
+  "publicObservations": {
+    "file": "verified-docker-mining.tar.gz",
+    "sha256": "06d98a9c6e21e2bb1ca8fca594104764c1202503f99c811c21037cc964d5bc05",
+    "filesSha256": {
+      "miner-a.json": "95d7b93048673f032b1a07bb0b11ce93f8885e36d6fd8dfd93ae747dfe29eb7b",
+      "miner-b.json": "eebef534f3cc0d461a1d342fe1994df6ff058e040e48f7bc125de6f63456d1e1",
+      "observer.json": "2d3420d9846950628586312043da54a094a98592eb178c766e6fa32e15b937c1",
+      "pilot.json": "62c28444f1270abf0fb045cf7a58b5d8a31ea37aab74ad6b598e608605c246a8"
+    }
+  }
+}

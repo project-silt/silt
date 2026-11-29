@@ -1,0 +1,108 @@
+{
+  "binarySha256": "79789dd1c161aa3041c40dc98581a8d65e463ac6a671a1cd14fcf9864195a713",
+  "checks": [
+    "Canonical hash at every height against the archived receipt",
+    "Parent links, SCALE header hashes, state roots, PoW and PoS issuance, and custody",
+    "Finalized head and first PoS payout",
+    "Disposable observer with no key, no peers and byte-for-byte unchanged legacy database",
+    "Detached work evidence against archived hash when present in v4"
+  ],
+  "runs": [
+    {
+      "profile": 2,
+      "archive": "verified-partition.json",
+      "scenario": "split-vote-retry",
+      "databaseSha256": "30a0f7009ac90d8a55744d6f7cf5e4f39f0e81ba0a42ea2849e94873e9e5c8e7",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "e1b6e0f5904888e39af010fabe40011395a17a38d764b0d8bbe6ed66feea6d2d",
+      "firstPosHash": "861da05d0571d3a35158e85f3817151dfdc133f7d8df1cd8e0c6132d589aabd5",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 2,
+      "archive": "verified-partition.json",
+      "scenario": "certified-shorter-branch",
+      "databaseSha256": "dcc05cba186fac8b926cf0397fad93432712d292ab050e1d9e66e2595862d434",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "3b275904120702770b97e3aabbf937ac54cf764c2fa63ea25ad25e8f97620285",
+      "firstPosHash": "7c556b03c5296c8fe32ca0412d9edfda2feba13ae009529ae671b5a29aa1521c",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 3,
+      "archive": "verified-mining-finality.json",
+      "scenario": "neither-side-has-quorum",
+      "databaseSha256": "e17add9d631dd551b9ec98f5de6e562aa7093724a0f13564a4eab83a49d4cce4",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "firstPosHash": "5326df4052216f4f5c190fba42999aff30e6af837aa84a78b112afbd8affb690",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 3,
+      "archive": "verified-mining-finality.json",
+      "scenario": "quorum-on-one-side",
+      "databaseSha256": "5dea2dd146704d9af419ac83b559e4e3846b83752fac5fa490b8c3b173d10faf",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "firstPosHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 4,
+      "archive": "verified-bootstrap-recovery.json",
+      "scenario": "block-19-split-right-has-more-work",
+      "databaseSha256": "82e104a1e7bd812a6009e53e46917fd31f5641c8551a4bd35e24067312a70be4",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "cee17766c7093c0e68b40ef21edf8f756d4dc286ee03c98a02a829267dcc5316",
+      "firstPosHash": "e17cd866408f8f86e2b31f624127e68152c95f3280a1381b85c166becf73c359",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 4,
+      "archive": "verified-bootstrap-recovery.json",
+      "scenario": "block-19-split-left-has-more-work",
+      "databaseSha256": "4a8c82c97c452b892f70020bb9e062d2a231bc313db1b18ecf82127369e00eda",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "57b10211b3eceeb08c17210dd4d0b6e8a332c1561e93aea7bde73a1697c18893",
+      "firstPosHash": "e6aacc1aad43f5528f9decdd424113dd132f98746a7242200b2a4633c4b2b6b7",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 5,
+      "archive": "verified-certified-bootstrap.json",
+      "scenario": "already-certified-left",
+      "databaseSha256": "42da723235d9cf305123d89eaf611aefe974a04eb0de6009f584f2e9525e7733",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "c7888cd1108dbe6511c824fb0dddacdff3418ec4f6dd9d74eccde394b5a37c8e",
+      "firstPosHash": "4ef4c319339d3e8dcbf3e34c2192a2813d0da71b4da941d4c7351f57458b1344",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    },
+    {
+      "profile": 5,
+      "archive": "verified-certified-bootstrap.json",
+      "scenario": "already-certified-right",
+      "databaseSha256": "2ac1f424dad74a054aa408c450859bbb99c1b6c21e176881de80eecfbf08fb9b",
+      "checkedFrom": 0,
+      "checkedThrough": 37,
+      "finalizedHash": "ecb441f52121de811bf2f36dcc8ea903a79c195b35242521668c103220f5d5be",
+      "firstPosHash": "15f0e9df93170832991765af9856d6c362e9de033dc6b1ae483599781a82ecaa",
+      "firstPosIssuedGrains": 250000000,
+      "tipExistingGrains": 9250000000
+    }
+  ]
+}

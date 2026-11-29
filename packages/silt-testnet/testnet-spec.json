@@ -1,0 +1,14 @@
+{
+  "pow_blocks": 32,
+  "snapshot_height": 24,
+  "bootstrap_height": 20,
+  "anchored_launch": true,
+  "economy": true,
+  "sessions": true,
+  "difficulty": 256,
+  "seats": 4,
+  "min_signers": 3,
+  "min_self_bond": 150000000,
+  "min_signing_stake": 450000000,
+  "maturity": 1
+}

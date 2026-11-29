@@ -1,0 +1,42 @@
+{
+  "genesis": "c353ad01d13d7d90e91af376f1198fc200c7bfaefaf710cf07579fc0ce4fdbd7",
+  "first_staking_block": "5e87f141a2ea75378608f30da65ca76f23272d0e80e919b960870c0811d38f34",
+  "activation": 52,
+  "old_version": 7,
+  "new_version": 8,
+  "bonds_grains": 200000000,
+  "service_escrow_grains_at_upgrade": 17,
+  "bid_quantity_grains_at_upgrade": 10000,
+  "settled_service": {
+    "height": 53,
+    "block": "4c207cb7266ae0db9037b2550d290b49abacc0fb2538d006f0b40f32dfdc5fb7",
+    "tx": "532174a232f37c78ffc5f08715cd42ec6db66e2ec6cf8f855909c2bea409f4e1",
+    "nonce": 5,
+    "fee": 1000000,
+    "sold": 0,
+    "change": 0,
+    "error": null
+  },
+  "filled_bid_fee": {
+    "height": 54,
+    "block": "57f78cdb71de3ca69cc48ec05dbfb8149c68ecf801ce446006b9298597674a43",
+    "tx": "f78beacd1d3db9c29e97ce10cce9b96ca2baf079067b7f679a9c5c2ccd135c0f",
+    "nonce": 2,
+    "fee": 1000000,
+    "sold": 2000,
+    "change": 0,
+    "error": null
+  },
+  "independent_tries": {
+    "compared_blocks": 54,
+    "compared_transactions": 12,
+    "genesis": "c353ad01d13d7d90e91af376f1198fc200c7bfaefaf710cf07579fc0ce4fdbd7",
+    "state_root": "ecede937e23409533c3d8b273ee2a65f9c97b2030f05e29a7458444cf156d84a",
+    "state_roots_sha256": "448bf50a575fca9e2f6e3e03359d246381330103ae4470d687b54e09e5546cb6",
+    "successor_wasm_sha256": "ab2f695148dd1f2adb8381da323e37b1b0962cc6cd21e45f3a2466d476786474",
+    "tip": "57f78cdb71de3ca69cc48ec05dbfb8149c68ecf801ce446006b9298597674a43",
+    "upgrade_height": 52,
+    "wasm_sha256": "0fda0a3215030ba94340543f059df817299f35e40f3441762b0566ec37290db1"
+  },
+  "node_sha256": "ea7ec1e0490d249d393ca120de99b317f3adabb85de9d1755ec9e7d61d5f4797"
+}

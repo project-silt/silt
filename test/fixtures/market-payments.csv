@@ -1,0 +1,3 @@
+case,input_lot,fee_price,fee_lots,bid_price,output_lot,first_price,first_lots,next_price,next_lots,invoice,fee_input,fee_change,path_input,path_change,output_change
+exact,1000,2000,500,10,10,5,2,6,2,20,500000,0,1000,0,0
+rounded,100,100001,10,20,10,3,2,5,2,25,1000,10,100,9,5

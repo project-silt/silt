@@ -1,0 +1,65 @@
+{
+  "peerTransport": "HTTP over separate IPv4 and IPv6 peer sockets",
+  "privateControls": [
+    [
+      "a",
+      "/mine-once",
+      403
+    ],
+    [
+      "a",
+      "/pause",
+      403
+    ],
+    [
+      "a",
+      "/launch-manifest",
+      403
+    ],
+    [
+      "a",
+      "/status",
+      403
+    ],
+    [
+      "a",
+      "/",
+      403
+    ],
+    [
+      "b",
+      "/mine-once",
+      403
+    ],
+    [
+      "b",
+      "/pause",
+      403
+    ],
+    [
+      "b",
+      "/launch-manifest",
+      403
+    ],
+    [
+      "b",
+      "/status",
+      403
+    ],
+    [
+      "b",
+      "/",
+      403
+    ]
+  ],
+  "handoffHash": "13e8e5abee21d405f2fd668dc73912767841ed70ced650f835e0a28134bfbd1b",
+  "handoffSigners": [
+    "d112abab76c213d35abc542304171927eaf671dc494aa480d3b1b0a402f611d4",
+    "c180b750ee08de3274ffb1bbbc3f11cca5b8286534e73a098731a72d08ad33dc"
+  ],
+  "handoffPosIssued": 250000000,
+  "publicTransaction": "f4d9924a27e91cc422a75cd1b3f44d2a4deaa6f7ef98b2dbbe9fa07f52e6f524",
+  "includedAt": 14,
+  "finalized": "c04b4162dd67ee9a773850237109d8c5494afb2f5b63975822ffcda6542b2315",
+  "binarySha256": "2269d3547559cdbca6c4e69667d9e700e8043230f2186328cd2fa4fc88779e9d"
+}

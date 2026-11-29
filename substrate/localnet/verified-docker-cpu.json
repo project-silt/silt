@@ -1,0 +1,176 @@
+{
+  "scope": "Single host, native Linux in Docker; SHA-384 and RandomX have distinct units of work.",
+  "host_cpu": "Apple M5, 10-core, 32 GB unified memory",
+  "host_system": "Darwin",
+  "engine": "29.7.2",
+  "engine_arch": "arm64",
+  "engine_memory_bytes": 8319504384,
+  "source_url": "https://codeload.github.com/tevador/RandomX/tar.gz/refs/tags/v1.2.3",
+  "source_sha256": "096af0bbe9d0dfeed6962c8541cd8f705a7ee2cfc2a6f433bcecc56941b720b8",
+  "silt_archive_sha256": "797d4a6a458013a88967d3d9e4491bb58a455352ada39a67be48eff474e28b15",
+  "silt_image_id": "sha256:068e77ead7a956a21537dbefad57aadb82cac7000cfd2c93228422b9b2e16fe2",
+  "randomx_image_id": "sha256:e897e42e963a06b71bb858284e93ad4d6c1458396c2a6190cacd085c651b26b7",
+  "build_recipe_sha256": "54a72e571e5539a0bd92e8d77cfbd416c01d5a52e14ff3e8afa9ca5b519da343",
+  "selftest": {
+    "binary_sha256": "cdf296eb35b949772d6fc770e8fb44dba96c04b6bd35c59570385a6d4547ca07",
+    "passed": 92,
+    "skipped": [
+      "[ 4] randomx_reciprocal_fast                      ... SKIPPED",
+      "[91] Cache initialization: SSSE3                  ... SKIPPED",
+      "[92] Cache initialization: AVX2                   ... SKIPPED"
+    ],
+    "output_sha256": "41f74c0d1321107266a6419332468a808e6dadc35e770d4d8305ee624afd5d16",
+    "limits": {
+      "cpuset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cpu_max": "400000 100000",
+      "memory_max_bytes": 3221225472,
+      "swap_max_bytes": 0
+    }
+  },
+  "throughput": {
+    "scope": "single-host CPU throughput; hashes use different algorithms",
+    "cpu": "Apple M5, 10-core, 32 GB unified memory",
+    "machine": "aarch64",
+    "os": "Linux-7.0.12-linuxkit-aarch64-with-glibc2.36",
+    "siltMinerSha256": "fc2992ffc2ddeed3cf4f6354ecc8dd9ba3c3f6ac07ce9203dd90793159acb2b5",
+    "randomXBinarySha256": "0e4aba694fca93e2dfa5f99b86a32ffb8fc01911239d9aee51c63654b84ea271",
+    "upstream": "https://github.com/tevador/RandomX/releases/tag/v1.2.3",
+    "upstreamArchiveSha256": "096af0bbe9d0dfeed6962c8541cd8f705a7ee2cfc2a6f433bcecc56941b720b8",
+    "sha384": [
+      {
+        "threads": 1,
+        "rounds_per_thread": 96,
+        "difficulty": 16384,
+        "trials": 1498072,
+        "seconds": 0.255022792,
+        "hashes_per_second": 5874267.11256459
+      },
+      {
+        "threads": 4,
+        "rounds_per_thread": 96,
+        "difficulty": 16384,
+        "trials": 6416245,
+        "seconds": 0.30301625,
+        "hashes_per_second": 21174590.47163312
+      }
+    ],
+    "randomX": [
+      {
+        "mode": "mine",
+        "threads": 1,
+        "arguments": [
+          "--mine",
+          "--jit",
+          "--threads",
+          "1",
+          "--init",
+          "4",
+          "--nonces",
+          "4096"
+        ],
+        "nonces": 4096,
+        "memoryModeMiB": 2080,
+        "initSeconds": 7.44474,
+        "hashesPerSecond": 593.461,
+        "microsecondsPerHash": 1685.03069283407,
+        "result": "798224dd20d51f98d43ef02ebfee52c31b631f78826e459fc9fcf76673f3418b"
+      },
+      {
+        "mode": "mine",
+        "threads": 4,
+        "arguments": [
+          "--mine",
+          "--jit",
+          "--threads",
+          "4",
+          "--init",
+          "4",
+          "--nonces",
+          "8192"
+        ],
+        "nonces": 8192,
+        "memoryModeMiB": 2080,
+        "initSeconds": 7.32484,
+        "hashesPerSecond": 2400.36,
+        "microsecondsPerHash": 416.6041760402606,
+        "result": "e1baff0d19ce1376f90e7b3bd3f001d88619113a17fda98ee8c393b47aca0629"
+      },
+      {
+        "mode": "verify",
+        "threads": 1,
+        "arguments": [
+          "--verify",
+          "--jit",
+          "--threads",
+          "1",
+          "--init",
+          "4",
+          "--nonces",
+          "256"
+        ],
+        "nonces": 256,
+        "memoryModeMiB": 256,
+        "initSeconds": 0.27108,
+        "hashesPerSecond": 64.47203847691256,
+        "microsecondsPerHash": 15510.6,
+        "result": "946ed8bc4662ee9eb4db46b37e86b211c2e71adf2b2707f9ecddca6d240132e5"
+      }
+    ],
+    "reference_outputs_matched": true,
+    "peak_child_rss_kib": 2395272,
+    "compiler_tools": [
+      "cmake version 3.25.1",
+      "",
+      "CMake suite maintained and supported by Kitware (kitware.com/cmake).",
+      "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+      "Copyright (C) 2022 Free Software Foundation, Inc.",
+      "This is free software; see the source for copying conditions.  There is NO",
+      "warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      ""
+    ],
+    "benchmark_driver_sha256": "62fbb7fdc37c97602ed1ebc71abe525a282a2a2517d8878f967acd3ea95e55a0",
+    "limits": {
+      "cpuset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cpu_max": "400000 100000",
+      "memory_max_bytes": 3221225472,
+      "swap_max_bytes": 0
+    }
+  },
+  "isolated_light_verification": {
+    "arguments": [
+      "--verify",
+      "--jit",
+      "--threads",
+      "1",
+      "--init",
+      "4",
+      "--nonces",
+      "256"
+    ],
+    "milliseconds_per_hash": 15.083,
+    "result": "946ed8bc4662ee9eb4db46b37e86b211c2e71adf2b2707f9ecddca6d240132e5",
+    "max_rss_kib": 267404,
+    "output_sha256": "1bdc21655bf67ccf11389eb5538f024bf942962211b5aa1c1360f87cd6f155bb",
+    "limits": {
+      "cpuset": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cpu_max": "400000 100000",
+      "memory_max_bytes": 3221225472,
+      "swap_max_bytes": 0
+    }
+  }
+}

@@ -1,0 +1,477 @@
+{
+  "binarySha256": "ea7ec1e0490d249d393ca120de99b317f3adabb85de9d1755ec9e7d61d5f4797",
+  "profile": {
+    "pow_blocks": 90,
+    "snapshot_height": 78,
+    "bootstrap_height": 70,
+    "anchored_launch": true,
+    "economy": true,
+    "difficulty": 120000,
+    "seats": 2,
+    "min_signers": 2,
+    "min_self_bond": 1,
+    "min_signing_stake": 2,
+    "maturity": 1,
+    "mining_start_ms": 1795918109591
+  },
+  "scope": "three processes on one host",
+  "genesis": "9180919b2b7e5022bfebbe8995ad104a5fb492b6e0224bcf4761bef9d3312788",
+  "tip": "08a52f3db6af268f8743e68c7f6b5a3007af0656e4897143215cf434a72a7c3b",
+  "height": 56,
+  "submittedSolutions": 56,
+  "canonicalSolutions": 56,
+  "staleSolutions": 0,
+  "cancelledBeforeSubmission": 20,
+  "targetSeconds": 3,
+  "pollSeconds": 0.05,
+  "firstObservationSpreadSeconds": {
+    "n": 55,
+    "mean": 0.05729105985454488,
+    "median": 0.05612620899999854,
+    "p95": 0.11186041599999896,
+    "max": 0.15748541700000018
+  },
+  "stages": [
+    {
+      "stage": "one miner",
+      "firstHeight": 1,
+      "lastHeight": 18,
+      "observerArrivalIntervalsSeconds": {
+        "n": 15,
+        "mean": 0.3560099582666667,
+        "median": 0.21817558299999984,
+        "p95": 1.15738075,
+        "max": 1.15738075
+      },
+      "difficulties": [
+        120000
+      ]
+    },
+    {
+      "stage": "two miners",
+      "firstHeight": 19,
+      "lastHeight": 36,
+      "observerArrivalIntervalsSeconds": {
+        "n": 17,
+        "mean": 1.008766705882353,
+        "median": 0.606805542,
+        "p95": 6.456429125,
+        "max": 6.456429125
+      },
+      "difficulties": [
+        480000,
+        1920000
+      ]
+    },
+    {
+      "stage": "one miner again",
+      "firstHeight": 37,
+      "lastHeight": 56,
+      "observerArrivalIntervalsSeconds": {
+        "n": 19,
+        "mean": 5.336395888157894,
+        "median": 4.305635791,
+        "p95": 23.724439165999996,
+        "max": 23.724439165999996
+      },
+      "difficulties": [
+        1920000,
+        2222436
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "height": 1,
+      "hash": "aa425da035c2394c0443cf032b05cb31dc1566cc0009f70a865ebbfab7835616",
+      "millis": 1795918111156,
+      "difficulty": 120000,
+      "work": 120000
+    },
+    {
+      "height": 2,
+      "hash": "b78f431c8b0c9e04e18ce14bfc5ea7cda4430ff6c3b8408b443d9b29995f73a5",
+      "millis": 1795918111323,
+      "difficulty": 120000,
+      "work": 240000
+    },
+    {
+      "height": 3,
+      "hash": "bfa42dd37ad09d9ff9366b366f05f5ac98607ea95c201a90198e006c9e816a8e",
+      "millis": 1795918111485,
+      "difficulty": 120000,
+      "work": 360000
+    },
+    {
+      "height": 4,
+      "hash": "f9660f8dc52f3a2441ce8ae3e88c6eadf315234c5f487a565c8a7191d020fedb",
+      "millis": 1795918112263,
+      "difficulty": 120000,
+      "work": 480000
+    },
+    {
+      "height": 5,
+      "hash": "e390906db971039aa7771ed340ba75826f493b306a42bd8038f3272432792677",
+      "millis": 1795918113423,
+      "difficulty": 120000,
+      "work": 600000
+    },
+    {
+      "height": 6,
+      "hash": "2d2fa93c2e2056d50c70f2ad839828487d0c5c777531b49e3598d7f504129833",
+      "millis": 1795918113585,
+      "difficulty": 120000,
+      "work": 720000
+    },
+    {
+      "height": 7,
+      "hash": "81a6920c2ba20b6bb967f5897241353315fd2f7f51d83dba1fc3ad4de294b366",
+      "millis": 1795918113641,
+      "difficulty": 120000,
+      "work": 840000
+    },
+    {
+      "height": 8,
+      "hash": "dfcbcb64ec55ed302ed322e6c3198c179be4a62814885ad3d02e0d431ee8c617",
+      "millis": 1795918113749,
+      "difficulty": 120000,
+      "work": 960000
+    },
+    {
+      "height": 9,
+      "hash": "d66139b6d934b520c04c8f89e7df0f8453032137185defd97d574cc780115c80",
+      "millis": 1795918114798,
+      "difficulty": 120000,
+      "work": 1080000
+    },
+    {
+      "height": 10,
+      "hash": "5ee8aee6e2c311b892c393d65a7a9538db6eb7e93887bee1301cba735bb389b8",
+      "millis": 1795918114851,
+      "difficulty": 120000,
+      "work": 1200000
+    },
+    {
+      "height": 11,
+      "hash": "7fcff8111dd9603c270a677e1cd15ed5bec9b03daa179d0a82e926349dc928c9",
+      "millis": 1795918115515,
+      "difficulty": 120000,
+      "work": 1320000
+    },
+    {
+      "height": 12,
+      "hash": "aaff55a7bb12f678b35b6bb1afca4badbc8d3b13726a49f52a6da103275dd723",
+      "millis": 1795918115947,
+      "difficulty": 120000,
+      "work": 1440000
+    },
+    {
+      "height": 13,
+      "hash": "abd3d5c62a05f235041953ecefdb0df56ef4995f10bb09954ee4b720daa7a3d7",
+      "millis": 1795918116112,
+      "difficulty": 120000,
+      "work": 1560000
+    },
+    {
+      "height": 14,
+      "hash": "81f7d6cd144fb53443e112562810dc5fb9da8a1e7df57559ddd32f0bc6f0bb15",
+      "millis": 1795918116602,
+      "difficulty": 120000,
+      "work": 1680000
+    },
+    {
+      "height": 15,
+      "hash": "366174302140a29622ab5a828ad371a11e591f5bc118d9d6922e024f9bb3c267",
+      "millis": 1795918116928,
+      "difficulty": 120000,
+      "work": 1800000
+    },
+    {
+      "height": 16,
+      "hash": "614dd72971658acf400b2146d519e8431da6ca4b443a87db3b4ef6658767dad0",
+      "millis": 1795918117150,
+      "difficulty": 120000,
+      "work": 1920000
+    },
+    {
+      "height": 17,
+      "hash": "ff0e9aec26b05cd48d1f01734c279653baf911b800f1d715f7726fa719fc6058",
+      "millis": 1795918117259,
+      "difficulty": 120000,
+      "work": 2040000
+    },
+    {
+      "height": 18,
+      "hash": "5a9c340fdbd241ec3f02b1c385b5df739d04c78b01962270310f13b49b403726",
+      "millis": 1795918117376,
+      "difficulty": 120000,
+      "work": 2160000
+    },
+    {
+      "height": 19,
+      "hash": "823ac95af19d499f074398078b7b08a0eb7dd2bd26a8cbf774eae29f7d7a408b",
+      "millis": 1795918117653,
+      "difficulty": 480000,
+      "work": 2640000
+    },
+    {
+      "height": 20,
+      "hash": "6f37dda3e786765492c95792c627bb36f75d5d3997747fd2d6ba5ceeb15ce1e5",
+      "millis": 1795918118154,
+      "difficulty": 480000,
+      "work": 3120000
+    },
+    {
+      "height": 21,
+      "hash": "1098a3408d80488728695b2cf2519ea6b2fc9ee6b0a96f5e93b371d3bad322f7",
+      "millis": 1795918118599,
+      "difficulty": 480000,
+      "work": 3600000
+    },
+    {
+      "height": 22,
+      "hash": "e2a79ffeeddfaefd7f5f1136fc315e92ccafd328d6c983a78fafc4d9722222cb",
+      "millis": 1795918118881,
+      "difficulty": 480000,
+      "work": 4080000
+    },
+    {
+      "height": 23,
+      "hash": "ccefd2cba6e7b59951e8c96e2900791526d6d11eaa965a839c8a3f4678c66995",
+      "millis": 1795918119488,
+      "difficulty": 480000,
+      "work": 4560000
+    },
+    {
+      "height": 24,
+      "hash": "43d962f002aa211420789b10d0213e5d0be5f960e33ad077bf9c50ac7a966c87",
+      "millis": 1795918119600,
+      "difficulty": 480000,
+      "work": 5040000
+    },
+    {
+      "height": 25,
+      "hash": "146bb5bc90733a6238203aabd311600134b26837e5bfbf9306ac12b6af88c2ec",
+      "millis": 1795918120114,
+      "difficulty": 480000,
+      "work": 5520000
+    },
+    {
+      "height": 26,
+      "hash": "5c6a50695c7b42d3245cf14a9a52c4280b9138c3a2e1c929970e7df6a558e82a",
+      "millis": 1795918120946,
+      "difficulty": 480000,
+      "work": 6000000
+    },
+    {
+      "height": 27,
+      "hash": "49daddb327a4580f37978fa407a793bd45766897195dfd5d8cd082245388f863",
+      "millis": 1795918121333,
+      "difficulty": 480000,
+      "work": 6480000
+    },
+    {
+      "height": 28,
+      "hash": "1166fa7bf8c7ff1c82d2b9ec0952a7568db4b833980be2210bcf41c7309ce7da",
+      "millis": 1795918122556,
+      "difficulty": 480000,
+      "work": 6960000
+    },
+    {
+      "height": 29,
+      "hash": "418d06297c2e453f7ba9664c5834d3470971b293babbfb65fb0bbecf5fa014a5",
+      "millis": 1795918122820,
+      "difficulty": 480000,
+      "work": 7440000
+    },
+    {
+      "height": 30,
+      "hash": "9b7752e273cac1597e8c7d1e828faa47def2870c1ca927bbd3ce12ecce5a5ab5",
+      "millis": 1795918123431,
+      "difficulty": 480000,
+      "work": 7920000
+    },
+    {
+      "height": 31,
+      "hash": "cdf8d84c22f94b4318c122b47c355d980b7259e83a706da7555e800925c2e826",
+      "millis": 1795918125169,
+      "difficulty": 480000,
+      "work": 8400000
+    },
+    {
+      "height": 32,
+      "hash": "07fa255070a507741176c11699304c119b868cd61cc258fbdce02a6c7d3f5937",
+      "millis": 1795918126819,
+      "difficulty": 480000,
+      "work": 8880000
+    },
+    {
+      "height": 33,
+      "hash": "0274c3810240bcac539e1ab3527cc76b960f8fd88cbb6e2cb7c72cc7ca6882c6",
+      "millis": 1795918127512,
+      "difficulty": 480000,
+      "work": 9360000
+    },
+    {
+      "height": 34,
+      "hash": "ecf85705bfdbec62776fbd14074b67c67254ed60cf50e613a1f6a2ba5e57b64b",
+      "millis": 1795918127944,
+      "difficulty": 480000,
+      "work": 9840000
+    },
+    {
+      "height": 35,
+      "hash": "7d65596cf9d1e82aca48c711897a9766dc17cba2aa3eb1862323cd93fee0a44f",
+      "millis": 1795918128070,
+      "difficulty": 1920000,
+      "work": 11760000
+    },
+    {
+      "height": 36,
+      "hash": "2256b4a21462a59f4276e89b92c8897c57de6dd30b678505e14d0be28be5c4a2",
+      "millis": 1795918128848,
+      "difficulty": 1920000,
+      "work": 13680000
+    },
+    {
+      "height": 37,
+      "hash": "147f0186659f87fac447a5b2658159cf1963f3c7776c499eaf92dd2e35da049c",
+      "millis": 1795918135303,
+      "difficulty": 1920000,
+      "work": 15600000
+    },
+    {
+      "height": 38,
+      "hash": "8d22a405b0ebadd181f6139751a6ab0ae8e02a2a983d5e99862a2f74b7442ee8",
+      "millis": 1795918137544,
+      "difficulty": 1920000,
+      "work": 17520000
+    },
+    {
+      "height": 39,
+      "hash": "fa5b579b764c7f3c72769885d577eb546e8cf810e174f0227f9b897e59b84132",
+      "millis": 1795918138037,
+      "difficulty": 1920000,
+      "work": 19440000
+    },
+    {
+      "height": 40,
+      "hash": "4d9d339c9aa56e2d29e6cae00444875209c0d17090a237f060355ee3251aa681",
+      "millis": 1795918143065,
+      "difficulty": 1920000,
+      "work": 21360000
+    },
+    {
+      "height": 41,
+      "hash": "9312737218f532e1ecad9cf59e468ecdde70744a1b677c0325c6d87cd588ec37",
+      "millis": 1795918143176,
+      "difficulty": 1920000,
+      "work": 23280000
+    },
+    {
+      "height": 42,
+      "hash": "32df6e1d374315d7df752ec9f62258aca36a9bbb6d3a668c9100b01b7131c57d",
+      "millis": 1795918147594,
+      "difficulty": 1920000,
+      "work": 25200000
+    },
+    {
+      "height": 43,
+      "hash": "8a71a8f65f091b63cfc38283319e179d703da43bcad7d7e418f492aad89735d6",
+      "millis": 1795918149233,
+      "difficulty": 1920000,
+      "work": 27120000
+    },
+    {
+      "height": 44,
+      "hash": "c1c033838637bc7586302cab9e06f06aeaa28696ad1f4e4e247322dddbef8379",
+      "millis": 1795918156942,
+      "difficulty": 1920000,
+      "work": 29040000
+    },
+    {
+      "height": 45,
+      "hash": "a1a954393909c9006c5a5fb2224b2be802f3b2ae354c985e1055cb5fbb4af5ff",
+      "millis": 1795918157267,
+      "difficulty": 1920000,
+      "work": 30960000
+    },
+    {
+      "height": 46,
+      "hash": "9040b8828feabea39f52494ec0002406c7f7a03889754a59f10096dbbef1d064",
+      "millis": 1795918161610,
+      "difficulty": 1920000,
+      "work": 32880000
+    },
+    {
+      "height": 47,
+      "hash": "614dd9205f8242950aac476522d770bc3e03c19c34f76715cf6890d812783c21",
+      "millis": 1795918163758,
+      "difficulty": 1920000,
+      "work": 34800000
+    },
+    {
+      "height": 48,
+      "hash": "9ada54aa107dcb4f149c20f76ba8e66841b070110cf8f08b85a88c76885a1a9b",
+      "millis": 1795918164412,
+      "difficulty": 1920000,
+      "work": 36720000
+    },
+    {
+      "height": 49,
+      "hash": "a0a0994f46169bd8c985005f8319f03f76c9f9bb99af4edf236523e4d16a3b16",
+      "millis": 1795918168980,
+      "difficulty": 1920000,
+      "work": 38640000
+    },
+    {
+      "height": 50,
+      "hash": "3fe2e5b42b26224c72c2984c2d43bf76448a1dd28201be57df8cd90ee48c3176",
+      "millis": 1795918171657,
+      "difficulty": 1920000,
+      "work": 40560000
+    },
+    {
+      "height": 51,
+      "hash": "76fad7fd68aa6ca8d78b79d70c9db7c685203f9ad019e77bdd0309f95699f0da",
+      "millis": 1795918175964,
+      "difficulty": 2222436,
+      "work": 42782436
+    },
+    {
+      "height": 52,
+      "hash": "f07f7ae790e86a102a0504afef5d7ab0575a8b968c9fe2546e599a5c85cda659",
+      "millis": 1795918184365,
+      "difficulty": 2222436,
+      "work": 45004872
+    },
+    {
+      "height": 53,
+      "hash": "df1ae1d5ee07c45adbcdad73ab549c3b1f4dac6defd8b2bc0e08262cde9fb60b",
+      "millis": 1795918185584,
+      "difficulty": 2222436,
+      "work": 47227308
+    },
+    {
+      "height": 54,
+      "hash": "83dd79d42b383e56c5d2792a6692b82bbc742501f84b34ede1f1449ee3431870",
+      "millis": 1795918195420,
+      "difficulty": 2222436,
+      "work": 49449744
+    },
+    {
+      "height": 55,
+      "hash": "4d950252265ddf3a4e7634ef5cedd6ef8262977e1e8d770d5f54ff632bd0a0d1",
+      "millis": 1795918198574,
+      "difficulty": 2222436,
+      "work": 51672180
+    },
+    {
+      "height": 56,
+      "hash": "08a52f3db6af268f8743e68c7f6b5a3007af0656e4897143215cf434a72a7c3b",
+      "millis": 1795918222297,
+      "difficulty": 2222436,
+      "work": 53894616
+    }
+  ]
+}

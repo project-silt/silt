@@ -1,0 +1,453 @@
+{
+  "scope": "Continuation of a public timed PoW prefix with four newly keyed local Linux containers. One operator and one physical Docker host.",
+  "image_id": "sha256:068e77ead7a956a21537dbefad57aadb82cac7000cfd2c93228422b9b2e16fe2",
+  "source_archive_sha256": "797d4a6a458013a88967d3d9e4491bb58a455352ada39a67be48eff474e28b15",
+  "node_sha256": "c361331cf595517a0174358e5251a77a994de2ba3e319bcc0bd404f0e5e6a7e2",
+  "mining_pilot_image_id": "sha256:068e77ead7a956a21537dbefad57aadb82cac7000cfd2c93228422b9b2e16fe2",
+  "mining_pilot_node_sha256": "c361331cf595517a0174358e5251a77a994de2ba3e319bcc0bd404f0e5e6a7e2",
+  "genesis": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+  "spec_sha256": "62c28444f1270abf0fb045cf7a58b5d8a31ea37aab74ad6b598e608605c246a8",
+  "mining_report_sha256": "ec27e4fd54160e75f5066d0a7fe677c203458ca045e1f6d8534218afd1321843",
+  "prefix_file": "verified-docker-timed-prefix.json.gz",
+  "prefix_sha256": "3a2b929258e9e1bd71a48313fc6afffa3aa6c99d116b5984f4c1c3779894a82b",
+  "legacy_journal_sha256": "f91b06615d3623d9cd0680a01d20d007aaf27bce56f7956914e1c3e35f9b19e7",
+  "measured_history_agreeing_through": 192,
+  "replayed_prefix_height": 198,
+  "replayed_prefix_tip": "7ba8def1ee387675fa5cdf16a5e180b83d87403e7256fef86b96d6f79f641245",
+  "pilot_stopped_tip": {
+    "finalized": 0,
+    "genesis": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+    "hash": "7ba8def1ee387675fa5cdf16a5e180b83d87403e7256fef86b96d6f79f641245",
+    "height": 198,
+    "oldestState": 0,
+    "retainedWork": null
+  },
+  "nodes_replaying_every_prior_hash": 4,
+  "post_prefix_mining": "One manual mine-once request at a time, rotating among the four newly generated accounts. These intervals are excluded from the timed mining pilot.",
+  "funded_by_mining": [
+    {
+      "height": 199,
+      "hash": "4a19e7b8951e34d2b293f28fc8bb0d1a4249d2770170641b3ae5d6be8df836c5",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 200,
+      "hash": "06d17bd2c16e6f4a00f31c65efc61d3b3fac38f72f9e1225c5d05f112f977549",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    },
+    {
+      "height": 201,
+      "hash": "9fda5802dd0ce97ab446ac2d449b77a2e8e85f94cc067ece213dddbc35019c3c",
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+    },
+    {
+      "height": 202,
+      "hash": "036004298013e3a760ba2173c238771622a5eb1803850e8907407e52a405ec76",
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+    },
+    {
+      "height": 203,
+      "hash": "4a4856afdb0c3b58ff6a7bbd77e8a495f34db2564a895d71c10212fb35097f38",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 204,
+      "hash": "74de035d4d7ca570b7c5f4666ae361ff2ebab8d24a31db26ed2be7d4dd1caa5b",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    },
+    {
+      "height": 205,
+      "hash": "cba6fb2120c61b72ba8ceae5953597d17abf05f9a8ecfa3fd5d3f55b905a0cb8",
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+    },
+    {
+      "height": 206,
+      "hash": "86642d8d3f56ce8ef6d8b983e6b7f8d95add5d27613908cfce6b24cae628edbe",
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+    },
+    {
+      "height": 207,
+      "hash": "616f82f3047741a62d5e7a13cf80df44b685752fc909452ff42f0529767367b3",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 208,
+      "hash": "53720136188bc0e1377684977ef034acbec0ae0700945ce80e16ddab8c52cb20",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    },
+    {
+      "height": 209,
+      "hash": "0147f0eda0a790613b8c27583d068417938ae73ca550755e6b6e724f8f9c2d01",
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+    },
+    {
+      "height": 210,
+      "hash": "b4f369615dfb69fd3044e09a4fed87af0a33b9f58e48bfd670df1e923271cd6c",
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+    },
+    {
+      "height": 211,
+      "hash": "3af766fe5e0301a7b67c20284d4df05096c7b4c4f5511ce72ac481ad13e2c479",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 212,
+      "hash": "20b210dfa9864490d2d3144d3e224f8da6c61f0b85e41cd0e74344f7172a6d2f",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    },
+    {
+      "height": 213,
+      "hash": "7634754876f7c79f54c6e613ed0b4d17e69b5aabef87ed622f0f4d088de0e22d",
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+    },
+    {
+      "height": 214,
+      "hash": "373c5685f26c8e75f32636f53aad64411661568a24b9d29c901178b7026b9cb5",
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+    },
+    {
+      "height": 215,
+      "hash": "60bf74874253783320964f15b945c2dd564d4931a0c204130da1f18de91e9e50",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 216,
+      "hash": "79d15567883c9bec83fad4785bad831b0fa9188641de28db284ffdc798ba7cdf",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    },
+    {
+      "height": 217,
+      "hash": "c93b4cf030f3f998c9001a8868ee588e9936bd80efa594ef1afb5e578f239638",
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+    },
+    {
+      "height": 218,
+      "hash": "e8dd964220e0fcb35dba43a7c4cafe44aa3b40e92571be369f00aadbb80b41ed",
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+    },
+    {
+      "height": 219,
+      "hash": "4ef9d5a2bc6c5fbfcbb36d28c85731230e5b326a0e4c8791af3116fafa75be82",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 220,
+      "hash": "cb5935138a422ccef77763e4966ccd0673a51b3810553ad921f4a7d5e49cabdd",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    },
+    {
+      "height": 221,
+      "hash": "6652e93477f559c17236bebb84bc1ac4ed85e53b15a279f4b7c1880edff6b6b3",
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+    },
+    {
+      "height": 222,
+      "hash": "04064438a76442392364055afc8e32435ac73068dcf2eb5136102e20b4b56630",
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+    },
+    {
+      "height": 223,
+      "hash": "6ef432c76d3c8317bf02c7c2bcf0e4afa36e908cd6c228363add713f45350446",
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+    },
+    {
+      "height": 224,
+      "hash": "472dc04c21805b8a7108db399afe1d4a3b0e6e744e6027ef010dd96de23d3db8",
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+    }
+  ],
+  "new_validators": [
+    "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+    "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+    "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+    "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+  ],
+  "self_bonds": [
+    {
+      "submitted_bond_grains": 150000000,
+      "fee_grains": 1000000,
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+      "submitted": "d02c05802c3607c4a176043b0f4162755ff26746bbf624d73684bd41cd17ef47",
+      "account_nonce": 0
+    },
+    {
+      "submitted_bond_grains": 150000000,
+      "fee_grains": 1000000,
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+      "submitted": "313184b633309fb78443e7241ae5e939f32b6e4eee8892e131de79a1282b0c6a",
+      "account_nonce": 0
+    },
+    {
+      "submitted_bond_grains": 150000000,
+      "fee_grains": 1000000,
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+      "submitted": "94b36e2385a850accdefb03bc02036d4e3dc6c302797aedb8826104a830edf13",
+      "account_nonce": 0
+    },
+    {
+      "submitted_bond_grains": 150000000,
+      "fee_grains": 1000000,
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+      "submitted": "bfdc6539ef40043d0090640a60b84692d3316e9b5d2a1058a5c26313e06318d2",
+      "account_nonce": 0
+    }
+  ],
+  "bond_block": 204,
+  "election": {
+    "genesis": "1cb094331c81ea691fe6262fa15fb87412e97ecfcf646d68a37405b300a9fd63",
+    "election_height": 208,
+    "election_hash": "53720136188bc0e1377684977ef034acbec0ae0700945ce80e16ddab8c52cb20"
+  },
+  "scheduled_heights": {
+    "first_eligible_election": 208,
+    "bootstrap_checkpoint": 210,
+    "successor_election": 216,
+    "terminal_pow": 224,
+    "first_pos": 225
+  },
+  "actual_heights": {
+    "election": 208,
+    "bootstrap_checkpoint": 210,
+    "successor_election": 216,
+    "terminal_pow": 224,
+    "first_pos": 225
+  },
+  "elected": [
+    {
+      "account": "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+      "stake": 150000000
+    },
+    {
+      "account": "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+      "stake": 150000000
+    },
+    {
+      "account": "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+      "stake": 150000000
+    },
+    {
+      "account": "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+      "stake": 150000000
+    }
+  ],
+  "last_pow": {
+    "height": 224,
+    "kind": "pow",
+    "hash": "472dc04c21805b8a7108db399afe1d4a3b0e6e744e6027ef010dd96de23d3db8",
+    "parent": "6ef432c76d3c8317bf02c7c2bcf0e4afa36e908cd6c228363add713f45350446",
+    "stateRoot": "51b0f9f5033939def58b5738a1e1cc84bafb96382758b12a7c6cb3a7dd7f8705",
+    "powIssued": 56000000000,
+    "posIssued": 0,
+    "existing": 56000000000
+  },
+  "first_pos": {
+    "height": 225,
+    "kind": "pos",
+    "hash": "9c5e0ebc41392e8ea901cca22a8cc0a86e669d49b9308c652ac2678ce1b167fe",
+    "parent": "472dc04c21805b8a7108db399afe1d4a3b0e6e744e6027ef010dd96de23d3db8",
+    "stateRoot": "be87bc0e22c6eae381f6151d446cf702dfc459da9b90c736cae3ea3089cf1eb6",
+    "powIssued": 56000000000,
+    "posIssued": 250000000,
+    "existing": 56250000000
+  },
+  "session_boundary": {
+    "height": 240,
+    "kind": "pos",
+    "hash": "5f59c2c3e84c196201ba45e5d563e38f2eecc9791f82af109189fdd0105cf54f",
+    "parent": "6f03df9d62d414e9fdf0294127b03983c483e924fd65fa4f8bbc5f69b624c182",
+    "stateRoot": "bb792aaca398eaa5588c7978fd37f6cbe457a74832200a616cd67ea223c92462",
+    "powIssued": 56000000000,
+    "posIssued": 4000000000,
+    "existing": 60000000000
+  },
+  "next_session": {
+    "height": 241,
+    "kind": "pos",
+    "hash": "74a8e7a0ef0253fb5825e7b3cc2aff20152c98e09cee6bfc3561b7829e14d499",
+    "parent": "5f59c2c3e84c196201ba45e5d563e38f2eecc9791f82af109189fdd0105cf54f",
+    "stateRoot": "164b34ebef87bad1a6021a7a3c40fb8a8199356ffeb15915182ee2d6daaa8544",
+    "powIssued": 56000000000,
+    "posIssued": 4250000000,
+    "existing": 60250000000
+  },
+  "certified_staking_blocks": [
+    {
+      "height": 225,
+      "hash": "9c5e0ebc41392e8ea901cca22a8cc0a86e669d49b9308c652ac2678ce1b167fe",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+      ]
+    },
+    {
+      "height": 226,
+      "hash": "c96707e8affcae6c9f250d81eca00a2d01eab5f5432eeaf13ddb4cf56b26b4c7",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+      ]
+    },
+    {
+      "height": 227,
+      "hash": "6edbfb51a574e1838f3f4a66015875ba0eed25fad715741eaac3decf56646aaa",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 228,
+      "hash": "d4763933a9008f7aba357af39e1053a15e5718e4a1b9e6932e34f9057a7e023e",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+      ]
+    },
+    {
+      "height": 229,
+      "hash": "038c57856f8d82de21f56f2aa02069dc79f8cbe4900ac70fd3b6a22df16b4572",
+      "signers": [
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 230,
+      "hash": "1df6425e26348938ded880166b2e1f81bd067322fb759e0d350241f86fab494b",
+      "signers": [
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+      ]
+    },
+    {
+      "height": 231,
+      "hash": "0b1fb58606abfea51c43936f116a29d37931cf63afb1bbac9f15005381ade3e0",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 232,
+      "hash": "b00d24cbf8b39a25fa05bec078173a08e63a4cfe22507f8b957eac0588c5c6f6",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 233,
+      "hash": "dc8779b1198249f8c87342202d87a88570b18ed98ed7008e1da82cd3e3524c8d",
+      "signers": [
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab"
+      ]
+    },
+    {
+      "height": 234,
+      "hash": "d0ba2458314bf74b55245a426c2e355f9e2deced49dcec40b40fcd6974369d9d",
+      "signers": [
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 235,
+      "hash": "968a8b292ebeba3fa14054cbabe6343d848535fa4d07ed6728fc420c3dab5f89",
+      "signers": [
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 236,
+      "hash": "1a21345a28a40b97a6a0f5212df10bcb607c30e23d9ea5c835f6ca4b3a800e6e",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 237,
+      "hash": "c32a323dacf2d9a5c9a7a284124c9117e8d7f996ba5fa068844a5c7561c2ef4d",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+      ]
+    },
+    {
+      "height": 238,
+      "hash": "e80d571f5a54608c691d514d4f0a87c5c72757f2769e27ed853f4825507b60c9",
+      "signers": [
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78"
+      ]
+    },
+    {
+      "height": 239,
+      "hash": "6f03df9d62d414e9fdf0294127b03983c483e924fd65fa4f8bbc5f69b624c182",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    },
+    {
+      "height": 240,
+      "hash": "5f59c2c3e84c196201ba45e5d563e38f2eecc9791f82af109189fdd0105cf54f",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "3e95bddb20a02e614e6b9244a7dd93231f51a89fa0e89ab0d5803ad9cea16018"
+      ]
+    },
+    {
+      "height": 241,
+      "hash": "74a8e7a0ef0253fb5825e7b3cc2aff20152c98e09cee6bfc3561b7829e14d499",
+      "signers": [
+        "1b8f1a73a19fb3569915f923bac9a36f25cac21beef556aa6f943ceb48fcbe78",
+        "c538a985bb5d927ccbcbbd994f3b0990a2f8405944cbedc990348f464e3af3ab",
+        "cc9fde6ad593857b4d239f98e4086c03fbdffef7f37ff756f7d63a2458b6efcf"
+      ]
+    }
+  ],
+  "first_pos_subsidy_grains": 250000000,
+  "agreeing_nodes": 4,
+  "node_proposal_interval_ms": 3000,
+  "observer_poll_ms": 50,
+  "observed_pos_intervals_seconds": [
+    3.047718418,
+    3.034117752,
+    3.083713376,
+    3.199110294,
+    2.982585751,
+    3.061628667,
+    3.115636293,
+    3.098060752,
+    3.010130668,
+    3.012481126,
+    3.06245096,
+    3.10376096,
+    3.09701796,
+    3.004029793,
+    3.090760459,
+    3.163425334
+  ],
+  "mean_seconds": 3.0729142851874998,
+  "median_seconds": 3.073082168,
+  "max_seconds": 3.199110294
+}

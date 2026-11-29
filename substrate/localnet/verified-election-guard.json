@@ -1,0 +1,48 @@
+{
+  "profile": {
+    "pow_blocks": 12,
+    "snapshot_height": 10,
+    "bootstrap_height": 6,
+    "pow_bootstrap_recovery": true,
+    "bootstrap_ratification": true,
+    "difficulty": 256,
+    "maturity": 1,
+    "seats": 1,
+    "min_signers": 1,
+    "min_self_bond": 100000000,
+    "min_signing_stake": 100000000
+  },
+  "binarySha256": "f2c3889a2902701c070c2bc6ea7c929d783041752aed2279f887e7d89a4630c7",
+  "before": {
+    "height": 5,
+    "hash": "e8cbba1a9767d8f3728e38a32ee64b3cec85dcb6562986c4bc4e0585e9ced186",
+    "existing": 1250000000,
+    "projection": {
+      "asOfHeight": 5,
+      "backingGrains": 0,
+      "forElectionAt": 6,
+      "fullElectorateCanReachQuorum": false,
+      "requiredSigningGrains": 100000000,
+      "validators": 0
+    }
+  },
+  "resumed": {
+    "height": 6,
+    "hash": "adb351a3de20188b6dd988d3007a106c6206a705f9981ebcc7fbe4754e820f30",
+    "parent": "e8cbba1a9767d8f3728e38a32ee64b3cec85dcb6562986c4bc4e0585e9ced186",
+    "committee": [
+      {
+        "account": "7f20dd35d07cc3bfe0c0dae7430f5bf928d82c8bfff2d9ab7a37a6e038a28588",
+        "stake": 100000000
+      }
+    ]
+  },
+  "firstPos": {
+    "height": 13,
+    "hash": "b6ff1b125fb4d6c5ca95fc3a9c8a93cf83c60445c0777c45c029a6adc458fc94",
+    "powIssued": 3000000000,
+    "posIssued": 250000000,
+    "existing": 3250000000
+  },
+  "replayed": true
+}

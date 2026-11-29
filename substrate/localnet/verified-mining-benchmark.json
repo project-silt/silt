@@ -1,0 +1,90 @@
+{
+  "scope": "single-host CPU throughput; hashes use different algorithms",
+  "cpu": "Apple M5, 10-core, 32 GB unified memory",
+  "machine": "arm64",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "siltMinerSha256": "3b438fbd6568f67b322c411ec6fbfc1267ff331f820eaf07b816cf55539e026e",
+  "randomXBinarySha256": "d607ba1fb783b4333c99395d8066b70349fcaa839856ac1caba225008c7c273f",
+  "upstream": "https://github.com/tevador/RandomX/releases/tag/v1.2.3",
+  "upstreamArchiveSha256": "096af0bbe9d0dfeed6962c8541cd8f705a7ee2cfc2a6f433bcecc56941b720b8",
+  "sha384": [
+    {
+      "threads": 1,
+      "rounds_per_thread": 96,
+      "difficulty": 16384,
+      "trials": 1498072,
+      "seconds": 0.220138708,
+      "hashes_per_second": 6805127.610724417
+    },
+    {
+      "threads": 4,
+      "rounds_per_thread": 96,
+      "difficulty": 16384,
+      "trials": 6416245,
+      "seconds": 0.253799916,
+      "hashes_per_second": 25280721.527110353
+    }
+  ],
+  "randomX": [
+    {
+      "mode": "mine",
+      "threads": 1,
+      "arguments": [
+        "--mine",
+        "--jit",
+        "--threads",
+        "1",
+        "--init",
+        "4",
+        "--nonces",
+        "4096"
+      ],
+      "nonces": 4096,
+      "memoryModeMiB": 2080,
+      "initSeconds": 6.63731,
+      "hashesPerSecond": 659.465,
+      "microsecondsPerHash": 1516.3807025391793,
+      "result": "798224dd20d51f98d43ef02ebfee52c31b631f78826e459fc9fcf76673f3418b"
+    },
+    {
+      "mode": "mine",
+      "threads": 4,
+      "arguments": [
+        "--mine",
+        "--jit",
+        "--threads",
+        "4",
+        "--init",
+        "4",
+        "--nonces",
+        "8192"
+      ],
+      "nonces": 8192,
+      "memoryModeMiB": 2080,
+      "initSeconds": 6.70769,
+      "hashesPerSecond": 2602.72,
+      "microsecondsPerHash": 384.2134382492162,
+      "result": "e1baff0d19ce1376f90e7b3bd3f001d88619113a17fda98ee8c393b47aca0629"
+    },
+    {
+      "mode": "verify",
+      "threads": 1,
+      "arguments": [
+        "--verify",
+        "--jit",
+        "--threads",
+        "1",
+        "--init",
+        "4",
+        "--nonces",
+        "256"
+      ],
+      "nonces": 256,
+      "memoryModeMiB": 256,
+      "initSeconds": 0.292345,
+      "hashesPerSecond": 69.69126768415917,
+      "microsecondsPerHash": 14349.0,
+      "result": "946ed8bc4662ee9eb4db46b37e86b211c2e71adf2b2707f9ecddca6d240132e5"
+    }
+  ]
+}

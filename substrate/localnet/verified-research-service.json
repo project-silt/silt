@@ -1,0 +1,402 @@
+{
+  "scope": "one-host four validators, one observer, separate owner/worker/reviewer holder processes and keys",
+  "same_chain_service": {
+    "provider_funding": {
+      "height": 64,
+      "hash": "f281258e249cef65205e3591cc25b7285ab7a9013809b29f72be715b0e697294",
+      "nonce": 2,
+      "tx": "1ddf722b149e2b6860ece15e66d0652c398716dca9f32964fd380ab20b032b34",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5Fj46NG87wDvfcautzfWvpuEvM7bT3SKbx8PZDXiM5dqWHzr"
+      },
+      "payment_preview": null
+    },
+    "provider_wallet": "b5880c9550975f3239657ad123340ee9c52117a8316d548059ff71b8a4ccfc7d",
+    "buyer_wallet": "b1979d10b1755457aaf7203070a48e287bb71b5d6af023a80eb7d6afbc35a227",
+    "asset": "SCI",
+    "research_spend_height": 62,
+    "download": {
+      "order": "5b3a1642eee83dca6bebe82297aee2dea6c71a0974fb915f293afec4756039c2",
+      "sha384": "796adffe177241ee12afed99dc113e9ccde8d46a2ed87752091c04f57292b90544fa2846b7d9a519ce4e0f172b1ed76f",
+      "authenticated_bytes": 10
+    },
+    "altered_file_rejected": true,
+    "offline_provider_refund": true,
+    "provider_earned_grains": 1,
+    "buyer_silt_before": 0,
+    "buyer_silt_after": 0,
+    "buyer_sci_before": 124499999,
+    "buyer_sci_after": 124499998,
+    "actions": {
+      "publish": {
+        "offer": "2caaaffb82614125effc0ee57a294edd9c32c120a11c318645a50982ba33aafa",
+        "receipt": {
+          "height": 65,
+          "hash": "74d9a1093122187a14f8e74dc9f92df6fc9b293420182853f6d71154bfbda5b3",
+          "nonce": 0,
+          "tx": "d527d706b22307e90c2e7fd92d2a3b06510caff47ae0e2ef3246502c3f682500",
+          "fee": 1000000,
+          "fee_preview": {
+            "asset": "SILT",
+            "fee_grains": 1000000,
+            "fee_tokens": "0.001000000",
+            "kind": "native",
+            "payer": "5GAiwSAesbgHWmhyDqcHmFTt9RDd9D9ssXdoYYXXvA8AVR6A"
+          },
+          "payment_preview": null
+        }
+      },
+      "buy": {
+        "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+        "buyer": "b1979d10b1755457aaf7203070a48e287bb71b5d6af023a80eb7d6afbc35a227",
+        "provider": "b5880c9550975f3239657ad123340ee9c52117a8316d548059ff71b8a4ccfc7d",
+        "offer": "2caaaffb82614125effc0ee57a294edd9c32c120a11c318645a50982ba33aafa",
+        "order": "5b3a1642eee83dca6bebe82297aee2dea6c71a0974fb915f293afec4756039c2",
+        "request": "796adffe177241ee12afed99dc113e9ccde8d46a2ed87752091c04f57292b90544fa2846b7d9a519ce4e0f172b1ed76f",
+        "endpoint": "http://127.0.0.1:59902",
+        "purchase": {
+          "height": 67,
+          "hash": "3881dbc9b9c6db365d9a0853389d77cbaf0abb3ad2eb8ce6bffe5bead7a84af9",
+          "nonce": 2,
+          "tx": "69d72b2970b567e70e7675719df5aff741ba33b5b6dc3d34140a1fc7cd2e0697",
+          "fee": 1000000,
+          "fee_preview": {
+            "asset": "SILT",
+            "buyer_fee_grains": 0,
+            "fee_grains": 1000000,
+            "fee_tokens": "0.001000000",
+            "kind": "service sponsorship",
+            "payer": "provider"
+          },
+          "payment_preview": {
+            "asset": "SCI",
+            "expected_change_grains": 0,
+            "kind": "service invoice",
+            "price_grains": 1,
+            "price_tokens": "0.000000001",
+            "provider": "5GAiwSAesbgHWmhyDqcHmFTt9RDd9D9ssXdoYYXXvA8AVR6A",
+            "signed_max_grains": 1,
+            "valid_until": 129
+          }
+        }
+      },
+      "delivery": {
+        "order": "5b3a1642eee83dca6bebe82297aee2dea6c71a0974fb915f293afec4756039c2",
+        "sha384": "796adffe177241ee12afed99dc113e9ccde8d46a2ed87752091c04f57292b90544fa2846b7d9a519ce4e0f172b1ed76f",
+        "height": 69,
+        "block_hash": "6d93b10f1e33883b7af918669132cd0296002d986f0df52d943990bc2197ad49",
+        "tx": "4b193a8acc87c8f5f42f69b693147e31264f0773f53309c5fb11292f5d71c82b"
+      },
+      "close": {
+        "height": 71,
+        "hash": "aa080d21f3c5eecf803697c7722b17dfbfbfb25b25d601eab7ffa34c906f0e49",
+        "nonce": 2,
+        "tx": "c3453bb836fbfba69e82b91d19fe0d5f9b63cff4c4af9b22c88d94093a94c1f2",
+        "fee": 1000000,
+        "fee_preview": {
+          "asset": "SILT",
+          "fee_grains": 1000000,
+          "fee_tokens": "0.001000000",
+          "kind": "native",
+          "payer": "5GAiwSAesbgHWmhyDqcHmFTt9RDd9D9ssXdoYYXXvA8AVR6A"
+        },
+        "payment_preview": null
+      },
+      "second_offer": {
+        "offer": "8ec436d4226d931d35f5565bea9c358f9e75834fd3893228f6fd72d6a4548263",
+        "receipt": {
+          "height": 73,
+          "hash": "a32951bb0d059a352338a79452e7241fb5b2fd079f34e49d58f74bf9752a1198",
+          "nonce": 3,
+          "tx": "e3c173eb76b5ba3e04b10f0ab35c2ba493563266f6a503bcae1b9a6e2db079b3",
+          "fee": 1000000,
+          "fee_preview": {
+            "asset": "SILT",
+            "fee_grains": 1000000,
+            "fee_tokens": "0.001000000",
+            "kind": "native",
+            "payer": "5GAiwSAesbgHWmhyDqcHmFTt9RDd9D9ssXdoYYXXvA8AVR6A"
+          },
+          "payment_preview": null
+        }
+      },
+      "second_buy": {
+        "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+        "buyer": "b1979d10b1755457aaf7203070a48e287bb71b5d6af023a80eb7d6afbc35a227",
+        "provider": "b5880c9550975f3239657ad123340ee9c52117a8316d548059ff71b8a4ccfc7d",
+        "offer": "8ec436d4226d931d35f5565bea9c358f9e75834fd3893228f6fd72d6a4548263",
+        "order": "65997b376a7c2584619a21ed9745beb84acf4c69a39a76a0ba9b6162613bec13",
+        "request": "796adffe177241ee12afed99dc113e9ccde8d46a2ed87752091c04f57292b90544fa2846b7d9a519ce4e0f172b1ed76f",
+        "endpoint": "http://127.0.0.1:59902",
+        "purchase": {
+          "height": 75,
+          "hash": "e5eef338ed915765dbf2cb394bcc87b8d572a78d2980d428286f58c1762cea6a",
+          "nonce": 3,
+          "tx": "4992d0e75351a7849381aa305ee597243c2d8688b6728e426ef9858f12c25de2",
+          "fee": 1000000,
+          "fee_preview": {
+            "asset": "SILT",
+            "buyer_fee_grains": 0,
+            "fee_grains": 1000000,
+            "fee_tokens": "0.001000000",
+            "kind": "service sponsorship",
+            "payer": "provider"
+          },
+          "payment_preview": {
+            "asset": "SCI",
+            "expected_change_grains": 0,
+            "kind": "service invoice",
+            "price_grains": 1,
+            "price_tokens": "0.000000001",
+            "provider": "5GAiwSAesbgHWmhyDqcHmFTt9RDd9D9ssXdoYYXXvA8AVR6A",
+            "signed_max_grains": 1,
+            "valid_until": 137
+          }
+        }
+      },
+      "close_pending": {
+        "height": 77,
+        "hash": "45f28734e44d7e5bd9754d1917cc64b8b06a9dd850772e60517b442f319d6024",
+        "nonce": 4,
+        "tx": "643e12d4a40c4677821c6db120df595b2e2ff2dff453d5869f05df3dbe14daf8",
+        "fee": 1000000,
+        "fee_preview": {
+          "asset": "SILT",
+          "fee_grains": 1000000,
+          "fee_tokens": "0.001000000",
+          "kind": "native",
+          "payer": "5GAiwSAesbgHWmhyDqcHmFTt9RDd9D9ssXdoYYXXvA8AVR6A"
+        },
+        "payment_preview": null
+      },
+      "refund": {
+        "height": 81,
+        "hash": "0d80586b3d3bfe9c2b99adcd07dde176c419ea739f628e64ac66a8519bbd69bd",
+        "nonce": 4,
+        "tx": "80d782f817a1d5814f67f326c6311950bc0e3b7a027370a830b092bf2008c1ef",
+        "fee": 1000000,
+        "fee_preview": {
+          "asset": "SILT",
+          "buyer_fee_grains": 0,
+          "fee_grains": 1000000,
+          "fee_tokens": "0.001000000",
+          "kind": "service sponsorship",
+          "payer": "provider"
+        },
+        "payment_preview": null
+      }
+    }
+  },
+  "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+  "submission": "outbound-only observer",
+  "spec_sha256": "df3db12529a8f83839202fd4f6d2a67b78ef422fd3585fc9a55447fb7bdf35c9",
+  "binary_sha256": "004b5b105a8559f86dfcaa0c92a05df7004b8f509cbafc478e670b87f749b9b9",
+  "holders": {
+    "owner": "f2ff44ca9f1f84fd14fcabdf93f3adcf98c30cc828c9a2885d30c4028e677a09",
+    "worker": "b1979d10b1755457aaf7203070a48e287bb71b5d6af023a80eb7d6afbc35a227",
+    "r1": "1528e54b1283f264019a19435a671d637376c48f73091c38d59f388407385785",
+    "r2": "3761a26bc1caa252a63f0deb6c4ce1bf4ad58ca7e237842059ded7247a2439b0",
+    "provider": "b5880c9550975f3239657ad123340ee9c52117a8316d548059ff71b8a4ccfc7d"
+  },
+  "actions": {
+    "fund": {
+      "height": 51,
+      "hash": "5e76ab82b09a16576707c8005cd67b0af6e8d76decb5431ce06fb0644fc9dbc1",
+      "nonce": 1,
+      "tx": "d76db67cdeb6f78807e93e1027609736718aa2d45e39dca2aee5efd2a8a85f6a",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5Fj46NG87wDvfcautzfWvpuEvM7bT3SKbx8PZDXiM5dqWHzr"
+      },
+      "payment_preview": null
+    },
+    "register": {
+      "height": 52,
+      "hash": "e994ec0ecbaca5faad4c351209b85de825a0d513d9179cb15117d3dda96903e6",
+      "nonce": 0,
+      "tx": "77048d85f09b6197797ddd90d09882b55343a71d5bebafe93cf267abf46d410a",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt"
+      },
+      "payment_preview": null
+    },
+    "open": {
+      "height": 53,
+      "hash": "2e113dd85c0304bd071b4a4b0190ce8a6f54e4e67b9ff815670fbd14be95704d",
+      "nonce": 1,
+      "tx": "a95e961a6cfb6e0c496b9f708a4413987d1d30c7542bf49fea15d4d70f7dbef9",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt"
+      },
+      "payment_preview": null
+    },
+    "worker_grant": {
+      "height": 54,
+      "hash": "d5423cbbc0d42d3a2bf179cd334ca2799369d7872f705e965128d0234a6dc0a1",
+      "nonce": 2,
+      "tx": "4ead6abff0d05a87b48bf14448cd31120213009eb32090fe6fb7ffc9809ac915",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt"
+      },
+      "payment_preview": null
+    },
+    "worker_receipt": {
+      "height": 55,
+      "hash": "2844f6a3d5f705df67299ffecae1fbd768e20ee8fea4df5121079ceb65f7db66",
+      "nonce": 0,
+      "tx": "75b1a96561b8ccade0b8fae5af654fc330e7e1d0f9e9d789148db5937a279959",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "signed fee grant",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt",
+        "valid_until": 231
+      },
+      "payment_preview": null
+    },
+    "r1_grant": {
+      "height": 56,
+      "hash": "ae6bd39a302f4647a6d66085b99e8cdb8c9f25ee5099bd12069f4cbe746b817a",
+      "nonce": 3,
+      "tx": "01c91172f984b67e1946c2e85017d96c3141b9625983118255bb2387516bfd3c",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt"
+      },
+      "payment_preview": null
+    },
+    "r1_receipt": {
+      "height": 57,
+      "hash": "09b09b558a44c57c2c13f0686ff613f6a23e02c6268976177bdbbc772708b7a3",
+      "nonce": 0,
+      "tx": "ff2a95cd5da8a941c82bd44d5c6949aa5fab014672253d171ad76c6cf1b9e392",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "signed fee grant",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt",
+        "valid_until": 231
+      },
+      "payment_preview": null
+    },
+    "r2_grant": {
+      "height": 58,
+      "hash": "1987d040e670e5aea227e11fae350aaa98f340a432e37bc7da55294c07d6dc6b",
+      "nonce": 4,
+      "tx": "18aa67cb2294a8ea44534a1a53923eb0097721da18d922d01f8ef754724fe29e",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt"
+      },
+      "payment_preview": null
+    },
+    "r2_receipt": {
+      "height": 59,
+      "hash": "924727e2c635e247d68a4c0e768751c1da68b346e4ea50a2f6e961663c339d9a",
+      "nonce": 0,
+      "tx": "21dbfaeb5a0da34a3970dcaa194335c383f397647dda280b55a8405a61d0b17d",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "signed fee grant",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt",
+        "valid_until": 231
+      },
+      "payment_preview": null
+    },
+    "bid": {
+      "height": 61,
+      "hash": "7936522b17631b83c6c5949950c3931baffe97cd073a235b98332ddcf49ad832",
+      "nonce": 5,
+      "tx": "0696fe4739451b091a73eaa0ff84c677b56010ff6a77c8ca5eca3a3e9f4e0f29",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SILT",
+        "fee_grains": 1000000,
+        "fee_tokens": "0.001000000",
+        "kind": "native",
+        "payer": "5HZKGxQSgUeA78RgRtfatYuCnG6UUQB2P9rEmrp5NnQGbnqt"
+      },
+      "payment_preview": null
+    },
+    "spend": {
+      "height": 62,
+      "hash": "fea39c3bbabaf649f4aa7938ec32e9c9c861968f44f4061d9528dd6898fb662b",
+      "nonce": 1,
+      "tx": "aa82b06ed6d9d1a6619c4ff16ab80b8fdbc5af799f512c36725a1022dd7c0948",
+      "fee": 1000000,
+      "fee_preview": {
+        "asset": "SCI",
+        "expected_silt_change_grains": 0,
+        "expected_token_grains": 500000,
+        "expected_tokens": "0.000500000",
+        "fee_silt_grains": 1000000,
+        "fills": [
+          {
+            "maker_id": 1,
+            "price": 2000,
+            "quantity": 500000
+          }
+        ],
+        "grains_per_unit": 1000000000,
+        "kind": "book",
+        "lot_token_grains": 1000,
+        "signed_max_silt_change_grains": 0,
+        "signed_max_token_grains": 500000,
+        "signed_min_silt_grains_per_lot": 2000,
+        "valid_until": 231
+      },
+      "payment_preview": null
+    }
+  },
+  "settlement_height": 81,
+  "final_hash": "0d80586b3d3bfe9c2b99adcd07dde176c419ea739f628e64ac66a8519bbd69bd",
+  "agreeing_peers": 5,
+  "worker_silt_grains": 0,
+  "registration_burn_silt_grains": 1000000000,
+  "issued_research_grains": 250000000,
+  "resting_orders_at_reward": 0,
+  "reviewer_grains_each": 62500000,
+  "worker_reward_grains": 125000000,
+  "worker_final_grains": 124499998,
+  "unfunded_grant_rejected": true,
+  "spent_nonce_rejected": true
+}

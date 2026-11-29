@@ -1,0 +1,36 @@
+{
+  "binarySha256": "f2c3889a2902701c070c2bc6ea7c929d783041752aed2279f887e7d89a4630c7",
+  "legacySha256": "8095557f5a1d621c70bd042876d97dddd03829acac5f4075ffd628b9ba835060",
+  "mixedVersions": {
+    "headersCheckedPerClient": 287,
+    "tip": "256cbc2b41ec379bee582fd95df29c69e1149ee16d57b6ea702fdf8b6ca35297",
+    "supplyGrains": 71500000000,
+    "displacedMiningHeight": 140,
+    "displacedMiningHash": "5b6df42cfac768ca8c0757aa2e23729d213fb1c0d451219ffd7dafd1e0740c21",
+    "paths": [
+      "old to new",
+      "new to old",
+      "new to new"
+    ]
+  },
+  "miningPause": {
+    "observedActiveSearch": true,
+    "tipAfterCancellation": "feb37e40696d32ddfb44e30c36f66fbf5e11045db6a46f178f5d6bfaac660eb5",
+    "secondsToReadAndPause": 0.103
+  },
+  "detachedWork": {
+    "electionHeight": 20,
+    "provisionalWork": [
+      424,
+      "dde5927fa55c3f8958da88b68f1512cd5a49bf17a2186cc7a14e490a361282f5"
+    ],
+    "detachedBlocks": 404,
+    "hexBytes": 4414158,
+    "workDigestSha256": "e12f7e660674540e4415761f83aaf4c6b67cc9806271cef0846cdcd796eff88f",
+    "firstStakingBlock": "0d60779969608e3b1ee244314383cc040fc17eba06a3517883f724be84e55c74",
+    "firstStakingSupplyGrains": 8250000000,
+    "firstStakingIssuedGrains": 250000000,
+    "survivingTransferGrains": 12,
+    "coldReplay": true
+  }
+}

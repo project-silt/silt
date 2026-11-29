@@ -1,0 +1,25 @@
+[package]
+name = "silt-runtime"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+codec = { package = "parity-scale-codec", version = "3.7.5", default-features = false, features = ["derive", "max-encoded-len"] }
+scale-info = { version = "2.11.6", default-features = false, features = ["derive"] }
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+frame-system = { version = "=50.0.0", default-features = false }
+frame-support = { version = "=50.0.0", default-features = false }
+sp-runtime = { version = "=50.0.0", default-features = false }
+sp-io = { version = "=50.0.0", default-features = false }
+sp-version = { version = "=48.0.0", default-features = false }
+sp-core = { version = "=44.0.0", default-features = false }
+silt-consensus = { path = "../consensus", default-features = false }
+silt-election = { path = "../election" }
+sha2 = { version = "=0.10.9", default-features = false }
+
+[features]
+# Build the preceding Wasm release for the supported v7-to-v8 migration rehearsal.
+pre-session-upgrade = []
+default = ["std"]
+std = ["silt-consensus/std", "codec/std", "scale-info/std", "serde/std", "frame-system/std", "frame-support/std", "sp-runtime/std", "sp-io/std", "sp-core/std", "sp-version/std"]

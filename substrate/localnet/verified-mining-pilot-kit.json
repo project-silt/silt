@@ -1,0 +1,126 @@
+{
+  "scope": "one host, two independent node processes; helper smoke test at low difficulty",
+  "specSha256": "9bae7d0cd8987741655310ec99f11fd92d06d868a5962fccb9a9720e9d79cb72",
+  "nodeSha256": "d495323665eb1391429ccf8072956f0a9d465b159415698ad56a19f89535476e",
+  "comparison": {
+    "genesis": "29859bfeb68684f3ab2df3e7f63331e0d74c9b6ed0ec1ad9d84c3c6f9ed90d0e",
+    "through": 24,
+    "operators": [
+      "miner",
+      "observer"
+    ],
+    "receiptSha256": [
+      "2524bb94d213a9cb5a7761e76aac90099f7076b3606b52d80abe190696e46205",
+      "9a47dfda52f8bd5bd546be0a2748962dfcc2b70ba74818b4181a4a2f974d579f"
+    ],
+    "disagreeingHeights": [],
+    "uniqueLocallyDisplacedTips": 0,
+    "commonTimedObservations": 24,
+    "crossHostFirstSeenSpreadMs": {
+      "n": 24,
+      "mean": 49,
+      "p50": 49.5,
+      "p95": 77,
+      "max": 83
+    },
+    "maxPairClockUncertaintyMs": 2.0
+  },
+  "surveys": [
+    {
+      "complete": true,
+      "observedDisplacedTips": 0,
+      "phases": [
+        {
+          "from": 1,
+          "through": 12,
+          "observerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.1514949090909091,
+            "p50": 0.16728800000000024,
+            "p95": 0.18219100000000002,
+            "max": 0.18219100000000002
+          },
+          "observedChainWorkPerSecond": 26.403527511275502,
+          "headerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.152,
+            "p50": 0.163,
+            "p95": 0.184,
+            "max": 0.184
+          },
+          "minDifficulty": 4,
+          "maxDifficulty": 4
+        },
+        {
+          "from": 13,
+          "through": 24,
+          "observerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.1483937272727273,
+            "p50": 0.16471700000000009,
+            "p95": 0.17564599999999972,
+            "max": 0.17564599999999972
+          },
+          "observedChainWorkPerSecond": 71.06401826590316,
+          "headerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.14845454545454545,
+            "p50": 0.161,
+            "p95": 0.184,
+            "max": 0.184
+          },
+          "minDifficulty": 4,
+          "maxDifficulty": 16
+        }
+      ]
+    },
+    {
+      "complete": true,
+      "observedDisplacedTips": 0,
+      "phases": [
+        {
+          "from": 1,
+          "through": 12,
+          "observerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.14988927272727273,
+            "p50": 0.1681980000000001,
+            "p95": 0.18777999999999997,
+            "max": 0.18777999999999997
+          },
+          "observedChainWorkPerSecond": 26.686366056883198,
+          "headerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.152,
+            "p50": 0.163,
+            "p95": 0.184,
+            "max": 0.184
+          },
+          "minDifficulty": 4,
+          "maxDifficulty": 4
+        },
+        {
+          "from": 13,
+          "through": 24,
+          "observerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.1486219090909091,
+            "p50": 0.1685329999999999,
+            "p95": 0.204875,
+            "max": 0.204875
+          },
+          "observedChainWorkPerSecond": 70.95491243490956,
+          "headerIntervalsSeconds": {
+            "n": 11,
+            "mean": 0.14845454545454545,
+            "p50": 0.161,
+            "p95": 0.184,
+            "max": 0.184
+          },
+          "minDifficulty": 4,
+          "maxDifficulty": 16
+        }
+      ]
+    }
+  ]
+}

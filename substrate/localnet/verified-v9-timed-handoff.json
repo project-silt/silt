@@ -1,0 +1,210 @@
+{
+  "profile": "v9",
+  "genesis": "144fdaca549bf28ec6f9ab3109924b33792f638b8f7499f8b4046f340657b5ae",
+  "binarySha256": "ea7ec1e0490d249d393ca120de99b317f3adabb85de9d1755ec9e7d61d5f4797",
+  "firstStakingBlock": {
+    "height": 33,
+    "hash": "4acd8e5e29ac7db994237949a1579f2a6d251536a5a942fb6cb0e86abaf94a4a",
+    "posIssued": 250000000
+  },
+  "finalized": {
+    "height": 48,
+    "hash": "bf6ef143769e0e3a69bff5e9298678d5f2bc6f36e7585eb411429611f6431a5b",
+    "stateRoot": "eddd2b51331d2f422b7708a66bab73cc8485406148cf022db6f2ba1f696ca863",
+    "agreeingPeers": 3
+  },
+  "burnedGrains": 2999895834,
+  "operator": "357505e1735841206b1f1b83d8d3e8497fcf02799f73cf4d7095e1726d492fbb",
+  "worker": "fc694af6ad2ea791dbe4b2ae8cf252bb165415ea3213b483f8f7928a07c1cad5",
+  "reviewers": [
+    "319f03d29636fc18e6c1c0b355af162ef8b5078721cd5ec015ed2a3b89c6ee26",
+    "4db6b00d7d4e17ddd809157346b7c39f24f93493afb6c224a4ad70bb8c1242c1"
+  ],
+  "assets": {
+    "VEC": {
+      "issued": 250000000,
+      "worker": 249949983,
+      "recipient": 17,
+      "bidder": 50000,
+      "workerSiltAfterSpending": 0
+    },
+    "SCI": {
+      "issued": 250000000,
+      "worker": 125000000,
+      "perReviewer": 62500000,
+      "bids": 0,
+      "asks": 0
+    }
+  },
+  "feeQuote": {
+    "asset": [
+      86,
+      69,
+      67
+    ],
+    "fills": [
+      {
+        "maker_id": 1,
+        "price": 20000,
+        "quantity": 50000
+      }
+    ],
+    "lot_size": 1000,
+    "native_change": 0,
+    "native_fee": 1000000,
+    "native_proceeds": 1000000,
+    "tokens_sold": 50000
+  },
+  "actions": {
+    "fund_operator": {
+      "height": 34,
+      "block": "9482cbd0416d7285389309cbe77de5ec2506fb956643bcc6686651d2dbd09282",
+      "tx": "152ca7de6fb9d2d995b8af010c4d4b0498ed74b72f61bca36f6d16d84b3f1684",
+      "nonce": 1,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "register_vec": {
+      "height": 35,
+      "block": "9b28439d72a9e09109fa18fa40f39aafa4a3500f2893a1c8b2771ab5dbc993cc",
+      "tx": "79141845c24ad03404e963250864753c1206c42390e513c90e12861eee17ebbf",
+      "nonce": 0,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "register_sci": {
+      "height": 36,
+      "block": "5141cf2b8c940b7cbc03c215da2e8ab9e4c371713c51b7f164d3f5656368baf9",
+      "tx": "7a60cc702d1565e3052a0a33c9299be193f248b5c19659bbd41dad9648fa76bc",
+      "nonce": 1,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "open_objective": {
+      "height": 37,
+      "block": "9ea0608ee1eaa33f2ca03e7b6829c183ad0bc3983e20bdaf11bc682e7e756f85",
+      "tx": "45b19f3d3a985728653b4d7c9fd039ff27e73cf42a32e50fc8c639fd280d0e6e",
+      "nonce": 2,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "first_worker_submission_authorization": {
+      "height": 38,
+      "block": "16e9a0bd67be1f0c141d2803f3187bf99bfcfeb395d3e28913384255caa4b3ee",
+      "tx": "4179d604215641cc69eb8905ce9c53cb45294905f2d49cdd742c8864d20a9f55",
+      "nonce": 3,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "first_worker_submission": {
+      "height": 39,
+      "block": "7173db839549cef459965e6e7d0a2fa10ff1aa5ff4e971d828804c221087061e",
+      "tx": "fd32389d545dd46b2ba95de4dd2651cb07895b278607a9b8eaf5bc947b95436c",
+      "nonce": 0,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "place_funded_bid": {
+      "height": 40,
+      "block": "d9375d7cfac368cdba2d3c7b782d4533db7a1d657cb833cf5f484facd5af3578",
+      "tx": "7652bfe2b872a8587b257394d4fda5db0e107bff237cafd6e86ce016c7883070",
+      "nonce": 4,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "spend_vec_with_zero_silt": {
+      "height": 41,
+      "block": "8606fb63b69c73e74f7901a482417168ea25ee8abbfe0cb7ca82253884e6eec8",
+      "tx": "5a4a1a87036d2bd65e7f55a4100e906ea731db50623bcfa1ba65db907e385ca1",
+      "nonce": 1,
+      "fee": 1000000,
+      "sold": 50000,
+      "change": 0,
+      "error": null
+    },
+    "open_research": {
+      "height": 42,
+      "block": "3b2071cef3ebbae37747c7c498605422f5562487f372cd9817dad1be94382d47",
+      "tx": "bf8549c9e0444d66af1e35aa11bc53c0b9efaf47ea2c86d2be99a2a3a5ba83fc",
+      "nonce": 5,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "submit_research_authorization": {
+      "height": 43,
+      "block": "f7eaf0896c61c621318015b5876394cd582d55016beb9be4e7f700f3a329c3cd",
+      "tx": "1e784556c5e7a6c7e3028a2e35822d29aefbf8a485cfc65aee29bf88a0f3b758",
+      "nonce": 6,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "submit_research": {
+      "height": 44,
+      "block": "e3762d4ef23670d76d74efece0ef2cfdff93e5dd5116cd9e39628683544158bf",
+      "tx": "057e2cbf30c9f95f7eec76da0804656274eebf600e853aa7c9f087284ccf3eaa",
+      "nonce": 2,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "first_review_authorization": {
+      "height": 45,
+      "block": "10fcda82c8421221b2db190aea411b657f94cca30dad23a42731b469ea85ccf6",
+      "tx": "e2e9e3f939ad3e0115b8b0c449448d90179fe274a12ec125dad96ef577e8958b",
+      "nonce": 7,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "first_review": {
+      "height": 46,
+      "block": "72fb5ef38e3f27b64776bf60bc6387b60e4766ae37f87bad2a3d4f41193cb743",
+      "tx": "4376854fa42e04f4b0d2a6bbc8def75c292414f9d236505ba9e83e25bbe53475",
+      "nonce": 0,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "second_review_authorization": {
+      "height": 47,
+      "block": "d79dd7ecc8194e8b6f4f8aaf4fbfb4879af8a132988a946f177ca78e1c60c4f9",
+      "tx": "b03d664a9f6ae721c763e1f30edfd3c854087bfa2e85b5fca804715b713e3db2",
+      "nonce": 8,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    },
+    "second_review": {
+      "height": 48,
+      "block": "bf6ef143769e0e3a69bff5e9298678d5f2bc6f36e7585eb411429611f6431a5b",
+      "tx": "47e46945e570ab6a5b82b903f8cdfdcff1b473ed1211223bbf5c87d78deec9be",
+      "nonce": 0,
+      "fee": 1000000,
+      "sold": 0,
+      "change": 0,
+      "error": null
+    }
+  }
+}

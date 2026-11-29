@@ -1,0 +1,437 @@
+{
+  "binarySha256": "e173520b5aeb5f40f343fca4e14e3e5d4c5d601f644b5ac940baf3758b5231eb",
+  "unitAndIntegrationTests": {
+    "node": 23,
+    "consensus": 17,
+    "runtime": 12,
+    "election": 7,
+    "javascript": 155
+  },
+  "handoffRuns": [
+    {
+      "scenario": "already-certified-left",
+      "firstPos": {
+        "height": 33,
+        "kind": "pos",
+        "hash": "27edcbbfed0a59488c39b2bcdb70329dbe344c1d9294bd31cd976d203327fcb0",
+        "parent": "c0136fb0bd45a3e20f5e2bad99f980782e79f36031b4f753390f2a5733cb8a94",
+        "stateRoot": "653b896181caaf70d7bcfec69507790dd924bb7e83a80d154ee3303f8c38f803",
+        "powIssued": 8000000000,
+        "posIssued": 250000000,
+        "existing": 8250000000
+      },
+      "finalTip": {
+        "height": 37,
+        "kind": "pos",
+        "hash": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "parent": "c89487b47efffaf4a29e59a48c55209058f99bfb9a1637842a6f78f81712a8af",
+        "stateRoot": "0f96e1250d7805c1739b2a58dc196e8dae993aef84dfabd5540d5893d2d827c4",
+        "powIssued": 8000000000,
+        "posIssued": 1250000000,
+        "existing": 9250000000
+      },
+      "finalizedByPeer": {
+        "a": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "b": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "c": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "d": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "e": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "f": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458",
+        "g": "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458"
+      },
+      "payouts": {
+        "maturingCoinbaseGrains": 250000000,
+        "terminalMiner": "28cd04dbe1d7d51da834120b4475f62d2161281828fdca491f0e75c1da855789",
+        "stakingSharesGrains": {
+          "c4ae2c4d362c1318d183f2aa4cfc1da5d0fff401c1f85c8bf848bf9f40afbbd5": 62248996,
+          "a856cdd4bcdb978413f99fc2cd4893dd5039d29f97daa213024e8cbd4e359e6c": 60240964,
+          "300f84a38da2369abf2a768e1202524da02b5e65a88215e688290fe7e9c67790": 36144578,
+          "ab940505bbbe4341927aeaf56cb41864f5c3acdcd5f0e0c581fbb47a54963f63": 30120482,
+          "28cd04dbe1d7d51da834120b4475f62d2161281828fdca491f0e75c1da855789": 61244980
+        },
+        "observedLiquidDeltas": {
+          "28cd04dbe1d7d51da834120b4475f62d2161281828fdca491f0e75c1da855789": 311244980,
+          "300f84a38da2369abf2a768e1202524da02b5e65a88215e688290fe7e9c67790": 36144578,
+          "a856cdd4bcdb978413f99fc2cd4893dd5039d29f97daa213024e8cbd4e359e6c": 60240964,
+          "ab940505bbbe4341927aeaf56cb41864f5c3acdcd5f0e0c581fbb47a54963f63": 30120482,
+          "c4ae2c4d362c1318d183f2aa4cfc1da5d0fff401c1f85c8bf848bf9f40afbbd5": 62248996,
+          "d7fbad67e470afdc7a271d30ea9d10a0fc16d072f4750b763d9af2fb7e21b2da": 0
+        },
+        "bondAndNonceChangesFrom19": {
+          "28cd04dbe1d7d51da834120b4475f62d2161281828fdca491f0e75c1da855789": {
+            "bonds": 20000000,
+            "nonces": 1
+          },
+          "a856cdd4bcdb978413f99fc2cd4893dd5039d29f97daa213024e8cbd4e359e6c": {
+            "bonds": 0,
+            "nonces": 0
+          }
+        }
+      },
+      "canonicalHashes": [
+        "6c32d307b36ad9e04fae2dd2e643306c12022763d26bcb64d2c4695525306222",
+        "96d768921d697410969d7abb9176a820c6235e1ff15a3888dd0ba506f214bd1e",
+        "8bb96a4ea6eb749edf96530d69b06517565212f1eaa73b336d323c0ecb1db478",
+        "493a77c8901db16991b2342dbc384cbda2ed5992a49d0589ed2fb65bc3fe5ea1",
+        "4eeded4dce975c7dccfa55760407c0f00cd619ac04f40b46fbd03459faa33fc0",
+        "e37896597d3e0034b08f93c17e069cde9805d20aa49bed0da8447be66fdf2dc8",
+        "42d672aafc4b1b6ed95a69d75aad5479feac35d8c34a74a3d1cf63848f31f7d8",
+        "fdcc1c3e433ca9934ba2caa9ce367fdefa66a33b0d06323d7514ff02b2acf15f",
+        "bb96bf5dceb6320bb7917633aae611026d8d5382e8113f9f831e7605741fe3ee",
+        "18234de7e2ecb85567f44760297897392c54cddb5db5883c161b51864d76ca29",
+        "97ea0ff276b30191dc5e5a3a1c54c6d1068e863718ddb741cf4ee88eaa28175b",
+        "b9491945155abd0cd916b9580e420f0fed9e7a98efcdc3236d0728cd2545ba67",
+        "2890430fea9e81fa75361ae653e969ac6dc333b87b76461edecf85b8524e8620",
+        "056eaf8435ebb829c492f1c1706dad1a826730c7095c9b59190c6ea67a39a70b",
+        "8927878e4814e2bc6d619a68e73d35fc08f8c1e9a9ce2e646c4fa66a63f54190",
+        "d8f5ffd58712d7ec58a57b8f6765d10b824d71dcd5b4f374c16dbc6344aa4a90",
+        "25afa56f199b6bdfed0bc49b951d0d559fd4468c1eaa2f9b0c8a32481b9854cd",
+        "8ef42648bd8392df404916268a61fa4fe1b4124e136b27171beb536a4a62e05f",
+        "6a87eb0612352275686a6acb0c54ff9051a7419e1e56644fe2083ce19b6b46f3",
+        "77b005ef30c6092f47238cfc1d09f0ae149eca301262ff93139aa283cacbabda",
+        "5ded6df0d6b68d41646db2365e334f3c28fd5ba1086e1a6c72c51f1b71cb561b",
+        "c71c32b9a550252cc01b797dd4ef3ca2f303c944e2404afc5e7e0e449a6f0a55",
+        "a3d96bb101bc9ed74604ff3bb719aa79b5e03bede4446dbe6b8f8b4989c46305",
+        "2c60184096d8ee8225e0a7fd430572d6f198f2b7ffeb83aead1e7e1b7ba44fca",
+        "7ffa04401b14d55ea242b3da16279dfc17bc8c657923755b52bd9bdccb654a8f",
+        "57de66f9c1b79f4bb65fec9deeaf9ea4360589c08f188d013ab749760a1f7a67",
+        "2e3bf95c93ebe5d1fec7b802bb65f5012effb1c8984c1ca61763c5ed0c68a9a5",
+        "54248b14b43abf4a17d8dc0139e39682cacbf750ada893a1788c02842063930b",
+        "1c211fb4d09beafb920808ea26991059696732e8c309b8e2326659ddf6e2d8a9",
+        "8315c05dcc908dacbe57ba388e461c1f4e39d5ef2ebe243dc9afaf6a0e1a90dc",
+        "448d34545452e0813e3bedc52b34390c4308db18d2cff54687142aaaf4dc3219",
+        "589a104792fc73708deb1fda89c16a6b4919ec589c6bec0ca40574e615b2833d",
+        "c0136fb0bd45a3e20f5e2bad99f980782e79f36031b4f753390f2a5733cb8a94",
+        "27edcbbfed0a59488c39b2bcdb70329dbe344c1d9294bd31cd976d203327fcb0",
+        "1f280ae9c0f3b7167f352eafed907a432cca51b0a17cbb8b80b6f0777b1b31e9",
+        "07ede8d0c6ebd888c60a3050e4348afb27f2eec2d1bf465f14ef437b1cacb9b1",
+        "c89487b47efffaf4a29e59a48c55209058f99bfb9a1637842a6f78f81712a8af",
+        "ae21f169aea2ad87bb1287317813b1e1a0b7b6ed85b9d28f5e098695bbf48458"
+      ]
+    },
+    {
+      "scenario": "already-certified-right",
+      "firstPos": {
+        "height": 33,
+        "kind": "pos",
+        "hash": "7a580dde154eb08b3c5268effbf6ee12e0d1fa2201cb10886bc19bd3bcb007ba",
+        "parent": "7b4026b889788b0dd1e8d566cf4354d5b382b17c18623320eb650df2685869de",
+        "stateRoot": "26309f9b094f2fd422d58692e757d14da9b88ebda9880dead32429fb60011bed",
+        "powIssued": 8000000000,
+        "posIssued": 250000000,
+        "existing": 8250000000
+      },
+      "finalTip": {
+        "height": 37,
+        "kind": "pos",
+        "hash": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "parent": "f203c95eb700ccf14ebd18875d175974a6b5d5b25a8c87d1f72ef36c50ba30a1",
+        "stateRoot": "81952cd0cf506aa89acaf1a1083763dfa2bf7ce6086623832de9f37a0ad890be",
+        "powIssued": 8000000000,
+        "posIssued": 1250000000,
+        "existing": 9250000000
+      },
+      "finalizedByPeer": {
+        "a": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "b": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "c": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "d": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "e": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "f": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945",
+        "g": "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945"
+      },
+      "payouts": {
+        "maturingCoinbaseGrains": 250000000,
+        "terminalMiner": "2a2783b6d3839a783a98302fb9509767f7f86c7cf5d7bd3aefe9a5d2c9730fd7",
+        "stakingSharesGrains": {
+          "8cfc5566b163dd0b86fe7f4a64255ec28d0cdaee5507c2661ea960f13c72d97e": 63008129,
+          "2a2783b6d3839a783a98302fb9509767f7f86c7cf5d7bd3aefe9a5d2c9730fd7": 60975612,
+          "627d9bcb6852a5d9160977de90a0246ae3e3d045643a84a5593f56f252249396": 36585365,
+          "56f96a3e58d1f2974acaecefa08f4dffcd7653f352c316bb6482e29a26bff9ff": 30487805,
+          "4d776de5afe4d6dd79682c7902d53adfb1a8fa0e7c024797fd5d9f2bd4d94687": 58943089
+        },
+        "observedLiquidDeltas": {
+          "2a2783b6d3839a783a98302fb9509767f7f86c7cf5d7bd3aefe9a5d2c9730fd7": 310975612,
+          "4d776de5afe4d6dd79682c7902d53adfb1a8fa0e7c024797fd5d9f2bd4d94687": 58943089,
+          "56f96a3e58d1f2974acaecefa08f4dffcd7653f352c316bb6482e29a26bff9ff": 30487805,
+          "627d9bcb6852a5d9160977de90a0246ae3e3d045643a84a5593f56f252249396": 36585365,
+          "8cfc5566b163dd0b86fe7f4a64255ec28d0cdaee5507c2661ea960f13c72d97e": 63008129,
+          "90ae93e662f27cabbab00d6d286602dd8eabd75c84d8f2b96f97786674ad459f": 0
+        },
+        "bondAndNonceChangesFrom19": {
+          "90ae93e662f27cabbab00d6d286602dd8eabd75c84d8f2b96f97786674ad459f": {
+            "bonds": 0,
+            "nonces": 0
+          },
+          "2a2783b6d3839a783a98302fb9509767f7f86c7cf5d7bd3aefe9a5d2c9730fd7": {
+            "bonds": 13,
+            "nonces": 1
+          }
+        }
+      },
+      "canonicalHashes": [
+        "6c32d307b36ad9e04fae2dd2e643306c12022763d26bcb64d2c4695525306222",
+        "d15576388ee3a1b222eb5b1037865a20ec227e9e989bdea7966c5c6e45ade03e",
+        "97a1ed0cdbd1d31fde03e0897c4e84b15b1f4ec93cef92dd2ae8a628dc6c128f",
+        "5c60968f0762857fa3ccc1ca6d41f57d490afec1ee71666eb7bc916c9d821960",
+        "4a6166b5f4d90b380a7510477f94c5ab259576caf51d8e002f6284526c8d1898",
+        "091d07d3ef8d8fa5151dcd10c9b2a832c13a7068dd073aed350253fb70b8ebee",
+        "d36d3983ec04785a2afbf10f0c70bc398e9c17f1fac588d889ca1c1c6c5f3189",
+        "04ed68fd0c60a7eb5cc5b9b87a51739415758e08429ff4dc032be0d4a93c7668",
+        "39b7da1f2453f708f0db2b8fa1fc07a85505ea3a6811a6e962581c2dbb9c5bca",
+        "b6a1edf79c1cc8ec2f8560df3d236521267f37402788227b316db0423efc1a03",
+        "e0e6879deddfdb44839e167842c1156d6401e6cc1a6fffc603315a3015282d91",
+        "ed143d4dcb9e43075b2afaf792d8cb0c649bfea9f0e41287baa108da7795cb12",
+        "471fa9e41d2e9a0b196d6fdf567f4294ad81a006fe109efb452a9958261fc197",
+        "cc427d5300b89a04304a2908623bcf4e4041080df78ac4f66586c3f219be7ada",
+        "977be4f482aa687def3fed370535cc2383ab345cacc521e938b6fddb7e33c3a0",
+        "697e1ecb3adc40f50b75e155f179e62457f0d408c6ce7e7c63e16dd899698026",
+        "b62024b496840db7e2b7a50df5bbfd566bcf67eb5bc164854597b4badf594e98",
+        "71265bbd48bbf6dcfb6cae209c38811ffc5156699d48345c9af92455c73b2936",
+        "522932e71130d2237d748bcc7bb1cbc82d08c041b12372a1b2e4b3ede9c2d354",
+        "17c55ab571da98e2e8d1afa7d1f2673112f573de73448fe60fc266bf70030553",
+        "9604fca7a0743ccfe1499c6001704dc90f218702cdcf8301b77a2144127072dc",
+        "891ffd72791faae6173913668891f9bdff470ae1f51dcc93a0158583d4e0e912",
+        "017cbd461453f4d90b5ee682d9a9d74c34b1d915b0f0ca14e0230677557e82ee",
+        "a0db4285f4e0ee94d8455402981ccc97b1ff394c710bb9648e31bfc6dabb3f89",
+        "3ce5d58d3622ec25ab0c574f7f6868a10502f57960395cb63e250017ddec6795",
+        "0ba8bb4f886ebdaaf4105bca460c5997093e061f914c862b305893fce8cfdbe4",
+        "c99f8452f6383112b168f87317f28687cff7d3fa34776c6650c7d24de6585499",
+        "c2880f65efd19a3d2f0401a30a8621c22163d72c4bc7a5277510cc29d0454052",
+        "f9589851e3750a8e9fe6a127e83976615e69a58b70f3187124ae041e1779fd05",
+        "1a71cda9eaf2cfe70187e18a05c06db36077d326b50a50867209d67eab197038",
+        "2eb169290b8775427f626d105b6123fa994c0d5a18881138d1a53b7de21616d1",
+        "78f3f921697f68c5f254115208911b4f3aebf3a77c463632cd10e7ab8558078d",
+        "7b4026b889788b0dd1e8d566cf4354d5b382b17c18623320eb650df2685869de",
+        "7a580dde154eb08b3c5268effbf6ee12e0d1fa2201cb10886bc19bd3bcb007ba",
+        "4954109012482ad737cf9a2f617cdb14ddf51cd93bded8cf9f6277e83f1f9ca9",
+        "426e471f755ae61cffffd22bbbbe8313367078721509c245b172f8f3deaecc42",
+        "f203c95eb700ccf14ebd18875d175974a6b5d5b25a8c87d1f72ef36c50ba30a1",
+        "dd081c38233ddc856de15d4447ab437fbb3f747c8e5e81cc207822d2551a7945"
+      ]
+    },
+    {
+      "scenario": "block-19-split-right-has-more-work",
+      "firstPos": {
+        "height": 33,
+        "kind": "pos",
+        "hash": "b6e2afda2cc6d4a8a5ddd51729d7d52969464b8b162b032450fc80bdf4e448d0",
+        "parent": "af89d98b7be5302d66a41f6507eefe69280880ffbe738175cfeac0107f03f673",
+        "stateRoot": "9aa230f55790e1e464441d026ff3564f841c94569198ea57d6159315a5615eab",
+        "powIssued": 8000000000,
+        "posIssued": 250000000,
+        "existing": 8250000000
+      },
+      "finalTip": {
+        "height": 37,
+        "kind": "pos",
+        "hash": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "parent": "07b4b0f8cc2a99878d1b15be02eed99cdb01ae93406ff2f762da5ed2b51a8f3b",
+        "stateRoot": "ea364cc177849317cf35d15744544324405ab800bd4a12bda421468595dc847b",
+        "powIssued": 8000000000,
+        "posIssued": 1250000000,
+        "existing": 9250000000
+      },
+      "finalizedByPeer": {
+        "a": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "b": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "c": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "d": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "e": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "f": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061",
+        "g": "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061"
+      },
+      "payouts": {
+        "maturingCoinbaseGrains": 250000000,
+        "terminalMiner": "28eb3a9db9979d7218347da5619872016da260438b4de4b3ca5d2cfced1d0411",
+        "stakingSharesGrains": {
+          "abb6b49733bce2c03cd9bfefd0669e6ffe24b2ea4f5b91689668ad95c1e49ab3": 63008130,
+          "28eb3a9db9979d7218347da5619872016da260438b4de4b3ca5d2cfced1d0411": 60975610,
+          "0906e689fac49a9d08ce50b5c42777a798d0a3e641ed8ad62f4011cf451fc601": 36585366,
+          "453ebcd4166913ea06ccaa6593ad5c50b30f03b69d949a769fbfc29dcf2280b7": 30487805,
+          "5c989338824e04f63e794455759f6be605543654f4b75cec8cde7f779b124d2e": 58943089
+        },
+        "observedLiquidDeltas": {
+          "01096530637cd382cf6cda3d9154e6e74254b73356156186f394383de3749944": 0,
+          "0906e689fac49a9d08ce50b5c42777a798d0a3e641ed8ad62f4011cf451fc601": 36585366,
+          "28eb3a9db9979d7218347da5619872016da260438b4de4b3ca5d2cfced1d0411": 310975610,
+          "453ebcd4166913ea06ccaa6593ad5c50b30f03b69d949a769fbfc29dcf2280b7": 30487805,
+          "5c989338824e04f63e794455759f6be605543654f4b75cec8cde7f779b124d2e": 58943089,
+          "abb6b49733bce2c03cd9bfefd0669e6ffe24b2ea4f5b91689668ad95c1e49ab3": 63008130
+        },
+        "bondAndNonceChangesFrom19": {
+          "01096530637cd382cf6cda3d9154e6e74254b73356156186f394383de3749944": {
+            "bonds": 0,
+            "nonces": 0
+          },
+          "28eb3a9db9979d7218347da5619872016da260438b4de4b3ca5d2cfced1d0411": {
+            "bonds": 0,
+            "nonces": 0
+          }
+        }
+      },
+      "canonicalHashes": [
+        "6c32d307b36ad9e04fae2dd2e643306c12022763d26bcb64d2c4695525306222",
+        "e71351f2f72787b6108b5d7540fa4dc1a34be240afcb528901648e4ff44dd151",
+        "a827bb7463631f3570801b2994cdcd4d4783aea48aeff88592f210b1231586bb",
+        "31b0a56e40e5f7091c6da5d3930c3f167d0a9b4e2d41e059ecf2ccc94c137a8c",
+        "6006f35fe96db3e0cb94aa450c3e7f377026d7f3fdef323f275bed7c5f492203",
+        "9e861e902d0e38ba5051f025b85ebb814b88e5908cee49fd948fa2ee06b4c720",
+        "4634d0ac31003d93f5151c4845347c1f38d8f3edba46796f19d4c7b5aac729b0",
+        "43e68087e5f2ae2246d8fe2a644a5de4cd4fb17a7d514cd53d57d7483d5730ea",
+        "a91622c1821f5e363106effe69f632da172a875d87ca70d990929f0321a9c9c9",
+        "3063cf56af57799d513596695067d04306f2932f01ac6b8fa1a94d47a4e9d8e5",
+        "fcd0d72fabbc46fb6aba427a751f706de5245d7d28fdee0a82467e3321bc619c",
+        "03c99dd0b053c20389df2199ecc2f62197e453f6015eb33c751f7beb4aa7a419",
+        "5b01386f3bcea5c992fd24a871a03a82632272cf19152f120de062dba10e6a32",
+        "44af96afabeef7980980b5434f617a1ea24616f6bb198a162025f394ba0bec7a",
+        "e1f5056345b805d0a3fd4f8eca589de4a57c4e742d6ce19e8cf553841838471e",
+        "bf0208d9cb89944c9a4de69d0287639a60c3975c63593414a6204d94672d878c",
+        "e659478d6ff037570711b17af474da909ce469d071e3fb6ca4db59a39ebf0eea",
+        "2c85e664a4fd0b407fe66e444ee7d313c9e6cd0be585b1918eeff713361e2a41",
+        "0fc369c66ce94ee9523b50f5bbb8b7b41355271d966f922407e2a0f778f4061d",
+        "50b91b5abc73552a848185e3a0317b0d94d9f9040d5796d9fc018605b12637fd",
+        "2c0e7221bb760c9a57e85d6c5c64bd0531c6cdc48fbe50b44cf9c2089b86c984",
+        "afeb517d05107dfe3073749448cb2bc7711367e015c79675e57c0728468e9c3d",
+        "18d8f92c08c370222e37d0774dd66c47cb89e4a850ed90ec236197fe8119ed5f",
+        "704d5d9fcd77b7b6dde7aa031b1e1524af8b4cb0f281458a3c9b4b1b2b463f89",
+        "1f24a861f689cb8ee110ad065a4ecff33c4c984ebb20c67b80470a514d1696ad",
+        "e05b369b7a30579af3d49acc3fd37a3137b13b219f3ef20dad33da97f5627f41",
+        "690e166bcb8cb415cda2a34959960a8fa67a27480dd053dc338723265776f477",
+        "ec355cb5059573c35ba0d9a4e0712bb803fce5a15740755a8f44114efda7dc84",
+        "420e39a828c7c67f7a8f2e804033c36617951342c18aec5aa47592f2d447509f",
+        "d176b8639fafc3ef9700d928333faf34926e46322f178516503563b40a713866",
+        "80ad2e396a58893ffb19bc02191e8bf89864c97cb89ce92e5ff7652dbbe29fcc",
+        "70db2a0da03fc429c8211059a022366a0cd94b783b60c3b8e9b192db12ee709c",
+        "af89d98b7be5302d66a41f6507eefe69280880ffbe738175cfeac0107f03f673",
+        "b6e2afda2cc6d4a8a5ddd51729d7d52969464b8b162b032450fc80bdf4e448d0",
+        "6e66287bb77bcf91c3a5866dd4af0d2b794acbfa1aa9c4afc8ec9e8ee1f933a0",
+        "d3a99a5fe7bcb44228410084a0061ddc02b0712c1bdfa33ef0b2161718d616b3",
+        "07b4b0f8cc2a99878d1b15be02eed99cdb01ae93406ff2f762da5ed2b51a8f3b",
+        "7de072eede37254258950a9e4554e7777211b8a8f0a82be1411952a0861ec061"
+      ]
+    },
+    {
+      "scenario": "block-19-split-left-has-more-work",
+      "firstPos": {
+        "height": 33,
+        "kind": "pos",
+        "hash": "74c04a6303c1ae44686bcbb96ac93e1309911db9ff1afc5a08e5d9dd1600c8d8",
+        "parent": "79907445874d52155f9ce9815fbaf6209213adaf2688fa0ebb1ede89aa8e26f7",
+        "stateRoot": "dc0f5b5ab2c8effdff2a30c932fd7a1dc083ddbad903169f74dd27bf10f345b1",
+        "powIssued": 8000000000,
+        "posIssued": 250000000,
+        "existing": 8250000000
+      },
+      "finalTip": {
+        "height": 37,
+        "kind": "pos",
+        "hash": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "parent": "4728f874052fbb29b22d14ac3efcad84d743ae3e110d01d365aa718cb9aba244",
+        "stateRoot": "b88197a589f1690b93e8fefeb17015fb50435a02a1cfa9f837d724077ff1ca8f",
+        "powIssued": 8000000000,
+        "posIssued": 1250000000,
+        "existing": 9250000000
+      },
+      "finalizedByPeer": {
+        "a": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "b": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "c": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "d": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "e": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "f": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1",
+        "g": "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1"
+      },
+      "payouts": {
+        "maturingCoinbaseGrains": 250000000,
+        "terminalMiner": "84d7ee612460a9c15a7cc31fd37943f743a7d71834d5b3179605f07f4d50b9f8",
+        "stakingSharesGrains": {
+          "2676c1b23e420e6d0a010739954dca84c702056aa18f28876f47a863a5965fba": 62248996,
+          "bbcd17b7b6c413257e588f2ee49c8095deabfd981e1e63a27f1e1738f14b98d9": 60240964,
+          "279d0a05ca8cba2d8882cf47b36714beeff8ebffe400a77920bdce6de649b348": 36144578,
+          "73dcc27128ffeb2df0e6e60d835f41d1e60002f9f5336a30621e1df50ee256c7": 30120482,
+          "84d7ee612460a9c15a7cc31fd37943f743a7d71834d5b3179605f07f4d50b9f8": 61244980
+        },
+        "observedLiquidDeltas": {
+          "2676c1b23e420e6d0a010739954dca84c702056aa18f28876f47a863a5965fba": 62248996,
+          "279d0a05ca8cba2d8882cf47b36714beeff8ebffe400a77920bdce6de649b348": 36144578,
+          "5623cf57cfe1ae35d723058c51251c539536eeb8d2fd4326aa4b077c0458d893": 0,
+          "73dcc27128ffeb2df0e6e60d835f41d1e60002f9f5336a30621e1df50ee256c7": 30120482,
+          "84d7ee612460a9c15a7cc31fd37943f743a7d71834d5b3179605f07f4d50b9f8": 311244980,
+          "bbcd17b7b6c413257e588f2ee49c8095deabfd981e1e63a27f1e1738f14b98d9": 60240964
+        },
+        "bondAndNonceChangesFrom19": {
+          "84d7ee612460a9c15a7cc31fd37943f743a7d71834d5b3179605f07f4d50b9f8": {
+            "bonds": 20000000,
+            "nonces": 1
+          },
+          "bbcd17b7b6c413257e588f2ee49c8095deabfd981e1e63a27f1e1738f14b98d9": {
+            "bonds": 0,
+            "nonces": 0
+          }
+        }
+      },
+      "canonicalHashes": [
+        "6c32d307b36ad9e04fae2dd2e643306c12022763d26bcb64d2c4695525306222",
+        "4b59e084ac5abb7e7e0f2430cecf8a215555578f3cdf9ef8ec02ffe9b9ca780d",
+        "9f77448026112a6c1599b2bf01125af170b3355e9adc7bd86e83ba14ee82f7b5",
+        "4e526a76809b76338d7802c3b79100d5f8c0bcf6729c8f8d9778b3e8a4e08974",
+        "43d015eb741d88867750466b3daff08532bfd4f4b78be76922e9a99ba4a9923e",
+        "c83c5c8249aff33b91ff4aa9c441c4b4a084be426d527701568e3de3ac7ca159",
+        "8dc02293db08bcb2f45f8cc20010d8a6be83a4968eac2337dd8497bae304185b",
+        "7f0b60e91cac5c04c6f77167ff18fcd0297a98ed76396c95ac4888d3e49ffc24",
+        "afbe7359536b3fd7c0aa35bbf382bbc1e6fe7f7b7cf2dbb5ed7e6668f2b81224",
+        "8dbb8682558eb467ccbc362326b3040433525c0c23afb04a6595d28f30668c87",
+        "0f52af549de9766d37c2f18fa5478b6caa1fe9717b5898d30b06ee8eb2bf1a25",
+        "94abfc578b51ecc370eb0f691ad1c0c1335c529e5b28a571061ac4be141985c9",
+        "38eb06001b96b7fceb1adcca4cfffdb6c9196b2c2917111c4e2bf7b5d3a266ac",
+        "34737e9629acd3de0608f42af1d4d63631f1c9f6becf586c8d56fe690f6a8b33",
+        "5c35b3f3d5e10f1e2c0cb421d2e9a279b30ed52d579d29158dc7daee0d5a1079",
+        "7e887bdd3abe9a850d14035710caf1175898b2eee598bb73317620e1a6ffc37b",
+        "5be8907bb97f0d78ed40ef968328ac00254c2d7b1e8d04a1e3abcaf81b8ebb8d",
+        "27cb0c773303bea187b51712612fc352a8a79be4887ee64d66c4de0c65cdf12a",
+        "ea5d31ee849edadfb98360541bb4c562bf2b2b1b049014727093b1ede21c8596",
+        "7c7f773ff979e20cb698eba293a771420b10e51f60576e5d27c9583ae7dd6aae",
+        "ed9cddd58ae42e8d460572109f6107381e3536dc1bbeaed3cc1d4117dc2ddd70",
+        "c64854d47822bc643111cd32a5db1026982f02c466235fa9b14cc5cc1fd139b3",
+        "f1e72aa4eca43cc86689f301104c05e70e82a7fc13d7261a5a4044a0db5f915a",
+        "657c33d44f127a4874f8e8d68bd6806d8b78a3f1a1ff5b722093831a33d36efd",
+        "5a045f0136bbe4cbe48b301719c3b6bf8393d19c809dd8cf336584b97beb5d20",
+        "130996d86ff6ffba1df24942e226e65ccf235ff7c8c9997950cb5e823323ab0a",
+        "88a41d61fd68dc9f9082ec66a30c8beabbd4bbe8e1d1369ed543ab4447c85909",
+        "1d35aef5e5bf4094486c0e173b0f5ccf9f3f177ae2945bac4d921a261f1989af",
+        "bacdbc107bced114f0706ad7986efdd5384f62517c4ed10755f015ea1438c4fc",
+        "c8867b27e29ca7305f6807dab3f8e045b0e803779e56b525cf39e439b57cffc6",
+        "134c08d57f0ce0440dc627eafbcb3d8d9a211f23b2ee834158ea5a2f086ebf09",
+        "a9ccd5e0becaca317a31967c198ecee8301f6411bda5f4798c36e361ad68a1eb",
+        "79907445874d52155f9ce9815fbaf6209213adaf2688fa0ebb1ede89aa8e26f7",
+        "74c04a6303c1ae44686bcbb96ac93e1309911db9ff1afc5a08e5d9dd1600c8d8",
+        "7746901d2e8eab560d61cd967f0591a5c9fa5f9efaff754c5f7d79253be0ac84",
+        "e7b5bae716ab4308ef705c4ff40d8764cce2bd2cfc0694381224fc7c3b365953",
+        "4728f874052fbb29b22d14ac3efcad84d743ae3e110d01d365aa718cb9aba244",
+        "7b6ef499e6f9a7c423d73a30c4e07a1057f5058b820034e5204da06511d9d8e1"
+      ]
+    }
+  ],
+  "holderRun": {
+    "binarySha256": "e173520b5aeb5f40f343fca4e14e3e5d4c5d601f644b5ac940baf3758b5231eb",
+    "genesis": "f520be299e9c5749ac2d2ba30132f1581c40bc8a800255f5f7e455d4cb1be9c4",
+    "fundingBlock": "397a5fa2afb5c22c00456c222088e2c6c4a14639ef5c87c1cfcc1ad1e7c1eb1b",
+    "pendingSurvivedRestart": true,
+    "relayedToOtherMiner": true,
+    "duplicateSubmissionChangedPool": false,
+    "firstValidator": "0d4ed93d20d015808085851d16a64c71392f1005cbe8ff2492b99fb8960535a9",
+    "registeredStakeGrains": 100000000,
+    "firstPosHash": "ba704be36ac1c086210ebc77f6618c1fe52c42e2c4a87511a59cf3cd24b9e047",
+    "firstPosHeight": 13,
+    "existingGrains": 3250000000,
+    "newStakingGrains": 250000000,
+    "knownPinVerifiedAfterOfflineRestart": true,
+    "mismatchingPinObserverHeight": 0
+  },
+  "otherDrillReceiptSha256": {
+    "verified-checkpoint-clock.json": "07560ef6f0a0a0166b78a0f3f3713ad44bb9ca11753725694380bf05afb1ef20",
+    "verified-election-guard.json": "1e0039a5374f93d5b5f6993c708760c96711131609b17066741dff44bfee7497",
+    "verified-host-transport.json": "0584882c64646126036bc291b363ec2baeff27949425f1e10d52e1af769da08e"
+  }
+}

@@ -1,0 +1,983 @@
+[
+  {
+    "scenario": "neither-side-has-quorum",
+    "profile": {
+      "pow_blocks": 32,
+      "snapshot_height": 24,
+      "difficulty": 256,
+      "seats": 4,
+      "min_signers": 3,
+      "min_signing_stake": 750000000,
+      "min_self_bond": 150000000,
+      "maturity": 1,
+      "bootstrap_height": 20
+    },
+    "binarySha256": "33f3cb0cd40050476256d6f636c206808775c17fab1cbb2b860a612ccc25e75b",
+    "accounts": {
+      "a": "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e",
+      "b": "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3",
+      "c": "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27",
+      "d": "32d58756d1f762140e60fe3fca5d4349cdfe00545cdef3e82579f581b186fb36",
+      "e": "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3",
+      "f": "25a51fdc5157392aac8d5beb72824ca40fe4fc637f49ea7138ac62e29c6f48b6"
+    },
+    "groups": [
+      [
+        "a",
+        "c",
+        "d"
+      ],
+      [
+        "b",
+        "e",
+        "f"
+      ]
+    ],
+    "bootstrap": {
+      "height": 20,
+      "hash": "de64e51c432865308baef2053db420615eeb67510c41b8b7d0b65930fcaea93c",
+      "backing": {
+        "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e": 310000000,
+        "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3": 300000000,
+        "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27": 290000000,
+        "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3": 330000000
+      }
+    },
+    "firstMinedCertificate": {
+      "height": 22,
+      "hash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+      "view": 0,
+      "signers": [
+        "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3",
+        "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e",
+        "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27"
+      ],
+      "signedGrains": 900000000,
+      "electorateGrains": 1230000000
+    },
+    "lastSharedBlock": {
+      "height": 23,
+      "kind": "pow",
+      "hash": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+      "parent": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+      "stateRoot": "22dbc2e92a8ae910746826cdca7c430793064ab8ae01aa30477390529be2ebc7",
+      "powIssued": 5750000000,
+      "posIssued": 0,
+      "existing": 5750000000
+    },
+    "elections": [
+      {
+        "block": {
+          "height": 24,
+          "kind": "pow",
+          "hash": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+          "parent": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+          "stateRoot": "87f5d90a5ea0ee660bdeedcde79aa6f0510e3402888778b8d9a4414a892f2e7e",
+          "powIssued": 6000000000,
+          "posIssued": 0,
+          "existing": 6000000000
+        },
+        "backing": {
+          "32d58756d1f762140e60fe3fca5d4349cdfe00545cdef3e82579f581b186fb36": 305000000,
+          "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e": 310000000,
+          "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3": 300000000,
+          "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3": 330000000
+        }
+      },
+      {
+        "block": {
+          "height": 24,
+          "kind": "pow",
+          "hash": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+          "parent": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+          "stateRoot": "90f1f3ed81f03d853d39c3642ad2f22ac3486bd4feba08ed3c9de99b999641d8",
+          "powIssued": 6000000000,
+          "posIssued": 0,
+          "existing": 6000000000
+        },
+        "backing": {
+          "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e": 310000000,
+          "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3": 300000013,
+          "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27": 290000000,
+          "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3": 330000000
+        }
+      }
+    ],
+    "competingTerminals": [
+      {
+        "height": 32,
+        "kind": "pow",
+        "hash": "c428a061e5a676824c7dc2381407d7cd7da8ef1900e47146728443201c543125",
+        "parent": "b04fbaeb2d54882c5ec1ec599400eaf9fa93e73b8cdcb34318e393a2a7325474",
+        "stateRoot": "a7dddeca91b404449dee524ede32899bc4fb8d354f8750ebe4c0d9aa6cc8c5e6",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      {
+        "height": 32,
+        "kind": "pow",
+        "hash": "de47436449453951cd91a1708df02e936a484337ad9116ef86b0427706439275",
+        "parent": "9f466d4614c9dd9b3956aabb17a598f44fc6e92251b305a2143effbd09ac06a0",
+        "stateRoot": "6d49bc7ff6cee0138fb8adbdafa1d8d6b0658ba6465b741f41667715ea32f559",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      }
+    ],
+    "isolatedVotes": {
+      "a": {
+        "checkpoint": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "child": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "hash": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "height": 24,
+        "parent": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "view": 0
+      },
+      "c": {
+        "checkpoint": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "child": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "hash": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "height": 24,
+        "parent": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "view": 0
+      },
+      "b": {
+        "checkpoint": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "child": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "hash": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "height": 24,
+        "parent": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "view": 0
+      },
+      "e": {
+        "checkpoint": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "child": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "hash": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "height": 24,
+        "parent": "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+        "view": 0
+      }
+    },
+    "electionProofByPeerBeforeReconnect": {
+      "a": {
+        "block24": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "certificate": null
+      },
+      "b": {
+        "block24": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "certificate": null
+      },
+      "c": {
+        "block24": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "certificate": null
+      },
+      "d": {
+        "block24": "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+        "certificate": null
+      },
+      "e": {
+        "block24": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "certificate": null
+      },
+      "f": {
+        "block24": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "certificate": null
+      }
+    },
+    "beforeReconnect": {
+      "a": {
+        "best": {
+          "height": 32,
+          "kind": "pow",
+          "hash": "c428a061e5a676824c7dc2381407d7cd7da8ef1900e47146728443201c543125",
+          "parent": "b04fbaeb2d54882c5ec1ec599400eaf9fa93e73b8cdcb34318e393a2a7325474",
+          "stateRoot": "a7dddeca91b404449dee524ede32899bc4fb8d354f8750ebe4c0d9aa6cc8c5e6",
+          "powIssued": 8000000000,
+          "posIssued": 0,
+          "existing": 8000000000
+        },
+        "finalizedHash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "finalizedHeight": 22
+      },
+      "b": {
+        "best": {
+          "height": 35,
+          "kind": "pow",
+          "hash": "495c5e0678d9800aaa36b01bcd645fecf9cc1af5d369fcdbb4327f56189716dd",
+          "parent": "f177403da9dd7c73500853b0fac43ac9599fc412e77c2418103a53d415812f58",
+          "stateRoot": "587f921e9b67c13a4316336f61196c9c6b46513ef9049be296916cc433a129a5",
+          "powIssued": 8750000000,
+          "posIssued": 0,
+          "existing": 8750000000
+        },
+        "finalizedHash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "finalizedHeight": 22
+      },
+      "c": {
+        "best": {
+          "height": 32,
+          "kind": "pow",
+          "hash": "c428a061e5a676824c7dc2381407d7cd7da8ef1900e47146728443201c543125",
+          "parent": "b04fbaeb2d54882c5ec1ec599400eaf9fa93e73b8cdcb34318e393a2a7325474",
+          "stateRoot": "a7dddeca91b404449dee524ede32899bc4fb8d354f8750ebe4c0d9aa6cc8c5e6",
+          "powIssued": 8000000000,
+          "posIssued": 0,
+          "existing": 8000000000
+        },
+        "finalizedHash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "finalizedHeight": 22
+      },
+      "d": {
+        "best": {
+          "height": 32,
+          "kind": "pow",
+          "hash": "c428a061e5a676824c7dc2381407d7cd7da8ef1900e47146728443201c543125",
+          "parent": "b04fbaeb2d54882c5ec1ec599400eaf9fa93e73b8cdcb34318e393a2a7325474",
+          "stateRoot": "a7dddeca91b404449dee524ede32899bc4fb8d354f8750ebe4c0d9aa6cc8c5e6",
+          "powIssued": 8000000000,
+          "posIssued": 0,
+          "existing": 8000000000
+        },
+        "finalizedHash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "finalizedHeight": 22
+      },
+      "e": {
+        "best": {
+          "height": 35,
+          "kind": "pow",
+          "hash": "495c5e0678d9800aaa36b01bcd645fecf9cc1af5d369fcdbb4327f56189716dd",
+          "parent": "f177403da9dd7c73500853b0fac43ac9599fc412e77c2418103a53d415812f58",
+          "stateRoot": "587f921e9b67c13a4316336f61196c9c6b46513ef9049be296916cc433a129a5",
+          "powIssued": 8750000000,
+          "posIssued": 0,
+          "existing": 8750000000
+        },
+        "finalizedHash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "finalizedHeight": 22
+      },
+      "f": {
+        "best": {
+          "height": 35,
+          "kind": "pow",
+          "hash": "495c5e0678d9800aaa36b01bcd645fecf9cc1af5d369fcdbb4327f56189716dd",
+          "parent": "f177403da9dd7c73500853b0fac43ac9599fc412e77c2418103a53d415812f58",
+          "stateRoot": "587f921e9b67c13a4316336f61196c9c6b46513ef9049be296916cc433a129a5",
+          "powIssued": 8750000000,
+          "posIssued": 0,
+          "existing": 8750000000
+        },
+        "finalizedHash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "finalizedHeight": 22
+      }
+    },
+    "blockedConnections": 1071,
+    "winner": "right",
+    "canonicalCertificates": [
+      {
+        "height": 22,
+        "hash": "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+        "view": 0,
+        "signers": [
+          "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e",
+          "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27",
+          "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3"
+        ],
+        "signedGrains": 900000000,
+        "electorateGrains": 1230000000
+      },
+      {
+        "height": 24,
+        "hash": "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+        "view": 299308752,
+        "signers": [
+          "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e",
+          "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27",
+          "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3"
+        ],
+        "signedGrains": 900000000,
+        "electorateGrains": 1230000000
+      },
+      {
+        "height": 32,
+        "hash": "de47436449453951cd91a1708df02e936a484337ad9116ef86b0427706439275",
+        "view": 0,
+        "signers": [
+          "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27",
+          "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e",
+          "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3"
+        ],
+        "signedGrains": 930000000,
+        "electorateGrains": 1230000013
+      },
+      {
+        "height": 33,
+        "hash": "5326df4052216f4f5c190fba42999aff30e6af837aa84a78b112afbd8affb690",
+        "view": 0,
+        "signers": [
+          "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e",
+          "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3",
+          "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27"
+        ],
+        "signedGrains": 900000013,
+        "electorateGrains": 1230000013
+      }
+    ],
+    "firstPos": {
+      "height": 33,
+      "kind": "pos",
+      "hash": "5326df4052216f4f5c190fba42999aff30e6af837aa84a78b112afbd8affb690",
+      "parent": "de47436449453951cd91a1708df02e936a484337ad9116ef86b0427706439275",
+      "stateRoot": "63e2ba6beca745428e75b6d56c934ec43109cd64b996b20133c1be8a508fe9f0",
+      "powIssued": 8000000000,
+      "posIssued": 250000000,
+      "existing": 8250000000
+    },
+    "payouts": {
+      "maturingCoinbaseGrains": 250000000,
+      "terminalMiner": "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3",
+      "stakingSharesGrains": {
+        "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e": 63008129,
+        "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3": 60975612,
+        "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3": 36585365,
+        "25a51fdc5157392aac8d5beb72824ca40fe4fc637f49ea7138ac62e29c6f48b6": 30487805,
+        "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27": 58943089
+      },
+      "observedLiquidDeltas": {
+        "25a51fdc5157392aac8d5beb72824ca40fe4fc637f49ea7138ac62e29c6f48b6": 30487805,
+        "32d58756d1f762140e60fe3fca5d4349cdfe00545cdef3e82579f581b186fb36": 0,
+        "3a284719baa1fa52702a7bf57a77397813eed4525324fe602893b44b61f2244e": 63008129,
+        "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3": 310975612,
+        "da284ddb98f35248a23cb84cecd341d93ae9af8c88d83490fbec7d59f2dd0b27": 58943089,
+        "fec5e2fd7b6027b9fce31fac0c6e7ac4fd767969717e62d0737e2f50aa62c0a3": 36585365
+      },
+      "bondAndNonceChangesFrom23": {
+        "32d58756d1f762140e60fe3fca5d4349cdfe00545cdef3e82579f581b186fb36": {
+          "bonds": 0,
+          "nonces": 0
+        },
+        "56a4dd356a0fe34de5d2b3b41585f732242afaeefca74abe5b6efd5fb7f18fe3": {
+          "bonds": 13,
+          "nonces": 1
+        }
+      }
+    },
+    "finalTip": {
+      "height": 37,
+      "kind": "pos",
+      "hash": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "parent": "aae89bef6342478c3b41654c3faf2678045d4b1a4b37e607081c0f4369d40ce0",
+      "stateRoot": "d8bd587608f1f2f83d7d9f7b61ae4253a0a9176f09d34a02330ad7dc4b8d1202",
+      "powIssued": 8000000000,
+      "posIssued": 1250000000,
+      "existing": 9250000000
+    },
+    "canonicalHashes": [
+      "952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97",
+      "0ef16fde0ddb3e5cb3cbae97d687b5d6b6f9c5d616ad2c1c80a757a25eba3eff",
+      "d87400b7c8b689a207224fc0212e341bb94405c3db46b019e1e694fa9baa27fd",
+      "4520ed59c4c06fa9b7cd412ef23726cea179e7b3a205dd413141095e94233a82",
+      "11b5ac00f999202629f08a4693f852211da0c25a401f903ebc2e0eefc84d4835",
+      "30f33461958ba302dd999ebc44d1b2651f0f91754cdf3cbbeec2b6f4a303884c",
+      "0868f88755210d2a13462b9d0393f687253b83b0bd0d8e9124fdebc4c508a05a",
+      "506c7351f979ac538dc39989a7dd937b1b6084b25809250ac5bd0d4027903648",
+      "91bc334a3aaf742e09b33bf3c1ce8d3f3f6704188f440e0a5f991d54017f0d9a",
+      "3b4b593786998b70b919dffb3c621682bb8cab37bdae5412dedd771e5b48467a",
+      "d3aa4b7593dcc0c08c9ed399abeb9769ae8f6b92c5bb2b7328f0f0ed6520cf64",
+      "91639ae552d1132cde8545160d10bfe0d0e46cad41c427225c3f6a5512682821",
+      "ea2af669a136f7b9139cf0d9af17151ec33eece2f2e3703cea5a4600ca773ca8",
+      "9be4e123c26a88de9bb15942f2f4de8dc149a28d9fb491fa29b4d9c55fe7aa64",
+      "f8483967459d0b3cb70124f33d6fb4d89174e67f87cf02892224313c64a5a7ee",
+      "2e8bd4d45f18008dff5ba8b838eb962a4980bd5d11495569448187c1aa71fd53",
+      "862c7c44f6983a0c1341838d358f7af961eb619e60dbd158db52fb42457b3f34",
+      "63e6505ea1e9e9d5fc8e9cfdc0fd298e99e9c07e7087c80cfde8e61d5c29cc7f",
+      "6d1ee4527bfb452f1a3a3837162b68d1615d4497165737dd71fccb94486d530c",
+      "2b5e4bbd84b799b97e4ec1ae4c1acc113f1cfa96eaa1632184ea6af2f42ea1ee",
+      "de64e51c432865308baef2053db420615eeb67510c41b8b7d0b65930fcaea93c",
+      "4a12ff6be4614c9a4b8c0b911a4f41c576a9dd89a2713611e45db9f8fce7f14f",
+      "6b00a65e523fef2408512854b3c96b1012109dbb62880dc896ab0c1c83806e79",
+      "7cb8901323a1e6aaafc425c796307a5f55627296a442a33f6e9db02b8f6a8119",
+      "c0a4969186e918bb69635054e710ad6f6cadffddb78d05df04dab341cfb632b2",
+      "ae8339e60edc27cf95b605d1344b31cd6b2b8185948672a685fbb92805df1d44",
+      "bbbfae3127cf72d515fdb6dcc446935fdf047435b477a2bf8b4c91e37798019e",
+      "9bb9d2a4dba82a6fd20ff9250bb7f14df5f836bfe07afb2c6cfd02d5274fac33",
+      "9ca53ba4725ae2262df8fa4e798dbae2ed03fdf3dab66e76c3c9f774bc8eed3d",
+      "5881cb1de960d6e48cf4f9fb0820be1bbdadc1138f59a425e2604f9f373d0750",
+      "56eb9baed6010309beb01c4f13bac4068668abd9d80273a73f8b7298a5dae538",
+      "9f466d4614c9dd9b3956aabb17a598f44fc6e92251b305a2143effbd09ac06a0",
+      "de47436449453951cd91a1708df02e936a484337ad9116ef86b0427706439275",
+      "5326df4052216f4f5c190fba42999aff30e6af837aa84a78b112afbd8affb690",
+      "bfa9f90edf99218a3b80458a5ecad911494bf5e9eb59d385ea1411cb2e040753",
+      "0858f47eb37a5fdb711849532a7f8a1158a5344715c73dd1ff70a0240fece89a",
+      "aae89bef6342478c3b41654c3faf2678045d4b1a4b37e607081c0f4369d40ce0",
+      "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea"
+    ],
+    "orphanedHashes": [
+      "495c5e0678d9800aaa36b01bcd645fecf9cc1af5d369fcdbb4327f56189716dd",
+      "4ac7335be2a3b7b33f2e4ec5bb3db29257b44c08391dff2f7eec1f60bb0a2cea",
+      "51436c812b17627c39715667978f43fa822f6e9ea401d1122c56af3743ecc23a",
+      "65d94faf97055dd9cadd8f04721d16fe1bb436c12664b222af7c1fac8ba4b277",
+      "77e8d935e7926420355e6cffdb388a713f19439b6844e9d47d034db155b5f7a0",
+      "8b5930d10058ab117f631ea1671393c6da2792e9c150e10c32c9ed78476b973e",
+      "9889979b7a74853846eee4cd0d79e0135fa8052b6a5b120a04f08958f6974778",
+      "a5787599e0939ae720d895dbc76a94186815b1a043bab5151bd1eb42de3eda51",
+      "b04fbaeb2d54882c5ec1ec599400eaf9fa93e73b8cdcb34318e393a2a7325474",
+      "c428a061e5a676824c7dc2381407d7cd7da8ef1900e47146728443201c543125",
+      "ca6ffd3c70b96b89db076318d19c1345c5f6d0e056646567c6f55f35d4d09492",
+      "f177403da9dd7c73500853b0fac43ac9599fc412e77c2418103a53d415812f58"
+    ],
+    "finalizedByPeer": {
+      "a": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "b": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "c": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "d": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "e": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "f": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea",
+      "g": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea"
+    },
+    "offlineReplay": {
+      "observer": "g",
+      "heightsChecked": 38,
+      "tip": "440e856054f3f885ec962fa923b0594797db10602fb41a5e6fc515bf16d98eea"
+    }
+  },
+  {
+    "scenario": "quorum-on-one-side",
+    "profile": {
+      "pow_blocks": 32,
+      "snapshot_height": 24,
+      "difficulty": 256,
+      "seats": 4,
+      "min_signers": 3,
+      "min_signing_stake": 750000000,
+      "min_self_bond": 150000000,
+      "maturity": 1,
+      "bootstrap_height": 20
+    },
+    "binarySha256": "33f3cb0cd40050476256d6f636c206808775c17fab1cbb2b860a612ccc25e75b",
+    "accounts": {
+      "a": "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+      "b": "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+      "c": "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498",
+      "d": "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33",
+      "e": "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c",
+      "f": "d17f8cd8e69bb0c77ab7e7811edcbd171d11a86429ec721c4c08109907d41cf2"
+    },
+    "groups": [
+      [
+        "a",
+        "b",
+        "d",
+        "e"
+      ],
+      [
+        "c",
+        "f"
+      ]
+    ],
+    "bootstrap": {
+      "height": 20,
+      "hash": "772284eccd5b79a6215a70b68b402b6a046ffe2f13cceabf9003d622e324cbaa",
+      "backing": {
+        "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a": 310000000,
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472": 300000000,
+        "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498": 290000000,
+        "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c": 330000000
+      }
+    },
+    "firstMinedCertificate": {
+      "height": 22,
+      "hash": "03cdca1a2ae21acb2a2a723105aef61f5f04768f0ba7cfea7515ca0558ef118f",
+      "view": 0,
+      "signers": [
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+        "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498",
+        "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a"
+      ],
+      "signedGrains": 900000000,
+      "electorateGrains": 1230000000
+    },
+    "lastSharedBlock": {
+      "height": 23,
+      "kind": "pow",
+      "hash": "cf97724a2aba36dcc887cd62828821633fa4658918f8d59ad5b8a1f66bdb99b9",
+      "parent": "03cdca1a2ae21acb2a2a723105aef61f5f04768f0ba7cfea7515ca0558ef118f",
+      "stateRoot": "7907a16f8a2e5600eedf7fdf3f4d18844e5aa0fbbf98e83d79082e40233bde5b",
+      "powIssued": 5750000000,
+      "posIssued": 0,
+      "existing": 5750000000
+    },
+    "elections": [
+      {
+        "block": {
+          "height": 24,
+          "kind": "pow",
+          "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+          "parent": "cf97724a2aba36dcc887cd62828821633fa4658918f8d59ad5b8a1f66bdb99b9",
+          "stateRoot": "90c8e34e5ae8c2eeb5b715d542741abe6f5f8c3c898a54aca442f6c0fa2217ac",
+          "powIssued": 6000000000,
+          "posIssued": 0,
+          "existing": 6000000000
+        },
+        "backing": {
+          "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33": 305000000,
+          "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472": 300000000,
+          "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c": 330000000,
+          "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a": 310000000
+        }
+      },
+      {
+        "block": {
+          "height": 24,
+          "kind": "pow",
+          "hash": "02e346fd0ee44dc01a7eac1ce12953809984958a336903f0f86152943875a3e7",
+          "parent": "cf97724a2aba36dcc887cd62828821633fa4658918f8d59ad5b8a1f66bdb99b9",
+          "stateRoot": "bedad4ca7913db476a32b2680b6ea145b3baa83b4ee4033a33af3a27bf1675ba",
+          "powIssued": 6000000000,
+          "posIssued": 0,
+          "existing": 6000000000
+        },
+        "backing": {
+          "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498": 290000013,
+          "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472": 300000000,
+          "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c": 330000000,
+          "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a": 310000000
+        }
+      }
+    ],
+    "isolatedElectionCertificate": {
+      "height": 24,
+      "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+      "view": 0,
+      "signers": [
+        "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+        "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+      ],
+      "signedGrains": 940000000,
+      "electorateGrains": 1230000000
+    },
+    "competingTerminals": [
+      {
+        "height": 32,
+        "kind": "pow",
+        "hash": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+        "parent": "26257bb3f04a81b073b3edc19577a49958d14a16acc1991bf2596826f8348200",
+        "stateRoot": "797d3c022acb1c706e954fdefededfa20cbe52674050fc0d2f8947a5b65336ba",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      },
+      {
+        "height": 32,
+        "kind": "pow",
+        "hash": "a1600be50c705f6b261e120b008c15ef5d17af545a69985d878f90f360f12902",
+        "parent": "5a4ac48ce133bae2b453932a3fab0a48e1693300810961ee03317115cb52836c",
+        "stateRoot": "cd39b45d963628f5ad6b770c698a23a1ece0697969176a857d0183d0d6b3c5d2",
+        "powIssued": 8000000000,
+        "posIssued": 0,
+        "existing": 8000000000
+      }
+    ],
+    "isolatedTerminalCertificate": {
+      "height": 32,
+      "hash": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+      "view": 0,
+      "signers": [
+        "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33",
+        "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c",
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472"
+      ],
+      "signedGrains": 935000000,
+      "electorateGrains": 1245000000
+    },
+    "isolatedFirstPos": {
+      "height": 33,
+      "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+      "view": 0,
+      "signers": [
+        "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33",
+        "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c",
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472"
+      ],
+      "signedGrains": 935000000,
+      "electorateGrains": 1245000000
+    },
+    "incumbentOutage": {
+      "peer": "a",
+      "stoppedAfterFinalized": 24,
+      "rejoinedBeforeReconnect": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      }
+    },
+    "electionProofByPeerBeforeReconnect": {
+      "a": {
+        "block24": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+        "certificate": {
+          "height": 24,
+          "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+          "view": 0,
+          "signers": [
+            "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+            "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+            "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+          ],
+          "signedGrains": 940000000,
+          "electorateGrains": 1230000000
+        }
+      },
+      "b": {
+        "block24": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+        "certificate": {
+          "height": 24,
+          "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+          "view": 0,
+          "signers": [
+            "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+            "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+            "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+          ],
+          "signedGrains": 940000000,
+          "electorateGrains": 1230000000
+        }
+      },
+      "c": {
+        "block24": "02e346fd0ee44dc01a7eac1ce12953809984958a336903f0f86152943875a3e7",
+        "certificate": null
+      },
+      "d": {
+        "block24": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+        "certificate": {
+          "height": 24,
+          "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+          "view": 0,
+          "signers": [
+            "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+            "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+            "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+          ],
+          "signedGrains": 940000000,
+          "electorateGrains": 1230000000
+        }
+      },
+      "e": {
+        "block24": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+        "certificate": {
+          "height": 24,
+          "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+          "view": 0,
+          "signers": [
+            "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+            "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+            "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+          ],
+          "signedGrains": 940000000,
+          "electorateGrains": 1230000000
+        }
+      },
+      "f": {
+        "block24": "02e346fd0ee44dc01a7eac1ce12953809984958a336903f0f86152943875a3e7",
+        "certificate": null
+      }
+    },
+    "beforeReconnect": {
+      "a": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      },
+      "b": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      },
+      "c": {
+        "best": {
+          "height": 38,
+          "kind": "pow",
+          "hash": "1fbdb4593267a61f3cd2554e2ebc31b84f35ab9f69794d27f93ada8ced440b50",
+          "parent": "233b972762a6226ad6e520c71bd99ed4a78cf577454d2381a7d7184c250c9250",
+          "stateRoot": "aaefb7055876422fe2fcdf31806f9c1514064ee86b556c57b7e510da0a0e40d3",
+          "powIssued": 9500000000,
+          "posIssued": 0,
+          "existing": 9500000000
+        },
+        "finalizedHash": "03cdca1a2ae21acb2a2a723105aef61f5f04768f0ba7cfea7515ca0558ef118f",
+        "finalizedHeight": 22
+      },
+      "d": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      },
+      "e": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      },
+      "f": {
+        "best": {
+          "height": 38,
+          "kind": "pow",
+          "hash": "1fbdb4593267a61f3cd2554e2ebc31b84f35ab9f69794d27f93ada8ced440b50",
+          "parent": "233b972762a6226ad6e520c71bd99ed4a78cf577454d2381a7d7184c250c9250",
+          "stateRoot": "aaefb7055876422fe2fcdf31806f9c1514064ee86b556c57b7e510da0a0e40d3",
+          "powIssued": 9500000000,
+          "posIssued": 0,
+          "existing": 9500000000
+        },
+        "finalizedHash": "03cdca1a2ae21acb2a2a723105aef61f5f04768f0ba7cfea7515ca0558ef118f",
+        "finalizedHeight": 22
+      }
+    },
+    "blockedConnections": 880,
+    "minorityAfterImport": {
+      "c": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      },
+      "f": {
+        "best": {
+          "height": 33,
+          "kind": "pos",
+          "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+          "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+          "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+          "powIssued": 8000000000,
+          "posIssued": 250000000,
+          "existing": 8250000000
+        },
+        "finalizedHash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "finalizedHeight": 33
+      }
+    },
+    "winner": "left",
+    "canonicalCertificates": [
+      {
+        "height": 22,
+        "hash": "03cdca1a2ae21acb2a2a723105aef61f5f04768f0ba7cfea7515ca0558ef118f",
+        "view": 0,
+        "signers": [
+          "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498",
+          "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+          "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+        ],
+        "signedGrains": 930000000,
+        "electorateGrains": 1230000000
+      },
+      {
+        "height": 24,
+        "hash": "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+        "view": 0,
+        "signers": [
+          "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a",
+          "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+          "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+        ],
+        "signedGrains": 940000000,
+        "electorateGrains": 1230000000
+      },
+      {
+        "height": 32,
+        "hash": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+        "view": 0,
+        "signers": [
+          "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+          "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33",
+          "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c"
+        ],
+        "signedGrains": 935000000,
+        "electorateGrains": 1245000000
+      },
+      {
+        "height": 33,
+        "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+        "view": 0,
+        "signers": [
+          "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472",
+          "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c",
+          "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33"
+        ],
+        "signedGrains": 935000000,
+        "electorateGrains": 1245000000
+      }
+    ],
+    "firstPos": {
+      "height": 33,
+      "kind": "pos",
+      "hash": "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+      "parent": "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+      "stateRoot": "b1034bc944ec54fed31c7346c3ce3e85599b2e0b1639c9dfc05c5429fa9fc5d7",
+      "powIssued": 8000000000,
+      "posIssued": 250000000,
+      "existing": 8250000000
+    },
+    "payouts": {
+      "maturingCoinbaseGrains": 250000000,
+      "terminalMiner": "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33",
+      "stakingSharesGrains": {
+        "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a": 62248996,
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472": 60240964,
+        "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c": 36144578,
+        "d17f8cd8e69bb0c77ab7e7811edcbd171d11a86429ec721c4c08109907d41cf2": 30120482,
+        "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33": 61244980
+      },
+      "observedLiquidDeltas": {
+        "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33": 311244980,
+        "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498": 0,
+        "92088de43daf39a17c96c38c9c9fb3b67d02f0c9b8120f2da701d25f6f9b0472": 60240964,
+        "ce13b7daea26096ee5b7e1dc687735fd59cfbdbb6eef6a1991a836d85d15dc0c": 36144578,
+        "d17f8cd8e69bb0c77ab7e7811edcbd171d11a86429ec721c4c08109907d41cf2": 30120482,
+        "dda3da1b512ca24388b146e0b72b96f0c2b66b47bea7aea9e293608069e4b55a": 62248996
+      },
+      "bondAndNonceChangesFrom23": {
+        "3d890d4da8f674f982f2759aacf882157cc673994e85ed8b97a4d128287a1e33": {
+          "bonds": 20000000,
+          "nonces": 1
+        },
+        "568e48892fcdeb8407cbf91f1052a7d2367e8067fa1bdb7db40de476b7f54498": {
+          "bonds": 0,
+          "nonces": 0
+        }
+      }
+    },
+    "finalTip": {
+      "height": 37,
+      "kind": "pos",
+      "hash": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "parent": "16a04ac6564a8293f629723d93056ab2fad46e6fb93e79587645fb71cf62de3d",
+      "stateRoot": "af6a28ed43ce38cd9f0aa0cd7a7512ea2215af648523e20badfa397bea91dc1e",
+      "powIssued": 8000000000,
+      "posIssued": 1250000000,
+      "existing": 9250000000
+    },
+    "canonicalHashes": [
+      "952b31c914ad1f88974293297c9bc165db8c8641b7cfc002b704d8955f642c97",
+      "da84645a3d5f231ec98c9975898964577ad4989cbb27bfc6d9e3d6109fa8bc26",
+      "cd9c03d051f56e4de8b061697db1c4172c77899eb31494c52a3560f18ee284b9",
+      "1c877976a274a571a6f6ae96bf84df57fb0f2f1a668a9a21981867b7320e12bd",
+      "519c7e304a4366a9b4cd23990d565bf8cce27ddc644bd704fff1dd0eec76162a",
+      "a814c68b6741b1821bb9f51aad9b1470f355d4e3b36b1cc2c5638b8f2eaa124d",
+      "7e2c651c04a7e7c6900b96a146edca283457318bc3ce426a84498a10be606203",
+      "44cfc8b6177c9973b40a7c096f2bd6f0f8d260a99bb28c77cd9401ea74f4feaa",
+      "e029bba1876b759982136800fe9857145c5b8ba73f18a521e73c3bbd0806d011",
+      "74977ae02692a7ba5a976e8a07945dc9af7fed513512c23c25ecbd58e389f970",
+      "463abee5f6a12cbcbd0ebef8eaaf9d07b198ebdf7a201e957decd459f7b1070c",
+      "a6a237592d70df2a1c21b803c0666fe509beaa469cbccd7f06a4be56fbdd5c5e",
+      "2f567c5db67358310659a9d88075f636336876bbc65aa39bdcd504917f5af3fe",
+      "eb91ff9c6e5f531203cb82ecf246200b71ec228c76f3d843a5c77fd52c7b18aa",
+      "64cd769b0232a2492f920e59293695b929d20086860019df5a0b3b71a0f33354",
+      "dc433df63724a9fee953f9c2d9d95ce5ef7d7c90e970695652f198bdde739e0b",
+      "fd3f24966156675952ce89cf65c207f094b8100a582b9ead669425eb6dc2f9b4",
+      "5ca7a9cd7c51bdcbff4ead68d85eb5b1a1fb66088d1c03116dce45b124d9a3b3",
+      "6249ddebec1ed21cb7e8bf067f6e5af0ab13f3134ba23f6b636020e78cff7171",
+      "507ccfe2c3e3c226fbcd4e64b3ef1215837e91df585e2b9de0a59fb10ee622d0",
+      "772284eccd5b79a6215a70b68b402b6a046ffe2f13cceabf9003d622e324cbaa",
+      "3d29e328e283dd8cffeb712a9634409c1c3d44d1999dcb523198cf6daf0b37bb",
+      "03cdca1a2ae21acb2a2a723105aef61f5f04768f0ba7cfea7515ca0558ef118f",
+      "cf97724a2aba36dcc887cd62828821633fa4658918f8d59ad5b8a1f66bdb99b9",
+      "83a25acd81b16fa9cee01f5e143aac33f2658e0428aa6b7f9ea16ba97899e029",
+      "5491a12438a7684bb3bff4269f6185faa16901ba84d6ecbafac2ca287a82a6c5",
+      "ae9d7ddaa79a98816bbd6dda4a60a9b1b88046032c0d84432f6fbec1cdd562d2",
+      "f8e5b2701e7c69b7655497edffcf236afd70349cda26f102035b9788b3e63c3a",
+      "706c27848cc1734b7fdd3c42634f72b4c5684d96d438e605d9f09660d1bd5ca8",
+      "a1124152a5ee17e3af224e360b3b49f092b81d88b2ba254cfdc7d0cc80d45749",
+      "a6d11586bea54afb41e057d45691acf67155776be3ada8bd6d4c1ce3362281bb",
+      "26257bb3f04a81b073b3edc19577a49958d14a16acc1991bf2596826f8348200",
+      "e7d614e9107d5301721d6b875dca3c9176ae4118be9a8da780ffde5cea08bb42",
+      "6a83e12d95b4413567e932eb560d890fa89628aa51b09c60eb1a0e0bf72d6c82",
+      "9ed64475ded77f46fdfde6e85dec5efa694121977f901df7ae20f7a9cf4c515c",
+      "5c83e9e18276821d3de847c797cdef6236d77ca1af7bd09a19db09dc99671e13",
+      "16a04ac6564a8293f629723d93056ab2fad46e6fb93e79587645fb71cf62de3d",
+      "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e"
+    ],
+    "orphanedHashes": [
+      "02e346fd0ee44dc01a7eac1ce12953809984958a336903f0f86152943875a3e7",
+      "0a6f7d8868420264f085d6ed2939b49222669382a3df1dad879cc78956cc7c47",
+      "1780c2593e533d4facf2a86e993ca923c44049834292af615a360a5aef295b33",
+      "1fbdb4593267a61f3cd2554e2ebc31b84f35ab9f69794d27f93ada8ced440b50",
+      "233b972762a6226ad6e520c71bd99ed4a78cf577454d2381a7d7184c250c9250",
+      "2ffa66901f1523efe3ba13ad18344e58b8d4ab70a8b33c48a586336bb29d7993",
+      "5a4ac48ce133bae2b453932a3fab0a48e1693300810961ee03317115cb52836c",
+      "6c40d2f6929faf1a6bab9f114f998f8485775b1d384b40818dbdb462227ad3dd",
+      "85e42e874edbacabc5390db1defd3d30691359e97367fa53724524ab73269c84",
+      "9674bd82f6ff865f92e094ece88773668901f812e0f9bfa28f856ba02e45490d",
+      "978dd89922c74741718af46c7e0adf048b0253b81d1ee17ad42904e9887b7789",
+      "a1600be50c705f6b261e120b008c15ef5d17af545a69985d878f90f360f12902",
+      "c87df9aacd28d8f4b3c9acaf2fdbcb364b2f53971262536d89a16e3a26579f31",
+      "f09aa8ea47a1d92f88989b3cf61162b1cc2ca8133bc45ac2532f308973bb6900",
+      "fef417c29d1b110655b64e60b93039b42be72805144e61e710b23a5757b069f8"
+    ],
+    "finalizedByPeer": {
+      "a": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "b": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "c": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "d": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "e": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "f": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e",
+      "g": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e"
+    },
+    "offlineReplay": {
+      "observer": "g",
+      "heightsChecked": 38,
+      "tip": "04de8ad714cbf9cf6e15002293270eb5e26fca49381b99c2a529249e426d5d4e"
+    }
+  }
+]

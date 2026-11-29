@@ -1,0 +1,69 @@
+{
+  "scope": "one host, four independently generated local signing homes and one fresh observer",
+  "spec_sha256": "df3db12529a8f83839202fd4f6d2a67b78ef422fd3585fc9a55447fb7bdf35c9",
+  "helper_sha256": "c7d2cb2291c3223ae470cb95dd01d08638bca69caad00494fe6b7224aa96523c",
+  "binary_sha256": "2269d3547559cdbca6c4e69667d9e700e8043230f2186328cd2fa4fc88779e9d",
+  "manifest": {
+    "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+    "election_height": 20,
+    "election_hash": "1d94dabaac441294993459957a40e86c49c5fd11cd472fb1fd860aade760bf82"
+  },
+  "handoff_seconds_with_one_offline": 2.649,
+  "public_evidence": {
+    "a": {
+      "public_account": {
+        "account": "284ff35b4ee0a1d447e466af6db204f2149c87d0016d873c6f8d99ced23b64a7",
+        "address": "5CyZXH6FrjdSzB8p2cjADfU9xn4vdvK6MWkotAYgBcXfP98a"
+      },
+      "finalized": 49,
+      "evidence_sha256": "9e1060e816fde0c8720a8e6ed429fe322069b8301bc036b16c087ab41abcb65a"
+    },
+    "b": {
+      "public_account": {
+        "account": "6a4c8669179ff21bb28c83edc8ee2b2da74e1c859b90d293752d9973ab79fd00",
+        "address": "5EU5fZR1T9dhpFXTi5QUGFmXR6KT5fq3rk4atYq2NRSjSTA5"
+      },
+      "finalized": 49,
+      "evidence_sha256": "e100b360c5ee11d2ce7467005fceb8245c8c533c889d1bb2af31434073bf81a8"
+    },
+    "c": {
+      "public_account": {
+        "account": "be471f731d46aa9a7c0a8118fa2bdc7ff939f2179bc17e6396d461c1139d0323",
+        "address": "5GNC5myzB6rCzhnAtKUTakQrmXoRuBiJsPZmMZxi35vCDoNV"
+      },
+      "finalized": 49,
+      "evidence_sha256": "a67499d2a7db180dc4864ab5c00800dc4c5c11ecfa791dc541a071adc66ddaa9"
+    },
+    "d": {
+      "public_account": {
+        "account": "4894c54dee9bbccaf355b5777763ef07f537f978f3c78f9be20bb4d65880bb5b",
+        "address": "5DhsVtsRQp21dNW2t3xCL5RAr1thnAE8FnhdUk9HngSVMyGm"
+      },
+      "finalized": 49,
+      "evidence_sha256": "65f3e4b06b196035e4fab0cf1895ff2f382ed18436867658fa9e93a47394aa2a"
+    },
+    "observer": {
+      "public_account": null,
+      "finalized": 49,
+      "evidence_sha256": "232a52aee0dd2db4a8f1ecf7d691cb96bd4b8687ced0a140749f459f96e42573"
+    }
+  },
+  "comparison": {
+    "agreeing_heights": [
+      0,
+      20,
+      32,
+      33,
+      48,
+      49
+    ],
+    "genesis": "abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd",
+    "handoff_hash": "c8968f166bf9c1cacd8b44241a27d12ed7fcff92e865c87a56b0ea4299a85f4d",
+    "mining_issued": 8000000000,
+    "first_staking_grains": 250000000,
+    "binary_hashes": [
+      "2269d3547559cdbca6c4e69667d9e700e8043230f2186328cd2fa4fc88779e9d"
+    ],
+    "input_files": 5
+  }
+}

@@ -1,0 +1,9 @@
+[package]
+name = "silt-election"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sp-arithmetic = { version = "=29.0.0", default-features = false }
+sp-npos-elections = { version = "=45.0.0", default-features = false }

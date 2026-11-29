@@ -1,0 +1,280 @@
+//! Economic transactions secure their exact fee before business execution.
+//! A chargeable dispatch failure rolls back business writes but consumes the nonce.
+use crate::{
+    add_balance, basic_action, debit_free, market, services, subnets, Account, Action, Genesis,
+    Runtime, SignedTx, TerminalPow,
+};
+use alloc::{string::String, vec::Vec};
+use codec::{Decode, DecodeWithMemTracking, Encode};
+use frame_support::{pallet_prelude::*, storage::transactional::with_transaction_opaque_err};
+use scale_info::TypeInfo;
+use serde::{Deserialize, Serialize};
+use sp_runtime::TransactionOutcome;
+
+pub const BASE_FEE: u64 = 1_000_000;
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    Encode,
+    Decode,
+    DecodeWithMemTracking,
+    TypeInfo,
+    Serialize,
+    Deserialize,
+)]
+pub enum FeePayment {
+    Native,
+    Book(market::BookFee),
+    Service,
+    Grant { sponsor: Account },
+}
+#[derive(
+    Clone,
+    Debug,
+    PartialEq,
+    Eq,
+    Encode,
+    Decode,
+    DecodeWithMemTracking,
+    TypeInfo,
+    Serialize,
+    Deserialize,
+)]
+pub enum EconomicCall {
+    Subnet(subnets::SubnetCall),
+    Market(market::MarketCall),
+    Service(services::ServiceCall),
+    Transfer {
+        to: Account,
+        amount: u64,
+    },
+    Grant {
+        worker: Account,
+        nonce: u64,
+        call_hash: [u8; 32],
+        expires: u32,
+    },
+    Revoke {
+        worker: Account,
+        nonce: u64,
+    },
+    Stake(crate::staking::StakeCall),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
+pub struct Receipt {
+    pub tx: [u8; 32],
+    pub account: Account,
+    pub nonce: u64,
+    pub fee: u64,
+    pub asset_sold: u64,
+    pub native_change: u64,
+    pub error: Option<BoundedVec<u8, ConstU32<192>>>,
+}
+#[frame_support::storage_alias(verbatim)]
+type Recent = StorageValue<SiltEconomy, BoundedVec<Receipt, ConstU32<64>>, ValueQuery>;
+#[frame_support::storage_alias(verbatim)]
+type Grants = StorageMap<SiltEconomy, Blake2_128Concat, (Account, Account, u64), ([u8; 32], u32)>;
+#[frame_support::storage_alias(verbatim)]
+type GrantEscrow = StorageValue<SiltEconomy, u64, ValueQuery>;
+
+pub fn begin_block() {
+    Recent::kill();
+}
+pub fn receipts() -> Vec<Receipt> {
+    Recent::get().into_inner()
+}
+pub fn sponsor_escrow() -> u64 {
+    GrantEscrow::get()
+}
+pub fn call_hash(call: &EconomicCall) -> [u8; 32] {
+    sp_io::hashing::blake2_256(&call.encode())
+}
+pub fn grant_deadline(sponsor:&Account, actor:&Account, nonce:u64, call:&EconomicCall, height:u32)->Result<u32,String> {
+    let (hash,expires)=Grants::get((*sponsor,*actor,nonce)).ok_or("missing fee grant")?;
+    if height>expires || hash!=call_hash(call){return Err("fee grant does not authorize this call".into());}
+    Ok(expires)
+}
+pub fn tx_id(tx: &SignedTx) -> [u8; 32] {
+    sp_io::hashing::blake2_256(&tx.encode())
+}
+fn atomic<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    with_transaction_opaque_err(|| match f() {
+        Ok(v) => TransactionOutcome::Commit(Ok(v)),
+        Err(e) => TransactionOutcome::Rollback(Err(e)),
+    })
+    .map_err(|_| "unable to open economic transaction")?
+}
+
+fn consume_grant(sponsor: &Account, worker: &Account, nonce: u64) -> Result<(), String> {
+    Grants::take((*sponsor, *worker, nonce)).ok_or("unknown fee grant")?;
+    GrantEscrow::try_mutate(|n| {
+        *n = n
+            .checked_sub(BASE_FEE)
+            .ok_or("fee grant custody mismatch")?;
+        Ok(())
+    })
+}
+fn dispatch(
+    genesis: &[u8; 32],
+    spec: &Genesis,
+    height: u32,
+    actor: &Account,
+    call: &EconomicCall,
+    sponsored: bool,
+) -> Result<(), String> {
+    match call {
+        EconomicCall::Stake(c) if crate::SessionsEnabled::<Runtime>::get() => crate::staking::dispatch(genesis,spec,height,actor,c),
+        EconomicCall::Stake(_) => Err("staking changes require a session-enabled chain".into()),
+        EconomicCall::Subnet(c) => subnets::dispatch(actor, genesis, height, c),
+        EconomicCall::Market(c) => market::dispatch(actor, height, c),
+        EconomicCall::Service(c) => services::dispatch(actor, genesis, height, c, sponsored),
+        EconomicCall::Transfer { to, amount } => basic_action(
+            spec,
+            actor,
+            &Action::Transfer {
+                to: *to,
+                amount: *amount,
+            },
+        ),
+        EconomicCall::Grant {
+            worker,
+            nonce,
+            call_hash,
+            expires,
+        } => {
+            let key = (*actor, *worker, *nonce);
+            if height > *expires
+                || *nonce < crate::NextNonce::<Runtime>::get(worker)
+                || Grants::contains_key(key)
+            {
+                return Err("invalid fee grant".into());
+            }
+            debit_free(actor, BASE_FEE)?;
+            GrantEscrow::try_mutate(|n| {
+                *n = n.checked_add(BASE_FEE).ok_or("fee grant overflow")?;
+                Ok::<_, String>(())
+            })?;
+            Grants::insert(key, (*call_hash, *expires));
+            Ok(())
+        }
+        EconomicCall::Revoke { worker, nonce } => {
+            consume_grant(actor, worker, *nonce)?;
+            add_balance(actor, BASE_FEE)
+        }
+    }
+}
+
+pub(super) fn execute_signed(
+    genesis: &[u8; 32],
+    spec: &Genesis,
+    height: u32,
+    actor: &Account,
+    tx: &SignedTx,
+) -> Result<u64, String> {
+    let mut sold = 0;
+    let mut change = 0;
+    let result = match &tx.action {
+        Action::Paid { fee, call } => {
+            if !TerminalPow::<Runtime>::exists() {
+                return Err("subnet economy opens after the first finalized PoS block".into());
+            }
+            match fee {
+                FeePayment::Service => {
+                    if !matches!(
+                        call,
+                        EconomicCall::Service(
+                            services::ServiceCall::Buy { .. }
+                                | services::ServiceCall::Refund { .. }
+                        )
+                    ) {
+                        return Err("service sponsorship unavailable for this call".into());
+                    }
+                    // Never spend a provider's budget on an invalid order or refund.
+                    atomic(|| dispatch(genesis, spec, height, actor, call, true))?;
+                    Ok(())
+                }
+                _ => {
+                    match fee {
+                        FeePayment::Native => debit_free(actor, BASE_FEE)?,
+                        FeePayment::Book(limits) => {
+                            let q = market::charge_book_fee(actor, height, limits, BASE_FEE)?;
+                            sold = q.tokens_sold;
+                            change = q.native_change;
+                        }
+                        FeePayment::Grant { sponsor } => {
+                            grant_deadline(sponsor,actor,tx.nonce,call,height)?;
+                            consume_grant(sponsor, actor, tx.nonce)?;
+                        }
+                        FeePayment::Service => unreachable!(),
+                    }
+                    atomic(|| dispatch(genesis, spec, height, actor, call, false))
+                }
+            }
+        }
+        simple => {
+            debit_free(actor, BASE_FEE)?;
+            atomic(|| basic_action(spec, actor, simple))
+        }
+    };
+    let failure = result
+        .err()
+        .map(|e| BoundedVec::truncate_from(e.into_bytes()));
+    let receipt = Receipt {
+        tx: tx_id(tx),
+        account: *actor,
+        nonce: tx.nonce,
+        fee: BASE_FEE,
+        asset_sold: sold,
+        native_change: change,
+        error: failure,
+    };
+    Recent::try_mutate(|rows| {
+        rows.try_push(receipt)
+            .map_err(|_| "too many transaction receipts")
+    })?;
+    Ok(BASE_FEE)
+}
+
+#[derive(Serialize)]
+pub struct SubnetView {
+    pub id: subnets::AssetId,
+    pub subnet: subnets::Subnet,
+    pub balances: Vec<(Account, u64)>,
+    pub book: market::Book,
+    pub service_escrow: u64,
+}
+#[derive(Serialize)]
+pub struct Snapshot {
+    pub height: u32,
+    pub next_registration: Option<u64>,
+    pub fee: u64,
+    pub subnets: Vec<SubnetView>,
+    pub offers: Vec<(services::Id, services::Offer)>,
+    pub purchases: Vec<(services::Id, services::Purchase)>,
+    pub receipts: Vec<Receipt>,
+}
+pub fn snapshot() -> Snapshot {
+    let height = crate::System::block_number();
+    let subnets = subnets::entries()
+        .map(|(id, subnet)| SubnetView {
+            book: market::book(&id).expect("registered subnet has a market"),
+            balances: subnets::balances(&id),
+            service_escrow: services::token_escrow(&id),
+            id,
+            subnet,
+        })
+        .collect();
+    Snapshot {
+        height,
+        next_registration: height
+            .checked_add(1)
+            .and_then(|h| subnets::registration_price(h).ok()),
+        fee: BASE_FEE,
+        subnets,
+        offers: services::offers(),
+        purchases: services::orders(),
+        receipts: receipts(),
+    }
+}
