@@ -118,14 +118,14 @@ type Books = StorageMap<SiltMarket, Blake2_128Concat, AssetId, Book, ValueQuery>
 #[frame_support::storage_alias(verbatim)]
 type NativeEscrow = StorageValue<SiltMarket, u64, ValueQuery>;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
 pub struct Fill {
     pub maker_id: u64,
     pub price: u64,
     pub quantity: u64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
 pub struct FeeQuote {
     pub asset: AssetId,
     pub lot_size: u64,
@@ -136,7 +136,7 @@ pub struct FeeQuote {
     pub fills: Vec<Fill>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
 pub struct PathQuote {
     pub sell: AssetId,
     pub buy: AssetId,

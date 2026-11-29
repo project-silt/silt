@@ -3573,6 +3573,7 @@ dependencies = [
  "sc-executor-common",
  "serde_json",
  "sha2 0.10.9",
+ "silt-consensus",
  "silt-runtime",
  "sp-core",
  "sp-externalities",
@@ -3590,12 +3591,19 @@ dependencies = [
  "parity-scale-codec",
  "scale-info",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
  "silt-consensus",
  "silt-election",
+ "sp-api",
+ "sp-block-builder",
  "sp-core",
+ "sp-genesis-builder",
+ "sp-inherents",
  "sp-io",
  "sp-runtime",
+ "sp-session",
+ "sp-transaction-pool",
  "sp-version",
 ]
 
@@ -3694,6 +3702,18 @@ dependencies = [
  "scale-info",
  "serde",
  "static_assertions",
+]
+
+[[package]]
+name = "sp-block-builder"
+version = "45.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39a3139fe5e778aa44e6dda8ad5e74d222c7ceaed32cae44a05eb3cf6143821d"
+dependencies = [
+ "parity-scale-codec",
+ "sp-api",
+ "sp-inherents",
+ "sp-runtime",
 ]
 
 [[package]]
@@ -3968,6 +3988,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sp-session"
+version = "47.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e31d87042d2e8ead92b2ba17ed58ddf3be4fb62a2f179f686df2abe03043785"
+dependencies = [
+ "parity-scale-codec",
+ "scale-info",
+ "sp-api",
+ "sp-core",
+ "sp-keystore",
+ "sp-runtime",
+ "sp-staking",
+]
+
+[[package]]
 name = "sp-staking"
 version = "47.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4032,6 +4067,16 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "sp-transaction-pool"
+version = "45.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a61cd932694282d0de0de5a002a45fcb0830313dbc370e55c8539a5a114e880"
+dependencies = [
+ "sp-api",
+ "sp-runtime",
 ]
 
 [[package]]

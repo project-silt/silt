@@ -132,7 +132,7 @@ pub fn can_bond(stash: &Account) -> bool {
     eligible(stash) && Claims::get(stash).is_none_or(|owner| owner == *stash)
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
 pub struct Position {
     pub bonded: u64,
     pub nomination: Option<(u64, Vec<Account>)>,
@@ -206,7 +206,8 @@ fn unbond(
         return Err("zero unbond".into());
     }
     if self_bond {
-        let remaining = Bonds::<Runtime>::get(stash)
+        let old = Bonds::<Runtime>::get(stash);
+        let remaining = old
             .checked_sub(amount)
             .ok_or("insufficient validator bond")?;
         if remaining == 0 {
@@ -219,6 +220,7 @@ fn unbond(
         } else {
             Bonds::<Runtime>::insert(stash, remaining);
         }
+        crate::accounting::replace(crate::accounting::Bucket::Bonds, old, remaining)?;
     } else {
         let (old, targets) = Nominees::<Runtime>::get(stash).ok_or("no nomination")?;
         let remaining = old.checked_sub(amount).ok_or("insufficient nomination")?;
@@ -227,6 +229,7 @@ fn unbond(
         } else {
             Nominees::<Runtime>::insert(stash, (remaining, targets));
         }
+        crate::accounting::replace(crate::accounting::Bucket::Nominations, old, remaining)?;
     }
     queue(stash, height, amount)
 }

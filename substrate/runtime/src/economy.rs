@@ -62,7 +62,7 @@ pub enum EconomicCall {
     },
     Stake(crate::staking::StakeCall),
 }
-#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, TypeInfo, Serialize)]
 pub struct Receipt {
     pub tx: [u8; 32],
     pub account: Account,
@@ -238,6 +238,12 @@ pub(super) fn execute_signed(
         native_change: change,
         error: failure,
     };
+    #[cfg(feature = "sdk")]
+    if crate::sdk::transactions::Enabled::<Runtime>::get() {
+        crate::sdk::transactions::Pallet::<Runtime>::deposit_event(
+            crate::sdk::transactions::Event::TransactionSettled { receipt: receipt.clone() },
+        );
+    }
     Recent::try_mutate(|rows| {
         rows.try_push(receipt)
             .map_err(|_| "too many transaction receipts")

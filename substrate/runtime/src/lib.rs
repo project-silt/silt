@@ -3,8 +3,14 @@
 //! Block seals authenticate the enclosing Substrate header at import. Accounts
 //! authorize balances and stake independently, with genesis-bound ML-DSA keys.
 extern crate alloc;
+mod accounting;
+pub use accounting::NativeHoldings;
 pub mod economy;
+#[cfg(feature = "sdk")]
+pub mod holder;
 pub mod market;
+#[cfg(feature = "sdk")]
+pub mod sdk;
 pub mod services;
 pub mod staking;
 pub mod subnets;
@@ -25,18 +31,28 @@ use serde::{Deserialize, Serialize};
 use silt_consensus::{verify_action, Vote};
 pub use silt_election::Account;
 use silt_election::{elect, BondedPosition, Exposures, MAX_NOMINEES, MAX_SEATS};
-use sp_runtime::{
-    generic, traits::BlakeTwo256, AccountId32, MultiAddress, MultiSignature, TransactionOutcome,
-};
+use sp_runtime::{generic, traits::BlakeTwo256, TransactionOutcome};
+#[cfg(not(feature = "sdk"))]
+use sp_runtime::{AccountId32, MultiAddress, MultiSignature};
 
 pub type Header = generic::Header<u32, BlakeTwo256>;
-type Extrinsic =
+#[cfg(not(feature = "sdk"))]
+pub type Extrinsic =
     generic::UncheckedExtrinsic<MultiAddress<AccountId32, ()>, RuntimeCall, MultiSignature, ()>;
-type Block = generic::Block<Header, Extrinsic>;
+#[cfg(feature = "sdk")]
+pub type Extrinsic = generic::UncheckedExtrinsic<(), RuntimeCall, (), ()>;
+pub type Block = generic::Block<Header, Extrinsic>;
 
+#[cfg(not(feature = "sdk"))]
 construct_runtime!(pub enum Runtime {
     System: frame_system,
     Silt: pallet,
+});
+#[cfg(feature = "sdk")]
+construct_runtime!(pub enum Runtime {
+    System: frame_system = 0,
+    Silt: pallet = 1,
+    SiltTransactions: sdk::transactions = 2,
 });
 
 fn profile(
@@ -68,6 +84,10 @@ fn profile(
 }
 
 fn stored_profile() -> (&'static str, u32) {
+    #[cfg(feature = "sdk")]
+    if sdk::transactions::Enabled::<Runtime>::get() {
+        return ("silt-sdk", 10);
+    }
     profile(
         BootstrapHeight::<Runtime>::get(),
         PowBootstrapRecovery::<Runtime>::get(),
@@ -83,8 +103,12 @@ fn profile_id(name: &str) -> [u8; 32] {
     sp_io::hashing::blake2_256(name.as_bytes())
 }
 
-frame_support::parameter_types! {
-    pub Version: sp_version::RuntimeVersion = sp_version::RuntimeVersion {
+fn runtime_version() -> sp_version::RuntimeVersion {
+    #[cfg(feature = "sdk")]
+    if sdk::transactions::Enabled::<Runtime>::get() {
+        return sdk::VERSION;
+    }
+    sp_version::RuntimeVersion {
         spec_name: alloc::borrow::Cow::Borrowed(stored_profile().0),
         impl_name: alloc::borrow::Cow::Borrowed("silt-native"),
         authoring_version: 1,
@@ -93,7 +117,10 @@ frame_support::parameter_types! {
         apis: alloc::borrow::Cow::Borrowed(&[]),
         transaction_version: 1,
         system_version: 2, // V1 trie layout for both state and extrinsics.
-    };
+    }
+}
+frame_support::parameter_types! {
+    pub Version: sp_version::RuntimeVersion = runtime_version();
 }
 
 #[derive_impl(frame_system::config_preludes::SolochainDefaultConfig)]
@@ -523,7 +550,7 @@ fn update_launch_election(
     spec: &Genesis,
     minimum: u32,
     height: u32,
-    txs: &[SignedTx],
+    changed_stake: bool,
 ) -> Result<(), String> {
     if let Some(first) = FirstElection::<Runtime>::get() {
         if height == first + (spec.snapshot_height - minimum) {
@@ -532,12 +559,7 @@ fn update_launch_election(
                 Elected::<Runtime>::put(successor);
             }
         }
-    } else if height >= minimum
-        && (height == minimum
-            || txs
-                .iter()
-                .any(|tx| !matches!(tx.action, Action::Transfer { .. })))
-    {
+    } else if height >= minimum && (height == minimum || changed_stake) {
         let first = elect_funded_stake(spec.seats)?;
         if funded(&first, spec) {
             height
@@ -562,9 +584,21 @@ fn terminal_height(spec: &Genesis) -> Option<u32> {
 
 fn add_balance(owner: &Account, grains: u64) -> Result<(), String> {
     Free::<Runtime>::try_mutate(owner, |balance| {
-        *balance = balance.checked_add(grains).ok_or("balance overflow")?;
+        let next = balance
+            .checked_add(grains)
+            .ok_or("native balance overflow")?;
+        accounting::replace(accounting::Bucket::Free, *balance, next)?;
+        *balance = next;
         Ok(())
     })
+}
+
+fn mature_reward(height: u32) -> Result<(), String> {
+    if let Some((miner, amount)) = Immature::<Runtime>::take(height) {
+        accounting::replace(accounting::Bucket::Immature, amount, 0)?;
+        add_balance(&miner, amount)?;
+    }
+    Ok(())
 }
 
 pub const MAX_BLOCK_TRANSACTIONS: usize = 64;
@@ -602,9 +636,7 @@ fn preview_actions<'a>(
         .checked_add(1)
         .ok_or("height overflow")?;
     apply_scheduled_upgrade(height);
-    if let Some((miner, amount)) = Immature::<Runtime>::take(height) {
-        add_balance(&miner, amount)?;
-    }
+    mature_reward(height)?;
     let spec = Params::<Runtime>::get();
     let mut valid = Vec::new();
     let mut bytes = 0usize;
@@ -664,6 +696,7 @@ fn debit_free(owner: &Account, amount: u64) -> Result<(), String> {
             .unwrap_or_default()
             .checked_sub(amount)
             .ok_or("insufficient free balance")?;
+        accounting::replace(accounting::Bucket::Free, value.unwrap_or_default(), left)?;
         *value = (left > 0).then_some(left);
         Ok(())
     })
@@ -679,6 +712,16 @@ fn burn_free(owner: &Account, amount: u64) -> Result<(), String> {
 
 fn apply_tx(genesis: &[u8; 32], spec: &Genesis, height: u32, tx: &SignedTx) -> Result<u64, String> {
     let account = verify_action(genesis, &(tx.nonce, &tx.action).encode(), &tx.auth)?;
+    apply_authenticated_tx(genesis, spec, height, tx, account)
+}
+
+fn apply_authenticated_tx(
+    genesis: &[u8; 32],
+    spec: &Genesis,
+    height: u32,
+    tx: &SignedTx,
+    account: Account,
+) -> Result<u64, String> {
     if tx.nonce != NextNonce::<Runtime>::get(account) {
         return Err("invalid account nonce".into());
     }
@@ -709,9 +752,11 @@ fn basic_action(spec: &Genesis, account: &Account, action: &Action) -> Result<()
     if quantity == 0 {
         return Err("zero amount".into());
     }
-    let free = Free::<Runtime>::get(account)
+    let old_free = Free::<Runtime>::get(account);
+    let free = old_free
         .checked_sub(quantity)
         .ok_or("insufficient free balance")?;
+    accounting::replace(accounting::Bucket::Free, old_free, free)?;
     Free::<Runtime>::insert(account, free);
     match action {
         Action::Transfer { to, .. } => add_balance(to, quantity)?,
@@ -719,12 +764,12 @@ fn basic_action(spec: &Genesis, account: &Account, action: &Action) -> Result<()
             if SessionsEnabled::<Runtime>::get() && !staking::can_bond(account) {
                 return Err("validator identity unavailable".into());
             }
-            let bonded = Bonds::<Runtime>::get(account)
-                .checked_add(quantity)
-                .ok_or("bond overflow")?;
+            let previous = Bonds::<Runtime>::get(account);
+            let bonded = previous.checked_add(quantity).ok_or("bond overflow")?;
             if bonded < spec.min_self_bond {
                 return Err("candidate self-bond below minimum".into());
             }
+            accounting::replace(accounting::Bucket::Bonds, previous, bonded)?;
             Bonds::<Runtime>::insert(account, bonded);
         }
         Action::Nominate { targets, .. } => {
@@ -746,6 +791,7 @@ fn basic_action(spec: &Genesis, account: &Account, action: &Action) -> Result<()
             let value = previous
                 .checked_add(quantity)
                 .ok_or("nomination overflow")?;
+            accounting::replace(accounting::Bucket::Nominations, previous, value)?;
             Nominees::<Runtime>::insert(account, (value, targets));
         }
         Action::Paid { .. } => return Err("unexpected nested economic action".into()),
@@ -838,7 +884,6 @@ fn execute(
     if System::block_number().checked_add(1) != Some(height) {
         return Err("nonconsecutive block height".into());
     }
-    let bootstrap_height = BootstrapHeight::<Runtime>::get();
     if ProfileId::<Runtime>::get() != profile_id(stored_profile().0) {
         return Err("unsupported native consensus profile".into());
     }
@@ -847,71 +892,99 @@ fn execute(
     System::initialize(&height, &(*parent).into(), &Default::default());
     System::note_finished_initialize();
     System::note_extrinsic(body.encode());
+    begin_ledger(height)?;
     let spec = Params::<Runtime>::get();
     let pos_active = TerminalPow::<Runtime>::exists();
-    let reward = subsidy(height);
-    if let Some((miner, grains)) = Immature::<Runtime>::take(height) {
-        add_balance(&miner, grains)?;
-    }
-    let economic = EconomyEnabled::<Runtime>::get();
-    if economic {
-        economy::begin_block();
-    }
     match body {
         Payload::Pow { miner, txs } => {
             if pos_active {
                 return Err("mining closed".into());
             }
             let fees = execute_transactions(genesis, &spec, height, txs)?;
-            let payout = reward.checked_add(fees).ok_or("coinbase overflow")?;
-            if payout > 0 {
-                let unlock = height
-                    .checked_add(spec.maturity)
-                    .ok_or("coinbase unlock overflow")?;
-                Immature::<Runtime>::insert(unlock, (*miner, payout));
-            }
-            PowIssued::<Runtime>::put(PowIssued::<Runtime>::get() + reward);
-            if AnchoredLaunch::<Runtime>::get() {
-                update_launch_election(&spec, bootstrap_height, height, txs)?;
-            } else if height == bootstrap_height || height == spec.snapshot_height {
-                lock_election(&spec)?
-            }
+            let changed_stake = txs
+                .iter()
+                .any(|tx| !matches!(tx.action, Action::Transfer { .. }));
+            settle_pow(&spec, height, miner, fees, changed_stake)?;
         }
         Payload::Pos => {
-            if economic && pos_active {
+            if EconomyEnabled::<Runtime>::get() && pos_active {
                 return Err("economic PoS blocks must commit their transaction list".into());
             }
-            if !pos_active {
-                if terminal_height(&spec).and_then(|h| h.checked_add(1)) != Some(height) {
-                    return Err("first PoS child must extend the checkpoint".into());
-                }
-                let members = committee();
-                if members.len() < spec.min_signers as usize
-                    || members.iter().map(|m| m.1).sum::<u64>() < spec.min_signing_stake
-                {
-                    return Err("insufficient elected checkpoint backing".into());
-                }
-                TerminalPow::<Runtime>::put(parent);
-            }
-            pay_elected(reward)?;
-            PosIssued::<Runtime>::put(PosIssued::<Runtime>::get() + reward);
+            settle_pos(&spec, height, parent, 0)?;
         }
         Payload::PosTransactions { txs } => {
-            if !economic || !pos_active {
+            if !EconomyEnabled::<Runtime>::get() || !pos_active {
                 return Err("economic transactions require the finalized handoff".into());
             }
             let fees = execute_transactions(genesis, &spec, height, txs)?;
-            pay_elected(reward.checked_add(fees).ok_or("staking payout overflow")?)?;
-            PosIssued::<Runtime>::put(PosIssued::<Runtime>::get() + reward);
+            settle_pos(&spec, height, parent, fees)?;
         }
     }
-    if SessionsEnabled::<Runtime>::get() && TerminalPow::<Runtime>::exists() {
-        staking::turnover(&spec, height)?;
-    }
-    audit(height)?;
+    finish_ledger(&spec, height)?;
     System::note_applied_extrinsic(&Ok(Default::default()), Default::default());
     System::note_finished_extrinsics();
     Ok(())
+}
+
+fn begin_ledger(height: u32) -> Result<(), String> {
+    mature_reward(height)?;
+    if EconomyEnabled::<Runtime>::get() {
+        economy::begin_block();
+    }
+    Ok(())
+}
+
+fn settle_pow(
+    spec: &Genesis,
+    height: u32,
+    miner: &Account,
+    fees: u64,
+    changed_stake: bool,
+) -> Result<(), String> {
+    let reward = subsidy(height);
+    let payout = reward.checked_add(fees).ok_or("coinbase overflow")?;
+    if payout > 0 {
+        let unlock = height
+            .checked_add(spec.maturity)
+            .ok_or("coinbase unlock overflow")?;
+        let before = Immature::<Runtime>::get(unlock).map_or(0, |row| row.1);
+        accounting::replace(accounting::Bucket::Immature, before, payout)?;
+        Immature::<Runtime>::insert(unlock, (*miner, payout));
+    }
+    PowIssued::<Runtime>::put(PowIssued::<Runtime>::get() + reward);
+    let bootstrap_height = BootstrapHeight::<Runtime>::get();
+    if AnchoredLaunch::<Runtime>::get() {
+        update_launch_election(spec, bootstrap_height, height, changed_stake)?;
+    } else if height == bootstrap_height || height == spec.snapshot_height {
+        lock_election(spec)?;
+    }
+    Ok(())
+}
+
+fn settle_pos(spec: &Genesis, height: u32, parent: &[u8; 32], fees: u64) -> Result<(), String> {
+    if !TerminalPow::<Runtime>::exists() {
+        if terminal_height(spec).and_then(|h| h.checked_add(1)) != Some(height) {
+            return Err("first PoS child must extend the checkpoint".into());
+        }
+        let members = committee();
+        if members.len() < spec.min_signers as usize
+            || members.iter().map(|m| m.1).sum::<u64>() < spec.min_signing_stake
+        {
+            return Err("insufficient elected checkpoint backing".into());
+        }
+        TerminalPow::<Runtime>::put(parent);
+    }
+    let reward = subsidy(height);
+    pay_elected(reward.checked_add(fees).ok_or("staking payout overflow")?)?;
+    PosIssued::<Runtime>::put(PosIssued::<Runtime>::get() + reward);
+    Ok(())
+}
+
+fn finish_ledger(spec: &Genesis, height: u32) -> Result<(), String> {
+    if SessionsEnabled::<Runtime>::get() && TerminalPow::<Runtime>::exists() {
+        staking::turnover(spec, height)?;
+    }
+    audit(height)
 }
 
 fn audit(height: u32) -> Result<(), String> {
@@ -929,12 +1002,7 @@ fn audit(height: u32) -> Result<(), String> {
     } else if pos != 0 {
         return Err("premature PoS issuance".into());
     }
-    let holdings: u128 = Free::<Runtime>::iter_values()
-        .chain(Bonds::<Runtime>::iter_values())
-        .chain(Nominees::<Runtime>::iter_values().map(|(v, _)| v))
-        .chain(Immature::<Runtime>::iter_values().map(|(_, v)| v))
-        .map(u128::from)
-        .sum();
+    let holdings = accounting::block_holdings()?;
     let economic_custody = if EconomyEnabled::<Runtime>::get() {
         u128::from(market::native_escrow())
             + u128::from(services::native_escrow())

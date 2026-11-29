@@ -14,6 +14,13 @@ sp-runtime = { version = "=50.0.0", default-features = false }
 sp-io = { version = "=50.0.0", default-features = false }
 sp-version = { version = "=48.0.0", default-features = false }
 sp-core = { version = "=44.0.0", default-features = false }
+sp-api = { version = "=45.0.0", default-features = false, optional = true }
+sp-block-builder = { version = "=45.0.0", default-features = false, optional = true }
+sp-genesis-builder = { version = "=0.26.0", default-features = false, optional = true }
+sp-inherents = { version = "=45.0.0", default-features = false, optional = true }
+sp-session = { version = "=47.0.0", default-features = false, optional = true }
+sp-transaction-pool = { version = "=45.0.0", default-features = false, optional = true }
+serde_json = { version = "1", default-features = false, features = ["alloc"], optional = true }
 silt-consensus = { path = "../consensus", default-features = false }
 silt-election = { path = "../election" }
 sha2 = { version = "=0.10.9", default-features = false }
@@ -22,4 +29,5 @@ sha2 = { version = "=0.10.9", default-features = false }
 # Build the preceding Wasm release for the supported v7-to-v8 migration rehearsal.
 pre-session-upgrade = []
 default = ["std"]
-std = ["silt-consensus/std", "codec/std", "scale-info/std", "serde/std", "frame-system/std", "frame-support/std", "sp-runtime/std", "sp-io/std", "sp-core/std", "sp-version/std"]
+sdk = ["dep:sp-api", "dep:sp-block-builder", "dep:sp-genesis-builder", "dep:sp-inherents", "dep:sp-session", "dep:sp-transaction-pool", "dep:serde_json"]
+std = ["silt-consensus/std", "codec/std", "scale-info/std", "serde/std", "frame-system/std", "frame-support/std", "sp-runtime/std", "sp-io/std", "sp-core/std", "sp-version/std", "sp-api?/std", "sp-block-builder?/std", "sp-inherents?/std", "sp-session?/std", "sp-transaction-pool?/std"]

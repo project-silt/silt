@@ -3,14 +3,57 @@
 use codec::Encode;
 use silt_consensus::Signer;
 use silt_runtime::{
-    apply_block, economy, genesis_storage, issued_through, pallet, Action, Genesis, Header,
-    Payload, Runtime, SignedTx, BASE_FEE,
+    economy, issued_through, pallet, Action, Genesis, Header, Payload, Runtime, SignedTx, BASE_FEE,
 };
 use sp_runtime::traits::{BlakeTwo256, Hash, Header as HeaderT};
 use std::time::Instant;
 
 const TRANSFERS: usize = 64;
 const SAMPLES: usize = 32;
+
+#[cfg(feature = "sdk")]
+fn sdk_dispatch<I: Encode, O: codec::DecodeAll>(method: &str, args: &I) -> O {
+    let output = silt_runtime::sdk::api::dispatch(method, &args.encode()).unwrap();
+    O::decode_all(&mut &output[..]).unwrap()
+}
+
+#[cfg(feature = "sdk")]
+fn build_sdk(parent: [u8; 32], height: u32, body: Payload) -> Header {
+    use silt_runtime::sdk::{
+        stage_extrinsic, transaction_extrinsic, ConsensusState, Stage, ENGINE,
+    };
+    use sp_runtime::generic::{Digest, DigestItem};
+    let (stage, transactions) = match body {
+        Payload::Pow { miner, txs } => (Stage::Pow(miner), txs),
+        Payload::Pos => (Stage::Pos, Vec::new()),
+        Payload::PosTransactions { txs } => (Stage::Pos, txs),
+    };
+    let logs = if matches!(stage, Stage::Pow(_)) {
+        let state: ConsensusState = sdk_dispatch("SiltApi_consensus_state", &());
+        vec![DigestItem::PreRuntime(
+            ENGINE,
+            (state.last_timestamp + 3_000, state.next_difficulty).encode(),
+        )]
+    } else {
+        vec![]
+    };
+    let draft = Header::new(
+        height,
+        Default::default(),
+        Default::default(),
+        parent.into(),
+        Digest { logs },
+    );
+    let _: sp_runtime::ExtrinsicInclusionMode = sdk_dispatch("Core_initialize_block", &draft);
+    for extrinsic in core::iter::once(stage_extrinsic(stage))
+        .chain(transactions.into_iter().map(transaction_extrinsic))
+    {
+        let result: sp_runtime::ApplyExtrinsicResult =
+            sdk_dispatch("BlockBuilder_apply_extrinsic", &extrinsic);
+        result.unwrap().unwrap();
+    }
+    sdk_dispatch("BlockBuilder_finalize_block", &())
+}
 
 struct Chain {
     ext: sp_io::TestExternalities,
@@ -36,7 +79,30 @@ impl Chain {
             maturity: 1,
             ..Default::default()
         };
-        let mut ext = sp_io::TestExternalities::new(genesis_storage(&config).unwrap());
+        #[cfg(not(feature = "sdk"))]
+        let storage = silt_runtime::genesis_storage(&config).unwrap();
+        #[cfg(feature = "sdk")]
+        let storage = {
+            let wasm = std::fs::read(
+                std::env::var("SILT_RUNTIME_WASM")
+                    .expect("supply the Wasm used by the SDK genesis"),
+            )
+            .unwrap();
+            silt_runtime::sdk::genesis_storage(
+                &Genesis {
+                    mining_start_ms: 1_000,
+                    ..config
+                },
+                wasm,
+            )
+            .unwrap()
+        };
+        let code = storage
+            .top
+            .get(sp_core::storage::well_known_keys::CODE)
+            .cloned()
+            .unwrap_or_default();
+        let mut ext = sp_io::TestExternalities::new_with_code(&code, storage);
         let genesis = ext.execute_with(|| {
             let version = sp_core::storage::StateVersion::V1;
             let root: [u8; 32] = sp_io::storage::root(version).try_into().unwrap();
@@ -75,9 +141,14 @@ impl Chain {
         };
         self.height += 1;
         let start = Instant::now();
+        #[cfg(not(feature = "sdk"))]
+        let header = self.ext.execute_with(|| {
+            silt_runtime::apply_block(&self.genesis, &self.parent, self.height, &body).unwrap()
+        });
+        #[cfg(feature = "sdk")]
         let header = self
             .ext
-            .execute_with(|| apply_block(&self.genesis, &self.parent, self.height, &body).unwrap());
+            .execute_with(|| build_sdk(self.parent, self.height, body));
         self.parent = header.hash().0;
         let elapsed = start.elapsed().as_nanos();
         let commit = Instant::now();
@@ -190,6 +261,11 @@ fn run(population: usize) {
                 funding - turns * BASE_FEE
             );
         }
+        #[cfg(feature = "sdk")]
+        assert_eq!(
+            silt_runtime::NativeHoldings::from_records().unwrap(),
+            silt_runtime::sdk::transactions::NativeTotals::<Runtime>::get()
+        );
         let free: u64 = pallet::Free::<Runtime>::iter_values().sum();
         assert_eq!(free + bond, issued);
         assert_eq!(pallet::Bonds::<Runtime>::get(owner.account()), bond);
