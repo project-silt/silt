@@ -200,3 +200,35 @@ fn coordinator_rotates_and_each_replica_checks_the_block_before_releasing_a_vote
     assert!(rejected.is_err());
     peers.run(0, peers.candidate(6)).unwrap();
 }
+
+#[test]
+fn recovery_witness_detects_a_missing_ballot_or_wish_inside_an_intact_directory() {
+    let mut peers = Network::new();
+    let instance = peers.ctx.instance.clone();
+    let empty = peers.replicas[0].journal_digest(&instance).unwrap();
+    peers.run(0, peers.candidate(3)).unwrap();
+    let prepared = peers.replicas[0].journal_digest(&instance).unwrap();
+    assert_ne!(empty, prepared);
+    peers.enter_retry();
+    let expected = peers.replicas[0].journal_digest(&instance).unwrap();
+    assert_ne!(prepared, expected);
+    let directory = peers.directory.join("0");
+    for extension in ["checkpoint", "wish"] {
+        let journal = fs::read_dir(&directory)
+            .unwrap()
+            .filter_map(|p| p.ok().map(|e| e.path()))
+            .find(|p| p.extension().is_some_and(|v| v == extension))
+            .unwrap();
+        let moved = directory.join("removed-for-recovery-test");
+        fs::rename(&journal, &moved).unwrap();
+        assert_ne!(
+            peers.replicas[0].journal_digest(&instance).unwrap(),
+            expected
+        );
+        fs::rename(&moved, &journal).unwrap();
+        assert_eq!(
+            peers.replicas[0].journal_digest(&instance).unwrap(),
+            expected
+        );
+    }
+}

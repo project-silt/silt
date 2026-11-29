@@ -113,6 +113,10 @@ impl Replica {
         self.signer.account()
     }
 
+    pub fn journal_digest(&self, instance: &Instance) -> Result<[u8; 32]> {
+        self.signer.checkpoint_journal_digest(&self.dir, instance)
+    }
+
     fn advance(&mut self, ctx: &Context, wish: Option<&Wish>) -> Result<&ViewClock> {
         if !ctx
             .members

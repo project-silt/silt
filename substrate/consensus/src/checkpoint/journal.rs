@@ -133,6 +133,43 @@ fn inspect(slot: &Path, instance: &Instance, mode: RecordMode) -> Result<Option<
 }
 
 impl Signer {
+    /// Bind a host recovery witness to the exact durable ballot and wish, including
+    /// whether either file has been created. Serialize the two reads with writers.
+    pub fn checkpoint_journal_digest(
+        &self,
+        dir: &Path,
+        instance: &Instance,
+    ) -> Result<[u8; 32], String> {
+        use sha2::{Digest, Sha384};
+        fn contents(path: &Path) -> Result<Option<Vec<u8>>, String> {
+            match fs::read(path) {
+                Ok(data) => Ok(Some(data)),
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+                Err(e) => Err(e.to_string()),
+            }
+        }
+        let slot = filename(dir, self, instance);
+        let guard = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(slot.with_extension("checkpoint-lock"))
+            .map_err(|e| e.to_string())?;
+        guard.lock_shared().map_err(|e| e.to_string())?;
+        let data = (
+            b"silt-sdk/vote-recovery/v1",
+            self.account(),
+            instance,
+            contents(&slot)?,
+            contents(&self.wish_path(dir, instance))?,
+        )
+            .encode();
+        Ok(Sha384::digest(data)[..32]
+            .try_into()
+            .expect("32-byte witness"))
+    }
+
     // Wishes do not pin an election or authorize any block. Keep their high
     // water mark per anchor, outside the historical vote journal, so restarted
     // members can retransmit even if they never got enough replies to vote.
