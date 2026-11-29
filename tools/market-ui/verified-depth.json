@@ -1,0 +1,235 @@
+{
+  "readOnly": true,
+  "network": "Recorded localnet",
+  "finalizedHeight": 120,
+  "finalizedHash": "0x331a5e2cbde369128c3dadd1a483e84472cd598f9cbfe436dc08e33fe73d5050",
+  "revision": 120,
+  "account": null,
+  "fee": "0.001",
+  "markets": [
+    {
+      "symbol": "SCI",
+      "name": "SCI",
+      "lotSize": "0.000001",
+      "priceTick": "0.001",
+      "bids": [
+        {
+          "price": "1.98",
+          "quantity": "0.001",
+          "total": "0.00198"
+        },
+        {
+          "price": "1.96",
+          "quantity": "0.003",
+          "total": "0.00588"
+        },
+        {
+          "price": "1.94",
+          "quantity": "0.002",
+          "total": "0.00388"
+        }
+      ],
+      "asks": [
+        {
+          "price": "2.02",
+          "quantity": "0.001",
+          "total": "0.00202"
+        },
+        {
+          "price": "2.04",
+          "quantity": "0.003",
+          "total": "0.00612"
+        },
+        {
+          "price": "2.06",
+          "quantity": "0.002",
+          "total": "0.00412"
+        }
+      ],
+      "trades": [],
+      "orders": []
+    },
+    {
+      "symbol": "VEC",
+      "name": "VEC",
+      "lotSize": "0.000001",
+      "priceTick": "0.001",
+      "bids": [
+        {
+          "price": "0.98",
+          "quantity": "0.001",
+          "total": "0.00098"
+        },
+        {
+          "price": "0.96",
+          "quantity": "0.003",
+          "total": "0.00288"
+        },
+        {
+          "price": "0.94",
+          "quantity": "0.002",
+          "total": "0.00188"
+        }
+      ],
+      "asks": [
+        {
+          "price": "1.02",
+          "quantity": "0.001",
+          "total": "0.00102"
+        },
+        {
+          "price": "1.04",
+          "quantity": "0.003",
+          "total": "0.00312"
+        },
+        {
+          "price": "1.06",
+          "quantity": "0.002",
+          "total": "0.00212"
+        }
+      ],
+      "trades": [],
+      "orders": []
+    }
+  ],
+  "evidence": {
+    "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+    "scope": "Local five-node Docker SDK rehearsal using disposable funds. Snapshot immediately before the crossing order.",
+    "makers": [
+      "5GmcSKVrdonsBysZdk2CEbGNeFP2AJ4T3PZhBkyTmN6MvhXK",
+      "5Ge6hm8CDAdsNYbhzxhXJ2bddL42iW9A5Ep4SwL1CU5FiqFm"
+    ],
+    "restingPlacements": [
+      {
+        "height": 109,
+        "block": "0xb74d6d28749243f467282db3d51f564715bd27f299212956b398ba9301a0b9fb",
+        "extrinsic_hash": "0xf1194caff6566b515c02f0b3b1b9a5f5a0d6fe976b4c332682e23eee795c9d7f",
+        "tx_id": "104ed9e70dea754538821da2116a6d48b9c5c4c683db355ddc3dadb31182ed55"
+      },
+      {
+        "height": 110,
+        "block": "0x80a3b07ecce9740c662653c420f7a936ac812d33cfeb649f47339d26f1b9da99",
+        "extrinsic_hash": "0xc0f562f3ef189c271d318c30c5b33d4ee19e826d65d787134c5a29072c98111d",
+        "tx_id": "de7f3324005f0f63d9cc5af6c1b3b69c9223b0346521b5beb5b4e11c1e09233c"
+      },
+      {
+        "height": 111,
+        "block": "0xcece8d41da65ff70f2642bc4f1b9a90a069d9fcea6cb9a6dabdc3e86621420d6",
+        "extrinsic_hash": "0xe5baf59b9b65f458696621b0cae8e79937ef25ff7ebb3ae5a164008608109258",
+        "tx_id": "a46fdc1a583e3d60219a362b2670191505b0a60eb678e37ab63e086b3b79c982"
+      },
+      {
+        "height": 112,
+        "block": "0x079d682abb1136bf48a8fc12a24a7ea346067eae6cc4346dd38eef7d744b218d",
+        "extrinsic_hash": "0x8d7cc0ba423927b69d9d4f278e287121cdceac66b13acb6b12cc7dcc9cd64a41",
+        "tx_id": "37cd25c0205a53126d5146a5371aa8d58fed6d1713dd87d489cce2fc7312d8b4"
+      },
+      {
+        "height": 113,
+        "block": "0xed420ef6a154ec97642b738098ef6e80c350329f71f1ae22e4c618b425bce396",
+        "extrinsic_hash": "0xf17efc07be1973a548f319935500bff1997ea387b515cdc3d65f8164755ff110",
+        "tx_id": "8bb8bfcd19ed5ad134641627af2b8e1065ccf8987537ac12735f5ef6dc933e14"
+      },
+      {
+        "height": 114,
+        "block": "0x31adab6d6978e02b65c6a3f24c99ebac64e5537fb348611cacc17a221b5584ee",
+        "extrinsic_hash": "0x128174a8d5439098cd1a45d7be176f92063ef06a0d2aaf0402a8f50245caa7c5",
+        "tx_id": "76b8f00be70305968c89d127847bf26b60a845f35102ea754556d19b394ab8da"
+      },
+      {
+        "height": 115,
+        "block": "0xd8365c1a662c43338cb93c1a5b5111277e2778a4ca07c0a93bae277ac9ac5a3c",
+        "extrinsic_hash": "0x7c2f7eb5f0c5e1d01b736144a46ec76c20ef6f4d1e7b989b9a37459c71c6b753",
+        "tx_id": "a497284ee847a981003b08f47d4baadf905dc1a77cb73d5e46421c805d79e9cb"
+      },
+      {
+        "height": 116,
+        "block": "0x66c5b9e76db8e2cd990aba2971a3c9b7ab698af1d12a8a2c080dca55639c1258",
+        "extrinsic_hash": "0x069caa1d8935466847858e30a4a855cae50c3abf952d50ac1554ba44e65af233",
+        "tx_id": "083d1f10445832c84557c608d5fb7bec516af18562ec2766b3e347de669edcdb"
+      },
+      {
+        "height": 117,
+        "block": "0x009342bcd644826a8d1d610818b35316cab6f56dd60ab67b8459632a050837fb",
+        "extrinsic_hash": "0xb718f9d990f96a80235e6e5df7012af34456334a7e039120e37dc74e7aca6a4c",
+        "tx_id": "ed8f76050c49a204f26d7e413ea6020fe83194604c1c1387993118ba7b15f8e0"
+      },
+      {
+        "height": 118,
+        "block": "0x4f6c4d73031071cbade2c10a02ef79198f0bd05b438c406eb6a9a3dd5233c1fb",
+        "extrinsic_hash": "0x5aebcab186ba1061a9e89b3ac605f8f994d899cf415f1624a0009e19d9751b16",
+        "tx_id": "8e9ea1c45e5720bd0651e4929e8d1e4ec49e7f51224a8c562aca36c104fecdb3"
+      },
+      {
+        "height": 119,
+        "block": "0xf43e93a2aaf8f8935bd7bc123bb42665ddc028a2430b9a81e5173912764d2f4b",
+        "extrinsic_hash": "0x75c2d4524f9e5ba34ffd828333787ea9fbffdbc4c4845f28feb30d49485bc4f8",
+        "tx_id": "d62ee8eaf5ad9f657bf7cc67edbe06a981e26640e66a26356197ecee7e4d8c55"
+      },
+      {
+        "height": 120,
+        "block": "0x331a5e2cbde369128c3dadd1a483e84472cd598f9cbfe436dc08e33fe73d5050",
+        "extrinsic_hash": "0x9d249e94960687e28030294c6c3c5dfc5b045dc067a0c2ad218c9353056a5810",
+        "tx_id": "ae794d6428eb41416cdb81164aa13ff7e6ae49cf4c1a74bc09815d6c52b56a4e"
+      }
+    ],
+    "buyThenFinalized": {
+      "height": 121,
+      "block": "0xd90fb575bca9558b458cc8bb39ae4a18c8dc420967ec345816166916b6f7839e",
+      "extrinsic_hash": "0x98bdb4e7061cc0666b619caaad1ee0997d4d56c451d47b68c4c85b71dcf3f9f5",
+      "tx_id": "e2fc54512c26f5b8904a3506a60f44469081e399321d4aa513e3b28559407b23"
+    },
+    "submitterFlowSeconds": 3.555,
+    "elapsedIncludes": "local preflight, signing, submission and observed finalized receipt",
+    "baseAsset": "VEC",
+    "receivedGrains": 2000000,
+    "remainingAsks": [
+      {
+        "price": "1.04",
+        "quantity": "0.002",
+        "total": "0.00208"
+      },
+      {
+        "price": "1.06",
+        "quantity": "0.002",
+        "total": "0.00212"
+      }
+    ],
+    "observerVEC": [
+      {
+        "height": 120,
+        "finalizedHash": "0x331a5e2cbde369128c3dadd1a483e84472cd598f9cbfe436dc08e33fe73d5050",
+        "bidLevels": 3,
+        "asksPricePerLotAndQuantityGrains": [
+          [
+            1020,
+            1000000
+          ],
+          [
+            1040,
+            3000000
+          ],
+          [
+            1060,
+            2000000
+          ]
+        ]
+      },
+      {
+        "height": 121,
+        "finalizedHash": "0xd90fb575bca9558b458cc8bb39ae4a18c8dc420967ec345816166916b6f7839e",
+        "bidLevels": 3,
+        "asksPricePerLotAndQuantityGrains": [
+          [
+            1040,
+            2000000
+          ],
+          [
+            1060,
+            2000000
+          ]
+        ]
+      }
+    ]
+  }
+}

@@ -71,6 +71,27 @@ def common_hash(nodes, height):
     return hashes[0] if hashes[0] and all(h == hashes[0] for h in hashes) else None
 
 
+def rehearse_market_depth(trader, observer):
+    folder = "/silt/market-depth"
+    files = [ROOT / "tools/market-ui" / name for name in ("sdk_market.py", "rehearse_depth.py")]
+    for node in (trader, observer):
+        node.inside("mkdir", "-p", folder)
+        for source in files:
+            docker("cp", source, f"{node.name}:{folder}/{source.name}")
+    command = ("env", f"PYTHONPATH={CLIENTS}", "python3", f"{folder}/rehearse_depth.py",
+               "--genesis", trader.genesis, "--rpc", RPC)
+    depth = json.loads(trader.inside(*command, "--owner-key", SEED, "--keys-dir", DATA + "/holders",
+                                     timeout=900))
+    crossing = depth["evidence"]["buyThenFinalized"]
+    wait("observer finalized the market crossing", lambda: observer.final() >= crossing["height"], 300)
+    verified = json.loads(observer.inside(*command, "--verify-stdin", stdin=json.dumps(depth), timeout=180))
+    require(verified["fundedHash"] == depth["finalizedHash"] and verified["crossingHash"] == crossing["block"],
+            "depth observer returned different checkpoints")
+    depth["evidence"]["observer"] = {"peerId": observer.id, **verified}
+    depth["evidence"]["sourceSha256"] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    return depth
+
+
 class Node:
     def __init__(self, index, run, image, stack, networks, subnets, raw, label):
         self.index = index
@@ -640,6 +661,8 @@ def run(args, tmp, report):
             "nodes": len(all_nodes),
         }
         verify_workload_checkpoint(report)
+        if getattr(args, "market_depth_output", None):
+            report["market_depth"] = rehearse_market_depth(nodes[0], cold)
         return report
 
 
@@ -662,11 +685,18 @@ def main():
         default=ROOT / "packages/silt-testnet/sdk-testnet-spec.json",
     )
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--market-depth-output", type=Path,
+                   help="after the standard workload, fund two order books and save a peer-verified GUI snapshot")
     p.add_argument(
         "--logs", type=Path, help="new directory for per-node public console logs"
     )
     args = p.parse_args()
     require(not args.output.exists(), "choose a fresh evidence file")
+    if args.market_depth_output:
+        depth = args.market_depth_output
+        require(depth.parent.is_dir() and not depth.exists() and not depth.is_symlink() and
+                depth.resolve() not in (args.output.resolve(), args.output.with_suffix(".incomplete.json").resolve()),
+                "choose a fresh separate market-depth file in an existing directory")
     if args.logs:
         args.logs.mkdir()
     with tempfile.TemporaryDirectory(prefix="silt-sdk-acceptance-") as tmp:
@@ -681,6 +711,10 @@ def main():
     with args.output.open("x") as f:
         json.dump(report | {"complete": True}, f, indent=2)
         f.write("\n")
+    if args.market_depth_output:
+        with args.market_depth_output.open("x") as f:
+            json.dump(report["market_depth"], f, indent=2)
+            f.write("\n")
     print(json.dumps(report["final"]))
 
 

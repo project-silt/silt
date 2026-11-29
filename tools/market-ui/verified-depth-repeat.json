@@ -1,0 +1,304 @@
+{
+  "readOnly": true,
+  "network": "Recorded localnet",
+  "finalizedHeight": 120,
+  "finalizedHash": "0x1a1074556b1bafb24ef7c57fd1004acc75bba62395302b54fee8b7c2240d9f97",
+  "revision": 120,
+  "account": null,
+  "fee": "0.001",
+  "markets": [
+    {
+      "symbol": "SCI",
+      "name": "SCI",
+      "lotSize": "0.000001",
+      "priceTick": "0.001",
+      "bids": [
+        {
+          "price": "1.98",
+          "quantity": "0.001",
+          "total": "0.00198"
+        },
+        {
+          "price": "1.96",
+          "quantity": "0.003",
+          "total": "0.00588"
+        },
+        {
+          "price": "1.94",
+          "quantity": "0.002",
+          "total": "0.00388"
+        }
+      ],
+      "asks": [
+        {
+          "price": "2.02",
+          "quantity": "0.001",
+          "total": "0.00202"
+        },
+        {
+          "price": "2.04",
+          "quantity": "0.003",
+          "total": "0.00612"
+        },
+        {
+          "price": "2.06",
+          "quantity": "0.002",
+          "total": "0.00412"
+        }
+      ],
+      "trades": [],
+      "orders": []
+    },
+    {
+      "symbol": "VEC",
+      "name": "VEC",
+      "lotSize": "0.000001",
+      "priceTick": "0.001",
+      "bids": [
+        {
+          "price": "0.98",
+          "quantity": "0.001",
+          "total": "0.00098"
+        },
+        {
+          "price": "0.96",
+          "quantity": "0.003",
+          "total": "0.00288"
+        },
+        {
+          "price": "0.94",
+          "quantity": "0.002",
+          "total": "0.00188"
+        }
+      ],
+      "asks": [
+        {
+          "price": "1.02",
+          "quantity": "0.001",
+          "total": "0.00102"
+        },
+        {
+          "price": "1.04",
+          "quantity": "0.003",
+          "total": "0.00312"
+        },
+        {
+          "price": "1.06",
+          "quantity": "0.002",
+          "total": "0.00212"
+        }
+      ],
+      "trades": [],
+      "orders": []
+    }
+  ],
+  "evidence": {
+    "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+    "scope": "Five-node local Docker SDK rehearsal with disposable funds. Depth immediately before the crossing order.",
+    "makers": [
+      "5EbTGKSzWsnMxTuGdPugZnXZDDKhkvNcMFEMUd4SGJGsUS1M",
+      "5GxbmgvfhorJj6YpbV3zvVRh6nyjwEng1fnD3SWMXpq7vvkN"
+    ],
+    "restingPlacements": [
+      {
+        "height": 109,
+        "block": "0xfa6262ab403b8bdac7d890b54dae687e8dd95c4093dc454554668e622f4d807c",
+        "extrinsic_hash": "0x60a5050c0db099a6e0ae72b33f3de0f726e9d9fb2ee304497d90ff284b3f556d",
+        "tx_id": "4d30c9195736ed0435a8af25a69823a0d06b0df7402f0310279958b5e5fc0119",
+        "walletToFinalSeconds": 3.229
+      },
+      {
+        "height": 110,
+        "block": "0xe70d10372a1d9acb4e163473dc310331bb0086a8e50ca59c14b529b7a6e53dc7",
+        "extrinsic_hash": "0xcbf4f41b9147327acdcb5949de0b91987bc6863294709b8a69216aede4b26ad3",
+        "tx_id": "dcbc333545505d1eb402184e125a276f916c339360f469c152b798303034e0ff",
+        "walletToFinalSeconds": 3.214
+      },
+      {
+        "height": 111,
+        "block": "0x5e5abbde4fdd32d476b888676a3d7bf0529c74e156658b62d46087c0384ff6e2",
+        "extrinsic_hash": "0x8d25d876533e76d9f085d3f149fd662ec16edf48747b9600d8b306a150e137a2",
+        "tx_id": "2a14a1b95ed2f02c3e254d3b7faa582700443810abecb412665515a426a6c468",
+        "walletToFinalSeconds": 3.229
+      },
+      {
+        "height": 112,
+        "block": "0x324c288ee52512c6d734e2f5320ee37dc09ce8db5dcba27df869f2fd0fa123e4",
+        "extrinsic_hash": "0xcbff6c098cd075ef07a6f663b1be439af784f983c62f23e608a456a5e9cc1c93",
+        "tx_id": "fe8ddce44a1794120d50a2f0c0fc0da542829b31a0f87d9323a2388039b95a74",
+        "walletToFinalSeconds": 3.558
+      },
+      {
+        "height": 113,
+        "block": "0x2ff243720d974a1acdf3cb27c3619a7231067328c7a4c9c2b2861f1873dcb684",
+        "extrinsic_hash": "0x85073634b9f7fb3aeb280470e4a1f3b3b0c36a620c9723e1d51248d6ca5f1dc2",
+        "tx_id": "82de0a8c18c797be5fa4c2238f53c251883a9ad5112dfde0cb1e856e0899a034",
+        "walletToFinalSeconds": 3.21
+      },
+      {
+        "height": 114,
+        "block": "0xf62df2c586b65a8bf8040c2d4f5c44f4777db218afb6d1c0815eca6e1b7ab643",
+        "extrinsic_hash": "0xec754610ea1efb72b0341c28effed5216a8d5758da53e9c75c119f0001ef788a",
+        "tx_id": "c51488382127d16a960c21334e234e947a24fa419fd1f61ca9209d380b213c33",
+        "walletToFinalSeconds": 3.231
+      },
+      {
+        "height": 115,
+        "block": "0x14f74f3a88305ee3d432a0580c263c709c9798ba4c41401c797fa5be416ce545",
+        "extrinsic_hash": "0x38ceaac5d09dca85ee2ca205e6adab1ec6ee948100c9e49adf3d2c2ad23008f6",
+        "tx_id": "60c5f8aea1a722b76eda54db52ad701e2d01b62a9a2bfd412ae8aa199e6f15d3",
+        "walletToFinalSeconds": 3.572
+      },
+      {
+        "height": 116,
+        "block": "0x0563965f93425a427199713eb059d2cd5f4e3072cd4974f3299aae4636ebe062",
+        "extrinsic_hash": "0x06c520d5a908ea389de3731a0d92062ac4709f2a6c3d70b70f530eda10ee849e",
+        "tx_id": "15bee2388aa1eddb90f15379c385b9a48bc3c93ce540b5bdb43e3afe94240eec",
+        "walletToFinalSeconds": 3.212
+      },
+      {
+        "height": 117,
+        "block": "0x0991362f274857d53baa43b21405fc7c4655c5a2f5ff4471e7f17d16647d9618",
+        "extrinsic_hash": "0x336658ec0f124334cd8fe027d8bd91e21d09384ffbccc5a1429ca453019484c1",
+        "tx_id": "85f138a23626860ade18c8085534123185a9c1a286d4a5b8529fad0e9f90249f",
+        "walletToFinalSeconds": 3.208
+      },
+      {
+        "height": 118,
+        "block": "0xbe2c92166fe9b334c9555aef0e8d189b404b614b70de14b6ff19374cda196bbe",
+        "extrinsic_hash": "0xa21a001d6153bbfc30b526f8851a5a6ddf3137fa764567566ddd51990db07474",
+        "tx_id": "b108af41213388fab4f5c445e04ba341c757a04686b2281aa253447334372791",
+        "walletToFinalSeconds": 3.579
+      },
+      {
+        "height": 119,
+        "block": "0x529245ec6cee02afbcaafa9d3a4184311fa116efa16d7cccd422906e193c1367",
+        "extrinsic_hash": "0xe70c0e0fef7b8963131da1cd0c84c3d1c7d2299155ef484352d6f662feae3235",
+        "tx_id": "9832044fbf1f8309151c2fc5587bdfce2dce1f84bf0bd70762f87b8088de651a",
+        "walletToFinalSeconds": 3.572
+      },
+      {
+        "height": 120,
+        "block": "0x1a1074556b1bafb24ef7c57fd1004acc75bba62395302b54fee8b7c2240d9f97",
+        "extrinsic_hash": "0x9da762e0050a7c77fc0e36075e0b5a5b0f5a4f3c2f08649d9f454be148697d51",
+        "tx_id": "56c4024e1b5327a35cbac6eb226325f96deff62ff681ee3c9e9b7a8812151b4e",
+        "walletToFinalSeconds": 3.216
+      }
+    ],
+    "buyThenFinalized": {
+      "height": 121,
+      "block": "0xb25c014fc2f4095e4e65e2660ad3863f401106bf250c38f5f44320feab7cd953",
+      "extrinsic_hash": "0xb254445bb7ecbf5392dfc781f37ee10c7f0c2138a5cde87016b13368c23349fe",
+      "tx_id": "c52b116bcd73cb304ed837571aa2fdc532a5c35f5faa2e9fdc75e1dde0c98d7f",
+      "walletToFinalSeconds": 2.869
+    },
+    "submitterFlowSeconds": 2.869,
+    "elapsedIncludes": "local preflight, signing, submission and observed finalized receipt",
+    "baseAsset": "VEC",
+    "receivedGrains": 2000000,
+    "remainingAsks": [
+      {
+        "price": "1.04",
+        "quantity": "0.002",
+        "total": "0.00208"
+      },
+      {
+        "price": "1.06",
+        "quantity": "0.002",
+        "total": "0.00212"
+      }
+    ],
+    "observer": {
+      "peerId": "12D3KooWCrK4AJyZqCrEa3EAAdvRDPpez1Nke7ynDZMA7RBu5Byf",
+      "fundedHash": "0x1a1074556b1bafb24ef7c57fd1004acc75bba62395302b54fee8b7c2240d9f97",
+      "fundedStateRoot": "0x9b2e058b2da8280dde2b74aef6a7cb85cb087061dcccae32c5cfba4cf68587e8",
+      "crossingHash": "0xb25c014fc2f4095e4e65e2660ad3863f401106bf250c38f5f44320feab7cd953",
+      "crossingStateRoot": "0xfba32e28fc4fb8a00a062b2eafa2ce6c4e756465b5e04cdd57eb7ce0efa0442a",
+      "receivedGrains": 2000000
+    },
+    "sourceSha256": {
+      "sdk_market.py": "8cda0b0c700ce485a85d20f2997a8554f28210c8a06658f7953d32fabf77ca40",
+      "rehearse_depth.py": "7e799689caa78ba5985962c5a42bb1e04f98afbdb06865fafaef225a27d819fa"
+    },
+    "blockTimingSample": {
+      "pow": [
+        {
+          "height": 24,
+          "block": "0xa684b8643c4e9c135e8065b764b01fdb7f26943f14292bb82fd7c14c6ed991cf",
+          "time_ms": 1795988920388,
+          "difficulty": 18800182
+        },
+        {
+          "height": 25,
+          "block": "0xf6b38dd6c540040deb0b2f92d7260d689959cf7334f63dcb696e3c55687ed692",
+          "time_ms": 1795988920720,
+          "difficulty": 18800182
+        },
+        {
+          "height": 26,
+          "block": "0x8c57746caa89e63d791b55969b9ded690a693e5e9fec36e656408e5fae6a2af0",
+          "time_ms": 1795988923404,
+          "difficulty": 18800182
+        },
+        {
+          "height": 27,
+          "block": "0xa3cf0c8c72969f58ebba4fcbdcc35835266eb792b043d83192e8df311ed8ade0",
+          "time_ms": 1795988924164,
+          "difficulty": 18800182
+        },
+        {
+          "height": 28,
+          "block": "0xa5e99c19a113c8a15ff22e7e001dc7a4358c9d92a559880a5bdc979f57f7c065",
+          "time_ms": 1795988929118,
+          "difficulty": 18800182
+        },
+        {
+          "height": 29,
+          "block": "0xa51d1c2879146c95873d6493b9490d938bd656804cfd5d54a1103a3a96ae9581",
+          "time_ms": 1795988936391,
+          "difficulty": 18800182
+        },
+        {
+          "height": 30,
+          "block": "0x1886030ee233bff90a1ce36a2724c5e966fc86684cfdb64b482c9779ff9ba32b",
+          "time_ms": 1795988940880,
+          "difficulty": 18800182
+        },
+        {
+          "height": 31,
+          "block": "0x4fbf09a436ce806f3aeb65b28a019d6c7a338d3fc2da26e0e277219b2c3053b3",
+          "time_ms": 1795988943782,
+          "difficulty": 18800182
+        },
+        {
+          "height": 32,
+          "block": "0x17c49c7e4e41535bf528e33e1ac4708c2cdafed573310109142866682829d718",
+          "time_ms": 1795988947029,
+          "difficulty": 18800182
+        }
+      ],
+      "posIntervalsSeconds": {
+        "61": 3.244,
+        "62": 3.226,
+        "63": 3.453,
+        "64": 3.261,
+        "65": 3.268,
+        "66": 3.087,
+        "67": 3.433,
+        "68": 3.234,
+        "69": 3.248,
+        "70": 3.455,
+        "71": 3.241,
+        "72": 3.587,
+        "73": 3.237,
+        "74": 3.219,
+        "75": 3.422,
+        "76": 3.439,
+        "77": 3.089,
+        "78": 3.274,
+        "79": 3.439
+      },
+      "method": "PoW values are times encoded in consecutive canonical headers. PoS intervals use a local monotonic clock and poll the finalized head approximately every 175 ms. Heights 60 through 79 were observed consecutively."
+    }
+  }
+}

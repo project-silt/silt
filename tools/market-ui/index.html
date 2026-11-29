@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f6f5ef">
+  <meta name="description" content="Trade locally funded subnet tokens against SILT on a reference-ledger order book.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+  <title>Silt Exchange</title>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="wordmark" aria-label="Silt"><span class="strata" aria-hidden="true"><i></i><i></i><i></i></span>silt</div>
+      <span class="mast-divider" aria-hidden="true"></span><span class="product-name">Exchange</span>
+      <div class="network"><span id="network-dot" class="dot"></span><span id="network-label">Loading market</span></div>
+    </div>
+  </header>
+  <main>
+    <div class="page-head"><h1>Subnet markets</h1><div class="context"><p id="network-detail"></p><a id="source-link" href="/?rehearsal=1" hidden>View recorded localnet</a></div></div>
+    <nav id="markets" class="markets" aria-label="Choose a subnet market"></nav>
+    <p id="connection" class="connection" role="status">Loading the local market…</p>
+    <div id="workspace" hidden class="workspace">
+      <section class="chart panel" aria-labelledby="chart-title">
+        <div class="chart-heading">
+          <div><h2 id="chart-title">Market depth</h2><div class="pair"><b id="pair-symbol"></b><span> / SILT</span></div></div>
+          <div class="legend"><span class="bid-key">Bids</span><span class="ask-key">Asks</span></div>
+        </div>
+        <div class="quotes">
+          <div><span>Best bid</span><strong id="best-bid"></strong></div>
+          <div><span>Best ask</span><strong id="best-ask"></strong></div>
+          <div><span>Spread</span><strong id="spread"></strong></div>
+        </div>
+        <div class="plot-head"><span id="chart-axis"></span><span id="chart-hover"></span></div>
+        <div id="canvas-frame"><canvas id="depth" aria-label="Cumulative market depth. Exact prices and sizes follow in the order book."></canvas></div>
+        <div class="x-label">Price in SILT</div>
+      </section>
+      <section class="ticket panel" aria-labelledby="ticket-title">
+        <div class="card-head"><h2 id="ticket-title">Limit order</h2></div>
+        <form id="order-form">
+          <div class="sides" role="group" aria-label="Order side"><button type="button" id="buy" aria-pressed="true">Buy</button><button type="button" id="sell" aria-pressed="false">Sell</button></div>
+          <label for="limit-price">Limit price <span>SILT per token</span></label>
+          <div class="inputbox"><input id="limit-price" name="price" type="text" inputmode="decimal" autocomplete="off" required><span>SILT</span></div>
+          <label for="quantity">Quantity</label>
+          <div class="inputbox"><input id="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" required><span id="quantity-unit"></span></div>
+          <dl class="estimate"><div><dt>Order value at limit</dt><dd id="order-value">—</dd></div><div><dt>Network fee</dt><dd id="fee"></dd></div></dl>
+          <button type="submit" class="submit" id="place">Place order</button>
+          <p id="ticket-status" role="status" class="ticket-status"></p>
+        </form>
+      </section>
+      <section class="book panel" aria-labelledby="book-title">
+        <div class="card-head"><h2 id="book-title">Order book</h2><span id="book-unit"></span></div>
+        <div class="book-sides">
+          <div><h3 class="side-title bid-key">Bids</h3><table class="levels"><thead><tr><th>Price <small>SILT</small></th><th>Size</th><th>Value <small>SILT</small></th></tr></thead><tbody id="bids"></tbody></table></div>
+          <div><h3 class="side-title ask-key">Asks</h3><table class="levels"><thead><tr><th>Price <small>SILT</small></th><th>Size</th><th>Value <small>SILT</small></th></tr></thead><tbody id="asks"></tbody></table></div>
+        </div>
+      </section>
+      <section class="wallet panel" aria-labelledby="wallet-title">
+        <div class="card-head"><h2 id="wallet-title">Available balances</h2><span>Demo account</span></div>
+        <dl id="balances" class="balances"></dl>
+      </section>
+      <section class="activity panel" aria-labelledby="activity-title">
+        <div class="card-head"><h2 id="activity-title">Market activity</h2></div>
+        <div class="activity-tabs" role="group" aria-label="Activity view"><button id="my-orders" aria-pressed="true">My open orders</button><button id="prints" aria-pressed="false">Recent trades</button></div>
+        <div class="table-scroll"><table class="history"><thead id="activity-head"></thead><tbody id="activity-body"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
