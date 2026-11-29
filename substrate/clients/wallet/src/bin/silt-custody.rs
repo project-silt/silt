@@ -6,7 +6,7 @@ use silt_runtime::{
     market::Book,
     services::{Offer, Purchase},
     subnets::{AssetId, Subnet},
-    Account,
+    Account, NativeHoldings,
 };
 use sp_crypto_hashing::{blake2_128, twox_128};
 use std::{collections::BTreeMap, env, io};
@@ -61,7 +61,18 @@ fn decode(store: &str, mut key: &[u8], mut data: &[u8]) -> Result<Value> {
             "0x{}",
             hex::encode(<[u8; 32]>::decode_all(&mut data)?)
         )),
-        "SiltTransactions.NativeTotals" => json!(<[u64; 4]>::decode_all(&mut data)?),
+        // Pre-release SDK states kept only the four amounts. Keep them auditable
+        // even after the runtime added funded-position counts for election weights.
+        "SiltTransactions.NativeTotals" if data.len() == 4 * 8 => {
+            json!(<[u64; 4]>::decode_all(&mut data)?)
+        }
+        "SiltTransactions.NativeTotals" => {
+            let totals = NativeHoldings::decode_all(&mut data)?;
+            json!({
+                "amounts": [totals.free, totals.bonds, totals.nominations, totals.immature],
+                "candidates": totals.candidates, "nominators": totals.nominators,
+            })
+        }
         "Silt.Nominees" => json!(<(u64, Vec<Account>)>::decode_all(&mut data)?.0),
         "Silt.Immature" => json!(<(Account, u64)>::decode_all(&mut data)?.1),
         "SiltStake.Unlocking" => json!(Vec::<(u32, u64)>::decode_all(&mut data)?
@@ -136,4 +147,31 @@ fn main() -> Result<()> {
         .collect::<Result<Vec<_>>>()?;
     println!("{}", serde_json::to_string(&values)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use codec::Encode;
+
+    #[test]
+    fn decode_both_sdk_custody_layouts_and_reject_truncation() {
+        let store = "SiltTransactions.NativeTotals";
+        let old = [28u64, 5, 9, 2].encode();
+        assert_eq!(decode(store, &[], &old).unwrap(), json!([28, 5, 9, 2]));
+        let totals = NativeHoldings {
+            candidates: 1,
+            nominators: 2,
+            free: 28,
+            bonds: 5,
+            nominations: 9,
+            immature: 2,
+        }
+        .encode();
+        assert_eq!(
+            decode(store, &[], &totals).unwrap(),
+            json!({"amounts": [28, 5, 9, 2], "candidates": 1, "nominators": 2})
+        );
+        assert!(decode(store, &[], &totals[..47]).is_err());
+    }
 }

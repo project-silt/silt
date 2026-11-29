@@ -49,6 +49,16 @@ class CustodyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "phase issuance"):
             reconcile(10, 8, self.rows.__getitem__)
 
+    def test_position_counts_do_not_count_empty_rows_or_accept_wrong_weights_input(self):
+        self.rows["Silt.Bonds"].append(0)
+        totals = {"candidates": 1, "nominators": 1, "amounts": self.rows["SiltTransactions.NativeTotals"][0]}
+        self.rows["SiltTransactions.NativeTotals"] = [totals]
+        report = reconcile(10, 8, self.rows.__getitem__)
+        self.assertEqual(report["funded_positions"], {"candidates": 1, "nominators": 1})
+        totals["candidates"] = 2
+        with self.assertRaisesRegex(ValueError, "funded position count"):
+            reconcile(10, 8, self.rows.__getitem__)
+
     def test_requested_state_must_belong_to_actual_finalized_history(self):
         parent, tip, other = ["0x" + sym * 64 for sym in ("a", "b", "c")]
         headers = {tip: {"number": "0x20", "parentHash": parent}, parent: {"number": "0x1f"}}

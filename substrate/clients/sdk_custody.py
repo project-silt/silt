@@ -49,11 +49,22 @@ def reconcile(height, last_mined, scan):
     require(pow_issued == issuance(last_mined) and pos_issued == issuance(height) - pow_issued,
             "phase issuance disagrees with canonical heights")
     liquid = sum(scan("Silt.Free"))
-    bonded = sum(scan("Silt.Bonds"))
-    nominated = sum(scan("Silt.Nominees"))
+    def sum_positions(store):
+        grains = count = 0
+        for amount in scan(store):
+            grains += amount
+            count += int(amount > 0)
+        return grains, count
+    bonded, candidates = sum_positions("Silt.Bonds")
+    nominated, nominators = sum_positions("Silt.Nominees")
     immature = sum(scan("Silt.Immature"))
     recomputed = [liquid, bonded, nominated, immature]
-    require(scalar("SiltTransactions.NativeTotals", [0]*4) == recomputed,
+    totals = scalar("SiltTransactions.NativeTotals", [0]*4)
+    if isinstance(totals, dict):
+        require(totals["candidates"] == candidates and totals["nominators"] == nominators,
+                "funded position count disagrees with underlying accounts")
+        totals = totals["amounts"]
+    require(totals == recomputed,
             "native bucket total disagrees with underlying accounts")
     unlocking = sum(sum(chunks) for chunks in scan("SiltStake.Unlocking"))
     require(unlocking == scalar("SiltStake.UnlockTotal"), "unbonding escrow mismatch")
@@ -99,7 +110,8 @@ def reconcile(height, last_mined, scan):
     existing = sum(categories.values())
     require(existing + burned == pow_issued + pos_issued, "SILT existence plus burns differs from gross issuance")
     return dict(height=height, last_mining_height=last_mined, pow_issued=pow_issued,
-                pos_issued=pos_issued, burned=burned, existing=existing, custody=categories, subnets=networks)
+                pos_issued=pos_issued, burned=burned, existing=existing, custody=categories,
+                funded_positions=dict(candidates=candidates, nominators=nominators), subnets=networks)
 
 
 def finalized_ancestor(endpoint, requested_height):

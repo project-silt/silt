@@ -1,6 +1,7 @@
 """Sign locally, submit via standard Substrate RPC, and read finalized Silt receipts."""
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -21,6 +22,23 @@ def normalize_hash(value):
         "expected a 32-byte hexadecimal hash",
     )
     return "0x" + value.removeprefix("0x").lower()
+
+
+def extrinsic_bytes(wire):
+    # Typed SDK blocks can encode byte arrays in JSON; opaque blocks use 0x hex.
+    limit = 1024 * 1024
+    if isinstance(wire, str):
+        require(
+            len(wire) <= 2 + 2 * limit and re.fullmatch(r"0x(?:[a-fA-F0-9]{2})+", wire),
+            "invalid hexadecimal block extrinsic",
+        )
+        return bytes.fromhex(wire[2:])
+    require(
+        isinstance(wire, list) and 0 < len(wire) <= limit
+        and all(type(b) is int and 0 <= b < 256 for b in wire),
+        "invalid byte-array block extrinsic",
+    )
+    return bytes(wire)
 
 
 def local(wallet, *args, data=None):
@@ -222,6 +240,12 @@ class Chain:
         return tx_hash
 
     def wait(self, signed, since, finalized=True, parent=None):
+        wanted = extrinsic_bytes(signed["extrinsic"])
+        require(
+            "0x" + hashlib.blake2b(wanted, digest_size=32).hexdigest()
+            == normalize_hash(signed["extrinsic_hash"]),
+            "signed extrinsic hash differs from its bytes",
+        )
         deadline = time.monotonic() + self.timeout
         height = since + 1
         while time.monotonic() < deadline:
@@ -252,7 +276,7 @@ class Chain:
                     and block["block"]["header"]["parentHash"] != parent
                 ):
                     break
-                if signed["extrinsic"] in block["block"]["extrinsics"]:
+                if any(extrinsic_bytes(item) == wanted for item in block["block"]["extrinsics"]):
                     receipt = self.query(
                         {"Receipt": {"tx": list(bytes.fromhex(signed["tx_id"]))}},
                         block_hash,
@@ -300,6 +324,29 @@ class Chain:
         )
         return {**record, "preflight": preview}
 
+    def fund_or_use_grant(self, key, request, sponsor=None):
+        """Sponsor one committed call, or let the designated holder redeem it."""
+        require(normalize_hash(request.get("genesis")) == self.genesis, "fee request belongs to another chain")
+        worker = request.get("account")
+        require(isinstance(worker, list) and len(worker) == 32
+                and all(type(b) is int and 0 <= b < 256 for b in worker), "invalid worker account")
+        nonce, expires, call = (request.get(field) for field in ("nonce", "expires", "call"))
+        require(type(nonce) is int and nonce >= 0 and type(expires) is int and isinstance(call, dict),
+                "invalid fee request terms")
+        digest = normalize_hash(local(self.wallet, "hash-call", data=call))
+        require(digest == normalize_hash(request.get("call_hash")), "call differs from fee request")
+        height, block = self.head()
+        require(height < expires and self.query({"Account": {"account": worker}}, block)["nonce"] == nonce,
+                "request expired or worker nonce changed")
+        if sponsor is None:
+            grant = {"Grant": {"worker": worker, "nonce": nonce, "expires": expires,
+                               "call_hash": list(bytes.fromhex(digest[2:]))}}
+            return self.send(key, {"Paid": {"fee": "Native", "call": grant}})
+        signer = local(self.wallet, "address", key)["account"]
+        require(bytes(worker).hex() == signer, "fee request belongs to a different worker")
+        return self.send(key, {"Paid": {"fee": {"Grant": {"sponsor": self.account(sponsor)}}, "call": call}},
+                         expected_nonce=nonce)
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -320,6 +367,12 @@ def main():
             action="store_true",
             help="use the provisional mining tip before the first checkpoint",
         )
+    for name in ("grant", "use-grant"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("key", type=Path, help="your own signing key")
+        cmd.add_argument("input", type=Path, help="the checked fee request from sdk_round.py")
+        if name == "use-grant":
+            cmd.add_argument("--sponsor", required=True, help="sponsor's prefix-42 address or hex account")
     a = p.parse_args()
     chain = Chain(a.wallet, a.rpc, a.genesis, a.timeout)
     data = json.loads(a.input.read_bytes())
@@ -327,6 +380,8 @@ def main():
         answer = chain.query(data, normalize_hash(a.at) if a.at else None)
     elif a.command == "preview":
         answer = chain.prepare(a.key, data, not a.mined)
+    elif a.command in ("grant", "use-grant"):
+        answer = chain.fund_or_use_grant(a.key, data, getattr(a, "sponsor", None))
     else:
         answer = chain.send(a.key, data, not a.mined)
     print(json.dumps(answer, indent=2))
