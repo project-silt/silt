@@ -1,0 +1,482 @@
+use crate::service::Client;
+use codec::{DecodeAll, Encode};
+use sc_client_api::{backend::Finalizer, AuxStore};
+use sc_consensus::{
+    import_queue::Verifier, BlockImportParams, ForkChoiceStrategy, JustificationImport, StateAction,
+};
+use silt_consensus::{
+    checkpoint::{self, Certificate, Committee, Instance},
+    Proposal,
+};
+use silt_runtime::{
+    sdk::{Block, ConsensusState, SiltApi},
+    Account, Header,
+};
+use sp_api::{Core, ProvideRuntimeApi};
+use sp_blockchain::HeaderBackend;
+use sp_core::H256;
+use sp_runtime::{generic::DigestItem, traits::Header as _, Justification};
+use std::{
+    str::FromStr,
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+pub const ENGINE: [u8; 4] = *b"SILT";
+const ANCHOR_KEY: &[u8] = b"silt-sdk/first-election/v1";
+const MAX_CERTIFICATE_BYTES: usize = 1_048_576;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, codec::Encode, codec::Decode)]
+pub struct LaunchAnchor {
+    pub height: u32,
+    pub hash: H256,
+}
+
+impl FromStr for LaunchAnchor {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        let (height, hash) = s.split_once(':').ok_or("expected HEIGHT:0xHASH")?;
+        let height = height.parse().map_err(|_| "invalid election height")?;
+        if height == 0 {
+            return Err("the funded election must follow genesis".into());
+        }
+        let hash = hash.parse().map_err(|_| "invalid election block hash")?;
+        Ok(Self { height, hash })
+    }
+}
+
+pub(crate) fn now_millis() -> Result<u64, String> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_millis()
+        .try_into()
+        .map_err(|_| "clock exceeds u64".into())
+}
+
+fn work_key(hash: H256) -> Vec<u8> {
+    (b"silt-sdk/work/v1", hash).encode()
+}
+
+fn target_work(difficulty: u32) -> Result<u128, String> {
+    if difficulty == 0 {
+        return Err("zero mining difficulty".into());
+    }
+    let outcomes = 1u128 << 64;
+    Ok(outcomes / (outcomes / u128::from(difficulty)))
+}
+
+/// The same fork-specific anchor and signing electorate are used for local signing
+/// and verification of peer certificates. Only a certificate may advance finality.
+pub struct Ballot {
+    pub instance: Instance,
+    pub members: Vec<(Account, u64)>,
+    pub min_signers: u32,
+    pub min_stake: u64,
+    pub mined: bool,
+}
+
+#[derive(Clone)]
+pub struct ImportVerifier {
+    pub client: Arc<Client>,
+    anchor: Option<LaunchAnchor>,
+}
+
+impl ImportVerifier {
+    pub fn new(client: Arc<Client>, requested: Option<LaunchAnchor>) -> Result<Self, String> {
+        let old = client
+            .get_aux(ANCHOR_KEY)
+            .map_err(|e| e.to_string())?
+            .map(|v| LaunchAnchor::decode_all(&mut &v[..]).map_err(|e| e.to_string()))
+            .transpose()?;
+        if let (Some(a), Some(b)) = (old, requested) {
+            if a != b {
+                return Err("installed election conflicts with the supplied manifest".into());
+            }
+        }
+        if old.is_none() {
+            if let Some(anchor) = requested {
+                client
+                    .insert_aux(&[(ANCHOR_KEY, anchor.encode().as_slice())], &[])
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(Self {
+            client,
+            anchor: old.or(requested),
+        })
+    }
+
+    pub fn state(&self, hash: H256) -> Result<ConsensusState, String> {
+        self.client
+            .runtime_api()
+            .consensus_state(hash)
+            .map_err(|e| e.to_string())
+    }
+
+    pub(crate) fn ancestor(&self, mut hash: H256, height: u32) -> Result<H256, String> {
+        loop {
+            let header = self
+                .client
+                .header(hash)
+                .map_err(|e| e.to_string())?
+                .ok_or("missing branch ancestor")?;
+            if *header.number() == height {
+                return Ok(hash);
+            }
+            if *header.number() < height {
+                return Err("ancestor is above the branch".into());
+            }
+            if self
+                .client
+                .hash(*header.number())
+                .map_err(|e| e.to_string())?
+                == Some(hash)
+            {
+                return self
+                    .client
+                    .hash(height)
+                    .map_err(|e| e.to_string())?
+                    .ok_or("missing canonical ancestor".into());
+            }
+            hash = *header.parent_hash();
+        }
+    }
+
+    fn work(&self, hash: H256) -> Result<u128, String> {
+        if hash == self.client.info().genesis_hash {
+            return Ok(0);
+        }
+        let bytes = self
+            .client
+            .get_aux(&work_key(hash))
+            .map_err(|e| e.to_string())?
+            .ok_or("missing cumulative work for imported block")?;
+        u128::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())
+    }
+
+    /// Terminal height and election are derived from funded state; they may move together.
+    pub fn ballot_context(&self, branch: H256) -> Result<Ballot, String> {
+        let state = self.state(branch)?;
+        let first = state
+            .first_election
+            .ok_or("waiting for a funded election")?;
+        let manifest = self
+            .anchor
+            .ok_or("waiting for the verified launch election")?;
+        let info = self.client.info();
+        let finalized = info.finalized_number;
+        if first != manifest.height
+            || (finalized < first && self.ancestor(branch, first)? != manifest.hash)
+        {
+            return Err("branch does not contain the verified funded election".into());
+        }
+        // After the network finalizes the first checkpoint, every candidate must
+        // extend current finality, including when the local best mining tip moves.
+        if finalized != 0 && self.ancestor(branch, finalized)? != info.finalized_hash {
+            return Err("branch does not extend finalized history".into());
+        }
+        let offset = first
+            .checked_sub(state.bootstrap_height)
+            .ok_or("invalid first election")?;
+        let first_vote = first.checked_add(2).ok_or("checkpoint height overflow")?;
+        let snapshot = state
+            .snapshot_height
+            .checked_add(offset)
+            .ok_or("election height overflow")?;
+        let terminal = state
+            .pow_blocks
+            .checked_add(offset)
+            .ok_or("terminal height overflow")?;
+        let (height, anchor, electorate, mined) = if finalized < first_vote {
+            (first_vote, first, first, true)
+        } else if finalized < snapshot {
+            (snapshot, first_vote, first, true)
+        } else if finalized < terminal {
+            (terminal, snapshot, snapshot, true)
+        } else if finalized == terminal {
+            (
+                terminal.checked_add(1).ok_or("height overflow")?,
+                terminal,
+                snapshot,
+                false,
+            )
+        } else {
+            (
+                finalized.checked_add(1).ok_or("height overflow")?,
+                finalized,
+                finalized,
+                false,
+            )
+        };
+        let anchor_hash = self.ancestor(branch, anchor)?;
+        let electorate_hash = if anchor == electorate {
+            anchor_hash
+        } else {
+            self.ancestor(branch, electorate)?
+        };
+        let voting = self.state(electorate_hash)?;
+        Ok(Ballot {
+            instance: Instance {
+                genesis: info.genesis_hash.0,
+                anchor: anchor_hash.0,
+                height: u64::from(height),
+            },
+            members: voting.committee,
+            min_stake: voting.min_signing_stake,
+            min_signers: voting.min_signers,
+            mined,
+        })
+    }
+
+    pub(crate) fn verify_certificate(
+        &self,
+        header: &Header,
+        bytes: &[u8],
+        mined: bool,
+    ) -> Result<(), String> {
+        if bytes.len() > MAX_CERTIFICATE_BYTES {
+            return Err("oversized Silt justification".into());
+        }
+        let cert = Certificate::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())?;
+        let ballot = self.ballot_context(*header.parent_hash())?;
+        let proposal = Proposal {
+            genesis: self.client.info().genesis_hash.0,
+            parent: header.parent_hash().0,
+            height: u64::from(*header.number()),
+            hash: header.hash().0,
+        };
+        if ballot.mined != mined
+            || ballot.instance.height != proposal.height
+            || cert.prepared.value != proposal
+        {
+            return Err("certificate does not identify the expected checkpoint".into());
+        }
+        checkpoint::check_commit(
+            &ballot.instance,
+            &cert,
+            &Committee {
+                members: &ballot.members,
+                min_signers: ballot.min_signers,
+                min_stake: ballot.min_stake,
+            },
+        )
+        .map_err(str::to_owned)?;
+        Ok(())
+    }
+
+    pub(crate) fn validate_candidate(
+        &self,
+        candidate: &silt_consensus::driver::Candidate,
+        ballot: &Ballot,
+        preferred: bool,
+    ) -> Result<Block, String> {
+        let mut block: Block = silt_consensus::driver::decode_wire(&candidate.body)?;
+        let sealed = block.header.clone();
+        let parent = *sealed.parent_hash();
+        let h = *sealed.number();
+        let actual = self.ballot_context(parent)?;
+        if actual.instance != ballot.instance
+            || actual.members != ballot.members
+            || actual.mined != ballot.mined
+            || candidate.value
+                != (Proposal {
+                    genesis: self.client.info().genesis_hash.0,
+                    height: u64::from(h),
+                    parent: parent.0,
+                    hash: sealed.hash().0,
+                })
+            || candidate.value.height != ballot.instance.height
+            || self
+                .client
+                .number(parent)
+                .map_err(|e| e.to_string())?
+                .and_then(|n| n.checked_add(1))
+                != Some(h)
+        {
+            return Err("proposal does not extend the expected election and signing slot".into());
+        }
+        if ballot.mined {
+            self.verify_pow(&mut block.header, &self.state(parent)?)?;
+            if preferred && self.client.hash(h).map_err(|e| e.to_string())? != Some(sealed.hash()) {
+                return Err("waiting for the preferred mined checkpoint".into());
+            }
+        } else if !sealed.digest().logs.is_empty() || parent != self.client.info().finalized_hash {
+            return Err("staking proposal must extend the finalized tip".into());
+        }
+        // This executes every signed action, the one stage reward and both trie
+        // root checks in the actual parent Wasm. Dropping this API drops its overlay.
+        self.client
+            .runtime_api()
+            .execute_block(parent, block.clone().into())
+            .map_err(|e| e.to_string())?;
+        block.header = sealed;
+        Ok(block)
+    }
+
+    fn verify_pow(
+        &self,
+        header: &mut Header,
+        state: &ConsensusState,
+    ) -> Result<(DigestItem, u32), String> {
+        let seal = header.digest_mut().pop().ok_or("missing mining seal")?;
+        let DigestItem::Seal(ENGINE, bytes) = &seal else {
+            return Err("invalid mining seal".into());
+        };
+        let nonce = u64::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())?;
+        let [DigestItem::PreRuntime(ENGINE, data)] = header.digest().logs.as_slice() else {
+            return Err("expected one timed mining digest".into());
+        };
+        let (timestamp, difficulty) =
+            <(u64, u32)>::decode_all(&mut &data[..]).map_err(|e| e.to_string())?;
+        if difficulty != state.next_difficulty
+            || timestamp <= state.last_timestamp
+            || timestamp > now_millis()?.saturating_add(6_000)
+        {
+            return Err("incorrect mining difficulty or timestamp".into());
+        }
+        silt_consensus::check_work(
+            &self.client.info().genesis_hash.0,
+            &header.parent_hash().0,
+            u64::from(*header.number()),
+            &header.hash().0,
+            difficulty,
+            nonce,
+        )
+        .map_err(str::to_owned)?;
+        Ok((seal, difficulty))
+    }
+}
+
+#[async_trait::async_trait]
+impl Verifier<Block> for ImportVerifier {
+    async fn verify(
+        &self,
+        mut block: BlockImportParams<Block>,
+    ) -> Result<BlockImportParams<Block>, String> {
+        // A complete body, executed against its verified parent, is mandatory for this chain.
+        if block.body.is_none()
+            || !matches!(
+                block.state_action,
+                StateAction::Execute | StateAction::ExecuteIfPossible
+            )
+        {
+            return Err("Silt requires full block execution".into());
+        }
+        block.state_action = StateAction::Execute;
+        block.create_gap = false;
+        let sealed = block.header.clone();
+        let hash = sealed.hash();
+        if block.post_hash.is_some_and(|claimed| claimed != hash) {
+            return Err("block hash mismatch".into());
+        }
+        let parent = *sealed.parent_hash();
+        let height = *sealed.number();
+        let info = self.client.info();
+        if info.finalized_number > 0
+            && (height <= info.finalized_number
+                || self.ancestor(parent, info.finalized_number)? != info.finalized_hash)
+        {
+            return Err("new block does not extend finalized history".into());
+        }
+        let state = self.state(parent)?;
+        let mined = !state.pos_active && state.terminal_height.is_none_or(|last| height <= last);
+        let proof = block
+            .justifications
+            .as_ref()
+            .map(|j| {
+                if j.iter().count() != 1 {
+                    return Err("expected one Silt justification");
+                }
+                j.get(ENGINE).ok_or("unknown justification engine")
+            })
+            .transpose()?;
+        if let Some(proof) = proof {
+            self.verify_certificate(&sealed, proof, mined)?;
+        } else if !mined {
+            return Err("missing staking certificate".into());
+        }
+        block.finalized = proof.is_some();
+        let parent_work = self.work(parent)?;
+        let work = if mined {
+            let (seal, difficulty) = self.verify_pow(&mut block.header, &state)?;
+            block.post_digests.push(seal);
+            parent_work
+                .checked_add(target_work(difficulty)?)
+                .ok_or("work overflow")?
+        } else {
+            if !sealed.digest().logs.is_empty() {
+                return Err("unexpected staking header digest".into());
+            }
+            parent_work
+        };
+        let mut wins = block.finalized
+            || work > self.work(info.best_hash)?
+            || (work == self.work(info.best_hash)? && hash < info.best_hash);
+        if let Some(pin) = self
+            .anchor
+            .filter(|pin| info.finalized_number < pin.height && height >= pin.height)
+        {
+            let election = if height == pin.height {
+                hash
+            } else {
+                self.ancestor(parent, pin.height)?
+            };
+            if election != pin.hash {
+                return Err("conflicting launch election".into());
+            }
+            if info.best_number < pin.height
+                || self.ancestor(info.best_hash, pin.height)? != pin.hash
+            {
+                wins = true;
+            }
+        }
+        block.fork_choice = Some(ForkChoiceStrategy::Custom(wins));
+        block.auxiliary.push((work_key(hash), Some(work.encode())));
+        Ok(block)
+    }
+}
+
+#[async_trait::async_trait]
+impl JustificationImport<Block> for ImportVerifier {
+    type Error = sp_consensus::Error;
+    async fn on_start(&mut self) -> Vec<(H256, u32)> {
+        Vec::new()
+    }
+    async fn import_justification(
+        &mut self,
+        hash: H256,
+        number: u32,
+        proof: Justification,
+    ) -> Result<(), Self::Error> {
+        let bad = |msg: &str| sp_consensus::Error::ClientImport(msg.to_owned());
+        if proof.0 != ENGINE {
+            return Err(bad("unknown justification engine"));
+        }
+        let header = self
+            .client
+            .header(hash)
+            .map_err(|e| bad(&e.to_string()))?
+            .ok_or_else(|| bad("unknown checkpoint"))?;
+        if *header.number() != number {
+            return Err(bad("wrong checkpoint height"));
+        }
+        let info = self.client.info();
+        if number <= info.finalized_number {
+            return if self.client.hash(number).map_err(|e| bad(&e.to_string()))? == Some(hash) {
+                Ok(())
+            } else {
+                Err(bad("conflicts with finality"))
+            };
+        }
+        let mined = matches!(
+            header.digest().logs.last(),
+            Some(DigestItem::Seal(ENGINE, _))
+        );
+        self.verify_certificate(&header, &proof.1, mined)
+            .map_err(sp_consensus::Error::ClientImport)?;
+        self.client
+            .finalize_block(hash, Some(proof), true)
+            .map_err(|e| bad(&e.to_string()))
+    }
+}
