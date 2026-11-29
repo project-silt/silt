@@ -1,6 +1,6 @@
 use crate::service::Client;
 use codec::{DecodeAll, Encode};
-use sc_client_api::{backend::Finalizer, AuxStore};
+use sc_client_api::AuxStore;
 use sc_consensus::{
     import_queue::Verifier, BlockImportParams, ForkChoiceStrategy, JustificationImport, StateAction,
 };
@@ -66,6 +66,58 @@ fn target_work(difficulty: u32) -> Result<u128, String> {
     Ok(outcomes / (outcomes / u128::from(difficulty)))
 }
 
+fn select_by_work(
+    block: &mut BlockImportParams<Block>,
+    difficulty: Option<u32>,
+    hash: H256,
+    best: H256,
+    read_work: impl Fn(H256) -> Result<u128, String>,
+) -> Result<bool, String> {
+    let Some(difficulty) = difficulty else {
+        return Ok(block.finalized);
+    };
+    let work = read_work(*block.header.parent_hash())?
+        .checked_add(target_work(difficulty)?)
+        .ok_or("work overflow")?;
+    block.auxiliary.push((work_key(hash), Some(work.encode())));
+    if block.finalized {
+        return Ok(true);
+    }
+    let best_work = read_work(best)?;
+    Ok(work > best_work || (work == best_work && hash < best))
+}
+
+#[cfg(test)]
+mod work_tests {
+    use super::*;
+    use sp_consensus::BlockOrigin;
+
+    #[test]
+    fn staking_never_reads_or_records_mining_work() {
+        let parent = H256::repeat_byte(1);
+        let hash = H256::repeat_byte(2);
+        let best = H256::repeat_byte(3);
+        let header = Header::new(33, H256::zero(), H256::zero(), parent, Default::default());
+        let mut block = BlockImportParams::<Block>::new(BlockOrigin::Own, header);
+        block.finalized = true;
+        assert!(
+            select_by_work(&mut block, None, hash, best, |_| panic!("PoS work lookup")).unwrap()
+        );
+        assert!(block.auxiliary.is_empty());
+
+        // A certified mining block still persists work for mining descendants.
+        assert!(select_by_work(&mut block, Some(2), hash, best, |h| {
+            assert_eq!(h, parent);
+            Ok(5)
+        })
+        .unwrap());
+        assert_eq!(
+            block.auxiliary,
+            vec![(work_key(hash), Some(7u128.encode()))]
+        );
+    }
+}
+
 /// The same fork-specific anchor and signing electorate are used for local signing
 /// and verification of peer certificates. Only a certificate may advance finality.
 pub struct Ballot {
@@ -101,10 +153,12 @@ impl ImportVerifier {
                     .map_err(|e| e.to_string())?;
             }
         }
-        Ok(Self {
+        let verifier = Self {
             client,
             anchor: old.or(requested),
-        })
+        };
+        verifier.resume_finality()?;
+        Ok(verifier)
     }
 
     pub fn state(&self, hash: H256) -> Result<ConsensusState, String> {
@@ -397,22 +451,19 @@ impl Verifier<Block> for ImportVerifier {
             return Err("missing staking certificate".into());
         }
         block.finalized = proof.is_some();
-        let parent_work = self.work(parent)?;
-        let work = if mined {
+        let difficulty = if mined {
             let (seal, difficulty) = self.verify_pow(&mut block.header, &state)?;
             block.post_digests.push(seal);
-            parent_work
-                .checked_add(target_work(difficulty)?)
-                .ok_or("work overflow")?
+            Some(difficulty)
         } else {
             if !sealed.digest().logs.is_empty() {
                 return Err("unexpected staking header digest".into());
             }
-            parent_work
+            None
         };
-        let mut wins = block.finalized
-            || work > self.work(info.best_hash)?
-            || (work == self.work(info.best_hash)? && hash < info.best_hash);
+        let mut wins = select_by_work(&mut block, difficulty, hash, info.best_hash, |h| {
+            self.work(h)
+        })?;
         if let Some(pin) = self
             .anchor
             .filter(|pin| info.finalized_number < pin.height && height >= pin.height)
@@ -432,7 +483,6 @@ impl Verifier<Block> for ImportVerifier {
             }
         }
         block.fork_choice = Some(ForkChoiceStrategy::Custom(wins));
-        block.auxiliary.push((work_key(hash), Some(work.encode())));
         Ok(block)
     }
 }
@@ -461,22 +511,7 @@ impl JustificationImport<Block> for ImportVerifier {
         if *header.number() != number {
             return Err(bad("wrong checkpoint height"));
         }
-        let info = self.client.info();
-        if number <= info.finalized_number {
-            return if self.client.hash(number).map_err(|e| bad(&e.to_string()))? == Some(hash) {
-                Ok(())
-            } else {
-                Err(bad("conflicts with finality"))
-            };
-        }
-        let mined = matches!(
-            header.digest().logs.last(),
-            Some(DigestItem::Seal(ENGINE, _))
-        );
-        self.verify_certificate(&header, &proof.1, mined)
-            .map_err(sp_consensus::Error::ClientImport)?;
-        self.client
-            .finalize_block(hash, Some(proof), true)
-            .map_err(|e| bad(&e.to_string()))
+        self.commit_proof(hash, proof, false)
+            .map_err(sp_consensus::Error::ClientImport)
     }
 }

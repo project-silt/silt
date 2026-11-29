@@ -20,3 +20,15 @@ Query `silt_electionManifest` over JSON-RPC. The result is null until the curren
 Keep the node database and the complete `chains/silt-sdk-testnet/silt-votes` directory together. Stop the signing process before moving or backing up its state. Use exactly one active copy of a validator key. The unresolved slot's signing journal and retry state are witnessed by the database before the node returns a ballot. A journal mismatch stops signing. An operator missing recent signing history can run an observer and rotate to a fresh authorized key. Restoring an old database and old journal together requires operator knowledge of subsequent signing activity. The local witness cannot establish what another copy of a key has signed.
 
 Validators retain proposed block bodies for recovery until the corresponding height is finalized. Cleanup uses bounded database transactions and resumes after a restart. The SDK database's selected pruning policy separately controls ordinary blocks and historical state. For an independent testnet, keep an archive available for replay from genesis.
+
+The import queue executes every incoming block. When a certificate selects a mining fork, the node records the certified block and its pending proof together, then finalizes the known block and updates the canonical index atomically. A restart resumes an interrupted finalization. Certified staking blocks require no cumulative mining-work record.
+
+The original partition drill preserved one public database that reported best height 31 and finalized height 32. On a fresh copy the repaired node selected the existing certified block at 32, including its original state root. The [paired Docker observations](tests/verified-terminal-head-recovery.json) record both binaries and their RPC results. With the saved database volume and either recorded image on the local machine, this command reproduces one observation from the repository root.
+
+```sh
+docker run --rm --network none \
+  --mount type=volume,source=silt-sdk-stalled-public-history-01,target=/evidence,readonly \
+  --mount type=tmpfs,target=/scratch,tmpfs-size=900000000 \
+  --mount "type=bind,source=$PWD/substrate/sdk-node/tests/inspect_terminal_db.py,target=/probe.py,readonly" \
+  --entrypoint python3 IMAGE_ID /probe.py
+```

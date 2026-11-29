@@ -1,0 +1,54 @@
+{
+  "scenario": "Reopen the saved public database from one observer after a two-by-two mining partition, a three-voter reconnection and a stalled terminal handoff. Each image receives a fresh copy of the same source. Neither observer has a key or any network peers.",
+  "source_volume": "silt-sdk-stalled-public-history-01",
+  "original": {
+    "image": "sha256:a90e20db39e961550ca68dde148ec0b414c5ed46f30eba83fd67c3828cd02227",
+    "node_sha256": "7e6646fa5308f1cb3b69a247eaeb36c15d460595cd8e9d5af26705dc2fad7dfc",
+    "raw_spec_sha256": "2746e6b3a9ebd36067c1acb113c563578e60dd2b0627eead74ca4f931dd22a17",
+    "genesis": "0x4917c8eef89412e0e84785bd2c5eda872c262bfdd4e0fd89dc063b5682718d70",
+    "best": {
+      "hash": "0x9da4963054cab3f33ac83e96787d1c364d381a08d9690bd86ecee61b8bfc893a",
+      "height": 31,
+      "parent": "0x10609024bf107a1258edc097627f397e39fc7b597273d9de62b46fce1072d1b0",
+      "state_root": "0x855b763d93413c004aeef4ff485986a50745ce07b3ba44cd826ed89f5feb01d2"
+    },
+    "finalized": {
+      "hash": "0x41757c1efceb3e390da6fa15bcde6b07f5e9620e5e9fb140127e17a68b42d9ed",
+      "height": 32,
+      "parent": "0x9da4963054cab3f33ac83e96787d1c364d381a08d9690bd86ecee61b8bfc893a",
+      "state_root": "0x003124da7beb7c84cc14288896c354e1541b71499717548693767af2c2eddf5b"
+    },
+    "finalized_parent": {
+      "hash": "0x9da4963054cab3f33ac83e96787d1c364d381a08d9690bd86ecee61b8bfc893a",
+      "height": 31,
+      "parent": "0x10609024bf107a1258edc097627f397e39fc7b597273d9de62b46fce1072d1b0",
+      "state_root": "0x855b763d93413c004aeef4ff485986a50745ce07b3ba44cd826ed89f5feb01d2"
+    },
+    "canonical_at_finalized_height": null
+  },
+  "repaired": {
+    "image": "sha256:8b6bb5280426bc0a21a40ebeafaa3789f815d782fa6ddb1040bfc47f491b8a64",
+    "node_sha256": "9119c293a0d76a3a0fa3f55773e35b0432492c6c8f5fa2eb90123923500de5e5",
+    "raw_spec_sha256": "2746e6b3a9ebd36067c1acb113c563578e60dd2b0627eead74ca4f931dd22a17",
+    "genesis": "0x4917c8eef89412e0e84785bd2c5eda872c262bfdd4e0fd89dc063b5682718d70",
+    "best": {
+      "hash": "0x41757c1efceb3e390da6fa15bcde6b07f5e9620e5e9fb140127e17a68b42d9ed",
+      "height": 32,
+      "parent": "0x9da4963054cab3f33ac83e96787d1c364d381a08d9690bd86ecee61b8bfc893a",
+      "state_root": "0x003124da7beb7c84cc14288896c354e1541b71499717548693767af2c2eddf5b"
+    },
+    "finalized": {
+      "hash": "0x41757c1efceb3e390da6fa15bcde6b07f5e9620e5e9fb140127e17a68b42d9ed",
+      "height": 32,
+      "parent": "0x9da4963054cab3f33ac83e96787d1c364d381a08d9690bd86ecee61b8bfc893a",
+      "state_root": "0x003124da7beb7c84cc14288896c354e1541b71499717548693767af2c2eddf5b"
+    },
+    "finalized_parent": {
+      "hash": "0x9da4963054cab3f33ac83e96787d1c364d381a08d9690bd86ecee61b8bfc893a",
+      "height": 31,
+      "parent": "0x10609024bf107a1258edc097627f397e39fc7b597273d9de62b46fce1072d1b0",
+      "state_root": "0x855b763d93413c004aeef4ff485986a50745ce07b3ba44cd826ed89f5feb01d2"
+    },
+    "canonical_at_finalized_height": "0x41757c1efceb3e390da6fa15bcde6b07f5e9620e5e9fb140127e17a68b42d9ed"
+  }
+}

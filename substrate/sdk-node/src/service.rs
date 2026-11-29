@@ -24,6 +24,11 @@ pub fn run(
     anchor: Option<LaunchAnchor>,
     validator_key: Option<&Path>,
 ) -> Result<TaskManager, Error> {
+    if !matches!(config.network.sync_mode, sc_network::config::SyncMode::Full) {
+        return Err(Error::Other(
+            "Silt requires full block-by-block synchronization".into(),
+        ));
+    }
     let executor = sc_service::new_wasm_executor::<sp_io::SubstrateHostFunctions>(&config.executor);
     let (client, backend, keystore, mut tasks) =
         sc_service::new_full_parts::<Block, RuntimeApi, _>(&config, None, executor, vec![])?;
@@ -39,7 +44,7 @@ pub fn run(
     .build();
     let queue = BasicQueue::new(
         verifier.clone(),
-        Box::new(client.clone()),
+        Box::new(verifier.clone()),
         Some(Box::new(verifier.clone())),
         &tasks.spawn_essential_handle(),
         config.prometheus_registry(),
