@@ -9,7 +9,7 @@
       "manifest": "substrate/sdk-node/Cargo.toml",
       "target": "aarch64-unknown-linux-gnu",
       "features": [],
-      "lock_sha256": "4fe827d2d674177d911a245b786ec3a0ce629a8940d48bd55afcf42799b9d18a",
+      "lock_sha256": "e9d237b9e974424d75846150815a6ffafa280390aa7d424be00b170beb6c00bc",
       "matches": [
         {
           "advisory": "RUSTSEC-2026-0543",
