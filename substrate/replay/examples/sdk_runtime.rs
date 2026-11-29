@@ -19,6 +19,9 @@ use sp_runtime::{
 };
 use std::{env, error::Error, fs};
 
+#[path = "support/stake_load.rs"]
+mod stake_load;
+
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 type State = sp_io::TestExternalities;
 const FORMAT: StateVersion = StateVersion::V1;
@@ -62,16 +65,17 @@ fn signed(signer: &Signer, genesis: H256, nonce: u64, action: Action) -> SignedT
 }
 
 fn build(parent: H256, height: u32, miner: Account, transactions: Vec<SignedTx>) -> Result<Block> {
-    let (stage, logs) = if height <= 9 {
-        let state: sdk::ConsensusState = native("SiltApi_consensus_state", &())?;
-        let stamp = (state.last_timestamp + 3000, state.next_difficulty);
-        (
-            Stage::Pow(miner),
-            vec![DigestItem::PreRuntime(sdk::ENGINE, stamp.encode())],
-        )
-    } else {
-        (Stage::Pos, vec![])
-    };
+    let state: sdk::ConsensusState = native("SiltApi_consensus_state", &())?;
+    let (stage, logs) =
+        if !state.pos_active && state.terminal_height.is_none_or(|end| height <= end) {
+            let stamp = (state.last_timestamp + 3000, state.next_difficulty);
+            (
+                Stage::Pow(miner),
+                vec![DigestItem::PreRuntime(sdk::ENGINE, stamp.encode())],
+            )
+        } else {
+            (Stage::Pos, vec![])
+        };
     let draft = Header::new(height, H256::zero(), H256::zero(), parent, Digest { logs });
     let _: sp_runtime::ExtrinsicInclusionMode = native("Core_initialize_block", &draft)?;
     let extrinsics: Vec<_> = std::iter::once(sdk::stage_extrinsic(stage))
@@ -102,6 +106,9 @@ fn run() -> Result<()> {
         heap_pages: None,
     };
     let engine = WasmExecutor::<sp_io::SubstrateHostFunctions>::builder().build();
+    if env::args().nth(2).as_deref() == Some("--stake-load") {
+        return stake_load::run(&bytes, &code, &engine);
+    }
     let spec = Genesis {
         pow_blocks: 9,
         snapshot_height: 6,

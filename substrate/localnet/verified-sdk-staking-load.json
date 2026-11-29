@@ -1,0 +1,629 @@
+{
+  "scope": "Stake earned, bonded and nominated on the measured chain, one candidate concentrated among all approval lists. Native author and independent sc-executor release Wasm importer agree on every trie root. Final raw holdings reconcile with aggregate custody. Timers exclude signing, peer transport, consensus seals, durable database writes and the explicit audit scans.",
+  "cpu": "Apple M5",
+  "architecture": "arm64",
+  "runtimeWasmSha256": "e27e6c287eef4512efad9de8f004471f3f80ef8d92099917a06a9b968aa8bdcb",
+  "sourceSha256": {
+    "substrate/replay/examples/sdk_runtime.rs": "caabade38fe0fc2b7bacfd9f9c123a6d4d5e4122d35982e5a897a4758a5220df",
+    "substrate/replay/examples/support/stake_load.rs": "c088dff775c6b4f6ec2e604befec2e995339156752dc555bddabd50abc72b94d"
+  },
+  "build": "RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --manifest-path substrate/runtime/Cargo.toml --target wasm32v1-none --no-default-features --features sdk --crate-type cdylib -- -C link-arg=--export=__heap_base",
+  "command": "cargo run --release --locked --manifest-path substrate/replay/Cargo.toml --features sdk --example sdk_runtime -- substrate/runtime/target/wasm32v1-none/release/silt_runtime.wasm --stake-load",
+  "measurements": [
+    {
+      "candidates": 4,
+      "finalHeight": 55,
+      "fundedElectionHeight": 14,
+      "groups": {
+        "64_signed_transfers": {
+          "nativeAuthor": {
+            "maxNs": 23031500,
+            "medianNs": 7094542,
+            "n": 8,
+            "p95Ns": 23031500
+          },
+          "wasmImport": {
+            "maxNs": 27327000,
+            "medianNs": 14632667,
+            "n": 8,
+            "p95Ns": 27327000
+          }
+        },
+        "first_funded_election": {
+          "nativeAuthor": {
+            "maxNs": 566500,
+            "medianNs": 566500,
+            "n": 1,
+            "p95Ns": 566500
+          },
+          "wasmImport": {
+            "maxNs": 1242542,
+            "medianNs": 1242542,
+            "n": 1,
+            "p95Ns": 1242542
+          }
+        },
+        "first_staking_block": {
+          "nativeAuthor": {
+            "maxNs": 408333,
+            "medianNs": 408333,
+            "n": 1,
+            "p95Ns": 408333
+          },
+          "wasmImport": {
+            "maxNs": 616750,
+            "medianNs": 616750,
+            "n": 1,
+            "p95Ns": 616750
+          }
+        },
+        "ordinary_staking_payout": {
+          "nativeAuthor": {
+            "maxNs": 448084,
+            "medianNs": 203459,
+            "n": 22,
+            "p95Ns": 385250
+          },
+          "wasmImport": {
+            "maxNs": 625042,
+            "medianNs": 315375,
+            "n": 22,
+            "p95Ns": 617333
+          }
+        },
+        "paid_failed_bond": {
+          "nativeAuthor": {
+            "maxNs": 409625,
+            "medianNs": 409625,
+            "n": 1,
+            "p95Ns": 409625
+          },
+          "wasmImport": {
+            "maxNs": 749833,
+            "medianNs": 749833,
+            "n": 1,
+            "p95Ns": 749833
+          }
+        },
+        "session_turnover": {
+          "nativeAuthor": {
+            "maxNs": 279834,
+            "medianNs": 240666,
+            "n": 2,
+            "p95Ns": 279834
+          },
+          "wasmImport": {
+            "maxNs": 462167,
+            "medianNs": 403083,
+            "n": 2,
+            "p95Ns": 462167
+          }
+        },
+        "successor_election": {
+          "nativeAuthor": {
+            "maxNs": 299666,
+            "medianNs": 299666,
+            "n": 1,
+            "p95Ns": 299666
+          },
+          "wasmImport": {
+            "maxNs": 533541,
+            "medianNs": 533541,
+            "n": 1,
+            "p95Ns": 533541
+          }
+        },
+        "unfunded_election_height": {
+          "nativeAuthor": {
+            "maxNs": 159875,
+            "medianNs": 159875,
+            "n": 1,
+            "p95Ns": 159875
+          },
+          "wasmImport": {
+            "maxNs": 267291,
+            "medianNs": 267291,
+            "n": 1,
+            "p95Ns": 267291
+          }
+        }
+      },
+      "nominators": 16,
+      "positiveRewardAccounts": 20,
+      "seats": 4,
+      "targetsPerNominator": 4
+    },
+    {
+      "candidates": 16,
+      "finalHeight": 59,
+      "fundedElectionHeight": 18,
+      "groups": {
+        "64_signed_transfers": {
+          "nativeAuthor": {
+            "maxNs": 9966708,
+            "medianNs": 7618458,
+            "n": 8,
+            "p95Ns": 9966708
+          },
+          "wasmImport": {
+            "maxNs": 18178417,
+            "medianNs": 14704792,
+            "n": 8,
+            "p95Ns": 18178417
+          }
+        },
+        "first_funded_election": {
+          "nativeAuthor": {
+            "maxNs": 955958,
+            "medianNs": 955958,
+            "n": 1,
+            "p95Ns": 955958
+          },
+          "wasmImport": {
+            "maxNs": 2213709,
+            "medianNs": 2213709,
+            "n": 1,
+            "p95Ns": 2213709
+          }
+        },
+        "first_staking_block": {
+          "nativeAuthor": {
+            "maxNs": 557584,
+            "medianNs": 557584,
+            "n": 1,
+            "p95Ns": 557584
+          },
+          "wasmImport": {
+            "maxNs": 5948125,
+            "medianNs": 5948125,
+            "n": 1,
+            "p95Ns": 5948125
+          }
+        },
+        "ordinary_staking_payout": {
+          "nativeAuthor": {
+            "maxNs": 6696792,
+            "medianNs": 520459,
+            "n": 22,
+            "p95Ns": 4046166
+          },
+          "wasmImport": {
+            "maxNs": 4449042,
+            "medianNs": 1046291,
+            "n": 22,
+            "p95Ns": 2544875
+          }
+        },
+        "paid_failed_bond": {
+          "nativeAuthor": {
+            "maxNs": 456208,
+            "medianNs": 456208,
+            "n": 1,
+            "p95Ns": 456208
+          },
+          "wasmImport": {
+            "maxNs": 4055375,
+            "medianNs": 4055375,
+            "n": 1,
+            "p95Ns": 4055375
+          }
+        },
+        "session_turnover": {
+          "nativeAuthor": {
+            "maxNs": 1078083,
+            "medianNs": 594334,
+            "n": 2,
+            "p95Ns": 1078083
+          },
+          "wasmImport": {
+            "maxNs": 1724458,
+            "medianNs": 1217875,
+            "n": 2,
+            "p95Ns": 1724458
+          }
+        },
+        "successor_election": {
+          "nativeAuthor": {
+            "maxNs": 699250,
+            "medianNs": 699250,
+            "n": 1,
+            "p95Ns": 699250
+          },
+          "wasmImport": {
+            "maxNs": 1575041,
+            "medianNs": 1575041,
+            "n": 1,
+            "p95Ns": 1575041
+          }
+        },
+        "unfunded_election_height": {
+          "nativeAuthor": {
+            "maxNs": 10316292,
+            "medianNs": 10316292,
+            "n": 1,
+            "p95Ns": 10316292
+          },
+          "wasmImport": {
+            "maxNs": 375208,
+            "medianNs": 375208,
+            "n": 1,
+            "p95Ns": 375208
+          }
+        }
+      },
+      "nominators": 64,
+      "positiveRewardAccounts": 68,
+      "seats": 4,
+      "targetsPerNominator": 16
+    },
+    {
+      "candidates": 64,
+      "finalHeight": 80,
+      "fundedElectionHeight": 39,
+      "groups": {
+        "64_signed_transfers": {
+          "nativeAuthor": {
+            "maxNs": 11946250,
+            "medianNs": 9216333,
+            "n": 8,
+            "p95Ns": 11946250
+          },
+          "wasmImport": {
+            "maxNs": 20554000,
+            "medianNs": 16410417,
+            "n": 8,
+            "p95Ns": 20554000
+          }
+        },
+        "first_funded_election": {
+          "nativeAuthor": {
+            "maxNs": 1237917,
+            "medianNs": 1237917,
+            "n": 1,
+            "p95Ns": 1237917
+          },
+          "wasmImport": {
+            "maxNs": 3092875,
+            "medianNs": 3092875,
+            "n": 1,
+            "p95Ns": 3092875
+          }
+        },
+        "first_staking_block": {
+          "nativeAuthor": {
+            "maxNs": 1137375,
+            "medianNs": 1137375,
+            "n": 1,
+            "p95Ns": 1137375
+          },
+          "wasmImport": {
+            "maxNs": 1702125,
+            "medianNs": 1702125,
+            "n": 1,
+            "p95Ns": 1702125
+          }
+        },
+        "ordinary_staking_payout": {
+          "nativeAuthor": {
+            "maxNs": 1186125,
+            "medianNs": 1084042,
+            "n": 22,
+            "p95Ns": 1155000
+          },
+          "wasmImport": {
+            "maxNs": 1814583,
+            "medianNs": 1692708,
+            "n": 22,
+            "p95Ns": 1787958
+          }
+        },
+        "paid_failed_bond": {
+          "nativeAuthor": {
+            "maxNs": 243416,
+            "medianNs": 243416,
+            "n": 1,
+            "p95Ns": 243416
+          },
+          "wasmImport": {
+            "maxNs": 435334,
+            "medianNs": 435334,
+            "n": 1,
+            "p95Ns": 435334
+          }
+        },
+        "session_turnover": {
+          "nativeAuthor": {
+            "maxNs": 2346083,
+            "medianNs": 2121709,
+            "n": 2,
+            "p95Ns": 2346083
+          },
+          "wasmImport": {
+            "maxNs": 4593666,
+            "medianNs": 4581791,
+            "n": 2,
+            "p95Ns": 4593666
+          }
+        },
+        "successor_election": {
+          "nativeAuthor": {
+            "maxNs": 1037625,
+            "medianNs": 1037625,
+            "n": 1,
+            "p95Ns": 1037625
+          },
+          "wasmImport": {
+            "maxNs": 2784500,
+            "medianNs": 2784500,
+            "n": 1,
+            "p95Ns": 2784500
+          }
+        },
+        "unfunded_election_height": {
+          "nativeAuthor": {
+            "maxNs": 76958,
+            "medianNs": 76958,
+            "n": 1,
+            "p95Ns": 76958
+          },
+          "wasmImport": {
+            "maxNs": 134625,
+            "medianNs": 134625,
+            "n": 1,
+            "p95Ns": 134625
+          }
+        }
+      },
+      "nominators": 256,
+      "positiveRewardAccounts": 260,
+      "seats": 4,
+      "targetsPerNominator": 16
+    },
+    {
+      "candidates": 128,
+      "finalHeight": 110,
+      "fundedElectionHeight": 69,
+      "groups": {
+        "64_signed_transfers": {
+          "nativeAuthor": {
+            "maxNs": 59392416,
+            "medianNs": 19809458,
+            "n": 8,
+            "p95Ns": 59392416
+          },
+          "wasmImport": {
+            "maxNs": 84200458,
+            "medianNs": 42751833,
+            "n": 8,
+            "p95Ns": 84200458
+          }
+        },
+        "first_funded_election": {
+          "nativeAuthor": {
+            "maxNs": 2485625,
+            "medianNs": 2485625,
+            "n": 1,
+            "p95Ns": 2485625
+          },
+          "wasmImport": {
+            "maxNs": 6248792,
+            "medianNs": 6248792,
+            "n": 1,
+            "p95Ns": 6248792
+          }
+        },
+        "first_staking_block": {
+          "nativeAuthor": {
+            "maxNs": 20536417,
+            "medianNs": 20536417,
+            "n": 1,
+            "p95Ns": 20536417
+          },
+          "wasmImport": {
+            "maxNs": 6063209,
+            "medianNs": 6063209,
+            "n": 1,
+            "p95Ns": 6063209
+          }
+        },
+        "ordinary_staking_payout": {
+          "nativeAuthor": {
+            "maxNs": 24486250,
+            "medianNs": 4316084,
+            "n": 22,
+            "p95Ns": 20732375
+          },
+          "wasmImport": {
+            "maxNs": 18928000,
+            "medianNs": 6682625,
+            "n": 22,
+            "p95Ns": 18088375
+          }
+        },
+        "paid_failed_bond": {
+          "nativeAuthor": {
+            "maxNs": 457292,
+            "medianNs": 457292,
+            "n": 1,
+            "p95Ns": 457292
+          },
+          "wasmImport": {
+            "maxNs": 841042,
+            "medianNs": 841042,
+            "n": 1,
+            "p95Ns": 841042
+          }
+        },
+        "session_turnover": {
+          "nativeAuthor": {
+            "maxNs": 36961208,
+            "medianNs": 7073458,
+            "n": 2,
+            "p95Ns": 36961208
+          },
+          "wasmImport": {
+            "maxNs": 23530917,
+            "medianNs": 18549084,
+            "n": 2,
+            "p95Ns": 23530917
+          }
+        },
+        "successor_election": {
+          "nativeAuthor": {
+            "maxNs": 4760000,
+            "medianNs": 4760000,
+            "n": 1,
+            "p95Ns": 4760000
+          },
+          "wasmImport": {
+            "maxNs": 19977000,
+            "medianNs": 19977000,
+            "n": 1,
+            "p95Ns": 19977000
+          }
+        },
+        "unfunded_election_height": {
+          "nativeAuthor": {
+            "maxNs": 160708,
+            "medianNs": 160708,
+            "n": 1,
+            "p95Ns": 160708
+          },
+          "wasmImport": {
+            "maxNs": 2629500,
+            "medianNs": 2629500,
+            "n": 1,
+            "p95Ns": 2629500
+          }
+        }
+      },
+      "nominators": 512,
+      "positiveRewardAccounts": 516,
+      "seats": 4,
+      "targetsPerNominator": 16
+    },
+    {
+      "candidates": 64,
+      "finalHeight": 80,
+      "fundedElectionHeight": 39,
+      "groups": {
+        "64_signed_transfers": {
+          "nativeAuthor": {
+            "maxNs": 22054125,
+            "medianNs": 9192042,
+            "n": 8,
+            "p95Ns": 22054125
+          },
+          "wasmImport": {
+            "maxNs": 25930416,
+            "medianNs": 17019708,
+            "n": 8,
+            "p95Ns": 25930416
+          }
+        },
+        "first_funded_election": {
+          "nativeAuthor": {
+            "maxNs": 3930167,
+            "medianNs": 3930167,
+            "n": 1,
+            "p95Ns": 3930167
+          },
+          "wasmImport": {
+            "maxNs": 12685166,
+            "medianNs": 12685166,
+            "n": 1,
+            "p95Ns": 12685166
+          }
+        },
+        "first_staking_block": {
+          "nativeAuthor": {
+            "maxNs": 1387959,
+            "medianNs": 1387959,
+            "n": 1,
+            "p95Ns": 1387959
+          },
+          "wasmImport": {
+            "maxNs": 2039583,
+            "medianNs": 2039583,
+            "n": 1,
+            "p95Ns": 2039583
+          }
+        },
+        "ordinary_staking_payout": {
+          "nativeAuthor": {
+            "maxNs": 3193375,
+            "medianNs": 1275250,
+            "n": 22,
+            "p95Ns": 2758708
+          },
+          "wasmImport": {
+            "maxNs": 4653708,
+            "medianNs": 1931125,
+            "n": 22,
+            "p95Ns": 4004916
+          }
+        },
+        "paid_failed_bond": {
+          "nativeAuthor": {
+            "maxNs": 448917,
+            "medianNs": 448917,
+            "n": 1,
+            "p95Ns": 448917
+          },
+          "wasmImport": {
+            "maxNs": 1722084,
+            "medianNs": 1722084,
+            "n": 1,
+            "p95Ns": 1722084
+          }
+        },
+        "session_turnover": {
+          "nativeAuthor": {
+            "maxNs": 5176792,
+            "medianNs": 2794625,
+            "n": 2,
+            "p95Ns": 5176792
+          },
+          "wasmImport": {
+            "maxNs": 7164625,
+            "medianNs": 7094667,
+            "n": 2,
+            "p95Ns": 7164625
+          }
+        },
+        "successor_election": {
+          "nativeAuthor": {
+            "maxNs": 1695791,
+            "medianNs": 1695791,
+            "n": 1,
+            "p95Ns": 1695791
+          },
+          "wasmImport": {
+            "maxNs": 11215166,
+            "medianNs": 11215166,
+            "n": 1,
+            "p95Ns": 11215166
+          }
+        },
+        "unfunded_election_height": {
+          "nativeAuthor": {
+            "maxNs": 203291,
+            "medianNs": 203291,
+            "n": 1,
+            "p95Ns": 203291
+          },
+          "wasmImport": {
+            "maxNs": 1240041,
+            "medianNs": 1240041,
+            "n": 1,
+            "p95Ns": 1240041
+          }
+        }
+      },
+      "nominators": 256,
+      "positiveRewardAccounts": 272,
+      "seats": 16,
+      "targetsPerNominator": 16
+    }
+  ]
+}

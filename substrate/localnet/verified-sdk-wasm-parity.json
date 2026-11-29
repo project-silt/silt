@@ -1,14 +1,14 @@
 {
   "chargedFailedCalls": 1,
-  "finalHash": "0xe15a8f94817ad296ee4ec487cb4fee657272115619b52daa280afcc06deb7278",
+  "finalHash": "0x4278956d8ddda98a884f85ee765a4484e3f7d3a2f4d47563e30eca23c4d8bfc8",
   "firstPos": 10,
-  "genesis": "0xbab65a3432fc970f92caf65c4a9ea74cee9377484a55aafc2a08fe7892d71c95",
+  "genesis": "0x24ee2a8633ab9ada1ce66c841d3b6571c220d28141832e208bf44b4da3870f79",
   "height": 12,
   "posGrains": 750000000,
   "powGrains": 2250000000,
   "signedTransactions": 3,
-  "stateRootsSha256": "925b3d61da2c3561efe0e4d9fa36873a54ac8dd22018aace39de46a1160fc70b",
-  "wasmSha256": "12276229c20d39aae4ff9f6e44c0d9b8a6da3cb0e4932cadd00c46c56151ebc0",
+  "stateRootsSha256": "6cdae3ec9fa45016b1a3c8244e62e462b884196826cdd9af3ec04e02b8e80c2e",
+  "wasmSha256": "e27e6c287eef4512efad9de8f004471f3f80ef8d92099917a06a9b968aa8bdcb",
   "scope": "Separate in-memory tries. The native SDK runtime authors blocks. sc-executor runs the release Wasm to build genesis, execute each encoded block and query post-block supply. The two tries match every state root. Consensus seal and network certificate verification belong to the node acceptance drill.",
   "build": "RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --manifest-path substrate/runtime/Cargo.toml --target wasm32v1-none --no-default-features --features sdk --crate-type cdylib -- -C link-arg=--export=__heap_base",
   "command": "cargo run --locked --manifest-path substrate/replay/Cargo.toml --features sdk --example sdk_runtime -- substrate/runtime/target/wasm32v1-none/release/silt_runtime.wasm"

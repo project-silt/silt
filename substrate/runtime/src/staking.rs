@@ -460,7 +460,7 @@ pub fn turnover(spec: &Genesis, height: u32) -> Result<()> {
             for stash in next.keys() {
                 install_key(stash);
             }
-            Elected::<Runtime>::put(next);
+            crate::install_election(next);
             session.installed = session
                 .installed
                 .checked_add(1)

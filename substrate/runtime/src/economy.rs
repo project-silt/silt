@@ -175,7 +175,7 @@ pub(super) fn execute_signed(
     height: u32,
     actor: &Account,
     tx: &SignedTx,
-) -> Result<u64, String> {
+) -> Result<(u64, bool), String> {
     let mut sold = 0;
     let mut change = 0;
     if let Action::Paid { call: EconomicCall::Subnet(call), .. } = &tx.action {
@@ -226,6 +226,7 @@ pub(super) fn execute_signed(
             atomic(|| basic_action(spec, actor, simple))
         }
     };
+    let succeeded = result.is_ok();
     let failure = result
         .err()
         .map(|e| BoundedVec::truncate_from(e.into_bytes()));
@@ -248,7 +249,7 @@ pub(super) fn execute_signed(
         rows.try_push(receipt)
             .map_err(|_| "too many transaction receipts")
     })?;
-    Ok(BASE_FEE)
+    Ok((BASE_FEE, succeeded))
 }
 
 #[derive(Serialize)]

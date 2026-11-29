@@ -1,6 +1,7 @@
 //! Standard SDK block building and execution for the v10 standalone chain.
 //! The import queue validates the SHA-384 seal or elected quorum certificate.
 //! The runtime independently enforces phase, target, accounts and payouts.
+mod weights;
 use super::*;
 pub use super::{Block, Extrinsic};
 use alloc::borrow::Cow;
@@ -119,19 +120,21 @@ pub mod transactions {
     #[pallet::storage]
     pub type NativeTotals<T> = StorageValue<_, NativeHoldings, ValueQuery>;
     #[pallet::storage]
+    pub type RewardAccounts<T> = StorageValue<_, u64, ValueQuery>;
+    #[pallet::storage]
     pub type Difficulty<T> = StorageValue<_, u32>;
     #[pallet::storage]
     pub type MiningTimestamps<T> = StorageMap<_, Twox64Concat, u32, u64>;
     #[pallet::call]
     impl<T: Config> Pallet<T> {
         #[pallet::call_index(0)]
-        #[pallet::weight((0, frame_support::dispatch::DispatchClass::Mandatory))]
+        #[pallet::weight((super::weights::stage(*stage), frame_support::dispatch::DispatchClass::Mandatory))]
         pub fn begin(origin: OriginFor<T>, stage: Stage) -> DispatchResult {
             frame_system::ensure_none(origin)?;
             start_stage(stage).map_err(sp_runtime::DispatchError::Other)
         }
         #[pallet::call_index(1)]
-        #[pallet::weight(crate::MAX_BLOCK_TX_BYTES as u64)]
+        #[pallet::weight(super::weights::transaction(transaction))]
         pub fn submit(origin: OriginFor<T>, transaction: SignedTx) -> DispatchResult {
             frame_system::ensure_none(origin)?;
             include_tx(&transaction)
@@ -296,14 +299,18 @@ fn include_tx(tx: &SignedTx) -> Result<(), String> {
         return Err("block transaction capacity exceeded".into());
     }
     let genesis = System::block_hash(0).0;
-    let fee = apply_tx(
+    let (fee, succeeded) = apply_tx_with_outcome(
         &genesis,
         &Params::<Runtime>::get(),
         System::block_number(),
         tx,
     )?;
     pending.fees = pending.fees.checked_add(fee).ok_or("fee overflow")?;
-    pending.changed_stake |= !matches!(tx.action, Action::Transfer { .. });
+    // An included failure still pays its fee. It leaves the funded election
+    // inputs unchanged, as do transfers and ordinary economic calls.
+    pending.changed_stake |= matches!(pending.stage, Stage::Pow(_))
+        && succeeded
+        && matches!(tx.action, Action::Bond { .. } | Action::Nominate { .. });
     pending.transactions = count;
     pending.bytes = bytes as u32;
     transactions::Current::<Runtime>::put(pending);
@@ -330,8 +337,17 @@ fn apply(xt: Extrinsic) -> ApplyExtrinsicResult {
     if !matches!(xt.preamble, Preamble::Bare(5)) {
         return Err(InvalidTransaction::Call.into());
     }
+    use frame_support::dispatch::GetDispatchInfo;
+    let info = xt.function.get_dispatch_info();
     let encoded = xt.encode();
     with_transaction_opaque_err(|| {
+        let prepared = frame_system::CheckWeight::<Runtime>::do_validate(&info, encoded.len())
+            .and_then(|(_, size)| {
+                frame_system::CheckWeight::<Runtime>::do_prepare(&info, encoded.len(), size)
+            });
+        if let Err(reason) = prepared {
+            return TransactionOutcome::Rollback(Err(reason));
+        }
         let result = match xt.function {
             RuntimeCall::SiltTransactions(transactions::Call::begin { stage }) => {
                 start_stage(stage).map_err(|_| InvalidTransaction::BadMandatory)
@@ -344,7 +360,7 @@ fn apply(xt: Extrinsic) -> ApplyExtrinsicResult {
         match result {
             Ok(()) => {
                 System::note_extrinsic(encoded);
-                System::note_applied_extrinsic(&Ok(Default::default()), Default::default());
+                System::note_applied_extrinsic(&Ok(Default::default()), info);
                 TransactionOutcome::Commit(Ok(Ok(())))
             }
             Err(error) => TransactionOutcome::Rollback(Err(error.into())),

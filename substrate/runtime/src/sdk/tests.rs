@@ -366,3 +366,127 @@ fn raw_sdk_spec_and_genesis_builder_create_the_same_storage_root() {
     });
     assert_eq!(result, raw.execute_with(state_root));
 }
+
+#[test]
+fn only_successful_mining_stake_changes_trigger_an_election_retry() {
+    let (mut ext, genesis) = chain();
+    ext.execute_with(|| {
+        let signer = Signer::from_seed(&[6; 32]);
+        let stage = Stage::Pow(signer.account());
+        let parent = build(genesis, 1, stage, None).header.hash();
+        initialize(&skeleton(parent, 2, stage, 1));
+        apply(stage_extrinsic(stage)).unwrap().unwrap();
+        for (nonce, action, changed) in [
+            (0u64, Action::Bond { amount: u64::MAX }, false),
+            (
+                1,
+                Action::Transfer {
+                    to: [8; 32],
+                    amount: 5,
+                },
+                false,
+            ),
+            (2, Action::Bond { amount: 1000 }, true),
+        ] {
+            let auth = signer.sign_action(&genesis.0, &(nonce, &action).encode());
+            apply(transaction_extrinsic(SignedTx {
+                nonce,
+                action,
+                auth,
+            }))
+            .unwrap()
+            .unwrap();
+            assert_eq!(
+                transactions::Current::<Runtime>::get()
+                    .unwrap()
+                    .changed_stake,
+                changed
+            );
+        }
+        let receipts = economy::receipts();
+        assert!(receipts[0].error.is_some());
+        assert!(receipts[1..].iter().all(|r| r.error.is_none()));
+        assert_eq!(Bonds::<Runtime>::get(signer.account()), 1000);
+        finalize();
+    });
+}
+
+#[test]
+fn standard_weight_exhaustion_is_atomic_and_preserves_a_lighter_payer() {
+    use sp_runtime::transaction_validity::TransactionValidityError;
+    let (mut ext, genesis) = chain();
+    let key = Signer::from_seed(&[9; 32]);
+    let owner = key.account();
+    ext.execute_with(|| {
+        let mut parent = genesis;
+        for h in 1..=10 {
+            let stage = if h <= 9 {
+                Stage::Pow(owner)
+            } else {
+                Stage::Pos
+            };
+            let tx = (h == 2).then(|| {
+                let action = Action::Bond { amount: 1000 };
+                SignedTx {
+                    nonce: 0,
+                    auth: key.sign_action(&genesis.0, &(0u64, &action).encode()),
+                    action,
+                }
+            });
+            parent = build(parent, h, stage, tx).header.hash();
+        }
+        initialize(&skeleton(parent, 11, Stage::Pos, 1));
+        apply(stage_extrinsic(Stage::Pos)).unwrap().unwrap();
+        let asset: subnets::AssetId = b"UNLISTED".to_vec().try_into().unwrap();
+        let expensive = EconomicCall::Market(market::MarketCall::PathPay {
+            sell: asset.clone(),
+            buy: asset,
+            recipient: [3; 32],
+            max_input: 1,
+            min_output: 1,
+            valid_until: 12,
+        });
+        let make = |nonce: u64, call| {
+            let action = Action::Paid {
+                fee: FeePayment::Native,
+                call,
+            };
+            transaction_extrinsic(SignedTx {
+                nonce,
+                auth: key.sign_action(&genesis.0, &(nonce, &action).encode()),
+                action,
+            })
+        };
+        let mut nonce = 1;
+        loop {
+            let before = System::block_weight();
+            let result = apply(make(nonce, expensive.clone()));
+            if result.is_err() {
+                assert_eq!(
+                    result,
+                    Err(TransactionValidityError::Invalid(
+                        InvalidTransaction::ExhaustsResources
+                    ))
+                );
+                assert_eq!(System::block_weight(), before);
+                assert_eq!(NextNonce::<Runtime>::get(owner), nonce);
+                break;
+            }
+            assert!(System::block_weight().total().ref_time() > before.total().ref_time());
+            nonce += 1;
+            assert!(nonce < MAX_BLOCK_TRANSACTIONS as u64);
+        }
+        let native_fee = Free::<Runtime>::get(owner);
+        assert!(apply(make(
+            nonce,
+            EconomicCall::Transfer {
+                to: [3; 32],
+                amount: 1
+            }
+        ))
+        .unwrap()
+        .is_ok());
+        assert_eq!(Free::<Runtime>::get(owner), native_fee - BASE_FEE - 1);
+        finalize();
+    });
+}

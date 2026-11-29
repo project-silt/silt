@@ -11,6 +11,8 @@ pub(super) enum Bucket {
 
 #[derive(Clone, Default, Debug, Encode, Decode, MaxEncodedLen, TypeInfo, PartialEq, Eq)]
 pub struct NativeHoldings {
+    pub candidates: u64,
+    pub nominators: u64,
     pub free: u64,
     pub bonds: u64,
     pub nominations: u64,
@@ -21,6 +23,19 @@ pub(super) fn replace(bucket: Bucket, before: u64, after: u64) -> Result<(), Str
     #[cfg(feature = "sdk")]
     if before != after && sdk::transactions::Enabled::<Runtime>::get() {
         return sdk::transactions::NativeTotals::<Runtime>::try_mutate(|totals| {
+            let count = match bucket {
+                Bucket::Bonds => Some(&mut totals.candidates),
+                Bucket::Nominations => Some(&mut totals.nominators),
+                _ => None,
+            };
+            if let Some(count) = count {
+                if before == 0 {
+                    *count = count.checked_add(1).ok_or("position count overflow")?;
+                }
+                if after == 0 {
+                    *count = count.checked_sub(1).ok_or("position count underflow")?;
+                }
+            }
             let amount = match bucket {
                 Bucket::Free => &mut totals.free,
                 Bucket::Bonds => &mut totals.bonds,
@@ -50,18 +65,27 @@ impl NativeHoldings {
     // Replay tools can enumerate custody while offline. Historic profiles also
     // use the original per-block scan to produce their exact state roots.
     pub fn from_records() -> Result<Self, String> {
-        fn sum(mut positions: impl Iterator<Item = u64>) -> Result<u64, String> {
-            positions.try_fold(0u64, |total, quantity| {
-                total
-                    .checked_add(quantity)
-                    .ok_or_else(|| "native custody total overflow".into())
-            })
+        fn scan(positions: impl Iterator<Item = u64>) -> Result<(u64, u64), String> {
+            let (mut grains, mut count) = (0u64, 0u64);
+            for amount in positions {
+                grains = grains
+                    .checked_add(amount)
+                    .ok_or("native custody total overflow")?;
+                if amount > 0 {
+                    count += 1;
+                }
+            }
+            Ok((grains, count))
         }
+        let (bonds, candidates) = scan(Bonds::<Runtime>::iter_values())?;
+        let (nominations, nominators) = scan(Nominees::<Runtime>::iter_values().map(|row| row.0))?;
         Ok(Self {
-            free: sum(Free::<Runtime>::iter_values())?,
-            bonds: sum(Bonds::<Runtime>::iter_values())?,
-            nominations: sum(Nominees::<Runtime>::iter_values().map(|row| row.0))?,
-            immature: sum(Immature::<Runtime>::iter_values().map(|row| row.1))?,
+            candidates,
+            nominators,
+            bonds,
+            nominations,
+            free: scan(Free::<Runtime>::iter_values())?.0,
+            immature: scan(Immature::<Runtime>::iter_values().map(|row| row.1))?.0,
         })
     }
 }

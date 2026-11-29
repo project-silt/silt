@@ -534,8 +534,22 @@ pub fn projected_election() -> Result<(usize, u64), String> {
     Ok((exposures.len(), backing))
 }
 
+fn install_election(exposures: Exposures) {
+    #[cfg(feature = "sdk")]
+    if sdk::transactions::Enabled::<Runtime>::get() {
+        let count = exposures
+            .values()
+            .flat_map(|backers| backers.keys())
+            .copied()
+            .collect::<alloc::collections::BTreeSet<_>>()
+            .len();
+        sdk::transactions::RewardAccounts::<Runtime>::put(count as u64);
+    }
+    Elected::<Runtime>::put(exposures);
+}
+
 fn lock_election(spec: &Genesis) -> Result<(), String> {
-    Elected::<Runtime>::put(elect_funded_stake(spec.seats)?);
+    install_election(elect_funded_stake(spec.seats)?);
     Ok(())
 }
 
@@ -556,17 +570,31 @@ fn update_launch_election(
         if height == first + (spec.snapshot_height - minimum) {
             let successor = elect_funded_stake(spec.seats)?;
             if funded(&successor, spec) {
-                Elected::<Runtime>::put(successor);
+                install_election(successor);
             }
         }
     } else if height >= minimum && (height == minimum || changed_stake) {
+        #[cfg(feature = "sdk")]
+        if sdk::transactions::Enabled::<Runtime>::get() {
+            let totals = sdk::transactions::NativeTotals::<Runtime>::get();
+            // These are necessary funding conditions. Passing them still requires
+            // a complete NPoS election and a check of the actual elected backing.
+            if totals.candidates < u64::from(spec.min_signers)
+                || u128::from(totals.bonds)
+                    < u128::from(spec.min_signers) * u128::from(spec.min_self_bond)
+                || u128::from(totals.bonds) + u128::from(totals.nominations)
+                    < u128::from(spec.min_signing_stake)
+            {
+                return Ok(());
+            }
+        }
         let first = elect_funded_stake(spec.seats)?;
         if funded(&first, spec) {
             height
                 .checked_add(spec.pow_blocks - minimum)
                 .and_then(|h| h.checked_add(1))
                 .ok_or("insufficient remaining block numbers for launch")?;
-            Elected::<Runtime>::put(first);
+            install_election(first);
             FirstElection::<Runtime>::put(height);
         }
     }
@@ -711,6 +739,15 @@ fn burn_free(owner: &Account, amount: u64) -> Result<(), String> {
 }
 
 fn apply_tx(genesis: &[u8; 32], spec: &Genesis, height: u32, tx: &SignedTx) -> Result<u64, String> {
+    apply_tx_with_outcome(genesis, spec, height, tx).map(|(fee, _)| fee)
+}
+
+fn apply_tx_with_outcome(
+    genesis: &[u8; 32],
+    spec: &Genesis,
+    height: u32,
+    tx: &SignedTx,
+) -> Result<(u64, bool), String> {
     let account = verify_action(genesis, &(tx.nonce, &tx.action).encode(), &tx.auth)?;
     apply_authenticated_tx(genesis, spec, height, tx, account)
 }
@@ -721,7 +758,7 @@ fn apply_authenticated_tx(
     height: u32,
     tx: &SignedTx,
     account: Account,
-) -> Result<u64, String> {
+) -> Result<(u64, bool), String> {
     if tx.nonce != NextNonce::<Runtime>::get(account) {
         return Err("invalid account nonce".into());
     }
@@ -736,7 +773,7 @@ fn apply_authenticated_tx(
             return Err("staking is closed after the final election in this fixed session".into());
         }
         basic_action(spec, &account, &tx.action)?;
-        0
+        (0, true)
     };
     NextNonce::<Runtime>::insert(account, tx.nonce.checked_add(1).ok_or("nonce overflow")?);
     Ok(fee)
