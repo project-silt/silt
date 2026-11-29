@@ -2,6 +2,19 @@
 
 The JavaScript v9 reference ledger implements the task and market rules. The native Rust SDK localnet implements mined funding, nominations and the checkpoint transition. The two implementations have separate genesis rules and wire formats.
 
+## Independent testnet candidate
+
+The starting revision for this review is `af50d68`. Local Docker receipts on that revision cover different settings in two runs. One used the v8 host for the partition, recovery and service payment. The other used timed v9 mining and continued into staking. The historical receipts and their chain specifications stay available for regression checks. [Partition and payments](substrate/localnet/verified-docker-handoff.json) · [Timed mining and staking](substrate/localnet/verified-docker-timed-handoff.json)
+
+| Release requirement | Evidence at the start of the review | Evidence needed on the candidate |
+| --- | --- | --- |
+| Substrate operator and wallet interfaces | The native host uses FRAME state and SDK elections. Its custom peer service and signed SCALE route sit outside the standard SDK service and transaction pool. The reference ledger uses a separate wire format. | Start the standard SDK node from a clean checkout, import and synchronize verified blocks, and sign, submit and verify a finalized ML-DSA payment using the published wallet interface. |
+| Subnet autonomy and economic isolation | Native tests cover objective work, human review, frozen and editable policy, registration burns, funded order books, fee sales and direct service settlement. The native and reference subnets each support a single outstanding assignment per subnet. | Two distinct subnets on one genesis. Multiple workers earn from one height's budget under inspectable rules. Demonstrate a rejected submission, an empty market and a zero-SILT wallet paying out of earned tokens. |
+| Consensus and active load | The earlier host has local results for handoff and key recovery. Published runtime costs vary idle subnet count while holding native account count about constant. | Partition and reconnect the candidate, compare finalized hashes and custody after restart and cold sync, verify one first staking subsidy, then measure execution and block behavior as active use grows. |
+| Distribution | Deterministic source packaging exists. The Docker recipe pins the historical operator archive, and the standard operator procedure defaults to fixed difficulty. | Identify one local commit, release archive, executable and chain spec. Run the documented end-to-end exercise from that clean source and record digests and results. |
+
+The testnet assumes its operators authenticate the same election hash on Silt's own mined chain. Independent operators, wide-area measurements, review of the consensus and signing implementation, and a decision on the mainnet launch parameters and trust assumption remain public-network gates.
+
 ## Native v7 subnet economy
 
 Three local processes finalized the first staking subsidy at block 33. The objective subnet issued 250,000,000 VEC grains for accepted work. A worker sold 50,000 VEC grains to cover a fee, sent 17 grains to a recipient and finished with zero SILT. A second subnet issued 250,000,000 SCI grains while its book was empty. Half went to the worker and the two reviewers received 62,500,000 grains apiece. At height 49 all three peers agreed on the state after both registration burns. [Native receipt](substrate/localnet/verified-subnet-economy.json)
