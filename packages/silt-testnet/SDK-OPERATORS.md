@@ -2,12 +2,15 @@
 
 The SDK node exposes Substrate JSON-RPC and exchanges blocks over the Polkadot SDK peer network. Its runtime starts with zero SILT. A Silt wallet generates a prefix-42 address and signs with ML-DSA-65. Keep the key file and validator voting journal private.
 
+After the first staking block, a funded holder can register a subnet, sponsor a worker's first submission and offer services priced in subnet grains. Workers and reviewers use their own accounts through the public RPC. [SDK holder walkthrough](SDK-HOLDERS.md)
+
 ## Build one release and agree on genesis
 
 From the release source root, with Docker running:
 
 ```sh
-docker build -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:rc .
+SILT_REVISION=$(cat SOURCE_COMMIT 2>/dev/null || git rev-parse HEAD)
+docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:rc .
 docker run --rm --network none --mount "type=bind,src=$PWD/packages/silt-testnet,dst=/params,readonly" \
   silt-sdk:rc silt-sdk-node build-spec --parameters /params/sdk-testnet-spec.json \
   --runtime-wasm /usr/local/share/silt/runtime.wasm > silt-raw.json
