@@ -1,4 +1,8 @@
-# Silt operator testnet
+# Silt operator guides
+
+For the current standalone SDK release, use the operator guide linked from the [project overview](../../README.md). It covers the release image, raw genesis, ordinary Substrate RPC, ML-DSA wallet and election checkpoint.
+
+## Historical v8 testnet
 
 This source package is for an independently run test of the v8 economic and validator-session profile. The chain starts empty. Operators mine SILT, bond it and compare the first funded election before enabling finality. The election manifest is produced during your run.
 

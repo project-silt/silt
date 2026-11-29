@@ -2,9 +2,10 @@ import sys
 import unittest
 from collections import defaultdict
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
-from sdk_custody import issuance, reconcile
+from sdk_custody import finalized_ancestor, issuance, reconcile
 
 
 class CustodyTests(unittest.TestCase):
@@ -47,6 +48,26 @@ class CustodyTests(unittest.TestCase):
         self.rows["Silt.PosIssued"][0] -= 1
         with self.assertRaisesRegex(ValueError, "phase issuance"):
             reconcile(10, 8, self.rows.__getitem__)
+
+    def test_requested_state_must_belong_to_actual_finalized_history(self):
+        parent, tip, other = ["0x" + sym * 64 for sym in ("a", "b", "c")]
+        headers = {tip: {"number": "0x20", "parentHash": parent}, parent: {"number": "0x1f"}}
+        canonical = {31: parent, 32: tip}
+        def rpc(_endpoint, method, args):
+            if method == "chain_getFinalizedHead":
+                return tip
+            if method == "chain_getHeader":
+                return headers.get(args[0])
+            self.assertEqual(method, "chain_getBlockHash")
+            return canonical.get(args[0])
+        with patch("sdk_custody.rpc", rpc):
+            self.assertEqual(finalized_ancestor("", 31), (31, parent, headers[parent]))
+            canonical[32] = None
+            with self.assertRaisesRegex(ValueError, "canonical index"):
+                finalized_ancestor("", 31)
+            canonical.update({31: other, 32: tip})
+            with self.assertRaisesRegex(ValueError, "disagrees with finalized ancestry"):
+                finalized_ancestor("", 31)
 
 
 if __name__ == "__main__":

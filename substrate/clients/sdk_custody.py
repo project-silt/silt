@@ -102,14 +102,28 @@ def reconcile(height, last_mined, scan):
                 pos_issued=pos_issued, burned=burned, existing=existing, custody=categories, subnets=networks)
 
 
-def audit(endpoint, decoder, requested_height):
-    finalized = rpc(endpoint, "chain_getFinalizedHead", [])
-    tip = int(rpc(endpoint, "chain_getHeader", [finalized])["number"], 16)
+def finalized_ancestor(endpoint, requested_height):
+    # Follow the actual finality head. An inconsistent best-chain index can
+    # return a different block of exactly the requested height.
+    block = normalize_hash(rpc(endpoint, "chain_getFinalizedHead", []))
+    header = rpc(endpoint, "chain_getHeader", [block])
+    require(header, "finalized header absent")
+    tip = int(header["number"], 16)
     height = tip if requested_height is None else requested_height
     require(0 <= height <= tip, "requested height has not finalized")
-    block = normalize_hash(rpc(endpoint, "chain_getBlockHash", [height]))
-    header = rpc(endpoint, "chain_getHeader", [block])
-    require(int(header["number"], 16) == height, "header height mismatch")
+    require(rpc(endpoint, "chain_getBlockHash", [tip]) == block,
+            "finalized head disagrees with the canonical index")
+    for parent_height in range(tip - 1, height - 1, -1):
+        block = normalize_hash(header["parentHash"])
+        header = rpc(endpoint, "chain_getHeader", [block])
+        require(header and int(header["number"], 16) == parent_height, "missing finalized ancestry")
+    require(rpc(endpoint, "chain_getBlockHash", [height]) == block,
+            "requested block disagrees with finalized ancestry")
+    return height, block, header
+
+
+def audit(endpoint, decoder, requested_height):
+    height, block, header = finalized_ancestor(endpoint, requested_height)
     version = rpc(endpoint, "state_getRuntimeVersion", [block])
     require(version["specName"] == "silt-sdk" and version["specVersion"] == 10,
             "unsupported custody layout for this runtime version")

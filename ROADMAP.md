@@ -1,5 +1,7 @@
 # SILT roadmap after the first native subnet
 
+**Current target.** The release candidate uses the standard SDK service, Wasm executor, transaction pool and Litep2p transport. Its short rehearsal elects four funded seats and targets block 32 as the last mining block when the election funds on time. Assess readiness with the same SDK image, raw genesis and recovered chain for every acceptance step. The older receipts below document their named host and protocol version. [SDK operator guide](packages/silt-testnet/SDK-OPERATORS.md) · [Candidate acceptance and audit](AUDIT.md#independent-testnet-candidate)
+
 **Starting point.** The first native subnet ran on three v7 localnet processes. A worker started with zero SILT and zero VEC, submitted work with an owner-authorized fee, then sold 50,000 of its earned VEC grains into a funded bid to cover a fee of 1,000,000 SILT grains. It sent 17 VEC grains and finished with zero SILT. The run also included a research subnet with an empty book. The JavaScript v9 ledger and native v6 handoff remain regression baselines. [Native transaction receipts](substrate/localnet/verified-subnet-economy.json) · [Handoff baseline](AUDIT.md#native-v6-launch-decision)
 
 A checked item has met its stated local acceptance criteria. Independent deployment and review are recorded separately under item 14.
@@ -34,7 +36,7 @@ The local-only milestone passed on one Apple M5 running Docker Desktop. The imag
 
 - [x] Compare the deployed SHA-384 miner and upstream RandomX on the same native Linux ARM64 CPU with matched limits. SHA-384 measured 5.87 million and 21.17 million hashes/s with one and four workers. RandomX measured 593 and 2,400 hashes/s respectively. A light RandomX verifier used 261 MiB peak resident memory and 15.08 ms per hash. These rates count different kinds of work. [CPU receipt](substrate/localnet/verified-docker-cpu.json)
 
-For the next local run, keep SHA-384 and use the tested v9 profile. RandomX remains a measured candidate for a future protocol decision. It targets three-second mining with initial difficulty calibrated to the starting miners. The recorded single-miner start used difficulty 19,140,303. Mining rewards mature after one block. Four seats each backed by 0.15 SILT give three equally backed online seats 0.45 SILT and enough weight for a certificate. The earliest funded election is 208 and the earliest last mining block is 224. Insufficient participation delays the handoff. These choices make funding, absence and recovery practical to exercise on one computer. [Docker guide and evidence](packages/silt-testnet/docker/README.md)
+The historical v9 measurement used SHA-384 and an initial difficulty of 19,140,303. Mining rewards matured after one block. Four seats each backed by 0.15 SILT gave three equally backed online seats 0.45 SILT and enough weight for a certificate. Its earliest funded election was 208 and its earliest last mining block was 224. The current SDK rehearsal uses the shorter heights in its own genesis parameters. [Historical Docker evidence](packages/silt-testnet/docker/README.md) · [SDK parameters](packages/silt-testnet/sdk-testnet-spec.json)
 
 ### Release criteria
 
@@ -45,7 +47,7 @@ For the next local run, keep SHA-384 and use the tested v9 profile. RandomX rema
 
 ## Decisions that can wait
 
-- **Concurrent work and custom programs.** The reference subnet has one active assignment and supports bounded checkers or signed review. Use real subnet workloads to decide whether concurrent assignments or a wider execution language are needed. Multiple tasks sharing one block’s subsidy will need an explicit allocation rule. [Current limits](AUDIT.md#open-findings)
+- **Additional on-chain checkers.** The SDK supports a round of concurrent assignments, objective checks and signed reviewer scores under published terms. Settlement uses a single subnet budget at the settlement height. Custom off-chain models and human review can use the existing artifact commitments and signed scores. Extending the on-chain execution language would be a separate change. [Native round rules](substrate/runtime/src/subnets/rounds.rs) · [Participant clients](substrate/clients/sdk_round.py)
 - **User-funded liquidity pools.** The planned launch exchange uses funded order books only. Any later proposal for users to supply liquidity would be a separate protocol decision.
 
 ## Order of work and evidence to keep

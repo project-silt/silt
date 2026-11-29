@@ -16,6 +16,21 @@ shasum -a 256 silt-raw.json
 
 Distribute the **same raw spec** and compare its checksum over an authenticated channel. It contains the actual runtime Wasm. The supplied rehearsal parameters target three-second blocks, have four seats and mature mining rewards after one block. Each elected candidate needs at least 0.15 SILT of its own. A certificate needs three signers, at least 0.45 SILT and strictly more than two-thirds of elected backing. The earliest funded election is height 20 and the earliest terminal mining block is 32. If funding arrives late the handoff moves with the funded election. Public mining distribution, maturity, seat count and stake requirements need independent measurements before mainnet.
 
+An operator with the release's Linux ARM64 Docker image archive can load it offline. Compare the supplied SHA-256 first, then check the image ID against the release report. With the source archive, verify its checksum, extract it, enter `silt-sdk-testnet/` and run `shasum -a 256 -c FILES.sha256`. The `SOURCE_COMMIT` file identifies the Git revision.
+
+```sh
+docker image load --input silt-sdk-testnet-linux-arm64.docker.tar
+docker image inspect silt-sdk:rc --format '{{.Id}}'
+```
+
+To rehearse the entire launch on one Docker host, start in the verified source root and give the report and log directory fresh paths:
+
+```sh
+python3 substrate/localnet/sdk_docker.py --image silt-sdk:rc --output silt-acceptance.json --logs silt-logs
+```
+
+The rehearsal creates local operator keys, Docker networks and volumes, then removes its containers and volumes on exit. A successful report includes the shared election, both terminal branches, finalized custody and the participant transactions. A failed run writes a partial report with `complete: false`. The nodes in separate containers all share one physical host.
+
 ## Start an operator
 
 The examples below use the executables from the image. Mount a private data directory writable only by the operator at `/data` and the agreed spec read-only at `/chain/silt-raw.json`. Keep the whole data directory on durable storage. Set up the peer connection with the other operators' reachable multiaddresses. The default RPC port is 9944 and the peer port is 30333. Use the local RPC endpoint for wallet commands.
@@ -28,7 +43,7 @@ silt-wallet address /data/operator.key
 Use the printed **address** for `SILT_ADDRESS` and the boot node's multiaddress for `BOOTNODE`. A founding peer can omit `--bootnodes` while starting. Start an observer by omitting the mining address and signing key.
 
 ```sh
-silt-sdk-node --chain /chain/silt-raw.json --base-path /data/node --database paritydb \
+silt-sdk-node --chain /chain/silt-raw.json --base-path /data/node --database paritydb --sync full \
   --mine-to "$SILT_ADDRESS" --validator-key /data/operator.key --bootnodes "$BOOTNODE"
 ```
 
@@ -65,3 +80,7 @@ python3 sdk_custody.py --rpc http://127.0.0.1:9944 --height 33
 Use the actual first staking height if the election was delayed. Compare the output's genesis, block and state root across operators. The report reconstructs custody from individual positions, funded orders, grants, services and tasks and checks it against phase issuance and burns. This full scan is intended for a local synced node.
 
 For a planned restart or relocation, stop the previous signer first and retain the complete node database, key and voting journal together. Start in observer mode if the latest signing history is unavailable. Recover the journal or use the chain's validator-key rotation procedure before resuming signing. Running two instances with copies of a single validator key can violate the committee's honest-stake assumption.
+
+The agreed raw genesis fixes the runtime Wasm. A node software update that preserves the protocol can reopen that chain's data. This testnet has no on-chain authority to replace the runtime. Changing its rules requires an agreed new testnet genesis or a future upgrade mechanism. The older v7-to-v8 migration drill exercised the historical host. Archive the exact spec, binaries and public election manifest alongside backups.
+
+Silt uses ML-DSA-65 for transactions and checkpoint signatures. Ordinary prefix-42 addresses still require a Silt-compatible signer. The SDK also generates an Ed25519 peer identity for network connections. This transport identity grants no right to spend SILT or certify blocks. Keep the RPC server local to the operator or expose an explicitly secured endpoint.
