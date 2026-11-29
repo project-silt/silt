@@ -5,6 +5,7 @@ use crate::{
     mining,
     retained::Retained,
     service::{Client, Pool},
+    Block,
 };
 use codec::{Decode, DecodeAll, Encode};
 use futures::{stream::FuturesUnordered, StreamExt};
@@ -22,7 +23,7 @@ use silt_consensus::{
     driver::{self, Candidate, Context, PeerRound, Replica, Reply, Request, MAX_WIRE_BYTES},
     Proposal, Signer,
 };
-use silt_runtime::sdk::{Block, Stage};
+use silt_runtime::sdk::Stage;
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
 use sp_runtime::{generic::Digest, traits::Header as _, Justifications};

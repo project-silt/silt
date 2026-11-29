@@ -1,4 +1,4 @@
-use crate::service::Client;
+use crate::{service::Client, Block};
 use codec::{DecodeAll, Encode};
 use sc_client_api::AuxStore;
 use sc_consensus::{
@@ -9,7 +9,7 @@ use silt_consensus::{
     Proposal,
 };
 use silt_runtime::{
-    sdk::{Block, ConsensusState, SiltApi},
+    sdk::{ConsensusState, SiltApi},
     Account, Header,
 };
 use sp_api::{Core, ProvideRuntimeApi};

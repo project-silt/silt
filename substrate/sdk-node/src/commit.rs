@@ -2,13 +2,13 @@
 //! block. This avoids the SDK combined import path marking the competing parent
 //! as best while also committing the child as finalized.
 use crate::consensus::{ImportVerifier, ENGINE};
+use crate::Block;
 use codec::{DecodeAll, Encode};
 use sc_client_api::{
     backend::{BlockImportOperation, Finalizer, LockImportRun},
     AuxStore,
 };
 use sc_consensus::{BlockCheckParams, BlockImport, BlockImportParams, ImportResult, StateAction};
-use silt_runtime::sdk::Block;
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
 use sp_runtime::{generic::DigestItem, traits::Header as _, Justification};

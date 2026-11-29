@@ -1,3 +1,4 @@
+use crate::Block;
 use crate::{
     consensus::{ImportVerifier, LaunchAnchor},
     finality, mining,
@@ -5,7 +6,7 @@ use crate::{
 use sc_consensus::import_queue::{BasicQueue, ImportQueue};
 use sc_network::{Litep2pNetworkBackend, NetworkBackend};
 use sc_service::{Configuration, Error, TaskManager};
-use silt_runtime::sdk::{Block, RuntimeApi};
+use silt_runtime::sdk::RuntimeApi;
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
 use std::{path::Path, sync::Arc};

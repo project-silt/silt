@@ -1,12 +1,13 @@
 use crate::{
     consensus::{now_millis, ENGINE},
     service::{Client, Pool},
+    Block,
 };
 use codec::Encode;
 use sc_block_builder::BlockBuilderBuilder;
 use sc_consensus::import_queue::{ImportQueueService, IncomingBlock};
 use sc_transaction_pool_api::InPoolTransaction;
-use silt_runtime::sdk::{stage_extrinsic, Block, SiltApi, Stage};
+use silt_runtime::sdk::{stage_extrinsic, SiltApi, Stage};
 use sp_api::ProvideRuntimeApi;
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
@@ -33,7 +34,7 @@ pub(crate) fn candidate(
         .and_then(|b| b.with_inherent_digests(digest).build())
         .map_err(|e| e.to_string())?;
     builder
-        .push(stage_extrinsic(stage))
+        .push(stage_extrinsic(stage).into())
         .map_err(|e| e.to_string())?;
     for tx in pool.ready().take(silt_runtime::MAX_BLOCK_TRANSACTIONS) {
         // The pool is shared across forks. Validate every item on this exact parent.
