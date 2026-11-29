@@ -213,6 +213,19 @@ class Node:
         h = self.rpc("chain_getFinalizedHead")
         return int(self.rpc("chain_getHeader", h)["number"], 16)
 
+    def tips(self):
+        best = self.rpc("chain_getBlockHash")
+        final = self.rpc("chain_getFinalizedHead")
+        height = int(self.rpc("chain_getHeader", final)["number"], 16)
+        return {
+            "node": self.index,
+            "best": best,
+            "best_height": int(self.rpc("chain_getHeader", best)["number"], 16),
+            "final": final,
+            "final_height": height,
+            "canonical_at_final": self.rpc("chain_getBlockHash", height),
+        }
+
     def sign(self, action, nonce):
         request = {"genesis": self.genesis, "action": action, "nonce": nonce}
         return json.loads(
@@ -360,13 +373,24 @@ def run(args, tmp, report):
         ]
 
         def preserve_logs():
+            # Keep per-node heads even if the run fails partway through a fork.
+            tips = []
+            for node in nodes:
+                try:
+                    tips.append(node.tips())
+                except RuntimeError as err:
+                    tips.append({"node": node.index, "unavailable": str(err)[:250]})
+            report["exit_heads"] = tips
             if args.logs:
                 for n in nodes:
-                    docker(
-                        "cp",
-                        n.name + ":" + DATA + "/node.log",
-                        args.logs / (n.name + ".log"),
-                    )
+                    try:
+                        docker(
+                            "cp",
+                            n.name + ":" + DATA + "/node.log",
+                            args.logs / (n.name + ".log"),
+                        )
+                    except RuntimeError:
+                        pass  # The process may have failed before creating its log.
 
         stack.callback(preserve_logs)
         parallel(nodes, lambda n: n.start())
@@ -533,6 +557,16 @@ def run(args, tmp, report):
         headers = parallel(all_nodes, lambda n: n.rpc("chain_getHeader", final_hash))
         require(all(h == headers[0] for h in headers), "finalized state roots differ")
         report["custody_after_workload"] = cold.custody(final_height)
+        tips = parallel(all_nodes, lambda n: n.tips())
+        require(
+            all(
+                t["best_height"] >= t["final_height"]
+                and t["final"] == t["canonical_at_final"]
+                for t in tips
+            ),
+            "a node advertises a best chain outside its own finalized history",
+        )
+        report["agreement_heads"] = tips
         report["final"] = {
             "height": final_height,
             "hash": final_hash,

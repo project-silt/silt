@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "clients"))
 from sdk_wallet import Chain, local, require
+import sdk_round
 
 GRAIN = 10**9
 FEE = 10**6
@@ -120,16 +121,21 @@ class Run:
             "terms": current["terms"],
         }
         for i, (worker, out) in enumerate(zip(self.workers, outputs)):
-            observed = self.query("Subnet", asset=asset(ticker))["round"]
+            state = self.query("Subnet", asset=asset(ticker))
+            observed = state["round"]
+            sdk_round.public_rules(
+                state["subnet"], self.work / (ticker + "-rules") if review else None
+            )
             require(
                 observed["jobs"][i] == assignments[i]
                 and observed["terms"] == terms["terms"],
                 "worker received different job",
             )
-            output = (
-                {"Artifact": digest(out.read_bytes())}
-                if review
-                else {"Integer": (i + 2) ** 2}
+            output = sdk_round.submit(
+                observed,
+                rows[worker],
+                work_files[i] if review else None,
+                out if review else None,
             )
             self.sponsor(
                 prefix + " submit " + worker,
@@ -143,19 +149,24 @@ class Run:
                 [[0, 0]] * 3 if reject else [[65535, 0], [0, 1], [0, 0]],
             ):
                 confirmed = self.query("Subnet", asset=asset(ticker))
-                policy = confirmed["subnet"]["rules"]["policy"]["Review"]
+                policy = sdk_round.public_rules(
+                    confirmed["subnet"], self.work / (ticker + "-rules")
+                )
                 require(rows[reviewer] in policy["reviewers"], "unregistered reviewer")
-                signed_outputs = confirmed["round"]["outputs"]
-                scores = []
-                for i, (brief, out) in enumerate(zip(work_files, outputs)):
-                    hashed = digest(out.read_bytes())
-                    require(
-                        assignments[i][1]["Review"]["brief"]
-                        == digest(brief.read_bytes())
-                        and signed_outputs[i] == {"Artifact": hashed},
-                        "reviewed bytes differ from on-chain commitments",
+                files = [
+                    {
+                        "worker": bytes(rows[w]).hex(),
+                        "brief": brief.name,
+                        "artifact": out.name,
+                        "score": weight,
+                    }
+                    for w, brief, out, weight in zip(
+                        self.workers, work_files, outputs, weights
                     )
-                    scores.append([hashed, weights[i]])
+                ]
+                scores = sdk_round.scores(
+                    confirmed["round"], files, self.work, self.chain.account
+                )
                 self.sponsor(
                     prefix + " ballot " + reviewer,
                     reviewer,
@@ -189,6 +200,10 @@ class Run:
         self.events[prefix + " settlement"] = last
 
     def register(self, ticker, policy, split, fixed):
+        if isinstance(policy, dict) and "Review" in policy:
+            (self.work / (ticker + "-rules")).write_bytes(
+                bytes(policy["Review"]["rules"])
+            )
         base = self.query("Supply")
         self.tx(
             ticker + " register",
