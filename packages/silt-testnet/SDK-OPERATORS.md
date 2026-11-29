@@ -34,11 +34,21 @@ python3 substrate/localnet/sdk_docker.py --image silt-sdk:rc --output silt-accep
 
 The rehearsal creates local operator keys, Docker networks and volumes, then removes its containers and volumes on exit. A successful report includes the shared election, both terminal branches, finalized custody and the participant transactions. A failed run writes a partial report with `complete: false`. The nodes in separate containers all share one physical host.
 
+The default rehearsal stops the two mining loops after each side records its own block 32. The validators keep their keys and voting journals. This lets the test check which of exactly two terminal blocks the reconnected network selects. To exercise normal mining during reconnection, repeat with fresh output paths:
+
+```sh
+python3 substrate/localnet/sdk_docker.py --image silt-sdk:rc --live-reconnect-mining \
+  --output silt-live-mining.json --logs silt-live-mining-logs
+```
+
+A miner that adopts a shorter branch can resume mining on it and find a third block 32. In either rehearsal the five nodes must agree on finalized ancestry, block 33 must extend the certified mining block, and its staking reward must enter supply exactly once. Operators running the chain can leave mining enabled through the handoff.
+
 Maintainers can assemble an offline distribution from a clean checkout of the tested commit. Keep the acceptance report and output directory outside that checkout. The packager matches the commit label, image ID, executable hashes and raw spec against the completed run. It exports and reloads that local image, then generates the source archive twice and verifies its contents.
 
 ```sh
 python3 packages/silt-testnet/package_sdk_release.py --image silt-sdk:rc \
-  --acceptance /path/to/silt-acceptance.json --output /path/to/new-release-directory
+  --acceptance /path/to/silt-acceptance.json --live-acceptance /path/to/silt-live-mining.json \
+  --output /path/to/new-release-directory
 ```
 
 Recipients can run `shasum -a 256 -c SHA256SUMS` inside the distribution directory. Authenticate the digest of `SHA256SUMS` with the distributor before use.

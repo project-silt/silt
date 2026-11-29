@@ -12,6 +12,7 @@ from pathlib import Path
 
 from docker_handoff import PROBE, docker, parallel
 from handoff import require
+from sdk_checkpoints import verify_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 RPC = "http://127.0.0.1:9944"
@@ -227,6 +228,16 @@ class Node:
             "canonical_at_final": self.rpc("chain_getBlockHash", height),
         }
 
+    def checkpoint_view(self):
+        script = Path(__file__).with_name("sdk_checkpoints.py").read_text()
+        try:
+            view = json.loads(
+                self.inside("python3", "-c", script, CLIENTS, RPC, timeout=90)
+            )
+            return {"node": self.index, **view}
+        except (RuntimeError, ValueError) as err:
+            return {"node": self.index, "error": str(err)[:500]}
+
     def sign(self, action, nonce):
         request = {"genesis": self.genesis, "action": action, "nonce": nonce}
         return json.loads(
@@ -373,17 +384,21 @@ def run(args, tmp, report):
             Node(i, run_id, image, stack, names, nets, raw, label) for i in range(4)
         ]
 
-        def preserve_logs():
+        def preserve_logs(peers):
             # Keep per-node heads even if the run fails partway through a fork.
             tips = []
-            for node in nodes:
+            for node in peers:
                 try:
                     tips.append(node.tips())
                 except RuntimeError as err:
                     tips.append({"node": node.index, "unavailable": str(err)[:250]})
-            report["exit_heads"] = tips
+            report.setdefault("exit_heads", []).extend(tips)
+            if "handoff" not in report:
+                report.setdefault("exit_checkpoint_views", []).extend(
+                    parallel(peers, lambda n: n.checkpoint_view())
+                )
             if args.logs:
-                for n in nodes:
+                for n in peers:
                     try:
                         docker(
                             "cp",
@@ -393,7 +408,7 @@ def run(args, tmp, report):
                     except RuntimeError:
                         pass  # The process may have failed before creating its log.
 
-        stack.callback(preserve_logs)
+        stack.callback(preserve_logs, nodes)
         parallel(nodes, lambda n: n.start())
         h0 = common_hash(nodes, 0)
         require(h0, "genesis differs")
@@ -465,6 +480,17 @@ def run(args, tmp, report):
             "groups": branches,
             "finalized_height_while_isolated": 22,
         }
+        report["partition"]["mining_during_reconnect"] = args.live_reconnect_mining
+        if not args.live_reconnect_mining:
+            # A local height ceiling resumes mining after a reorg to a shorter branch.
+            # Restart only the two miners without --mine-to, retaining their signer journals.
+            parallel([nodes[0], nodes[2]], lambda n: n.restart())
+            for pair, branch in zip((nodes[:2], nodes[2:]), branches):
+                require(
+                    common_hash(pair, 32) == branch["32"]
+                    and all(n.final() == 22 for n in pair),
+                    "isolated terminal changed before quiesced reconnect",
+                )
         offline = nodes[-1]
         offline.inside("python3", "-c", STOP)
         docker("stop", offline.name)
@@ -488,6 +514,7 @@ def run(args, tmp, report):
             300,
         )
         cold = Node(4, run_id, image, stack, names, nets, raw, label)
+        stack.callback(preserve_logs, [cold])
         cold.genesis = h0
         cold.anchor = nodes[0].anchor
         cold.peers = nodes[:]
@@ -498,16 +525,12 @@ def run(args, tmp, report):
             lambda: cold.final() >= 49 and common_hash(all_nodes, 49),
             400,
         )
-        h32, h33 = [common_hash(all_nodes, h) for h in (32, 33)]
-        require(
-            h32 in [b["32"] for b in branches] and h33,
-            "reconnected chain did not select a mined checkpoint",
+        views = parallel(all_nodes, lambda n: n.checkpoint_view())
+        report["checkpoint_views"] = views
+        selection = verify_paths(
+            views, report["shared_23"], branches, args.live_reconnect_mining, h0
         )
-        h = cold.rpc("chain_getHeader", h33)
-        require(
-            h["parentHash"] == h32,
-            "staking block does not extend the selected terminal block",
-        )
+        h32, h33 = selection["terminal"], selection["first_pos"]
         supply32 = cold.query("Supply", h32)
         supply33 = cold.query("Supply", h33)
         require(
@@ -517,8 +540,7 @@ def run(args, tmp, report):
             "handoff did not pay exactly one staking subsidy",
         )
         report["handoff"] = {
-            "terminal": h32,
-            "first_pos": h33,
+            **selection,
             "supply32": supply32,
             "supply33": supply33,
             "fourth_validator": offline.account,
@@ -623,6 +645,11 @@ def run(args, tmp, report):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--image", required=True)
+    p.add_argument(
+        "--live-reconnect-mining",
+        action="store_true",
+        help="leave both height-capped miners active on reconnect and verify any additional mined terminal",
+    )
     p.add_argument(
         "--workload-from-checkout",
         action="store_true",

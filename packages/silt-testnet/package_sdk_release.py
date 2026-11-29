@@ -49,11 +49,26 @@ def verify_source(archive, revision):
         return len(expected)
 
 
-def package(image, acceptance, output, rebuild=None):
+def paired_run(primary, path):
+    live = json.loads(path.read_bytes())
+    check(live.get("complete") is True and "diagnostic_workload_sources" not in live,
+          "the live-miner rehearsal must complete using the packaged clients")
+    check(primary["partition"].get("mining_during_reconnect") is False and
+          live["partition"].get("mining_during_reconnect") is True,
+          "one controlled and one live-miner rehearsal are required")
+    for key in ("image", "image_binaries", "parameters_sha256", "raw_spec_sha256", "genesis"):
+        check(primary[key] == live[key], "rehearsals differ in " + key)
+    check(set(primary["accounts"]).isdisjoint(live["accounts"]),
+          "the second rehearsal must use independent operator keys")
+    return live
+
+
+def package(image, acceptance, output, rebuild=None, live_acceptance=None):
     check(not output.exists(), "select a new release directory")
     result = json.loads(acceptance.read_bytes())
     check(result.get("complete") is True and "diagnostic_workload_sources" not in result,
           "a complete run using only the packaged clients is required")
+    live = paired_run(result, live_acceptance) if live_acceptance else None
     check(not read("git", "status", "--porcelain"), "package from a clean checkout")
     commit = read("git", "rev-parse", "HEAD").decode().strip()
     info = json.loads(read("docker", "image", "inspect", image))[0]
@@ -110,6 +125,10 @@ def package(image, acceptance, output, rebuild=None):
         if rebuild:
             release["rebuild_image_id"] = rebuilt["Id"]
             release["rebuild_payloads_and_raw_spec_identical"] = True
+        if live:
+            shutil.copyfile(live_acceptance, bundle / "live-mining-acceptance.json")
+            release["live_reconnect_finalized"] = live["final"]
+            release["live_reconnect_selected_observed_terminal"] = live["handoff"]["selected_observed_terminal"]
         (bundle / "release.json").write_text(json.dumps(release, indent=2) + "\n")
         checks = "".join(f"{sha256(path)}  {path.name}\n" for path in sorted(bundle.iterdir()))
         (bundle / "SHA256SUMS").write_text(checks)
@@ -123,5 +142,8 @@ if __name__ == "__main__":
     parser.add_argument("--acceptance", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--rebuild-image", help="compare all payloads with an independent build")
+    parser.add_argument("--live-acceptance", type=Path,
+                        help="include a separate complete run with mining active through reconnection")
     args = parser.parse_args()
-    package(args.image, args.acceptance.resolve(), args.output.resolve(), args.rebuild_image)
+    package(args.image, args.acceptance.resolve(), args.output.resolve(), args.rebuild_image,
+            args.live_acceptance)
