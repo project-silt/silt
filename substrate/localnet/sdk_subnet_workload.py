@@ -692,24 +692,36 @@ class Run:
 
     def active_batch(self):
         c = self.chain
-        who = self.accounts["owner"]
         height, block = c.head()
-        nonce = c.query({"Account": {"account": who}}, block)["nonce"]
-        txs = [
-            local(
-                c.wallet,
-                "sign",
-                self.keys["owner"],
-                data={
-                    "genesis": c.genesis,
-                    "nonce": nonce + i,
-                    "action": paid(
-                        {"Transfer": {"to": self.accounts["recipient"], "amount": 1}}
-                    ),
-                },
-            )
-            for i in range(16)
-        ]
+        signers = ("owner", "provider")
+        nonces = {
+            name: c.query({"Account": {"account": self.accounts[name]}}, block)["nonce"]
+            for name in signers
+        }
+        txs, expected = [], []
+        for i in range(8):
+            for name in signers:
+                nonce = nonces[name] + i
+                txs.append(
+                    local(
+                        c.wallet,
+                        "sign",
+                        self.keys[name],
+                        data={
+                            "genesis": c.genesis,
+                            "nonce": nonce,
+                            "action": paid(
+                                {
+                                    "Transfer": {
+                                        "to": self.accounts["recipient"],
+                                        "amount": 1,
+                                    }
+                                }
+                            ),
+                        },
+                    )
+                )
+                expected.append((self.accounts[name], nonce))
         start = time.monotonic()
         for signed in txs:
             c.submit(signed)
@@ -720,20 +732,25 @@ class Run:
         elapsed = time.monotonic() - start
         heights = Counter(r["height"] for r in records)
         require(
-            [r["receipt"]["nonce"] for r in records] == list(range(nonce, nonce + 16))
-            and all(
-                r["receipt"]["error"] is None and r["receipt"]["account"] == who
-                for r in records
-            ),
+            [(r["receipt"]["account"], r["receipt"]["nonce"]) for r in records]
+            == expected
+            and all(r["receipt"]["error"] is None for r in records),
             "a signed active-load call failed or executed twice",
         )
+        signer_counts = {
+            h: len(
+                {bytes(r["receipt"]["account"]) for r in records if r["height"] == h}
+            )
+            for h in heights
+        }
         require(
-            max(heights.values()) >= 2,
-            "active-load trial never included two signed calls in one block",
+            max(signer_counts.values()) == len(signers),
+            "active-load trial did not include independently signed calls in one block",
         )
         self.events["active load"] = {
             "signed_calls": len(records),
             "calls_per_finalized_block": dict(heights),
+            "unique_signers_per_block": signer_counts,
             "seconds_from_first_submit_to_all_observed": elapsed,
             "receipts": records,
         }
