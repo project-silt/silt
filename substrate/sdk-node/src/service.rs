@@ -88,6 +88,7 @@ pub fn run(
             pool: pool.clone(),
             network: network.clone(),
             sync: sync_service.clone(),
+            max_blocks_per_request: config.network.max_blocks_per_request,
             protocol,
             receiver,
             imports: voter_queue,

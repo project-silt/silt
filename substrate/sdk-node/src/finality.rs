@@ -212,6 +212,21 @@ impl Voter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rewound_checkpoint_requests_the_missing_forward_fork() {
+        // The first head was 32 on a losing fork. Finalizing its competitor at
+        // 24 leaves an eight-block hole, with just one peer at winning tip 32.
+        assert!(fork_download_needed(24, 24, 32, 64));
+        assert!(fork_download_needed(29, 24, 32, 64));
+        assert!(fork_download_needed(32, 24, 32, 64));
+        assert!(fork_download_needed(32, 24, 31, 64));
+        assert!(!fork_download_needed(24, 24, 24, 64));
+        assert!(!fork_download_needed(24, 24, 22, 64));
+        assert!(!fork_download_needed(24, 24, 88, 64));
+        assert!(fork_download_needed(u32::MAX - 1, 24, u32::MAX, 64));
+    }
+
     #[test]
     fn database_witness_fences_a_restored_signer_with_an_empty_unresolved_journal() {
         let journal = tempfile::tempdir().unwrap();
@@ -275,6 +290,7 @@ struct Host {
     pool: Arc<Pool>,
     network: Arc<dyn NetworkService>,
     sync: Arc<SyncingService<Block>>,
+    max_blocks_per_request: u32,
     protocol: ProtocolName,
     imports: Mutex<Box<dyn ImportQueueService<Block>>>,
     voter: Option<Voter>,
@@ -454,17 +470,18 @@ impl Host {
 
     async fn request_competing_tips(&self) {
         let info = self.verifier.client.info();
-        // SDK normal sync follows advertised heights. Timed Silt mining compares
-        // verified cumulative work, so a shorter or equal-height peer fork can win.
         if let Ok(peers) = self.sync.peers_info().await {
             for (peer, tip) in peers {
-                if tip.best_number > info.finalized_number
-                    && tip.best_number <= info.best_number
-                    && self
-                        .verifier
-                        .client
-                        .header(tip.best_hash)
-                        .is_ok_and(|h| h.is_none())
+                if fork_download_needed(
+                    info.best_number,
+                    info.finalized_number,
+                    tip.best_number,
+                    self.max_blocks_per_request,
+                ) && self
+                    .verifier
+                    .client
+                    .header(tip.best_hash)
+                    .is_ok_and(|h| h.is_none())
                 {
                     self.sync
                         .set_sync_fork_request(vec![peer], tip.best_hash, tip.best_number);
@@ -472,6 +489,15 @@ impl Host {
             }
         }
     }
+}
+
+fn fork_download_needed(best: u32, finalized: u32, peer: u32, max_blocks: u32) -> bool {
+    // When an elected checkpoint replaces a mining fork, our canonical best
+    // can rewind below the SDK downloader's old queued height. Request the
+    // advertised hash directly so the SDK can fetch its missing ancestry,
+    // even if the peer is now a few heights ahead. Match the SDK's near-fork
+    // window. Long forward ranges remain with its ordinary bulk synchronizer.
+    peer > finalized && (peer <= best || peer.saturating_sub(best) < max_blocks)
 }
 
 fn verified_member(ctx: &Context, request: &Request, reply: &Reply) -> Option<[u8; 32]> {
@@ -603,6 +629,7 @@ pub(crate) struct Tasks {
     pub pool: Arc<Pool>,
     pub network: Arc<dyn NetworkService>,
     pub sync: Arc<SyncingService<Block>>,
+    pub max_blocks_per_request: u32,
     pub protocol: ProtocolName,
     pub receiver: async_channel::Receiver<IncomingRequest>,
     pub imports: Box<dyn ImportQueueService<Block>>,
@@ -624,6 +651,7 @@ pub(crate) fn start(
         pool: p.pool,
         network: p.network,
         sync: p.sync,
+        max_blocks_per_request: p.max_blocks_per_request,
         protocol: p.protocol,
         imports: Mutex::new(p.imports),
         voter,
