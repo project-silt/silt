@@ -1,6 +1,6 @@
 # Silt
 
-**[What is Silt, and why was it built?](OVERVIEW.md)**
+**[Read the Silt litepaper — what it is and why it was built](OVERVIEW.md)**
 
 Silt is a universal incentive network. Early participants mine **SILT**, then holders nominate the validators that secure the chain. An individual subnet issues its own token, identified by a ticker such as VEC or EDIT. Its participants can use that token to pay for services and trade it against SILT on a funded order book.
 
