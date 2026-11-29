@@ -158,8 +158,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn known_certified_fork_changes_paritydb_head_once_and_preserves_best_descendants() {
+    fn test_client() -> (tempfile::TempDir, Arc<TFullBackend<Block>>, ImportVerifier) {
         let dir = tempfile::tempdir().unwrap();
         let backend = sc_service::new_db_backend(sc_client_db::DatabaseSettings {
             trie_cache_maximum_size: None,
@@ -175,7 +174,7 @@ mod tests {
         let client: crate::service::Client = sc_service::client::new_with_backend(
             backend.clone(),
             sc_executor::WasmExecutor::builder().build(),
-            EmptyGenesis(backend),
+            EmptyGenesis(backend.clone()),
             Box::new(sp_core::testing::TaskExecutor::new()),
             None,
             None,
@@ -183,6 +182,12 @@ mod tests {
         )
         .unwrap();
         let v = ImportVerifier::new(Arc::new(client), None).unwrap();
+        (dir, backend, v)
+    }
+
+    #[test]
+    fn known_certified_fork_changes_paritydb_head_once_and_preserves_best_descendants() {
+        let (_dir, _backend, v) = test_client();
         let genesis = v.client.info().genesis_hash;
         let add = |parent, height, tag, state| {
             let h = Header::new(
@@ -215,6 +220,91 @@ mod tests {
         assert_eq!(v.client.info().best_hash, b3);
         assert_eq!(v.client.info().finalized_hash, b2);
         assert_eq!(v.client.hash(3).unwrap(), Some(b3));
+    }
+
+    #[test]
+    fn cached_mining_branch_can_become_best_after_its_checkpoint_wins() {
+        use futures::{FutureExt, StreamExt};
+        use sc_client_api::BlockchainEvents;
+        use sp_runtime::generic::Digest;
+        let (_dir, backend, v) = test_client();
+        let genesis = v.client.info().genesis_hash;
+        let root = *v.client.header(genesis).unwrap().unwrap().state_root();
+        let add = |parent, height, tag, state, work: Option<u128>, available| {
+            let h = Header::new(
+                height,
+                H256::repeat_byte(tag),
+                if available {
+                    root
+                } else {
+                    H256::repeat_byte(0xfe)
+                },
+                parent,
+                Digest {
+                    logs: vec![DigestItem::Seal(ENGINE, vec![tag])],
+                },
+            );
+            let hash = h.hash();
+            v.client
+                .lock_import_and_run(|op| -> sp_blockchain::Result<()> {
+                    if available {
+                        backend.begin_state_operation(&mut op.op, parent)?;
+                    }
+                    if let Some(work) = work {
+                        op.op.insert_aux([(
+                            crate::consensus::work_key(hash),
+                            Some(work.encode()),
+                        )])?;
+                    }
+                    op.op.set_block_data(h, Some(vec![]), None, state, true)
+                })
+                .unwrap();
+            hash
+        };
+        let a = add(genesis, 1, 1, NewBlockState::Best, Some(80), true);
+        let a2 = add(a, 2, 2, NewBlockState::Best, Some(160), true);
+        let b = add(genesis, 1, 3, NewBlockState::Normal, Some(20), true);
+        let mut equal = [
+            add(b, 2, 4, NewBlockState::Normal, Some(40), true),
+            add(b, 2, 5, NewBlockState::Normal, Some(40), true),
+        ];
+        equal.sort();
+        let pruned = add(b, 2, 6, NewBlockState::Normal, Some(100), false);
+        let no_work = add(b, 2, 7, NewBlockState::Normal, None, true);
+        v.finalize_checked(b, 1, (ENGINE, vec![1]), genesis, false)
+            .unwrap();
+        assert_eq!(v.client.hash(2).unwrap(), None);
+        assert_eq!(
+            v.client.block_status(equal[1]).unwrap(),
+            sp_consensus::BlockStatus::InChainWithState
+        );
+        assert_ne!(
+            v.client.block_status(pruned).unwrap(),
+            sp_consensus::BlockStatus::InChainWithState
+        );
+        for advertised in [a2, no_work, pruned] {
+            v.reconsider_mined_tip(advertised).unwrap();
+            assert_eq!(v.client.info().best_hash, b);
+        }
+        let mut notifications = v.client.import_notification_stream();
+        v.reconsider_mined_tip(equal[1]).unwrap();
+        let first = notifications.next().now_or_never().unwrap().unwrap();
+        assert_eq!(first.hash, equal[1]);
+        assert!(first.is_new_best);
+        assert_eq!(v.client.hash(2).unwrap(), Some(equal[1]));
+        v.reconsider_mined_tip(equal[0]).unwrap();
+        let next = notifications.next().now_or_never().unwrap().unwrap();
+        assert_eq!(next.hash, equal[0]);
+        assert_eq!(
+            next.tree_route.as_ref().unwrap().retracted()[0].hash,
+            equal[1]
+        );
+        v.reconsider_mined_tip(equal[1]).unwrap();
+        v.reconsider_mined_tip(a2).unwrap();
+        assert_eq!(v.client.hash(1).unwrap(), Some(b));
+        assert_eq!(v.client.hash(2).unwrap(), Some(equal[0]));
+        assert_eq!(v.client.info().best_hash, equal[0]);
+        assert_eq!(v.client.info().finalized_hash, b);
     }
     fn add(db: &Blockchain<Block>, parent: H256, h: u32, tag: u8) -> H256 {
         let hdr = Header::new(

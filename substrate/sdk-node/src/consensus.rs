@@ -54,7 +54,7 @@ pub(crate) fn now_millis() -> Result<u64, String> {
         .map_err(|_| "clock exceeds u64".into())
 }
 
-fn work_key(hash: H256) -> Vec<u8> {
+pub(crate) fn work_key(hash: H256) -> Vec<u8> {
     (b"silt-sdk/work/v1", hash).encode()
 }
 
@@ -64,6 +64,10 @@ fn target_work(difficulty: u32) -> Result<u128, String> {
     }
     let outcomes = 1u128 << 64;
     Ok(outcomes / (outcomes / u128::from(difficulty)))
+}
+
+fn preferred_work(hash: H256, work: u128, best: H256, best_work: u128) -> bool {
+    work > best_work || (work == best_work && hash < best)
 }
 
 fn select_by_work(
@@ -84,7 +88,7 @@ fn select_by_work(
         return Ok(true);
     }
     let best_work = read_work(best)?;
-    Ok(work > best_work || (work == best_work && hash < best))
+    Ok(preferred_work(hash, work, best, best_work))
 }
 
 #[cfg(test)]
@@ -197,16 +201,93 @@ impl ImportVerifier {
         }
     }
 
-    fn work(&self, hash: H256) -> Result<u128, String> {
+    fn imported_work(&self, hash: H256) -> sp_blockchain::Result<Option<u128>> {
         if hash == self.client.info().genesis_hash {
-            return Ok(0);
+            return Ok(Some(0));
         }
-        let bytes = self
-            .client
-            .get_aux(&work_key(hash))
+        self.client
+            .get_aux(&work_key(hash))?
+            .map(|bytes| {
+                u128::decode_all(&mut &bytes[..])
+                    .map_err(|e| sp_blockchain::Error::Backend(e.to_string()))
+            })
+            .transpose()
+    }
+
+    fn work(&self, hash: H256) -> Result<u128, String> {
+        self.imported_work(hash)
             .map_err(|e| e.to_string())?
-            .ok_or("missing cumulative work for imported block")?;
-        u128::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())
+            .ok_or_else(|| "missing cumulative work for imported block".into())
+    }
+
+    /// SDK duplicate block imports do not rerun fork choice. A peer may
+    /// advertise a verified mining suffix we already have on a side branch.
+    /// After certification rewinds best, re-evaluate that suffix using only
+    /// local executed state, stored work and the current finalized ancestry.
+    pub(crate) fn reconsider_mined_tip(&self, hash: H256) -> sp_blockchain::Result<()> {
+        use sc_client_api::backend::{
+            BlockImportOperation, ImportNotificationAction, ImportSummary, LockImportRun,
+        };
+        let client = &*self.client;
+        let info = client.info();
+        if info.finalized_number == 0 || hash == info.best_hash {
+            return Ok(());
+        }
+        let Some(header) = client.header(hash)? else {
+            return Ok(());
+        };
+        if *header.number() <= info.finalized_number
+            || !matches!(
+                header.digest().logs.last(),
+                Some(DigestItem::Seal(ENGINE, _))
+            )
+        {
+            return Ok(());
+        }
+        let (Some(work), Some(best_work)) = (
+            self.imported_work(hash)?,
+            self.imported_work(info.best_hash)?,
+        ) else {
+            return Ok(());
+        };
+        if !preferred_work(hash, work, info.best_hash, best_work)
+            || sp_blockchain::lowest_common_ancestor(client, hash, info.finalized_hash)?.hash
+                != info.finalized_hash
+        {
+            return Ok(());
+        }
+        // Compute ancestry before the database write lock. A change in either
+        // head invalidates the comparison; the next peer poll retries it.
+        let route = if *header.parent_hash() == info.best_hash {
+            None
+        } else {
+            Some(sp_blockchain::tree_route(
+                client,
+                info.best_hash,
+                *header.parent_hash(),
+            )?)
+        };
+        client.lock_import_and_run(|op| {
+            let now = client.info();
+            if (now.finalized_hash, now.best_hash) != (info.finalized_hash, info.best_hash)
+                || client.block_status(hash)? != sp_consensus::BlockStatus::InChainWithState
+            {
+                return Ok(());
+            }
+            op.op.mark_head(hash)?;
+            // Pool, new-head subscriptions and network announcements must see
+            // the same route as a normal SDK import that switches the best tip.
+            op.notify_imported = Some(ImportSummary {
+                hash,
+                origin: sp_consensus::BlockOrigin::NetworkBroadcast,
+                header,
+                is_new_best: true,
+                storage_changes: None,
+                tree_route: route,
+                import_notification_action: ImportNotificationAction::RecentBlock,
+            });
+            Ok(())
+        })
     }
 
     /// Terminal height and election are derived from funded state; they may move together.

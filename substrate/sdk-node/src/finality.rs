@@ -472,19 +472,25 @@ impl Host {
         let info = self.verifier.client.info();
         if let Ok(peers) = self.sync.peers_info().await {
             for (peer, tip) in peers {
-                if fork_download_needed(
+                if !fork_download_needed(
                     info.best_number,
                     info.finalized_number,
                     tip.best_number,
                     self.max_blocks_per_request,
-                ) && self
-                    .verifier
-                    .client
-                    .header(tip.best_hash)
-                    .is_ok_and(|h| h.is_none())
-                {
-                    self.sync
-                        .set_sync_fork_request(vec![peer], tip.best_hash, tip.best_number);
+                ) {
+                    continue;
+                }
+                match self.verifier.client.header(tip.best_hash) {
+                    Ok(None) => {
+                        self.sync
+                            .set_sync_fork_request(vec![peer], tip.best_hash, tip.best_number)
+                    }
+                    Ok(Some(h)) if *h.number() == tip.best_number => {
+                        if let Err(error) = self.verifier.reconsider_mined_tip(tip.best_hash) {
+                            log::debug!(target: "silt::finality", "Known mining fork unavailable: {error}");
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
