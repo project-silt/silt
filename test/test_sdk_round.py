@@ -4,7 +4,20 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
+from sdk_arithmetic_worker import arithmetic_result
 from sdk_round import digest_file, public_rules, scores, submit
+
+
+class ArithmeticWorker(unittest.TestCase):
+    def test_recomputes_each_claim(self):
+        self.assertEqual(
+            arithmetic_result(b"Check if 7 + 5 = 11"), b"7+5=12 (claim is incorrect)"
+        )
+        self.assertEqual(
+            arithmetic_result(b"Check if 7 + 5 = 12"), b"7+5=12 (claim is correct)"
+        )
+        with self.assertRaises(ValueError):
+            arithmetic_result(b"unrecognized task")
 
 
 class Ballots(unittest.TestCase):

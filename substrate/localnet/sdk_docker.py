@@ -529,6 +529,23 @@ def run(args, tmp, report):
             "Partition recovered, fourth validator restarted and cold observer independently verified block 33.",
             flush=True,
         )
+        if args.workload_from_checkout:
+            files = [
+                ROOT / "substrate/clients" / name
+                for name in (
+                    "sdk_wallet.py",
+                    "sdk_round.py",
+                    "sdk_arithmetic_worker.py",
+                )
+            ]
+            files.append(ROOT / "substrate/localnet/sdk_subnet_workload.py")
+            report["diagnostic_workload_sources"] = {}
+            for file in files:
+                rel = file.relative_to(ROOT).as_posix()
+                report["diagnostic_workload_sources"][rel] = hashlib.sha256(
+                    file.read_bytes()
+                ).hexdigest()
+                docker("cp", file, nodes[0].name + ":/opt/silt/" + rel)
         workload = nodes[0].inside(
             "python3",
             WORKLOAD,
@@ -579,6 +596,11 @@ def run(args, tmp, report):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--image", required=True)
+    p.add_argument(
+        "--workload-from-checkout",
+        action="store_true",
+        help="diagnostic only: use and hash the current holder Python sources, preserving packaged node and Wasm",
+    )
     p.add_argument(
         "--parameters",
         type=Path,

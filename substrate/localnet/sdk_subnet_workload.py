@@ -3,13 +3,21 @@
 import argparse
 import hashlib
 import json
+import select
+import subprocess
 import sys
 import time
 from pathlib import Path
+from collections import Counter
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "clients"))
 from sdk_wallet import Chain, local, require
 import sdk_round
+from service_common import http_json
 
 GRAIN = 10**9
 FEE = 10**6
@@ -27,13 +35,66 @@ def paid(call, fee="Native"):
     return {"Paid": {"fee": fee, "call": call}}
 
 
+@contextmanager
+def hash_service(chain, provider):
+    """Serve result bytes only for an active purchase committed to these input bytes."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                require(self.path == "/hash" and 0 < size <= 4096, "invalid request")
+                body = json.loads(self.rfile.read(size))
+                order = list(bytes.fromhex(body["order"]))
+                source = bytes.fromhex(body["input"])
+                height, block = chain.head()
+                purchase = chain.query({"Purchase": {"id": order}}, block)
+                require(
+                    purchase
+                    and purchase["provider"] == provider
+                    and height < purchase["deadline"]
+                    and purchase["request"] == digest(source),
+                    "purchase does not authorize these input bytes",
+                )
+                status, reply = 200, {"result": hashlib.sha384(source).hexdigest()}
+            except (ValueError, KeyError, OSError):
+                status, reply = 400, {"error": "invalid purchase or input"}
+            data = json.dumps(reply).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
 class Run:
     def __init__(self, args):
         self.chain = Chain(args.wallet, args.rpc, args.genesis, args.timeout)
         self.work = args.keys_dir
         self.work.mkdir(mode=0o700)
         self.keys = {"owner": args.owner_key}
-        for name in ("worker1", "worker2", "r1", "r2", "r3", "provider", "recipient"):
+        for name in (
+            "worker1",
+            "worker2",
+            "r1",
+            "r2",
+            "r3",
+            "provider",
+            "recipient",
+            "nominator",
+        ):
             key = self.work / (name + ".key")
             local(args.wallet, "keygen", key)
             self.keys[name] = key
@@ -73,6 +134,112 @@ class Run:
     def sponsor(self, name, who, call, expires):
         self.tx(name, who, call, self.grant(name, who, call, expires))
 
+    def independent_workers(self, label, ticker, work, briefs, outputs, review):
+        clients = Path(__file__).resolve().parents[1] / "clients"
+        procs = {}
+        try:
+            for i, who in enumerate(self.workers):
+                args = [
+                    sys.executable,
+                    str(clients / "sdk_arithmetic_worker.py"),
+                    "--wallet",
+                    self.chain.wallet,
+                    "--rpc",
+                    self.chain.endpoint,
+                    "--genesis",
+                    self.chain.genesis,
+                    "--key",
+                    str(self.keys[who]),
+                    "--ticker",
+                    ticker,
+                    "--sponsor",
+                    bytes(self.accounts["owner"]).hex(),
+                ]
+                if review:
+                    args.extend(
+                        [
+                            "--rules",
+                            str(self.work / (ticker + "-rules")),
+                            "--brief",
+                            str(briefs[i]),
+                            "--artifact",
+                            str(outputs[i]),
+                        ]
+                    )
+                procs[who] = subprocess.Popen(
+                    args,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+            requests = {}
+            for who, proc in procs.items():
+                require(
+                    select.select([proc.stdout], [], [], 45)[0],
+                    "worker timed out reading its own assignment",
+                )
+                line = proc.stdout.readline()
+                require(
+                    line, proc.stderr.read() if not line else "missing worker proposal"
+                )
+                req = json.loads(line)
+                require(
+                    req["account"] == self.accounts[who]
+                    and req["genesis"] == self.chain.genesis
+                    and req["call"]["Subnet"]["SubmitRound"]["terms"] == work["terms"]
+                    and req["call_hash"]
+                    == local(self.chain.wallet, "hash-call", data=req["call"]),
+                    "worker requested a grant for different terms",
+                )
+                requests[who] = req
+            for who, req in requests.items():
+                self.events[label + " " + who + " grant"] = (
+                    self.chain.fund_or_use_grant(self.keys["owner"], req)
+                )
+            for proc in procs.values():
+                proc.stdin.write("submit\n")
+                proc.stdin.flush()
+            intervals = []
+            for who, proc in procs.items():
+                out, err = proc.communicate(timeout=self.chain.timeout + 20)
+                require(
+                    proc.returncode == 0, f"{who} could not submit independently: {err}"
+                )
+                result = json.loads(out)
+                req = requests[who]
+                require(
+                    result["pid"] == req["pid"]
+                    and result["record"]["receipt"]["account"] == req["account"],
+                    "worker receipt belongs to a different signer",
+                )
+                intervals.append(
+                    {
+                        k: result[k]
+                        for k in ("pid", "started_ns", "signed_ns", "finalized_ns")
+                    }
+                )
+                self.events[label + " submit " + who] = result["record"]
+            require(
+                len({r["pid"] for r in intervals}) == len(intervals)
+                and max(r["started_ns"] for r in intervals)
+                < min(r["signed_ns"] for r in intervals),
+                "worker processes did not hold assignments concurrently",
+            )
+            self.events[label + " worker execution"] = intervals
+        finally:
+            for proc in procs.values():
+                if proc.poll() is None:
+                    proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                for stream in (proc.stdin, proc.stdout, proc.stderr):
+                    if stream and not stream.closed:
+                        stream.close()
+
     def finish_round(self, ticker, review=False, reject=False):
         rows = self.accounts
         start = self.chain.head()[0]
@@ -85,7 +252,6 @@ class Run:
             zip(self.workers, work_files, outputs)
         ):
             brief.write_bytes(f"Check if {i + 2} + {i + 2} = {2 * (i + 2)}".encode())
-            out.write_bytes(f"{i + 2}+{i + 2}={2 * (i + 2)}".encode())
             assignment = (
                 {"Review": {"brief": digest(brief.read_bytes())}}
                 if review
@@ -120,29 +286,7 @@ class Run:
             "version": version,
             "terms": current["terms"],
         }
-        for i, (worker, out) in enumerate(zip(self.workers, outputs)):
-            state = self.query("Subnet", asset=asset(ticker))
-            observed = state["round"]
-            sdk_round.public_rules(
-                state["subnet"], self.work / (ticker + "-rules") if review else None
-            )
-            require(
-                observed["jobs"][i] == assignments[i]
-                and observed["terms"] == terms["terms"],
-                "worker received different job",
-            )
-            output = sdk_round.submit(
-                observed,
-                rows[worker],
-                work_files[i] if review else None,
-                out if review else None,
-            )
-            self.sponsor(
-                prefix + " submit " + worker,
-                worker,
-                {"Subnet": {"SubmitRound": {**terms, "output": output}}},
-                submit_until,
-            )
+        self.independent_workers(prefix, ticker, current, work_files, outputs, review)
         if review:
             for reviewer, weights in zip(
                 ("r1", "r2", "r3"),
@@ -383,7 +527,7 @@ class Run:
             "routed payment used unexpected fills",
         )
 
-    def service(self, worker):
+    def service(self, worker, endpoint):
         c = self.chain
         self.tx(
             "fund provider",
@@ -402,7 +546,7 @@ class Run:
                     "Publish": {
                         "asset": asset("SCI"),
                         "terms": digest(terms),
-                        "endpoint": list(b"silt:sha384-echo"),
+                        "endpoint": list(endpoint.encode()),
                         "price": 1,
                         "window": window,
                         "sponsorship": 2 * FEE,
@@ -453,6 +597,26 @@ class Run:
             state["price"] == 1 and state["request"] == digest(request),
             "purchase did not escrow one verified grain",
         )
+        offer_state = self.query("Offer", id=offer_id)
+        origin = bytes(offer_state["endpoint"]).decode()
+        require(
+            origin == endpoint and offer_state["terms"] == digest(terms),
+            "unexpected service origin or terms",
+        )
+        reply = http_json(
+            origin, "/hash", {"order": bytes(order).hex(), "input": request.hex()}
+        )
+        result_bytes = bytes.fromhex(reply["result"])
+        require(
+            result_bytes == hashlib.sha384(request).digest(),
+            "service returned incorrect bytes",
+        )
+        result_hash = digest(result_bytes)
+        self.events["service output"] = {
+            "input_hex": request.hex(),
+            "result_hex": reply["result"],
+            "purchased_grains": 1,
+        }
         proof = local(
             c.wallet,
             "accept",
@@ -460,7 +624,7 @@ class Run:
             data={
                 "genesis": c.genesis,
                 "order": bytes(order).hex(),
-                "result": hashlib.sha384(request).hexdigest(),
+                "result": bytes(result_hash).hex(),
             },
         )
         self.tx(
@@ -470,7 +634,7 @@ class Run:
                 "Service": {
                     "Deliver": {
                         "order": order,
-                        "result": digest(request),
+                        "result": result_hash,
                         "buyer_acceptance": proof,
                     }
                 }
@@ -507,6 +671,73 @@ class Run:
             "service refund or zero-SILT custody disagrees",
         )
 
+    def nomination(self):
+        who = self.accounts["nominator"]
+        self.tx(
+            "fund nominator", "owner", {"Transfer": {"to": who, "amount": 60 * FEE}}
+        )
+        record = self.chain.send(
+            self.keys["nominator"],
+            {"Nominate": {"amount": 50 * FEE, "targets": [self.accounts["owner"]]}},
+        )
+        account = self.chain.query({"Account": {"account": who}}, record["block"])
+        require(
+            account["stake"]["nomination"] == [50 * FEE, [self.accounts["owner"]]],
+            "nomination was not recorded",
+        )
+        self.events["nominate"] = {
+            "record": record,
+            "free_before_next_session": account["free"],
+        }
+
+    def active_batch(self):
+        c = self.chain
+        who = self.accounts["owner"]
+        height, block = c.head()
+        nonce = c.query({"Account": {"account": who}}, block)["nonce"]
+        txs = [
+            local(
+                c.wallet,
+                "sign",
+                self.keys["owner"],
+                data={
+                    "genesis": c.genesis,
+                    "nonce": nonce + i,
+                    "action": paid(
+                        {"Transfer": {"to": self.accounts["recipient"], "amount": 1}}
+                    ),
+                },
+            )
+            for i in range(16)
+        ]
+        start = time.monotonic()
+        for signed in txs:
+            c.submit(signed)
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            records = list(
+                executor.map(lambda tx: c.wait(tx, height, True, block), txs)
+            )
+        elapsed = time.monotonic() - start
+        heights = Counter(r["height"] for r in records)
+        require(
+            [r["receipt"]["nonce"] for r in records] == list(range(nonce, nonce + 16))
+            and all(
+                r["receipt"]["error"] is None and r["receipt"]["account"] == who
+                for r in records
+            ),
+            "a signed active-load call failed or executed twice",
+        )
+        require(
+            max(heights.values()) >= 2,
+            "active-load trial never included two signed calls in one block",
+        )
+        self.events["active load"] = {
+            "signed_calls": len(records),
+            "calls_per_finalized_block": dict(heights),
+            "seconds_from_first_submit_to_all_observed": elapsed,
+            "receipts": records,
+        }
+
     def execute(self):
         for worker in self.workers:
             require(
@@ -528,6 +759,7 @@ class Run:
             {"miner": 5000, "owner": 0, "reviewers": 5000},
             False,
         )
+        self.nomination()
         self.finish_round("VEC")
         self.finish_round("SCI", True)
         self.finish_round("SCI", True, True)
@@ -537,7 +769,19 @@ class Run:
         )
         worker = self.last_bid()
         self.path_payment(worker)
-        self.service(worker)
+        with hash_service(self.chain, self.accounts["provider"]) as endpoint:
+            self.service(worker, endpoint)
+        self.active_batch()
+        nom = self.query("Account", account=self.accounts["nominator"])
+        start = self.events["nominate"]["free_before_next_session"]
+        require(
+            nom["stake"]["active_exposure"] == 50 * FEE and nom["free"] > start,
+            "the independent nominator did not receive SILT staking income",
+        )
+        self.events["nominator earnings"] = {
+            "silt_grains": nom["free"] - start,
+            "account_state": nom,
+        }
         return {
             "genesis": self.chain.genesis,
             "finalized": self.chain.head(),
