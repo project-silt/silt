@@ -49,7 +49,7 @@ def verify_source(archive, revision):
         return len(expected)
 
 
-def package(image, acceptance, output):
+def package(image, acceptance, output, rebuild=None):
     check(not output.exists(), "select a new release directory")
     result = json.loads(acceptance.read_bytes())
     check(result.get("complete") is True and "diagnostic_workload_sources" not in result,
@@ -70,6 +70,15 @@ def package(image, acceptance, output):
     spec_command = [*offline, "--mount", f"type=bind,source={spec},target=/parameters,readonly",
                     info["Id"], "silt-sdk-node", "build-spec", "--parameters", "/parameters",
                     "--runtime-wasm", binary_paths[-1]]
+    if rebuild:
+        rebuilt = json.loads(read("docker", "image", "inspect", rebuild))[0]
+        check(rebuilt["Config"]["Labels"]["org.opencontainers.image.revision"] == commit,
+              "comparison image was built from another revision")
+        check(read(*offline, rebuilt["Id"], "sha256sum", *binary_paths).decode().splitlines() == digests,
+              "fresh source build differs from one or more accepted executables or Wasm")
+        second_spec = [rebuilt["Id"] if item == info["Id"] else item for item in spec_command]
+        check(hashlib.sha256(read(*second_spec)).hexdigest() == result["raw_spec_sha256"],
+              "fresh source build generates a different raw genesis")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temporary:
         scratch = Path(temporary)
@@ -98,6 +107,9 @@ def package(image, acceptance, output):
                    "image_id": info["Id"], "exported_image_reloaded": True,
                    "binary_sha256": {name: value for value, name in (line.split("  ") for line in digests)},
                    "genesis_hash": result["genesis"], "finalized": result["final"]}
+        if rebuild:
+            release["rebuild_image_id"] = rebuilt["Id"]
+            release["rebuild_payloads_and_raw_spec_identical"] = True
         (bundle / "release.json").write_text(json.dumps(release, indent=2) + "\n")
         checks = "".join(f"{sha256(path)}  {path.name}\n" for path in sorted(bundle.iterdir()))
         (bundle / "SHA256SUMS").write_text(checks)
@@ -110,5 +122,6 @@ if __name__ == "__main__":
     parser.add_argument("--image", required=True, help="tested local image tag")
     parser.add_argument("--acceptance", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--rebuild-image", help="compare all payloads with an independent build")
     args = parser.parse_args()
-    package(args.image, args.acceptance.resolve(), args.output.resolve())
+    package(args.image, args.acceptance.resolve(), args.output.resolve(), args.rebuild_image)

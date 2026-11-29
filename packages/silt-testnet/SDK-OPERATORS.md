@@ -43,6 +43,14 @@ python3 packages/silt-testnet/package_sdk_release.py --image silt-sdk:rc \
 
 Recipients can run `shasum -a 256 -c SHA256SUMS` inside the distribution directory. Authenticate the digest of `SHA256SUMS` with the distributor before use.
 
+For a compiler-cache-independent check, build the exported sources with the same Dockerfile and a fresh `SILT_CACHE_INSTANCE` value. Cargo can use the registry populated by the first build in offline mode. The recipe fixes the OpenSSL build timestamp. Add `--rebuild-image silt-sdk:rebuild` to the packaging command to require matching SHA-256 values for the node, wallet, custody decoder, runtime Wasm and raw genesis.
+
+```sh
+docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" \
+  --build-arg SILT_CACHE_INSTANCE="rebuild-$(date +%s)" --build-arg CARGO_NET_OFFLINE=true \
+  -t silt-sdk:rebuild -f packages/silt-testnet/docker/SDK.Dockerfile .
+```
+
 ## Start an operator
 
 The examples below use the executables from the image. Mount a private data directory writable only by the operator at `/data` and the agreed spec read-only at `/chain/silt-raw.json`. Keep the whole data directory on durable storage. Set up the peer connection with the other operators' reachable multiaddresses. The default RPC port is 9944 and the peer port is 30333. Use the local RPC endpoint for wallet commands.

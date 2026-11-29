@@ -12,10 +12,14 @@ WORKDIR /src
 FROM toolchain AS build
 ARG TARGETARCH
 ARG CARGO_BUILD_JOBS=2
-ENV CARGO_TARGET_DIR=/target
+ARG SILT_CACHE_INSTANCE=default
+ARG CARGO_NET_OFFLINE=false
+# The vendored OpenSSL build embeds wall-clock time unless a source date is
+# supplied. Keep compiled dependencies from earlier recipes out of this cache.
+ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE
 COPY substrate ./substrate
 RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
-    --mount=type=cache,id=silt-sdk-target-${TARGETARCH},target=/target,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
     cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
