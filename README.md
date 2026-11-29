@@ -1,5 +1,7 @@
 # Silt
 
+**[What is Silt, and why was it built?](OVERVIEW.md)**
+
 Silt is a universal incentive network. Early participants mine **SILT**, then holders nominate the validators that secure the chain. An individual subnet issues its own token, identified by a ticker such as VEC or EDIT. Its participants can use that token to pay for services and trade it against SILT on a funded order book.
 
 **Testnet release candidate 1** passed two five-node Linux ARM64 Docker rehearsals on one machine. In each run, all five nodes agreed on a chain and the first staking block paid once. This repository contains the source and the records of those tests. You can build the node and generate the raw genesis from source. [SDK build instructions](packages/silt-testnet/SDK-OPERATORS.md) · [Release audit](dist/sdk-testnet-rc1-review/README.md) · [Frozen RC1 source](dist/sdk-testnet-rc1/silt-sdk-testnet-source.tar.gz)

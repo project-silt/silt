@@ -12,7 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 KIT = ROOT / 'packages/silt-testnet'
 PREFIX = 'silt-operator-testnet'
-TEXT_FILES = ('LICENSE','NOTICE','README.md','ROADMAP.md','AUDIT.md','package.json')
+TEXT_FILES = ('LICENSE','NOTICE','README.md','OVERVIEW.md','ROADMAP.md','AUDIT.md','package.json')
 KIT_FILES = ('START-HERE.md', 'OPERATORS.md', 'REVIEW.md', 'silt_operator.py',
              'testnet-spec.json', 'MINING-PILOT.md', 'mining_pilot.py')
 CRATES = ('runtime','election','consensus','node','replay')
