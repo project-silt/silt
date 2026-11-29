@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import io
 from pathlib import Path
+import subprocess
 import tarfile
 import tempfile
 
@@ -17,8 +18,8 @@ KIT_FILES = ('START-HERE.md', 'OPERATORS.md', 'REVIEW.md', 'silt_operator.py',
 CRATES = ('runtime','election','consensus','node','replay')
 
 
-def add_member(archive, name, data, executable=False):
-    item = tarfile.TarInfo(PREFIX + '/' + name)
+def add_member(archive, name, data, executable=False, prefix=PREFIX):
+    item = tarfile.TarInfo(prefix + '/' + name)
     item.size = len(data)
     item.mode = 0o755 if executable else 0o644
     item.mtime = 0
@@ -88,7 +89,60 @@ def build(output):
     print(f'{len(hashes)} files; {output.stat().st_size} bytes; SHA-256 {digest.hexdigest()}')
 
 
+def build_revision(output, revision):
+    """Export exactly the reviewed commit. Local untracked content never enters the archive."""
+    commit = subprocess.check_output(
+        ['git', 'rev-parse', '--verify', '--end-of-options', revision + '^{commit}'], cwd=ROOT, text=True
+    ).strip()
+    archive_bytes = subprocess.check_output(['git', 'archive', '--format=tar', commit], cwd=ROOT)
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode='r:') as archive:
+        for member in archive:
+            name = member.name
+            parts = Path(name).parts
+            if member.isdir() or parts[0] == 'dist':
+                continue
+            if (not member.isfile() or Path(name).is_absolute() or '..' in parts or
+                    any(p in ('.git', '.runs', 'target', 'private-node') for p in parts) or
+                    name.endswith(('.key', '.sqlite', '.sqlite3', '/control.token'))):
+                raise ValueError('unexpected source member: ' + name)
+            files[name] = (archive.extractfile(member).read(), bool(member.mode & 0o111))
+    for required in ('substrate/sdk-node/Cargo.lock', 'substrate/clients/wallet/Cargo.lock',
+                     'packages/silt-testnet/docker/SDK.Dockerfile', 'substrate/runtime/src/sdk.rs'):
+        if required not in files:
+            raise ValueError('this revision predates the SDK release: missing ' + required)
+    if 'SOURCE_COMMIT' in files or 'FILES.sha256' in files:
+        raise ValueError('reserved release manifest name in source tree')
+    files['SOURCE_COMMIT'] = ((commit + '\n').encode(), False)
+    inventory = ''.join(hashlib.sha256(data).hexdigest() + '  ' + name + '\n'
+                        for name, (data, _) in sorted(files.items()))
+    files['FILES.sha256'] = (inventory.encode(), False)
+    checksum = output.with_suffix(output.suffix + '.sha256')
+    if output.exists() or checksum.exists():
+        raise FileExistsError('use a fresh output path')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryFile(dir=output.parent) as tmp:
+        with gzip.GzipFile(filename='', mode='wb', fileobj=tmp, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+                for name, (data, executable) in sorted(files.items()):
+                    add_member(archive, name, data, executable, 'silt-sdk-testnet')
+        tmp.seek(0)
+        digest = hashlib.sha256()
+        with output.open('xb') as out:
+            for chunk in iter(lambda: tmp.read(1024*1024), b''):
+                digest.update(chunk)
+                out.write(chunk)
+    with checksum.open('x') as out:
+        out.write(f'{digest.hexdigest()}  {output.name}\n')
+    print(f'{commit}  {digest.hexdigest()}  {output.name}')
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path)
-    build(parser.parse_args().output.resolve())
+    parser.add_argument('--revision', help='package the SDK release from this exact Git revision')
+    args = parser.parse_args()
+    if args.revision:
+        build_revision(args.output.resolve(), args.revision)
+    else:
+        build(args.output.resolve())

@@ -244,10 +244,18 @@ pub fn check_leader(
     vote: &Vote,
     committee: &Committee<'_>,
 ) -> Checked<()> {
+    check_elected_leader(instance, view, value, vote, retry_leader(view, committee)?)
+}
+
+pub(crate) fn check_elected_leader(
+    instance: &Instance,
+    view: u64,
+    value: &Proposal,
+    vote: &Vote,
+    expected: Account,
+) -> Checked<()> {
     check_value(instance, value)?;
-    if verify_signature(LEADER, &vote_bytes(instance, view, value), vote)?
-        != retry_leader(view, committee)?
-    {
+    if verify_signature(LEADER, &vote_bytes(instance, view, value), vote)? != expected {
         return Err("wrong checkpoint view leader");
     }
     Ok(())

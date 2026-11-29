@@ -1,0 +1,84 @@
+{
+  "scope": "In-memory FRAME runtime, one elected validator. Includes block execution and separate trie commit timing. Signing, networking and node finality are outside the timers.",
+  "gitCommit": "986dde19025059000f141ea7f6d84d326313312f",
+  "command": "cargo run --offline --locked --release --manifest-path substrate/runtime/Cargo.toml --example active_accounts",
+  "cpu": "Apple M5",
+  "architecture": "arm64",
+  "measurements": [
+    {
+      "active_signing_accounts": 64,
+      "transfers_per_block": 64,
+      "included_transfers": 2048,
+      "height": 75,
+      "gross_issued_grains": 18750000000,
+      "empty_block": {
+        "n": 32,
+        "median_ns": 146292,
+        "p95_ns": 197916,
+        "max_ns": 222416
+      },
+      "signed_block": {
+        "n": 32,
+        "median_ns": 6625125,
+        "p95_ns": 11813709,
+        "max_ns": 12064542
+      },
+      "trie_commit": {
+        "n": 32,
+        "median_ns": 28416,
+        "p95_ns": 68042,
+        "max_ns": 136375
+      }
+    },
+    {
+      "active_signing_accounts": 512,
+      "transfers_per_block": 64,
+      "included_transfers": 2048,
+      "height": 85,
+      "gross_issued_grains": 21250000000,
+      "empty_block": {
+        "n": 32,
+        "median_ns": 1026375,
+        "p95_ns": 1615209,
+        "max_ns": 1698916
+      },
+      "signed_block": {
+        "n": 32,
+        "median_ns": 7077625,
+        "p95_ns": 9058750,
+        "max_ns": 18762875
+      },
+      "trie_commit": {
+        "n": 32,
+        "median_ns": 34083,
+        "p95_ns": 108584,
+        "max_ns": 249542
+      }
+    },
+    {
+      "active_signing_accounts": 2048,
+      "transfers_per_block": 64,
+      "included_transfers": 2048,
+      "height": 121,
+      "gross_issued_grains": 30250000000,
+      "empty_block": {
+        "n": 32,
+        "median_ns": 3064167,
+        "p95_ns": 4332000,
+        "max_ns": 4387667
+      },
+      "signed_block": {
+        "n": 32,
+        "median_ns": 9682583,
+        "p95_ns": 10479917,
+        "max_ns": 10607375
+      },
+      "trie_commit": {
+        "n": 32,
+        "median_ns": 36417,
+        "p95_ns": 194792,
+        "max_ns": 435334
+      }
+    }
+  ]
+}

@@ -4,6 +4,8 @@
 //! body before committing its separately computed Substrate header hash.
 extern crate alloc;
 pub mod checkpoint;
+#[cfg(feature = "std")]
+pub mod driver;
 
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;

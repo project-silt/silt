@@ -18,7 +18,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 mod pacemaker;
 pub use pacemaker::BallotClock;
 
-const INITIAL_WINDOW: Duration = Duration::from_secs(3);
 const VIEW_SECONDS: u64 = 6;
 
 fn diagnostic_clock_seconds() -> Result<u64> {
