@@ -1,4 +1,4 @@
-# Run a Silt miner and validator with siltcli
+# Use siltcli as a holder, miner or validator
 
 `siltcli` runs the native Silt wallet and node. Each wallet has a name and one public address. Wallets created by this version use quantum-resistant ML-DSA-65 signing and generic Substrate prefix 42.
 
@@ -40,6 +40,41 @@ The default account is named `operator`. For a second wallet, use `siltcli --acc
 
 `status` connects to the SDK RPC at `http://127.0.0.1:9944` by default. Set `SILT_RPC` to use another endpoint. You can check a public account with `siltcli status --address ADDRESS` or inspect the network before creating a wallet. Printed balances on the provisional mining tip may change if a different branch wins. After the switch the CLI reads the account at a finalized block. Use `--json` for exact integer grain amounts, heights, hashes and the sampled signing evidence.
 
+## Stake with an elected validator
+
+A nominator needs a funded wallet and an RPC connection. The validator runs the node and signs blocks. Your stake stays under your account and the chain credits earnings directly to your spendable SILT.
+
+Set `SILT_RPC` to your node and `SILT_GENESIS` to the network's agreed genesis hash. To follow this example with a separate wallet, run `siltcli --account holder wallet create`, fund its receiving address, and select it for the commands below.
+
+```sh
+export SILT_ACCOUNT=holder
+siltcli validators
+siltcli nominate 0.05 VALIDATOR_STAKING_ADDRESS
+siltcli stake
+siltcli rewards
+siltcli rewards --all
+siltcli unbond 0.05
+siltcli stake
+siltcli withdraw
+```
+
+Copy the validator’s **staking address** from `validators`. A validator can rotate its signing key while retaining that address. The validator list shows the elected set at the displayed finalized block. During early mining the finalized head can still be genesis.
+
+`nominate` reserves the specified amount and adds it to your nomination. Keep spendable SILT for the transaction fees. You can select up to 16 bonded candidates. If you top up and change your targets, add `--replace-targets` to apply that list to your entire nomination. Until an election assigns your backing, `stake` can show nominated SILT with zero active backing. The localnet runs elections every 16 staking blocks. A new allocation earns from the following block.
+
+`rewards` reports gross SILT credited from subsidies and transaction fees. The default window covers the latest 24 finalized blocks. Use `--all` for the total since launch, or `--from-block 48 --to-block 64` for an inclusive range. Longer reports read historical states for every staking block in the range and can require an archive RPC. Rewards are already spendable. If your wallet also validates, the total includes both roles. You can read `stake` and `rewards` for another wallet with `--address ADDRESS`.
+
+`unbond` moves the amount you choose from your nomination into an unlocking queue. Use `stake` to see the exact maturity height. In the current runtime the delay is 32 blocks. Your old allocation can continue earning until the next committee takes over. If that election is delayed, the portion still backing the committee stays locked even after maturity. Once `stake` shows a withdrawable amount, run `withdraw` to move it to your spendable balance. Wallets with both roles share one withdrawal queue. Keep enough spendable SILT for the withdrawal fee.
+
+To repeat this flow on five local nodes, build the image above and run this command with a fresh output path.
+
+```sh
+python3 substrate/localnet/sdk_cli_rehearsal.py --image silt-sdk:operator-cli \
+  --packaged --nominator-flow --output /tmp/siltcli-nominator.json
+```
+
+In the recorded run a wallet nominated 0.05 SILT at block 37. The election assigned its backing at 48. It unbonded at 50, earned through the end of that session at 64, and withdrew all 0.05 SILT at 83 after it matured at 82. An observer reproduced the wallet's 0.307846150 SILT in gross earnings across 16 blocks using only the public address. The localnet has four validators and a small test stake. [Finalized balances and transaction receipts](../localnet/verified-siltcli-nominator.json)
+
 ## Mine, bond and sign
 
 1. **Start mining.** Obtain the testnet’s shared raw chain specification and a reachable bootnode from its operators. Set `SILT_GENESIS` to their independently agreed genesis hash. Use a persistent node data directory. This example also enables validator signing when the account becomes elected.
@@ -58,7 +93,7 @@ The default account is named `operator`. For a second wallet, use `siltcli --acc
    siltcli status
    ```
 
-   `bond` adds the specified amount to your existing bond. By default it waits for provisional mined inclusion during bootstrap and finalized inclusion after staking begins. The receipt identifies the transaction and block. If the wallet times out after submission, check the receipt or the bond in `status` before submitting a second transaction.
+   `bond` adds the specified amount to your existing bond. By default it waits for provisional inclusion during bootstrap and finalized inclusion after staking begins. The receipt identifies the transaction and block. In the JSON response, `state: "mined"` is the existing label for provisional inclusion. A transaction submitted during mining can land after the handoff. Check `finalized` to see what the CLI verified. If the wallet times out after submission, check the receipt or the bond in `status` before submitting a second transaction.
 
 3. **Agree on the first election.** Once enough candidates have bonded, run `siltcli election --json`. Compare its genesis, height, full hash and committee backing with the other operators. Save the agreed manifest so new participants can check it even after a storage-limited peer has pruned its election state. Restart the same node with the same data directory and add the authenticated anchor. The four-validator rehearsal uses directly connected voting peers. Supply the operator guide’s repeated `--reserved-nodes` arguments as needed.
 

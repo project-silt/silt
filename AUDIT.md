@@ -2,6 +2,12 @@
 
 The JavaScript v9 reference ledger implements the task and market rules. The native Rust SDK localnet implements mined funding, nominations and the checkpoint transition. The two implementations have separate genesis rules and wire formats.
 
+## Nominator CLI verification, 30 November 2026
+
+Four local validators and a fifth archival observer ran the packaged SDK. A separate wallet connected over RPC, selected one of the four elected staking addresses, and nominated 0.05 SILT. Backing became active at block 48. Unbonding at 50 put the principal in a queue with maturity at 82. At 83 all five nodes agreed on the withdrawal block. The CLI rejected early and repeated withdrawal attempts before submission. The observer confirmed the nonce stayed unchanged and the wallet paid only the three successful transaction fees. [Five-node rehearsal](substrate/localnet/sdk_cli_nominator.py) · [Finalized receipts](substrate/localnet/verified-siltcli-nominator.json)
+
+The observer read the public address and reproduced 307,846,150 grains of earnings across 16 blocks. The wallet received 507,000,001 grains in transfers and paid 3,000,000 grains in transaction fees, ending with exactly 811,846,151 spendable grains. The reward calculation uses the outgoing committee's allocation, including on the block that installs its successor, and follows the runtime's integer rounding. The CLI needs historical states for the requested range. [Reward calculation](substrate/clients/silt_rewards.py) · [Rounding and history tests](test/test_silt_rewards.py)
+
 ## Litepaper and code review, 29 November 2026
 
 The review started at the [published litepaper revision](https://github.com/spacetime-tao/silt/commit/8518b34fa45b76994434b48d43a7d2b5a53b6056). It covered the SDK node and runtime, checkpoint signing, stake elections, wallets and service clients, the historical reference ledger and native host, and the localnet and release tools.

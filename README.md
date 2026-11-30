@@ -6,7 +6,7 @@ Silt is a universal incentive network. Early participants mine **SILT**, then ho
 
 [Try the local order-book GUI](tools/market-ui/README.md) to trade with demo funds, inspect a recorded localnet book, or view finalized orders from your own Silt node.
 
-[Use siltcli](substrate/clients/SILTCLI.md) to create a wallet, mine, bond SILT and check whether your validator’s signature appears in a finalized block.
+Use `siltcli` to create a wallet, mine, or check whether your validator signed a finalized block. Holders can also list elected validators, nominate one, check earnings and withdraw mature stake. [Operator and nominator guide](substrate/clients/SILTCLI.md)
 
 **Testnet release candidate 1** passed two five-node Linux ARM64 Docker rehearsals on one machine. In each run, all five nodes agreed on a chain and the first staking block paid once. This repository contains the source and the records of those tests. You can build the node and generate the raw genesis from source. [SDK build instructions](packages/silt-testnet/SDK-OPERATORS.md) · [Release audit](dist/sdk-testnet-rc1-review/README.md) · [Frozen RC1 source](dist/sdk-testnet-rc1/silt-sdk-testnet-source.tar.gz)
 

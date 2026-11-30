@@ -115,6 +115,108 @@ class CliTests(unittest.TestCase):
             self.assertNotIn("height", answer)
             self.assertFalse(chain.send_prepared.call_args.kwargs["wait_for_receipt"])
 
+    def nominator_chain(self):
+        self.args.targets = ["first"]
+        self.args.replace_targets = False
+        self.args.amount = 50_000_000
+        first = [1] * 32
+        chain = Mock()
+        owner = [0xab] * 32
+        state = {"free": 51_000_000, "stake": {"nomination": None, "bonded": 0,
+                                                "unlocking": [], "active_exposure": 0}}
+        candidate = {"stake": {"bonded": 150_000_000, "suspended_until_generation": None}}
+        chain.account.side_effect = lambda target: [2] * 32 if target == "second" else first
+        chain.head.return_value = (50, "final")
+        chain.prepare.return_value = {"account": owner, "block": "final", "height": 50}
+        chain.query.side_effect = lambda q, h: ({"fee": 1_000_000} if q == "Supply" else
+                                                state if q["Account"]["account"] == owner else candidate)
+        chain.send_prepared.return_value = {"preflight": {}, "height": 52, "block": "included",
+                                            "finalized": True, "receipt": {"fee": 1_000_000, "nonce": 1,
+                                                                           "account": owner}}
+        for context in (patch.object(cli, "chain_for", return_value=chain), patch.object(cli, "signing_key"),
+                        patch.object(cli, "consensus", return_value={"pos": True})):
+            context.start()
+            self.addCleanup(context.stop)
+        return chain, state, candidate
+
+    def test_nominate_preflights_fee_target_and_signer_before_signing(self):
+        chain, funds, candidate = self.nominator_chain()
+        funds["free"] -= 1
+        with self.assertRaisesRegex(ValueError, "including the fee"):
+            cli.nominate(self.args, self.identity)
+        funds["free"] += 1
+        candidate["stake"]["bonded"] = 0
+        with self.assertRaisesRegex(ValueError, "no validator self-bond"):
+            cli.nominate(self.args, self.identity)
+        self.args.targets += ["alias-for-first"]
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            cli.nominate(self.args, self.identity)
+        self.args.targets = ["first"]
+        chain.prepare.return_value["account"] = [2] * 32
+        with self.assertRaisesRegex(ValueError, "signer differs"):
+            cli.nominate(self.args, self.identity)
+        chain.send_prepared.assert_not_called()
+
+    def test_top_up_changing_targets_explicitly_reassigns_all_previous_principal(self):
+        chain, funds, _ = self.nominator_chain()
+        funds["stake"]["nomination"] = [100_000_000, [[2] * 32]]
+        with self.assertRaisesRegex(ValueError, "entire nominated balance"):
+            cli.nominate(self.args, self.identity)
+        chain.send_prepared.assert_not_called()
+        self.args.replace_targets = True
+        result = cli.nominate(self.args, self.identity)
+        self.assertEqual(result["amount_grains"], self.args.amount)
+        self.assertEqual(chain.send_prepared.call_args.args[1],
+                         {"Nominate": {"amount": self.args.amount, "targets": [[1] * 32]}})
+        self.assertEqual((result["state"], result["fee_grains"]), ("finalized", 1_000_000))
+
+    def test_unbond_uses_only_nominated_principal_and_never_self_bond(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.command = "unbond"
+        funds["stake"].update(bonded=200_000_000, nomination=[49_999_999, [[1] * 32]])
+        with self.assertRaisesRegex(ValueError, "exceeds your nominated"):
+            cli.exit_stake(self.args, self.identity)
+        chain.send_prepared.assert_not_called()
+        funds["stake"]["nomination"][0] += 1
+        cli.exit_stake(self.args, self.identity)
+        self.assertEqual(chain.send_prepared.call_args.args[1],
+                         {"Paid": {"fee": "Native", "call": {"Stake": {"UnbondNomination": {"amount": 50_000_000}}}}})
+
+    def test_withdraw_preflight_respects_next_block_maturity_and_active_backing(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.command = "withdraw"
+        stake = funds["stake"]
+        stake["unlocking"] = [[52, 50_000_000]]
+        with self.assertRaisesRegex(ValueError, "nothing withdrawable"):
+            cli.exit_stake(self.args, self.identity)
+        stake.update(unlocking=[[51, 50_000_000]], active_exposure=50_000_000)
+        with self.assertRaisesRegex(ValueError, "nothing withdrawable"):
+            cli.exit_stake(self.args, self.identity)
+        chain.send_prepared.assert_not_called()
+        stake["active_exposure"] = 0
+        chain.call.return_value = None  # A confirmed receipt survives an unavailable parent.
+        result = cli.exit_stake(self.args, self.identity)
+        self.assertEqual(chain.send_prepared.call_args.args[1], {"Paid": {"fee": "Native", "call": {"Stake": "Withdraw"}}})
+        self.assertEqual(result["state"], "finalized")
+        self.assertIsNone(result["withdrawn_grains"])
+
+    def test_receipt_amount_excludes_rewards_and_declines_to_guess_for_shared_blocks(self):
+        chain = Mock()
+        chain.call.return_value = {"parentHash": "parent"}
+        before = {"nonce": 1, "free": 90_000, "stake": {"unlocking": [[10, 8], [20, 15]]}}
+        after = {"nonce": 2, "free": 87_000, "stake": {"unlocking": [[20, 15]]}}
+        chain.query.side_effect = lambda _, h: before if h == "parent" else after
+        result = {"block": "included", "receipt": {"account": [2] * 32, "nonce": 1}}
+        self.assertEqual(cli.withdrawn_principal(chain, result), 8)
+        after["nonce"] = 3
+        self.assertIsNone(cli.withdrawn_principal(chain, result))
+
+    def test_reward_history_arguments_leave_recent_window_as_default(self):
+        for args, first in [([], None), (["--all"], 0), (["--from-block", "42"], 42)]:
+            with patch.object(sys, "argv", ["siltcli", "rewards", *args, "--to-block", "90"]):
+                parsed = cli.parse_args()
+                self.assertEqual((parsed.from_block, parsed.to_block), (first, 90))
+
 
 if __name__ == "__main__":
     unittest.main()

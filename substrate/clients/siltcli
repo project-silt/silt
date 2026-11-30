@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operate a Silt wallet, miner and validator on a local or test network."""
+"""Operate a Silt wallet, miner, validator or nominator on a local or test network."""
 import argparse
 import json
 import os
@@ -12,6 +12,9 @@ from urllib.error import URLError
 
 from sdk_wallet import Chain, local, normalize_hash, require, rpc
 from silt_cli_status import consensus, format_status, launch_params, silt_amount, status
+from silt_nominations import (format_position, format_validators, nomination_position,
+                              validators, withdrawable_grains)
+from silt_rewards import format_rewards, staking_rewards
 
 UNIT = 1_000_000_000
 SCHEME = "ML-DSA-65"
@@ -126,29 +129,104 @@ def start_node(args, identity):
     os.execvp(argv[0], argv + extra)
 
 
+def staking_preflight(chain, key, identity, action, use_final):
+    preview = chain.prepare(key, action, finalized=use_final)
+    require(bytes(preview["account"]).hex() == identity["account"], "preflight signer differs from the named wallet")
+    tip = preview["block"]
+    account = chain.query({"Account": {"account": preview["account"]}}, tip)
+    fee = chain.query("Supply", tip)["fee"]
+    return preview, account, fee
+
+
+def submit_stake(chain, key, preview, action, use_final, wait, address, fee):
+    result = chain.send_prepared(key, action, preview, use_final, wait_for_receipt=wait)
+    result.pop("preflight")
+    if wait:
+        result["state"] = "finalized" if use_final else "mined"
+        fee = result["receipt"]["fee"]
+    return {**result, "address": address, "fee_grains": fee}
+
+
 def bond(args, identity):
     chain = chain_for(args, signing=True)
     key = signing_key(args, identity)
     # Before staking begins the newest spendable mining rewards may be provisional.
     use_final = not args.mined and consensus(chain, chain.head()[1])["pos"]
     action = {"Bond": {"amount": args.amount}}
-    preview = chain.prepare(key, action, finalized=use_final)
-    require(bytes(preview["account"]).hex() == identity["account"], "preflight signer differs from the named wallet")
-    tip = preview["block"]
-    account = chain.query({"Account": {"account": preview["account"]}}, tip)
-    fee = chain.query("Supply", tip)["fee"]
-    minimum = launch_params(chain, tip)["minimumBondGrains"]
+    preview, account, fee = staking_preflight(chain, key, identity, action, use_final)
+    minimum = launch_params(chain, preview["block"])["minimumBondGrains"]
     require(account["stake"]["bonded"] + args.amount >= minimum,
             f"this network requires a total self-bond of at least {silt_amount(minimum)}")
     require(account["free"] >= args.amount + fee,
             f"bond requires {silt_amount(args.amount + fee)} including the {silt_amount(fee)} fee; "
             f"available {silt_amount(account['free'])}")
-    result = chain.send_prepared(key, action, preview, use_final, wait_for_receipt=not args.submit_only)
-    result.pop("preflight")
-    if not args.submit_only:
-        result["state"] = "finalized" if use_final else "mined"
-        fee = result["receipt"]["fee"]
-    return {**result, "address": identity["address"], "bond_grains": args.amount, "fee_grains": fee}
+    result = submit_stake(chain, key, preview, action, use_final, not args.submit_only, identity["address"], fee)
+    return {**result, "bond_grains": args.amount}
+
+
+def nominate(args, identity):
+    chain = chain_for(args, signing=True)
+    require(1 <= len(args.targets) <= 16, "select between one and 16 validator staking addresses")
+    targets = sorted(chain.account(value) for value in args.targets)
+    require(len(set(map(bytes, targets))) == len(targets), "each nomination target must be distinct")
+    action = {"Nominate": {"amount": args.amount, "targets": targets}}
+    key = signing_key(args, identity)
+    use_final = consensus(chain, chain.head()[1])["pos"]
+    preview, account, fee = staking_preflight(chain, key, identity, action, use_final)
+    previous = account["stake"]["nomination"]
+    require(not previous or sorted(previous[1]) == targets or args.replace_targets,
+            "these targets would also replace the targets of your existing nomination; "
+            "use --replace-targets to apply this list to your entire nominated balance")
+    require(account["free"] >= args.amount + fee,
+            f"nomination needs {silt_amount(args.amount + fee)} including the fee; available {silt_amount(account['free'])}")
+    for target in targets:
+        candidate = chain.query({"Account": {"account": target}}, preview["block"])
+        require(candidate["stake"]["bonded"] > 0,
+                "a target has no validator self-bond; use the staking address shown by siltcli validators")
+        require(candidate["stake"]["suspended_until_generation"] is None,
+                "a target is suspended; select an available validator with siltcli validators")
+    result = submit_stake(chain, key, preview, action, use_final, True, identity["address"], fee)
+    return {**result, "amount_grains": args.amount, "target_accounts": [bytes(t).hex() for t in targets]}
+
+
+def withdrawn_principal(chain, result):
+    """Isolate the signed withdrawal from any other changes to the same account's queue."""
+    actor = {"Account": {"account": result["receipt"]["account"]}}
+    try:
+        header = chain.call("chain_getHeader", result["block"])
+        if not header:
+            return None
+        before = chain.query(actor, header["parentHash"])
+        after = chain.query(actor, result["block"])
+        if result["receipt"]["nonce"] == before["nonce"] == after["nonce"] - 1:
+            return (sum(value for _, value in before["stake"]["unlocking"]) -
+                    sum(value for _, value in after["stake"]["unlocking"]))
+    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired):
+        # The signed transaction already has a receipt even if its parent state was pruned.
+        pass
+    return None
+
+
+def exit_stake(args, identity):
+    chain = chain_for(args, signing=True)
+    require(consensus(chain, chain.head()[1])["pos"], "unbond and withdraw open after the first finalized staking block")
+    key = signing_key(args, identity)
+    unbonding = args.command == "unbond"
+    call = {"UnbondNomination": {"amount": args.amount}} if unbonding else "Withdraw"
+    action = {"Paid": {"fee": "Native", "call": {"Stake": call}}}
+    preview, account, fee = staking_preflight(chain, key, identity, action, True)
+    stake = account["stake"]
+    if unbonding:
+        nomination = stake["nomination"]
+        require(nomination and nomination[0] >= args.amount, "amount exceeds your nominated SILT")
+        require(len(stake["unlocking"]) < 64, "withdraw mature stake before queuing another unbonding height")
+    else:
+        require(withdrawable_grains(stake, preview["height"] + 1) > 0,
+                "nothing withdrawable at the next block; use siltcli stake to see unlock heights and active backing")
+    result = submit_stake(chain, key, preview, action, True, True, identity["address"], fee)
+    if unbonding:
+        return {**result, "amount_grains": args.amount}
+    return {**result, "withdrawn_grains": withdrawn_principal(chain, result)}
 
 
 def parse_args():
@@ -166,6 +244,23 @@ def parse_args():
     st = sub.add_parser("status", help="network, balance, election and observed signing at the connected node")
     st.add_argument("--address", help="inspect a public address without opening a wallet")
     el = sub.add_parser("election", help="show the first funded election for comparison with other operators")
+    vals = sub.add_parser("validators", help="list currently elected chain validators and their staking addresses")
+    position = sub.add_parser("stake", help="show nominations, elected backing, unlocking SILT and what you can withdraw")
+    rewards = sub.add_parser("rewards", help="show staking earnings already credited over finalized blocks")
+    for report in (position, rewards):
+        report.add_argument("--address", help="read a public staking address without opening a wallet")
+    window = rewards.add_mutually_exclusive_group()
+    window.add_argument("--from-block", type=int, help="inclusive first block (default: latest 24 blocks through the endpoint)")
+    window.add_argument("--all", dest="from_block", action="store_const", const=0,
+                        help="count all staking earnings since launch; requires the node to retain that history")
+    rewards.add_argument("--to-block", type=int, help="inclusive last block (default: latest finalized)")
+    nom = sub.add_parser("nominate", help="stake additional SILT with one or more validator staking addresses")
+    nom.add_argument("amount", type=amount_grains, help="additional SILT to stake, e.g. 0.25")
+    nom.add_argument("targets", nargs="+", help="one to 16 validator staking addresses")
+    nom.add_argument("--replace-targets", action="store_true", help="also reassign your existing nomination to these targets")
+    unbond = sub.add_parser("unbond", help="move nominated SILT into the unbonding queue")
+    unbond.add_argument("amount", type=amount_grains, help="amount of your nomination to unbond, in SILT")
+    wd = sub.add_parser("withdraw", help="return all mature stake free of active backing to your spendable balance")
     wallet = sub.add_parser("wallet", help="create or inspect a named quantum-resistant wallet")
     w = wallet.add_subparsers(dest="wallet_action", required=True)
     create = w.add_parser("create", help="create a new ML-DSA-65 wallet offline")
@@ -182,7 +277,7 @@ def parse_args():
     b.add_argument("amount", type=amount_grains, help="amount in SILT, e.g. 0.15")
     b.add_argument("--mined", action="store_true", help="use the provisional tip (automatic during bootstrap)")
     b.add_argument("--submit-only", action="store_true", help="return after pool submission, before inclusion")
-    for command in (st, el, create, show, b):
+    for command in (st, el, vals, position, rewards, nom, unbond, wd, create, show, b):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     return p.parse_args()
 
@@ -209,19 +304,49 @@ def main():
         if result["anchor"]:
             message = (f"Genesis   {result['genesis']}\nElection  {result['anchor']}\n"
                        "Compare the full manifest (siltcli election --json) with other operators before anchoring.")
+    elif args.command == "validators":
+        result = validators(chain_for(args))
+        message = None if args.json else format_validators(result)
+    elif args.command in ("stake", "rewards"):
+        identity = local(args.wallet_bin, "decode-address", args.address) if args.address else public_wallet(args)
+        chain = chain_for(args)
+        if args.command == "stake":
+            result = nomination_position(chain, identity["account"])
+            message = None if args.json else format_position(result)
+        else:
+            result = staking_rewards(chain, identity["account"], args.from_block, args.to_block)
+            result["address"] = identity["address"]
+            message = None if args.json else format_rewards(result)
     elif args.command == "wallet":
         created = args.wallet_action == "create"
         result = create_wallet(args) if created else public_wallet(args)
         message = f"{result['name']}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result['address']}"
         if created:
             message += f"\nBack up the private key file offline: {wallet_dir(args) / 'wallet.key'}"
-    elif args.command == "bond":
-        result = bond(args, public_wallet(args))
-        label = {"mined": "Mined (provisional)", "finalized": "Finalized", "submitted": "Submitted to the pool"}
+    elif args.command in ("bond", "nominate", "unbond", "withdraw"):
+        identity = public_wallet(args)
+        if args.command == "bond":
+            result = bond(args, identity)
+            description = "Bond  " + silt_amount(result["bond_grains"])
+        elif args.command == "nominate":
+            result = nominate(args, identity)
+            description = "Nomination  " + silt_amount(result["amount_grains"])
+        elif args.command == "unbond":
+            result = exit_stake(args, identity)
+            description = "Queued for unbonding  " + silt_amount(result["amount_grains"])
+        else:
+            result = exit_stake(args, identity)
+            amount = result["withdrawn_grains"]
+            description = "Withdrawal  " + (silt_amount(amount) if amount is not None else "amount unavailable")
+        label = {"mined": "Included (provisional)", "finalized": "Finalized", "submitted": "Submitted to the pool"}
         height = f" at block {result['height']}" if "height" in result else ""
         fee_label = "Quoted fee" if result["state"] == "submitted" else "Fee"
-        message = (f"Bond  {silt_amount(result['bond_grains'])} · {label[result['state']]}{height}\n"
+        message = (f"{description} · {label[result['state']]}{height}\n"
                    f"{fee_label}   {silt_amount(result['fee_grains'])}\nTransaction  {result['extrinsic_hash']}")
+        if args.command == "nominate":
+            message += "\nRun siltcli stake to see when an election assigns your backing."
+        if args.command == "unbond":
+            message += "\nRun siltcli stake to see the unlock height and withdrawable amount."
     else:
         start_node(args, public_wallet(args))
         return

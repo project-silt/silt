@@ -2,7 +2,7 @@
 import hashlib
 import struct
 
-from sdk_wallet import extrinsic_bytes, normalize_hash, require
+from sdk_wallet import MAX_EXTRINSIC_BYTES, extrinsic_bytes, normalize_hash, require
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Params").
 PARAMS_KEY = "0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f"
@@ -20,8 +20,8 @@ def silt_amount(grains):
 
 class Scale:
     """Read the fixed v10 layouts in runtime::sdk and consensus::checkpoint."""
-    def __init__(self, wire):
-        self.data = memoryview(extrinsic_bytes(wire))
+    def __init__(self, wire, *, byte_limit=MAX_EXTRINSIC_BYTES):
+        self.data = memoryview(extrinsic_bytes(wire, limit=byte_limit))
         self.offset = 0
 
     def take(self, n):

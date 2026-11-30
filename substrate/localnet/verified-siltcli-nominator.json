@@ -1,0 +1,460 @@
+{
+  "scope": "Five disposable nodes on one local Docker host.",
+  "clientSource": "packaged executables and clients",
+  "image": "sha256:78cc95ed8b245147538a2bdd89101024d722f1b6cfb6283981a15522892ab4b2",
+  "clientSha256": {
+    "siltcli": "bae13522c8401e09c5fd98cda666fa116e9768129888f550d9df69883d1ac9fa",
+    "silt_cli_status.py": "f9ca98b456cfab36939328fd511ae1d1366b8a1a98d4550bee8ac0ea19e02e1b",
+    "sdk_wallet.py": "b8e05522cf1319ae973aed3d4239d5585b0a4dfcbe21804b64b05164045d44b4",
+    "sdk_custody.py": "4c9f01ba1f359c0550e5add86a4b035744f48417d265e74a4db41b5537a4cd04",
+    "silt_nominations.py": "b3943cb193b2ba7fb40a5dd8ed2c1557b2dc674b5e52434e22e5eec150cb556e",
+    "silt_rewards.py": "c568ab3f8d9f54f45e28c98337ed3e23f4e4bdab1537be1b37c5883ab69539b7"
+  },
+  "rawSpecSha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08",
+  "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "wallets": [
+    "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+    "5HiAc2DSSbYodntCfgbgg4Xruweo5m34os5nKoWRRZt1YWNX",
+    "5DztU9j6At2LB9s1GL3jdtTqgVLSFKUYzKAoEgn7sF9rfF7t",
+    "5GAKStmQv7HEZRATpnqVumLA7CKSigWXgNnx63EhCFF2jrnH"
+  ],
+  "mining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "phase": "PoW",
+      "best": {
+        "height": 3,
+        "hash": "0xf0b2b336332e06a056d75e14a681cb367c33140100be5d6f01ab5ed1a1529624"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340"
+      },
+      "snapshot": {
+        "height": 3,
+        "hash": "0xf0b2b336332e06a056d75e14a681cb367c33140100be5d6f01ab5ed1a1529624",
+        "finalized": false
+      },
+      "firstElectionHeight": null,
+      "terminalMiningHeight": null,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 18000000,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 0,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+        "signingKey": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+        "freeGrains": 500000000,
+        "bondedGrains": 0,
+        "nominatedGrains": 0,
+        "eligible": false,
+        "elected": false,
+        "signingFor": null,
+        "electedBackingGrains": 0,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 4,
+        "pendingRewards": [
+          {
+            "height": 4,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 4
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 3   Finalized block 0\nFinalized hash  0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340\nAccount and election state at provisional mined tip 3.\nWaiting for the first funded election (earliest block 20).\nCommittee  0 of 4 seats\nWallet     operator  5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD\nSpendable  0.5 SILT\nBonded     0 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 4)\nValidator  Not elected\nSigning    no recent finalized certificate available",
+    "miningWalletFiles": [
+      "account.json"
+    ]
+  },
+  "electionAnchor": "20:0xe0aa99c10bb8640c606eca03ee82caeb051d9e2ce0ebc5d4f51370fd4feea477",
+  "electedDuringMining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "phase": "PoW",
+      "best": {
+        "height": 20,
+        "hash": "0xe0aa99c10bb8640c606eca03ee82caeb051d9e2ce0ebc5d4f51370fd4feea477"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340"
+      },
+      "snapshot": {
+        "height": 20,
+        "hash": "0xe0aa99c10bb8640c606eca03ee82caeb051d9e2ce0ebc5d4f51370fd4feea477",
+        "finalized": false
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 15526164,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+        "signingKey": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+        "freeGrains": 2353000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 21,
+        "pendingRewards": [
+          {
+            "height": 21,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 21
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 20   Finalized block 0\nFinalized hash  0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340\nAccount and election state at provisional mined tip 20.\nFirst election at block 20. Terminal mining block 32.\nCommittee  4 of 4 seats\nWallet     operator  5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD\nSpendable  2.353 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 21)\nValidator  Elected\nSigning    no recent finalized certificate available"
+  },
+  "bonds": [
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x08697f77e56e40f4ecf566aaef34599fd7f3efde464341abfa8dcc709299a762",
+      "extrinsic_hash": "0x5f0b919ccc202f9b9c439d06c5c7708dd0b0fd669fe0dabda886d28ce6b39cc1",
+      "tx_id": "5aad889b234d2250674e28f2fff2542d8155893b72889b374bd12ec95cbf52b3",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x08697f77e56e40f4ecf566aaef34599fd7f3efde464341abfa8dcc709299a762",
+      "extrinsic_hash": "0x3cea6fe31cf0964d26569927c0c3af62462bdf4e999fd669dc9759eb53b90e24",
+      "tx_id": "365257b4fb0b22a2d2f85d382622c1039dacf8376924ab291381b250da0f50ee",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x08697f77e56e40f4ecf566aaef34599fd7f3efde464341abfa8dcc709299a762",
+      "extrinsic_hash": "0x3ffb2e8680f5d38dc0862621940a9ed035844694a8f1212640138073b3d24da2",
+      "tx_id": "153ae30304ea8f1b10d9e55e80a3d0919b1b7fb6b93d66126e047fd36fc8ff86",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x08697f77e56e40f4ecf566aaef34599fd7f3efde464341abfa8dcc709299a762",
+      "extrinsic_hash": "0x30219d564490d9a562ab6204df5108b022e0344940a6a859ba1ae818185c9925",
+      "tx_id": "92b3c64a47231813d3f664463b00bddf2fa73567e9957d55da39bc361c61d479",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    }
+  ],
+  "staking": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "phase": "PoS",
+      "best": {
+        "height": 34,
+        "hash": "0xa46b1a62da7aaf4313f508b7ae3d432a8f00437815997e88e8077d2b7c97b20d"
+      },
+      "finalized": {
+        "height": 34,
+        "hash": "0xa46b1a62da7aaf4313f508b7ae3d432a8f00437815997e88e8077d2b7c97b20d"
+      },
+      "snapshot": {
+        "height": 34,
+        "hash": "0xa46b1a62da7aaf4313f508b7ae3d432a8f00437815997e88e8077d2b7c97b20d",
+        "finalized": true
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": null,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+        "signingKey": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+        "freeGrains": 5728000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 0,
+        "nextMaturityHeight": null,
+        "pendingRewards": [],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 34
+      },
+      "signing": {
+        "observed": true,
+        "lastObservedHeight": 34,
+        "phases": [
+          "commit"
+        ],
+        "certificatesRead": 1,
+        "blocksChecked": 1,
+        "missingBodies": 0
+      },
+      "address": "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoS\nBest block 34   Finalized block 34\nFinalized hash  0xa46b1a62da7aaf4313f508b7ae3d432a8f00437815997e88e8077d2b7c97b20d\nStaking started at block 33.\nCommittee  4 of 4 seats\nWallet     operator  5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD\nSpendable  5.728 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nValidator  Elected\nSigning    observed at finalized block 34 (commit)"
+  },
+  "handoff": {
+    "minedHeight": 32,
+    "minedHash": "0x2373facd51fa7d3aa91aa199e654688bbcfa5c9f63456e38aee8fac4dafc7375",
+    "stakingHeight": 33,
+    "stakingHash": "0x6b9b766656765d5a742551f198d54d2a487874632d40985a8c6b3098ddd2f690",
+    "powIssuedGrains": 8000000000,
+    "firstPosIssuedGrains": 250000000,
+    "agreeingNodes": 5
+  },
+  "nominator": {
+    "holderAddress": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK",
+    "electedAddresses": [
+      "5DztU9j6At2LB9s1GL3jdtTqgVLSFKUYzKAoEgn7sF9rfF7t",
+      "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+      "5GAKStmQv7HEZRATpnqVumLA7CKSigWXgNnx63EhCFF2jrnH",
+      "5HiAc2DSSbYodntCfgbgg4Xruweo5m34os5nKoWRRZt1YWNX"
+    ],
+    "target": "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+    "principalGrains": 50000000,
+    "funding": {
+      "height": 36,
+      "block": "0x51da14a147a7e39e72fc5f472427302e8acf523426d244540596be488ad0e426",
+      "txId": "4cfc73c9eb113c73293c67e5543f86207848d5ac703b54e2dfd2c0c918c5e6ab",
+      "extrinsicHash": "0x7727998d8b6ba82621e321506faa749710f455f6f31e474d4714028721859666",
+      "feeGrains": 1000000,
+      "nonce": 1,
+      "amountGrains": 500000000
+    },
+    "nomination": {
+      "height": 37,
+      "block": "0x01ae972e302c84d7f87b9f42d38ba9381c65428c3554c73b009ee436b419696d",
+      "txId": "a80c23796c67117afe1b130ea56f84e5f66eb70d59317d1055cf97b1c23c2a79",
+      "extrinsicHash": "0xa9560dea25e153164aff9bea19ec131cd2ebab29552cc7cbbb49b2cf5379b46a",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    "activePosition": {
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "height": 48,
+      "block": "0xf6555b47382895a9a8b011f6a26cb2bf32a1b51258adecd1de0fb9d3d93e8a54",
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK",
+      "freeGrains": 449000000,
+      "selfBondGrains": 0,
+      "nominatedGrains": 50000000,
+      "targets": [
+        "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD"
+      ],
+      "activeBackingGrains": 50000000,
+      "allocations": [
+        {
+          "account": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+          "address": "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+          "backingGrains": 50000000
+        }
+      ],
+      "unlocking": [],
+      "withdrawableGrains": 0
+    },
+    "unrelatedTransfer": {
+      "height": 49,
+      "block": "0x5021f568df9c957805db4e995b7d12194e23ad9176ddfad0bbc37c2dd979aa83",
+      "txId": "221927b082d516a3ddff1e26cf1d565848d303bcc37e98ff750748a7a6893b36",
+      "extrinsicHash": "0xfe8c168581c76cab56484d1c4a3460b08cfcc620747f84560d526b7b661f970c",
+      "feeGrains": 1000000,
+      "nonce": 2,
+      "amountGrains": 7000001
+    },
+    "earningsWhileActive": {
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "fromHeight": 36,
+      "throughHeight": 49,
+      "throughHash": "0x5021f568df9c957805db4e995b7d12194e23ad9176ddfad0bbc37c2dd979aa83",
+      "earnedGrains": 19307692,
+      "creditedBlocks": 1,
+      "coversAllStakingThroughEnd": false,
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK"
+    },
+    "unbond": {
+      "height": 50,
+      "block": "0x5d28d54b04ed89a4779cf0e101c15bd5d8fa3ad7b310dd7b49a9491c6a494f13",
+      "txId": "8f8dde5db6b71a9d49f9184cb6cdb90e27c7af74a47d56f78f6e8bb4b1576fef",
+      "extrinsicHash": "0xb71bce48279ce33c0538d2571fdb0100003b4ad9178f158e0f73603bc89182a2",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    "queuedPosition": {
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "height": 50,
+      "block": "0x5d28d54b04ed89a4779cf0e101c15bd5d8fa3ad7b310dd7b49a9491c6a494f13",
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK",
+      "freeGrains": 493615385,
+      "selfBondGrains": 0,
+      "nominatedGrains": 0,
+      "targets": [],
+      "activeBackingGrains": 50000000,
+      "allocations": [
+        {
+          "account": "81bf430c02fe20f8d8635726729214e718f9505365a67493221ae43e79d6a532",
+          "address": "5EzprJpFAbYe4kHDUmWvxQhrk2i4iXzxSvjhVBfzg3NDGaSD",
+          "backingGrains": 50000000
+        }
+      ],
+      "unlocking": [
+        {
+          "height": 82,
+          "grains": 50000000
+        }
+      ],
+      "withdrawableGrains": 0
+    },
+    "unlockHeight": 82,
+    "earlyWithdrawal": {
+      "reason": "nothing withdrawable",
+      "nonce": 2,
+      "observerBlock": "0x5d28d54b04ed89a4779cf0e101c15bd5d8fa3ad7b310dd7b49a9491c6a494f13"
+    },
+    "maturePosition": {
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "height": 82,
+      "block": "0xf8208874b29a5cae6ebf2b29c5cca3a56fc3e8bd2a73e44cfe40ec4fccfaf3c5",
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK",
+      "freeGrains": 762846151,
+      "selfBondGrains": 0,
+      "nominatedGrains": 0,
+      "targets": [],
+      "activeBackingGrains": 0,
+      "allocations": [],
+      "unlocking": [
+        {
+          "height": 82,
+          "grains": 50000000
+        }
+      ],
+      "withdrawableGrains": 50000000
+    },
+    "withdrawal": {
+      "height": 83,
+      "block": "0x2e6646dc186aaaff2278170ff001dbdaf43ac74d0ed11fd68fb451730acb77f5",
+      "txId": "5f48b804c6fb9c2c196485848bc56e57f5ad86dc1b58225ba65f060424e8f420",
+      "extrinsicHash": "0xf2189715f1278a268197a552294170d9ef0c2d19a6271324fbe6ae6512350a87",
+      "feeGrains": 1000000,
+      "nonce": 2,
+      "withdrawnGrains": 50000000,
+      "beforeFreeGrains": 762846151,
+      "afterFreeGrains": 811846151
+    },
+    "repeatWithdrawal": {
+      "reason": "nothing withdrawable",
+      "nonce": 3,
+      "observerBlock": "0x2e6646dc186aaaff2278170ff001dbdaf43ac74d0ed11fd68fb451730acb77f5",
+      "observerBlockAfterTwoMoreHeights": "0xba5d136da0ac0e800c4d29cc2c753f91674e00a97a90afb601808d2f44eb1c59"
+    },
+    "closedPosition": {
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "height": 85,
+      "block": "0xba5d136da0ac0e800c4d29cc2c753f91674e00a97a90afb601808d2f44eb1c59",
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK",
+      "freeGrains": 811846151,
+      "selfBondGrains": 0,
+      "nominatedGrains": 0,
+      "targets": [],
+      "activeBackingGrains": 0,
+      "allocations": [],
+      "unlocking": [],
+      "withdrawableGrains": 0
+    },
+    "explicitRewards": {
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "fromHeight": 36,
+      "throughHeight": 83,
+      "throughHash": "0x2e6646dc186aaaff2278170ff001dbdaf43ac74d0ed11fd68fb451730acb77f5",
+      "earnedGrains": 307846150,
+      "creditedBlocks": 16,
+      "coversAllStakingThroughEnd": false,
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK"
+    },
+    "defaultRewards": {
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "fromHeight": 62,
+      "throughHeight": 85,
+      "throughHash": "0xba5d136da0ac0e800c4d29cc2c753f91674e00a97a90afb601808d2f44eb1c59",
+      "earnedGrains": 57692307,
+      "creditedBlocks": 3,
+      "coversAllStakingThroughEnd": false,
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK"
+    },
+    "observerLifetimeRewards": {
+      "account": "21d73833e150990077b6d34dde1478af706f20dde8665a4d2feea1090722ff70",
+      "fromHeight": 0,
+      "throughHeight": 83,
+      "throughHash": "0x2e6646dc186aaaff2278170ff001dbdaf43ac74d0ed11fd68fb451730acb77f5",
+      "earnedGrains": 307846150,
+      "creditedBlocks": 16,
+      "coversAllStakingThroughEnd": true,
+      "address": "5Cq5NU1PX8EQ7ZPhJBfEzJDWr5qvSTFRHnCJa2J59Ckdh1QK"
+    },
+    "reconciliation": {
+      "depositsGrains": 507000001,
+      "feesPaidGrains": 3000000,
+      "grossRewardsGrains": 307846150,
+      "expectedDefaultWindowGrains": 57692307,
+      "endingFreeGrains": 811846151,
+      "endingNonce": 3
+    },
+    "independentObserverPeerId": "12D3KooWDo71MhDBP7gjkc8BmPuH15XRLFnJw1qewDUCLDZdJQDv",
+    "agreeingNodesAtWithdrawal": 5
+  }
+}

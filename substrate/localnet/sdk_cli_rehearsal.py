@@ -10,9 +10,10 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from sdk_docker import CLIENTS, DATA, RAW, REWARD, ROOT, RPC, Node, boot_network, common_hash, docker, parallel, require, wait
+from sdk_cli_nominator import verify_nominator
 
 CLI = CLIENTS + "/siltcli"
-CLIENT_FILES = ("siltcli", "silt_cli_status.py", "sdk_wallet.py")
+CLIENT_FILES = ("siltcli", "silt_cli_status.py", "sdk_wallet.py", "sdk_custody.py", "silt_nominations.py", "silt_rewards.py")
 CLI_HOME = DATA + "/cli"
 RECEIVE_HOME = DATA + "/receive-only"
 BOND = 150_000_000
@@ -195,7 +196,7 @@ def verify_bounded_history(signer, observer, old_block):
             "lastObservedSigningHeight": evidence["lastObservedHeight"], "observedPhases": evidence["phases"]}
 
 
-def run(image, temporary, packaged, verify_retention, bounded_history):
+def run(image, temporary, packaged, verify_retention, bounded_history, nominator_flow=False):
     image = json.loads(docker("image", "inspect", image))[0]["Id"]
     parameters = ROOT / "packages/silt-testnet/sdk-testnet-spec.json"
     raw = temporary / "raw.json"
@@ -306,6 +307,8 @@ def run(image, temporary, packaged, verify_retention, bounded_history):
         report["handoff"] = {"minedHeight": 32, "minedHash": mined, "stakingHeight": 33,
                              "stakingHash": staked, "powIssuedGrains": before_supply["pow"],
                              "firstPosIssuedGrains": after_supply["pos"], "agreeingNodes": len(nodes)}
+        if nominator_flow:
+            report["nominator"] = verify_nominator(stack, label, image, operators, observer)
         if verify_retention:
             report["signingJournal"] = verify_journal(first, observer)
         if bounded_history:
@@ -322,11 +325,13 @@ def main():
                         help="test two journal retention advances and a signing restart using the packaged image")
     parser.add_argument("--bounded-history", action="store_true",
                         help="test one packaged signer with a 32-block history window alongside archive peers")
+    parser.add_argument("--nominator-flow", action="store_true",
+                        help="stake with an elected validator, reconcile earnings, unbond and withdraw using a separate CLI wallet")
     args = parser.parse_args()
     require(not args.output.exists(), "choose a fresh evidence file")
     with tempfile.TemporaryDirectory(prefix="silt-cli-rehearsal-") as directory:
-        report = run(args.image, Path(directory), args.packaged or args.verify_retention or args.bounded_history,
-                     args.verify_retention, args.bounded_history)
+        packaged = args.packaged or args.verify_retention or args.bounded_history or args.nominator_flow
+        report = run(args.image, Path(directory), packaged, args.verify_retention, args.bounded_history, args.nominator_flow)
     with args.output.open("x") as f:
         json.dump(report, f, indent=2)
         f.write("\n")

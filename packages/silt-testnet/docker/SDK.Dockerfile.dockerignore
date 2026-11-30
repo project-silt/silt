@@ -2,6 +2,7 @@
 !substrate/
 !substrate/clients/
 !substrate/clients/*.py
+!substrate/clients/siltcli
 !substrate/clients/wallet/
 !substrate/clients/wallet/**
 !substrate/consensus/

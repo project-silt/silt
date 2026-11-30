@@ -10,6 +10,9 @@ import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
+MAX_EXTRINSIC_BYTES = 1024 * 1024
+
 
 def require(ok, message):
     if not ok:
@@ -24,12 +27,11 @@ def normalize_hash(value):
     return "0x" + value.removeprefix("0x").lower()
 
 
-def extrinsic_bytes(wire):
+def extrinsic_bytes(wire, *, limit=MAX_EXTRINSIC_BYTES):
     # Typed SDK blocks can encode byte arrays in JSON; opaque blocks use 0x hex.
-    limit = 1024 * 1024
     if isinstance(wire, str):
         require(
-            len(wire) <= 2 + 2 * limit and re.fullmatch(r"0x(?:[a-fA-F0-9]{2})+", wire),
+            len(wire) <= 2 + 2 * limit and len(wire) % 2 == 0 and re.fullmatch(r"0x[a-fA-F0-9]+", wire),
             "invalid hexadecimal block extrinsic",
         )
         return bytes.fromhex(wire[2:])
@@ -62,8 +64,8 @@ def rpc(endpoint, method, params):
         headers={"Content-Type": "application/json"},
     )
     with urlopen(req, timeout=10) as response:
-        raw = response.read(8 * 1024 * 1024 + 1)
-    require(len(raw) <= 8 * 1024 * 1024, "RPC response exceeds 8 MiB")
+        raw = response.read(MAX_RPC_RESPONSE_BYTES + 1)
+    require(len(raw) <= MAX_RPC_RESPONSE_BYTES, "RPC response exceeds 8 MiB")
     reply = json.loads(raw)
     require(
         reply.get("jsonrpc") == "2.0" and reply.get("id") == 1,
