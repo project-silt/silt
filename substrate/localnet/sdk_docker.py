@@ -93,6 +93,9 @@ def rehearse_market_depth(trader, observer):
 
 
 class Node:
+    blocks_pruning = "archive"
+    state_pruning = "archive"
+
     def __init__(self, index, run, image, stack, networks, subnets, raw, label):
         self.index = index
         self.side = 0 if index < 2 else 1
@@ -125,10 +128,13 @@ class Node:
         self.connect()
         docker("cp", raw, self.name + ":" + RAW)
         if index < 4:
-            ident = json.loads(self.inside("silt-wallet", "keygen", SEED))
+            ident = self.create_wallet()
             self.account = ident["account"]
             self.address = ident["address"]
         self.peers = []
+
+    def create_wallet(self):
+        return json.loads(self.inside("silt-wallet", "keygen", SEED))
 
     def inside(self, *args, stdin=None, timeout=60):
         return docker(
@@ -176,19 +182,14 @@ class Node:
     def addr(self, peer):
         return peer.local if self.side == peer.side else peer.transit
 
-    def start(self, mining_until=None):
+    def network_options(self):
         args = [
-            "silt-sdk-node",
-            "--chain",
-            RAW,
-            "--base-path",
-            DATA + "/chain",
             "--database",
             "paritydb",
             "--state-pruning",
-            "archive",
+            self.state_pruning,
             "--blocks-pruning",
-            "archive",
+            self.blocks_pruning,
             "--name",
             self.name,
             "--listen-addr",
@@ -205,13 +206,20 @@ class Node:
             args.extend(
                 ["--reserved-nodes", f"/ip4/{self.addr(p)}/tcp/30333/p2p/{p.id}"]
             )
+        return args
+
+    def command(self, mining_until):
+        args = ["silt-sdk-node", "--chain", RAW, "--base-path", DATA + "/chain", *self.network_options()]
         if self.anchor:
             args += ["--election-anchor", self.anchor]
         if self.index < 4:
             args += ["--validator-key", SEED]
         if mining_until is not None:
             args += ["--mine-to", self.address, "--mine-until", str(mining_until)]
-        docker("exec", "-d", self.name, "python3", "-c", LAUNCH, *args)
+        return args
+
+    def start(self, mining_until=None):
+        docker("exec", "-d", self.name, "python3", "-c", LAUNCH, *self.command(mining_until))
         try:
             found = wait(
                 f"SDK RPC on {self.name}", lambda: self.rpc("system_localPeerId"), 140

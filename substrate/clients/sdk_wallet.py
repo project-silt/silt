@@ -333,13 +333,22 @@ class Chain:
         preview = self.prepare(key, action, finalized)
         if expected_nonce is not None:
             require(preview["nonce"] == expected_nonce, "account nonce changed")
+        return self.send_prepared(key, action, preview, finalized)
+
+    def send_prepared(self, key, action, preview, finalized=True, wait_for_receipt=True):
+        require(preview["action"] == action, "transaction differs from preflight")
         signed = local(
             self.wallet,
             "sign",
             key,
             data={"genesis": self.genesis, "nonce": preview["nonce"], "action": action},
         )
+        require(normalize_hash(signed["account"])[2:] == bytes(preview["account"]).hex()
+                and signed["nonce"] == preview["nonce"], "signed account or nonce differs from preflight")
         self.submit(signed)
+        if not wait_for_receipt:
+            return {"state": "submitted", "extrinsic_hash": signed["extrinsic_hash"],
+                    "tx_id": signed["tx_id"], "preflight": preview}
         record = self.wait(signed, preview["height"], finalized, preview["block"])
         require(
             record["receipt"] is not None,

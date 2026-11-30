@@ -36,6 +36,8 @@ LABEL org.opencontainers.image.title="Silt SDK testnet" org.opencontainers.image
 WORKDIR /opt/silt
 COPY --from=build /out/ /usr/local/
 COPY substrate/clients/*.py ./substrate/clients/
+COPY --chmod=755 substrate/clients/siltcli ./substrate/clients/siltcli
+RUN ln -s /opt/silt/substrate/clients/siltcli /usr/local/bin/siltcli
 COPY substrate/localnet/sdk_subnet_workload.py ./substrate/localnet/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 CMD ["silt-sdk-node", "--help"]

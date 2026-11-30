@@ -2,6 +2,8 @@
 
 The SDK node exposes Substrate JSON-RPC and exchanges blocks over the Polkadot SDK peer network. Its runtime starts with zero SILT. A Silt wallet generates a prefix-42 address and signs with ML-DSA-65. Keep the key file and validator voting journal private.
 
+The current checkout packages these operations in [siltcli](../../substrate/clients/SILTCLI.md). The frozen RC1 image uses the individual commands below.
+
 After the first staking block, a funded holder can register a subnet, sponsor a worker's first submission and offer services priced in subnet grains. Workers and reviewers use their own accounts through the public RPC. [SDK holder walkthrough](SDK-HOLDERS.md)
 
 ## Build one release and agree on genesis
@@ -22,6 +24,8 @@ shasum -a 256 silt-raw.json
 Distribute the **same raw spec** and compare its checksum over an authenticated channel. It contains the actual runtime Wasm. The supplied rehearsal parameters target three-second blocks, have four seats and mature mining rewards after one block. Each elected candidate needs at least 0.15 SILT of its own. A certificate needs three signers, at least 0.45 SILT and strictly more than two-thirds of elected backing. The earliest funded election is height 20 and the earliest terminal mining block is 32. If funding arrives late the handoff moves with the funded election. Public mining distribution, maturity, seat count and stake requirements need independent measurements before mainnet.
 
 If you change the mining window or state-pruning depth, keep the successor election's state available through the first staking block. The node reads that state to verify which validators can sign the handoff. The Docker rehearsal uses archive state and an eight-block gap between the election snapshot and the last mined block.
+
+The [bounded-history rehearsal](../../substrate/localnet/verified-siltcli-bounded.json) also passed the short handoff with one validator retaining 32 blocks and 32 historical states alongside archival peers. At height 71 it still signed and served the latest proof. The archive peer supplied the body, proof and state for block 33. [CLI and reproduction instructions](../../substrate/clients/SILTCLI.md)
 
 An operator with the release's Linux ARM64 Docker image archive can load it offline. Compare the supplied SHA-256 first, then check the image ID against the release report. With the source archive, verify its checksum, extract it, enter `silt-sdk-testnet/` and run `shasum -a 256 -c FILES.sha256`. The `SOURCE_COMMIT` file identifies the Git revision.
 
@@ -118,6 +122,8 @@ python3 sdk_custody.py --rpc http://127.0.0.1:9944 --height 33
 Use the actual first staking height if the election was delayed. Compare the output's genesis, block and state root across operators. The report reconstructs custody from individual positions, funded orders, grants, services and tasks and checks it against phase issuance and burns. This full scan is intended for a local synced node.
 
 For a planned restart or relocation, stop the previous signer first and retain the complete node database, key and voting journal together. Start in observer mode if the latest signing history is unavailable. Recover the journal or use the chain's validator-key rotation procedure before resuming signing. Running two instances with copies of a single validator key can violate the committee's honest-stake assumption.
+
+The current SDK build compacts the validator’s local vote records automatically. After 32 recent finalized heights are retained, a batch of at least 32 older heights can be retired at once. Before removing them, the signer saves the highest retired height and its canonical hash in the journal directory and its database. On restart the signer checks those records and the outstanding ballot. Upgrading an active signer preserves unresolved votes and marks its database so that the older executable refuses to sign. Keep the latest journal, database and key together when restoring. Restoring a matching but stale backup of *both* stores cannot detect signatures the key issued after that backup. The archive database, public proofs and block history have their own storage costs. Frozen RC1 retains its original per-height journals. [Retention implementation](../../substrate/sdk-node/src/journal_retention.rs) · [Storage audit](../../AUDIT.md#operational-findings-and-open-work)
 
 The agreed raw genesis fixes the runtime Wasm. A node software update that preserves the protocol can reopen that chain's data. This testnet has no on-chain authority to replace the runtime. Changing its rules requires an agreed new testnet genesis or a future upgrade mechanism. The older v7-to-v8 migration drill exercised the historical host. Archive the exact spec, binaries and public election manifest alongside backups.
 

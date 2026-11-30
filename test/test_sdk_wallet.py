@@ -178,7 +178,7 @@ class ReceiptTests(unittest.TestCase):
                 self.genesis = "00" * 32
 
             def prepare(self, key, action, finalized=True):
-                return {"nonce": 3, "height": 5, "block": "old", "account": [1] * 32}
+                return {"nonce": 3, "height": 5, "block": "old", "account": [1] * 32, "action": action}
 
             def submit(self, signed):
                 return signed
@@ -188,7 +188,7 @@ class ReceiptTests(unittest.TestCase):
 
         return Responder()
 
-    @patch("sdk_wallet.local", return_value={})
+    @patch("sdk_wallet.local", return_value={"account": "01" * 32, "nonce": 3})
     def test_charged_mining_bond_and_transfer_failures_are_reported(self, _):
         for action in (
             {"Bond": {"amount": 4}},
@@ -205,7 +205,17 @@ class ReceiptTests(unittest.TestCase):
                 ):
                     self.chain(r).send("own.key", action, finalized=False)
 
-    @patch("sdk_wallet.local", return_value={})
+    def test_signer_or_nonce_change_aborts_before_broadcast(self):
+        chain = self.chain(None)
+        action = {"Bond": {"amount": 7}}
+        for account, nonce in [("02" * 32, 3), ("01" * 32, 4)]:
+            with patch("sdk_wallet.local", return_value={"account": account, "nonce": nonce}), \
+                    patch.object(chain, "submit") as submit:
+                with self.assertRaisesRegex(ValueError, "differs from preflight"):
+                    chain.send("own.key", action)
+                submit.assert_not_called()
+
+    @patch("sdk_wallet.local", return_value={"account": "01" * 32, "nonce": 3})
     def test_missing_or_wrong_receipt_cannot_establish_success(self, _):
         for receipt in (
             None,

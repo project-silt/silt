@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Operate a Silt wallet, miner and validator on a local or test network."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.error import URLError
+
+from sdk_wallet import Chain, local, normalize_hash, require, rpc
+from silt_cli_status import consensus, format_status, launch_params, silt_amount, status
+
+UNIT = 1_000_000_000
+SCHEME = "ML-DSA-65"
+
+
+def account_name(value):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", value):
+        raise argparse.ArgumentTypeError("use 1–64 letters, digits, underscores or hyphens for an account name")
+    return value
+
+
+def amount_grains(value):
+    if not re.fullmatch(r"[0-9]{1,12}(\.[0-9]{1,9})?", value):
+        raise argparse.ArgumentTypeError("enter a positive SILT amount with up to nine decimal places")
+    whole, _, fraction = value.partition(".")
+    amount = int(whole) * UNIT + int(fraction.ljust(9, "0"))
+    if not 0 < amount < 2**64:
+        raise argparse.ArgumentTypeError("amount is outside the supported range")
+    return amount
+
+
+def wallet_dir(args):
+    return args.home.expanduser() / "accounts" / args.account
+
+
+def create_wallet(args):
+    dest = wallet_dir(args)
+    dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    require(not dest.exists(), f"account {args.account} already exists")
+    # Publish both files together. A failed or concurrent create cannot replace a wallet.
+    with tempfile.TemporaryDirectory(prefix=".create-", dir=dest.parent) as temp:
+        staged = Path(temp) / "account"
+        staged.mkdir(mode=0o700)
+        identity = local(args.wallet_bin, "keygen", staged / "wallet.key")
+        data = {"name": args.account, "scheme": SCHEME, **identity}
+        with (staged / "account.json").open("x") as out:
+            json.dump(data, out)
+            out.write("\n")
+            out.flush()
+            os.fsync(out.fileno())
+        sync_directory(staged)
+        staged.rename(dest)
+        sync_directory(dest.parent)
+    return data
+
+
+def sync_directory(directory):
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def public_wallet(args):
+    directory = wallet_dir(args)
+    require((directory / "account.json").is_file(), f"no public record for {args.account}; run siltcli wallet create for a new account")
+    data = json.loads((directory / "account.json").read_text())
+    require(data.get("name") == args.account and data.get("scheme") == SCHEME, "unexpected wallet identity or scheme")
+    identity = local(args.wallet_bin, "decode-address", data["address"])
+    require(identity["address"] == data["address"] and identity["account"] == data["account"],
+            "public record address does not match its account ID")
+    return {"name": args.account, "scheme": SCHEME, **identity}
+
+
+def signing_key(args, identity):
+    key = wallet_dir(args) / "wallet.key"
+    require(key.is_file(), f"signing key unavailable for {args.account}")
+    require(local(args.wallet_bin, "address", key)["account"] == identity["account"],
+            "signing key does not match this wallet's public account")
+    return key
+
+
+def chain_for(args, signing=False):
+    genesis = args.genesis
+    if not genesis:
+        require(not signing, "to sign, set SILT_GENESIS or pass --genesis with the network's agreed genesis hash")
+        genesis = rpc(args.rpc, "chain_getBlockHash", [0])
+    return Chain(args.wallet_bin, args.rpc, genesis, timeout=args.timeout)
+
+
+def election(chain):
+    manifest = chain.call("silt_electionManifest")
+    if manifest is None:
+        return {"genesis": chain.genesis, "anchor": None}
+    height, block = manifest["height"], normalize_hash(manifest["hash"])
+    require(normalize_hash(manifest["genesis"]) == chain.genesis and type(height) is int and height > 0
+            and chain.call("chain_getBlockHash", height) == block,
+            "election manifest disagrees with the node's current chain; query again after sync")
+    return {**manifest, "anchor": f"{height}:{block}"}
+
+
+def start_node(args, identity):
+    require(args.chain.is_file(), "provide the network's shared raw specification with --chain")
+    extra = args.node_args
+    if extra[:1] == ["--"]:
+        extra = extra[1:]
+    owned = {"--chain", "--base-path", "-d", "--mine-to", "--validator-key", "--election-anchor"}
+    require(not any(s.partition("=")[0] in owned for s in extra),
+            "set the chain, base path, payout and validator identity through siltcli")
+    argv = [args.node_bin, "--chain", str(args.chain), "--base-path", str(args.base_path)]
+    if not any(s.partition("=")[0] == "--database" for s in extra):
+        argv += ["--database", "paritydb"]
+    if not any(s.partition("=")[0] == "--sync" for s in extra):
+        argv += ["--sync", "full"]
+    if args.command == "mine":
+        argv += ["--mine-to", identity["address"]]
+    if args.command == "validate" or args.as_validator:
+        argv += ["--validator-key", str(signing_key(args, identity))]
+    if args.election_anchor:
+        argv += ["--election-anchor", args.election_anchor]
+    os.execvp(argv[0], argv + extra)
+
+
+def bond(args, identity):
+    chain = chain_for(args, signing=True)
+    key = signing_key(args, identity)
+    # Before staking begins the newest spendable mining rewards may be provisional.
+    use_final = not args.mined and consensus(chain, chain.head()[1])["pos"]
+    action = {"Bond": {"amount": args.amount}}
+    preview = chain.prepare(key, action, finalized=use_final)
+    require(bytes(preview["account"]).hex() == identity["account"], "preflight signer differs from the named wallet")
+    tip = preview["block"]
+    account = chain.query({"Account": {"account": preview["account"]}}, tip)
+    fee = chain.query("Supply", tip)["fee"]
+    minimum = launch_params(chain, tip)["minimumBondGrains"]
+    require(account["stake"]["bonded"] + args.amount >= minimum,
+            f"this network requires a total self-bond of at least {silt_amount(minimum)}")
+    require(account["free"] >= args.amount + fee,
+            f"bond requires {silt_amount(args.amount + fee)} including the {silt_amount(fee)} fee; "
+            f"available {silt_amount(account['free'])}")
+    result = chain.send_prepared(key, action, preview, use_final, wait_for_receipt=not args.submit_only)
+    result.pop("preflight")
+    if not args.submit_only:
+        result["state"] = "finalized" if use_final else "mined"
+        fee = result["receipt"]["fee"]
+    return {**result, "address": identity["address"], "bond_grains": args.amount, "fee_grains": fee}
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--home", type=Path, default=Path(os.getenv("SILTCLI_HOME", "~/.siltcli")),
+                   help="directory for named wallets (default ~/.siltcli)")
+    p.add_argument("--account", type=account_name, default=os.getenv("SILT_ACCOUNT", "operator"))
+    p.add_argument("--rpc", default=os.getenv("SILT_RPC", "http://127.0.0.1:9944"))
+    p.add_argument("--genesis", default=os.getenv("SILT_GENESIS"), help="expected genesis hash; required for signing transactions")
+    p.add_argument("--wallet-bin", default=os.getenv("SILT_WALLET_BIN", "silt-wallet"))
+    p.add_argument("--node-bin", default=os.getenv("SILT_NODE_BIN", "silt-sdk-node"))
+    p.add_argument("--timeout", type=int, default=180, help="seconds to wait for a transaction receipt")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    sub = p.add_subparsers(dest="command", required=True)
+    st = sub.add_parser("status", help="network, balance, election and observed signing at the connected node")
+    st.add_argument("--address", help="inspect a public address without opening a wallet")
+    el = sub.add_parser("election", help="show the first funded election for comparison with other operators")
+    wallet = sub.add_parser("wallet", help="create or inspect a named quantum-resistant wallet")
+    w = wallet.add_subparsers(dest="wallet_action", required=True)
+    create = w.add_parser("create", help="create a new ML-DSA-65 wallet offline")
+    show = w.add_parser("show", help="display the saved public address")
+    for name, help_text in (("mine", "mine to the named wallet"), ("validate", "run a signing node for the named account")):
+        node = sub.add_parser(name, help=help_text)
+        node.add_argument("--chain", type=Path, required=True, help="shared SDK raw chain specification")
+        node.add_argument("--base-path", type=Path, required=True, help="persistent data directory for this node")
+        if name == "mine":
+            node.add_argument("--as-validator", action="store_true", help="also vote when this account is elected")
+        node.add_argument("--election-anchor", help="independently checked first election HEIGHT:0xHASH")
+        node.add_argument("node_args", nargs=argparse.REMAINDER, help="supply extra SDK node options after --")
+    b = sub.add_parser("bond", help="bond a SILT amount from the named account")
+    b.add_argument("amount", type=amount_grains, help="amount in SILT, e.g. 0.15")
+    b.add_argument("--mined", action="store_true", help="use the provisional tip (automatic during bootstrap)")
+    b.add_argument("--submit-only", action="store_true", help="return after pool submission, before inclusion")
+    for command in (st, el, create, show, b):
+        command.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    return p.parse_args()
+
+
+def main():
+    args = parse_args()
+    require(args.timeout > 0, "timeout must be positive")
+    if args.command == "status":
+        chain = chain_for(args)
+        identity = None
+        if args.address:
+            identity = local(args.wallet_bin, "decode-address", args.address)
+        elif wallet_dir(args).exists():
+            identity = public_wallet(args)
+        result = status(chain, identity["account"] if identity else None)
+        if identity:
+            result["address"] = identity["address"]
+            if "name" in identity:
+                result["walletName"] = identity["name"]
+        message = None if args.json else format_status(result)
+    elif args.command == "election":
+        result = election(chain_for(args))
+        message = "Waiting for the first funded election."
+        if result["anchor"]:
+            message = (f"Genesis   {result['genesis']}\nElection  {result['anchor']}\n"
+                       "Compare the full manifest (siltcli election --json) with other operators before anchoring.")
+    elif args.command == "wallet":
+        created = args.wallet_action == "create"
+        result = create_wallet(args) if created else public_wallet(args)
+        message = f"{result['name']}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result['address']}"
+        if created:
+            message += f"\nBack up the private key file offline: {wallet_dir(args) / 'wallet.key'}"
+    elif args.command == "bond":
+        result = bond(args, public_wallet(args))
+        label = {"mined": "Mined (provisional)", "finalized": "Finalized", "submitted": "Submitted to the pool"}
+        height = f" at block {result['height']}" if "height" in result else ""
+        fee_label = "Quoted fee" if result["state"] == "submitted" else "Fee"
+        message = (f"Bond  {silt_amount(result['bond_grains'])} · {label[result['state']]}{height}\n"
+                   f"{fee_label}   {silt_amount(result['fee_grains'])}\nTransaction  {result['extrinsic_hash']}")
+    else:
+        start_node(args, public_wallet(args))
+        return
+    print(json.dumps(result, indent=2) if args.json else message)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except URLError as error:
+        sys.exit(f"siltcli: RPC connection failed ({error.reason}). Check that the node is running and --rpc is correct.")
+    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
+        sys.exit(f"siltcli: {error}")
+    except KeyboardInterrupt:
+        sys.exit(130)

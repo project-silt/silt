@@ -2,6 +2,7 @@
 //! completed proofs. Peer identity never supplies voting weight.
 use crate::{
     consensus::{Ballot, ImportVerifier, ENGINE},
+    journal_retention::Retention,
     mining,
     retained::Retained,
     service::{Client, Pool},
@@ -44,6 +45,23 @@ struct JournalWitness {
 }
 
 impl JournalWitness {
+    // The old executable requires exact v1 bytes. Mark the updated DB so it
+    // cannot resume signing after finalized journal files have been compacted.
+    fn stored(value: Option<&Self>) -> Vec<u8> {
+        (b"SCJ2", value).encode()
+    }
+
+    fn read(bytes: &[u8]) -> Result<Option<Self>> {
+        if let Ok(legacy) = Self::decode_all(&mut &bytes[..]) {
+            return Ok(Some(legacy));
+        }
+        let (tag, value) = <([u8; 4], Option<Self>)>::decode_all(&mut &bytes[..])
+            .map_err(|_| "invalid validator signing witness")?;
+        if &tag != b"SCJ2" {
+            return Err("unknown validator signing witness".into());
+        }
+        Ok(value)
+    }
     fn verify(&self, finalized: u32, replica: &Replica) -> Result<()> {
         if self.instance.height > u64::from(finalized)
             && replica.journal_digest(&self.instance)? != self.digest
@@ -89,7 +107,7 @@ pub(crate) fn protocol(
 }
 
 struct Voter {
-    replica: Mutex<Replica>,
+    signing: Mutex<(Replica, Retention)>,
     leader: Signer,
     // Each signer observes its own three-second interval before authorizing the next staking height.
     cadence: Mutex<Option<(u64, Instant)>>,
@@ -111,9 +129,11 @@ impl Voter {
         else {
             return Ok(None);
         };
-        let saved = JournalWitness::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())?;
-        saved.verify(client.info().finalized_number, replica)?;
-        Ok(Some(saved))
+        let saved = JournalWitness::read(&bytes)?;
+        if let Some(w) = &saved {
+            w.verify(client.info().finalized_number, replica)?;
+        }
+        Ok(saved)
     }
 
     fn guarded<T>(
@@ -122,15 +142,30 @@ impl Voter {
         ctx: &Context,
         f: impl FnOnce(&mut Replica) -> Result<T>,
     ) -> Result<T> {
-        let mut replica = self.replica.lock().map_err(|e| e.to_string())?;
-        let previous = self.witness_matches(client, &replica)?;
-        if previous.as_ref().is_some_and(|s| {
-            s.instance.height > u64::from(client.info().finalized_number)
-                && s.instance != ctx.instance
-        }) {
+        let mut signing = self.signing.lock().map_err(|e| e.to_string())?;
+        let (replica, retention) = &mut *signing;
+        let previous = self.witness_matches(client, replica)?;
+        let finalized = client.info().finalized_number;
+        if previous
+            .as_ref()
+            .is_some_and(|s| s.instance.height > u64::from(finalized) && s.instance != ctx.instance)
+        {
             return Err("previous signing slot has not been finalized".into());
         }
-        let outcome = f(&mut replica);
+        retention.before_vote(
+            ctx.instance.height,
+            finalized,
+            |h| Self::canonical(client, h),
+            |bytes| {
+                client
+                    .insert_aux(
+                        &[(Retention::db_key(self.leader.account()).as_slice(), bytes)],
+                        &[],
+                    )
+                    .map_err(|e| e.to_string())
+            },
+        )?;
+        let outcome = f(replica);
         // Advance the database witness before returning a vote or wish. An
         // interruption between journal and DB writes intentionally stops signing.
         let next = JournalWitness {
@@ -139,12 +174,19 @@ impl Voter {
         };
         if previous.as_ref() != Some(&next) {
             let key = self.witness_key();
-            let bytes = next.encode();
+            let bytes = JournalWitness::stored(Some(&next));
             client
                 .insert_aux(&[(key.as_slice(), bytes.as_slice())], &[])
                 .map_err(|e| e.to_string())?;
         }
         outcome
+    }
+
+    fn canonical(client: &Client, height: u32) -> Result<H256> {
+        client
+            .hash(height)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "missing finalized journal checkpoint header".into())
     }
 
     fn open(key: &Path, journal: &Path, client: &Client) -> Result<Self> {
@@ -178,15 +220,32 @@ impl Voter {
         client
             .insert_aux(&[(marker.as_slice(), &[1u8][..])], &[])
             .map_err(|e| e.to_string())?;
-        let replica = Mutex::new(Replica::new(Signer::from_seed(&seed), dir)?);
+        let db_floor = client
+            .get_aux(&Retention::db_key(leader.account()))
+            .map_err(|e| e.to_string())?;
+        let info = client.info();
+        let retention = Retention::open(
+            &dir,
+            info.genesis_hash,
+            leader.account(),
+            db_floor.as_deref(),
+            info.finalized_number,
+            |h| Self::canonical(client, h),
+        )?;
+        let replica = Replica::new(Signer::from_seed(&seed), dir)?;
         let voter = Self {
-            replica,
+            signing: Mutex::new((replica, retention)),
             leader,
             cadence: Mutex::new(None),
         };
         {
-            let guard = voter.replica.lock().map_err(|e| e.to_string())?;
-            voter.witness_matches(client, &guard)?;
+            let guard = voter.signing.lock().map_err(|e| e.to_string())?;
+            let old = voter.witness_matches(client, &guard.0)?;
+            let key = voter.witness_key();
+            let bytes = JournalWitness::stored(old.as_ref());
+            client
+                .insert_aux(&[(key.as_slice(), bytes.as_slice())], &[])
+                .map_err(|e| e.to_string())?;
         }
         Ok(voter)
     }
@@ -244,6 +303,15 @@ mod tests {
             instance: instance.clone(),
             digest: live.journal_digest(&instance).unwrap(),
         };
+        // The new executable reads existing witnesses. An old executable cannot
+        // silently sign from a compacted journal, even if the DB had no votes yet.
+        assert!(JournalWitness::read(&witness.encode()).unwrap().as_ref() == Some(&witness));
+        let versioned = JournalWitness::stored(Some(&witness));
+        assert!(JournalWitness::read(&versioned).unwrap().as_ref() == Some(&witness));
+        assert!(JournalWitness::decode_all(&mut &versioned[..]).is_err());
+        let empty_marker = JournalWitness::stored(None);
+        assert!(JournalWitness::read(&empty_marker).unwrap().is_none());
+        assert!(JournalWitness::decode_all(&mut &empty_marker[..]).is_err());
         witness.verify(31, &live).unwrap();
         let restored = Replica::new(Signer::from_seed(&seed), empty.path().to_owned()).unwrap();
         assert!(witness.verify(31, &restored).is_err());

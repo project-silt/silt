@@ -4,6 +4,7 @@ pub mod chain_spec;
 mod commit;
 pub mod consensus;
 mod finality;
+mod journal_retention;
 mod mining;
 mod retained;
 pub mod service;

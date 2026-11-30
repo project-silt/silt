@@ -1,0 +1,278 @@
+{
+  "scope": "Five disposable nodes on one local Docker host.",
+  "clientSource": "packaged executables and clients",
+  "image": "sha256:41a936ceec5ce938d35b9b688962981dea7ff6a6787a8a8c705f58eb63e5442f",
+  "clientSha256": {
+    "siltcli": "3dea49d395e21c063576d25b0e8263b24fac67c7e34d2240b59d28841a262b57",
+    "silt_cli_status.py": "2b8aa58d0e5131de2415675e890eb24956e05a157c1863eb5fbe05787fb0dd5f",
+    "sdk_wallet.py": "cd41a95b0d9ed0ff0a10de6b42d6f667186403c67312753296512e32d32ed958"
+  },
+  "rawSpecSha256": "710e935b70d76be31cfe91c8bf18e63d3a9ca39f91ff34fa5102810667a6ea08",
+  "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "wallets": [
+    "5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD",
+    "5GrawqSty76dUNJf2GemV3MeSKPWu9DNPDRbtigWqNEDtaSQ",
+    "5CDBuAK5pqAq5irDxEdYrYWn1H7zK94gFDBEPaBjWHYCY9MB",
+    "5F3u4Ya3rvkqWBKw8PuePDzdqmPgvuLBY7brppTirSgdX7Cm"
+  ],
+  "mining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "phase": "PoW",
+      "best": {
+        "height": 3,
+        "hash": "0x1ddfbd8647666609bfac117c22edf0d97fe78f8e6a16f462399ba08e88748d0a"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340"
+      },
+      "snapshot": {
+        "height": 3,
+        "hash": "0x1ddfbd8647666609bfac117c22edf0d97fe78f8e6a16f462399ba08e88748d0a",
+        "finalized": false
+      },
+      "firstElectionHeight": null,
+      "terminalMiningHeight": null,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 18000000,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 0,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "108657ff3770e8955bab47079a8a8892c82768e237f236b8a3af2394b9185bcd",
+        "signingKey": "108657ff3770e8955bab47079a8a8892c82768e237f236b8a3af2394b9185bcd",
+        "freeGrains": 500000000,
+        "bondedGrains": 0,
+        "nominatedGrains": 0,
+        "eligible": false,
+        "elected": false,
+        "signingFor": null,
+        "electedBackingGrains": 0,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 4,
+        "pendingRewards": [
+          {
+            "height": 4,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 4
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 3   Finalized block 0\nFinalized hash  0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340\nAccount and election state at provisional mined tip 3.\nWaiting for the first funded election (earliest block 20).\nCommittee  0 of 4 seats\nWallet     operator  5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD\nSpendable  0.5 SILT\nBonded     0 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 4)\nValidator  Not elected\nSigning    no recent finalized certificate available",
+    "miningWalletFiles": [
+      "account.json"
+    ]
+  },
+  "electionAnchor": "20:0xaf47ff6d2ee643918dab8225cbb257a4b0a27523ae73f2e9af5d8beb60d0c525",
+  "electedDuringMining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "phase": "PoW",
+      "best": {
+        "height": 20,
+        "hash": "0xaf47ff6d2ee643918dab8225cbb257a4b0a27523ae73f2e9af5d8beb60d0c525"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340"
+      },
+      "snapshot": {
+        "height": 20,
+        "hash": "0xaf47ff6d2ee643918dab8225cbb257a4b0a27523ae73f2e9af5d8beb60d0c525",
+        "finalized": false
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 16682435,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "108657ff3770e8955bab47079a8a8892c82768e237f236b8a3af2394b9185bcd",
+        "signingKey": "108657ff3770e8955bab47079a8a8892c82768e237f236b8a3af2394b9185bcd",
+        "freeGrains": 2353000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 21,
+        "pendingRewards": [
+          {
+            "height": 21,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 21
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 20   Finalized block 0\nFinalized hash  0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340\nAccount and election state at provisional mined tip 20.\nFirst election at block 20. Terminal mining block 32.\nCommittee  4 of 4 seats\nWallet     operator  5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD\nSpendable  2.353 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 21)\nValidator  Elected\nSigning    no recent finalized certificate available"
+  },
+  "bonds": [
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x5582dfaacc9e7009f9bfabd09f8c045c9ad5a64800b9ea065e3e642fe27ba52f",
+      "extrinsic_hash": "0xcf5a7d3440ff2fe6a1755fef0f7ccd774a212dd75334fb69321bd42ce0849152",
+      "tx_id": "be29a17bc5add06fbe2cecc3dbb72606cc8adc8264d7d6066882fb75adf44c42",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x5582dfaacc9e7009f9bfabd09f8c045c9ad5a64800b9ea065e3e642fe27ba52f",
+      "extrinsic_hash": "0xf1a2f329a1d46392bc407d9702362d61417624f6e4708e2e2eaf35a21f769a89",
+      "tx_id": "182ef33b85adb89550067bccf3f09ca824a6157985e89326d6c47b3de9d183df",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x5582dfaacc9e7009f9bfabd09f8c045c9ad5a64800b9ea065e3e642fe27ba52f",
+      "extrinsic_hash": "0xfa53675ddc4f3f08867efee403846ce6b924253167f07bcd01f20c79bd66fb08",
+      "tx_id": "3379640a8c9614d21d2bbc155083f7a949c213abafbd765b2b11fa55a4f7efab",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x5582dfaacc9e7009f9bfabd09f8c045c9ad5a64800b9ea065e3e642fe27ba52f",
+      "extrinsic_hash": "0xba9abcaab764b9cfb54f3740e7bd168016835eb19dda3bdc4e68fe689a69e3d5",
+      "tx_id": "5e86037090451581b8527e4ef018aa1a09428cf45ad0aa3d51da0780ab03de06",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    }
+  ],
+  "staking": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+      "phase": "PoS",
+      "best": {
+        "height": 34,
+        "hash": "0xb10bb9602743dd8f980425b28861ad6a5f5d6f73755bfb9f453954f3b411bec3"
+      },
+      "finalized": {
+        "height": 34,
+        "hash": "0xb10bb9602743dd8f980425b28861ad6a5f5d6f73755bfb9f453954f3b411bec3"
+      },
+      "snapshot": {
+        "height": 34,
+        "hash": "0xb10bb9602743dd8f980425b28861ad6a5f5d6f73755bfb9f453954f3b411bec3",
+        "finalized": true
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": null,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "108657ff3770e8955bab47079a8a8892c82768e237f236b8a3af2394b9185bcd",
+        "signingKey": "108657ff3770e8955bab47079a8a8892c82768e237f236b8a3af2394b9185bcd",
+        "freeGrains": 5728000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 0,
+        "nextMaturityHeight": null,
+        "pendingRewards": [],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 34
+      },
+      "signing": {
+        "observed": true,
+        "lastObservedHeight": 33,
+        "phases": [
+          "prepare",
+          "commit"
+        ],
+        "certificatesRead": 2,
+        "blocksChecked": 2,
+        "missingBodies": 0
+      },
+      "address": "5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoS\nBest block 34   Finalized block 34\nFinalized hash  0xb10bb9602743dd8f980425b28861ad6a5f5d6f73755bfb9f453954f3b411bec3\nStaking started at block 33.\nCommittee  4 of 4 seats\nWallet     operator  5CSNXo2sShdwd7saRPgRHxweuS3sA4fswALRJ2q7z5kvu6UD\nSpendable  5.728 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nValidator  Elected\nSigning    observed at finalized block 33 (prepare, commit)"
+  },
+  "handoff": {
+    "minedHeight": 32,
+    "minedHash": "0xc7dda04e280a1bf808cef5dfdd4d21289eccfc9e8fda21d89ec3871baf4691c7",
+    "stakingHeight": 33,
+    "stakingHash": "0x4e6aa9c8589caf988ebf92974659fdb404f64e14f8a7f2d4c4953f59bab5c1e4",
+    "powIssuedGrains": 8000000000,
+    "firstPosIssuedGrains": 250000000,
+    "agreeingNodes": 5
+  },
+  "boundedHistory": {
+    "signerBlocksPruning": "32",
+    "signerStatePruning": "32",
+    "archiveBlocksPruning": "archive",
+    "archiveStatePruning": "archive",
+    "oldHeight": 33,
+    "oldHash": "0x4e6aa9c8589caf988ebf92974659fdb404f64e14f8a7f2d4c4953f59bab5c1e4",
+    "oldHeaderOnBoth": true,
+    "oldBodyOnSigner": false,
+    "oldBodyOnArchive": true,
+    "oldArchiveJustificationPayloadBytes": 31704,
+    "oldSystemNumberOnSigner": null,
+    "oldSystemNumberOnArchive": "0x21000000",
+    "recentHeight": 71,
+    "recentHash": "0xe443119dbdbc238ec152f1876109aaf3771b2d936399490f600b62e2556363c6",
+    "recentBodyAndJustificationOnSigner": true,
+    "lastObservedSigningHeight": 71,
+    "observedPhases": [
+      "prepare",
+      "commit"
+    ]
+  }
+}
