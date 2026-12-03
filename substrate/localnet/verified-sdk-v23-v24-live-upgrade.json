@@ -1,0 +1,161 @@
+{
+  "scope": "A disposable local Docker network. One active signing validator, one pruning observer and one archive observer started from an empty database after activation. Local test funds. The v23 genesis approved exactly one v24 runtime with the same economic storage format.",
+  "activation": {
+    "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+    "releaseImage": "sha256:edb968f319aabd0b0839132eac4dc6075f381cffeacefe596bf3ca5b1b5c9b1e",
+    "submittedAfterHeight": 459,
+    "activationHeight": 460,
+    "readOnlyValidityBefore": "Valid",
+    "readOnlyValidityAfter": "InvalidTransaction::Call",
+    "extrinsic": "0x96528ea0de4706c6394ef44132348fa4053bad31c0dd2dc99df50133899153f3",
+    "encodedBytes": 2835326,
+    "checkpoints": [
+      {
+        "height": 459,
+        "block": "0x4674caade6699467825696512dc6d2d750ce06ec1c45fbfa14a3170ffddbbf86",
+        "stateRoot": "0x77c93cbe3726b2400d80644ca53209c2976e6186a6d5f37b1cdf64db3fc0ed7e",
+        "version": 23,
+        "wasmSha256": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f",
+        "matchingExtrinsics": 0,
+        "status": {
+          "version": 23,
+          "plan": {
+            "codeHash": "0x43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25",
+            "version": 24,
+            "earliestHeight": 36
+          },
+          "applied": null
+        }
+      },
+      {
+        "height": 460,
+        "block": "0x19198608330e7ce5942204d11709820eb786f710cd8fd63416704c25cf50b0d3",
+        "stateRoot": "0xf14c8b6716832a8af429ea04fb71c832baf98a27bc8b63593297ba4d269275a7",
+        "version": 24,
+        "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+        "matchingExtrinsics": 1,
+        "status": {
+          "version": 24,
+          "plan": null,
+          "applied": {
+            "height": 460,
+            "oldVersion": 23,
+            "newVersion": 24,
+            "codeHash": "0x43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25"
+          }
+        }
+      },
+      {
+        "height": 461,
+        "block": "0xfca824cc20100bf29cb2a634dc7bdae9a342a9fcd5349d5ece8065d1d1858c26",
+        "stateRoot": "0xa5e9692064e26f47f60e4c0fdd4e5e313e4e02122ebb9f8d6eb40d9ef194453c",
+        "version": 24,
+        "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+        "matchingExtrinsics": 0,
+        "status": {
+          "version": 24,
+          "plan": null,
+          "applied": {
+            "height": 460,
+            "oldVersion": 23,
+            "newVersion": 24,
+            "codeHash": "0x43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25"
+          }
+        }
+      }
+    ]
+  },
+  "walletEndToEnd": {
+    "block": "0x3900c694deb516cd74267552c40efc31ef8d4c788c03f052a762e5d5030d93d0",
+    "extrinsic": "0x2eda24f13313b6a80730627d31f38b5127078a881cbb5d915ee3863605ad2ed1",
+    "feeGrains": 1000000,
+    "height": 462,
+    "image": "sha256:0f82e97a01e74c0bd308aeb72b89f3920b4ae5dd7748055949a76fc105b3a662",
+    "scanAfterHeight": 457,
+    "walletClientSha256": "22abea95a07e6ad644e52770b9fd55c7aedfd0f91b3086e5d8c84716d8622536"
+  },
+  "postUpgradeCustodyTransactions": {
+    "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+    "runtime": 24,
+    "preUpgradeBlock": "0xa51c719f5c2c01ba7242473bd9993c04dec4916d372b7272d7ac95adbc1d4414",
+    "fill": {
+      "block": "0xa3fb9d60e8abb617c47d41834d789d731ece3cd4eea31ccfefa3fb224ba5cff1",
+      "height": 463,
+      "id": "d878920a7d2ecee92b16e9cddc81aa9d538d50debbf256a11985f4e7ae73ac80",
+      "fee": 1000000,
+      "oldId": 2433,
+      "alphaReceived": 4000,
+      "makerSiltReceived": 1000
+    },
+    "cancel": {
+      "height": 462,
+      "block": "0x3900c694deb516cd74267552c40efc31ef8d4c788c03f052a762e5d5030d93d0",
+      "fee": 1000000,
+      "id": "0037215fe0651c5e62b39b08efdd379eeebca6fd723812f18048ad56c4d0b118",
+      "extrinsicHash": "0x2eda24f13313b6a80730627d31f38b5127078a881cbb5d915ee3863605ad2ed1",
+      "signedAtHeight": 457,
+      "oldId": 2429,
+      "siltReleased": 356
+    },
+    "alphaExit": {
+      "block": "0x447848a82fb4adcf071293b73c9a0244bc92b76f1c8dfa908857bc4b4695cf36",
+      "height": 464,
+      "id": "f936cc97f0d06c25dc3a1c3576f71d3e3680987c5549789343785e2efad13121",
+      "fee": 1000000,
+      "alphaReceived": 400000
+    }
+  },
+  "custodySummary": {
+    "nativeFreeAccountsCompared": 65,
+    "fundedBook": {
+      "SOAK": {
+        "Buy": 1024,
+        "Sell": 1024
+      }
+    },
+    "independentAlphaPositions": 1,
+    "marketKeyValueBytes": 603917,
+    "reconciledSubsidiesGrains": [
+      250000000,
+      250000000
+    ],
+    "fullEvidence": "verified-sdk-v23-v24-live-custody.json",
+    "identicalIndependentReportSha256": "af0039eed81255814b39ae7615806b72a8077f7cfca68f92cd6a549666ae641b"
+  },
+  "sync": {
+    "prunedObserver": {
+      "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+      "activationHeight": 460,
+      "verifiedCheckpointHashes": [
+        "0x4674caade6699467825696512dc6d2d750ce06ec1c45fbfa14a3170ffddbbf86",
+        "0x19198608330e7ce5942204d11709820eb786f710cd8fd63416704c25cf50b0d3",
+        "0xfca824cc20100bf29cb2a634dc7bdae9a342a9fcd5349d5ece8065d1d1858c26"
+      ]
+    },
+    "coldArchiveObserver": {
+      "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+      "activationHeight": 460,
+      "verifiedCheckpointHashes": [
+        "0x4674caade6699467825696512dc6d2d750ce06ec1c45fbfa14a3170ffddbbf86",
+        "0x19198608330e7ce5942204d11709820eb786f710cd8fd63416704c25cf50b0d3",
+        "0xfca824cc20100bf29cb2a634dc7bdae9a342a9fcd5349d5ece8065d1d1858c26"
+      ]
+    },
+    "coldCatchUpHeight": 461
+  },
+  "validatorRestartAfterSettlement": {
+    "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+    "heightBeforeShutdown": 470,
+    "block": "0x4b54f11571fc9fb9ebc8e639a936db5847c863e906e07da31feae2adcc936d04",
+    "stateRoot": "0xfd1b94c9ecf55cc9ff72c1eea5ddb24a78ae2f1d5cbf9bb894246f0934b3f2d4",
+    "agreedBeforeShutdownPeers": 3,
+    "openBids": 1023,
+    "openAsks": 1023,
+    "runtimeAfterRestart": 24,
+    "earliestReadAfterRestartHeight": 470,
+    "newFinalizedHeight": 472,
+    "newFinalizedHash": "0xfe97177893d8910cf455161d5aa2dcec93a5401171402ece67bd9b4bae106357",
+    "preservedCompletedUpgradeAndPostTradeSupply": true
+  },
+  "diskEvidence": "verified-sdk-v23-v24-market-disk.json"
+}

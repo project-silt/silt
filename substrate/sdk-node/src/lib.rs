@@ -6,7 +6,10 @@ pub mod consensus;
 mod finality;
 mod journal_retention;
 mod mining;
+#[cfg(feature = "steward-wire")]
+mod release_pool;
 mod retained;
+mod saved_commits;
 pub mod service;
 
 /// The node transports the exact SCALE bytes of an extrinsic. The runtime

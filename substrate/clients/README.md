@@ -4,7 +4,7 @@ For the SDK testnet, follow the [holder walkthrough](../../packages/silt-testnet
 
 ## Buy and deliver a file on the historical v8 host
 
-The provider echoes up to 65,536 bytes exactly. The buyer checks the published terms, pins the endpoint, and signs a maximum price in the subnet’s own grains. The provider reserves enough SILT for the purchase fee and a possible refund. The buyer needs the invoice amount in subnet tokens and may hold zero SILT.
+The provider echoes up to 65,536 bytes exactly. The buyer checks the published terms, pins the endpoint, and signs a maximum price in the subnet’s own grains. The provider reserves enough SILT for the purchase fee and a possible refund. The buyer needs the invoice amount in the subnet’s own alpha token and may hold zero SILT.
 
 Use Python 3.9 or later and Bash or Zsh. Run the examples from the extracted source package root. The provider and buyer each use a synced local node on the same v8 genesis after its first finalized staking block. On **each** host set the following values. Change `PORT` if your local RPC uses a different port. Participant calls read from that loopback RPC and sign locally. The remote peer port (normally 30333) accepts signed transactions but serves a smaller API.
 
@@ -20,7 +20,7 @@ The distributed node propagates transactions through outbound peer connections. 
 
 ## Provision the two wallets
 
-A fresh chain has no subnet tokens. Complete [the reviewed subnet workflow](#run-a-reviewed-subnet-on-the-shared-chain) on this chain and set `ASSET` to its registered ticker. The simplest buyer is the worker who already earned that token. That buyer can pay the one-grain invoice with zero SILT and an empty order book. For a separate new buyer, have that worker transfer one grain to the buyer's public prefix-42 address using the funded-bid and spend commands in the same walkthrough. Use the buyer as the transfer recipient and wait for the finalized transfer.
+A fresh chain has no alpha in circulation. Complete [the reviewed subnet workflow](#run-a-reviewed-subnet-on-the-shared-chain) on this chain and set `ASSET` to its registered ticker. The simplest buyer is the worker who already earned that token. That buyer can pay the one-grain invoice with zero SILT and an empty order book. For a separate new buyer, have that worker transfer one grain to the buyer's public prefix-42 address using the funded-bid and spend commands in the same walkthrough. Use the buyer as the transfer recipient and wait for the finalized transfer.
 
 On the provider host, generate a fresh local key, then share its public address with a funded SILT holder. Set `PROVIDER_KEY` to a private path on this host. On the buyer host, set `BUYER_KEY` to the existing worker key or the separate buyer key that received payment grains.
 

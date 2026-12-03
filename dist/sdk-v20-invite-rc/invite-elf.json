@@ -1,0 +1,128 @@
+{
+  "sdk": {
+    "tag": "silt-sdk:v20-invite-rc",
+    "imageID": "sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76",
+    "files": {
+      "/usr/local/bin/silt-sdk-node": {
+        "sha256": "74b212327a8e92a4605aa5ed379ee8558e549f82238d993f5c9c81b73982a958",
+        "needed": [
+          "libssl.so.3",
+          "libcrypto.so.3",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libc.so.6"
+        ],
+        "selectedImports": [
+          "DTLS_method",
+          "dlsym",
+          "pthread_create"
+        ]
+      },
+      "/lib/aarch64-linux-gnu/libssl.so.3": {
+        "sha256": "a0867244ac5456ea260ba76d200e035dc9082a5650deef09012d1c51734ce50b",
+        "needed": [
+          "libcrypto.so.3",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "selectedImports": [
+          "EVP_PKEY_param_check_quick",
+          "X509_STORE_CTX_set0_dane",
+          "pthread_create"
+        ]
+      },
+      "/lib/aarch64-linux-gnu/libcrypto.so.3": {
+        "sha256": "5626fa63f2ab0d5452dbe2e65636e9e80b61917c2cef667af556c10961c8445e",
+        "needed": [
+          "libz.so.1",
+          "libzstd.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "selectedImports": [
+          "dlopen",
+          "dlsym",
+          "pthread_create"
+        ]
+      },
+      "/lib/aarch64-linux-gnu/libgcc_s.so.1": {
+        "sha256": "9a146967dc38c3820c5dc21c3209812655f66b6551264072b187bd0e787947e0",
+        "needed": [
+          "libc.so.6"
+        ],
+        "selectedImports": []
+      },
+      "/lib/aarch64-linux-gnu/libm.so.6": {
+        "sha256": "a8afb2d1f4a0c5e14c0fc82f794ec839eafe29738907aa92895410f57630bbe2",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "selectedImports": []
+      },
+      "/lib/aarch64-linux-gnu/libc.so.6": {
+        "sha256": "8ca3645e66bacafe8f1f0d3a1919ec2b1f3931ec99015beec432a88ec5a4704e",
+        "needed": [
+          "ld-linux-aarch64.so.1"
+        ],
+        "selectedImports": []
+      },
+      "/lib/ld-linux-aarch64.so.1": {
+        "sha256": "8839358cf3489b3399256c8ad6daff5147e61023cc3dd584966dfb3eb1928035",
+        "needed": [],
+        "selectedImports": []
+      },
+      "/lib/aarch64-linux-gnu/libz.so.1": {
+        "sha256": "ac4b7f163145ca73ddba8e657cc35c5b5380ce01f75cbf3b65f8deeebd9c1e72",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "selectedImports": []
+      },
+      "/lib/aarch64-linux-gnu/libzstd.so.1": {
+        "sha256": "bc8e67f89084c778d5b5f31e6ca83184693a0552027be3da507c7493600c363f",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "selectedImports": [
+          "pthread_create"
+        ]
+      }
+    }
+  },
+  "peer": {
+    "tag": "silt-peer:v20-invite-rc",
+    "imageID": "sha256:9b5a8ff3a668729f319978c43e246aea3b5e0cb975044de2ca182531fa8e678c",
+    "files": {
+      "/usr/local/bin/silt-sdk-node": {
+        "sha256": "74b212327a8e92a4605aa5ed379ee8558e549f82238d993f5c9c81b73982a958"
+      },
+      "/lib/aarch64-linux-gnu/libssl.so.3": {
+        "sha256": "a0867244ac5456ea260ba76d200e035dc9082a5650deef09012d1c51734ce50b"
+      },
+      "/lib/aarch64-linux-gnu/libcrypto.so.3": {
+        "sha256": "5626fa63f2ab0d5452dbe2e65636e9e80b61917c2cef667af556c10961c8445e"
+      },
+      "/lib/aarch64-linux-gnu/libgcc_s.so.1": {
+        "sha256": "9a146967dc38c3820c5dc21c3209812655f66b6551264072b187bd0e787947e0"
+      },
+      "/lib/aarch64-linux-gnu/libm.so.6": {
+        "sha256": "a8afb2d1f4a0c5e14c0fc82f794ec839eafe29738907aa92895410f57630bbe2"
+      },
+      "/lib/aarch64-linux-gnu/libc.so.6": {
+        "sha256": "8ca3645e66bacafe8f1f0d3a1919ec2b1f3931ec99015beec432a88ec5a4704e"
+      },
+      "/lib/ld-linux-aarch64.so.1": {
+        "sha256": "8839358cf3489b3399256c8ad6daff5147e61023cc3dd584966dfb3eb1928035"
+      },
+      "/lib/aarch64-linux-gnu/libz.so.1": {
+        "sha256": "ac4b7f163145ca73ddba8e657cc35c5b5380ce01f75cbf3b65f8deeebd9c1e72"
+      },
+      "/lib/aarch64-linux-gnu/libzstd.so.1": {
+        "sha256": "bc8e67f89084c778d5b5f31e6ca83184693a0552027be3da507c7493600c363f"
+      }
+    }
+  }
+}

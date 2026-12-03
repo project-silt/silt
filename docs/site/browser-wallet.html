@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt Wallet · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Silt Wallet</div><article><h1 id="silt-wallet">Silt Wallet</h1>
+<p>Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node.</p>
+<h2 id="install-the-extension-and-create-an-account">Install the extension and create an account</h2>
+<ol>
+<li>In Brave, open <code>brave://extensions</code>. In Chrome, open <code>chrome://extensions</code>. Enable <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the folder containing the built <code>manifest.json</code>. The wallet’s default build writes <code>apps/extension/dist/chrome-mv3</code> inside the wallet repository, or <code>tools/silt-wallet/apps/extension/dist/chrome-mv3</code> in a recursive chain checkout. For a source checkout, follow the build instructions first. <a href="ref-0be8aaa10e88-SILT.html">Wallet build guide</a></li>
+<li>In the welcome tab, select <strong>Get Started</strong>. Choose a password and confirm it. This password unlocks the vault on this browser profile.</li>
+<li>Choose <strong>Create a new account</strong>. Reveal the <strong>24 recovery words</strong>, record them privately in order, select <strong>I saved my recovery phrase</strong>, and answer the backup check. The new account uses ML-DSA-65. Someone who knows the recovery words can restore and spend from it.</li>
+<li>Open <strong>Receive</strong> and copy the address under <strong>Receive on Silt</strong>. The same address receives SILT and subnet alpha. In the toolbar popup choose <strong>Fullscreen</strong> to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.</li>
+<li>In the popup choose <strong>More → Lock Wallet</strong>. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose <strong>Restore Silt recovery phrase</strong>. Compare the complete receiving address with the first profile before funding either one.</li>
+</ol>
+<p>For an unpacked installation, rebuild into the same directory after a source update, click <strong>Reload</strong> on the existing Silt Wallet extension card and reopen the dashboard. This installation uses manual updates. Back up the recovery phrase before replacing a profile or removing the extension.</p>
+<h2 id="choose-the-account-that-holds-your-funds">Choose the account that holds your funds</h2>
+<table>
+<thead>
+<tr>
+<th>Starting point</th>
+<th>Wallet action</th>
+<th>How to recover or use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New Silt account</td>
+<td><strong>Create a new account</strong></td>
+<td>The 24 Silt recovery words recreate its ML-DSA-65 receiving address.</td>
+</tr>
+<tr>
+<td>Existing Silt browser account</td>
+<td><strong>Restore Silt recovery phrase</strong> or <strong>Import encrypted Silt backup</strong></td>
+<td>Restore with the phrase, or supply the encrypted Silt JSON and its backup password. The new vault has its own password.</td>
+</tr>
+<tr>
+<td>Existing Bittensor account</td>
+<td>Import the Bittensor recovery phrase</td>
+<td>Supply its original derivation path and phrase passphrase, if used. The same sr25519 key controls the Silt identity. Copy <strong>Receive on Silt</strong> for deposits. Expand <strong>Linked Bittensor identity</strong> to see the original address.</td>
+</tr>
+<tr>
+<td>Wallet created with siltcli</td>
+<td>Under <strong>Add Account</strong>, choose <strong>Watch a Silt address</strong></td>
+<td>Paste the public Silt address from <code>wallet show</code>. The CLI holds the signing key. A raw CLI <code>wallet.key</code> has a different format from the browser's encrypted Silt backup.</td>
+</tr>
+</tbody>
+</table>
+<p>A watch-only account can inspect the ledger and share a receiving address. Its <strong>Send</strong> control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. <a href="siltcli.html">CLI accounts</a></p>
+<h2 id="connect-to-a-network">Connect to a network</h2>
+<p>Open the gear in the Silt portfolio. Choose <strong>Personal localnet</strong> for the usual port 9944, <strong>Private testnet</strong> for the usual port 19945, or <strong>Custom local node</strong> if you started one on another loopback port. Compare <strong>Genesis hash</strong> with the fingerprint printed by your own node or supplied by the network operator. Select <strong>Connect network</strong>. The wallet remembers the accepted hash for each endpoint.</p>
+<p>Check the selected Silt account, network and finalized height before using the balance. A single address has a separate balance on each chain. A stopped node cannot refresh the ledger. During the mining phase the wallet can display provisional observations. Browser transaction forms open after the first finalized NPoS block. <a href="launch.html">Launch guide</a></p>
+<h2 id="send-and-pay-a-fee-with-alpha">Send and pay a fee with alpha</h2>
+<p>Open <strong>Send</strong>, choose the asset, paste a Silt receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose <strong>Subnet token</strong> under <strong>Fee source</strong> in the fee options, then enter the <strong>Fee token</strong>. For example, a GAMMA holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.</p>
+<p>Review the amount to send, maximum alpha that can be sold for the fee, minimum sale price, quoted SILT change and expiry. If a fee quote is unavailable, the wallet stops before asking for a signature. With a usable quote, enter the vault password and choose <strong>Sign and submit</strong>. Follow the receipt until finalization. If the quote expires or the book changes, review the new terms. <a href="alpha-markets.html#pay-network-fees-with-alpha">Alpha Market fees</a></p>
+<h2 id="read-the-portfolio">Read the portfolio</h2>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Assets</strong></td>
+<td>See spendable, bonded, nominated, unbonding and pending mining SILT, plus a selected subnet token balance.</td>
+</tr>
+<tr>
+<td><strong>Markets</strong></td>
+<td>Select an alpha/SILT trading pair to see its funded bids and asks. <strong>Buy now</strong> reviews the available asks within your price limit. <strong>Place bid</strong> and <strong>Place ask</strong> let you post at a chosen price. <strong>Cancel order</strong> releases the unfilled funds after finalization.</td>
+</tr>
+<tr>
+<td><strong>Staking</strong></td>
+<td>Select SILT to nominate a chain validator, start unbonding, or collect unlocked SILT. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or withdraw the alpha into your wallet.</td>
+</tr>
+<tr>
+<td><strong>Rewards</strong></td>
+<td>Review miner emissions and task bounties in the selected subnet's token for the finalized block range shown. <strong>Lower bound</strong> means the wallet could confirm only part of the range. The figures apply to that range.</td>
+</tr>
+<tr>
+<td><strong>Plans</strong></td>
+<td>Choose an alpha token and <strong>Set purchase plan</strong>. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. <strong>Cancel purchase plan</strong> ends future buys.</td>
+</tr>
+</tbody>
+</table>
+<p>Mining and chain validation run in a separate node process. A miner can direct its block rewards to the wallet address shown under <strong>Receive</strong>. <a href="siltcli.html">Mine and nominate with siltcli</a></p>
+<p>On runtime v22, each side of the market opens with its first 16 funded orders. <strong>Size on page</strong> adds the orders at that price on the displayed page. A price may continue onto the next page. Choose <strong>Next</strong> under Bids, Asks or your own orders to browse that list at the displayed block. Returning to the first page resumes live updates. One immediate buy looks through up to 1,024 asks and can fill up to 256 orders. Your own asks count toward the search and are skipped for payment. To cancel a known order without paging through your offers, choose <strong>Cancel order → Enter order ID</strong>. The wallet checks current ownership, price and remaining quantity before signing.</p>
+<p>The extension build instructions, release inventory and third-party notices accompany the fork. <a href="ref-0be8aaa10e88-SILT.html">Source and build guide</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#install-the-extension-and-create-an-account">Install the extension and create an account</a><a href="#choose-the-account-that-holds-your-funds">Choose the account that holds your funds</a><a href="#connect-to-a-network">Connect to a network</a><a href="#send-and-pay-a-fee-with-alpha">Send and pay a fee with alpha</a><a href="#read-the-portfolio">Read the portfolio</a></aside></div></body></html>

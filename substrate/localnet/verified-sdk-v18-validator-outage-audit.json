@@ -1,0 +1,192 @@
+{
+  "scope": "Four disposable elected validators and an archive observer on one Docker Engine. Experimental v18 allowlist for the existing canonical signer/reward oracle. No host-facing node ports.",
+  "imageId": "sha256:5a1465a3462306c39981765adf3d787ae9eba91f9ecf22f16c17b534f30c274a",
+  "runtimeVersion": 18,
+  "genesisHash": "0xb5924e8971f36b34a6d5c3024c03b548aff6d84d405931eb0d2e17d49bc54fa9",
+  "rawSpecSha256": "afc2bcd005c36dc3948af05a16b9c693e912038d862a8966baef537a32c572ed",
+  "handoff": {
+    "minedHeight": 32,
+    "minedHash": "0x16453f3fc839fcd6e0da29340c6792236fcaabe43787bf1d7ba01cf66a901857",
+    "stakingHeight": 33,
+    "stakingHash": "0xa00ae8e568cea8515bc969b656db9f5605b2e40d6875b3e4cdb44611a511aec7",
+    "powIssuedGrains": 8000000000,
+    "firstPosIssuedGrains": 250000000,
+    "agreeingNodes": 5
+  },
+  "allFourSignedAt": 51,
+  "fiveNodesAgreeAfterReturn": true,
+  "containerStoppedThroughout": true,
+  "outage": [
+    {
+      "height": 53,
+      "hash": "0x351d019503bb3c8b9c96514748eff1043281e6c6a84640a0222205959b2720fc",
+      "parent": "0xbc48102a552350b96de0d66a122d7031dd5f0c2cbfa5cec873ae4e2f6a64e905",
+      "signers": [
+        "validator3",
+        "controlValidator",
+        "validator2"
+      ],
+      "credits": {
+        "controlValidator": 78125000,
+        "validator2": 78125000,
+        "validator3": 78125000,
+        "offlineValidator": 0,
+        "controlNominator": 15625000,
+        "offlineNominator": 0
+      },
+      "stakeIssued": 250000000,
+      "feeGrains": 0,
+      "burnDeltaGrains": 0
+    },
+    {
+      "height": 54,
+      "hash": "0x6661bed9e3a7bf03ae506d41cb1a294258f63972ad928c67e1dbd35f5e7aa448",
+      "parent": "0x351d019503bb3c8b9c96514748eff1043281e6c6a84640a0222205959b2720fc",
+      "signers": [
+        "validator3",
+        "controlValidator",
+        "validator2"
+      ],
+      "credits": {
+        "controlValidator": 78125000,
+        "validator2": 78125000,
+        "validator3": 78125000,
+        "offlineValidator": 0,
+        "controlNominator": 15625000,
+        "offlineNominator": 0
+      },
+      "stakeIssued": 250000000,
+      "feeGrains": 0,
+      "burnDeltaGrains": 0
+    },
+    {
+      "height": 55,
+      "hash": "0xfd06d0dfadf62290be0b024d532845a25cadb93bf6d644ecce556830a66f54ed",
+      "parent": "0x6661bed9e3a7bf03ae506d41cb1a294258f63972ad928c67e1dbd35f5e7aa448",
+      "signers": [
+        "validator3",
+        "controlValidator",
+        "validator2"
+      ],
+      "credits": {
+        "controlValidator": 78125000,
+        "validator2": 78125000,
+        "validator3": 78125000,
+        "offlineValidator": 0,
+        "controlNominator": 15625000,
+        "offlineNominator": 0
+      },
+      "stakeIssued": 250000000,
+      "feeGrains": 0,
+      "burnDeltaGrains": 0
+    },
+    {
+      "height": 56,
+      "hash": "0x7a1a61ac9b7a1d4ac37eb0c2f779b5183aabd0767cd7885e813aeebf168d1291",
+      "parent": "0xfd06d0dfadf62290be0b024d532845a25cadb93bf6d644ecce556830a66f54ed",
+      "signers": [
+        "validator3",
+        "controlValidator",
+        "validator2"
+      ],
+      "credits": {
+        "controlValidator": 78125000,
+        "validator2": 78125000,
+        "validator3": 78125000,
+        "offlineValidator": 0,
+        "controlNominator": 15625000,
+        "offlineNominator": 0
+      },
+      "stakeIssued": 250000000,
+      "feeGrains": 0,
+      "burnDeltaGrains": 0
+    },
+    {
+      "height": 57,
+      "hash": "0x4170964637912b234d0708b61cad467e424ed7ad8c11f41d40c1445a434fb49a",
+      "parent": "0x7a1a61ac9b7a1d4ac37eb0c2f779b5183aabd0767cd7885e813aeebf168d1291",
+      "signers": [
+        "validator3",
+        "controlValidator",
+        "validator2"
+      ],
+      "credits": {
+        "controlValidator": 78125000,
+        "validator2": 78125000,
+        "validator3": 78125000,
+        "offlineValidator": 0,
+        "controlNominator": 15625000,
+        "offlineNominator": 0
+      },
+      "stakeIssued": 250000000,
+      "feeGrains": 0,
+      "burnDeltaGrains": 0
+    }
+  ],
+  "feeDuringOutage": {
+    "height": 58,
+    "hash": "0x902f0681b03da9330730d94612fe7523ae483a6fd8ffbaa440fe27ed743c52bf",
+    "parent": "0x4170964637912b234d0708b61cad467e424ed7ad8c11f41d40c1445a434fb49a",
+    "signers": [
+      "validator3",
+      "controlValidator",
+      "validator2"
+    ],
+    "credits": {
+      "controlValidator": 78437500,
+      "validator2": 78437500,
+      "validator3": 78437500,
+      "offlineValidator": 0,
+      "controlNominator": 15687500,
+      "offlineNominator": 0
+    },
+    "stakeIssued": 250000000,
+    "feeGrains": 1000000,
+    "burnDeltaGrains": 0
+  },
+  "summedCreditsByCli": {
+    "controlValidator": 390625000,
+    "validator2": 390625000,
+    "validator3": 390625000,
+    "offlineValidator": 0,
+    "controlNominator": 78125000,
+    "offlineNominator": 0
+  },
+  "recovery": {
+    "height": 61,
+    "hash": "0x9f906e4b300dd10db46137cb3b869d31f0c8b982cf2b7cae83a159d12c3b2019",
+    "parent": "0x424b553becbc0580f6a883dae6ca0debc1f56bd77fb7ca6e23e9a6e60086ab2f",
+    "signers": [
+      "validator3",
+      "controlValidator",
+      "offlineValidator"
+    ],
+    "credits": {
+      "controlValidator": 73529412,
+      "validator2": 0,
+      "validator3": 73529412,
+      "offlineValidator": 73529412,
+      "controlNominator": 14705882,
+      "offlineNominator": 14705882
+    },
+    "stakeIssued": 250000000,
+    "feeGrains": 0,
+    "burnDeltaGrains": 0
+  },
+  "finalHash": "0x9f906e4b300dd10db46137cb3b869d31f0c8b982cf2b7cae83a159d12c3b2019",
+  "imageBinaries": {
+    "/usr/local/bin/silt-sdk-node": "ab74a1e467eb6a16eed85069a832244973cd7160eba2b6fbc50aef97baa00208",
+    "/usr/local/bin/silt-wallet": "429a130822e6f66da96a597f59cdf264a48015bd6f8f755a4a6628d3b85fb32f",
+    "/usr/local/bin/silt-custody": "ebb4eeec98e2e5b9d5d95402f22009d4ca874fc7e0e9d88954537d656ee21150",
+    "/usr/local/share/silt/runtime.wasm": "19c8aa3b9f3e1f20987e04572dea59626461abc70fd0e52897d3fd905a7e3e58"
+  },
+  "harness": {
+    "entry": "sdk_cli_rehearsal.run(..., packaged=True, verify_retention=False, bounded_history=False, after_handoff=sdk_signer_rewards.exercise)",
+    "versionSelection": "The audit harness replaced only the exercise allowlist (12, 13, 14) with the assertion version == 18. All signed transaction, quorum, custody and payout assertions ran unchanged.",
+    "sourceSha256": {
+      "sdk_cli_rehearsal.py": "f833c09ddeed250e3bd1463bf87cef07e68ee6b99618bedb60d28b8bdbd9c457",
+      "sdk_signer_rewards.py": "c144319e3c7f16f1d82831b1fb5b329b73353b2e10bcc4e55e6060e4db670181",
+      "sdk_signer_rewards_observer.py": "ee2d58425e7dd34cc584147c6d337c4b516a771ea070f26d824ff799c29a2bad"
+    }
+  }
+}

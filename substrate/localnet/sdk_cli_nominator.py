@@ -92,6 +92,8 @@ def verify_nominator(stack, label, image, operators, observer):
     require(active["nominatedGrains"] == principal and active["targets"] == [target["address"]]
             and [(a["address"], a["backingGrains"]) for a in active["allocations"]] == [(target["address"], principal)],
             "CLI stake position differs from the intended backing")
+    wait("first credit for the active nomination", lambda:
+         ledger_at(observer.rpc("chain_getFinalizedHead"))["free"] > state["free"])
     # Incoming cash and its sender's fee are both present in a rewarding block.
     # Only the nominator's actual share of subsidy and fees should appear as earnings.
     gift = transfer(7_000_001)

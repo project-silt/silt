@@ -1,0 +1,15 @@
+{
+  "name": "silt-talisman-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "scheduler": "0.27.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
+}

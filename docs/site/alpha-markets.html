@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Alpha Market · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>The Alpha Market</div><article><h1 id="the-alpha-market">The Alpha Market</h1>
+<p>The Alpha Market is Silt's on-chain exchange. Each subnet token has one trading pair against SILT. For example, GAMMA/SILT and VECTOR/SILT each have their own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller.</p>
+<p>Participants supply the bids and asks. There are no liquidity pools or protocol deposits. New SILT pays for chain security. When a pair has no funded orders on the opposite side, a trader can post an offer and wait for a counterparty.</p>
+<h2 id="make-your-first-trade">Make your first trade</h2>
+<ol>
+<li>Open <strong>Markets</strong> in the Silt extension after the network has entered NPoS. Choose a signing account, then select a subnet ticker to open its alpha/SILT pair. Both sides quote prices in SILT per whole token.</li>
+<li>Choose <strong>Buy now</strong> and enter how much alpha you want. The wallet checks funded asks from other accounts, starting with the cheapest. Review the estimated cost, maximum price and network fee. This action requires enough depth for the entire quantity.</li>
+<li>To name your own price, choose <strong>Place bid</strong> or <strong>Place ask</strong>. Enter the alpha quantity and the price per whole alpha. The wallet accepts a bid at or below the current best ask and an ask at or above the current best bid. An equal-priced passive order can wait on the book.</li>
+<li>Review the fee source, sign and check the finalized receipt. An open order reserves the unfilled quantity or its SILT value. Use <strong>Cancel order</strong> to release the remaining funds. A signed cancellation can race another person's fill.</li>
+</ol>
+<p>A quote describes the book at a particular block. Others can trade before the chain includes the transaction. If the full quantity is no longer available within the signed price limit, the purchase fails. An included transaction can still incur its network fee. <a href="browser-wallet.html">Browser wallet guide</a></p>
+<h2 id="read-prices-quantities-and-depth">Read prices, quantities and depth</h2>
+<p>One SILT and one whole alpha each contain 1,000,000,000 grains of their respective asset. At registration the subnet owner chooses the pair's <strong>lot size</strong>, the smallest quantity its order book trades. A lot must divide one whole alpha evenly. A transfer or service invoice can still use a single grain.</p>
+<p>For example, suppose GAMMA has a lot size of 1,000 GAMMA grains. A lot is 0.000001 GAMMA. Raw exchange calls sign the price as an integer number of SILT grains <strong>per lot</strong>. Divide that number by the lot size in alpha grains to get the displayed price in SILT per whole alpha. A raw price of 100 means 0.10 SILT per GAMMA. One price tick is 0.001 SILT per GAMMA for this pair.</p>
+<p>Suppose these asks are open when you buy 1 GAMMA.</p>
+<table>
+<thead>
+<tr>
+<th>Ask price in SILT per GAMMA</th>
+<th style="text-align:right">GAMMA available</th>
+<th style="text-align:right">GAMMA bought</th>
+<th style="text-align:right">SILT spent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.10</td>
+<td style="text-align:right">0.75</td>
+<td style="text-align:right">0.75</td>
+<td style="text-align:right">0.0750</td>
+</tr>
+<tr>
+<td>0.11</td>
+<td style="text-align:right">1.00</td>
+<td style="text-align:right">0.25</td>
+<td style="text-align:right">0.0275</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align:right"></td>
+<td style="text-align:right"><strong>1.00</strong></td>
+<td style="text-align:right"><strong>0.1025</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The highest price you accept is 0.11, so the buy requires up to 0.11 SILT plus its fee. Matching at the makers' prices returns the unused 0.0075 SILT. If you cap the price at 0.10, only 0.75 GAMMA is within reach. A full-fill order at that price fails. A normal limit bid can take the available 0.75 and leave a bid for 0.25.</p>
+<p><strong>Depth</strong> is the quantity available at each price. The last trade can be old. To estimate what you can sell now, add the funded bids from the highest price down to the lowest price you accept. A last trade at 0.10 offers no exit at 0.10 once those bids are gone. Silt skips or removes crossing orders from the same account to prevent trading with yourself. Trades between different addresses can still share an owner, so volume alone cannot establish independent demand.</p>
+<h2 id="pay-network-fees-with-alpha">Pay network fees with alpha</h2>
+<p>In the wallet review, open <strong>Network fee</strong> and choose <strong>Subnet token</strong> as the fee source, then select GAMMA. <strong>Automatic</strong> can also use alpha when the available SILT cannot cover the fee and the action's native spend. The fee sale sells the minimum whole lots needed into funded bids from other accounts. Your signed limits protect the amount of alpha sold and the price you accept. The wallet shows the quote before signing.</p>
+<p>Suppose the network quotes a 0.001 SILT fee, and a funded bid offers 90 SILT grains per 1,000-grain GAMMA lot. You need 1,000,000 SILT grains. Selling 11,111 lots would raise 999,990 grains. Selling <strong>11,112 lots</strong> spends <strong>0.011112 GAMMA</strong> and raises 1,000,080 SILT grains. The fee uses 1,000,000 grains and your wallet keeps the 80-grain SILT change. A different bid price, lot size or fee changes the calculation.</p>
+<p>With no bids, a book full of your own bids, or insufficient depth above your minimum price, that fee sale cannot fund the transaction. Resting asks cannot fund it either. You can wait for a buyer, pay the fee in SILT, or use an existing sponsor grant through the CLI. If you are selling GAMMA as the main action too, leave enough alpha to cover both. Alpha-funded fees cover the network fee only. A bid to purchase GAMMA still needs SILT to fund the bid.</p>
+<h2 id="orders-and-payments-available-to-applications">Orders and payments available to applications</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What you authorize</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Limit offer</td>
+<td>Trades now at the best available prices within your limit and rests the remainder. Orders at the same price fill oldest first.</td>
+</tr>
+<tr>
+<td>Passive offer</td>
+<td>Trades only against a strictly better price. A matching price on the other side can remain open.</td>
+</tr>
+<tr>
+<td>Immediate order</td>
+<td>Trades now within the price limit and returns the remainder. Set the minimum fill to zero to allow no fill, or to the full quantity to require all of it.</td>
+</tr>
+<tr>
+<td>Cancel or replace</td>
+<td>The offer owner can cancel the remainder or replace the offer in one transaction. A successful replacement that rests gets new time priority. A failed replacement keeps the original order.</td>
+</tr>
+<tr>
+<td>Exact-receive path payment</td>
+<td>The payer sells source alpha for SILT and buys another subnet's alpha for the recipient. The payer caps the source amount. The recipient gets the exact destination amount, down to a grain. Destination lot change goes to the payer.</td>
+</tr>
+<tr>
+<td>Exact-send path payment</td>
+<td>The payer specifies a whole-lot source quantity and a minimum destination amount. Both legs must have sufficient funded depth. The recipient gets whole destination lots and the payer keeps SILT change too small for the next lot.</td>
+</tr>
+</tbody>
+</table>
+<p>A buy on GAMMA/SILT uses one book. A path payment from GAMMA to VECTOR uses two books in the same Alpha Market. It sells GAMMA into bids on GAMMA/SILT, uses the proceeds to buy VECTOR from asks on VECTOR/SILT, then delivers VECTOR to the recipient. If either leg cannot meet the signed conditions, neither leg trades. Stellar's SDEX and its strict-send and strict-receive payments informed this design. <a href="https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools">Stellar order books</a> · <a href="https://developers.stellar.org/docs/build/guides/transactions/path-payments">Stellar path payments</a></p>
+<h2 id="how-many-orders-fit-in-a-pair">How many orders fit in a pair?</h2>
+<p><strong>On v22 a better bid can enter even when 1,024 bids are already open.</strong> The new buyer gets the place its price deserves. Every earlier trader keeps their funded order and its original time priority. The same rule applies to asks. At an equal price the oldest order fills first. Prices and order IDs determine placement across the entire book. <a href="ref-c86601caa121-PAGED_MARKET.html">Rehearsal and measurements</a></p>
+<p>Orders are stored in small pages as each pair grows. Adding another page preserves the existing quotes and their escrow. The chain can stop reading once it has found enough liquidity to satisfy a trade. The wallet shows the first page, offers navigation to deeper prices and lists the account's own orders separately. All pages in one view refer to the same finalized block.</p>
+<p>A single trade can settle up to <strong>256 standing orders per leg</strong> and examine up to <strong>1,024</strong>. One large ask can fill a purchase in one match. Buying the same quantity from 300 small asks would take at least two executions. Each receives its own price protection. Own quotes can use the inspection budget without providing liquidity. An immediate order can take the available prefix if it meets the signed minimum. Exact payments need both legs to succeed together. A signed call that fails after inclusion can still pay a fee. <a href="ref-f340feeda992-market.html">Matching rules</a> · <a href="browser-wallet.html">Wallet order types</a></p>
+<p><strong>Earlier networks.</strong> Runtime v20 has 256 places per side and v21 has 1,024. Both use a fixed-size book. On a full side, selling into existing bids can succeed while placing a better resting bid can fail. V22 stores new offers without a fixed per-side slot limit. Each additional offer still occupies chain storage and must fund its quantity and transaction fee. <a href="ref-a7c936d4ac0a-MARKET_CAPACITY.html">Earlier capacity rehearsal</a></p>
+<p>To measure a pair, count individual orders at a finalized block. The displayed depth chart groups orders at the same price, so its row count can be much smaller. The following example reads VECTOR/SILT using the Python client. <a href="developers.html#read-a-finalized-snapshot">Connect to a finalized snapshot</a></p>
+<pre><code class="language-python">height, block = chain.head()
+for side in (&quot;Buy&quot;, &quot;Sell&quot;):
+    page = chain.query({&quot;BookPage&quot;: {&quot;asset&quot;: list(b&quot;VECTOR&quot;), &quot;side&quot;: side,
+                        &quot;after&quot;: None, &quot;limit&quot;: 16}}, block)
+    print(height, side, page[&quot;total&quot;], page[&quot;next&quot;])
+</code></pre>
+<p>On v22, operators can track the number of resting orders, the disk space their node uses and how often trades reach the per-execution limit. Several orders can share a price. Trade volume and the number of visible price levels each describe a different part of market activity.</p>
+<h2 id="use-staking-income-for-recurring-buys">Use staking income for recurring buys</h2>
+<p>A chain staker can sign a plan once to spend a share of future SILT staking income on alpha. For the 1,000-grain GAMMA lot above, this plan reserves 10%, caps the price at 0.10 SILT per GAMMA and caps each purchase at 0.25 SILT. Set up the RPC, genesis and wallet first. <a href="siltcli.html">CLI guide</a></p>
+<pre><code class="language-sh">./siltcli subnet set-buy-plan GAMMA 10 --max-price 100 --max-spend 0.25
+./siltcli subnet buy-plan
+</code></pre>
+<p>The standard interval is 28,800 produced blocks from the first reserved grain. The wallet can stay offline. One due plan executes per block. If another plan has already consumed the affordable asks, the unspent SILT returns to you. The bought alpha becomes spendable. Run <code>./siltcli --json subnet buy-plan</code> for the latest fill and refund, or <code>./siltcli subnet cancel-buy-plan</code> to cancel and release pending SILT. Selling alpha requires a separate signed trade.</p>
+<h2 id="pay-for-a-subnet-service">Pay for a subnet service</h2>
+<p>A provider can price a service in the subnet's own alpha. For a one-grain GAMMA invoice, the buyer escrows one GAMMA grain. After checking the delivered result, the buyer signs an acceptance and the provider submits it to release payment. If the deadline passes without settlement, the buyer can claim a refund. The invoice amount and the chain fee are separate. A funded service sponsorship can cover the purchase and reserve the refund fee, so a buyer with only that one grain can use the service even on an empty book. The SDK walkthrough includes the provider and buyer commands. <a href="ref-ded96aa4c47b-SDK-HOLDERS.html#buy-a-service-for-one-subnet-grain">One-grain invoice and refund</a></p>
+<h2 id="inspect-the-implementation">Inspect the implementation</h2>
+<p>The SDK guide includes signed order formats and the fields for fees and path payments. The saved depth rehearsal shows funded orders at several prices and finalized trades. For work payments and staking redeemed in the original alpha, see the subnet guide. <a href="ref-4ffb843769dc-SDK-WALLET.html#funded-offers-and-path-payments-in-sdk-v11">Exchange call formats</a> · <a href="ref-8334fcc24bfb-verified-depth-repeat.html">Recorded depth rehearsal</a> · <a href="ref-f340feeda992-market.html">Matching and fee-sale code</a> · <a href="subnet-guide.html">Subnet guide</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#make-your-first-trade">Make your first trade</a><a href="#read-prices-quantities-and-depth">Read prices, quantities and depth</a><a href="#pay-network-fees-with-alpha">Pay network fees with alpha</a><a href="#orders-and-payments-available-to-applications">Orders and payments available to applications</a><a href="#how-many-orders-fit-in-a-pair">How many orders fit in a pair?</a><a href="#use-staking-income-for-recurring-buys">Use staking income for recurring buys</a><a href="#pay-for-a-subnet-service">Pay for a subnet service</a><a href="#inspect-the-implementation">Inspect the implementation</a></aside></div></body></html>

@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt independent testnet kit · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Silt independent testnet kit</div><article><p class="source-path">Repository guide · <code>dist/sdk-testnet-rc1-review/START.md</code></p><h1 id="silt-independent-testnet-kit">Silt independent testnet kit</h1>
+<p>This kit contains the Linux ARM64 image, exact raw genesis, source and two five-node local rehearsals. Get the archive digest from its distributor over an authenticated channel.</p>
+<ol>
+<li>In this directory run <code>shasum -a 256 -c SHA256SUMS</code> (or <code>sha256sum -c SHA256SUMS</code> on Linux).</li>
+<li>Load the image with <code>docker image load --input silt-sdk-testnet-linux-arm64.docker.tar</code>. Compare <code>docker image inspect silt-sdk:rc --format '{{.Id}}'</code> with <code>release.json</code>.</li>
+<li>Extract <code>silt-sdk-testnet-source.tar.gz</code>. Enter <code>silt-sdk-testnet/</code> and check <code>shasum -a 256 -c FILES.sha256</code>. Start with <code>packages/silt-testnet/SDK-OPERATORS.md</code>. Participants can follow <code>packages/silt-testnet/SDK-HOLDERS.md</code>.</li>
+<li>Give every operator the same supplied <code>silt-raw.json</code>. Each operator generates a new private wallet, mines and bonds SILT, and authenticates a common first-election hash with the other operators. Generate this election during <strong>your</strong> launch. The election and account identifiers in <code>acceptance.json</code> belong to the recorded rehearsal.</li>
+</ol>
+<p>To check the supplied genesis before joining any network, run this from the directory containing <code>silt-raw.json</code>. The observer uses temporary storage and has no network access.</p>
+<pre><code class="language-sh">docker run -d --rm --name silt-genesis-check --network none \
+  --mount &quot;type=bind,src=$PWD/silt-raw.json,dst=/chain.json,readonly&quot; \
+  silt-sdk:rc silt-sdk-node --chain /chain.json --base-path /tmp/silt-observer \
+  --database paritydb --sync full --no-telemetry --no-mdns
+</code></pre>
+<p>Once the node log shows that its JSON-RPC server is running, use the following commands to read the genesis hash and stop the observer. The hash must match <code>genesis_hash</code> in <code>release.json</code>.</p>
+<pre><code class="language-sh">docker logs silt-genesis-check
+docker exec -w /opt/silt/substrate/clients silt-genesis-check python3 -c \
+  'from sdk_wallet import rpc; print(rpc(&quot;http://127.0.0.1:9944&quot;, &quot;chain_getBlockHash&quot;, [0]))'
+docker stop silt-genesis-check
+</code></pre>
+<p>To repeat the rehearsal on one Docker host, run from the extracted source root:</p>
+<pre><code class="language-sh">python3 substrate/localnet/sdk_docker.py --image silt-sdk:rc --output my-run.json --logs my-run-logs
+python3 substrate/localnet/sdk_docker.py --image silt-sdk:rc --live-reconnect-mining \
+  --output my-live-run.json --logs my-live-run-logs
+</code></pre>
+<p>In <code>acceptance.json</code> the miners stop on their two isolated terminal blocks before the validators reconnect. In <code>live-mining-acceptance.json</code> they may continue mining if they adopt a shorter branch. Check the <code>handoff</code> and <code>custody_at_33</code> records in each file for the canonical parent and single staking payment.</p>
+<p>Keep the validator key, latest voting journal and node database together. An observer can sync without a validator key. The independent review questions are in <code>packages/silt-testnet/REVIEW.md</code>.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

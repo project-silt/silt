@@ -1,0 +1,1439 @@
+{
+  "distribution": "trixie",
+  "feedSha256": "42c1f655a43aebf39f5c2da92a8dc730006f3abab3db8f6133795e5300e6cca7",
+  "installedSources": [
+    {
+      "name": "acl",
+      "version": "2.3.2-2",
+      "binaries": [
+        "libacl1:arm64"
+      ]
+    },
+    {
+      "name": "apt",
+      "version": "3.0.4",
+      "binaries": [
+        "apt",
+        "libapt-pkg7.0:arm64"
+      ]
+    },
+    {
+      "name": "attr",
+      "version": "1:2.5.2-3",
+      "binaries": [
+        "libattr1:arm64"
+      ]
+    },
+    {
+      "name": "audit",
+      "version": "1:4.0.2-2+deb13u1",
+      "binaries": [
+        "libaudit-common",
+        "libaudit1:arm64"
+      ]
+    },
+    {
+      "name": "base-files",
+      "version": "13.8+deb13u8",
+      "binaries": [
+        "base-files"
+      ]
+    },
+    {
+      "name": "base-passwd",
+      "version": "3.6.7",
+      "binaries": [
+        "base-passwd"
+      ]
+    },
+    {
+      "name": "bash",
+      "version": "5.2.37-2",
+      "binaries": [
+        "bash"
+      ]
+    },
+    {
+      "name": "bzip2",
+      "version": "1.0.8-6",
+      "binaries": [
+        "libbz2-1.0:arm64"
+      ]
+    },
+    {
+      "name": "ca-certificates",
+      "version": "20250419+deb13u1",
+      "binaries": [
+        "ca-certificates"
+      ]
+    },
+    {
+      "name": "cdebconf",
+      "version": "0.280",
+      "binaries": [
+        "libdebconfclient0:arm64"
+      ]
+    },
+    {
+      "name": "coreutils",
+      "version": "9.7-3",
+      "binaries": [
+        "coreutils"
+      ]
+    },
+    {
+      "name": "dash",
+      "version": "0.5.12-12",
+      "binaries": [
+        "dash"
+      ]
+    },
+    {
+      "name": "db5.3",
+      "version": "5.3.28+dfsg2-9",
+      "binaries": [
+        "libdb5.3t64:arm64"
+      ]
+    },
+    {
+      "name": "debconf",
+      "version": "1.5.91",
+      "binaries": [
+        "debconf"
+      ]
+    },
+    {
+      "name": "debian-archive-keyring",
+      "version": "2025.1",
+      "binaries": [
+        "debian-archive-keyring"
+      ]
+    },
+    {
+      "name": "debianutils",
+      "version": "5.23.2",
+      "binaries": [
+        "debianutils"
+      ]
+    },
+    {
+      "name": "diffutils",
+      "version": "1:3.10-4",
+      "binaries": [
+        "diffutils"
+      ]
+    },
+    {
+      "name": "dpkg",
+      "version": "1.22.22",
+      "binaries": [
+        "dpkg"
+      ]
+    },
+    {
+      "name": "expat",
+      "version": "2.9.0-1~deb13u1",
+      "binaries": [
+        "libexpat1:arm64"
+      ]
+    },
+    {
+      "name": "findutils",
+      "version": "4.10.0-3",
+      "binaries": [
+        "findutils"
+      ]
+    },
+    {
+      "name": "gcc-14",
+      "version": "14.2.0-19",
+      "binaries": [
+        "gcc-14-base:arm64",
+        "libgcc-s1:arm64",
+        "libstdc++6:arm64"
+      ]
+    },
+    {
+      "name": "glibc",
+      "version": "2.41-12+deb13u5",
+      "binaries": [
+        "libc-bin",
+        "libc6:arm64"
+      ]
+    },
+    {
+      "name": "gmp",
+      "version": "2:6.3.0+dfsg-3",
+      "binaries": [
+        "libgmp10:arm64"
+      ]
+    },
+    {
+      "name": "grep",
+      "version": "3.11-4",
+      "binaries": [
+        "grep"
+      ]
+    },
+    {
+      "name": "gzip",
+      "version": "1.13-1+deb13u1",
+      "binaries": [
+        "gzip"
+      ]
+    },
+    {
+      "name": "hostname",
+      "version": "3.25",
+      "binaries": [
+        "hostname"
+      ]
+    },
+    {
+      "name": "init-system-helpers",
+      "version": "1.69~deb13u1",
+      "binaries": [
+        "init-system-helpers"
+      ]
+    },
+    {
+      "name": "libbsd",
+      "version": "0.12.2-2",
+      "binaries": [
+        "libbsd0:arm64"
+      ]
+    },
+    {
+      "name": "libcap-ng",
+      "version": "0.8.5-4",
+      "binaries": [
+        "libcap-ng0:arm64"
+      ]
+    },
+    {
+      "name": "libcap2",
+      "version": "1:2.75-10+deb13u1",
+      "binaries": [
+        "libcap2:arm64"
+      ]
+    },
+    {
+      "name": "libffi",
+      "version": "3.4.8-2",
+      "binaries": [
+        "libffi8:arm64"
+      ]
+    },
+    {
+      "name": "libmd",
+      "version": "1.1.0-2",
+      "binaries": [
+        "libmd0:arm64"
+      ]
+    },
+    {
+      "name": "libseccomp",
+      "version": "2.6.0-2",
+      "binaries": [
+        "libseccomp2:arm64"
+      ]
+    },
+    {
+      "name": "libselinux",
+      "version": "3.8.1-1",
+      "binaries": [
+        "libselinux1:arm64"
+      ]
+    },
+    {
+      "name": "libsemanage",
+      "version": "3.8.1-1",
+      "binaries": [
+        "libsemanage-common",
+        "libsemanage2:arm64"
+      ]
+    },
+    {
+      "name": "libsepol",
+      "version": "3.8.1-1",
+      "binaries": [
+        "libsepol2:arm64"
+      ]
+    },
+    {
+      "name": "libxcrypt",
+      "version": "1:4.4.38-1",
+      "binaries": [
+        "libcrypt1:arm64"
+      ]
+    },
+    {
+      "name": "libzstd",
+      "version": "1.5.7+dfsg-1+deb13u1",
+      "binaries": [
+        "libzstd1:arm64"
+      ]
+    },
+    {
+      "name": "lz4",
+      "version": "1.10.0-4",
+      "binaries": [
+        "liblz4-1:arm64"
+      ]
+    },
+    {
+      "name": "mawk",
+      "version": "1.3.4.20250131-1",
+      "binaries": [
+        "mawk"
+      ]
+    },
+    {
+      "name": "media-types",
+      "version": "13.0.0",
+      "binaries": [
+        "media-types"
+      ]
+    },
+    {
+      "name": "ncurses",
+      "version": "6.5+20250216-2",
+      "binaries": [
+        "libncursesw6:arm64",
+        "libtinfo6:arm64",
+        "ncurses-base",
+        "ncurses-bin"
+      ]
+    },
+    {
+      "name": "netbase",
+      "version": "6.5",
+      "binaries": [
+        "netbase"
+      ]
+    },
+    {
+      "name": "nettle",
+      "version": "3.10.1-1",
+      "binaries": [
+        "libhogweed6t64:arm64",
+        "libnettle8t64:arm64"
+      ]
+    },
+    {
+      "name": "openssl",
+      "version": "3.5.9-1~deb13u1",
+      "binaries": [
+        "libssl3t64:arm64",
+        "openssl",
+        "openssl-provider-legacy"
+      ]
+    },
+    {
+      "name": "pam",
+      "version": "1.7.0-5",
+      "binaries": [
+        "libpam-modules-bin",
+        "libpam-modules:arm64",
+        "libpam-runtime",
+        "libpam0g:arm64"
+      ]
+    },
+    {
+      "name": "pcre2",
+      "version": "10.46-1~deb13u3",
+      "binaries": [
+        "libpcre2-8-0:arm64"
+      ]
+    },
+    {
+      "name": "perl",
+      "version": "5.40.1-6+deb13u1",
+      "binaries": [
+        "perl-base"
+      ]
+    },
+    {
+      "name": "python3-defaults",
+      "version": "3.13.5-1",
+      "binaries": [
+        "libpython3-stdlib:arm64",
+        "python3",
+        "python3-minimal"
+      ]
+    },
+    {
+      "name": "python3.13",
+      "version": "3.13.5-2+deb13u5",
+      "binaries": [
+        "libpython3.13-minimal:arm64",
+        "libpython3.13-stdlib:arm64",
+        "python3.13",
+        "python3.13-minimal"
+      ]
+    },
+    {
+      "name": "readline",
+      "version": "8.2-6",
+      "binaries": [
+        "libreadline8t64:arm64",
+        "readline-common"
+      ]
+    },
+    {
+      "name": "rust-sequoia-sqv",
+      "version": "1.3.0-3",
+      "binaries": [
+        "sqv"
+      ]
+    },
+    {
+      "name": "sed",
+      "version": "4.9-2+deb13u1",
+      "binaries": [
+        "sed"
+      ]
+    },
+    {
+      "name": "shadow",
+      "version": "1:4.17.4-2+deb13u1",
+      "binaries": [
+        "login.defs",
+        "passwd"
+      ]
+    },
+    {
+      "name": "sqlite3",
+      "version": "3.46.1-7+deb13u2",
+      "binaries": [
+        "libsqlite3-0:arm64"
+      ]
+    },
+    {
+      "name": "systemd",
+      "version": "257.13-1~deb13u1",
+      "binaries": [
+        "libsystemd0:arm64",
+        "libudev1:arm64"
+      ]
+    },
+    {
+      "name": "sysvinit",
+      "version": "3.14-4",
+      "binaries": [
+        "sysvinit-utils"
+      ]
+    },
+    {
+      "name": "tar",
+      "version": "1.35+dfsg-3.1",
+      "binaries": [
+        "tar"
+      ]
+    },
+    {
+      "name": "tzdata",
+      "version": "2026f-0+deb13u1",
+      "binaries": [
+        "tzdata"
+      ]
+    },
+    {
+      "name": "util-linux",
+      "version": "2.41.5-0+deb13u1",
+      "binaries": [
+        "bsdutils",
+        "libblkid1:arm64",
+        "liblastlog2-2:arm64",
+        "libmount1:arm64",
+        "libsmartcols1:arm64",
+        "libuuid1:arm64",
+        "login",
+        "mount",
+        "util-linux"
+      ]
+    },
+    {
+      "name": "xxhash",
+      "version": "0.8.3-2",
+      "binaries": [
+        "libxxhash0:arm64"
+      ]
+    },
+    {
+      "name": "xz-utils",
+      "version": "5.8.1-1+deb13u2",
+      "binaries": [
+        "liblzma5:arm64"
+      ]
+    },
+    {
+      "name": "zlib",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "binaries": [
+        "zlib1g:arm64"
+      ]
+    }
+  ],
+  "counts": {
+    "resolved": 1145,
+    "open": 138,
+    "undetermined": 2
+  },
+  "remaining": [
+    {
+      "source": "acl",
+      "id": "CVE-2026-54369",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Will be fixed first in unstable, then point release update; not to be backported by individual patches"
+    },
+    {
+      "source": "acl",
+      "id": "CVE-2026-54370",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Will be fixed first in unstable, then point release update; not to be backported by individual patches"
+    },
+    {
+      "source": "apt",
+      "id": "CVE-2011-3374",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "attr",
+      "id": "CVE-2026-54371",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Will be fixed first in unstable, then point release update; not to be backported by individual patches"
+    },
+    {
+      "source": "bash",
+      "id": "TEMP-0841856-B18BAF",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "bzip2",
+      "id": "CVE-2026-42250",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "coreutils",
+      "id": "CVE-2017-18018",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "coreutils",
+      "id": "CVE-2025-5278",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "coreutils",
+      "id": "CVE-2026-56391",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "coreutils",
+      "id": "CVE-2026-56392",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "dash",
+      "id": "CVE-2026-102473",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "dash",
+      "id": "CVE-2026-102474",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "diffutils",
+      "id": "CVE-2026-53910",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "dpkg",
+      "id": "CVE-2026-91094",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2025-66382",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue, revisit when fixed upstream",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-113351",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-115506",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-117610",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-118370",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-124317",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-128241",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-134703",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-137951",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-137992",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "expat",
+      "id": "CVE-2026-139881",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-102010",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-114690",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-114691",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-115455",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-115456",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-125709",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "gcc-14",
+      "id": "CVE-2026-95619",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2010-4756",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2018-20796",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2019-1010022",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2019-1010023",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2019-1010024",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2019-1010025",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2019-9192",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-100290",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-115819",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-121757",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-121758",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-124024",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-126765",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "glibc",
+      "id": "CVE-2026-84243",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-402D17",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-414660",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-43231F",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-AE2C66",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-ED49F3",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-F88C7E",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "libseccomp",
+      "id": "TEMP-0000000-FCA4C0",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "ncurses",
+      "id": "CVE-2025-6141",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "ncurses",
+      "id": "CVE-2025-69720",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-107493",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-107494",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-107496",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-120666",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-121481",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-121482",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-124709",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-35190",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-84785",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-84786",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-88822",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-88823",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-95690",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-95691",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "openssl",
+      "id": "CVE-2026-95692",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Fix along with future update",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "pam",
+      "id": "CVE-2025-8941",
+      "status": "undetermined",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "pam",
+      "id": "CVE-2026-137898",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "pam",
+      "id": "CVE-2026-54411",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "perl",
+      "id": "CVE-2011-4116",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "perl",
+      "id": "CVE-2026-15534",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Wait for exposure unstable and coordinate with Perl maintainers",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "perl",
+      "id": "CVE-2026-40558",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "perl",
+      "id": "CVE-2026-82560",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "perl",
+      "id": "CVE-2026-9538",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue; wait for regressions upstream sorted out",
+      "nodsa_reason": "postponed"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2025-12781",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Not backported to older Python releases due to compat concerns",
+      "nodsa_reason": "ignored"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2025-15366",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Not backported to older Python releases due to compat concerns",
+      "nodsa_reason": "ignored"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2025-15367",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Not backported to older Python releases due to compat concerns",
+      "nodsa_reason": "ignored"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-103995",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-114583",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-115557",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-115559",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-115791",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-116566",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-12003",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-12345",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-124249",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-15308",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-15310",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-15806",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-16052",
+      "status": "open",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-17084",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-18503",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-19445",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-19552",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-19553",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-19672",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-3479",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-7210",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-82049",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "python3.13",
+      "id": "CVE-2026-87910",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "shadow",
+      "id": "CVE-2007-5686",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "shadow",
+      "id": "CVE-2024-56433",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "shadow",
+      "id": "TEMP-0628843-DBAD28",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2021-45346",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2025-70873",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119371",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119372",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119373",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119374",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119375",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119376",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119377",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119378",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119379",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119586",
+      "status": "undetermined",
+      "urgency": "not yet assigned"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-119591",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-50812",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sqlite3",
+      "id": "CVE-2026-50813",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "systemd",
+      "id": "CVE-2013-4392",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "systemd",
+      "id": "CVE-2023-31437",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "systemd",
+      "id": "CVE-2023-31438",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "systemd",
+      "id": "CVE-2023-31439",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "systemd",
+      "id": "CVE-2026-15059",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "systemd",
+      "id": "CVE-2026-16742",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "sysvinit",
+      "id": "TEMP-0517018-A83CE6",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "tar",
+      "id": "CVE-2005-2541",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "tar",
+      "id": "CVE-2026-18477",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "tar",
+      "id": "CVE-2026-18508",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "tar",
+      "id": "CVE-2026-5704",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "tar",
+      "id": "TEMP-0290435-0B57B5",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "util-linux",
+      "id": "CVE-2022-0563",
+      "status": "open",
+      "urgency": "unimportant"
+    },
+    {
+      "source": "util-linux",
+      "id": "CVE-2026-3184",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "util-linux",
+      "id": "CVE-2026-76642",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "util-linux",
+      "id": "CVE-2026-78408",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "util-linux",
+      "id": "CVE-2026-78409",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    },
+    {
+      "source": "util-linux",
+      "id": "CVE-2026-78410",
+      "status": "open",
+      "urgency": "not yet assigned",
+      "nodsa": "Minor issue"
+    }
+  ]
+}

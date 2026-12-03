@@ -1,7 +1,18 @@
-#!/bin/sh
-# Run the CLI from a checkout. Locally installed SDK binaries may also be on PATH.
-set -eu
-root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-PATH="$root/.runs/siltcli/bin:$PATH"
-export PATH
-exec "$root/substrate/clients/siltcli" "$@"
+#!/usr/bin/env python3
+"""Run the checkout CLI or manage a local Docker network."""
+import os
+from pathlib import Path
+import sys
+
+root = Path(__file__).resolve().parent
+args = sys.argv[1:]
+if args and args[0] in ("localnet", "testnet"):
+    launcher = root / ("silt-" + args[0])
+    os.execv(launcher, [str(launcher), *(args[1:] or ["--help"])])
+if not args or args in (["-h"], ["--help"]):
+    print("Use 'siltcli localnet --help' for the personal node or 'siltcli testnet --help' for the five-node private network.\n", flush=True)
+    args = ["--help"]
+
+os.environ["PATH"] = str(root / ".runs/siltcli/bin") + os.pathsep + os.environ.get("PATH", "")
+client = root / "substrate/clients/siltcli"
+os.execv(client, [str(client), *args])

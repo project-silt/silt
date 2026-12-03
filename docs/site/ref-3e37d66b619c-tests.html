@@ -1,0 +1,310 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>tests.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>tests.rs</div><article><p class="source-path">Repository source</p><h1>tests.rs</h1><p><code>substrate/runtime/src/reward_buy/tests.rs</code></p><pre class="source-code"><code><span id="L1">use super::*;</span>
+<span id="L2">use crate::market::{MarketCall, Side};</span>
+<span id="L3">use crate::subnets::{Admission, Assignment, Output, Policy, Rules, Split, SubnetCall, GRAIN_UNIT};</span>
+<span id="L4">use crate::{Free, Runtime};</span>
+<span id="L5"></span>
+<span id="L6">const SELLER: Account = [1; 32];</span>
+<span id="L7">const BUYER: Account = [2; 32];</span>
+<span id="L8">const OTHER: Account = [3; 32];</span>
+<span id="L9"></span>
+<span id="L10">fn earned_asset() -&gt; AssetId {</span>
+<span id="L11">    let owner = [99; 32];</span>
+<span id="L12">    let asset: AssetId = b&quot;VEC&quot;.to_vec().try_into().unwrap();</span>
+<span id="L13">    let rules = Rules {</span>
+<span id="L14">        policy: Policy::Dot,</span>
+<span id="L15">        admission: Admission::Open,</span>
+<span id="L16">        split: Split {</span>
+<span id="L17">            miner: 10_000,</span>
+<span id="L18">            reviewers: 0,</span>
+<span id="L19">            owner: 0,</span>
+<span id="L20">        },</span>
+<span id="L21">    };</span>
+<span id="L22">    add_balance(&amp;owner, GRAIN_UNIT).unwrap();</span>
+<span id="L23">    subnets::dispatch(</span>
+<span id="L24">        &amp;owner,</span>
+<span id="L25">        &amp;[9; 32],</span>
+<span id="L26">        1,</span>
+<span id="L27">        &amp;SubnetCall::Register {</span>
+<span id="L28">            id: asset.clone(),</span>
+<span id="L29">            rules,</span>
+<span id="L30">            fixed: true,</span>
+<span id="L31">            lot_size: 10,</span>
+<span id="L32">            max_burn: GRAIN_UNIT,</span>
+<span id="L33">            bootstrap_miner: None,</span>
+<span id="L34">        },</span>
+<span id="L35">    )</span>
+<span id="L36">    .unwrap();</span>
+<span id="L37">    subnets::dispatch(</span>
+<span id="L38">        &amp;owner,</span>
+<span id="L39">        &amp;[9; 32],</span>
+<span id="L40">        2,</span>
+<span id="L41">        &amp;SubnetCall::Open {</span>
+<span id="L42">            id: asset.clone(),</span>
+<span id="L43">            version: 1,</span>
+<span id="L44">            worker: SELLER,</span>
+<span id="L45">            deadline: 10,</span>
+<span id="L46">            bounty: 0,</span>
+<span id="L47">            fee_per_vote: 0,</span>
+<span id="L48">            assignment: Assignment::Dot {</span>
+<span id="L49">                left: vec![2].try_into().unwrap(),</span>
+<span id="L50">                right: vec![2].try_into().unwrap(),</span>
+<span id="L51">            },</span>
+<span id="L52">        },</span>
+<span id="L53">    )</span>
+<span id="L54">    .unwrap();</span>
+<span id="L55">    subnets::dispatch(</span>
+<span id="L56">        &amp;SELLER,</span>
+<span id="L57">        &amp;[9; 32],</span>
+<span id="L58">        3,</span>
+<span id="L59">        &amp;SubnetCall::Submit {</span>
+<span id="L60">            id: asset.clone(),</span>
+<span id="L61">            task: 1,</span>
+<span id="L62">            output: Output::Integer(4),</span>
+<span id="L63">        },</span>
+<span id="L64">    )</span>
+<span id="L65">    .unwrap();</span>
+<span id="L66">    asset</span>
+<span id="L67">}</span>
+<span id="L68"></span>
+<span id="L69">fn config(asset: &amp;AssetId, bps: u16, max_price: u64, max_spend: u64) -&gt; RewardBuyCall {</span>
+<span id="L70">    RewardBuyCall::Configure {</span>
+<span id="L71">        asset: asset.clone(),</span>
+<span id="L72">        bps,</span>
+<span id="L73">        max_price,</span>
+<span id="L74">        max_spend,</span>
+<span id="L75">    }</span>
+<span id="L76">}</span>
+<span id="L77"></span>
+<span id="L78">fn ask(owner: Account, asset: &amp;AssetId, quantity: u64, price: u64) {</span>
+<span id="L79">    market::dispatch(</span>
+<span id="L80">        &amp;owner,</span>
+<span id="L81">        10,</span>
+<span id="L82">        &amp;MarketCall::Place {</span>
+<span id="L83">            asset: asset.clone(),</span>
+<span id="L84">            side: Side::Sell,</span>
+<span id="L85">            quantity,</span>
+<span id="L86">            price,</span>
+<span id="L87">        },</span>
+<span id="L88">    )</span>
+<span id="L89">    .unwrap();</span>
+<span id="L90">}</span>
+<span id="L91"></span>
+<span id="L92">fn balances(owner: Account, asset: &amp;AssetId) -&gt; (u64, u64) {</span>
+<span id="L93">    (Free::&lt;Runtime&gt;::get(owner), subnets::balance(asset, &amp;owner))</span>
+<span id="L94">}</span>
+<span id="L95"></span>
+<span id="L96">#[test]</span>
+<span id="L97">fn scheduled_buy_limits_funds_to_actual_rewards_and_refunds_unfilled_budget() {</span>
+<span id="L98">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L99">        let asset = earned_asset();</span>
+<span id="L100">        subnets::debit(&amp;asset, &amp;SELLER, 30).unwrap();</span>
+<span id="L101">        subnets::credit(&amp;asset, &amp;BUYER, 30).unwrap();</span>
+<span id="L102">        ask(BUYER, &amp;asset, 30, 1);</span>
+<span id="L103">        ask(SELLER, &amp;asset, 20, 3);</span>
+<span id="L104">        ask(SELLER, &amp;asset, 10, 5);</span>
+<span id="L105">        ask(SELLER, &amp;asset, 10, 8);</span>
+<span id="L106">        add_balance(&amp;BUYER, 1000).unwrap();</span>
+<span id="L107">        dispatch(&amp;BUYER, 9, &amp;config(&amp;asset, 1000, 5, 17)).unwrap();</span>
+<span id="L108">        credit_staking_reward(&amp;BUYER, 96, 10).unwrap();</span>
+<span id="L109">        credit_staking_reward(&amp;BUYER, 4, 11).unwrap();</span>
+<span id="L110">        credit_staking_reward(&amp;BUYER, 200, 12).unwrap();</span>
+<span id="L111">        assert_eq!((plan(&amp;BUYER).unwrap().pending, native_escrow()), (17, 17));</span>
+<span id="L112">        assert_eq!(balances(BUYER, &amp;asset), (1283, 0));</span>
+<span id="L113">        let day = 10 + INTERVAL_BLOCKS - 1;</span>
+<span id="L114">        assert!(!due(day - 1));</span>
+<span id="L115">        on_block(day - 1).unwrap();</span>
+<span id="L116">        assert!(due(day));</span>
+<span id="L117">        on_block(day).unwrap();</span>
+<span id="L118">        assert_eq!(balances(BUYER, &amp;asset), (1289, 30));</span>
+<span id="L119">        assert_eq!(Free::&lt;Runtime&gt;::get(SELLER), 11);</span>
+<span id="L120">        assert_eq!(</span>
+<span id="L121">            plan(&amp;BUYER).unwrap().last,</span>
+<span id="L122">            Some(Execution {</span>
+<span id="L123">                height: day,</span>
+<span id="L124">                spent: 11,</span>
+<span id="L125">                bought: 30,</span>
+<span id="L126">                refunded: 6</span>
+<span id="L127">            })</span>
+<span id="L128">        );</span>
+<span id="L129">        assert_eq!(native_escrow(), 0);</span>
+<span id="L130">        assert_eq!(market::book(&amp;asset).unwrap().asks.len(), 2);</span>
+<span id="L131">        assert_eq!(market::book(&amp;asset).unwrap().asks[0].owner, BUYER);</span>
+<span id="L132">        assert!(market::book(&amp;asset).unwrap().bids.is_empty());</span>
+<span id="L133">        subnets::audit(&amp;asset, market::token_escrow(&amp;asset)).unwrap();</span>
+<span id="L134">        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L135">        on_block(day).unwrap();</span>
+<span id="L136">        assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));</span>
+<span id="L137"></span>
+<span id="L138">        credit_staking_reward(&amp;BUYER, 50, day + 1).unwrap();</span>
+<span id="L139">        on_block(day + INTERVAL_BLOCKS).unwrap();</span>
+<span id="L140">        assert_eq!(</span>
+<span id="L141">            plan(&amp;BUYER).unwrap().last,</span>
+<span id="L142">            Some(Execution {</span>
+<span id="L143">                height: day + INTERVAL_BLOCKS,</span>
+<span id="L144">                spent: 0,</span>
+<span id="L145">                bought: 0,</span>
+<span id="L146">                refunded: 5</span>
+<span id="L147">            })</span>
+<span id="L148">        );</span>
+<span id="L149">    });</span>
+<span id="L150">}</span>
+<span id="L151"></span>
+<span id="L152">#[test]</span>
+<span id="L153">fn fractional_rewards_sum_without_rounding_up_or_taking_principal() {</span>
+<span id="L154">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L155">        let asset = earned_asset();</span>
+<span id="L156">        dispatch(&amp;BUYER, 4, &amp;config(&amp;asset, 1250, 1, 100)).unwrap();</span>
+<span id="L157">        for height in 5..12 {</span>
+<span id="L158">            credit_staking_reward(&amp;BUYER, 1, height).unwrap();</span>
+<span id="L159">        }</span>
+<span id="L160">        assert!(Head::get().is_none());</span>
+<span id="L161">        assert_eq!((balances(BUYER, &amp;asset).0, native_escrow()), (7, 0));</span>
+<span id="L162">        credit_staking_reward(&amp;BUYER, 1, 12).unwrap();</span>
+<span id="L163">        assert_eq!((balances(BUYER, &amp;asset).0, native_escrow()), (7, 1));</span>
+<span id="L164">        let old = plan(&amp;BUYER).unwrap();</span>
+<span id="L165">        assert!(dispatch(&amp;BUYER, 13, &amp;config(&amp;asset, 10_001, 1, 100)).is_err());</span>
+<span id="L166">        assert_eq!(plan(&amp;BUYER).unwrap(), old);</span>
+<span id="L167">        assert_eq!(Head::get(), Some(BUYER));</span>
+<span id="L168">        dispatch(&amp;BUYER, 14, &amp;RewardBuyCall::Cancel).unwrap();</span>
+<span id="L169">        assert_eq!((balances(BUYER, &amp;asset).0, native_escrow()), (8, 0));</span>
+<span id="L170">        assert!(Head::get().is_none() &amp;&amp; Tail::get().is_none());</span>
+<span id="L171">        assert!(!Queue::contains_key(BUYER));</span>
+<span id="L172">        credit_staking_reward(&amp;BUYER, 9, 15).unwrap();</span>
+<span id="L173">        assert_eq!(balances(BUYER, &amp;asset).0, 17);</span>
+<span id="L174">        assert!(!Plans::contains_key(BUYER));</span>
+<span id="L175">    });</span>
+<span id="L176">}</span>
+<span id="L177"></span>
+<span id="L178">#[test]</span>
+<span id="L179">fn only_funded_plans_enter_fifo_and_cancel_unlinks_without_tombstones() {</span>
+<span id="L180">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L181">        let asset = earned_asset();</span>
+<span id="L182">        let middle = [4; 32];</span>
+<span id="L183">        for owner in [BUYER, middle, OTHER] {</span>
+<span id="L184">            dispatch(&amp;owner, 8, &amp;config(&amp;asset, 10_000, 1, 10)).unwrap();</span>
+<span id="L185">            credit_staking_reward(&amp;owner, 8, 9).unwrap();</span>
+<span id="L186">        }</span>
+<span id="L187">        dispatch(&amp;middle, 10, &amp;RewardBuyCall::Cancel).unwrap();</span>
+<span id="L188">        assert_eq!(Queue::get(BUYER).unwrap().next, Some(OTHER));</span>
+<span id="L189">        assert_eq!(Queue::get(OTHER).unwrap().previous, Some(BUYER));</span>
+<span id="L190">        assert_eq!(balances(middle, &amp;asset).0, 8);</span>
+<span id="L191">        let day = 9 + INTERVAL_BLOCKS - 1;</span>
+<span id="L192">        on_block(day).unwrap();</span>
+<span id="L193">        assert_eq!(Head::get(), Some(OTHER));</span>
+<span id="L194">        assert_eq!(native_escrow(), 8);</span>
+<span id="L195">        on_block(day + 1).unwrap();</span>
+<span id="L196">        assert!(Head::get().is_none() &amp;&amp; Tail::get().is_none());</span>
+<span id="L197">        assert_eq!(balances(OTHER, &amp;asset).0, 8);</span>
+<span id="L198">        assert_eq!(native_escrow(), 0);</span>
+<span id="L199">    });</span>
+<span id="L200">}</span>
+<span id="L201"></span>
+<span id="L202">#[cfg(not(feature = &quot;localnet-reward-buy&quot;))]</span>
+<span id="L203">#[test]</span>
+<span id="L204">fn one_full_reward_day_buys_once_and_keeps_principal_available() {</span>
+<span id="L205">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L206">        let asset = earned_asset();</span>
+<span id="L207">        let first = 100;</span>
+<span id="L208">        let last = first + DAY_BLOCKS - 1;</span>
+<span id="L209">        let principal = 101;</span>
+<span id="L210">        add_balance(&amp;BUYER, principal).unwrap();</span>
+<span id="L211">        crate::Elected::&lt;Runtime&gt;::put(alloc::collections::BTreeMap::from([(</span>
+<span id="L212">            BUYER,</span>
+<span id="L213">            alloc::collections::BTreeMap::from([(BUYER, 10u64)]),</span>
+<span id="L214">        )]));</span>
+<span id="L215">        dispatch(&amp;BUYER, first - 1, &amp;config(&amp;asset, 1000, 2, 100_000)).unwrap();</span>
+<span id="L216">        ask(SELLER, &amp;asset, 30_000, 2);</span>
+<span id="L217">        for height in first..last {</span>
+<span id="L218">            crate::pay_elected(13, height).unwrap();</span>
+<span id="L219">            on_block(height).unwrap();</span>
+<span id="L220">        }</span>
+<span id="L221">        assert_eq!(plan(&amp;BUYER).unwrap().last, None);</span>
+<span id="L222">        assert_eq!(balances(BUYER, &amp;asset).1, 0);</span>
+<span id="L223">        assert_eq!(native_escrow(), (u64::from(DAY_BLOCKS) - 1) * 13 / 10);</span>
+<span id="L224">        crate::pay_elected(13, last).unwrap();</span>
+<span id="L225">        on_block(last).unwrap();</span>
+<span id="L226">        let earned = u64::from(DAY_BLOCKS) * 13;</span>
+<span id="L227">        let spent = 6_000;</span>
+<span id="L228">        assert_eq!(</span>
+<span id="L229">            plan(&amp;BUYER).unwrap().last,</span>
+<span id="L230">            Some(Execution {</span>
+<span id="L231">                height: last,</span>
+<span id="L232">                spent,</span>
+<span id="L233">                bought: 30_000,</span>
+<span id="L234">                refunded: earned / 10 - spent,</span>
+<span id="L235">            })</span>
+<span id="L236">        );</span>
+<span id="L237">        assert_eq!(</span>
+<span id="L238">            balances(BUYER, &amp;asset),</span>
+<span id="L239">            (principal + earned - spent, 30_000)</span>
+<span id="L240">        );</span>
+<span id="L241">        assert_eq!(Free::&lt;Runtime&gt;::get(SELLER), spent);</span>
+<span id="L242">        assert_eq!(native_escrow(), 0);</span>
+<span id="L243">        assert!(market::book(&amp;asset).unwrap().asks.is_empty());</span>
+<span id="L244">        crate::pay_elected(13, last + 1).unwrap();</span>
+<span id="L245">        on_block(last + 1).unwrap();</span>
+<span id="L246">        assert_eq!(</span>
+<span id="L247">            plan(&amp;BUYER).unwrap().next_execution,</span>
+<span id="L248">            Some(last + DAY_BLOCKS)</span>
+<span id="L249">        );</span>
+<span id="L250">        assert_eq!(native_escrow(), 1);</span>
+<span id="L251">        subnets::audit(&amp;asset, market::token_escrow(&amp;asset)).unwrap();</span>
+<span id="L252">    });</span>
+<span id="L253">}</span>
+<span id="L254"></span>
+<span id="L255">#[cfg(feature = &quot;sdk&quot;)]</span>
+<span id="L256">#[test]</span>
+<span id="L257">fn reported_interval_matches_the_first_eligible_execution_height() {</span>
+<span id="L258">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L259">        use crate::holder::{execute, Answer, Query};</span>
+<span id="L260">        let expected = if cfg!(feature = &quot;localnet-reward-buy&quot;) {</span>
+<span id="L261">            12</span>
+<span id="L262">        } else {</span>
+<span id="L263">            28_800</span>
+<span id="L264">        };</span>
+<span id="L265">        assert_eq!(</span>
+<span id="L266">            execute(Query::RewardBuyInterval),</span>
+<span id="L267">            Answer::RewardBuyInterval(expected)</span>
+<span id="L268">        );</span>
+<span id="L269">        let asset = earned_asset();</span>
+<span id="L270">        dispatch(&amp;BUYER, 40, &amp;config(&amp;asset, 10_000, 1, 10)).unwrap();</span>
+<span id="L271">        credit_staking_reward(&amp;BUYER, 5, 45).unwrap();</span>
+<span id="L272">        assert_eq!(</span>
+<span id="L273">            plan(&amp;BUYER).unwrap().next_execution,</span>
+<span id="L274">            Some(45 + expected - 1)</span>
+<span id="L275">        );</span>
+<span id="L276">        assert!(!due(45 + expected - 2));</span>
+<span id="L277">        assert!(due(45 + expected - 1));</span>
+<span id="L278">    });</span>
+<span id="L279">}</span>
+<span id="L280"></span>
+<span id="L281">#[test]</span>
+<span id="L282">fn exact_buy_rolls_back_without_fill_when_price_budget_depth_or_funds_are_short() {</span>
+<span id="L283">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L284">        let asset = earned_asset();</span>
+<span id="L285">        ask(SELLER, &amp;asset, 20, 4);</span>
+<span id="L286">        ask(SELLER, &amp;asset, 30, 5);</span>
+<span id="L287">        add_balance(&amp;BUYER, 18).unwrap();</span>
+<span id="L288">        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L289">        for (quantity, max_price, max_spend) in [</span>
+<span id="L290">            (35, 5, 18),</span>
+<span id="L291">            (40, 4, 18),</span>
+<span id="L292">            (40, 5, 17),</span>
+<span id="L293">            (60, 5, 30),</span>
+<span id="L294">            (50, 5, 30),</span>
+<span id="L295">        ] {</span>
+<span id="L296">            assert!(market::buy_exact(&amp;BUYER, &amp;asset, quantity, max_price, max_spend).is_err());</span>
+<span id="L297">            assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));</span>
+<span id="L298">        }</span>
+<span id="L299">        assert_eq!(market::buy_exact(&amp;BUYER, &amp;asset, 40, 5, 18).unwrap(), 18);</span>
+<span id="L300">        assert_eq!(balances(BUYER, &amp;asset), (0, 40));</span>
+<span id="L301">        assert_eq!(market::token_escrow(&amp;asset), 10);</span>
+<span id="L302">        assert_eq!(balances(SELLER, &amp;asset).0, 18);</span>
+<span id="L303">        subnets::audit(&amp;asset, market::token_escrow(&amp;asset)).unwrap();</span>
+<span id="L304">    });</span>
+<span id="L305">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

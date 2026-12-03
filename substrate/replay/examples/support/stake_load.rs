@@ -314,3 +314,121 @@ pub(super) fn run(bytes: &[u8], code: &RuntimeCode, engine: &Engine) -> Result<(
     }
     Ok(())
 }
+
+// Replay the exact production entry point which the runtime used to author
+// each case. Compute state roots and a separate storage proof outside the timer.
+#[cfg(unix)]
+fn cpu_time_ns(whole_process: bool) -> Option<u128> {
+    let mut clock = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // clock points to a writable native timespec for this synchronous query.
+    let clock_id = if whole_process {
+        libc::CLOCK_PROCESS_CPUTIME_ID
+    } else {
+        libc::CLOCK_THREAD_CPUTIME_ID
+    };
+    let status = unsafe { libc::clock_gettime(clock_id, &mut clock) };
+    (status == 0).then(|| (clock.tv_sec as u128) * 1_000_000_000 + clock.tv_nsec as u128)
+}
+#[cfg(not(unix))]
+fn cpu_time_ns(_: bool) -> Option<u128> {
+    None
+}
+
+pub(super) fn capacity(code: &RuntimeCode, engine: &Engine, dir: &std::path::Path) -> Result<()> {
+    type Fixture = (Vec<(Vec<u8>, Vec<u8>)>, String, Vec<u8>, Vec<u8>, Vec<u8>);
+    let mut cases = BTreeMap::new();
+    for label in [
+        "founding_64",
+        "turnover_64",
+        "founding_512",
+        "turnover_512",
+        "founding_1024",
+        "turnover_1024",
+        "certificate_64",
+        "reward_1024",
+        // Repeat the same first election after the remaining seven cases to
+        // distinguish host startup work from the steady-state guest call.
+        "founding_64_warm",
+    ] {
+        let fixture_label = label.strip_suffix("_warm").unwrap_or(label);
+        let data = fs::read(dir.join(format!("{fixture_label}.scale")))?;
+        let (records, method, input, expected, expected_root) =
+            Fixture::decode_all(&mut &data[..])?;
+        let storage = sp_core::storage::Storage {
+            top: records.into_iter().collect(),
+            children_default: Default::default(),
+        };
+        let guest_code = storage
+            .top
+            .get(sp_core::storage::well_known_keys::CODE)
+            .ok_or("missing runtime code in staking fixture")?
+            .clone();
+        if Sha256::digest(&guest_code)[..] != code.hash {
+            return Err("staking fixture refers to a different Wasm binary".into());
+        }
+        let mut ext = State::new_with_code_and_state(&guest_code, storage, FORMAT);
+        ext.commit_all()?;
+        let mut overlay = sp_state_machine::OverlayedChanges::default();
+        let (value, proof) = sp_state_machine::prove_execution(
+            &mut ext.backend,
+            &mut overlay,
+            engine,
+            &method,
+            &input,
+            code,
+            FORMAT,
+            None,
+        )
+        .map_err(|e| format!("{e:?}"))?;
+        if value != expected {
+            return Err(format!("{label} proof output mismatch").into());
+        }
+        let mut samples = Vec::new();
+        let mut cpu_samples = Vec::new();
+        let mut thread_samples = Vec::new();
+        for round in 0..=8 {
+            ext.execute_with(sp_io::storage::start_transaction);
+            let start_cpu = cpu_time_ns(true);
+            let start_thread = cpu_time_ns(false);
+            let start = Instant::now();
+            let result = guest(&mut ext, engine, code, &method, &input)?;
+            let elapsed = start.elapsed().as_nanos();
+            let thread = cpu_time_ns(false)
+                .zip(start_thread)
+                .map(|(end, start)| end - start);
+            let cpu = cpu_time_ns(true)
+                .zip(start_cpu)
+                .map(|(end, start)| end - start);
+            if result != expected || root(&mut ext).as_bytes() != expected_root {
+                return Err(format!("{label} native/Wasm state mismatch").into());
+            }
+            ext.execute_with(sp_io::storage::rollback_transaction);
+            if round > 0 {
+                samples.push(elapsed);
+                cpu_samples.extend(cpu);
+                thread_samples.extend(thread);
+            }
+        }
+        cases.insert(
+            label,
+            serde_json::json!({"productionMethod":method,"time":summary(&samples),
+            "processCpu":(!cpu_samples.is_empty()).then(|| summary(&cpu_samples)),
+            "callingThreadCpu":(!thread_samples.is_empty()).then(|| summary(&thread_samples)),
+            "wallNsBySample": samples.iter().map(|&n| n as u64).collect::<Vec<_>>(),
+            "processCpuNsBySample": cpu_samples.iter().map(|&n| n as u64).collect::<Vec<_>>(),
+            "callingThreadCpuNsBySample": thread_samples.iter().map(|&n| n as u64).collect::<Vec<_>>(),
+            "proofBytes":proof.encoded_size(),"stateRoot":hex::encode(expected_root)}),
+        );
+    }
+    println!(
+        "{}",
+        serde_json::json!({"scope":"Local single-host compiled Wasm runtime calls on funded synthetic stake; full core block import, disk, peer communications and vote creation are outside these timers.",
+        "wasmSha256":hex::encode(&code.hash),"configuredSeats":64,"totalFundedPositions":1024,
+        "candidateCounts":[64,512,1024],"nominationsByShape":[960,512,0],
+        "targetsPerNomination":16,"verifiedSignatures":64,"results":cases})
+    );
+    Ok(())
+}

@@ -1,0 +1,262 @@
+{
+  "image": "sha256:3da176a204152253d0faf2c104726a746f76b6d559391e203fe3d0f4dbe191bd",
+  "genesis": "0x7707dc4da841bca9a77f3654f1cb0ca1851e6d6874832490d23fc0e003b96302",
+  "frozenImage": "sha256:edb968f319aabd0b0839132eac4dc6075f381cffeacefe596bf3ca5b1b5c9b1e",
+  "sharedComponentSha256": {
+    "silt-sdk-node": "154cb3c564ee61d9382bc196544f060ac4bac6f7547757d11675caf2fe75d6ae",
+    "pre-upgrade.wasm": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f",
+    "runtime.wasm": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777"
+  },
+  "scope": "Four elected validators and one independent full observer on one Docker Engine",
+  "release": {
+    "sourceSha256": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f",
+    "targetSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+    "codeHash": "0x43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25"
+  },
+  "postTransferFinalized": {
+    "height": 63,
+    "hash": "0x28feff64a21054627b14b1e33bb32dbca4eca7eed4cbcdc64780020f1982ce19",
+    "stateRoot": "0x60f994dbc24f3628e65b5ac04a8a92e5b614609082e2e9bd757aa91484819910",
+    "nodes": 5
+  },
+  "stoppedAfterHeight": 50,
+  "minimumFinalizedWhileOffline": 59,
+  "activationHeight": 55,
+  "submittedExtrinsic": "0x96528ea0de4706c6394ef44132348fa4053bad31c0dd2dc99df50133899153f3",
+  "pendingTransfer": {
+    "queuedOnVersion": 23,
+    "submittedAfterHeight": 54,
+    "nonce": 2,
+    "prerequisiteReleasedAfterHeight": 62,
+    "executedOnVersion": 24,
+    "included": [
+      {
+        "hash": "0x6e391d21b9dfb70d684480d4b26a7a5eedc0737e50ff23629f4b45567fb99eb5",
+        "height": 63
+      },
+      {
+        "hash": "0xd5de8c994964a176cebc396b5f34fd39f1325538e95787ff73a529751241d191",
+        "height": 63
+      }
+    ],
+    "signedV23Submissions": 1,
+    "transferredGrains": 3000,
+    "feeGrainsPerTransfer": 1000000
+  },
+  "matchingPeers": 5,
+  "upgradeTicketConsumedAt": 55,
+  "successorExecutionReceiptAt": 56,
+  "offlineValidatorIndex": 3,
+  "restartRewardHeight": 62,
+  "finalized": [
+    {
+      "height": 54,
+      "block": "0x0d854f204ebd447f38db78ccdfd895f0962581245020b77521cbc6a2f7613880",
+      "stateRoot": "0x2eaa828a087aa4e5e58ae243b61848781599df24e5ab17d165a3d890e1fc5aa4",
+      "version": 23,
+      "wasmSha256": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f",
+      "upgradeInclusions": 0,
+      "powIssued": 8000000000,
+      "posIssued": 5500000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        83333333,
+        83333334,
+        83333333,
+        0
+      ],
+      "free": [
+        7019666665,
+        2099000004,
+        2098999998,
+        1682333333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    },
+    {
+      "height": 55,
+      "block": "0x9469f8064c08f4e4fcb758bfb508bcf315c44c87e136945d179fb55b4b2af43a",
+      "stateRoot": "0x2cb38c31fcc01866a1de5fbb1df2ff75999347f7014ae5bb1251fbb44d066871",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+      "upgradeInclusions": 1,
+      "powIssued": 8000000000,
+      "posIssued": 5750000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        83333333,
+        83333334,
+        83333333,
+        0
+      ],
+      "free": [
+        7102999998,
+        2182333338,
+        2182333331,
+        1682333333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    },
+    {
+      "height": 56,
+      "block": "0x5a20cd99cf22296b6b380a6dcab717b01e11cad70b451395cdb84f44ece5bd7b",
+      "stateRoot": "0x8a88b4f21a9e7ab2db6849843e0a729decb8ba0c23af3072e9621d6aaa1b838c",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+      "upgradeInclusions": 0,
+      "powIssued": 8000000000,
+      "posIssued": 6000000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        83333333,
+        83333334,
+        83333333,
+        0
+      ],
+      "free": [
+        7186333331,
+        2265666672,
+        2265666664,
+        1682333333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    },
+    {
+      "height": 57,
+      "block": "0x47a61330fbe79496de4fb791a7c3ea7b565aebfef1ad61f3a8ef7ed664736776",
+      "stateRoot": "0xdde47a8ccf0f1dba5455228156d4243ae3d8b7e4ebfd15f750101d62d3f61a87",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+      "upgradeInclusions": 0,
+      "powIssued": 8000000000,
+      "posIssued": 6250000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        83333333,
+        83333334,
+        83333333,
+        0
+      ],
+      "free": [
+        7269666664,
+        2349000006,
+        2348999997,
+        1682333333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    },
+    {
+      "height": 58,
+      "block": "0xbf212efdd8722362626c817ad9811a8650f4cffab1e4d079d96a3d46be20ec07",
+      "stateRoot": "0xe4b4da76844ffe8eeb1c3a896dccbc9c90a4390cc958ceb2aed16a9cf78cb2d7",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+      "upgradeInclusions": 0,
+      "powIssued": 8000000000,
+      "posIssued": 6500000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        83333333,
+        83333334,
+        83333333,
+        0
+      ],
+      "free": [
+        7352999997,
+        2432333340,
+        2432333330,
+        1682333333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    },
+    {
+      "height": 59,
+      "block": "0x25f8a23812bcadb1971fc8920a229aa308d76dc189d96655663ac119dc7fefe9",
+      "stateRoot": "0xa9f2e206619ce015ebde9167351191931867e1c47c23a37286a10876d98151c3",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+      "upgradeInclusions": 0,
+      "powIssued": 8000000000,
+      "posIssued": 6750000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        83333333,
+        83333334,
+        83333333,
+        0
+      ],
+      "free": [
+        7436333330,
+        2515666674,
+        2515666663,
+        1682333333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    },
+    {
+      "height": 62,
+      "block": "0x2645c90a332ffd92130d3c5b6a69b1d27396efda14e83095f6916f7d6fa87b01",
+      "stateRoot": "0x704465e443e3d1433a5def1c1a5bb90d396ceaa12c4547347c69545ed620a674",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+      "upgradeInclusions": 0,
+      "powIssued": 8000000000,
+      "posIssued": 7500000000,
+      "siltBurned": 0,
+      "signerRewards": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "free": [
+        7665499996,
+        2744833342,
+        2744833329,
+        1744833333
+      ],
+      "selfBonds": [
+        150000000,
+        150000000,
+        150000000,
+        150000000
+      ]
+    }
+  ],
+  "onChainReceipt": {
+    "height": 55,
+    "oldVersion": 23,
+    "newVersion": 24,
+    "codeHash": "0x43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25"
+  }
+}

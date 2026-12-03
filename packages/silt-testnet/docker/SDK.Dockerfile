@@ -16,11 +16,16 @@ ARG SILT_CACHE_INSTANCE=default
 ARG CARGO_NET_OFFLINE=false
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
-ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE
+ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
+    OPENSSL_NO_VENDOR=1 OPENSSL_STATIC=0
 COPY substrate ./substrate
+# Cargo's reusable target cache compares source mtimes with its last build.
+# A different checkout can carry older mtimes even when its source changed.
+# Refresh only the copied source tree whenever Docker rebuilds this layer.
 RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
-    cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml \
+    find substrate -type f -exec touch {} + \
+    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
         --manifest-path substrate/runtime/Cargo.toml --no-default-features --features sdk --crate-type cdylib \
@@ -30,9 +35,91 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
     && install -D /target/release/silt-custody /out/bin/silt-custody \
     && install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm /out/share/silt/runtime.wasm
 
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+# Optional predecessor for the public genesis-commitment upgrade rehearsal.
+ARG SILT_BUILD_PRE_UPGRADE=false
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    case "$SILT_BUILD_PRE_UPGRADE" in false) exit 0 ;; true) ;; *) exit 1 ;; esac \
+    && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
+        --manifest-path substrate/runtime/Cargo.toml --no-default-features --features pre-upgrade-v23 --crate-type cdylib \
+        -- -C link-arg=--export=__heap_base \
+    && install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm /out/share/silt/pre-upgrade.wasm
+
+# Keep the short-interval localnet Wasm out of ordinary packages. In a test image
+# build-spec must explicitly select this alternate artifact to change genesis.
+ARG SILT_BUILD_SHORT_REWARD_BUY=false
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    case "$SILT_BUILD_SHORT_REWARD_BUY" in false) exit 0 ;; true) ;; *) exit 1 ;; esac \
+    && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
+        --manifest-path substrate/runtime/Cargo.toml --no-default-features --features localnet-reward-buy --crate-type cdylib \
+        -- -C link-arg=--export=__heap_base \
+    && install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm /out/share/silt/reward-buy-localnet-12.wasm
+
+# Optional second host binary lets one test peer deliver selected, already signed
+# commit replies late. The regular node, signer and runtime stay byte-identical.
+ARG SILT_BUILD_DELAYED_COMMIT=false
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    case "$SILT_BUILD_DELAYED_COMMIT" in false) exit 0 ;; true) ;; *) exit 1 ;; esac \
+    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features localnet-delayed-commit \
+    && install -Dm755 /target/release/silt-sdk-node /out/share/silt/delayed-commit-node
+
+# Ship the Debian-maintained interpreter so the OS inventory covers Python
+# and its linked libraries together. Operator commands use only the stdlib.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS operator-base
+RUN --mount=from=toolchain,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/bootstrap-ca.pem,readonly \
+    sed -i \
+        -e 's|^URIs: http://deb.debian.org/debian$|URIs: https://snapshot.debian.org/archive/debian/20261201T180000Z|' \
+        -e 's|^URIs: http://deb.debian.org/debian-security$|URIs: https://snapshot.debian.org/archive/debian-security/20261201T180000Z|' \
+        /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::https::CaInfo=/tmp/bootstrap-ca.pem -o Acquire::Check-Valid-Until=false update \
+    && apt-get -o Acquire::https::CaInfo=/tmp/bootstrap-ca.pem -y dist-upgrade \
+    && apt-get -o Acquire::https::CaInfo=/tmp/bootstrap-ca.pem install -y --no-install-recommends python3 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# PSF-2026-47. Drop this backport when the pinned Debian interpreter includes
+# GH-150752. A distributor source update must trigger a fresh comparison.
+FROM toolchain AS http-backport
+COPY --from=operator-base /usr/lib/python3.13/http/client.py /tmp/http-client.py
+COPY packages/silt-testnet/patches/cpython-http-client.patch /tmp/http.patch
+RUN echo '1b18fda95813e7296c92bab3f3c5fec6d59ccd8cd2323a35cfa8a1bc22f8ff8b  /tmp/http-client.py' | sha256sum -c - \
+    && patch --batch --fuzz=0 /tmp/http-client.py /tmp/http.patch
+
+FROM operator-base AS peer-files
+COPY --from=build /out/bin/silt-sdk-node /usr/local/bin/silt-sdk-node
+# Give the exposed peer just the node and the libraries it actually loads.
+# Preserve the ELF interpreter's absolute path on each target architecture.
+RUN set -eu; \
+    ldd /usr/local/bin/silt-sdk-node > /tmp/peer-libraries; \
+    if grep -q 'not found' /tmp/peer-libraries; then cat /tmp/peer-libraries; exit 1; fi; \
+    awk '/=> \// {print $3} /^[[:space:]]*\// {print $1}' /tmp/peer-libraries > /tmp/peer-paths; \
+    test -s /tmp/peer-paths; \
+    mkdir -p /peer/etc /peer/data /peer/tmp; \
+    while read -r path; do cp -L --parents "$path" /peer; done < /tmp/peer-paths; \
+    install -Dm755 /usr/local/bin/silt-sdk-node /peer/usr/local/bin/silt-sdk-node; \
+    install -Dm644 /etc/ssl/certs/ca-certificates.crt /peer/etc/ssl/certs/ca-certificates.crt; \
+    for package in libc6 libgcc-s1 libssl3t64 zlib1g libzstd1 ca-certificates; do cp -L --parents "/usr/share/doc/$package/copyright" /peer; done; \
+    cp -r --parents /usr/share/common-licenses /peer; \
+    chmod 1777 /peer/tmp; chown 65532:65532 /peer/data
+
+FROM scratch AS peer
+ARG SILT_SOURCE_COMMIT=working-tree
+LABEL org.opencontainers.image.title="Silt testnet peer" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
+COPY --from=peer-files /peer/ /
+COPY LICENSE NOTICE substrate/sdk-node/vendor/LICENSE-libp2p /usr/share/doc/silt/
+ENV HOME=/data
+USER 65532:65532
+WORKDIR /data
+ENTRYPOINT ["/usr/local/bin/silt-sdk-node"]
+CMD ["--help"]
+
+FROM operator-base AS operator
 ARG SILT_SOURCE_COMMIT=working-tree
 LABEL org.opencontainers.image.title="Silt SDK testnet" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
+COPY --from=http-backport /tmp/http-client.py /usr/lib/python3.13/http/client.py
+COPY LICENSE NOTICE substrate/sdk-node/vendor/LICENSE-libp2p packages/silt-testnet/patches/LICENSE-Python /usr/share/doc/silt/
+RUN python3 -m compileall -q -f /usr/lib/python3.13/http/client.py
 WORKDIR /opt/silt
 COPY --from=build /out/ /usr/local/
 COPY substrate/clients/*.py ./substrate/clients/
@@ -41,3 +128,47 @@ RUN ln -s /opt/silt/substrate/clients/siltcli /usr/local/bin/siltcli
 COPY substrate/localnet/sdk_subnet_workload.py ./substrate/localnet/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 CMD ["silt-sdk-node", "--help"]
+
+# Explicit rehearsal target. Supply the archived v24 Wasm in the named build
+# context "silt-v24-release". Recompiling a predecessor can change its hash.
+FROM build AS stake-layout-build
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
+        --manifest-path substrate/runtime/Cargo.toml --no-default-features --features stake-layout-v25 --crate-type cdylib \
+        -- -C link-arg=--export=__heap_base \
+    && install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm /out/v25.wasm
+
+FROM operator AS stake-migration
+COPY --from=silt-v24-release /runtime.wasm /usr/local/share/silt/pre-upgrade.wasm
+COPY --from=stake-layout-build /out/v25.wasm /usr/local/share/silt/runtime.wasm
+RUN echo '8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777  /usr/local/share/silt/pre-upgrade.wasm' | sha256sum -c -
+
+# Only this rehearsal image compiles in the shorter governance notice period.
+# Its genesis installs v26, which has no preauthorized successor.
+FROM build AS steward-runtimes
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    set -eu; \
+    cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire; \
+    install -Dm755 /target/release/silt-sdk-node /out/steward-node; \
+    for release in 26 27; do \
+      RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
+        --manifest-path substrate/runtime/Cargo.toml --no-default-features \
+        --features "release-stewards-v${release},localnet-steward-notice" --crate-type cdylib \
+        -- -C link-arg=--export=__heap_base; \
+      install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm "/out/steward-v${release}.wasm"; \
+    done; \
+    RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
+      --manifest-path substrate/runtime/Cargo.toml --no-default-features \
+      --features release-stewards-v26 --crate-type cdylib -- -C link-arg=--export=__heap_base; \
+    install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm /out/production-notice-v26.wasm
+
+FROM operator AS steward-rotation
+COPY --from=steward-runtimes /out/steward-node /usr/local/bin/silt-sdk-node
+COPY --from=steward-runtimes /out/production-notice-v26.wasm /usr/local/share/silt/production-notice-v26.wasm
+COPY --from=steward-runtimes /out/steward-v26.wasm /usr/local/share/silt/pre-upgrade.wasm
+COPY --from=steward-runtimes /out/steward-v27.wasm /usr/local/share/silt/runtime.wasm
+
+# Ordinary builds continue to ship the default runtime.
+FROM operator AS default-operator

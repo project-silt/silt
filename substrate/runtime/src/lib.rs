@@ -1,14 +1,18 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 //! FRAME ledger used by the native, checkpointed Silt localnet importer.
 //! Block seals authenticate the enclosing Substrate header at import. Accounts
-//! authorize balances and stake independently, with genesis-bound ML-DSA keys.
+//! authorize balances and stake independently with genesis-bound signatures.
 extern crate alloc;
+pub mod account_auth;
 mod accounting;
 pub use accounting::NativeHoldings;
+pub mod delegation;
 pub mod economy;
+pub mod epochs;
 #[cfg(feature = "sdk")]
 pub mod holder;
 pub mod market;
+pub mod reward_buy;
 #[cfg(feature = "sdk")]
 pub mod sdk;
 pub mod services;
@@ -28,7 +32,7 @@ use frame_support::{
 };
 use scale_info::TypeInfo;
 use serde::{Deserialize, Serialize};
-use silt_consensus::{verify_action, Vote};
+use silt_consensus::Vote;
 pub use silt_election::Account;
 use silt_election::{elect, BondedPosition, Exposures, MAX_NOMINEES, MAX_SEATS};
 use sp_runtime::{generic, traits::BlakeTwo256, TransactionOutcome};
@@ -86,7 +90,7 @@ fn profile(
 fn stored_profile() -> (&'static str, u32) {
     #[cfg(feature = "sdk")]
     if sdk::transactions::Enabled::<Runtime>::get() {
-        return ("silt-sdk", 10);
+        return ("silt-sdk", sdk::VERSION.spec_version);
     }
     profile(
         BootstrapHeight::<Runtime>::get(),
@@ -97,6 +101,17 @@ fn stored_profile() -> (&'static str, u32) {
         SessionsEnabled::<Runtime>::get(),
         MiningStartMillis::<Runtime>::get() != 0,
     )
+}
+
+fn sdk_economy() -> bool {
+    #[cfg(feature = "sdk")]
+    {
+        sdk::transactions::Enabled::<Runtime>::get()
+    }
+    #[cfg(not(feature = "sdk"))]
+    {
+        false
+    }
 }
 
 fn profile_id(name: &str) -> [u8; 32] {
@@ -122,12 +137,30 @@ fn runtime_version() -> sp_version::RuntimeVersion {
 frame_support::parameter_types! {
     pub Version: sp_version::RuntimeVersion = runtime_version();
 }
+#[cfg(feature = "sdk")]
+frame_support::parameter_types! {
+    pub SdkBlockWeights: frame_system::limits::BlockWeights = {
+        let mut limits = frame_system::limits::BlockWeights::with_sensible_defaults(
+            sdk::weights::BLOCK_LIMIT, sp_runtime::Perbill::from_percent(75),
+        );
+        // The SDK signs and meters its mandatory stage like every other body
+        // item. FRAME's default mandatory class is exempt from the block ceiling.
+        let stage = limits.per_class.get_mut(frame_support::dispatch::DispatchClass::Mandatory);
+        stage.max_total = Some(limits.max_block);
+        stage.reserved = Some(frame_support::weights::Weight::zero());
+        limits
+    };
+}
+
+#[cfg(not(feature = "sdk"))]
+pub type SdkBlockWeights = ();
 
 #[derive_impl(frame_system::config_preludes::SolochainDefaultConfig)]
 impl frame_system::Config for Runtime {
     type Block = Block;
     type Version = Version;
     type SS58Prefix = frame_support::traits::ConstU16<42>;
+    type BlockWeights = SdkBlockWeights;
 }
 
 impl pallet::Config for Runtime {}
@@ -732,6 +765,7 @@ fn debit_free(owner: &Account, amount: u64) -> Result<(), String> {
 
 fn burn_free(owner: &Account, amount: u64) -> Result<(), String> {
     debit_free(owner, amount)?;
+
     NativeBurned::<Runtime>::try_mutate(|burned| {
         *burned = burned.checked_add(amount).ok_or("native burn overflow")?;
         Ok(())
@@ -748,7 +782,7 @@ fn apply_tx_with_outcome(
     height: u32,
     tx: &SignedTx,
 ) -> Result<(u64, bool), String> {
-    let account = verify_action(genesis, &(tx.nonce, &tx.action).encode(), &tx.auth)?;
+    let account = account_auth::authenticate_tx(genesis, tx)?;
     apply_authenticated_tx(genesis, spec, height, tx, account)
 }
 
@@ -776,6 +810,7 @@ fn apply_authenticated_tx(
         (0, true)
     };
     NextNonce::<Runtime>::insert(account, tx.nonce.checked_add(1).ok_or("nonce overflow")?);
+    account_auth::remember(account, &tx.auth);
     Ok(fee)
 }
 
@@ -836,13 +871,24 @@ fn basic_action(spec: &Genesis, account: &Account, action: &Action) -> Result<()
     Ok(())
 }
 
-// Reward all elected exposure in this handoff profile. Keeping attendance out
-// of the body lets independent peers assemble distinct valid vote bundles for
-// the identical child. No subsidy can depend on which bundle arrives first.
-fn pay_elected(reward: u64) -> Result<(), String> {
+// Historical native profiles pay the entire elected exposure.
+fn pay_elected(reward: u64, height: u32) -> Result<(), String> {
+    let exposure = Elected::<Runtime>::get();
+    distribute_reward(exposure.values(), reward, height).map(|_| ())
+}
+
+type RoundingCutoff = Option<(u64, Account)>;
+
+/// Split the entire reward among the supplied exposures. An owner backing
+/// several signers is rounded once, after summing those active allocations.
+fn distribute_reward<'a>(
+    exposures: impl Iterator<Item = &'a BTreeMap<Account, u64>>,
+    reward: u64,
+    height: u32,
+) -> Result<(u64, RoundingCutoff), String> {
     let mut owners = BTreeMap::<Account, u64>::new();
-    for exposure in Elected::<Runtime>::get().into_values() {
-        for (who, grains) in exposure {
+    for exposure in exposures {
+        for (&who, &grains) in exposure {
             *owners.entry(who).or_default() += grains;
         }
     }
@@ -856,13 +902,20 @@ fn pay_elected(reward: u64) -> Result<(), String> {
         let numerator = u128::from(stake) * u128::from(reward);
         let whole = (numerator / u128::from(total)) as u64;
         remainder -= whole;
-        shares.push((owner, whole, numerator % u128::from(total)));
+        shares.push((owner, whole, (numerator % u128::from(total)) as u64));
     }
     shares.sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+    let cutoff = remainder.checked_sub(1).map(|i| {
+        let (owner, _, rem) = shares[i as usize];
+        (rem, owner)
+    });
     for (i, (owner, whole, _)) in shares.into_iter().enumerate() {
-        add_balance(&owner, whole + u64::from((i as u64) < remainder))?;
+        let credit = whole + u64::from((i as u64) < remainder);
+        if credit > 0 || !cfg!(feature = "sdk") {
+            reward_buy::credit_staking_reward(&owner, credit, height)?;
+        }
     }
-    Ok(())
+    Ok((total, cutoff))
 }
 
 /// Only call after the import verifier has authenticated the PoW seal or
@@ -999,6 +1052,16 @@ fn settle_pow(
 }
 
 fn settle_pos(spec: &Genesis, height: u32, parent: &[u8; 32], fees: u64) -> Result<(), String> {
+    settle_staking_block(spec, height, parent, fees, pay_elected)
+}
+
+fn settle_staking_block(
+    spec: &Genesis,
+    height: u32,
+    parent: &[u8; 32],
+    fees: u64,
+    pay: impl FnOnce(u64, u32) -> Result<(), String>,
+) -> Result<(), String> {
     if !TerminalPow::<Runtime>::exists() {
         if terminal_height(spec).and_then(|h| h.checked_add(1)) != Some(height) {
             return Err("first PoS child must extend the checkpoint".into());
@@ -1012,7 +1075,11 @@ fn settle_pos(spec: &Genesis, height: u32, parent: &[u8; 32], fees: u64) -> Resu
         TerminalPow::<Runtime>::put(parent);
     }
     let reward = subsidy(height);
-    pay_elected(reward.checked_add(fees).ok_or("staking payout overflow")?)?;
+    pay(
+        reward.checked_add(fees).ok_or("staking payout overflow")?,
+        height,
+    )?;
+    reward_buy::on_block(height)?;
     PosIssued::<Runtime>::put(PosIssued::<Runtime>::get() + reward);
     Ok(())
 }
@@ -1042,6 +1109,7 @@ fn audit(height: u32) -> Result<(), String> {
     let holdings = accounting::block_holdings()?;
     let economic_custody = if EconomyEnabled::<Runtime>::get() {
         u128::from(market::native_escrow())
+            + u128::from(reward_buy::native_escrow())
             + u128::from(services::native_escrow())
             + u128::from(economy::sponsor_escrow())
             + u128::from(staking::unbonding_total())
@@ -1734,5 +1802,24 @@ mod tests {
             INITIAL_SUBSIDY * u64::from(ERA) + INITIAL_SUBSIDY / 2
         );
         assert_eq!(issued_through(u32::MAX), 20_999_999_454_000_000);
+    }
+
+    #[cfg(not(feature = "sdk"))]
+    #[test]
+    fn legacy_zero_share_keeps_its_historical_balance_key() {
+        let mut state = sp_io::TestExternalities::new(genesis_storage(&config()).unwrap());
+        state.execute_with(|| {
+            let winner = [1; 32];
+            let other = [2; 32];
+            install_election(BTreeMap::from([
+                (winner, BTreeMap::from([(winner, 5)])),
+                (other, BTreeMap::from([(other, 5)])),
+            ]));
+            assert!(!Free::<Runtime>::contains_key(other));
+            pay_elected(1, 10).unwrap();
+            assert_eq!(Free::<Runtime>::get(winner), 1);
+            assert_eq!(Free::<Runtime>::get(other), 0);
+            assert!(Free::<Runtime>::contains_key(other));
+        });
     }
 }

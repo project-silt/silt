@@ -1,0 +1,74 @@
+{
+  "creation": {
+    "default": "ML-DSA-65",
+    "words": 24,
+    "backupChallenge": true,
+    "passwordConfirmation": true,
+    "address": "5CkoJBviH8bWLU3rYZ2GEUXstgqCuy7UsUcx5ZDPjupqTSNu"
+  },
+  "recoveredInSecondProfile": true,
+  "lock": {
+    "wrongPasswordDenied": true,
+    "correctPasswordOpenedPortfolio": true
+  },
+  "bittensorImport": {
+    "linkedDevelopmentAddress": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "siltAddress": "5DBEGYfHit6EMPizf43PPYNZoFCmdCnbQ9VwkeQvcvnVxy81"
+  },
+  "watchOnly": {
+    "receivedAddress": "5C5W9gEewHbNMqJX7YQtfhBWXdsoZAd9DNUsD2Woi9KD6u6u"
+  },
+  "privateTestnet": {
+    "selected": {
+      "endpoint": "http://127.0.0.1:19945/",
+      "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3"
+    },
+    "personal": {
+      "endpoint": "http://127.0.0.1:9944/",
+      "genesis": "0xeca1bfe6c9a411f90aa809d0b22c052790ffcb1970b761155ceb2d0c5d258d4c"
+    },
+    "rejectedWrongGenesis": true,
+    "restoredSavedPin": true
+  },
+  "networkSwitchInFlight": {
+    "pages": 3,
+    "oldReadHeldAcrossSwitch": true,
+    "oldFundedReviewHeldAcrossSwitch": true,
+    "newChainVisibleBeforeRelease": true,
+    "staleResultAppeared": false,
+    "submissions": 0
+  },
+  "testPublicProfile": {
+    "endpoint": "https://rpc.example.invalid/silt",
+    "localRpcRelay": true,
+    "correctGenesisAccepted": true,
+    "wrongGenesisRejected": true
+  },
+  "privateGammaMarket": {
+    "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3",
+    "depth": {
+      "Bids": [
+        [
+          "0.09",
+          "0.04"
+        ],
+        [
+          "0.08",
+          "0.04"
+        ]
+      ],
+      "Asks": [
+        [
+          "0.11",
+          "0.03"
+        ],
+        [
+          "0.12",
+          "0.04"
+        ]
+      ]
+    }
+  },
+  "manifestSha256": "0ff29f4dcb88f2bed045aafd03ca77b1c9741807e26f6a783a1a9cc1b00e2c3e",
+  "inventorySha256": "5661795006a9752a2cfd57ffcaab3ae438a8f3b9ca712878a8a9aacb15f092c3"
+}

@@ -1,4 +1,4 @@
-//! Independent task economies. Registrations burn native currency; only accepted work mints a subnet token.
+//! Each subnet issues its own alpha through task settlement or its selected epoch policy.
 use crate::{Account, Runtime};
 use alloc::{
     string::{String, ToString},
@@ -19,6 +19,7 @@ pub use rounds::{
     Scores,
 };
 
+/// The registered ticker identifies a subnet and its alpha, such as VEC or SCI.
 pub type AssetId = BoundedVec<u8, ConstU32<12>>;
 pub const GRAIN_UNIT: u64 = 1_000_000_000;
 const DECAY_BLOCKS: u32 = 9_600;
@@ -297,6 +298,8 @@ pub enum SubnetCall {
         round: u64,
         terms: Digest48,
     },
+    #[codec(index = 32)]
+    RegisterUid { id: AssetId, version: u32, proof_nonce: Option<u64>, coldkey: Option<Account>, max_admission: u64 },
 }
 
 impl SubnetCall {
@@ -313,6 +316,18 @@ impl SubnetCall {
 
 #[frame_support::storage_alias]
 type Networks = StorageMap<SiltSubnets, Blake2_128Concat, AssetId, Subnet>;
+#[frame_support::storage_alias]
+pub(crate) type Netuids = StorageMap<SiltSubnets, Blake2_128Concat, AssetId, u64>;
+#[frame_support::storage_alias]
+pub(crate) type Symbols = StorageMap<SiltSubnets, Twox64Concat, u64, AssetId>;
+#[frame_support::storage_alias]
+type LastNetuid = StorageValue<SiltSubnets, u64, ValueQuery>;
+#[frame_support::storage_alias]
+type IndexCursor = StorageValue<SiltSubnets, AssetId>;
+#[frame_support::storage_alias]
+type Indexed = StorageValue<SiltSubnets, ()>;
+#[frame_support::storage_alias]
+pub(crate) type Burned = StorageMap<SiltSubnets, Blake2_128Concat, AssetId, u64, ValueQuery>;
 #[frame_support::storage_alias]
 type Holdings = StorageDoubleMap<
     SiltSubnets,
@@ -331,6 +346,86 @@ type LastRegistration = StorageValue<SiltSubnets, (u32, u64)>;
 
 pub fn get(id: &AssetId) -> Option<Subnet> {
     Networks::get(id)
+}
+
+fn assign_netuid(id: &AssetId) {
+    // Even all possible twelve-character tickers combined fit in u64.
+    let netuid = LastNetuid::get() + 1;
+    LastNetuid::put(netuid);
+    Netuids::insert(id, netuid);
+    Symbols::insert(netuid, id);
+}
+
+/// On upgraded chains, index one previously registered ticker per staking block.
+/// Fresh registrations receive their permanent ID in their own transaction.
+pub(crate) fn index_pending() -> bool {
+    !Indexed::exists()
+}
+
+pub(crate) fn index_existing() {
+    if !index_pending() {
+        return;
+    }
+    let mut remaining = match IndexCursor::get() {
+        Some(id) => Networks::iter_keys_from_key(id),
+        None => Networks::iter_keys(),
+    };
+    if let Some(id) = remaining.next() {
+        if !Netuids::contains_key(&id) {
+            assign_netuid(&id);
+        }
+        IndexCursor::put(id);
+    } else {
+        IndexCursor::kill();
+        Indexed::put(());
+    }
+}
+
+pub(crate) fn role_entitlements(split: Split, amount: u64) -> [u64; 3] {
+    policy::entitlements(split, amount)
+}
+
+pub(crate) fn record_epoch_issuance(id: &AssetId, amount: u64, burned: u64) -> Result<(), String> {
+    Networks::try_mutate(id, |entry| {
+        let net = entry.as_mut().ok_or("unknown subnet")?;
+        if !matches!(net.rules.policy, Policy::Epoch { .. }) {
+            return Err("epoch issuance requires an epoch policy".into());
+        }
+        net.issued = net
+            .issued
+            .checked_add(amount)
+            .filter(|n| *n <= silt_election::MAX_ISSUED_GRAINS)
+            .ok_or("subnet issuance cap")?;
+        if burned > 0 {
+            Burned::try_mutate(id, |total| {
+                *total = total
+                    .checked_add(burned)
+                    .filter(|n| *n <= net.issued && burned <= amount)
+                    .ok_or("subnet burn exceeds issuance")?;
+                Ok::<_, String>(())
+            })?;
+        }
+        Ok(())
+    })
+}
+
+pub(crate) fn apply_epoch_config(
+    id: &AssetId,
+    expected: u32,
+    config: crate::epochs::Config,
+) -> Result<(), String> {
+    Networks::try_mutate(id, |entry| {
+        let net = entry.as_mut().ok_or("unknown subnet")?;
+        if net.fixed || net.version != expected || !matches!(net.rules.policy, Policy::Epoch { .. })
+        {
+            return Err("epoch configuration no longer authorized".into());
+        }
+        net.version = expected
+            .checked_add(1)
+            .ok_or("subnet policy version exhausted")?;
+        net.rules.policy = Policy::Epoch { config };
+        Ok(())
+    })
 }
 /// Off-chain enumeration. Block execution only touches the addressed subnet.
 pub fn entries() -> impl Iterator<Item = (AssetId, Subnet)> {
@@ -375,6 +470,21 @@ pub fn balance(id: &AssetId, owner: &Account) -> u64 {
 pub fn admitted(id: &AssetId, miner: &Account) -> bool {
     Miners::contains_key(id, miner)
 }
+/// Gate memberships carry no token principal. UID eviction releases its work key's gate
+/// only after checking that no separately assigned job still needs it.
+pub(crate) fn release_epoch_gate(id: &AssetId, key: &Account) -> Result<(), String> {
+    if !admitted(id, key) { return Ok(()); }
+    Networks::try_mutate(id, |entry| {
+        let net = entry.as_mut().ok_or("unknown subnet")?;
+        if net.active.as_ref().is_some_and(|t| t.worker == *key) || rounds::assigned(id, key) {
+            return Err("participant is assigned to an open task".into());
+        }
+        net.occupied = net.occupied.checked_sub(1).ok_or("miner membership mismatch")?;
+        Miners::remove(id, key);
+        Ok(())
+    })
+}
+
 pub fn debit(id: &AssetId, owner: &Account, amount: u64) -> Result<(), String> {
     if !exists(id) {
         return Err("unknown subnet asset".into());
@@ -415,7 +525,15 @@ pub fn audit(id: &AssetId, external_escrow: u64) -> Result<(), String> {
         .as_ref()
         .map_or(0, |t| u128::from(t.bounty) + u128::from(t.review_escrow));
     let liquid: u128 = Holdings::iter_prefix_values(id).map(u128::from).sum();
-    if liquid + task_escrow + u128::from(external_escrow) != u128::from(subnet.issued) {
+    crate::delegation::audit(id)?;
+    let staked = crate::delegation::token_escrow(id);
+    if liquid
+        + task_escrow
+        + u128::from(external_escrow)
+        + u128::from(staked)
+        + u128::from(Burned::get(id))
+        != u128::from(subnet.issued)
+    {
         return Err("subnet holdings disagree with issuance".into());
     }
     Ok(())
@@ -578,6 +696,10 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             crate::burn_free(actor, price)?;
             LastRegistration::put((height, price));
             Networks::insert(id, net);
+            assign_netuid(id);
+            if let Policy::Epoch { config } = &rules.policy {
+                crate::epochs::activate(id, height, config)?;
+            }
             Ok(())
         }
         Transfer { id, to, amount } => {
@@ -594,6 +716,8 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
                 || net.owner != *actor
                 || net.active.is_some()
                 || rounds::is_open(id)
+                || crate::epochs::pending(id).is_some()
+                || crate::epochs::weights_change_pending(id)
             {
                 return Err(
                     "policy change requires the current version of an idle, owner-editable subnet"
@@ -603,6 +727,14 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             if let Edit { rules, .. } = call {
                 rules.policy.validate(rules.split)?;
                 rules.admission.validate(net.occupied)?;
+                match (&net.rules.policy, &rules.policy) {
+                    (Policy::Epoch { .. }, Policy::Epoch { config }) => {
+                        crate::epochs::reconfigure(id, height, config)?
+                    }
+                    (Policy::Epoch { .. }, _) => crate::epochs::deactivate(id, height)?,
+                    (_, Policy::Epoch { config }) => crate::epochs::activate(id, height, config)?,
+                    _ => {}
+                }
                 net.rules = rules.clone();
             } else {
                 if !can_freeze(id, &net) {
@@ -616,6 +748,35 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
                 .ok_or("subnet policy version exhausted")?;
             Networks::insert(id, net);
             Ok(())
+        }
+        RegisterUid { id, version, proof_nonce, coldkey, max_admission } => {
+            let net = get(id).ok_or("unknown subnet")?;
+            if net.version != *version || !matches!(net.rules.policy, Policy::Epoch { .. }) {
+                return Err("current epoch subnet version required".into());
+            }
+            crate::epochs::ensure_current(id, height)?;
+            if coldkey.is_none() && crate::epochs::enrolled(id, actor) {
+                return Err("epoch account already enrolled".into());
+            }
+            if !matches!(net.rules.admission, Admission::Open) && !admitted(id, actor) {
+                if matches!(net.rules.admission, Admission::Fee {amount, ..} if amount > *max_admission) {
+                    return Err("admission fee exceeds the signed maximum".into());
+                }
+                if let Some(previous) = coldkey.and_then(|cold| crate::epochs::rotating_from(id, &cold, actor)) {
+                    // Rotation reuses this UID's own gate and never displaces a different miner.
+                    release_epoch_gate(id, &previous)?;
+                } else if net.rules.admission.capacity().is_some_and(|n| net.occupied >= n) {
+                    crate::epochs::roster::make_gate_room(id, height, &net.owner)?;
+                }
+                apply(ctx, &Join { id: id.clone(), version: *version, proof_nonce: *proof_nonce })?;
+            } else if proof_nonce.is_some() {
+                return Err("unexpected admission proof".into());
+            }
+            let enrollment = match coldkey {
+                Some(coldkey) => crate::epochs::EpochCall::AcceptHotkey { asset: id.clone(), coldkey: *coldkey },
+                None => crate::epochs::EpochCall::Enroll { asset: id.clone() },
+            };
+            crate::epochs::dispatch(actor, height, &enrollment)
         }
         Join {
             id,
@@ -674,6 +835,7 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
                 || !admitted(id, actor)
                 || net.active.as_ref().is_some_and(|t| t.worker == *actor)
                 || rounds::assigned(id, actor)
+                || crate::epochs::enrolled(id, actor)
             {
                 return Err("cannot leave this miner slot".into());
             }
@@ -700,7 +862,8 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             fee_per_vote,
         } => {
             let mut net = get(id).ok_or("unknown subnet")?;
-            if net.owner != *actor
+            if matches!(net.rules.policy, Policy::Epoch { .. })
+                || net.owner != *actor
                 || net.version != *version
                 || net.active.is_some()
                 || rounds::is_open(id)
@@ -828,6 +991,9 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
 }
 
 fn claim_budget(id: &AssetId, net: &mut Subnet, height: u32) -> Result<[u64; 3], String> {
+    if matches!(net.rules.policy, Policy::Epoch { .. }) || crate::epochs::closed_at(id, height) {
+        return Err("subnet allowance belongs to an epoch".into());
+    }
     if net
         .last
         .as_ref()

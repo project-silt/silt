@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Explore Silt blocks with Polkadot.js Apps · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Explore Silt blocks with Polkadot.js Apps</div><article><p class="source-path">Repository guide · <code>substrate/clients/EXPLORER.md</code></p><h1 id="explore-silt-blocks-with-polkadotjs-apps">Explore Silt blocks with Polkadot.js Apps</h1>
+<p>Polkadot.js Apps can read a Silt SDK v18 node. Its header follows the best block, and <strong>Network → Explorer → Block details</strong> shows a block’s hash, parent, extrinsics and events. The <strong>Chain info → recent blocks</strong> list currently stays empty on Silt. Use Block details for individual lookups. <a href="repository.html#ref-e95824295ddd">Browser rehearsal</a></p>
+<h2 id="open-the-explorer-on-your-computer">Open the explorer on your computer</h2>
+<ol>
+<li>
+<p>Start your personal node. From the Silt checkout, run <code>./siltcli localnet up</code>. Note the RPC port it prints. An observer can serve existing blocks. Mining or a signing quorum must be running for the height to advance.</p>
+</li>
+<li>
+<p>In a second terminal, start the upstream explorer. The command serves the page on your computer at port 8080. Set the RPC port to <strong>9944</strong> for the default personal chain or <strong>19944</strong> for the <a href="ref-c97a8cce436c-MINE-AND-STAKE.html">mining tutorial</a>.</p>
+<pre><code class="language-sh">SILT_RPC_PORT=9944
+docker run --rm --platform linux/amd64 \
+  -p 127.0.0.1:8080:80 \
+  -e &quot;WS_URL=ws://127.0.0.1:${SILT_RPC_PORT}&quot; \
+  jacogr/polkadot-js-apps@sha256:5e2e6511512d312f1dd23072ff5d161164f3623bc7162457aecae383758e82c0
+</code></pre>
+</li>
+<li>
+<p>Open <a href="http://127.0.0.1:8080/#/explorer">the local explorer</a>. Check the network name and runtime at the top. Run <code>./siltcli localnet status</code> and copy its <strong>finalized hash</strong>. In <strong>Block details</strong>, paste that hash into the block lookup. This picks a block your node has finalized. During early PoW, the finalized hash may still point to genesis.</p>
+</li>
+<li>
+<p>Press Ctrl-C in the explorer terminal when finished. The Silt node runs separately.</p>
+</li>
+</ol>
+<p>The Apps image is pinned to the version used in the browser rehearsal. The browser connects directly to your node over WebSocket. Reading blocks requires no wallet, seed or signing key. For a shared testnet, the operator would publish a secure WebSocket endpoint and a genesis hash so users can confirm which chain they are viewing. <a href="https://github.com/polkadot-js/apps">Upstream Docker instructions</a> · <a href="https://polkadot.js.org/docs/api/start/create/">Polkadot.js WebSocket provider</a></p>
+<h2 id="what-silt-exposes">What Silt exposes</h2>
+<table>
+<thead>
+<tr>
+<th>What you want to see</th>
+<th>Where it works today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Best height, a known block, its calls and events</td>
+<td>Polkadot.js Apps. A real bond block showed two extrinsics and three events, including <code>siltTransactions.TransactionSettled</code>.</td>
+</tr>
+<tr>
+<td>A stream of newly finalized heads</td>
+<td>The stock <code>@polkadot/api</code> subscription <code>api.rpc.chain.subscribeFinalizedHeads</code>. The test observed two consecutive finalized heights.</td>
+</tr>
+<tr>
+<td>Recent blocks on the Apps home screen</td>
+<td>In two runs the best height advanced while the list stayed empty. Apps reported an error reading <code>now</code>. Silt v18 metadata has no standard Timestamp pallet.</td>
+</tr>
+<tr>
+<td>Balances, validator backing, alpha rewards, order books, or the outcome of a signed action</td>
+<td>Silt Wallet or <code>siltcli</code>. The runtime exposes Silt-specific storage and calls. The outer FRAME success event confirms inclusion. The Silt receipt’s <code>error</code> field tells you whether the requested action succeeded.</td>
+</tr>
+</tbody>
+</table>
+<p>The node reports the SILT symbol, nine decimals and SS58 prefix 42. Its metadata exposes System and SiltTransactions. Standard Polkadot.js balance and staking screens expect other pallets. Use Silt’s signer for transactions. A future Silt site can use the same public RPC to show subnet and market activity, while linking to individual blocks for verification. <a href="ref-e33c3d427457-SILTCLI.html">Silt CLI commands</a> · <a href="ref-3d84e7e82396-economy.html#L114">Runtime receipt</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#open-the-explorer-on-your-computer">Open the explorer on your computer</a><a href="#what-silt-exposes">What Silt exposes</a></aside></div></body></html>

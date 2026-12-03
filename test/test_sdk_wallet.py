@@ -1,6 +1,8 @@
 """Charged base calls and paid calls both require an actual successful receipt."""
 
 import hashlib
+import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -8,6 +10,23 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
 import sdk_wallet
+
+
+class RpcResponseTests(unittest.TestCase):
+    def rpc(self, response):
+        with patch("sdk_wallet.urlopen", return_value=io.BytesIO(json.dumps(response).encode())):
+            return sdk_wallet.rpc("http://localhost", "read", [])
+
+    def test_valid_null_result_and_server_error(self):
+        self.assertIsNone(self.rpc({"jsonrpc": "2.0", "id": 1, "result": None}))
+        with self.assertRaisesRegex(ValueError, "read.*unavailable"):
+            self.rpc({"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "unavailable"}})
+
+    def test_malformed_reply_fails_with_a_client_error(self):
+        base = {"jsonrpc": "2.0", "id": 1}
+        for reply in ([], base, {**base, "error": {}, "result": None}, {**base, "id": True, "result": 0}):
+            with self.subTest(reply=reply), self.assertRaisesRegex(ValueError, "RPC response"):
+                self.rpc(reply)
 
 
 class ServiceTests(unittest.TestCase):
@@ -22,6 +41,7 @@ class ServiceTests(unittest.TestCase):
         self.chain = object.__new__(sdk_wallet.Chain)
         self.chain.wallet = "wallet"
         self.chain.head = Mock(return_value=(9, "snapshot"))
+        self.chain.call = Mock(return_value={"specName": "silt-sdk", "specVersion": 20, "transactionVersion": 1})
         self.chain.query = self.query
         self.chain.submit = Mock()
         self.signer = self.buyer
@@ -144,6 +164,67 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.chain.prepare("buyer.key", action)["action"], action)
         self.purchase = None
         self.assert_rejected(action, "purchase is closed")
+
+
+class AdmissionPreviewTests(unittest.TestCase):
+    def test_fee_quote_is_bound_to_policy_price_and_skips_an_existing_gate(self):
+        chain = object.__new__(sdk_wallet.Chain)
+        chain.wallet = "wallet"
+        chain.call = Mock(return_value={"specName": "silt-sdk", "specVersion": 20, "transactionVersion": 1})
+        actor = [1] * 32
+        price = {"Fee": {"asset": "Subnet", "amount": 40, "capacity": 3}}
+        admitted = False
+        def query(request, block):
+            self.assertEqual(block, "pinned")
+            if request == "Supply":
+                return {"fee": 1}
+            if "Account" in request:
+                return {"free": 10, "nonce": 2}
+            if "Subnet" in request:
+                return {"subnet": {"version": 7, "rules": {"admission": price}}}
+            self.assertEqual(request, {"Holding": {"asset": [65, 65], "account": actor}})
+            return {"balance": 90, "registered_miner": admitted}
+        chain.query = query
+        def quote(limit):
+            action = {"Paid": {"fee": "Native", "call": {"Subnet": {"RegisterUid": {
+                "id": [65,65], "version": 7, "coldkey": None, "proof_nonce": None, "max_admission": limit}}}}}
+            return chain.prepare(None, action, identity={"account": bytes(actor).hex()}, snapshot=(10,"pinned"))
+        with self.assertRaisesRegex(ValueError, "signed maximum"):
+            quote(39)
+        self.assertEqual(quote(40)["admission_quote"], {"grains": 40, "asset": "AA"})
+        admitted = True
+        self.assertNotIn("admission_quote", quote(0))
+
+
+class SigningVersionTests(unittest.TestCase):
+    def test_known_runtime_for_each_scheme_and_pinned_snapshot(self):
+        chain = object.__new__(sdk_wallet.Chain)
+        chain.wallet = "wallet"
+        chain.query = Mock(return_value={"nonce": 3})
+        for version, scheme in ((10, "ml-dsa-65"), (20, "ml-dsa-65"), (16, "sr25519"), (23, "sr25519"), (24, "ml-dsa-65")):
+            with self.subTest(version=version, scheme=scheme):
+                chain.call = Mock(return_value={"specName": "silt-sdk", "specVersion": version, "transactionVersion": 1})
+                quote = chain.prepare(None, {"Bond": {"amount": 1}}, snapshot=(8, "pinned"),
+                                      identity={"scheme": scheme, "account": "01" * 32})
+                self.assertEqual((quote["block"], quote["nonce"]), ("pinned", 3))
+                chain.call.assert_called_once_with("state_getRuntimeVersion", "pinned")
+
+    @patch("sdk_wallet.local")
+    def test_unsupported_runtime_or_wire_format_stops_before_wallet_access(self, signer):
+        chain = object.__new__(sdk_wallet.Chain)
+        chain.head = Mock(return_value=(8, "pinned"))
+        chain.query, chain.submit = Mock(), Mock()
+        known = {"specName": "silt-sdk", "specVersion": 21, "transactionVersion": 1}
+        for change in ({"specName": "other"}, {"specVersion": 28}, {"specVersion": 9},
+                       {"transactionVersion": 2}, {"transactionVersion": True}, {"transactionVersion": None}):
+            chain.call = Mock(return_value={**known, **change})
+            for action in ({"Transfer": {"to": [0] * 32, "amount": 1}},
+                           {"Paid": {"fee": "Native", "call": {"Market": {}}}}):
+                with self.subTest(change=change, action=action), self.assertRaisesRegex(ValueError, "transaction version"):
+                    chain.send("wallet.key", action)
+                chain.query.assert_not_called()
+                chain.submit.assert_not_called()
+                signer.assert_not_called()
 
 
 class ReceiptTests(unittest.TestCase):
@@ -271,6 +352,18 @@ class ReceiptTests(unittest.TestCase):
         self.assertFalse(any(call.args[0] == "chain_getBlockHash" for call in c.call.call_args_list))
         self.assertEqual([call.args[1] for call in c.call.call_args_list if call.args[0] == "chain_getBlock"],
                          [h(5), h(6), h(7)])
+
+    def test_pending_user_receipt_crosses_an_upgrade_sized_block_entry(self):
+        chain, signed, blocks, block_hash = self.finalized_chain([8])
+        size = sdk_wallet.MAX_EXTRINSIC_BYTES + 10
+        wasm_length = ((size << 2) | 2).to_bytes(4, "little")
+        payload = bytes([5, 2, 3]) + wasm_length + bytes(size)
+        upgraded = ((len(payload) << 2) | 2).to_bytes(4, "little") + payload
+        blocks[block_hash(6)]["block"]["extrinsics"] = ["0x" + upgraded.hex()]
+        result = chain.wait(signed, 5, parent=block_hash(5))
+        self.assertEqual((result["height"], result["block"]), (7, block_hash(7)))
+        with self.assertRaises(ValueError):
+            sdk_wallet.extrinsic_bytes("0x" + upgraded.hex())  # signed user payload limit still applies
 
     def test_unavailable_or_disconnected_finalized_history_returns_no_receipt(self):
         for problem in ("missing head hash", "missing ancestry", "wrong height", "wrong parent"):

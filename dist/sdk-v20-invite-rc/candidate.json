@@ -1,0 +1,51 @@
+{
+  "platform": "linux/arm64",
+  "sourceArchiveSha256": "147e83ab136ac398be312839b5253b373bb8269a5c70164dfc3f42d51ab33a3c",
+  "repackedSourceMatched": true,
+  "recommendedOperatorToolbox": "silt-sdk:v20-invite-tls",
+  "peerImageTag": "silt-peer:v20-invite-rc",
+  "supplementSha256": "ea9cc48f04e393be36d1d0be7abe152f91193be15a244348bec2f1126b3a4915",
+  "imageTags": {
+    "silt-sdk:v20-invite-rc": "sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76",
+    "silt-peer:v20-invite-rc": "sha256:9b5a8ff3a668729f319978c43e246aea3b5e0cb975044de2ca182531fa8e678c",
+    "silt-sdk:v20-invite-tls": "sha256:13f7ebbe09ea2e2a3656adab34bf20e48eebb898d4c7579340c3e36d623682f9"
+  },
+  "imageSaveLoadedAndVerified": true,
+  "binarySha256": {
+    "/usr/local/bin/silt-sdk-node": "74b212327a8e92a4605aa5ed379ee8558e549f82238d993f5c9c81b73982a958",
+    "/usr/local/bin/silt-wallet": "66a8b1394b732305c83812d553177e591e8df7fc66958153eabfdb431616ee3b",
+    "/usr/local/bin/silt-custody": "d6e45eb31d76f66a292c05a78cbf2e9d67ab3131bf60477c1deaa9e1e1c58c1e",
+    "/usr/local/share/silt/runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a"
+  },
+  "genesis": "0xcc40d44691718ab4b3fb119a49f6396463ef7c44d15f1d136ef01c9a360d1274",
+  "shortRawSha256": "8bf37f303bfe37209ed0c032449b5a2de8416e3bc83c801fff92f3d5a853f683",
+  "scope": "Separate-host invitation rehearsal; practice funds. WAN and public activation pending.",
+  "handoff": {
+    "partitionTipsAt32": [
+      "0xa9d7693588dafe23ad9af5c9e3cb23c0ed2cf13a29513066849871bb734060e1",
+      "0x39bb6f9aefe67a70fba350487b6816ef35b6878c3e6ace229220ca42499a903d"
+    ],
+    "block32": "0x39bb6f9aefe67a70fba350487b6816ef35b6878c3e6ace229220ca42499a903d",
+    "block33": "0xedb3b0fd471468bf69bd849e5fc778b928bb246c487d7277df8f0120ee6d614e",
+    "powIssuedAt32": 8000000000,
+    "posIssuedAt32": 0,
+    "powIssuedAt33": 8000000000,
+    "posIssuedAt33": 250000000,
+    "finalized": {
+      "height": 105,
+      "hash": "0x1fa6d39ca3efad2cbcdb54026dcd4b7fd7e0cbabc0e4b1efa29ec4a783cfd158",
+      "stateRoot": "0xac84b64a6eeaf505603dce36d0d2c660446c784edf7686ba9c802d2dd41210ee",
+      "nodes": 5
+    }
+  },
+  "outage": {
+    "fromPayout": 52,
+    "throughPayout": 56,
+    "offlineValidatorEarned": 0,
+    "offlineNominatorEarned": 0,
+    "offlineNominatorPrincipal": 30000000,
+    "unpaidRewardBurn": 0,
+    "rewardResumedAt": 60,
+    "finalHash": "0x9000e2cb91253a0892fab585ea6eab969f454628e7083c5176071c640390170f"
+  }
+}

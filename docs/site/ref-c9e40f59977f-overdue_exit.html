@@ -1,0 +1,313 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>overdue_exit.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>overdue_exit.rs</div><article><p class="source-path">Repository source</p><h1>overdue_exit.rs</h1><p><code>substrate/runtime/src/sdk/tests/overdue_exit.rs</code></p><pre class="source-code"><code><span id="L1">use super::*;</span>
+<span id="L2"></span>
+<span id="L3">/// Paid rounds, the parent certificate and user transfers must fit in the same</span>
+<span id="L4">/// block. The large population is constructed directly; votes and transactions</span>
+<span id="L5">/// in the measured blocks use the real signer and transaction paths.</span>
+<span id="L6">#[test]</span>
+<span id="L7">fn large_subnet_pays_each_round_beside_dense_chain_staking() {</span>
+<span id="L8">    let fixture = std::env::var_os(&quot;SILT_MIXED_FIXTURE&quot;);</span>
+<span id="L9">    let (mut ext, genesis) = if fixture.is_some() {</span>
+<span id="L10">        let wasm = std::fs::read(</span>
+<span id="L11">            std::env::var_os(&quot;SILT_MIXED_WASM&quot;).expect(&quot;supply the production guest&quot;),</span>
+<span id="L12">        )</span>
+<span id="L13">        .unwrap();</span>
+<span id="L14">        let mut ext = sp_io::TestExternalities::new_with_code(</span>
+<span id="L15">            &amp;wasm,</span>
+<span id="L16">            genesis_storage(&amp;config(), wasm.clone()).unwrap(),</span>
+<span id="L17">        );</span>
+<span id="L18">        let root = ext.execute_with(|| H256::from_slice(&amp;sp_io::storage::root(StateVersion::V1)));</span>
+<span id="L19">        let empty = &lt;BlakeTwo256 as sp_runtime::traits::Hash&gt;::ordered_trie_root(</span>
+<span id="L20">            Vec::new(),</span>
+<span id="L21">            StateVersion::V1,</span>
+<span id="L22">        );</span>
+<span id="L23">        (</span>
+<span id="L24">            ext,</span>
+<span id="L25">            Header::new(0, empty, root, H256::zero(), Digest::default()).hash(),</span>
+<span id="L26">        )</span>
+<span id="L27">    } else {</span>
+<span id="L28">        chain()</span>
+<span id="L29">    };</span>
+<span id="L30">    ext.execute_with(|| {</span>
+<span id="L31">        let signers: Vec&lt;_&gt; = (1..=16)</span>
+<span id="L32">            .map(|seed| Signer::from_seed(&amp;[seed; 32]))</span>
+<span id="L33">            .collect();</span>
+<span id="L34">        let wallet = &amp;signers[0];</span>
+<span id="L35">        let owner = wallet.account();</span>
+<span id="L36">        let holder_key = Signer::from_seed(&amp;[77; 32]);</span>
+<span id="L37">        let holder = holder_key.account();</span>
+<span id="L38">        let signed = |nonce: u64, action: Action| SignedTx {</span>
+<span id="L39">            nonce,</span>
+<span id="L40">            auth: wallet.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode()),</span>
+<span id="L41">            action,</span>
+<span id="L42">        };</span>
+<span id="L43">        let mut parent = genesis;</span>
+<span id="L44">        for height in 1..=10 {</span>
+<span id="L45">            let stage = if height &lt;= 9 {</span>
+<span id="L46">                Stage::Pow(owner)</span>
+<span id="L47">            } else {</span>
+<span id="L48">                Stage::Pos</span>
+<span id="L49">            };</span>
+<span id="L50">            let tx = (height == 2).then(|| signed(0, Action::Bond { amount: 1_000 }));</span>
+<span id="L51">            parent = build(parent, height, stage, wallet, tx).header.hash();</span>
+<span id="L52">        }</span>
+<span id="L53">        let asset = subnets::AssetId::try_from(b&quot;CROWDED&quot;.to_vec()).unwrap();</span>
+<span id="L54">        subnets::dispatch(</span>
+<span id="L55">            &amp;owner,</span>
+<span id="L56">            &amp;genesis.0,</span>
+<span id="L57">            10,</span>
+<span id="L58">            &amp;subnets::SubnetCall::Register {</span>
+<span id="L59">                id: asset.clone(),</span>
+<span id="L60">                rules: subnets::Rules {</span>
+<span id="L61">                    policy: subnets::Policy::Epoch {</span>
+<span id="L62">                        config: epochs::Config {</span>
+<span id="L63">                            mode: epochs::Mode::Null,</span>
+<span id="L64">                            tempo: 12,</span>
+<span id="L65">                            permits: 1,</span>
+<span id="L66">                            activity_cutoff: 12,</span>
+<span id="L67">                            bonds_moving_average: 975_000,</span>
+<span id="L68">                            kappa: 32_767,</span>
+<span id="L69">                            bonds_penalty: 0,</span>
+<span id="L70">                        },</span>
+<span id="L71">                    },</span>
+<span id="L72">                    split: subnets::Split {</span>
+<span id="L73">                        miner: 5_000,</span>
+<span id="L74">                        reviewers: 5_000,</span>
+<span id="L75">                        owner: 0,</span>
+<span id="L76">                    },</span>
+<span id="L77">                    admission: subnets::Admission::Open,</span>
+<span id="L78">                },</span>
+<span id="L79">                fixed: false,</span>
+<span id="L80">                lot_size: 1,</span>
+<span id="L81">                max_burn: subnets::GRAIN_UNIT,</span>
+<span id="L82">                bootstrap_miner: None,</span>
+<span id="L83">            },</span>
+<span id="L84">        )</span>
+<span id="L85">        .unwrap();</span>
+<span id="L86">        for height in 11..=33 {</span>
+<span id="L87">            for uid in (0..512u32).filter(|uid| 11 + uid / 64 == height) {</span>
+<span id="L88">                let worker = if uid == 0 {</span>
+<span id="L89">                    owner</span>
+<span id="L90">                } else {</span>
+<span id="L91">                    sp_io::hashing::blake2_256(&amp;(b&quot;uid&quot;, uid).encode())</span>
+<span id="L92">                };</span>
+<span id="L93">                epochs::dispatch(</span>
+<span id="L94">                    &amp;worker,</span>
+<span id="L95">                    height,</span>
+<span id="L96">                    &amp;epochs::EpochCall::Enroll {</span>
+<span id="L97">                        asset: asset.clone(),</span>
+<span id="L98">                    },</span>
+<span id="L99">                )</span>
+<span id="L100">                .unwrap();</span>
+<span id="L101">            }</span>
+<span id="L102">            if height == 20 {</span>
+<span id="L103">                delegation::dispatch(&amp;owner, height, &amp;delegation::DelegationCall::SetCommission {</span>
+<span id="L104">                    asset: asset.clone(), take: 0,</span>
+<span id="L105">                }).unwrap();</span>
+<span id="L106">            }</span>
+<span id="L107">            if height == 23 {</span>
+<span id="L108">                let deposit = delegation::position(&amp;asset, &amp;owner, &amp;owner).stake;</span>
+<span id="L109">                assert_eq!(deposit, 5_859_375);</span>
+<span id="L110">                delegation::dispatch(&amp;owner, height, &amp;delegation::DelegationCall::Withdraw {</span>
+<span id="L111">                    asset: asset.clone(), validator: owner, amount: None,</span>
+<span id="L112">                }).unwrap();</span>
+<span id="L113">                subnets::dispatch(&amp;owner, &amp;genesis.0, height, &amp;subnets::SubnetCall::Transfer {</span>
+<span id="L114">                    id: asset.clone(), to: holder, amount: deposit,</span>
+<span id="L115">                }).unwrap();</span>
+<span id="L116">                delegation::dispatch(&amp;holder, height, &amp;delegation::DelegationCall::Stake {</span>
+<span id="L117">                    asset: asset.clone(), validator: owner, amount: deposit,</span>
+<span id="L118">                }).unwrap();</span>
+<span id="L119">                basic_action(&amp;Params::&lt;Runtime&gt;::get(), &amp;owner, &amp;Action::Transfer {</span>
+<span id="L120">                    to: holder, amount: 2 * BASE_FEE,</span>
+<span id="L121">                }).unwrap();</span>
+<span id="L122">            }</span>
+<span id="L123">            if height == 32 {</span>
+<span id="L124">                let mut history = epochs::state(&amp;asset).unwrap();</span>
+<span id="L125">                for (uid, member) in history.members.iter_mut().enumerate() {</span>
+<span id="L126">                    let row = member.as_mut().unwrap();</span>
+<span id="L127">                    row.updated = height;</span>
+<span id="L128">                    row.weights = (0..512u16).map(|target| {</span>
+<span id="L129">                        let rank = sp_io::hashing::twox_64(&amp;(uid as u16, target).encode());</span>
+<span id="L130">                        (target, u16::from_le_bytes([rank[0], rank[1]]).max(1))</span>
+<span id="L131">                    }).chain([(epochs::BURN_UID, 0)]).collect::&lt;Vec&lt;_&gt;&gt;().try_into().unwrap();</span>
+<span id="L132">                }</span>
+<span id="L133">                epochs::null_rows::seed_historical_rows(&amp;asset, &amp;history);</span>
+<span id="L134">            }</span>
+<span id="L135">            // The leading Null validator sends all miner income to UID 1.</span>
+<span id="L136">            let grade = (height == 33).then(|| signed(1, Action::Paid {</span>
+<span id="L137">                fee: FeePayment::Native,</span>
+<span id="L138">                call: EconomicCall::Epoch(epochs::EpochCall::SetWeights {</span>
+<span id="L139">                    asset: asset.clone(),</span>
+<span id="L140">                    weights: (0..512u16)</span>
+<span id="L141">                        .map(|target| (target, if target == 1 { u16::MAX } else { 0 }))</span>
+<span id="L142">                        .chain([(epochs::BURN_UID, 0)]).collect::&lt;Vec&lt;_&gt;&gt;().try_into().unwrap(),</span>
+<span id="L143">                }),</span>
+<span id="L144">            }));</span>
+<span id="L145">            parent = build(parent, height, Stage::Pos, wallet, grade).header.hash();</span>
+<span id="L146">            if height == 33 {</span>
+<span id="L147">                assert!(economy::receipts()[0].error.is_none());</span>
+<span id="L148">            }</span>
+<span id="L149">        }</span>
+<span id="L150">        assert_eq!(epochs::state(&amp;asset).unwrap().through, 22);</span>
+<span id="L151">        let principal = delegation::position(&amp;asset, &amp;holder, &amp;owner).stake;</span>
+<span id="L152">        assert_eq!(principal, 5_859_375);</span>
+<span id="L153"></span>
+<span id="L154">        // Equip every signer with a self-bond and give each nominator an equal</span>
+<span id="L155">        // funded allocation to every signer. Preserve actual custody throughout.</span>
+<span id="L156">        let mut spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L157">        spec.seats = 16;</span>
+<span id="L158">        spec.min_signers = 11;</span>
+<span id="L159">        Params::&lt;Runtime&gt;::put(&amp;spec);</span>
+<span id="L160">        let targets: Vec&lt;_&gt; = signers.iter().map(Signer::account).collect();</span>
+<span id="L161">        for vali in targets.iter().skip(1) {</span>
+<span id="L162">            basic_action(</span>
+<span id="L163">                &amp;spec,</span>
+<span id="L164">                &amp;owner,</span>
+<span id="L165">                &amp;Action::Transfer {</span>
+<span id="L166">                    to: *vali,</span>
+<span id="L167">                    amount: 1_000,</span>
+<span id="L168">                },</span>
+<span id="L169">            )</span>
+<span id="L170">            .unwrap();</span>
+<span id="L171">            basic_action(&amp;spec, vali, &amp;Action::Bond { amount: 1_000 }).unwrap();</span>
+<span id="L172">        }</span>
+<span id="L173">        let mut exposure: Exposures = targets</span>
+<span id="L174">            .iter()</span>
+<span id="L175">            .map(|v| (*v, BTreeMap::from([(*v, 1_000)])))</span>
+<span id="L176">            .collect();</span>
+<span id="L177">        for index in 0..1008u32 {</span>
+<span id="L178">            let backer = sp_io::hashing::blake2_256(&amp;(b&quot;backer&quot;, index).encode());</span>
+<span id="L179">            basic_action(</span>
+<span id="L180">                &amp;spec,</span>
+<span id="L181">                &amp;owner,</span>
+<span id="L182">                &amp;Action::Transfer {</span>
+<span id="L183">                    to: backer,</span>
+<span id="L184">                    amount: 16,</span>
+<span id="L185">                },</span>
+<span id="L186">            )</span>
+<span id="L187">            .unwrap();</span>
+<span id="L188">            basic_action(</span>
+<span id="L189">                &amp;spec,</span>
+<span id="L190">                &amp;backer,</span>
+<span id="L191">                &amp;Action::Nominate {</span>
+<span id="L192">                    amount: 16,</span>
+<span id="L193">                    targets: targets.clone(),</span>
+<span id="L194">                },</span>
+<span id="L195">            )</span>
+<span id="L196">            .unwrap();</span>
+<span id="L197">            for shares in exposure.values_mut() {</span>
+<span id="L198">                shares.insert(backer, 1);</span>
+<span id="L199">            }</span>
+<span id="L200">        }</span>
+<span id="L201">        let purchase = reward_buy::RewardBuyCall::Configure {</span>
+<span id="L202">            asset: asset.clone(), max_spend: INITIAL_SUBSIDY, max_price: 1, bps: 1_000,</span>
+<span id="L203">        };</span>
+<span id="L204">        let beneficiaries: std::collections::BTreeSet&lt;_&gt; = exposure.values().flat_map(|row| row.keys().copied()).collect();</span>
+<span id="L205">        assert_eq!(beneficiaries.len(), 1_024);</span>
+<span id="L206">        for who in &amp;beneficiaries {</span>
+<span id="L207">            reward_buy::dispatch(who, 33, &amp;purchase).unwrap();</span>
+<span id="L208">        }</span>
+<span id="L209">        assert_eq!(reward_buy::native_escrow(), 0);</span>
+<span id="L210">        install_election(exposure);</span>
+<span id="L211">        assert_eq!(transactions::RewardAccounts::&lt;Runtime&gt;::get(), 1_024);</span>
+<span id="L212">        let storage = fixture.as_ref().map(|_| {</span>
+<span id="L213">            let mut entries = Vec::new();</span>
+<span id="L214">            let mut cursor = Vec::new();</span>
+<span id="L215">            while let Some(key) = sp_io::storage::next_key(&amp;cursor) {</span>
+<span id="L216">                let value = sp_io::storage::get(&amp;key).unwrap().to_vec();</span>
+<span id="L217">                entries.push((key.clone(), value));</span>
+<span id="L218">                cursor = key;</span>
+<span id="L219">            }</span>
+<span id="L220">            (H256::from_slice(&amp;sp_io::storage::root(StateVersion::V1)), entries)</span>
+<span id="L221">        });</span>
+<span id="L222">        let mut blocks = Vec::new();</span>
+<span id="L223">        let to = [98; 32];</span>
+<span id="L224">        let miner = sp_io::hashing::blake2_256(&amp;(b&quot;uid&quot;, 1u32).encode());</span>
+<span id="L225">        let mut through = 22;</span>
+<span id="L226">        let mut rounds = 0;</span>
+<span id="L227">        let mut receipts_checked = 0;</span>
+<span id="L228">        let mut ready = false;</span>
+<span id="L229">        for height in 34..=59 {</span>
+<span id="L230">            initialize(&amp;skeleton(parent, height, Stage::Pos, 1));</span>
+<span id="L231">            let electorate = committee();</span>
+<span id="L232">            assert_eq!(electorate.len(), 16);</span>
+<span id="L233">            assert_eq!(transactions::RewardAccounts::&lt;Runtime&gt;::get(), 1_024);</span>
+<span id="L234">            assert_eq!(epochs::load(&amp;asset).slots, 512);</span>
+<span id="L235">            let votes = parent_commits(height, &amp;electorate, &amp;signers.iter().collect::&lt;Vec&lt;_&gt;&gt;());</span>
+<span id="L236">            let mut xts = vec![participation::commit_extrinsic(0, votes)];</span>
+<span id="L237">            xts.push(transaction_extrinsic(signed(u64::from(height - 32), Action::Transfer { to, amount: 1 })));</span>
+<span id="L238">            if height == 34 {</span>
+<span id="L239">                let action = Action::Paid {</span>
+<span id="L240">                    fee: FeePayment::Native,</span>
+<span id="L241">                    call: EconomicCall::Delegation(delegation::DelegationCall::Withdraw {</span>
+<span id="L242">                        asset: asset.clone(), validator: owner, amount: None,</span>
+<span id="L243">                    }),</span>
+<span id="L244">                };</span>
+<span id="L245">                xts.push(transaction_extrinsic(SignedTx {</span>
+<span id="L246">                    auth: holder_key.sign_action(&amp;genesis.0, &amp;(0u64, &amp;action).encode()),</span>
+<span id="L247">                    nonce: 0,</span>
+<span id="L248">                    action,</span>
+<span id="L249">                }));</span>
+<span id="L250">            }</span>
+<span id="L251">            for xt in &amp;xts {</span>
+<span id="L252">                let result = apply(xt.clone());</span>
+<span id="L253">                assert_eq!(result, Ok(Ok(())), &quot;transaction at block {height}&quot;);</span>
+<span id="L254">            }</span>
+<span id="L255">            let receipts = economy::receipts();</span>
+<span id="L256">            assert!(receipts.iter().all(|receipt| receipt.error.is_none()));</span>
+<span id="L257">            assert_eq!(receipts.len(), 1 + usize::from(height == 34));</span>
+<span id="L258">            receipts_checked += receipts.len();</span>
+<span id="L259">            assert_eq!(Free::&lt;Runtime&gt;::get(to), u64::from(height - 33));</span>
+<span id="L260">            assert_eq!(delegation::position(&amp;asset, &amp;holder, &amp;owner).stake, 0);</span>
+<span id="L261">            assert!(subnets::balance(&amp;asset, &amp;holder) &gt;= principal);</span>
+<span id="L262">            let weight = System::block_weight().total();</span>
+<span id="L263">            let limits: frame_system::limits::BlockWeights = &lt;Runtime as frame_system::Config&gt;::BlockWeights::get();</span>
+<span id="L264">            assert!(weight.all_lte(limits.max_block));</span>
+<span id="L265">            let header = finalize();</span>
+<span id="L266">            parent = header.hash();</span>
+<span id="L267">            if fixture.is_some() {</span>
+<span id="L268">                blocks.push(Block { header, extrinsics: xts });</span>
+<span id="L269">            }</span>
+<span id="L270"></span>
+<span id="L271">            let state = epochs::state(&amp;asset).unwrap();</span>
+<span id="L272">            if state.through &gt; through {</span>
+<span id="L273">                let round = state.last.unwrap();</span>
+<span id="L274">                assert_eq!(state.through, through + 12);</span>
+<span id="L275">                assert_eq!(round.through, state.through);</span>
+<span id="L276">                assert_eq!(height, round.through, &quot;a single due round should pay on time&quot;);</span>
+<span id="L277">                assert_eq!(round.payouts.len(), 512);</span>
+<span id="L278">                assert_eq!((round.scheduled, round.issued), (3_000_000_000, 3_000_000_000));</span>
+<span id="L279">                assert_eq!(round.payouts.iter().map(|r| r.1 + r.2).sum::&lt;u64&gt;(), round.issued);</span>
+<span id="L280">                if state.through == 34 {</span>
+<span id="L281">                    assert_eq!(round.payouts[0], (owner, 0, 2_929_687));</span>
+<span id="L282">                    assert_eq!((round.payouts[1].0, round.payouts[1].1), (miner, 1_500_000_000));</span>
+<span id="L283">                }</span>
+<span id="L284">                through = state.through;</span>
+<span id="L285">                rounds += 1;</span>
+<span id="L286">                subnets::audit(&amp;asset, 0).unwrap();</span>
+<span id="L287">                delegation::audit(&amp;asset).unwrap();</span>
+<span id="L288">            }</span>
+<span id="L289">            if through &gt;= 34 &amp;&amp; !ready {</span>
+<span id="L290">                ready = subnets::balance(&amp;asset, &amp;holder) == principal + 2_929_687;</span>
+<span id="L291">            }</span>
+<span id="L292">            if ready {</span>
+<span id="L293">                assert_eq!(subnets::balance(&amp;asset, &amp;holder), principal + 2_929_687);</span>
+<span id="L294">            }</span>
+<span id="L295">            assert_eq!(subnets::get(&amp;asset).unwrap().issued, u64::from(through - 10) * INITIAL_SUBSIDY);</span>
+<span id="L296">            assert_eq!(PowIssued::&lt;Runtime&gt;::get() + PosIssued::&lt;Runtime&gt;::get(), issued_through(height));</span>
+<span id="L297">        }</span>
+<span id="L298">        assert!(beneficiaries.iter().all(|who| reward_buy::plan(who).unwrap().pending &gt; 0));</span>
+<span id="L299">        assert_eq!(receipts_checked, 27);</span>
+<span id="L300">        assert_eq!((rounds, through, ready), (3, 58, true),</span>
+<span id="L301">            &quot;a full subnet must finish three rounds and pay the exiting holder under sustained chain load&quot;);</span>
+<span id="L302">        if let (Some(path), Some((pre_root, entries))) = (fixture, storage) {</span>
+<span id="L303">            use std::io::Write;</span>
+<span id="L304">            let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path).unwrap();</span>
+<span id="L305">            file.write_all(&amp;(pre_root, entries, blocks).encode()).unwrap();</span>
+<span id="L306">        }</span>
+<span id="L307">    });</span>
+<span id="L308">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

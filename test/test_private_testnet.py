@@ -1,0 +1,199 @@
+"""Recovery and loopback-port regressions for the persistent private Silt network."""
+
+import hashlib
+import importlib.util
+from importlib.machinery import SourceFileLoader
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_tool(name, path):
+    loader = SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+entry = load_tool("private_node_entry", ROOT / "substrate/localnet/persistent_node.py")
+launcher = load_tool("private_launcher", ROOT / "silt-testnet")
+personal = load_tool("personal_launcher", ROOT / "silt-localnet")
+
+
+class RecoveryStop(unittest.TestCase):
+    def test_personal_stops_owned_node_when_chain_files_are_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(personal, "DATA", Path(tmp)), patch.object(sys, "argv", ["silt-localnet", "stop"]), \
+                 patch.object(personal, "existing", return_value={"State": {"Running": True}}), \
+                 patch.object(personal, "load", side_effect=AssertionError("stop tried to load chain")), \
+                 patch.object(personal, "docker") as docker, patch("builtins.print"):
+                personal.main()
+                docker.assert_called_once_with("stop", "--time", "45", personal.NAME)
+
+    def test_private_stops_owned_node_with_missing_raw_spec(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            meta = directory / "network.json"
+            meta.write_text(json.dumps({"instance": "fixture", "port": 19945, "nodes": {"v1": {"container": "silt-private-v1"}}}))
+            with patch.object(launcher, "HOME_DIR", directory), patch.object(launcher, "META", meta), \
+                 patch.object(launcher, "RAW", directory / "missing-chain.json"), patch.object(launcher.os, "umask"), \
+                 patch.object(sys, "argv", ["silt-testnet", "stop", "v1"]), \
+                 patch.object(launcher, "inspect") as inspect, patch.object(launcher, "docker") as docker:
+                inspect.return_value = {"Config": {"Labels": {launcher.LABEL: "foreign"}}, "State": {"Running": True}}
+                with self.assertRaisesRegex(ValueError, "belongs to another network"):
+                    launcher.main()
+                docker.assert_not_called()
+                inspect.return_value["Config"]["Labels"][launcher.LABEL] = "fixture"
+                launcher.main()
+                docker.assert_called_once_with("stop", "silt-private-v1", timeout=65)
+
+
+class StartupHistory(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        base = Path(scratch.name)
+        self.config, self.volume = base / "launch", base / "data"
+        self.config.mkdir()
+        self.chains = self.volume / "chain/chains/test"
+        self.db = self.chains / "paritydb/full/metadata"
+        self.db.parent.mkdir(parents=True)
+        self.db.write_bytes(b"fixture")
+        self.account = "02" * 32
+        self.genesis = "0x" + "01" * 32
+        self.anchor = "20:0x" + "03" * 32
+        self.state = {
+            "raw_sha256": hashlib.sha256(b"spec").hexdigest(),
+            "chain_id": "test",
+            "nodes": {"v1": {"account": self.account}},
+            "genesis": self.genesis,
+            "anchor": self.anchor,
+            "ready": False,
+        }
+        self.cmd = [
+            "silt-sdk-node",
+            "--chain",
+            "/launch/chain.json",
+            "--base-path",
+            "/silt/chain",
+            "--validator-key",
+            "/silt/cli/accounts/operator/wallet.key",
+            "--election-anchor",
+            self.anchor,
+        ]
+        (self.config / "chain.json").write_bytes(b"spec")
+        self.write_state()
+        (self.config / "v1.json").write_text(json.dumps(self.cmd))
+        self.marker = (
+            self.chains / "silt-votes" / self.account / (self.genesis[2:] + "-" + self.account + "-closed-v1")
+        )
+        signer = patch.object(
+            entry.subprocess, "check_output", return_value=json.dumps({"account": self.account}).encode()
+        )
+        self.address = signer.start()
+        self.addCleanup(signer.stop)
+
+    def write_state(self):
+        (self.config / "network.json").write_text(json.dumps(self.state))
+
+    def check(self):
+        return entry.checked_command(self.config, self.volume, "v1")
+
+    def test_interrupted_handoff_cannot_restart_without_original_journal(self):
+        self.assertEqual(self.check(), self.cmd)
+        with self.assertRaisesRegex(ValueError, "Missing signing history"):
+            self.check()
+        self.marker.parent.mkdir(parents=True)
+        self.marker.write_bytes(bytes.fromhex(self.genesis[2:] + self.account) + bytes(36))
+        self.assertEqual(self.check(), self.cmd)
+
+    def test_empty_database_fails_before_start(self):
+        self.db.unlink()
+        with self.assertRaisesRegex(ValueError, "database"):
+            self.check()
+
+    def test_wrong_key_and_spec_fail_before_start(self):
+        self.address.return_value = b'{"account":"different"}'
+        with self.assertRaisesRegex(ValueError, "signer key differs"):
+            self.check()
+        (self.config / "chain.json").write_bytes(b"different")
+        with self.assertRaisesRegex(ValueError, "specification"):
+            self.check()
+
+    def test_previous_ready_installation_requires_existing_marker(self):
+        self.state["ready"] = True
+        self.write_state()
+        with self.assertRaisesRegex(ValueError, "Missing signing history"):
+            self.check()
+        self.marker.parent.mkdir(parents=True)
+        self.marker.write_bytes(bytes(100))
+        with self.assertRaisesRegex(ValueError, "Signing history does not match"):
+            self.check()
+
+
+class ObserverPort(unittest.TestCase):
+    def setUp(self):
+        self.meta = {
+            "port": 19945,
+            "instance": "fixture",
+            "image": "sha256:fixture",
+            "endpoint": "http://127.0.0.1:19945",
+            "genesis": "0x1",
+            "anchor": None,
+            "nodes": {"observer": {"container": "silt-private-observer", "ip": "10.1.0.14"}},
+        }
+        self.peer = launcher.Peer(self.meta, "observer")
+        self.info = {
+            "Image": "sha256:fixture",
+            "Mounts": [
+                {"Destination": "/silt", "Name": self.peer.volume},
+                {"Destination": "/launch", "RW": False, "Source": str(launcher.HOME_DIR)},
+            ],
+            "HostConfig": {"PortBindings": {}},
+            "State": {"Running": True},
+        }
+
+        def owned(meta, kind, name):
+            return self.info if kind == "container" else {"Name": self.peer.volume}
+
+        self.ownership = patch.object(launcher, "owned", side_effect=owned)
+        self.ownership.start()
+        self.addCleanup(self.ownership.stop)
+
+    def test_observer_publish_matches_sdk_listen_port_and_pinned_wallet_url(self):
+        self.info["HostConfig"]["PortBindings"] = {"9944/tcp": [{"HostIp": "127.0.0.1", "HostPort": "19945"}]}
+        with patch.object(launcher, "docker") as docker:
+            self.peer.ensure_container()
+        calls = [call.args for call in docker.call_args_list]
+        creation = next(cmd for cmd in calls if cmd[0] == "create")
+        self.assertEqual(creation[creation.index("-p") + 1], "127.0.0.1:19945:19945")
+        self.assertIn("type=volume,source=silt-private-observer-data,target=/silt", creation)
+        self.assertFalse(any(cmd[:2] == ("volume", "rm") for cmd in calls))
+        options = self.peer.options()
+        self.assertEqual(options[options.index("--rpc-port") + 1], "19945")
+        self.assertEqual(options[options.index("--rpc-methods") + 1], "safe")
+        with patch.object(launcher, "wallet_rpc", return_value="0x1") as rpc:
+            launcher.verify_wallet_endpoint(self.meta)
+            rpc.assert_called_once_with(self.meta["endpoint"], "chain_getBlockHash", [0])
+
+    def test_unexpected_image_or_external_binding_is_rejected_without_changes(self):
+        with patch.object(launcher, "docker") as docker:
+            self.info["HostConfig"]["PortBindings"] = {
+                "19945/tcp": [{"HostIp": "0.0.0.0", "HostPort": "19945"}]
+            }
+            with self.assertRaisesRegex(ValueError, "Unexpected host port"):
+                self.peer.ensure_container()
+            self.info["Image"] = "another"
+            with self.assertRaisesRegex(ValueError, "image or storage"):
+                self.peer.ensure_container()
+            docker.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

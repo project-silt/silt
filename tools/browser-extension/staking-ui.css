@@ -1,0 +1,71 @@
+#staking { min-width: 0; }
+.stake-switch { display: flex; gap: 4px; padding: 4px; margin-bottom: 19px; background: #131612; border: 1px solid var(--line); border-radius: 12px; }
+.stake-switch button { display: grid; gap: 1px; flex: 1; text-align: left; min-width: 0; padding: 8px 12px; background: transparent; color: var(--muted); border-radius: 8px; }
+.stake-switch strong { color: var(--text); font-size: 14px; font-weight: 600; }
+.stake-switch small { color: var(--muted); font-size: 11px; font-weight: 450; }
+.stake-switch button[aria-pressed=true] { background: #30362a; border-color: #49543b; }
+.stake-switch button[aria-pressed=true] strong { color: var(--lime); }
+.stake-asset-select,.stake-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stake-asset-select { margin-bottom: 14px; }
+.stake-asset-select label { flex: 1; }
+.stake-asset-select select { margin-bottom: 0; }
+.stake-notice,.stake-error,.stake-receipt { margin: 8px 0; font-size: 12px; overflow-wrap: anywhere; }
+.stake-notice,.stake-explainer,.stake-amounts dt { color: var(--muted); }
+.stake-error { color: #ffcfb4; }
+.stake-receipt { color: var(--lime); }
+#stake-account-note { display: flex; align-items: baseline; gap: 3px 10px; flex-wrap: wrap; margin: 8px 0 12px; }
+#stake-account-note .stake-notice,#stake-route { margin: 0; padding: 0; }
+#stake-retry { margin-bottom: 10px; }
+.stake-layout { display: grid; gap: 14px; align-items: start; }
+.stake-position-column,.stake-action-column { min-width: 0; }
+.stake-overview { padding: 18px; border-radius: 14px; border: 1px solid #535d43; background: linear-gradient(132deg,#353c2b 0%,#262c23 92%); overflow: hidden; }
+.stake-overview h2 { font-weight: 500; font-size: 14px; color: #d9dfc6; }
+.stake-headline { margin: 9px 0 3px; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stake-headline strong { font-size: 34px; font-weight: 560; letter-spacing: -1.7px; }
+.stake-headline span { color: var(--lime); font-size: 18px; font-weight: 500; }
+.stake-explainer { font-size: 12px; }
+.stake-amounts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px 12px; margin: 16px 0 0; padding-top: 13px; border-top: 1px solid #48503f; }
+.stake-amounts dt { font-size: 11px; }
+.stake-amounts dd { margin: 2px 0 0; font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stake-list-section { margin: 16px 0 0; }
+.stake-section-head { margin-bottom: 9px; }
+.stake-section-head .pager { padding: 0; }
+.stake-validators { margin: 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; display: grid; gap: 5px; }
+button.stake-validator { display: flex; gap: 10px; width: 100%; align-items: center; text-align: left; background: var(--card); border-color: var(--line); color: var(--text); padding: 10px 12px; border-radius: 9px; font-variant-numeric: tabular-nums; }
+button.stake-validator[aria-pressed=true] { border-color: #75825a; }
+.stake-radio { flex: 0 0 10px; height: 10px; border: 1px solid #718065; border-radius: 50%; }
+[aria-pressed=true]>.stake-radio { background: var(--lime); box-shadow: inset 0 0 0 2px var(--card); }
+.stake-validator-id,.stake-validator-data { display: grid; gap: 2px; min-width: 0; }
+.stake-validator-id strong,.stake-validator-data span { font-size: 12px; font-weight: 550; }
+.stake-validator-data { margin-left: auto; text-align: right; }
+.stake-validator small { font-size: 11px; color: var(--muted); font-weight: 450; overflow-wrap: anywhere; }
+.stake-manage { background: var(--card); border: 1px solid var(--line); border-radius: 13px; padding: 15px; }
+.stake-manage h2 { margin-bottom: 3px; }
+#stake-operations { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 13px 0; }
+#stake-operations button { flex: 1; padding: 8px 4px; font-size: 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); }
+#stake-operations button[aria-pressed=true] { border-bottom-color: var(--lime); color: var(--lime); }
+#stake-exit { margin-bottom: 12px; }
+#stake-exit h3 { font-size: 14px; margin: 0; }
+#stake-exit-status { margin: 4px 0; }
+#stake-exit-other { padding: 3px 0; }
+#stake-full-bond { padding: 0; margin: 0 0 10px; }
+.stake-destination { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+.stake-destination code { color: var(--text); margin: 2px 0; padding: 0; font-size: 11px; }
+.stake-check { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.stake-check input { width: auto; margin: 0; }
+#stake-review,#stake-sign { width: 100%; }
+#stake-back { margin-top: 7px; }
+#stake-action-help { margin: 0 0 10px; }
+#stake-confirmation h3 { font-size: 14px; margin-bottom: 5px; }
+#stake-pending-text { overflow-wrap: anywhere; }
+@media (min-width: 800px) {
+  .stake-switch { max-width: 465px; }
+  .stake-switch button { padding: 9px 15px; }
+  .stake-layout { grid-template-columns: minmax(0,1.25fr) minmax(245px,0.9fr); gap: 22px; }
+  .stake-overview,.stake-manage { padding: 22px; }
+  .stake-overview h2 { font-size: 16px; }
+  .stake-headline strong { font-size: 44px; }
+  .stake-manage h2 { font-size: 18px; }
+  .stake-amounts dd { font-size: 16px; }
+  .stake-asset-select { max-width: 465px; }
+}

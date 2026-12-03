@@ -3,22 +3,161 @@
 use super::*;
 use frame_support::weights::Weight;
 
-// Weights use picoseconds. A market operation reserves the entire possible
-// 256-maker book for each side it can consume, including any fee-sale book.
+// Weights use picoseconds. Each market leg reserves up to 1,024 price-ordered
+// inspections, one lookahead and 256 maker updates, including locator updates.
 const MILLISECOND: u64 = 1_000_000_000;
-const BOOK_REF_TIME: u64 = 128 * MILLISECOND;
-const BOOK_PROOF: u64 = 256 * 1024;
+// Shared by FRAME's meter and the automatic scheduler. The 3s consensus target
+// is unchanged. Service one full admitted subnet alongside the bounded chain
+// staking population, leaving room for both the certificate and ordinary calls.
+pub(crate) const BLOCK_LIMIT: Weight = Weight::from_parts(2_500 * MILLISECOND, 16 * 1024 * 1024);
+const BOOK_REF_TIME: u64 = 208 * MILLISECOND;
+const BOOK_PROOF: u64 = 512 * 1024;
+
+use epochs::scheduler::settlement;
+
+fn roster_call(asset: &subnets::AssetId) -> Weight {
+    let load = epochs::load(asset);
+    let rows = u64::from(epochs::null_rows::count(asset));
+    // Whole-roster calls hydrate and may rewrite separately stored grade rows.
+    Weight::from_parts(
+        16 * MILLISECOND + u64::from(load.bytes) * 60_000 + rows * 40_000_000,
+        32 * 1024 + u64::from(load.bytes) + rows * 1_024,
+    )
+}
+
+// Secondary grades and bonds share one SCALE value per mechanism. At most one
+// (uid, score) per real UID plus the burn target and one u16 bond per real UID
+// fit in each row. The allowance includes vector lengths and the burn column.
+fn history_bytes(slots: u64) -> u64 {
+    2048 + slots * (64 + 6 * (slots + 1))
+}
+
+fn grading_extra(call: &epochs::EpochCall) -> Weight {
+    use epochs::{lane_grade::Grade, EpochCall::*};
+    let has_burn = |row: &epochs::Weights| row.iter().any(|(uid, _)| *uid == epochs::BURN_UID);
+    let (secondary, commitment, burn) = match call {
+        SetWeights { weights, .. } | SetWeightsVersioned { weights, .. } => (None, false, has_burn(weights)),
+        SetMechanismWeights { mechanism, weights, .. } => (Some(*mechanism), false, has_burn(weights)),
+        CommitWeights { .. } | CommitTimedWeights { .. } => (None, true, false),
+        RevealWeights { uids, .. } | RelayTimedWeights { uids, .. } => (None, true, uids.contains(&epochs::BURN_UID)),
+        MechanismGrade { mechanism, grade, .. } => {
+            let burn = match grade {
+                Grade::Reveal(data) | Grade::Relay { data, .. } => data.uids.contains(&epochs::BURN_UID),
+                _ => false,
+            };
+            (Some(*mechanism), true, burn)
+        }
+        _ => return Weight::zero(),
+    };
+    let asset = call.asset();
+    let load = epochs::load(asset);
+    let slots = u64::from(load.slots);
+    let mut extra = Weight::zero();
+    if secondary.is_some_and(|lane| lane > 0 && lane < epochs::mechanisms::count(asset)) {
+        let bytes = history_bytes(slots);
+        extra += Weight::from_parts(bytes * 60_000, bytes + 4096);
+    }
+    if commitment {
+        // Ten queued commitments, a possible 4 KiB timed envelope, and their
+        // trie paths. Manual reveals can also retire an older timed envelope.
+        extra += Weight::from_parts(2 * MILLISECOND, 16 * 1024);
+    }
+    if burn && !load.null && subnets::get(asset).is_some_and(|net| net.issued == 0) {
+        // Before its first issuance, Yuma checks every enrolled validator's
+        // backing to determine whether this subnet can honor a burn grade.
+        extra += Weight::from_parts(slots * 280_000_000, slots * 4096);
+    }
+    extra
+}
+
+fn child_configuration(asset: &subnets::AssetId, children: usize) -> Weight {
+    let slots = u64::from(epochs::load(asset).slots);
+    // The active or already proposed whole graph is loaded and rewritten.
+    // Every proposed child also checks existing parents, each with up to five links.
+    let bytes = 4096 + slots * 256;
+    Weight::from_parts(bytes * 60_000 + slots * children as u64 * 10_000_000, bytes)
+}
+
+fn retirement(asset: &subnets::AssetId) -> Weight {
+    let n = u64::from(epochs::load(asset).slots);
+    // Releasing a UID erases its column in each other scoring mechanism.
+    // Pending and active child graphs each contain at most five links per UID.
+    let others = u64::from(epochs::mechanisms::count(asset).saturating_sub(1));
+    let histories = others * history_bytes(n);
+    let graphs = 2 * n * 256;
+    Weight::from_parts((histories + graphs) * 60_000, histories + graphs)
+}
+
+fn registration(asset: &subnets::AssetId, gated: bool) -> Weight {
+    let calls = if gated { 2 } else { 1 };
+    let roster = roster_call(asset).saturating_mul(calls);
+    if epochs::roster::get(asset).replacement.is_none() {
+        return roster;
+    }
+    let n = u64::from(epochs::load(asset).slots);
+    // Owner identity and optional paid-gate checks can touch every occupied UID.
+    let extra = if gated {
+        Weight::from_parts(n * 500_000_000, n * 6_144)
+    } else {
+        Weight::from_parts(n * 280_000_000, n * 3_072)
+    };
+    roster.saturating_add(extra).saturating_add(retirement(asset))
+}
 
 pub(super) fn transaction(tx: &SignedTx) -> Weight {
     let mut time = 5 * MILLISECOND;
     let mut books = 0u64;
+    let mut epoch_cost = Weight::zero();
     if let Action::Paid { fee, call } = &tx.action {
-        if matches!(fee, FeePayment::Book(_)) {
-            books += 1;
+        if matches!(call, EconomicCall::Delegation(delegation::DelegationCall::Withdraw { .. }
+            | delegation::DelegationCall::WithdrawAndSell { .. })) {
+            // Reserve the due-window journal even if an earlier transaction in the
+            // block changes the amount of work needed to redeem this position.
+            epoch_cost = epochs::scheduler::EXIT_WEIGHT;
+        }
+        match fee {
+            FeePayment::Book(_) => books += 1,
+            // The position-funded exit quotes the funded book, redeems shares,
+            // then executes the standard book fee charge with the same signed limits.
+            FeePayment::StakedBook { .. } => books += 2,
+            _ => {}
         }
         match call {
-            EconomicCall::Market(market::MarketCall::PathPay { .. }) => books += 2,
+            EconomicCall::Market(
+                market::MarketCall::PathPay { .. }
+                | market::MarketCall::PathSend { .. }
+                | market::MarketCall::Replace { .. },
+            ) => books += 2,
             EconomicCall::Market(_) => books += 1,
+            EconomicCall::Delegation(
+                delegation::DelegationCall::BuyAndStake { .. }
+                | delegation::DelegationCall::WithdrawAndSell { .. },
+            ) => {
+                books += 1;
+                time += 16 * MILLISECOND;
+            }
+            EconomicCall::Epoch(epochs::EpochCall::Settle { asset }) => epoch_cost = settlement(asset),
+            EconomicCall::Subnet(subnets::SubnetCall::Edit { id, .. }) => {
+                epoch_cost = settlement(id);
+            }
+            EconomicCall::Subnet(subnets::SubnetCall::RegisterUid { id, .. }) => epoch_cost = registration(id, true),
+            EconomicCall::Epoch(call @ (epochs::EpochCall::Enroll { .. } | epochs::EpochCall::AcceptHotkey { .. })) =>
+                epoch_cost = registration(call.asset(), false),
+            EconomicCall::Epoch(call @ (epochs::EpochCall::Resign { .. } | epochs::EpochCall::RetireHotkey { .. })) =>
+                epoch_cost = roster_call(call.asset()).saturating_add(retirement(call.asset())),
+            EconomicCall::Epoch(epochs::EpochCall::SetChildren { asset, children, .. }) => {
+                epoch_cost = roster_call(asset).saturating_add(child_configuration(asset, children.len()));
+            }
+            EconomicCall::Epoch(epochs::EpochCall::SetChildTake { asset, .. }) => {
+                epoch_cost = roster_call(asset).saturating_add(child_configuration(asset, 0));
+            }
+            EconomicCall::Epoch(call) => epoch_cost = roster_call(call.asset()).saturating_add(grading_extra(call)),
+            EconomicCall::Subnet(subnets::SubnetCall::Leave { id, .. } | subnets::SubnetCall::Freeze { id, .. }) => {
+                epoch_cost = roster_call(id)
+            }
+            EconomicCall::Delegation(_) | EconomicCall::RewardBuy(_) => {
+                time += 16 * MILLISECOND
+            }
             EconomicCall::Subnet(
                 subnets::SubnetCall::OpenRound { .. }
                 | subnets::SubnetCall::SubmitRound { .. }
@@ -32,13 +171,20 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
             _ => {}
         }
     }
-    Weight::from_parts(time + books * BOOK_REF_TIME, 8 * 1024 + books * BOOK_PROOF)
+    let base = Weight::from_parts(time + books * BOOK_REF_TIME, 32 * 1024 + books * BOOK_PROOF);
+    #[cfg(feature = "stake-layout-v25")]
+    let base = if matches!(tx.action, Action::Paid { call: EconomicCall::Delegation(_), .. }) {
+        // A switch can update two positions. Holders can exit while the old map is drained.
+        base.saturating_add(delegation::member_layout::access_weight(2))
+    } else {
+        base
+    };
+    base.saturating_add(epoch_cost)
 }
 
-pub(super) fn stage(stage: Stage) -> Weight {
+fn base(stage: Stage, height: u32) -> Weight {
     let totals = transactions::NativeTotals::<Runtime>::get();
     let spec = Params::<Runtime>::get();
-    let height = System::block_number();
     let first = FirstElection::<Runtime>::get();
     let minimum = BootstrapHeight::<Runtime>::get();
     let candidates = totals.candidates;
@@ -53,11 +199,27 @@ pub(super) fn stage(stage: Stage) -> Weight {
             }
         },
         Stage::Pos => {
+            let work = maintenance(delegation::deferred::has_ready(), subnets::index_pending(),
+                                   reward_buy::due(height));
+            #[cfg(feature = "stake-layout-v25")]
+            let work = work
+                .saturating_add(delegation::member_layout::step_weight())
+                .saturating_add(delegation::member_layout::access_weight(
+                    if delegation::deferred::has_ready() { delegation::deferred::RELEASES_PER_BLOCK as u64 } else { 0 },
+                ));
+            time += work.ref_time();
+            proof += work.proof_size();
             // Self-bonds and nominations can be withdrawn while outgoing
             // backing remains productive until the next successful election.
-            let elected = transactions::RewardAccounts::<Runtime>::get();
-            time = time.saturating_add(elected.saturating_mul(25_000_000));
-            proof = proof.saturating_add(elected.saturating_mul(256));
+            let elected = transactions::RewardAccounts::<Runtime>::get()
+                .max(participation::outgoing_count(height));
+            // With a full proof, every elected allocation is processed. One
+            // owner may self-bond and also allocate across MAX_NOMINEES seats.
+            // Dense 1,024-owner/16-seat first enqueues exceeded the sparse budget.
+            let extra_seats = u64::from(spec.seats.saturating_sub(1)).min(MAX_NOMINEES as u64);
+            let per_owner = 350_000_000 + extra_seats * 20_000_000;
+            time = time.saturating_add(elected.saturating_mul(per_owner));
+            proof = proof.saturating_add(elected.saturating_mul(2048));
             terminal_height(&spec)
                 .and_then(|end| height.checked_sub(end))
                 .is_some_and(|offset| offset % staking::SESSION_LENGTH == 0)
@@ -66,9 +228,112 @@ pub(super) fn stage(stage: Stage) -> Weight {
     if election_possible {
         // A block can submit at most one newly funded position per SignedTx.
         let max_positions = positions.saturating_add(MAX_BLOCK_TRANSACTIONS as u64);
-        let scheduled_per_position = 20_000_000u64 + u64::from(spec.seats) * 3_000_000;
+        // A 64-seat founding election on 1,024 funded positions, each nominator
+        // approving 16 candidates, took up to 459 ms in the compiled guest.
+        // Budget the full voter scan even when the outgoing set is tiny.
+        let scheduled_per_position = 120_000_000u64 + u64::from(spec.seats) * 8_000_000;
         time = time.saturating_add(max_positions.saturating_mul(scheduled_per_position));
-        proof = proof.saturating_add(max_positions.saturating_mul(512));
+        // The targets alone can occupy 512 bytes, before the funded balance,
+        // map key and trie branches. Size for distinct nomination rows.
+        proof = proof.saturating_add(max_positions.saturating_mul(2_048));
     }
     Weight::from_parts(time, proof)
+}
+
+fn maintenance(exits: bool, index: bool, purchases: bool) -> Weight {
+    let mut work = Weight::zero();
+    if exits {
+        work += epochs::scheduler::EXIT_WEIGHT
+            .saturating_mul(delegation::deferred::RELEASES_PER_BLOCK as u64);
+    }
+    if index {
+        work += Weight::from_parts(16 * MILLISECOND, 32 * 1024);
+    }
+    if purchases {
+        work += Weight::from_parts(BOOK_REF_TIME, BOOK_PROOF);
+    }
+    work
+}
+
+fn available(base: Weight, purchase_due: bool) -> Weight {
+    // Leave room for ordinary transactions, the deadline index probes and the
+    // configured committee's largest certificate. The same choice is available
+    // to the pool at the parent head before next-block votes are known.
+    let signers = u64::from(Params::<Runtime>::get().seats);
+    // A due reward purchase shares 32 ms of ordinary headroom with its
+    // enlarged book reservation. Even at full staking participation, the
+    // remaining 68 ms covers a native transfer plus a direct alpha withdrawal.
+    let ordinary_ms = if purchase_due { 68 } else { 100 };
+    let reserved = Weight::from_parts(
+        // FRAME adds encoded extrinsic length to the declared proof weight.
+        // Leave space for both that wire certificate and its verification.
+        (ordinary_ms + 10 * signers) * MILLISECOND, (128 + 12 * signers) * 1024,
+    );
+    let budget = BLOCK_LIMIT.saturating_sub(base).saturating_sub(reserved);
+    budget.min(epochs::scheduler::MAX_BUDGET)
+}
+
+pub(crate) fn epoch_plan(height: u32) -> epochs::scheduler::Plan {
+    epochs::scheduler::plan(height, available(base(Stage::Pos, height), reward_buy::due(height)))
+}
+
+pub(super) fn stage(stage: Stage) -> Weight {
+    let height = System::block_number();
+    let core = base(stage, height);
+    if stage == Stage::Pos {
+        return core.saturating_add(epochs::scheduler::plan(height, available(core, reward_buy::due(height))).weight);
+    }
+    core
+}
+
+/// Covers ML-DSA commit verification and the in-body key/signature bytes.
+pub(super) fn signed_stage(votes: usize) -> Weight {
+    stage(Stage::Pos).saturating_add(Weight::from_parts(
+        10 * MILLISECOND * votes as u64,
+        6 * 1024 * votes as u64,
+    ))
+}
+
+#[cfg(test)]
+#[test]
+fn busiest_ordinary_staking_block_reserves_the_whole_epoch_budget() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        Params::<Runtime>::put(Genesis { seats: MAX_SEATS, ..Genesis::default() });
+        let funded = crate::accounting::MAX_FUNDED_POSITIONS;
+        transactions::NativeTotals::<Runtime>::put(NativeHoldings {
+            candidates: u64::from(MAX_SEATS), nominators: funded - u64::from(MAX_SEATS),
+            ..Default::default()
+        });
+        transactions::RewardAccounts::<Runtime>::put(funded);
+        // This empty fixture already charges the initial index scan in base().
+        // Add precisely the other two jobs that a busy production block can owe.
+        assert!(subnets::index_pending());
+        assert!(!delegation::deferred::has_ready() && !reward_buy::due(1));
+        let busy = base(Stage::Pos, 1).saturating_add(maintenance(true, false, true));
+        #[cfg(feature = "stake-layout-v25")]
+        let busy = busy.saturating_add(delegation::member_layout::access_weight(
+            delegation::deferred::RELEASES_PER_BLOCK as u64,
+        ));
+        let epoch = available(busy,true);
+        assert_eq!(epoch, epochs::scheduler::MAX_BUDGET);
+        let signer=silt_consensus::Signer::from_seed(&[8;32]);
+        let signed_weight=|action| {
+            let auth=signer.sign_action(&[7;32], &(0u64,&action).encode());
+            let tx=SignedTx {nonce:0,action,auth};
+            let weight=transaction(&tx);
+            let bytes=transaction_extrinsic(tx).encode().len() as u64;
+            weight.saturating_add_proof_size(bytes)
+        };
+        let transfer=signed_weight(Action::Transfer {to:[1;32],amount:1});
+        let withdraw=signed_weight(Action::Paid {fee:FeePayment::Native,
+            call:EconomicCall::Delegation(delegation::DelegationCall::Withdraw {
+                asset:b"ALPHA".to_vec().try_into().unwrap(),validator:[1;32],amount:None})});
+        let seats=u64::from(MAX_SEATS);
+        let certificate=Weight::from_parts(10*seats*MILLISECOND,(12*seats+1)*1024);
+        use frame_support::dispatch::DispatchClass;
+        let limits=SdkBlockWeights::get();
+        let overhead=limits.base_block + limits.get(DispatchClass::Mandatory).base_extrinsic
+                     + limits.get(DispatchClass::Normal).base_extrinsic.saturating_mul(2);
+        assert!((busy+epoch+certificate+overhead+transfer+withdraw).all_lte(BLOCK_LIMIT));
+    });
 }

@@ -452,6 +452,10 @@ pub fn turnover(spec: &Genesis, height: u32) -> Result<()> {
     if offset % SESSION_LENGTH == SESSION_LENGTH - 1 {
         let next = crate::elect_funded_stake(spec.seats)?;
         if crate::funded(&next, spec) {
+            #[cfg(feature = "sdk")]
+            if crate::sdk_economy() {
+                crate::sdk::participation::save_outgoing(height);
+            }
             for (outgoing, _) in &voters {
                 if !next.contains_key(outgoing) && !Bonds::<Runtime>::contains_key(outgoing) {
                     release_retired_keys(outgoing);

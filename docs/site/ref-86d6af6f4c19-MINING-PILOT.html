@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Measure mining across independent hosts · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Measure mining across independent hosts</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/MINING-PILOT.md</code></p><h1 id="measure-mining-across-independent-hosts">Measure mining across independent hosts</h1>
+<p>Use this pilot to find out how a three-second target behaves on the connections and CPUs that will actually run SILT. Each operator runs their own node and exports a public JSON receipt. The pilot spec selects timed PoW v9. The packaged operator rehearsal continues to use its separate v8 spec.</p>
+<h2 id="agree-on-one-genesis">Agree on one genesis</h2>
+<p>Use the same reviewed source revision. Build the node in release mode on each platform. Record the machine model, core count, memory and the number of mining processes. Each node runs one mining thread. Measure each participating CPU with the release nonce-loop benchmark, using one thread per planned node. The command below reports completed trials and hashes per second. <a href="ref-b506522f64f7-MINING.html">RandomX comparison procedure</a></p>
+<pre><code class="language-sh">cargo build --release --locked --manifest-path substrate/node/Cargo.toml
+cargo run --release --locked --manifest-path substrate/consensus/Cargo.toml \
+  --example miner_benchmark -- 1 1000 32768
+</code></pre>
+<p>Choose a UTC start at least five minutes ahead. As an initial estimate, multiply the first-stage miners’ combined measured hashes per second by three. Use an integer from 1 through 4,294,967,295. One coordinator creates <strong>one</strong> spec and distributes those exact bytes. Set <code>pilot_start</code> and <code>pilot_difficulty</code> to your agreed values.</p>
+<pre><code class="language-sh">python3 mining_pilot.py create --start &quot;$pilot_start&quot; --difficulty &quot;$pilot_difficulty&quot; --out pilot-spec.json
+silt-node wallet genesis --genesis pilot-spec.json
+</code></pre>
+<p>Compare both the printed file SHA-256 and the genesis hash among all operators. An example UTC format is <code>2027-01-15T18:00:00Z</code>. Start miners at or after the agreed time. Keep the published spec and a fresh node directory for this pilot. The first 192 blocks are for observation. The configuration schedules the first eligible election at 208, the next election at 216 and the earliest terminal mining checkpoint at 224. Those heights and the inherited maturity, bond and quorum settings are rehearsal inputs.</p>
+<h2 id="collect-one-receipt-per-host">Collect one receipt per host</h2>
+<p>Run from the operator kit directory. Set <code>node_binary</code> to the release binary and <code>node_home</code> to a fresh private directory. Replace the peer hostname with the actual reachable peer endpoint. Each participant should have working routes to the rest of the pilot. An observer can pass <code>--observer</code> to <code>init</code>. Start the node with mining off.</p>
+<pre><code class="language-sh">python3 silt_operator.py --home &quot;$node_home&quot; init --node &quot;$node_binary&quot; --spec pilot-spec.json \
+  --peer-listen 0.0.0.0:30333 --peer peer-b.example:30333
+python3 silt_operator.py --home &quot;$node_home&quot; run --interval-ms 50
+</code></pre>
+<p>In a second terminal on each host, start the collector <strong>before block 1</strong>. Give each host a distinct public alias. Supply <code>--clock-error-ms N</code> only when you have a defensible bound for that host's UTC clock error through the run. Keep your clock synchronization measurements with the receipt. The collector uses monotonic time for local intervals even when that flag is omitted.</p>
+<pre><code class="language-sh">python3 mining_pilot.py observe --node &quot;$node_binary&quot; --spec pilot-spec.json \
+  --port 9944 --label &quot;$public_alias&quot; --out &quot;$public_alias-mining.json&quot;
+</code></pre>
+<p>Use a third terminal for the stage changes. Record the observed change heights, active miners, hardware, connection type and outages. The 50 ms authoring interval limits the extra wait before starting the next search. The timed PoW rule targets 3,000 ms.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">After observed height</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">0, at start time</td>
+<td>Group A runs <code>python3 silt_operator.py --home &quot;$node_home&quot; mine-on</code>.</td>
+</tr>
+<tr>
+<td style="text-align:right">48</td>
+<td>Group B runs the same command and joins A.</td>
+</tr>
+<tr>
+<td style="text-align:right">96</td>
+<td>Group B runs <code>python3 silt_operator.py --home &quot;$node_home&quot; mine-off</code>. Group A keeps mining.</td>
+</tr>
+<tr>
+<td style="text-align:right">144</td>
+<td>Group B rejoins.</td>
+</tr>
+<tr>
+<td style="text-align:right">198</td>
+<td>Collectors can export through height 192 with six successor blocks. Check that every collector has finished before stopping nodes or proceeding to the handoff.</td>
+</tr>
+</tbody>
+</table>
+<p>Each stage contains three 16-interval adjustment windows. Run additional pilots if the stages show unstable tails. The default collector timeout is one hour. A timeout writes an explicitly incomplete receipt. Allow longer with <code>--seconds</code> when the first-stage hash rate is uncertain. Operators who continue through the elected handoff can export the first PoS payout and validator evidence with the operator helper. <a href="ref-a4b15c19bc3c-OPERATORS.html">Handoff procedure</a></p>
+<h2 id="compare-results">Compare results</h2>
+<pre><code class="language-sh">python3 mining_pilot.py compare site-a-mining.json site-b-mining.json --out pilot-comparison.json
+</code></pre>
+<p>Each receipt records the build digest supplied by the operator, genesis, spec digest, canonical block hashes, cumulative work, difficulty, timestamps, first local observation times and missed polls. The collector checks the observed genesis against the supplied spec and release binary, follows parent links and recomputes every retarget and work total. It reports phase means, medians, p95s and maxima. Effective chain work per second uses only consecutively observed canonical blocks. Compare the stage means with three seconds and examine tails during arrivals and departures. The measurement includes local scheduling and RPC delay.</p>
+<p>The comparison reports disagreements at specific canonical heights. Six successor blocks give a PoW depth, and <code>finalizedAtSampling</code> separately records certificate finality. A displaced tip is a block that an observer actually saw at its local head and that was missing at the same height in its export. Counts miss unobserved stale blocks and interrupted searches. A common first-seen spread across hosts measures observation delay and includes polling and clock error. It is reported only when every host provided a clock bound. The receipt hashes support later comparison; the operators establish authorship separately.</p>
+<p>Use distribution by CPU, independent operator count, sustained participating hash rate and inter-host delays to evaluate a proposed mining duration. Use observed reorganization depths and losses of quorum to evaluate maturity, bond and handoff proposals. A short pilot cannot establish adversarial reorganization probability, economic independence, or a production-safe threshold. The local smoke test used two processes on one host. <a href="repository.html#ref-b1b42761a160">Collector verification</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#agree-on-one-genesis">Agree on one genesis</a><a href="#collect-one-receipt-per-host">Collect one receipt per host</a><a href="#compare-results">Compare results</a></aside></div></body></html>

@@ -1,0 +1,46 @@
+{
+  "comparedViewsPerHeight": 34,
+  "comparedViewsSha256": "0c57d37b609bd3639dcd4c907664c07dcf350665f1514b81a0bfc6a31ff7da93",
+  "finalHeight": 47,
+  "finalNeuronMetrics": [
+    [
+      0,
+      {
+        "dividends": 65535,
+        "emission": 410000000,
+        "incentive": 0,
+        "validator_trust": 65535
+      }
+    ],
+    [
+      1,
+      {
+        "dividends": 0,
+        "emission": 410000000,
+        "incentive": 65535,
+        "validator_trust": 0
+      }
+    ]
+  ],
+  "genesis": "0x79e06f3158a60055d36633838075bce7c044529f6c92f53ccfe1776ea188203e",
+  "historicalMetricsUnavailable": false,
+  "legacyNetuid": 1,
+  "newDockerImage": "sha256:892fa02e314bd907b5d631336319eada6072ae0d182dc9e3592f305b86ca6a59",
+  "newWasmSha256": "541ee3f158c2df173721556fb73cf4bc4803b5386ee246559f84fea0d8aff5f3",
+  "oldDockerImage": "sha256:65e0dc7c112d7c85de6dc76af07e6e3bab335c662d15c3b538cc0a8444c49e0e",
+  "oldWasmSha256": "f58ae6812b22da2e4ce85ad1f5c2dd739f29318de1d67f1902cd7c5a3655d7a8",
+  "redeemedLegacyPositionGrains": 10,
+  "remainingSiltInBids": 1500,
+  "scope": "Offline compiled Wasm code replacement on cloned populated state",
+  "siltPaidByLegacyBid": 1500,
+  "snapshotAlphaBurned": 410000000,
+  "snapshotAlphaIssued": 3590000000,
+  "snapshotAlphaStaked": 2460000000,
+  "snapshotHash": "0x174e2cc1635fa87cb797bb556236f9bfe2f0042dbe41070864f1d835a3ad1c54",
+  "snapshotHeight": 29,
+  "snapshotSiltInBids": 3000,
+  "snapshotStateRoot": "0x30e701f4af19f886dd310745abb5cd80fa15ab18059f27b15833fceabc593b32",
+  "soldAlphaGrains": 5,
+  "v16Head": "0x7682a551a0652876d52e8bf96bd63fcc3a46d0b4f600f2ec20ff1d842d23941b",
+  "v17Head": "0xc5ede02e046ee380e50d867824e5461261d3bb95e916ccfc5455221e513c8ccd"
+}

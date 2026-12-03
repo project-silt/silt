@@ -1,0 +1,107 @@
+/* A single extension page adapts to the toolbar popup or an explicitly expanded tab. */
+html:not(.expanded) body {max-width:100%}
+.ui-icon {
+  width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.toolbar, #expand-wallet, #toolbar-account, .version-row {display: flex; align-items: center; gap: 8px}
+.toolbar {min-width: 0; justify-content: flex-end}
+#expand-wallet, #toolbar-account {padding: 6px 8px; font-size: 11px; line-height: 1.25}
+#expand-wallet .ui-icon {width: 13px; height: 13px}
+.nav-wide, .desktop-only, #toolbar-account, nav [data-view=settings] {display: none}
+.sr-only {position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap}
+header {gap: 8px}
+header .net-tag {max-width: 130px}
+nav {gap: 2px; padding: 6px}
+nav button {display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; font-size: 11px}
+nav .ui-icon {width: 16px; height: 16px}
+.version-row {border-top: 1px solid var(--line); padding-top: 14px; margin-top: 20px; justify-content: space-between; color: var(--muted); font-size: 12px}
+.version-row strong {font-weight: 500}
+@media(max-width:359px) {
+  #expand-wallet span {display: none}
+  header, main {padding-inline: 14px}
+  header .net-tag {max-width: 111px}
+}
+
+#market-content {display:flex; flex-direction:column}
+.market-book {display:contents}
+.market-book .quotes {order:0}
+.market-ticket {order:1; min-width:0}
+.book-details {order:2}
+#own-orders-section {order:3}
+html.expanded {background: #141713}
+.expanded body {width: 100%; min-height: 100vh; max-width: none; margin: 0; border: 0; border-radius: 0; overflow: visible}
+.expanded body::before {display: none}
+.expanded #expand-wallet {display: none}
+.expanded .desktop-only {display: block}
+.expanded .wallet-shortcuts {display: flex; gap: 8px; margin-top: 21px; flex-wrap: wrap}
+.expanded #toolbar-account {display: flex}
+.expanded header .net-tag {max-width: 200px}
+.expanded #account-wallet .balance-panel {--contour: #dbedaa38; background: linear-gradient(110deg,#283426,#344435); border: 1px solid #536546}
+.expanded #account-wallet .strata {
+  inset: 0; background: repeating-radial-gradient(ellipse at 110% 120%,transparent 0 8px,var(--contour) 8.9px 9.7px,transparent 10.8px 17px);
+  mask-image: linear-gradient(110deg,transparent 19%,#000 98%);
+}
+.expanded #portfolio-assets {min-width: 0; margin-top: 24px}
+#portfolio-assets .section-row {margin: 0 0 14px}
+#portfolio-assets .pager {padding: 0}
+#portfolio-assets table {width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums}
+#portfolio-assets td, #portfolio-assets th {text-align: start; border-bottom: 1px solid #343b32; padding: 13px 6px}
+#portfolio-assets th {color: var(--muted); font-size: 12px; font-weight: 500}
+#portfolio-assets td:nth-child(2), #portfolio-assets th:nth-child(2), #portfolio-assets td:last-child {text-align: end}
+#portfolio-assets .asset-mark {display:inline-grid; place-items:center; width:30px; height:30px; margin-right:10px; border-radius:10px; color:var(--lime); background:#323b2c; font-size:13px}
+.expanded #alpha-wallet-row {display:none}
+@media(min-width:760px) {
+  .expanded body {
+    display: grid; grid-template-columns: clamp(178px, 17vw, 238px) minmax(0, 1fr); grid-template-rows: 76px 1fr;
+    grid-template-areas: "brand toolbar" "nav main"; align-items: stretch; background: #171b17;
+  }
+  .expanded header {display: contents}
+  .expanded #brand {grid-area: brand; position: sticky; top:0; align-self: start; height: 76px; padding-left: 25px; border-right: 1px solid #333c30; background:#191e19}
+  .expanded #brand img {width:37px; height:37px; margin-right:4px}
+  .expanded .toolbar {grid-area: toolbar; justify-content: flex-end; padding: 17px clamp(22px,4vw,68px); border-bottom:1px solid #313830; gap:12px}
+  .expanded .toolbar .net-tag, .expanded #toolbar-account {padding:7px 12px; font-size:12px}
+  .expanded nav {
+    grid-area: nav; display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; gap:5px; position:sticky;
+    top:76px; align-self:start; height:calc(100vh - 76px); padding:22px 14px; border:0; border-right:1px solid #333c30; background:#191e19;
+  }
+  .expanded nav button {display:flex; flex:none; flex-direction:row; width:100%; gap:12px; padding:12px; font-size:14px; line-height:1.3; text-align:start; border-radius:8px}
+  .expanded nav .ui-icon {height:18px; width:18px}
+  .expanded nav .nav-wide {display:inline}
+  .expanded nav [data-view=miners] span:first-of-type, .expanded nav [data-view=plans] span:first-of-type {display:none}
+  .expanded nav [data-view=settings] {margin-top:auto}
+  .expanded nav button[aria-current=page] {background:#333e2e; color:#dfecaf}
+  .expanded main {grid-area:main; width:min(100%,1236px); margin:0 auto; padding:clamp(24px,3.1vw,52px) clamp(24px,4vw,68px) 30px; min-width:0}
+  .expanded main > .tab {min-width:0}
+  .expanded .title-row {margin-bottom:28px}
+  .expanded h1 {font-size:clamp(31px,3vw,46px); letter-spacing:-.054em}
+  .expanded h2 {font-size:19px}
+  .expanded #account-wallet {display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:20px}
+  .expanded .balance-panel {display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:250px; padding:clamp(20px,2.35vw,36px); border-radius:16px}
+  .expanded .balance-panel .balance {margin:9px 0 16px}
+  .expanded .balance strong {font-size:clamp(34px,4.1vw,65px); letter-spacing:-.068em; line-height:1.1}
+  .expanded .balance span {font-size:20px}
+  .expanded .balance-detail, .expanded #portfolio-assets {padding:22px; background:#1d221d; border:1px solid #363e33; border-radius:14px}
+  .expanded .balance-detail .section-row {margin:0 0 12px}
+  .expanded .balance-detail .ledger > div:last-child {border:0}
+  .expanded .balance-detail .ledger dd {font-size:15px}
+  .expanded #portfolio-assets {grid-column: 1/-1; margin:0}
+  .expanded #snapshot {margin-top:23px}
+  .expanded #onboarding {max-width:730px; padding:36px}
+  .expanded #onboarding .intro-copy,.expanded #onboarding p {max-width:380px}
+  .expanded #plans,.expanded #settings,.expanded #accounts,.expanded #account-entry {max-width:720px}
+  .expanded .market-bar {max-width:475px}
+  .expanded #market-content {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:0 24px;align-items:start}
+  .expanded .market-book {display:block}
+  .expanded .market-ticket {margin-top:16px}
+  .expanded .market-ticket .trade-actions {margin-top:0}
+  .expanded #market-content .books {padding:14px; background:#1d221d; border:1px solid #363e33;border-radius:10px}
+  .expanded #market-content .books th,.expanded #market-content .books td {padding:7px 2px;font-size:12px}
+  .expanded #own-orders-section {grid-column:1/-1}
+}
+@media (max-width:759px) {
+  .expanded main {width:min(100%,620px);margin-inline:auto}
+  .expanded #toolbar-account span {display:none}
+  .expanded #account-wallet .balance-detail {margin-top:16px}
+  .expanded nav {margin-top:auto}
+}

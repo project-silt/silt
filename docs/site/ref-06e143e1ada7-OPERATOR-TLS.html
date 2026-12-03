@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Invitation toolbox TLS backport · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Invitation toolbox TLS backport</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/OPERATOR-TLS.md</code></p><h1 id="invitation-toolbox-tls-backport">Invitation toolbox TLS backport</h1>
+<p>Use <code>silt-sdk:v20-invite-tls</code> for the ARM64 operator toolbox. The December 1 build adds the Python Software Foundation's certificate distrust protection for CVE-2026-115557. The patch rejects verified chains containing any of eight compromised intermediate public keys, including cross-signatures under other roots. <a href="https://github.com/psf/advisory-database/blob/main/advisories/python/PSF-2026-46.json">Python advisory</a> · <a href="https://github.com/python/cpython/commit/98f0e4ed349f370dc8a00366da1a9797e11c9ed5">Official CPython 3.13 backport</a></p>
+<p>The overlay builds the two affected production files from Debian's exact <code>python3.13 3.13.5-2+deb13u5</code> source with the upstream CPython patch. The complete upstream SHA-256 distrust table is compiled into <code>_ssl</code>. Build dependencies are installed only in the builder. The final image inherits the invitation toolbox's Python interpreter, existing HTTP backport and operator executables. The shell-free network peer ships separately. Contributions from CPython are distributed under the included <a href="repository.html#ref-06d674ef4803">Python license</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Input or result</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base operator image ID</td>
+<td><code>e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76</code></td>
+</tr>
+<tr>
+<td>Reviewed overlay image ID</td>
+<td><code>13f7ebbe09ea2e2a3656adab34bf20e48eebb898d4c7579340c3e36d623682f9</code></td>
+</tr>
+<tr>
+<td>Debian source control file</td>
+<td><code>4be84e20fb902354fa86955e2fbea6e8bdbd158f54833423488308a9b3532662</code></td>
+</tr>
+<tr>
+<td>Debian packaging tarball</td>
+<td><code>a51f456e654ce2c9b40cc1db8005e5041cdb0b2c3aa96ab0871c49fe95280366</code></td>
+</tr>
+<tr>
+<td>Original Python source tarball</td>
+<td><code>93e583f243454e6e9e4588ca2c2662206ad961659863277afcdb96801647d640</code></td>
+</tr>
+<tr>
+<td>Two-file upstream patch</td>
+<td><code>95020962b5378a2fbcff1ce205e088d84794548f9c87e6a35d0db57b31912a19</code></td>
+</tr>
+<tr>
+<td>Operator's rebuilt <code>_ssl</code> module</td>
+<td><code>940cd3bd309c17fc0a9a31e66e4f073418678de45fbee07ae9bbcb54c9a4934a</code></td>
+</tr>
+</tbody>
+</table>
+<p>From the source checkout, verify the input tag, build against the signed Debian snapshot dated <code>20261201T180000Z</code>, then check the result on loopback. The test generates a temporary local certificate and verifies TLS hostname and trust. It also checks that the complete 256 bytes of the upstream key table occur exactly once in the loaded extension.</p>
+<pre><code class="language-sh">test &quot;$(docker image inspect --format '{{.Id}}' silt-sdk:v20-invite-rc)&quot; = \
+    sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76 &amp;&amp;
+docker build --platform linux/arm64 -t silt-sdk:v20-invite-tls \
+    -f packages/silt-testnet/docker/OperatorTLS.Dockerfile packages/silt-testnet/patches
+docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev \
+    -v &quot;$PWD/packages/silt-testnet/check_operator_tls.py:/check.py:ro&quot; \
+    -v &quot;$PWD/packages/silt-testnet/patches/cpython-ssl-denylist.patch:/source.patch:ro&quot; \
+    silt-sdk:v20-invite-tls python3 -I /check.py --patch /source.patch
+</code></pre>
+<p>Debian's package database still reports the distributor version. Inventory tools based only on package versions will keep the corresponding advisory open. Tie this disposition to the verified module hash. When the system interpreter is upgraded, rebuild the toolbox with the distribution fix and repeat the TLS test.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

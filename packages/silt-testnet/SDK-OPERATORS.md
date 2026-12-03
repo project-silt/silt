@@ -1,5 +1,7 @@
 # Run the Silt SDK testnet
 
+To mine with your own wallet and practise the PoW-to-staking transition on one computer, start with the [persistent personal localnet](PERSONAL-LOCALNET.md).
+
 The SDK node exposes Substrate JSON-RPC and exchanges blocks over the Polkadot SDK peer network. Its runtime starts with zero SILT. A Silt wallet generates a prefix-42 address and signs with ML-DSA-65. Keep the key file and validator voting journal private.
 
 The current checkout packages these operations in [siltcli](../../substrate/clients/SILTCLI.md). The frozen RC1 image uses the individual commands below.
@@ -87,6 +89,19 @@ silt-sdk-node --chain /chain/silt-raw.json --base-path /data/node --database par
 
 A boot node helps peers find one another. Checkpoint ballots travel only between directly connected peers. To finalize a block, the leader must collect enough votes in each voting phase from its own signer and connected elected validators. The votes must meet the minimum signer count, the minimum signing stake, and strictly more than two-thirds of the elected backing. An observer can relay blocks but cannot forward votes.
 
+With SDK v14, each staking block credits the signatures for the preceding checkpoint. The runtime verifies them against the elected keys and backing that applied to that checkpoint. It divides the full subsidy and fees among those signers and their backers. The allocation uses whole grains, with remainder grains assigned deterministically. The burn counter does not change for a missed vote. The validator and its nominators keep their full principal.
+
+If the parent certificate lacks an elected signer, the new producer can request its previously issued commit before building the paying block. Nodes check the parent, round, signing key and signature before counting it. On the first vote for a new staking block, a validator declines a proposal that drops a signer from its verified parent certificate for the same round. The updated v14 host also checks the validator’s own saved commit, even when the certificate it received omitted that vote. The host verifies it against the parent hash, round, signing key and historical committee before applying this preference. A retry can honor a previously agreed block. Finalized block validity is independent of each node’s local certificate. A stopped signer can be paid for a commit it made before shutdown. An unreachable or excluded signature can miss the deadline. A missing signer increases the shares paid to the others. The chain can verify inclusion but cannot determine why a signature is missing. Use `siltcli rewards` to see the finalized result. SDK v13 instead burned unpaid entitlements. SDK v12 used the included signing stake to divide the entire reward before peer recovery was introduced.
+
+To reproduce the signing-reward test on a local Docker host, select a fresh output filename. The script creates four validators, an observer and two nominator wallets, shuts down one validator, then restarts it from the same database. The JSON records the block hashes, balances and signer identities used to check each payout.
+
+```sh
+docker build -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:active-signing-v14 .
+python3 substrate/localnet/sdk_signer_rewards.py --image silt-sdk:active-signing-v14 --output signer-outage-local.json
+```
+
+To exercise a late reply, build a separate image with `--build-arg SILT_BUILD_DELAYED_COMMIT=true` and a fresh tag. Run the same command with that image, `--delayed-commit` and a fresh output filename. One test validator delays its outgoing reply for 1.2 seconds after signing. The receipt records the original certificate, the producer that retrieved the signature and the finalized payout. [Recorded delayed reply](../../substrate/localnet/verified-sdk-delayed-commit-v13.json.gz)
+
 For the four-validator rehearsal, exchange each validator's peer ID and reachable multiaddress. Add the other three with repeated `--reserved-nodes` flags, as in the Docker rehearsal. If blocks sync but finality stalls, compare the local `system_peers` results against those IDs and the elected backing, restore any missing quorum connections, and check that `chain_getFinalizedHead` advances. Recheck connectivity when the validator set changes.
 
 Get the public genesis hash from the local node. Compare it with the other operators, then set `SILT_GENESIS` to that exact `0x`-prefixed hash. These read-only JSON-RPC examples use Python, which is included in the release image.
@@ -120,6 +135,14 @@ python3 sdk_custody.py --rpc http://127.0.0.1:9944 --height 33
 ```
 
 Use the actual first staking height if the election was delayed. Compare the output's genesis, block and state root across operators. The report reconstructs custody from individual positions, funded orders, grants, services and tasks and checks it against phase issuance and burns. This full scan is intended for a local synced node.
+
+Before rehearsing a populated SDK state on v20, run this read-only check from the Silt checkout. Set `SILT_RPC` and `SILT_GENESIS` to the endpoint and expected genesis of the source chain. Supply the host build of `silt-custody` or put the decoder on your path. The default selects the finalized tip. The optional `--height` selects an earlier finalized state on a node that retains it.
+
+```sh
+python3 substrate/localnet/sdk_staking_capacity.py --rpc "$SILT_RPC" --genesis "$SILT_GENESIS"
+```
+
+The check counts every funded bond and nomination because the election reads both, including candidates who ultimately lose. It also measures unique recipients of the current and outgoing elections. The latter can keep earning through a rotation, even after some participants have unbonded. The JSON includes the block hash and each population. Exit status zero means they fit the v20 testnet envelope of 1,024 positions and there is room for the minimum founding signers. It is one input to an upgrade rehearsal. If any population exceeds the bound, rehearse that exact state and its exit path separately. Existing principal, top-ups and exits keep their ordinary semantics. [Population check](../../substrate/localnet/sdk_staking_capacity.py)
 
 For a planned restart or relocation, stop the previous signer first and retain the complete node database, key and voting journal together. Start in observer mode if the latest signing history is unavailable. Recover the journal or use the chain's validator-key rotation procedure before resuming signing. Running two instances with copies of a single validator key can violate the committee's honest-stake assumption.
 

@@ -1,22 +1,46 @@
 """Sign locally, submit via standard Substrate RPC, and read finalized Silt receipts."""
 
 import argparse
+import getpass
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 import time
+import warnings
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_EXTRINSIC_BYTES = 1024 * 1024
+# A finalized block may also contain the dedicated 3 MiB runtime-upgrade
+# call, with its compact code length, call and extrinsic envelope.
+MAX_BLOCK_ITEM_BYTES = 3 * 1024 * 1024 + 16
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def supports_sdk(version, minimum=10):
+    return type(version) is int and minimum <= version <= 27
+
+
+def uid_limits(chain, asset, block, version):
+    if version < 17:
+        legacy = dict(roster=32, permits=32, weight_targets=32)
+        return dict(yuma=legacy, null=legacy, current=legacy if asset is not None else None)
+    return chain.query({"UidLimits": {"asset": asset}}, block)
+
+
+def check_targets(uids, limits):
+    require(limits is not None, "subnet has no epoch roster")
+    require(len(uids) <= limits["weight_targets"], f"subnet allows at most {limits['weight_targets']} scored targets")
+    require(all(uid == 65535 or 0 <= uid < limits["roster"] for uid in uids),
+            f"choose a UID below {limits['roster']} or the burn target")
 
 
 def normalize_hash(value):
@@ -44,6 +68,14 @@ def extrinsic_bytes(wire, *, limit=MAX_EXTRINSIC_BYTES):
 
 
 def local(wallet, *args, data=None):
+    if len(args) == 2 and hasattr(args[1], "wallet_command"):
+        return args[1].wallet_command(wallet, args[0], data)
+    if args and args[0] in ("sign", "accept") and isinstance(data, dict) and "wallet_password" not in data:
+        key = Path(args[1])
+        if key.stat().st_size != 32:
+            with key.open("rb") as infile:
+                if infile.read(8) == b"SILTSR16":
+                    data = {**data, "wallet_password": wallet_password()}
     proc = subprocess.run(
         [str(wallet), *map(str, args)],
         input=json.dumps(data),
@@ -53,6 +85,33 @@ def local(wallet, *args, data=None):
     )
     require(proc.returncode == 0, proc.stderr.strip() or "wallet failed")
     return json.loads(proc.stdout)
+
+
+def hidden_prompt(label):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            return getpass.getpass(label)
+        except getpass.GetPassWarning as error:
+            raise ValueError("a terminal with hidden input is required") from error
+
+
+def wallet_password(confirm=False):
+    descriptor = os.getenv("SILT_WALLET_PASSWORD_FD")
+    if descriptor is not None:
+        require(descriptor.isdecimal() and int(descriptor) >= 3,
+                "SILT_WALLET_PASSWORD_FD must name an open descriptor other than standard input or output")
+        # Duplicate the descriptor so the caller retains ownership.
+        with os.fdopen(os.dup(int(descriptor)), encoding="utf-8") as pipe:
+            password = pipe.readline(4097).rstrip("\r\n")
+        require(0 < len(password) <= 4096, "expected a wallet password on the supplied descriptor")
+        return password
+    require(sys.stdin.isatty(), "unlock the wallet from a terminal or provide SILT_WALLET_PASSWORD_FD")
+    password = hidden_prompt("Wallet encryption password: ")
+    require(password, "a wallet encryption password is required")
+    if confirm:
+        require(password == hidden_prompt("Confirm wallet encryption password: "), "wallet passwords differ")
+    return password
 
 
 def rpc(endpoint, method, params):
@@ -68,9 +127,11 @@ def rpc(endpoint, method, params):
     require(len(raw) <= MAX_RPC_RESPONSE_BYTES, "RPC response exceeds 8 MiB")
     reply = json.loads(raw)
     require(
-        reply.get("jsonrpc") == "2.0" and reply.get("id") == 1,
+        isinstance(reply, dict) and reply.get("jsonrpc") == "2.0"
+        and type(reply.get("id")) in (int, float) and reply["id"] == 1,
         "mismatched RPC response",
     )
+    require(("result" in reply) != ("error" in reply), "RPC response must contain exactly one result or error")
     require("error" not in reply, f"{method}: {reply.get('error')}")
     return reply["result"]
 
@@ -105,6 +166,9 @@ class Chain:
         response = local(self.wallet, "query-decode", data=result)
         require("Error" not in response, response.get("Error"))
         key = query if isinstance(query, str) else next(iter(query))
+        # Both relay previews return the same SCALE answer variant.
+        if key == "CheckMechanismRelay":
+            key = "CheckTimedGrade"
         return response[key]
 
     def account(self, value):
@@ -112,10 +176,21 @@ class Chain:
             bytes.fromhex(local(self.wallet, "decode-address", value)["account"])
         )
 
-    def prepare(self, key, action, finalized=True):
+    def prepare(self, key, action, finalized=True, *, identity=None, snapshot=None):
         """Take every pre-sign quote from one immutable state; expose actual fills and limits."""
-        height, block = self.head(finalized)
-        actor = list(bytes.fromhex(local(self.wallet, "address", key)["account"]))
+        height, block = self.head(finalized) if snapshot is None else snapshot
+        version = self.call("state_getRuntimeVersion", block)
+        require(
+            isinstance(version, dict) and version.get("specName") == "silt-sdk"
+            and supports_sdk(version.get("specVersion"))
+            and type(version.get("transactionVersion")) is int and version["transactionVersion"] == 1,
+            "unsupported Silt runtime or transaction version for signing",
+        )
+        wallet_identity = identity if identity is not None else local(self.wallet, "address", key)
+        if wallet_identity.get("scheme") == "sr25519":
+            require(version["specVersion"] >= 16,
+                    "Bittensor-key spending requires Silt SDK v16 or newer")
+        actor = list(bytes.fromhex(wallet_identity["account"]))
         funds = self.query({"Account": {"account": actor}}, block)
         quote = {
             "height": height,
@@ -128,9 +203,37 @@ class Chain:
         if paid is None:
             return quote
         fee, call = paid["fee"], paid["call"]
+        epoch = call.get("Epoch", {})
+        for name in ("SetWeights", "SetWeightsVersioned", "RevealWeights"):
+            if name not in epoch:
+                continue
+            grade = epoch[name]
+            require(version["specVersion"] >= 11,
+                    "unsupported runtime for subnet weights")
+            if version["specVersion"] >= 16:
+                policy = self.query({"WeightsVersion": {"asset": grade["asset"]}}, block)
+                require(grade.get("version_key", 0) >= policy["minimum"],
+                        f"weights version is below the subnet minimum of {policy['minimum']}")
+            else:
+                require(name == "SetWeights", "versioned weights and manual reveals require SDK v16")
+            if name == "RevealWeights":
+                uids = grade["uids"]
+            else:
+                uids = [uid for uid, _ in grade["weights"]]
+            check_targets(uids, uid_limits(self, grade["asset"], block, version["specVersion"])["current"])
+            break
         supply = self.query("Supply", block)
         base = supply["fee"]
         book_fee = fee.get("Book") if isinstance(fee, dict) else None
+        staked_fee = fee.get("StakedBook") if isinstance(fee, dict) else None
+        if staked_fee is not None:
+            require(version["specVersion"] >= 11,
+                    "fees from subnet stake require Silt SDK runtime v11 or later")
+            book_fee = staked_fee["limits"]
+            withdrawal = call.get("Delegation", {}).get("Withdraw")
+            require(withdrawal is not None and withdrawal["asset"] == book_fee["asset"]
+                    and withdrawal["validator"] == staked_fee["validator"],
+                    "a staked fee must use the asset and validator of the signed withdrawal")
         if book_fee is not None:
             asset = book_fee["asset"]
             q = self.query(
@@ -143,9 +246,12 @@ class Chain:
                 },
                 block,
             )
-            fee_balance = self.query({"Holding": {"asset": asset, "account": actor}}, block)[
-                "balance"
-            ]
+            if staked_fee is None:
+                fee_balance = self.query({"Holding": {"asset": asset, "account": actor}}, block)["balance"]
+            else:
+                position = self.query({"SubnetPosition": {"asset": asset, "holder": actor,
+                                                          "validator": staked_fee["validator"]}}, block)
+                fee_balance = position["stake"]
             require(
                 q["tokens_sold"] <= min(fee_balance, book_fee["max_tokens"])
                 and height < book_fee["valid_until"],
@@ -161,6 +267,17 @@ class Chain:
                 "ticker": bytes(asset).decode("ascii"),
                 "grains_per_token": 10**9,
             }
+            if staked_fee is not None:
+                amount = withdrawal["amount"]
+                net = fee_balance - q["tokens_sold"] if amount is None else amount
+                require(amount is None or amount > 0, "withdraw a positive quantity or all")
+                gross = net + q["tokens_sold"]
+                require(gross <= fee_balance, "withdrawal and fee exceed the staked position")
+                require(gross == fee_balance or gross <= position["max_partial"],
+                        "partial redemption would exhaust shares; withdraw all instead")
+                quote["withdrawal_quote"] = {"asset": asset, "validator": staked_fee["validator"],
+                                              "redeemable": fee_balance, "gross_redeemed": gross,
+                                              "fee_tokens": q["tokens_sold"], "net_received": net}
         elif fee == "Native":
             require(
                 funds["free"] >= base, "insufficient available SILT for the chain fee"
@@ -182,15 +299,32 @@ class Chain:
                 and height < grant[1],
                 "grant missing, expired, or bound to another call",
             )
-        if "PathPay" in call.get("Market", {}):
-            path = call["Market"]["PathPay"]
+        admission = call.get("Subnet", {}).get("RegisterUid")
+        if admission is not None:
+            asset = admission["id"]
+            net = self.query({"Subnet": {"asset": asset}}, block)["subnet"]
+            require(net["version"] == admission["version"], "subnet admission policy version changed")
+            gate = net["rules"]["admission"]
+            if isinstance(gate, dict) and "Fee" in gate:
+                holding = self.query({"Holding": {"asset": asset, "account": actor}}, block)
+                if not holding["registered_miner"]:
+                    price = gate["Fee"]
+                    require(price["amount"] <= admission["max_admission"], "admission fee exceeds the signed maximum")
+                    quote["admission_quote"] = {
+                        "grains": price["amount"],
+                        "asset": "SILT" if price["asset"] == "Silt" else bytes(asset).decode(),
+                    }
+        market = call.get("Market", {})
+        if "PathPay" in market or "PathSend" in market:
+            strict_send = "PathSend" in market
+            path = market["PathSend" if strict_send else "PathPay"]
             q = self.query(
                 {
-                    "PathQuote": {
+                    ("SendQuote" if strict_send else "PathQuote"): {
                         "payer": actor,
                         "sell": path["sell"],
                         "buy": path["buy"],
-                        "min_output": path["min_output"],
+                        **({"input": path["input"]} if strict_send else {"min_output": path["min_output"]}),
                         "book_fee": book_fee,
                     }
                 },
@@ -205,7 +339,9 @@ class Chain:
                 else 0
             )
             require(
-                q["input"] <= min(held - charged, path["max_input"])
+                q["input"] <= held - charged
+                and (q["input"] == path["input"] and q["output"] >= path["min_output"]
+                     if strict_send else q["input"] <= path["max_input"])
                 and height < path["valid_until"],
                 "path quote exceeds balance, signed input limit or expiry",
             )
@@ -314,7 +450,7 @@ class Chain:
                             "block body disagrees with finalized ancestry")
                 elif parent and header["parentHash"] != parent:
                     break
-                if any(extrinsic_bytes(item) == wanted for item in block["block"]["extrinsics"]):
+                if any(extrinsic_bytes(item, limit=MAX_BLOCK_ITEM_BYTES) == wanted for item in block["block"]["extrinsics"]):
                     receipt = self.query(
                         {"Receipt": {"tx": list(bytes.fromhex(signed["tx_id"]))}},
                         block_hash,
@@ -345,6 +481,9 @@ class Chain:
             key,
             data={"genesis": self.genesis, "nonce": preview["nonce"], "action": action},
         )
+        return self.submit_prepared(signed, preview, finalized, wait_for_receipt)
+
+    def submit_prepared(self, signed, preview, finalized=True, wait_for_receipt=True):
         require(normalize_hash(signed["account"])[2:] == bytes(preview["account"]).hex()
                 and signed["nonce"] == preview["nonce"], "signed account or nonce differs from preflight")
         self.submit(signed)

@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Run a persistent, one-validator Silt practice chain on this Docker host."""
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("SILT_LOCALNET_HOME", "~/.silt/localnet")).expanduser().resolve()
+NAME = "silt-personal-" + hashlib.sha256(os.fsencode(DATA)).hexdigest()[:12]
+OWNER = "org.silt.personal.home"
+MODE = "org.silt.personal.mode"
+META = DATA / "localnet.json"
+RAW = DATA / "chain.json"
+STAGED_RAW = DATA / ".initial-chain.json"
+DEFAULT_IMAGE = "silt-sdk:subnet-v20"
+
+
+def docker(*args, capture=True):
+    proc = subprocess.run(["docker", *map(str, args)], text=True,
+                          stdout=subprocess.PIPE if capture else None, check=True)
+    return proc.stdout.strip() if capture else None
+
+
+def save(path, text):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        except BaseException:
+            tmp.unlink()
+            raise
+    os.replace(tmp, path)
+
+
+def store(meta):
+    save(META, json.dumps(meta, indent=2) + "\n")
+
+
+@contextlib.contextmanager
+def lock():
+    DATA.mkdir(mode=0o700, exist_ok=True, parents=True)
+    with (DATA / ".lock").open("a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def mount(src, dest, readonly=False):
+    return ["--mount", f"type=bind,src={src},dst={dest}" + (",readonly" if readonly else "")]
+
+
+def endpoint(meta):
+    return f"http://127.0.0.1:{meta['port']}"
+
+
+def rpc(meta, method, params=()):
+    data = json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params)).encode()
+    req = urllib.request.Request(endpoint(meta), data, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=4) as stream:
+        res = json.load(stream)
+    if "error" in res:
+        raise ValueError(str(res["error"]))
+    return res["result"]
+
+
+def initialize():
+    if META.exists():
+        if not RAW.exists() and STAGED_RAW.is_file():
+            persisted = json.loads(META.read_text())
+            if hashlib.sha256(STAGED_RAW.read_bytes()).hexdigest() == persisted["spec_sha256"]:
+                STAGED_RAW.replace(RAW)
+        return load()
+    if (DATA / "node").exists() and any((DATA / "node").iterdir()):
+        raise ValueError(f"Found existing chain data without {META.name}. Restore its matching metadata or select a fresh SILT_LOCALNET_HOME.")
+    if RAW.exists():
+        raise ValueError(f"Found an existing {RAW.name} without {META.name}. Restore its matching metadata or select a fresh SILT_LOCALNET_HOME.")
+    port = int(os.environ.get("SILT_LOCALNET_PORT", "9944"))
+    if not 1 <= port <= 65535:
+        raise ValueError("SILT_LOCALNET_PORT must be 1–65535")
+    tag = os.environ.get("SILT_LOCALNET_IMAGE", DEFAULT_IMAGE)
+    if tag == DEFAULT_IMAGE and subprocess.run(["docker", "image", "inspect", tag],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        docker("build", "-f", ROOT / "packages/silt-testnet/docker/SDK.Dockerfile", "-t", tag, ROOT, capture=False)
+    image = docker("image", "inspect", "--format", "{{.Id}}", tag)
+    params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
+    params.update(seats=1, min_signers=1, min_signing_stake=params["min_self_bond"],
+                  mining_start_ms=int(time.time() * 1000))
+    params_path = DATA / "parameters.json"
+    save(params_path, json.dumps(params, indent=2) + "\n")
+    raw = json.loads(docker("run", "--rm", "--network", "none", *mount(params_path, "/params.json", True),
+                            image, "silt-sdk-node", "build-spec", "--parameters", "/params.json",
+                            "--runtime-wasm", "/usr/local/share/silt/runtime.wasm"))
+    raw.update(name="Silt Personal Localnet", id="silt-personal", protocolId="silt-personal")
+    save(STAGED_RAW, json.dumps(raw, separators=(",", ":")) + "\n")
+    for directory in ["node", "wallets"]:
+        (DATA / directory).mkdir(mode=0o700, exist_ok=True)
+    meta = dict(image=image, port=port, spec_sha256=hashlib.sha256(STAGED_RAW.read_bytes()).hexdigest(),
+                mode="observer", account=None, payout=None, until=None, anchor=None, genesis=None)
+    store(meta)
+    STAGED_RAW.replace(RAW)
+    return meta
+
+
+def load():
+    if not META.is_file():
+        raise ValueError("Start this localnet first with ./silt-localnet up")
+    meta = json.loads(META.read_text())
+    if not RAW.is_file() or hashlib.sha256(RAW.read_bytes()).hexdigest() != meta["spec_sha256"]:
+        raise ValueError("Local raw specification is missing or different. Restore this network's chain.json.")
+    if not (DATA / "node").is_dir() or not (DATA / "wallets").is_dir():
+        raise ValueError("A persistent data directory is missing. Check SILT_LOCALNET_HOME or restore the original directory.")
+    return meta
+
+
+def existing():
+    # Only exact container names from this helper are eligible for lifecycle actions.
+    found = docker("ps", "-a", "--filter", f"name=^/{NAME}$", "--format", "{{.Names}}")
+    if not found:
+        return None
+    info = json.loads(docker("inspect", NAME))[0]
+    if info["Config"]["Labels"].get(OWNER) != str(DATA):
+        raise ValueError(f"Container name {NAME} is occupied by another deployment")
+    return info
+
+
+def wait_ready(meta):
+    until = time.monotonic() + 50
+    while True:
+        try:
+            genesis = rpc(meta, "chain_getBlockHash", [0])
+            if not genesis or (meta["genesis"] and genesis != meta["genesis"]):
+                raise ValueError("RPC genesis disagrees with the saved chain")
+            if meta["genesis"] is None:
+                meta["genesis"] = genesis
+                store(meta)
+            return
+        except (OSError, urllib.error.URLError):
+            if time.monotonic() >= until:
+                raise ValueError(f"The node RPC did not start. Inspect docker logs {NAME}")
+            time.sleep(0.3)
+
+
+def identity_args():
+    return ["--user", f"{os.getuid()}:{os.getgid()}", "--env", "HOME=/tmp"]
+
+
+def wallet_cli(meta, args, account, offline=False, capture=False):
+    network = "none" if offline else "container:" + NAME
+    # The wallet reads and unlocks imported keys on its local terminal.
+    # Keep captured queries machine-readable and scripted public reads noninteractive.
+    terminal = ["--interactive", "--tty"] if not capture and sys.stdin.isatty() and sys.stdout.isatty() else []
+    command = ["run", "--rm", *terminal, "--network", network, *identity_args(), *mount(DATA / "wallets", "/wallets")]
+    # Homes pin the signer and node image. These newer wallet commands can
+    # run with the packaged SDK even when the saved image predates the CLI.
+    if ("transfer" in args or "stake" in args[:2] or "market" in args[:2]
+            or ("wallet" in args[:2] and "list" in args[1:3])):
+        for filename in ("siltcli", "silt_market_pages.py"):
+            command.extend(mount(ROOT / "substrate/clients" / filename, "/opt/silt/substrate/clients/" + filename, True))
+    command.extend([meta["image"], "siltcli", "--home", "/wallets", "--account", account])
+    if not offline:
+        if not meta["genesis"]:
+            raise ValueError("Start the node with ./silt-localnet up before using RPC")
+        command.extend(["--rpc", endpoint(meta), "--genesis", meta["genesis"]])
+    return docker(*command, *args, capture=capture)
+
+
+def ensure_node(meta):
+    mode = {k: meta[k] for k in ("mode", "account", "payout", "until", "anchor", "spec_sha256", "image", "port")}
+    marker = hashlib.sha256(json.dumps(["loopback-v1", mode], sort_keys=True).encode()).hexdigest()
+    info = existing()
+    key = DATA / "wallets" / "accounts" / (meta["account"] or "") / "wallet.key"
+    if meta["mode"] == "validator":
+        if not key.is_file():
+            raise ValueError("The elected wallet's signing file is missing")
+        signer = json.loads(docker("run", "--rm", "--network", "none", *identity_args(),
+                                   *mount(key, "/wallet.key", True), meta["image"], "silt-wallet",
+                                   "address", "/wallet.key"))
+        if signer["address"] != meta["payout"]:
+            raise ValueError("The signing key differs from the elected wallet. Restore its matching key file.")
+    store(meta)
+    if info and info["Config"]["Labels"].get(MODE) == marker:
+        if not info["State"]["Running"]:
+            docker("start", NAME)
+    else:
+        if info:
+            if info["State"]["Running"]:
+                docker("stop", "--time", "45", NAME)
+            docker("rm", NAME)
+        paths = [*mount(DATA / "node", "/data"), *mount(RAW, "/chain.json", True)]
+        flags = []
+        if meta["mode"] in ("miner", "validator"):
+            flags.extend(["--mine-to", meta["payout"]])
+        if meta["until"]:
+            flags.extend(["--mine-until", str(meta["until"])])
+        if meta["anchor"]:
+            flags.extend(["--election-anchor", meta["anchor"]])
+        if meta["mode"] == "validator":
+            paths.extend(mount(key, "/signer/wallet.key", True))
+            flags.extend(["--validator-key", "/signer/wallet.key"])
+        docker("run", "-d", "--name", NAME, "--label", f"{OWNER}={DATA}", "--label", f"{MODE}={marker}",
+               "--restart", "unless-stopped", "--stop-timeout", "45", *identity_args(),
+               "-p", f"127.0.0.1:{meta['port']}:{meta['port']}", *paths, meta["image"], "silt-sdk-node",
+               "--chain", "/chain.json", "--base-path", "/data", "--database", "paritydb", "--sync", "full",
+               "--blocks-pruning", "archive", "--state-pruning", "archive", "--no-telemetry", "--no-mdns",
+               "--reserved-only", "--listen-addr", "/ip4/127.0.0.1/tcp/30333",
+               "--rpc-external", "--rpc-methods", "safe", "--rpc-port", str(meta["port"]),
+               "--rpc-cors", f"{endpoint(meta)},http://localhost:{meta['port']}", *flags)
+    wait_ready(meta)
+    print(f"{meta['mode'].capitalize()} running at {endpoint(meta)}\nGenesis {meta['genesis']}\nState {DATA}")
+    if meta["until"]:
+        print(f"Mining stops at absolute height {meta['until']}. RPC stays available.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Set SILT_LOCALNET_HOME to select a separate network.")
+    parser.add_argument("--account", default="operator", help="wallet name for CLI, mining or validation")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in [("up", "start or resume the saved node mode"), ("stop", "stop the node and retain all data"),
+                            ("pause", "leave an observer running without mining or signing"),
+                            ("validate", "pin the local funded election and start the elected signer"),
+                            ("container", "print the persistent node container name")]:
+        commands.add_parser(name, help=help_text)
+    miner = commands.add_parser("mine", help="mine into the selected wallet, in the background")
+    miner.add_argument("--until", type=int, help="stop mining at this absolute block height")
+    miner.add_argument("--to", metavar="ADDRESS", help="public payout address, e.g. from the browser wallet")
+    wallet_commands = {
+        "wallet": "create or show a named wallet",
+        "status": "show the saved node, wallet and signing status",
+        "bond": "bond SILT to become a validator candidate",
+        "transfer": "send SILT to an address or a named local wallet",
+        "election": "show the funded election",
+        "validators": "list elected chain validators",
+        "nominate": "stake SILT with a chain validator",
+        "stake": "show active, unlocking and withdrawable stake",
+        "rewards": "show the wallet's finalized staking earnings",
+        "unbond": "start unlocking a nomination",
+        "withdraw": "withdraw mature stake",
+        "market": "read bids, asks and an account's open orders",
+        "subnet": "manage subnet staking, scoring and alpha purchase plans",
+        "cli": "pass a command through to the packaged wallet CLI",
+    }
+    for name, help_text in wallet_commands.items():
+        commands.add_parser(name, add_help=False, help=help_text)
+    args, tail = parser.parse_known_args()
+    if tail and args.command not in wallet_commands:
+        parser.error("unexpected arguments: " + " ".join(tail))
+    if args.command == "container":
+        print(NAME)
+        return
+    if args.command in wallet_commands:
+        meta = load()
+        cmd = tail if args.command == "cli" else [args.command, *tail]
+        if args.command == "wallet" and tail == ["create"]:
+            result = wallet_cli(meta, cmd, args.account, offline=True, capture=True)
+            print(result.replace("/wallets/accounts/", str(DATA / "wallets" / "accounts") + "/"))
+        else:
+            wallet_cli(meta, cmd, args.account, offline="wallet" in cmd[:2])
+        return
+    with lock():
+        if args.command == "stop":
+            info = existing()
+            if info and info["State"]["Running"]:
+                docker("stop", "--time", "45", NAME)
+            print(f"Stopped. Data retained at {DATA}")
+            return
+        meta = initialize() if args.command == "up" else load()
+        if args.command == "pause":
+            meta.update(mode="observer", account=None, payout=None, until=None)
+        if args.command in ("mine", "validate"):
+            if args.command == "mine" and meta["anchor"]:
+                raise ValueError("This election is already anchored. Use ./silt-localnet validate to resume the signer through the handoff and beyond.")
+            if args.command == "mine" and args.to:
+                ident = json.loads(docker("run", "--rm", "--network", "none", meta["image"],
+                                          "silt-wallet", "decode-address", args.to))
+                account = None
+            else:
+                ident = json.loads(wallet_cli(meta, ["--json", "wallet", "show"], args.account, offline=True, capture=True))
+                account = args.account
+            if args.command == "mine":
+                if args.until is not None and not 1 <= args.until <= 2**32 - 1:
+                    parser.error("--until must be a positive block height within u32")
+                meta.update(mode="miner", until=args.until)
+            else:
+                manifest = json.loads(wallet_cli(meta, ["--json", "election"], args.account, capture=True))
+                if not manifest.get("anchor"):
+                    raise ValueError("No funded election yet. Keep mining, bond at least 0.15 SILT, then check ./silt-localnet election")
+                if not any(bytes(row[0]).hex() == ident["account"] for row in manifest["committee"]):
+                    raise ValueError("The selected wallet is not in this local election")
+                if meta["anchor"] and meta["anchor"] != manifest["anchor"]:
+                    raise ValueError("Election disagrees with the saved anchor")
+                meta.update(mode="validator", anchor=manifest["anchor"], until=None)
+            meta.update(account=account, payout=ident["address"])
+        ensure_node(meta)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+        sys.exit(f"silt-localnet: {e}")

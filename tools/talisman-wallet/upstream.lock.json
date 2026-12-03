@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/TalismanSociety/talisman",
+  "release": "v3.7.1",
+  "commit": "125ff52b45a3be8d57707cf7980b4ac8f08866f5",
+  "archive_sha256": "876a1f56580f434452f974b73c13492ea429c8a5333faf54d58b6c6c3a481984",
+  "files": {
+    "apps/extension/LICENSE": "8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b",
+    "apps/extension/entrypoints/dashboard/index.html": "2ae2776857e388a71e37184b31e47caccfc96d35441e17e77fd5de12cb525c8e",
+    "apps/extension/entrypoints/popup/index.html": "b5032ecf5d017c8811f104a64b351af1faabb2de6c2f770ab28df645902086a9",
+    "apps/extension/package.json": "1bdb95d84bc4bf6b5c048832ef21e37a63d5c30efff69df8611912865976b124",
+    "apps/extension/src/core/domains/accounts/helpers.catalog.ts": "523b0e9fc4c04eefe51cddda88cbb687ab26290829be6e94b107b2121785da7e",
+    "apps/extension/src/ui/apps/dashboard/layout/DashboardAccountsSidebar.tsx": "13be9d2a384046b80a73467adf36aa8a52f88ec3a0c219d4589b19635a21420f",
+    "apps/extension/src/ui/apps/popup/components/Navigation/BottomNav.tsx": "58fe44b075ab8be232b129918f6d9fbe2bd1025796696bf85b2bde86cd940a14",
+    "apps/extension/src/ui/domains/CopyAddress/CopyAddressCopyForm.tsx": "969546820fe67d89f446146a080fd7105bb3a387fc51490b573c6be600282bfa",
+    "apps/extension/src/ui/util/shortenAddress.ts": "df37dedacb8c5311b2f7d51e5a327055092db4b95a9168616d625df80f2cd93f"
+  }
+}

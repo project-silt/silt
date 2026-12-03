@@ -1,0 +1,15 @@
+{
+  "baselineImage": "sha256:f12b6939c0a56c3e95b9f390f0b5d0f7dcc645c3a53439a9b6d493e6678cfe2c",
+  "candidateImage": "sha256:9b5a8ff3a668729f319978c43e246aea3b5e0cb975044de2ca182531fa8e678c",
+  "toolboxImage": "sha256:13f7ebbe09ea2e2a3656adab34bf20e48eebb898d4c7579340c3e36d623682f9",
+  "genesis": "0xcc40d44691718ab4b3fb119a49f6396463ef7c44d15f1d136ef01c9a360d1274",
+  "bootMultiaddrProtocol": "dns4",
+  "peerUser": "65532:65532",
+  "noPeersBeforeNamedDial": true,
+  "bothReportedCounterpart": true,
+  "publishedHostPorts": 0,
+  "peerDataVolumeSurvivedRestarts": true,
+  "bothRestartedAndReconnected": true,
+  "baselineMinedCandidateImportedHeight1": "0x38a021d1e9bf7267859f640f012e8913ffe5cb492895d2634e99a98661809b74",
+  "candidateMinedBaselineImportedHeight2": "0xb7dfc26d27fb223e0fc8f6448eb928e091571e408e843ae27f6d9e6cf82bf9f5"
+}

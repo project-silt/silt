@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Earn and spend subnet tokens on the SDK testnet · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Earn and spend subnet tokens on the SDK testnet</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/SDK-HOLDERS.md</code></p><h1 id="earn-and-spend-subnet-tokens-on-the-sdk-testnet">Earn and spend subnet tokens on the SDK testnet</h1>
+<p>A chain validator secures blocks and earns SILT. A subnet validator reviews work under that subnet’s published rules and earns its token. A participant can do both with the appropriate stake and permissions. This walkthrough uses a funded subnet owner, a worker starting with zero SILT, a reviewer starting with zero SILT and a service provider. Each signs locally with a different key.</p>
+<h2 id="set-up-your-wallet">Set up your wallet</h2>
+<p>Use Bash or Zsh, Python 3.9 or newer, the release’s silt-wallet on PATH and a synced SDK RPC after the first staking block. Enter a fresh writable directory for this exercise. On each participant’s machine set CLIENTS to the absolute path of the release’s substrate/clients directory, RPC to the local HTTP endpoint, GENESIS to the independently verified genesis hash, and TICKER to the same unused uppercase ASCII ticker. Set the four public addresses OWNER, WORKER, REVIEWER and PROVIDER. Each participant sets only their own private key path, such as WORKER_KEY. A fresh participant creates a key with the first command below and shares the address printed by the second. An existing holder uses their existing key.</p>
+<pre><code class="language-sh">silt-wallet keygen holder.key
+silt-wallet address holder.key
+export CLIENTS RPC GENESIS TICKER OWNER WORKER REVIEWER PROVIDER
+w() { python3 &quot;$CLIENTS/sdk_wallet.py&quot; --rpc &quot;$RPC&quot; --genesis &quot;$GENESIS&quot; &quot;$@&quot;; }
+r() { python3 &quot;$CLIENTS/sdk_round.py&quot; --rpc &quot;$RPC&quot; --genesis &quot;$GENESIS&quot; --ticker &quot;$TICKER&quot; &quot;$@&quot;; }
+h() { python3 &quot;$CLIENTS/sdk_holder.py&quot; --rpc &quot;$RPC&quot; --genesis &quot;$GENESIS&quot; --ticker &quot;$TICKER&quot; &quot;$@&quot;; }
+printf '&quot;Supply&quot;\n' &gt; supply-query.json
+w query supply-query.json
+</code></pre>
+<p>One SILT and one whole subnet token each contain 1,000,000,000 grains of their own asset. The rehearsal fee is 1,000,000 SILT grains. For the complete example, the owner needs the chosen registration burn plus <strong>8 fees</strong> of free SILT. That covers registration, opening the round, two grants including their escrow, and posting and funding one bid. The provider needs <strong>4 fees</strong> for publication, two reserved fees and delivery. If the owner funds the provider too, add those 4 fees and a transfer fee to the owner's budget. Obtain funds from matured mining rewards, staking income or a funded holder. No founding allocation is assumed.</p>
+<p>The holder helper reads finalized state and prints JSON for the wallet to preview or sign. A funding holder may use the following transfer for the provider. Set FUNDER_KEY to the local funding key. The provider amount here assumes the rehearsal fee above.</p>
+<pre><code class="language-sh">h fund --to &quot;$PROVIDER&quot; --amount 4000000 &gt; fund-provider.json
+w send &quot;$FUNDER_KEY&quot; fund-provider.json
+</code></pre>
+<h2 id="register-and-open-a-reviewed-round">Register and open a reviewed round</h2>
+<p>The owner inspects next_registration in the supply query and chooses the maximum SILT they will burn. The example cap is 1 SILT. Another registration can move the price before inclusion. The runtime burns the execution price if it is within the signed cap. A failed included action can still cost its fee. Registration starts the subnet at zero issuance. There is no inter-registration cooldown once the chain opens registration.</p>
+<p>Save and distribute exactly the same rules.txt and brief.txt bytes. This example uses one reviewer, a 50/50 worker/reviewer split and open admission. The owner takes zero. Adding --fixed to the register command makes the rules final at registration. The default allows the owner to submit Subnet.Edit with the current version and a complete rules object, or permanently Subnet.Freeze that version, while the subnet is idle. A fixed policy can still accept new tasks under those rules. The runtime supports its published review, dot-product and bounded-program policy types. See the <a href="ref-4ffb843769dc-SDK-WALLET.html">wallet and policy reference</a>.</p>
+<pre><code class="language-sh">MAX_BURN=1000000000
+printf '%s\n' 'Give a positive score for a correct sum with a derivation. Otherwise score zero.' &gt; rules.txt
+printf '%s\n' 'Show the sum of the first four positive integers.' &gt; brief.txt
+h register --reviewer &quot;$REVIEWER&quot; --rules rules.txt --max-burn &quot;$MAX_BURN&quot; &gt; register.json
+w preview &quot;$OWNER_KEY&quot; register.json
+w send &quot;$OWNER_KEY&quot; register.json &gt; registration-receipt.json
+h status
+h open --worker &quot;$WORKER&quot; --brief brief.txt --submit-blocks 120 --review-blocks 240 &gt; open.json
+w send &quot;$OWNER_KEY&quot; open.json &gt; open-receipt.json
+</code></pre>
+<p>The finalized subnet query shows registration_burn, fixed, version and the issued counter. Its round field shows the assigned worker, deadlines and terms commitment. Adjust the deadlines for the human work involved. Both deadlines together must fit within 4,096 blocks from opening.</p>
+<h2 id="submit-review-and-receive-the-token">Submit, review and receive the token</h2>
+<p>On the worker’s machine, save the answer as result.txt. The preparation command checks the rules and the assigned brief against finalized state. It outputs a public request binding the exact call, account, nonce and expiry. Give the owner worker-request.json. Give the reviewer the brief and result bytes. Only the worker holds WORKER_KEY.</p>
+<pre><code class="language-sh">printf '%s\n' '1 + 2 + 3 + 4 = 10.' &gt; result.txt
+r --key &quot;$WORKER_KEY&quot; --rules rules.txt submit --brief brief.txt --artifact result.txt &gt; worker-request.json
+</code></pre>
+<p>The owner inspects the account, call and expiry and runs the first command. Once that grant finalizes, the worker runs the second. Each command checks the genesis and current nonce before signing. A participant whose nonce changed prepares a fresh request. The sponsor can reclaim unused escrow using the paid Revoke call with the original worker account and nonce.</p>
+<pre><code class="language-sh"># Owner, with the public request
+w grant &quot;$OWNER_KEY&quot; worker-request.json &gt; worker-grant-receipt.json
+# Worker, after grant finality
+w use-grant &quot;$WORKER_KEY&quot; worker-request.json --sponsor &quot;$OWNER&quot; &gt; work-receipt.json
+</code></pre>
+<p>The reviewer checks the actual artifact against the brief and independently picks the integer score. Set SCORE to that choice, from 0 to 65,535. For a missing submission use a null artifact and zero score after the submission deadline. The regular reviewed example below expects a submitted result.</p>
+<pre><code class="language-sh">python3 - &quot;$WORKER&quot; &quot;$SCORE&quot; &lt;&lt;'PY' &gt; scores.json
+import json, sys
+print(json.dumps([{&quot;worker&quot;: sys.argv[1], &quot;brief&quot;: &quot;brief.txt&quot;,
+                   &quot;artifact&quot;: &quot;result.txt&quot;, &quot;score&quot;: int(sys.argv[2])}]))
+PY
+r --key &quot;$REVIEWER_KEY&quot; --rules rules.txt vote --scores scores.json &gt; reviewer-request.json
+# Owner checks the review request and funds its fee
+w grant &quot;$OWNER_KEY&quot; reviewer-request.json &gt; reviewer-grant-receipt.json
+# Reviewer signs the ballot
+w use-grant &quot;$REVIEWER_KEY&quot; reviewer-request.json --sponsor &quot;$OWNER&quot; &gt; vote-receipt.json
+</code></pre>
+<p>On the owner's machine run h status and inspect last_round. In the initial subsidy era, an accepted round in this example pays 125,000,000 subnet grains to the worker and 125,000,000 to the reviewer. The one authorized ballot settles this round. A zero score rejects it and issues zero grains. The purchase below uses a worker who earned tokens.</p>
+<h2 id="buy-a-service-for-one-subnet-grain">Buy a service for one subnet grain</h2>
+<p>The provider supplies a reachable SERVICE_ORIGIN, publishes exact terms in service-terms.txt and arranges how to receive requests and deliver bytes. The buyer gets the exact terms, public provider address and finalized offer receipt via their agreed channel. Set SERVICE_ORIGIN on both machines and export it. A 120-block delivery window starts on purchase.</p>
+<pre><code class="language-sh">export SERVICE_ORIGIN
+h publish --terms service-terms.txt --origin &quot;$SERVICE_ORIGIN&quot; &gt; publish.json
+w send &quot;$PROVIDER_KEY&quot; publish.json &gt; offer-receipt.json
+</code></pre>
+<p>Choose a fee source for this purchase. With an executable bid the <strong>book</strong> sells part of the buyer’s tokens for the chain fee. The buyer needs 1,000,001 subnet grains at the illustrated price. With <strong>service sponsorship</strong> the provider’s reserve pays the fee and reserves a second fee for a possible refund. The buyer only needs the one invoice grain. An empty order book cannot fund a book fee.</p>
+<p>For the book choice the owner posts a bid. The quantity is 1,000,000 subnet grains. The price is 1,000 SILT grains per lot of 1,000 subnet grains, so this bid escrows 1,000,000 SILT grains. If another trader fills the bid, the buyer needs another executable bid within the signed limits.</p>
+<pre><code class="language-sh">h bid &gt; bid.json
+w send &quot;$OWNER_KEY&quot; bid.json &gt; bid-receipt.json
+</code></pre>
+<p>The buyer saves their request bytes as request.bin. Set PURCHASE_FEE to book or sponsored. Compare the finalized offer with the public provider, currency, terms, endpoint and one-grain price before signing. Review the wallet’s sale and change estimate when using a bid. If the offer was closed, its identifier will have no live offer.</p>
+<pre><code class="language-sh">export PURCHASE_FEE
+h buy --offer offer-receipt.json --provider &quot;$PROVIDER&quot; --buyer &quot;$WORKER&quot; --terms service-terms.txt \
+  --origin &quot;$SERVICE_ORIGIN&quot; --request request.bin --fee &quot;$PURCHASE_FEE&quot; &gt; buy.json
+w preview &quot;$WORKER_KEY&quot; buy.json
+w send &quot;$WORKER_KEY&quot; buy.json &gt; purchase-receipt.json
+</code></pre>
+<p>Send the request bytes and public purchase receipt to the provider. The provider can independently query Purchase using the receipt-derived order ID and verify the buyer, offer, deadline and request digest. The chain escrows the invoice while delivery is pending. After receiving and checking the agreed output, the buyer saves the exact accepted bytes in delivered.bin and signs an acceptance. Give acceptance.json and the public purchase receipt to the provider, who also has the delivered bytes. The provider must submit before the delivery window closes.</p>
+<pre><code class="language-sh"># Buyer
+h accept --order purchase-receipt.json --offer offer-receipt.json --provider &quot;$PROVIDER&quot; \
+  --buyer &quot;$WORKER&quot; --request request.bin --result delivered.bin &gt; acceptance-input.json
+silt-wallet accept &quot;$WORKER_KEY&quot; &lt; acceptance-input.json &gt; acceptance.json
+# Provider
+h deliver --order purchase-receipt.json --provider &quot;$PROVIDER&quot; --result delivered.bin \
+  --acceptance acceptance.json &gt; deliver.json
+w send &quot;$PROVIDER_KEY&quot; deliver.json &gt; delivery-receipt.json
+</code></pre>
+<p>If delivery fails, the buyer can instead recover the invoice after the finalized height exceeds the on-chain deadline. A sponsored purchase carries its own refund fee. A book-funded purchase needs a fresh funded quote or another eligible fee source. With the illustrated 1,000-grain lots and unit price, another fee bid and at least 1,000,000 remaining buyer grains would cover a book refund.</p>
+<pre><code class="language-sh">h refund --order purchase-receipt.json --buyer &quot;$WORKER&quot; &gt; refund.json
+w preview &quot;$WORKER_KEY&quot; refund.json
+w send &quot;$WORKER_KEY&quot; refund.json &gt; refund-receipt.json
+</code></pre>
+<p>After a finalized delivery or refund, Purchase returns null for this order. The one invoice grain goes to the provider on delivery or back to the buyer on refund. Store the finalized receipts with the public rules, brief and service commitments. The <a href="repository.html#ref-ca61c2f6392b">SDK acceptance workload</a> exercises independent participants, competing fee sales, service delivery and a timed refund.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#set-up-your-wallet">Set up your wallet</a><a href="#register-and-open-a-reviewed-round">Register and open a reviewed round</a><a href="#submit-review-and-receive-the-token">Submit, review and receive the token</a><a href="#buy-a-service-for-one-subnet-grain">Buy a service for one subnet grain</a></aside></div></body></html>

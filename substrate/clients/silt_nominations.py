@@ -1,6 +1,6 @@
 """Read elected validator stashes and funded stake at one finalized block."""
 
-from sdk_wallet import MAX_RPC_RESPONSE_BYTES, local, normalize_hash, require
+from sdk_wallet import supports_sdk, MAX_RPC_RESPONSE_BYTES, local, normalize_hash, require
 from silt_cli_status import Scale, consensus, silt_amount
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Elected").
@@ -34,8 +34,8 @@ def elected_exposures(chain, block):
 def _snapshot(chain):
     height, block = chain.head(finalized=True)
     version = chain.call("state_getRuntimeVersion", block)
-    require(version["specName"] == "silt-sdk" and version["specVersion"] == 10,
-            "staking reads require the v10 Silt SDK runtime")
+    require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
+            "staking reads require Silt SDK runtime v10 through v27")
     return {"genesis": chain.genesis, "height": height, "block": block}
 
 

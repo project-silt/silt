@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moving a Bittensor worker to Silt · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Moving a Bittensor worker to Silt</div><article><p class="source-path">Repository guide · <code>substrate/clients/SUBTENSOR-COMPAT.md</code></p><h1 id="moving-a-bittensor-worker-to-silt">Moving a Bittensor worker to Silt</h1>
+<p>A subnet using the Bittensor v9/v10 worker stack can keep its existing Wallet, Axon, Dendrite and Synapse work protocol. A v11 team can retain its application-owned transport and test its signing and discovery against Silt. For the full owner, miner, validator and backer workflow, follow the <a href="bittensor-pilot.html">Bittensor subnet pilot</a>. Use <code>SiltSubtensor</code> for chain reads and signed subnet transactions. It uses the node’s finalized state, Silt transaction fees and the genesis hash you pin. The miner and validator can run in separate processes. The chain signer can run on a different machine.</p>
+<h2 id="accounts-and-registration">Accounts and registration</h2>
+<p>New Silt wallets use ML-DSA-65. An operator who already has an sr25519 Bittensor wallet can leave the keys in its keystore. Link the custody account and work account under separate local names. The second command selects the named Bittensor hotkey. Replace the names, endpoint and genesis with your own.</p>
+<pre><code class="language-sh">siltcli --account owner-key wallet link-bittensor --wallet.name research
+siltcli --account work-key wallet link-bittensor --wallet.name research --wallet.hotkey worker
+siltcli --account work-key wallet show
+siltcli --rpc &quot;$SILT_RPC&quot; subnets list
+</code></pre>
+<p>The Bittensor address stays the identifier for signed work and appears in the metagraph. Use the <strong>Silt receiving address</strong> for a plain transfer. A v16 Silt CLI sender can also use <code>bittensor:5…</code>. Both reach the same Silt balance. A plain, unqualified Bittensor address on an older client refers to a different ledger account. Importing an address never moves funds between chains. A conventional work or spending key has sr25519 security. Chain validators use quantum-resistant keys.</p>
+<p>An editable subnet can start with Yuma, admit participants and later change its grading policy. The owner needs SILT for the registration burn. The custody key authorizes the work key, and the work key accepts. For an existing funded subnet these commands use its numeric ID.</p>
+<pre><code class="language-sh">siltcli --account owner-key subnet prepare-hotkey --netuid 1 &quot;bittensor:$BT_HOTKEY&quot;
+siltcli --account work-key subnet accept-hotkey --netuid 1 &quot;bittensor:$BT_COLDKEY&quot;
+siltcli subnets metagraph --netuid 1
+</code></pre>
+<p>Keep the coldkey offline during routine work. The hotkey can publish the axon endpoint and submit grades. The coldkey owns the earned alpha and can replace the work key. A registered position has a stable staking address for backers across that change. A preexisting single-key participant can keep using the original calls.</p>
+<p>For an unmodified Bittensor Axon or Dendrite, use an sr25519 work key so peers can verify its messages. A Silt ML-DSA-65 coldkey can authorize that work key using the same two CLI calls above. In that case use the coldkey's ordinary Silt receiving address in <code>accept-hotkey</code>. The Python examples below use Bittensor key pairs. For a native Silt backer, <code>siltcli subnet position</code> reads its holdings by Silt address.</p>
+<h2 id="use-the-python-client">Use the Python client</h2>
+<p>Put <code>substrate/clients</code> on <code>PYTHONPATH</code>, install Bittensor for the worker, and supply the <code>silt-wallet</code> executable for the runtime you use. A worker with an existing <code>bt.Wallet</code> can use the object directly. Funding is on the Silt chain. Each key that sends a transaction needs an available fee route.</p>
+<pre><code class="language-python">import os
+import bittensor as bt
+from silt_subtensor import SiltSubtensor
+
+chain = SiltSubtensor(os.environ[&quot;SILT_RPC&quot;], os.environ[&quot;SILT_GENESIS&quot;])
+wallet = bt.Wallet(name=&quot;research&quot;, hotkey=&quot;worker&quot;)
+netuid = 1
+chain.register(wallet, netuid)  # custody signature, then work-key signature
+graph = chain.metagraph(netuid)
+uid = graph.hotkeys.index(wallet.hotkey.ss58_address)
+print(uid, graph.coldkeys[uid], graph.S[uid], graph.validator_permit[uid])
+</code></pre>
+<p>A miner calls <code>chain.serve_axon(netuid, axon)</code> with its running Bittensor Axon. A grader can pass the resulting <code>graph.axons[miner_uid]</code> directly to a Bittensor Dendrite. On a public-weight subnet, a permitted validator calls <code>chain.set_weights(wallet, netuid, uids, weights)</code>. The adapter applies the Bittensor SDK’s u16 weight conversion. Set <code>lite=False</code> to read weight and bond matrices. Use <code>block=&lt;finalized height&gt;</code> to reproduce a past view. Iterate over <code>graph.uids</code> to skip vacated slots.</p>
+<p>The CLI also exposes <code>subnet serve-axon</code>, <code>subnet set-weights</code> and the original <code>subnet weights</code> command. With manual commit/reveal enabled validators first commit the hash of their graded row and later reveal it with the same salt and version key. Store the salt until the reveal finalizes.</p>
+<p>Silt can have vacant UIDs after a miner leaves. A validator can pass its raw scores or the output of the upstream weight helper through <code>graph.prepare_weights</code> before signing. It removes vacant targets, keeps the relative scores of the remaining targets, and retains any explicit positive vote for burn UID 65535. With empty or all-zero input it assigns equal weight to enrolled UIDs, as the stock helper does on a full roster. Use <code>on_empty=&quot;clear&quot;</code> to submit an empty row instead. If the only positive scores target vacant seats, the result is empty. For work spanning several blocks, confirm the miner's hotkey still occupies the graded UID.</p>
+<pre><code class="language-python">targets, scores = graph.prepare_weights(graded_uids, grades, on_empty=&quot;clear&quot;)
+chain.set_weights(wallet, netuid, targets, scores)
+</code></pre>
+<p>For accounting, <code>graph.payout_grains[uid]</code> gives the miner award plus gross validator dividends credited for that epoch. Under Yuma, <code>graph.E[uid]</code> measures the UID’s share of the combined participant budget according to its scores. These numbers can diverge when the owner chooses unequal miner and validator shares. Null uses the actual gross payout for its emission display. Historical epochs settled before v16 have no recorded display metrics. They appear as <code>NaN</code> in <code>E</code>, incentive, dividend and validator trust. <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/epoch/run_epoch.rs#L1139-L1219">Subtensor epoch calculation</a></p>
+<p>A worker with an asyncio loop can use <code>AsyncSiltSubtensor</code>. Reads use finalized blocks. Writes submitted through one connection enter its signing queue in order. Once the node receives a signed transaction, closing the worker cannot undo it.</p>
+<pre><code class="language-python">from silt_async_subtensor import AsyncSiltSubtensor
+
+async def read_grader(rpc, genesis, netuid, hotkey):
+    async with AsyncSiltSubtensor(rpc, genesis) as chain:
+        graph = await chain.metagraph(netuid)
+        uid = graph.hotkeys.index(hotkey)
+        return uid, bool(graph.validator_permit[uid]), graph.S[uid]
+</code></pre>
+<p>Bittensor's newer v11 SDK groups reads by topic. Silt supports five of those reads through a finalized snapshot. Given the same <code>chain</code> and <code>wallet</code> as above, both calls below refer to the same block. Supply <code>block=height</code> to replay an older one. The stake amount is in the subnet's alpha grains. This interface also exposes subnet memberships, whether commit/reveal is enabled, and its reveal period. The worker rehearsal uses Bittensor 10.3.0 for Axon and Dendrite. <a href="https://www.bittensor.com/docs/migration">Bittensor SDK migration guide</a></p>
+<pre><code class="language-python">from silt_reads import SiltReads
+
+snapshot = SiltReads(chain)
+hot = wallet.hotkey.ss58_address
+uid = snapshot.neurons.uid(hotkey_ss58=hot, netuid=netuid)
+position = snapshot.staking.get(wallet.coldkeypub.ss58_address, hot, netuid)
+print(snapshot.height, uid, position.rao)
+</code></pre>
+<h2 id="what-carries-over">What carries over</h2>
+<table>
+<thead>
+<tr>
+<th>Operator workflow</th>
+<th>Silt behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Choose a subnet</td>
+<td>Stable numeric netuid or registered ticker. New subnets get their ID at registration. On a chain upgraded from v15, earlier subnets acquire IDs incrementally. IDs belong to the Silt chain.</td>
+</tr>
+<tr>
+<td>Register and publish work</td>
+<td>Independent hotkey and coldkey, registered UID and IPv4/IPv6 axon advertisement. Existing Bittensor work protocols can use the advertised external hotkey.</td>
+</tr>
+<tr>
+<td>Grade and earn</td>
+<td>Owners choose Yuma or Null. Validators can publish weights or use the owner’s commitment policy. They earn commissions and backers earn dividends in the subnet’s alpha.</td>
+</tr>
+<tr>
+<td>Stake and withdraw</td>
+<td><code>stake_alpha</code> and <code>unstake_alpha</code> take alpha grains and a Silt staking address. Converting SILT to alpha uses funded asks and a price limit.</td>
+</tr>
+<tr>
+<td>Move an existing subnet</td>
+<td>Register on Silt, publish its rules and enroll participants. The new subnet starts with zero issued alpha. Its balances, UIDs and numeric subnet ID are local to Silt.</td>
+</tr>
+</tbody>
+</table>
+<p>Stock <code>btcli</code> and stock <code>bt.Subtensor</code> expect Finney’s pallet metadata and transaction format. Use <code>siltcli</code> or the adapter for chain operations. A participant leaving frees its UID. The subnet and its orderbook persist. <a href="ref-e694574ba2e8-UPSTREAM.html">Protocol comparison</a></p>
+<h2 id="child-hotkeys-and-multiple-mechanisms">Child hotkeys and multiple mechanisms</h2>
+<p>A registered parent can give up to five children a fraction of its scoring stake. Its coldkey signs the change. The backing alpha stays in its original staking position. Use an enrolled work hotkey in these calls; Silt tracks the relation by the stable operator identity so the same position can rotate its work key.</p>
+<pre><code class="language-python">result = chain.set_children(wallet, netuid=1, hotkey_ss58=parent, children=[(0.25, child)])
+if result:
+    pending_children, earliest_block = chain.get_children_pending(parent, 1)
+success, active_children, error = chain.get_children(parent, 1)
+mechanisms = chain.get_mechanism_count(1)
+</code></pre>
+<p>A proportion of <code>0.25</code> assigns a quarter of the parent's own scoring stake. Each returned child is its current work address. After the next completed subnet reward period the proposal becomes active. <code>get_children_pending</code> returns the earliest eligible height, or <code>([], 0)</code> when the child list has no pending change. Clearing the list returns an empty list <strong>with a height</strong> until it activates. Pass <code>block=height</code> for historical reads. The async client accepts the same calls with <code>await</code>. Direct Silt transactions use account nonces. <a href="https://github.com/RaoFoundation/bittensor/blob/master/bittensor/core/subtensor.py">Upstream SDK childkey calls</a></p>
+<p>The owner of an editable subnet can choose how much of the existing miner and validator budgets goes to each mechanism. For example, these commands assign 70% to mechanism zero and 30% to mechanism one. Once the change takes effect, a grader can score different work in each. Rounding goes to mechanism zero. Each mechanism uses the subnet’s selected Yuma or Null mode.</p>
+<pre><code class="language-sh">siltcli --account owner-key subnet set-mechanisms DUAL 70,30
+siltcli subnet mechanisms DUAL
+</code></pre>
+<p>Pass <code>mechid=1</code> to the Python client’s <code>set_weights</code>, <code>weights</code>, <code>bonds</code> or <code>metagraph</code> to work with the second mechanism. The first mechanism uses index zero. On a multi-mechanism subnet its metagraph shows that mechanism’s scores and gross dividends. Use <code>subnet epoch</code> for the combined payout after parent and child dividend sharing. For a subnet with two mechanisms, the single shared roster fits 128 UIDs under Yuma or 256 under Null. A ten-block 70/30 localnet example paid 0.717507821 and 0.307492179 DUAL to the two graded miners from the same 1.025 DUAL miner budget. <a href="repository.html#ref-208447e202ad">Finalized payouts, child dividends and reveal</a></p>
+<p>When a new split lowers the UID ceiling, every occupied UID must fit below it. Seats above the ceiling may have been occupied in the past. The current epoch pays first, then the chain discards those vacant seats. Participants who stay keep their UID, grades and bonds.</p>
+<h2 id="what-a-migrating-operator-should-check">What a migrating operator should check</h2>
+<p>On Bittensor the UID roster includes miners and validators. Single-mechanism Yuma has a budget of 256 UIDs. With multiple mechanisms the same roster must fit <code>floor(256 / mechanism_count)</code>. Null supports 2,500 UIDs. New-subnet registration sets 64 validator permits at creation. These permits confer grading authority on registered participants. They do not reserve 64 otherwise empty slots. <a href="https://www.bittensor.com/docs/hyperparameters/max-allowed-uids">Bittensor UID limits</a> · <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/subnets/subnet.rs">Subtensor subnet initialization</a></p>
+<table>
+<thead>
+<tr>
+<th>Operational need</th>
+<th>Available on Silt</th>
+<th>Remaining migration work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Size a subnet's roster</td>
+<td>SDK v18 lets owners set a lower UID ceiling with any admission gate. An owner can increase it up to the mechanism limit or decrease it while every occupied UID still fits.</td>
+<td>Administrative trimming and UID compaction for shrinking beneath the highest occupied UID. <a href="ref-4d57df316bc0-SUBNET_COSTS.html">Capacity and localnet results</a></td>
+</tr>
+<tr>
+<td>Admit miners when a subnet fills</td>
+<td>Owners can require a vacancy or choose lowest-emission replacement with newcomer immunity, a protected owner UID count and the optional Subtensor mature-seat floor. Open, fee and PoW gates work with replacement. <code>claim-uid</code> checks the gate and registers atomically.</td>
+<td>Adaptive participant registration pricing and targets per interval. <a href="https://www.bittensor.com/docs/hyperparameters/immunity-period">Bittensor admission and immunity</a></td>
+</tr>
+<tr>
+<td>Set the rules for a validator's grades</td>
+<td>Owners can set the minimum number of UIDs scored, maximum weight share, minimum version and cooldown. Validators can publish, commit and reveal, or publish a Quicknet-encrypted row for a funded relay.</td>
+<td>Subtensor imports the beacon into its runtime. On Silt at least one relay needs the public pulse, a fee route and time to deliver the row. <a href="ref-46c5af4bb67a-TIMED-GRADES.html">Silt relay and availability</a> · <a href="https://www.bittensor.com/docs/hyperparameters/max-weights-limit">Bittensor weight limits</a></td>
+</tr>
+<tr>
+<td>Run more than one scoring system or worker key</td>
+<td>Editable subnets can split the miner and validator budgets across up to eight simultaneous mechanisms. Each mechanism keeps its own weights and bonds. A parent can delegate scoring weight to up to five child hotkeys.</td>
+<td>All mechanisms on one Silt subnet currently use its selected consensus mode. Child links take effect at the next settled subnet boundary. The stake comes from that subnet’s alpha and the cap on registered UIDs is shared. <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/subnets/mechanism.rs">Subtensor mechanisms</a> · <a href="https://guides.learnbittensor.org/validators/child-hotkeys">Bittensor child hotkeys</a></td>
+</tr>
+<tr>
+<td>Discover, monitor and recover a production subnet</td>
+<td>Ticker, numeric netuid, advertised Axon address, and hotkey replacement under coldkey control.</td>
+<td>On-chain subnet identity and contact fields, TLS certificate and Prometheus endpoint advertisement, serving rate limits, and Bittensor-style coldkey succession. Operators relying on those calls need another operational procedure today. <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/subnets/serving.rs">Serving</a> · <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/utils/identity.rs">Identities</a></td>
+</tr>
+<tr>
+<td>Point existing tooling at a new node</td>
+<td>Silt's client covers the core miner/validator path and five v11-style named reads, with pinned finalized snapshots.</td>
+<td>Finney pallet and SCALE-call compatibility, wider v11 intent and query coverage, and compatibility testing with an unmodified stock CLI. Pool-based stake conversion has an explicit Silt counterpart through funded orderbook offers. <a href="https://www.bittensor.com/docs/migration">Bittensor SDK migration</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Payout deadlines.</strong> SDK v18 indexes each subnet's next reward window. One staking block can settle up to 16 distinct subnets within its available execution and proof budget. In a certified Wasm replay, 100 small subnets all became due together every 50 blocks. Two consecutive bursts paid in full within six blocks of their respective deadlines, alongside an existing Yuma subnet and signed transfers. Large rosters cost more per settlement, and sustained demand can still exceed capacity. <a href="ref-135c9b97e155-SUBNET_SCHEDULING.html">Scheduler tests and operating limits</a></p>
+<p>For explorers and wallets, looking up every subnet a hotkey has joined currently scans the subnet directory and checks membership. An on-chain reverse index would let the cost track that hotkey's memberships as the chain adds subnets. <a href="repository.html#ref-3dc8604701a2">Current membership lookup</a></p>
+<p><strong>Existing networks pin their runtime at genesis.</strong> SDK v18 has run on fresh localnets. In an offline upgrade of populated v17 state, 37 previously available views agreed at every one of the next 18 heights, including the result of selling alpha into an existing bid. Activating new rules on a running chain still requires operators to agree on an upgrade procedure. <a href="ref-4918224fd17b-SDK-OPERATORS.html">Operator upgrade model</a> · <a href="repository.html#ref-b4c9fc0c29bc">v17-to-v18 rehearsal</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#accounts-and-registration">Accounts and registration</a><a href="#use-the-python-client">Use the Python client</a><a href="#what-carries-over">What carries over</a><a href="#child-hotkeys-and-multiple-mechanisms">Child hotkeys and multiple mechanisms</a><a href="#what-a-migrating-operator-should-check">What a migrating operator should check</a></aside></div></body></html>

@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Practice networks, market demo and reference ledger · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Practice networks, market demo and reference ledger</div><article><h1 id="practice-networks-market-demo-and-reference-ledger">Practice networks, market demo and reference ledger</h1>
+<h2 id="findings-and-repairs">Findings and repairs</h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Effect</th>
+<th>Repair and verification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A damaged or missing chain specification blocked the normal stop command on both practice launchers.</td>
+<td>An operator trying to take a node offline during recovery could leave it running. Shutdown only needs to identify the owned containers.</td>
+<td>The personal launcher checks its exact container and owner label. The private launcher reads the saved instance metadata and checks each requested container's label. Stopping skips chain initialization and spec restoration. Mock-Docker tests cover shutdown with the spec absent and rejection of a foreign private-network label.</td>
+</tr>
+<tr>
+<td>The historical operator evidence comparator counted two copies of the same report and accepted block heights beyond a report's finalized tip. It checked only the intersection of <em>all</em> reports.</td>
+<td>Duplicating a file could appear to corroborate a handoff. Adding a third report that omitted an optional height could hide disagreement between the first two at that height.</td>
+<td>It checks every height shared by any two reports, rejects duplicate or unfinalized rows and requires the mining parent and first staking block in every report. It rejects duplicate reports, signing accounts and repeated source IDs. Newly initialized homes get a random public source ID. Four regression tests cover agreement, repeated evidence, invalid heights and partial overlap.</td>
+</tr>
+</tbody>
+</table>
+<p>The second repair concerns the <strong>historical v8 operator package</strong>. Its comparator checks the contents of supplied observations. An independent contact still has to establish who produced each file. Two reports captured on one host establish only what that host observed. A signed chain checkpoint and a public operator report have different verification procedures. <a href="ref-a4b15c19bc3c-OPERATORS.html#export-and-compare-public-evidence">Operator comparison guide</a></p>
+<h2 id="what-was-checked">What was checked</h2>
+<ul>
+<li><strong>Reference ledger.</strong> Reviewed the block commit boundary, vote journal, subsidy and burn accounting, nomination and reward apportionment, funded matching, fee-sale rounding, service escrow, delivery and expiry. The JS tests cover replay, handoff, signer roles, conservation, fractional orders, admission and signed receipts. The JS ledger's saved protocols retain their historical semantics.</li>
+<li><strong>Market tools.</strong> Traced both live and recorded books to the displayed units. The live viewer reads listings, books, fees and lot sizes at the same finalized hash. The disposable demo debits a fee on a cloned ledger, matches locked offers, checks conservation and then commits the change. Its in-memory fills and fees cannot measure live inclusion latency. The reference and viewer tests cover equal-price ordering, one-grain totals, cancellation and refused orders.</li>
+<li><strong>Operator and service scripts.</strong> Reviewed how the personal and private launchers identify containers, keep state, pin the genesis and reopen the signer. Examined historical handoff comparison and PoW pilot observation logic, plus the SDK holder/service workflows for quote funding, accepted delivery and refunds. The Python tests exercise local fixtures and mock interfaces. No persistent chain was started for these checks.</li>
+<li><strong>Signed subnet replay.</strong> Re-read the saved VECTOR burn and resume receipt and verified the archived work signatures. The receipt records 2.46 VECTOR burned during the pause and a 0.364443827 VECTOR miner payment on resumption. This is a replay of the original local run.</li>
+</ul>
+<h2 id="reading-historical-results">Reading historical results</h2>
+<p>The deployable chain is the Rust SDK runtime. The historical JS v9 ledger computes each validator's full-participation share and burns the missed part when a signature is absent. The SDK's signer-based payout distributes the available reward to participating signers and their backers. The JS reference also dispatches an action and then settles its fee on a speculative block. In the SDK a valid fee can be spent even if the included business action fails. Use the SDK's actual receipts for the live fee or staking behavior. <a href="ref-f9f342e6dbc4-stake.html">JS reward implementation</a> · <a href="ref-e33c3d427457-SILTCLI.html">SDK staking and fee documentation</a> · <a href="alpha-markets.html">Alpha market guide</a></p>
+<p>The personal chain and the private Docker testnet are single-host rehearsals. A successful shutdown mock does not establish recovery from loss of a host, disk or signing history. The full chain database, keys and latest signing journal belong in a consistent backup. Independent live operation and restore testing remain launch work. <a href="launch.html">Launch guide</a></p>
+<h2 id="repeat-the-offline-checks">Repeat the offline checks</h2>
+<p>Run from the repository root with Node.js 24.8 or later and Python 3.</p>
+<pre><code class="language-sh">node --test test/*.test.mjs tools/market-ui/*.test.mjs
+python3 -m unittest discover -s test -p 'test_*.py'
+python3 substrate/localnet/graded_work_replay.py substrate/localnet/verified-sdk-vector-burn.json --verify-signatures
+</code></pre>
+<p>The review run passed 218 Node tests and 157 Python tests, including the six new shutdown and evidence checks. The full suites also exercise wallet and client components. These counts are for this checkout and can grow as tests are added.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#findings-and-repairs">Findings and repairs</a><a href="#what-was-checked">What was checked</a><a href="#reading-historical-results">Reading historical results</a><a href="#repeat-the-offline-checks">Repeat the offline checks</a></aside></div></body></html>

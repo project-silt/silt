@@ -5,6 +5,7 @@ use crate::{
     journal_retention::Retention,
     mining,
     retained::Retained,
+    saved_commits::{self, CommitId},
     service::{Client, Pool},
     Block,
 };
@@ -22,14 +23,15 @@ use sc_network_sync::SyncingService;
 use silt_consensus::{
     checkpoint::Certificate,
     driver::{self, Candidate, Context, PeerRound, Replica, Reply, Request, MAX_WIRE_BYTES},
-    Proposal, Signer,
+    Proposal, Signer, Vote,
 };
-use silt_runtime::sdk::Stage;
+use silt_runtime::sdk::{signed_stage_extrinsic, stage_extrinsic, Extrinsic, Stage};
+use sp_api::{Core, ProvideRuntimeApi};
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
 use sp_runtime::{generic::Digest, traits::Header as _, Justifications};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     os::unix::fs::{DirBuilderExt, PermissionsExt},
     path::Path,
@@ -78,6 +80,7 @@ enum Message {
     Recover(Proposal),
     Proof(u32),
     Publish(Candidate, Certificate),
+    SavedCommit(CommitId),
 }
 #[derive(Encode, Decode)]
 enum Response {
@@ -85,6 +88,7 @@ enum Response {
     Body(Candidate),
     Proof(Candidate, Certificate),
     Received,
+    SavedCommit(Option<Vote>),
 }
 
 pub(crate) fn protocol(
@@ -365,13 +369,105 @@ struct Host {
     retained: Retained<Client>,
 }
 
+enum Replies {
+    Waiting,
+    Quorum,
+    Complete,
+}
+
+// A responsive fourth signer can earn alongside a three-person quorum. Bound
+// the wait after quorum so a missing peer cannot hold up finality.
+const COMMIT_GRACE: Duration = Duration::from_millis(350);
+
 impl Host {
+    fn signed_payouts(&self, parent: H256) -> Result<bool> {
+        Ok(self
+            .verifier
+            .client
+            .runtime_api()
+            .version(parent)
+            .map_err(|e| e.to_string())?
+            .spec_version
+            >= 12)
+    }
+
+    async fn staking_inherent(&self, parent: H256) -> Result<Extrinsic> {
+        let version = self
+            .verifier
+            .client
+            .runtime_api()
+            .version(parent)
+            .map_err(|e| e.to_string())?
+            .spec_version;
+        if version < 12 {
+            return Ok(stage_extrinsic(Stage::Pos));
+        }
+        let cert = self
+            .parent_certificate(parent)?
+            .ok_or("missing finalized parent justification")?;
+        let view = cert.prepared.view;
+        let value = &cert.prepared.value;
+        // Import already authenticated the stored certificate. Optional recovery
+        // supplements it and cannot hold up a valid quorum if discovery fails.
+        let mut votes: BTreeMap<_, _> = cert
+            .commits
+            .into_iter()
+            .map(|vote| (silt_consensus::account_id(&vote.public_key), vote))
+            .collect();
+        let original = votes.len();
+        if version >= 13 {
+            if let Ok(ballot) = self.verifier.reward_parent_ballot(value) {
+                let ctx = context(&ballot);
+                let id = CommitId::new(value, view);
+                if votes.len() < ctx.members.len() {
+                    if let Ok(Some(vote)) = id.lookup(&*self.verifier.client) {
+                        saved_commits::include(&mut votes, &ctx, value, view, &vote);
+                    }
+                }
+                if votes.len() < ctx.members.len() {
+                    let gather = self.responses(Message::SavedCommit(id), |r| {
+                        if let Some(Response::SavedCommit(Some(vote))) = r {
+                            saved_commits::include(&mut votes, &ctx, value, view, vote);
+                        }
+                        if votes.len() == ctx.members.len() {
+                            Replies::Complete
+                        } else {
+                            Replies::Quorum
+                        }
+                    });
+                    let _ = tokio::time::timeout(COMMIT_GRACE, gather).await;
+                }
+                if original < votes.len() {
+                    log::info!(target: "silt::finality", "Recovered parent commits height={} hash={:#x} view={} original={} merged={}", value.height, parent, view, original, votes.len());
+                }
+            }
+        }
+        signed_stage_extrinsic(view, votes.into_values().collect()).map_err(str::to_owned)
+    }
+
+    fn parent_certificate(&self, parent: H256) -> Result<Option<Certificate>> {
+        let justifications = self
+            .verifier
+            .client
+            .justifications(parent)
+            .map_err(|e| e.to_string())?;
+        let Some(proof) = justifications.as_ref().and_then(|j| j.get(ENGINE)) else {
+            return Ok(None);
+        };
+        // SDK justification import authenticated these bytes for this block.
+        let cert = Certificate::decode_all(&mut &proof[..]).map_err(|e| e.to_string())?;
+        if cert.prepared.value.hash != parent.0 {
+            return Err("reward certificate belongs to a different parent".into());
+        }
+        Ok(Some(cert))
+    }
+
     fn current(&self) -> Result<Ballot> {
         self.verifier
             .ballot_context(self.verifier.client.info().best_hash)
     }
 
-    fn candidate(&self, b: &Ballot) -> Result<Candidate> {
+    async fn candidate(&self, b: &Ballot) -> Result<Candidate> {
         let client = &self.verifier.client;
         let h = u32::try_from(b.instance.height).map_err(|e| e.to_string())?;
         let block = if b.mined {
@@ -383,11 +479,12 @@ impl Host {
                     .ok_or("waiting for mined checkpoint")?,
             )?
         } else {
+            let parent = H256(b.instance.anchor);
             mining::candidate(
                 client,
                 &*self.pool,
-                client.info().finalized_hash,
-                Stage::Pos,
+                parent,
+                self.staking_inherent(parent).await?,
                 Digest::default(),
             )?
         };
@@ -414,15 +511,60 @@ impl Host {
         let ballot = self.current()?;
         voter.due(&ballot)?;
         let ctx = context(&ballot);
-        voter.guarded(&self.verifier.client, &ctx, |replica| {
+        let reply = voter.guarded(&self.verifier.client, &ctx, |replica| {
             replica.respond(&ctx, request, |candidate, prefer| {
-                self.verifier
+                let block = self
+                    .verifier
                     .validate_candidate(candidate, &ballot, prefer)?;
+                // Only the first prepare uses local preferences. Imports, commits
+                // and every lock-carrying retry still apply identical validity rules.
+                if prefer && !ballot.mined {
+                    let parent = *block.header.parent_hash();
+                    let version = self
+                        .verifier
+                        .client
+                        .runtime_api()
+                        .version(parent)
+                        .map_err(|e| e.to_string())?;
+                    if version.spec_version >= 13 {
+                        if let Some(cert) = self.parent_certificate(parent)? {
+                            let xt = block.extrinsics.first().ok_or("missing staking inherent")?;
+                            let own = voter.leader.account();
+                            saved_commits::check_preference(&cert, xt, own, || {
+                                let value = &cert.prepared.value;
+                                version.spec_version >= 14
+                                    && self.verifier.reward_parent_ballot(value).is_ok_and(
+                                        |ballot| {
+                                            saved_commits::has_own_commit(
+                                                &*self.verifier.client,
+                                                &context(&ballot),
+                                                value,
+                                                cert.prepared.view,
+                                                own,
+                                            )
+                                        },
+                                    )
+                            })?;
+                        }
+                    }
+                }
                 // The SDK database stores the executed, exact bytes before the signing
                 // journal can emit a vote. A retried coordinator can fetch these bytes.
                 self.retained.remember(candidate)
             })
-        })
+        })?;
+        if let (Request::Commit { prepared, .. }, Reply::Vote(vote)) = (request, &reply) {
+            let version = self
+                .verifier
+                .client
+                .runtime_api()
+                .version(H256(prepared.value.parent))
+                .map_err(|e| e.to_string())?;
+            if version.spec_version >= 13 {
+                CommitId::new(&prepared.value, prepared.view).save(&*self.verifier.client, vote)?;
+            }
+        }
+        Ok(reply)
     }
 
     fn accept(&self, candidate: Candidate, cert: Certificate, peer: PeerId) -> Result<()> {
@@ -442,7 +584,7 @@ impl Host {
         {
             return Err("certificate and candidate disagree".into());
         }
-        let mined = !block.header.digest().logs.is_empty();
+        let mined = !crate::consensus::staking_digest(&block.header.digest().logs);
         let proof = cert.encode();
         self.verifier
             .verify_certificate(&block.header, &proof, mined)?;
@@ -462,6 +604,9 @@ impl Host {
     fn handle(&self, message: Message, peer: PeerId) -> Result<Response> {
         match message {
             Message::Ballot(r) => Ok(Response::Ballot(self.ballot_reply(&r)?)),
+            Message::SavedCommit(id) => {
+                Ok(Response::SavedCommit(id.lookup(&*self.verifier.client)?))
+            }
             Message::Recover(value) => Ok(Response::Body(self.recover(&value)?)),
             Message::Publish(c, cert) => {
                 self.accept(c, cert, peer)?;
@@ -494,15 +639,17 @@ impl Host {
     async fn responses(
         &self,
         message: Message,
-        mut enough: impl FnMut(&Response) -> bool + Send,
+        mut progress: impl FnMut(Option<&Response>) -> Replies + Send,
     ) -> Result<Vec<(PeerId, Response)>> {
         let bytes = message.encode();
+        let receipt_request = matches!(message, Message::SavedCommit(_));
         if bytes.len() > MAX_WIRE_BYTES {
             return Err("overlarge checkpoint packet".into());
         }
         let peers = self.sync.peers_info().await.map_err(|e| e.to_string())?;
         let mut requests = FuturesUnordered::new();
-        for (peer, _) in peers {
+        let limit = if receipt_request { 64 } else { usize::MAX };
+        for (peer, _) in peers.into_iter().take(limit) {
             let packet = bytes.clone();
             requests.push(async move {
                 let answer = self
@@ -516,24 +663,44 @@ impl Host {
                     )
                     .await
                     .ok()?;
+                // Only one ML-DSA-65 key/signature and its SCALE framing fit
+                // in a receipt response. Avoid decoding large unrelated proofs.
+                if receipt_request && answer.0.len() > 5400 {
+                    return None;
+                }
                 Some((peer, driver::decode_wire::<Response>(&answer.0).ok()?))
             });
         }
         let mut replies = vec![];
-        while let Some(reply) = requests.next().await {
-            if let Some(r) = reply {
-                let done = enough(&r.1);
-                replies.push(r);
-                if done {
-                    break;
+        let mut state = progress(None);
+        let mut grace_deadline = None;
+        loop {
+            match state {
+                Replies::Complete => break,
+                Replies::Quorum => {
+                    grace_deadline
+                        .get_or_insert_with(|| tokio::time::Instant::now() + COMMIT_GRACE);
                 }
+                Replies::Waiting => {}
+            }
+            let next = match grace_deadline {
+                Some(deadline) => tokio::time::timeout_at(deadline, requests.next())
+                    .await
+                    .ok()
+                    .flatten(),
+                None => requests.next().await,
+            };
+            let Some(reply) = next else { break };
+            if let Some(r) = reply {
+                state = progress(Some(&r.1));
+                replies.push(r);
             }
         }
         Ok(replies)
     }
 
     async fn broadcast(&self, message: Message) -> Result<Vec<(PeerId, Response)>> {
-        self.responses(message, |_| false).await
+        self.responses(message, |_| Replies::Waiting).await
     }
 
     async fn request_competing_tips(&self) {
@@ -628,7 +795,11 @@ impl PeerRound for Round<'_> {
                 .quorum(&seen.iter().copied().collect::<Vec<_>>())
                 .is_ok()
         };
-        if quorum(&seen) {
+        let collect_commits = matches!(&r, Request::Commit { .. })
+            && self
+                .0
+                .signed_payouts(self.0.verifier.client.info().finalized_hash)?;
+        if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
             return Ok(own.into_iter().collect());
         }
         // One absent or slow peer must not consume the entire coordinator view
@@ -636,12 +807,18 @@ impl PeerRound for Round<'_> {
         let all = self
             .0
             .responses(Message::Ballot(r.clone()), |reply| {
-                if let Response::Ballot(reply) = reply {
+                if let Some(Response::Ballot(reply)) = reply {
                     if let Some(account) = verified_member(&ctx, &r, reply) {
                         seen.insert(account);
                     }
                 }
-                quorum(&seen)
+                if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
+                    Replies::Complete
+                } else if quorum(&seen) {
+                    Replies::Quorum
+                } else {
+                    Replies::Waiting
+                }
             })
             .await?;
         Ok(own
@@ -690,7 +867,7 @@ async fn step(host: &Host) -> Result<()> {
         }
     }
     if ctx.leader(view)? == v.leader.account() {
-        let proposal = host.candidate(&b)?;
+        let proposal = host.candidate(&b).await?;
         let (cert, c) = driver::certify(&ctx, view, &v.leader, proposal, &mut Round(host)).await?;
         host.accept(c.clone(), cert.clone(), host.network.local_peer_id())?;
         host.broadcast(Message::Publish(c, cert)).await?;
@@ -736,7 +913,18 @@ pub(crate) fn start(
         Some("finality"),
         async move {
             while let Ok(req) = p.receiver.recv().await {
-                let result = driver::decode_wire::<Message>(&req.payload)
+                let message = driver::decode_wire::<Message>(&req.payload);
+                #[cfg(feature = "localnet-delayed-commit")]
+                let delayed = match &message {
+                    Ok(Message::Ballot(Request::Commit { prepared, .. })) => {
+                        let height = prepared.value.height;
+                        std::fs::read_to_string("/silt/delay-commit-heights").ok()
+                            .filter(|file| file.lines().any(|row| row.trim().parse::<u64>() == Ok(height)))
+                            .map(|_| height)
+                    }
+                    _ => None,
+                };
+                let result = message
                     .and_then(|m| inbound.handle(m, req.peer))
                     .map(|r| r.encode())
                     .and_then(|r| {
@@ -744,11 +932,23 @@ pub(crate) fn start(
                             .then_some(r)
                             .ok_or("response exceeds byte limit".into())
                     });
-                let _ = req.pending_response.send(OutgoingResponse {
+                let response = OutgoingResponse {
                     result: result.map_err(|_| ()),
                     reputation_changes: vec![],
                     sent_feedback: None,
-                });
+                };
+                // Only the explicit localnet fixture delays the original reply.
+                // The real vote has already been recorded; serve reads concurrently.
+                #[cfg(feature = "localnet-delayed-commit")]
+                if let Some(h) = delayed.filter(|_| response.result.is_ok()) {
+                    log::info!(target: "silt::finality", "Delayed original commit reply height={h}");
+                    tokio::spawn(async move {
+                        tokio::time::sleep(Duration::from_millis(1200)).await;
+                        let _ = req.pending_response.send(response);
+                    });
+                    continue;
+                }
+                let _ = req.pending_response.send(response);
             }
         },
     );

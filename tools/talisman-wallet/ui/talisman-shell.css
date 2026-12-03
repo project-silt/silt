@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.wallet-sheet {
+  width: min(350px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 14px 60px #0007;
+}
+.wallet-sheet::backdrop {background: #070a08bf}
+.sheet-heading, .shelf-heading {display: flex; align-items: center; justify-content: space-between; gap: 10px}
+.sheet-heading {margin-bottom: 16px}
+.sheet-heading h2 {font-size: 21px}
+#fork-receive-qr {display: block; max-width: 95%; height: auto; margin: 15px auto; image-rendering: pixelated}
+#fork-receive-address {font: 13px/1.6 ui-monospace, monospace; text-align: center; user-select: all}
+#fork-receive-copy {width: 100%; margin-top: 4px}
+#fork-receive-sheet p:not(:empty) {text-align: center; margin-top: 10px}
+#fork-receive {position: relative; margin: 5px 0 0 6px}
+.drawer-links, .account-tree {display: grid; gap: 4px}
+.drawer-links button {
+  text-align: start;
+  background: transparent;
+  color: var(--text);
+  border-radius: 7px;
+  padding: 11px;
+}
+.drawer-links button:hover, .drawer-links button:focus-visible {background: #30372e}
+#fork-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  gap: 2px;
+}
+#fork-more::before {content: "•••"; letter-spacing: .13em; line-height: 16px}
+#fork-more.more-current {background: #333e2e; color: var(--lime)}
+nav > button:is([data-view="plans"],[data-view="miners"],[data-view="settings"]) {display: none}
+#fork-sidebar, #picker-label {display: none}
+.account-shelf {min-width: 0}
+.account-shelf h2 {font-size: 14px}
+.account-shelf h3 {margin-top: 9px; color: var(--muted); font-size: 11px; font-weight: 550}
+.shelf-heading {margin-bottom: 8px}
+.shelf-heading h2 {margin: 0}
+.account-tree {padding: 3px 0}
+.account-shelf .account-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 8px 10px; border-radius: 7px; font-size: 13px;
+  background: transparent; color: var(--muted); border: 1px solid transparent;
+}
+.account-shelf .account-option:hover {background: #292f28}
+.account-shelf .account-option[aria-pressed="true"] {border-color: #586749; color: var(--lime); background: #2b3328}
+.account-shelf .account-option small {font-size: 10px; color: var(--muted); font-weight: 500; white-space: nowrap}
+.option-address {font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#fork-accounts {border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 16px}
+@media (min-width: 760px) {
+  .expanded nav {overflow-y: auto}
+  .expanded nav > button:is([data-view="plans"],[data-view="miners"],[data-view="settings"]) {display: flex}
+  .expanded #fork-more, .expanded #fork-accounts {display: none}
+  .expanded #fork-sidebar {
+    display: block; margin: 14px 1px 8px; padding: 14px 0; border-top: 1px solid var(--line);
+  }
+  .expanded #fork-sidebar .shelf-heading {padding-inline: 3px}
+  .expanded #fork-sidebar .text-link {width: auto; padding: 3px; font-size: 11px}
+  .expanded #fork-sidebar .account-option {flex-direction: column; align-items: start; gap: 2px}
+  .expanded #fork-receive {margin: 6px 0}
+}

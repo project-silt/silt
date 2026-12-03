@@ -1,0 +1,45 @@
+"""Recompute Silt epoch accounting using the public Stocktensor work receipt."""
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "substrate/localnet"))
+from sdk_stocktensor import verify_payout
+
+
+class RecordedPayout(unittest.TestCase):
+    def setUp(self):
+        self.receipt = json.loads((ROOT / "substrate/localnet/verified-sdk-v21-stocktensor.json").read_text())
+
+    def test_finalized_record_and_lifetime_earnings(self):
+        verify_payout(self.receipt)
+
+    def test_reject_inconsistent_business_records(self):
+        fields = [
+            ("payout", "positions", "staker", "principal"),
+            ("payout", "positions", "staker", "earnedBefore"),
+            ("payout", "positions", "staker", "earnedAfter"),
+            ("payout", "ownerAward"),
+            ("payout", "backerWithdrawal"),
+            ("payout", "alphaCustody", "liquid"),
+            ("payout", "alphaCustody", "circulating"),
+        ]
+        for field in fields:
+            with self.subTest(field=field):
+                record = copy.deepcopy(self.receipt)
+                parent = record
+                for name in field[:-1]:
+                    parent = parent[name]
+                parent[field[-1]] += 1
+                with self.assertRaises(ValueError):
+                    verify_payout(record)
+        self.receipt["receipts"]["back_validator"]["height"] = self.receipt["receipts"]["grade"]["height"]
+        with self.assertRaises(ValueError):
+            verify_payout(self.receipt)
+
+
+if __name__ == "__main__":
+    unittest.main()

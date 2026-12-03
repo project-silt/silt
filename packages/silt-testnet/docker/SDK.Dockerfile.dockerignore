@@ -1,4 +1,11 @@
 **
+!LICENSE
+!NOTICE
+!packages/
+!packages/silt-testnet/
+!packages/silt-testnet/patches/
+!packages/silt-testnet/patches/cpython-http-client.patch
+!packages/silt-testnet/patches/LICENSE-Python
 !substrate/
 !substrate/clients/
 !substrate/clients/*.py

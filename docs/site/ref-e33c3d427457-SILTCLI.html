@@ -1,0 +1,206 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Use siltcli as a holder, miner or validator · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Use siltcli as a holder, miner or validator</div><article><p class="source-path">Repository guide · <code>substrate/clients/SILTCLI.md</code></p><h1 id="use-siltcli-as-a-holder-miner-or-validator">Use siltcli as a holder, miner or validator</h1>
+<p><code>siltcli</code> runs the native Silt wallet and node. Each wallet has a name and one public address. Wallets created by this version use quantum-resistant ML-DSA-65 signing and generic Substrate prefix 42.</p>
+<p>Existing Bittensor operators can opt into sr25519, link their coldkey and hotkey independently, and use their work protocol on a Silt subnet. <a href="ref-92d1e4e8f802-SUBTENSOR-COMPAT.html">Bittensor operator walkthrough</a></p>
+<p>In the SDK image, use <code>siltcli</code> from any directory. In a source checkout, run <code>./siltcli</code> from the project root with Python 3.9 or later and the SDK’s <code>silt-wallet</code> and <code>silt-sdk-node</code> on your path. The checkout launcher also finds locally installed binaries in <code>.runs/siltcli/bin/</code>. To build the binaries yourself, use the locked manifests in <code>substrate/clients/wallet</code> and <code>substrate/sdk-node</code>. <a href="ref-4918224fd17b-SDK-OPERATORS.html">SDK build instructions</a></p>
+<h3 id="use-the-personal-docker-localnet-from-any-directory">Use the personal Docker localnet from any directory</h3>
+<p>The checkout's <code>siltcli localnet</code> commands use the personal launcher's saved wallet directory, node endpoint and genesis. Place the checkout launchers in a directory on your shell's <code>PATH</code>. For example, from the checkout on a Mac or Linux system that uses <code>~/.local/bin</code>, make these links once:</p>
+<pre><code class="language-sh">mkdir -p &quot;$HOME/.local/bin&quot;
+ln -s &quot;$PWD/siltcli&quot; &quot;$HOME/.local/bin/siltcli&quot;
+ln -s &quot;$PWD/silt-localnet&quot; &quot;$HOME/.local/bin/silt-localnet&quot;
+</code></pre>
+<p>In a new terminal, use the command names directly:</p>
+<pre><code class="language-sh">siltcli localnet status
+siltcli localnet wallet show
+siltcli localnet validators
+siltcli localnet --account backer stake
+siltcli localnet --account backer rewards
+</code></pre>
+<p>For the persistent four-validator network, run <code>siltcli testnet status</code>. Its observer listens on a separate local RPC port and uses the testnet’s own genesis. <a href="ref-562c009e2fb5-PRIVATE-NETWORK.html">Private testnet and wallet setup</a></p>
+<p><code>siltcli localnet --help</code> lists wallet, staking, subnet and node commands. <code>silt-localnet status</code> is equivalent to <code>siltcli localnet status</code>. The <code>./</code> prefix tells the shell to look for a file in your current directory. The standalone <code>siltcli status</code> uses the native client's wallet settings, whose default wallet directory is <code>~/.siltcli</code>. <a href="ref-ae2bd6c3ac9f-PERSONAL-LOCALNET.html">Start and use a personal localnet</a></p>
+<h2 id="rehearse-without-creating-a-personal-wallet">Rehearse without creating a personal wallet</h2>
+<p>With Docker running, the following commands build an image and start a fresh five-node localnet. Run them from the project root. Choose a fresh output filename for each run.</p>
+<pre><code class="language-sh">docker build -t silt-sdk:operator-cli -f packages/silt-testnet/docker/SDK.Dockerfile .
+python3 substrate/localnet/sdk_cli_rehearsal.py --image silt-sdk:operator-cli \
+  --verify-retention --output /tmp/siltcli-rehearsal.json
+</code></pre>
+<p>The rehearsal creates disposable wallets, mines to them, bonds with all four operators, and prints real status before and after the switch. A fifth node checks the fees, election and first staking reward. The longer run also measures how much journal data the validator removes, restarts the signer and checks for a new finalized signature. The harness removes its test containers and volumes when it finishes. To run the handoff only, replace <code>--verify-retention</code> with <code>--packaged</code>.</p>
+<p>The same account went through three observable states in a packaged test.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Block</th>
+<th>Phase</th>
+<th>CLI observation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">3</td>
+<td>Mining</td>
+<td>0.5 SILT spendable, 0.25 SILT maturing at block 4, no bond or seat</td>
+</tr>
+<tr>
+<td style="text-align:right">20</td>
+<td>Mining</td>
+<td>0.15 SILT bonded, elected to one of four seats, first certificate pending</td>
+</tr>
+<tr>
+<td style="text-align:right">34</td>
+<td>Staking</td>
+<td>Elected, with prepare and commit signatures in finalized block 34</td>
+</tr>
+</tbody>
+</table>
+<p>All five nodes agreed on the last mining block at 32. Block 33 added the first 0.25 SILT staking subsidy once. <a href="repository.html#ref-e3eb55f89444">Full terminal output and receipts</a></p>
+<h2 id="set-up-your-own-account">Set up your own account</h2>
+<p>These commands run inside the SDK image or in a shell with the native binaries. On a source checkout, substitute <code>./siltcli</code> for <code>siltcli</code>.</p>
+<pre><code class="language-sh">siltcli wallet create
+siltcli wallet show
+siltcli status
+</code></pre>
+<p>The default account is named <code>operator</code>. For a second wallet, use <code>siltcli --account second wallet create</code>. Set <code>SILT_ACCOUNT</code> to select a named account across commands. Set <code>SILTCLI_HOME</code> to a persistent directory if the default <code>~/.siltcli</code> is unsuitable. The private backup is <code>accounts/operator/wallet.key</code> under that directory. It is an unencrypted, owner-only 32-byte key file. Back it up before using its public address. Creating an existing name fails without replacing either file.</p>
+<h3 id="use-an-existing-bittensor-key">Use an existing Bittensor key</h3>
+<p>On SDK v16 you can sign with an existing sr25519 key. If your wallet is installed on this machine, run the host CLI in a Python environment with <code>bittensor-wallet</code> and <strong>link</strong> its coldkey or hotkey. The named Silt wallet saves a reference to the selected keystore. The Bittensor wallet signs locally when you submit a transaction. This path takes no seed phrase.</p>
+<pre><code class="language-sh">siltcli --account research wallet link-bittensor --wallet.name research
+siltcli --account worker wallet link-bittensor --wallet.name research --wallet.hotkey worker
+</code></pre>
+<p>Use <code>--wallet.path DIR</code> for a wallet directory outside <code>~/.bittensor/wallets</code>. Use <code>--expect-address ADDRESS</code> to verify the selected SS58 address. If you only have a mnemonic, <strong>import</strong> the coldkey or hotkey you intend to use, including its original Substrate derivation path if it has one. The importer checks the Bittensor address you supply before saving. Enter the mnemonic or secret URI at the hidden prompt, then choose a local wallet encryption password. Public wallet records contain addresses and public keys. The imported signing key is encrypted in <code>wallet.key</code>.</p>
+<pre><code class="language-sh">siltcli --account research wallet import-bittensor --expect-address YOUR_BITTENSOR_ADDRESS
+siltcli --account research wallet show
+siltcli --account operator transfer 0.1 --to-account research
+</code></pre>
+<p><strong>Silt receiving address</strong> is the address to share for funding on Silt. <strong>Bittensor address</strong> identifies the original key. On a v16 client, <code>bittensor:YOUR_BITTENSOR_ADDRESS</code> also resolves to your Silt account for transfers and queries. A plain prefix-42 address always identifies the native Silt ledger account encoded by those bytes. The two addresses distinguish classical spending accounts from quantum-resistant accounts. Importing a key gives access to its Silt holdings. Balances and stake on Bittensor belong to the separate Bittensor ledger.</p>
+<p>When using <code>transfer --to</code>, paste the wallet's <strong>Silt receiving address</strong> or prefix its external Bittensor identity with <code>bittensor:</code>. If you paste the bare external address of an account already linked or imported into this CLI, it stops before signing and prints both ways to fund the linked account. <code>--to-account NAME</code> also uses its Silt receiving account. To select the original native ledger ID encoded in that same prefix-42 address, use <code>--to silt:ADDRESS</code>.</p>
+<p>Transactions prompt locally for the wallet password. You can pay fees, nominate a chain validator, or perform subnet operations. A chain validator self-bond and block signing require a quantum-resistant spending/validator account. For noninteractive host tooling, supply the secret URI as one line on standard input during import and pass an already-open descriptor number (3 or higher) as <code>SILT_WALLET_PASSWORD_FD</code>. It supplies one password line per unlock. Secret text stays out of command arguments and environment variables.</p>
+<p><code>status</code> connects to the SDK RPC at <code>http://127.0.0.1:9944</code> by default. Set <code>SILT_RPC</code> to use another endpoint. You can check a public account with <code>siltcli status --address ADDRESS</code> or inspect the network before creating a wallet. Printed balances on the provisional mining tip may change if a different branch wins. After the switch the CLI reads the account at a finalized block. Use <code>--json</code> for exact integer grain amounts, heights, hashes and the sampled signing evidence.</p>
+<p>To list local accounts and their public addresses, run <code>siltcli wallet list</code> or <code>siltcli localnet wallet list</code> for the saved Docker network. The grouped commands <code>stake list</code>, <code>stake add</code>, <code>stake remove</code>, <code>stake withdraw</code> and <code>stake rewards</code> use the same chain staking operations as the shorter commands below. Subnet alpha staking has its own <code>subnet</code> commands.</p>
+<h2 id="stake-with-an-elected-validator">Stake with an elected validator</h2>
+<p>A nominator needs a funded wallet and an RPC connection. The validator runs the node and signs blocks. Your stake stays under your account and the chain credits earnings directly to your spendable SILT.</p>
+<p>Set <code>SILT_RPC</code> to your node and <code>SILT_GENESIS</code> to the network's agreed genesis hash. To practise with a second wallet, create it and send some SILT from a funded operator account in the same wallet directory. The transfer receipt shows the resolved receiving address, amount, fee and block. To send to another person's address, use <code>--to ADDRESS</code>.</p>
+<pre><code class="language-sh">siltcli --account holder wallet create
+siltcli --account operator transfer 0.10 --to-account holder
+export SILT_ACCOUNT=holder
+siltcli validators
+siltcli nominate 0.05 VALIDATOR_STAKING_ADDRESS
+siltcli stake
+siltcli rewards
+siltcli rewards --all
+siltcli unbond 0.05
+siltcli stake
+siltcli withdraw
+</code></pre>
+<p>Copy the validator’s <strong>staking address</strong> from <code>validators</code>. A validator can rotate its signing key while retaining that address. The validator list shows the elected set at the displayed finalized block. During early mining the finalized head can still be genesis.</p>
+<p><code>nominate</code> reserves the specified amount and adds it to your nomination. Keep spendable SILT for the transaction fees. You can select up to 16 bonded candidates. If you top up and change your targets, add <code>--replace-targets</code> to apply that list to your entire nomination. Until an election assigns your backing, <code>stake</code> can show nominated SILT with zero active backing. The localnet runs elections every 16 staking blocks. On SDK v12 through v15, the newly elected allocation can sign the next checkpoint and receive its first credit one block later. Only the portion of your stake backing a validator whose commit is included earns a share. Your own wallet can stay offline. Missing a checkpoint leaves your nominated principal intact.</p>
+<p><code>rewards</code> reports gross SILT credited from subsidies and transaction fees. The default window covers the latest 24 finalized blocks. Use <code>--all</code> for the total since launch, or <code>--from-block 48 --to-block 64</code> for an inclusive range. Longer reports read historical states for every staking block in the range and can require an archive RPC. On SDK v12 through v15 the CLI reads the gross credit recorded in each block, including any amount routed into an automatic alpha purchase. Older chains use their original elected-stake payout rule. If your wallet also validates, the total includes both roles. You can read <code>stake</code> and <code>rewards</code> for another wallet with <code>--address ADDRESS</code>.</p>
+<p><code>unbond</code> moves the amount you choose from your nomination into an unlocking queue. Use <code>stake</code> to see the exact maturity height. In the current runtime the delay is 32 blocks. Your old allocation can continue earning until the next committee takes over. If that election is delayed, the portion still backing the committee stays locked even after maturity. Once <code>stake</code> shows a withdrawable amount, run <code>withdraw</code> to move it to your spendable balance. Wallets with both roles share one withdrawal queue. Keep enough spendable SILT for the withdrawal fee.</p>
+<p>To repeat this flow on five local nodes, build the image above and run this command with a fresh output path.</p>
+<pre><code class="language-sh">python3 substrate/localnet/sdk_cli_rehearsal.py --image silt-sdk:operator-cli \
+  --packaged --nominator-flow --output /tmp/siltcli-nominator.json
+</code></pre>
+<p>In the recorded run a wallet nominated 0.05 SILT at block 37. The election assigned its backing at 48. It unbonded at 50, earned through the end of that session at 64, and withdrew all 0.05 SILT at 83 after it matured at 82. An observer reproduced the wallet's 0.307846150 SILT in gross earnings across 16 blocks using only the public address. The localnet has four validators and a small test stake. <a href="repository.html#ref-d795e8fc0362">Finalized balances and transaction receipts</a></p>
+<h2 id="mine-bond-and-sign">Mine, bond and sign</h2>
+<ol>
+<li>
+<p><strong>Start mining.</strong> Obtain the testnet’s shared raw chain specification and a reachable bootnode from its operators. Set <code>SILT_GENESIS</code> to their independently agreed genesis hash. Use a persistent node data directory. This example also enables validator signing when the account becomes elected.</p>
+<pre><code class="language-sh">siltcli mine --chain ./silt-raw.json --base-path ./private-node --as-validator \
+  -- --bootnodes &quot;$BOOTNODE&quot;
+</code></pre>
+<p>Leave the process running. For mining alone, omit <code>--as-validator</code>. A mining-only machine can use just the public <code>accounts/operator/account.json</code> copied into the same relative location under its own CLI home. The miner constructs its blocks with that payout address and never needs the spending key. A validator needs its signing key. Use a separate terminal for status and transactions.</p>
+</li>
+<li>
+<p><strong>Bond from your wallet.</strong> The short rehearsal requires 0.15 SILT of self-bond. Its first 0.25 SILT subsidy matures one block later and covers the 0.001 SILT fee. The CLI checks the actual network minimum and your spendable balance before submitting.</p>
+<pre><code class="language-sh">siltcli bond 0.15
+siltcli status
+</code></pre>
+<p><code>bond</code> adds the specified amount to your existing bond. By default it waits for provisional inclusion during bootstrap and finalized inclusion after staking begins. The receipt identifies the transaction and block. In the JSON response, <code>state: &quot;mined&quot;</code> is the existing label for provisional inclusion. A transaction submitted during mining can land after the handoff. Check <code>finalized</code> to see what the CLI verified. If the wallet times out after submission, check the receipt or the bond in <code>status</code> before submitting a second transaction.</p>
+</li>
+<li>
+<p><strong>Agree on the first election.</strong> Once enough candidates have bonded, run <code>siltcli election --json</code>. Compare its genesis, height, full hash and committee backing with the other operators. Save the agreed manifest so new participants can check it even after a storage-limited peer has pruned its election state. Restart the same node with the same data directory and add the authenticated anchor. The four-validator rehearsal uses directly connected voting peers. Supply the operator guide’s repeated <code>--reserved-nodes</code> arguments as needed.</p>
+<pre><code class="language-sh">siltcli mine --chain ./silt-raw.json --base-path ./private-node \
+  --as-validator --election-anchor &quot;$SILT_ELECTION_ANCHOR&quot; -- --bootnodes &quot;$BOOTNODE&quot;
+</code></pre>
+<p>Mining stops producing blocks once staking takes over. A funded, elected account can also start with <code>siltcli validate</code> using the same chain, base path, anchor and peer options to run just the validator. For a rotated key, select the named wallet that holds the elected signing key.</p>
+</li>
+<li>
+<p><strong>Check your votes.</strong> Run <code>siltcli status</code>. “Elected” means the account holds a seat in the committee shown for that block. “Signing observed” means the public key appeared in a prepare or commit vote in one of the last four finalized blocks on the connected node. A quorum certificate may omit an online validator; the CLI reports what it observed. Read-only status cannot tell which physical machine used the key.</p>
+</li>
+</ol>
+<p>The bootstrap checkpoint must be authenticated once. A normal restart or move after that uses the same chain, anchor, latest node database and signing journal. Stop the old signer before starting another instance. <a href="ref-4918224fd17b-SDK-OPERATORS.html">Quorum, key rotation and recovery</a></p>
+<h2 id="disk-use">Disk use</h2>
+<p>The updated node periodically removes old <em>local signing records</em> after recording a finalized checkpoint in both the validator directory and the node database. It keeps the recent vote records it needs to restart safely. Public chain data, account state and the signatures required to verify finality remain separate storage costs. Keep the signing journal and database together when moving or backing up a validator. <a href="repository.html#ref-76ad6d52941d">Retention implementation</a> · <a href="ref-bf8286ac6afb-AUDIT.html">Operational audit</a></p>
+<p>A five-node run reclaimed 499,193 bytes across 31 previously observed checkpoint files. After restart, the same validator signed both voting phases at finalized block 101. Its archive database occupied 14,584 KiB at that point. The public finality proof for that block contained 31,704 bytes. <a href="repository.html#ref-b7e53240de53">Measured journal cleanup and restart</a></p>
+<p>A second storage option is to start a validator with a finite local history. Run the same rehearsal with <code>--bounded-history</code> in place of <code>--verify-retention</code> to try it. One validator used the SDK options <code>--blocks-pruning 32 --state-pruning 32</code> from a fresh database. At finalized block 71 it could still serve and sign the recent block. It kept the header of block 33 while the archive peer supplied the old block body, finality proof and historical state. Transmit node options after <code>--</code> in <code>siltcli mine</code> or <code>siltcli validate</code>. Keep archival peers for old proofs and cold synchronization. The 32-block window was tested with the short local handoff. A longer mining overlap or longer expected outage requires its own retention choice and test. <a href="repository.html#ref-41b02ddc0b7e">Bounded validator and archive comparison</a></p>
+<h2 id="subnet-tokens-and-epoch-scoring">Subnet tokens and epoch scoring</h2>
+<p>An <strong>alpha token</strong> belongs to one subnet. Use its ticker wherever these commands ask for alpha. For example, staking VEC backs a VEC validator and earns dividends in VEC. Baseline alpha staking requires SDK v11 or later. Burn-target operations require the v15 wallet and runtime. Put shared options such as <code>--account</code>, <code>--rpc</code> and <code>--genesis</code> before <code>subnet</code>. Amounts such as <code>0.5</code> are whole-token units with up to nine decimal places. A limit price is an integer number of <strong>SILT grains per market lot</strong>. Read the subnet's lot size before choosing a price.</p>
+<p>An owner creates a subnet, chooses its role split and publishes how often rewards settle. This example gives miners 41%, the owner 18%, and validators the remaining 41%. With a 1,000-grain lot, there are one million tradable lots per token. The maximum burn below is a limit chosen by the owner.</p>
+<pre><code class="language-sh">siltcli subnet create VEC --mode Yuma --tempo 120 --miner-percent 41 --owner-percent 18 --lot-grains 1000 --max-burn 2
+siltcli subnet enroll VEC
+siltcli subnet epoch VEC
+siltcli subnet commission VEC 10
+siltcli subnet weights VEC 1=70,2=30
+siltcli subnet mode VEC --mode Null
+</code></pre>
+<h3 id="commit-a-grade-before-publishing-it">Commit a grade before publishing it</h3>
+<p>The owner of an editable subnet can require a minimum version of its scoring software. Use <code>siltcli subnet weights-version VECTOR</code> to read the active minimum and any change scheduled for the next settlement. For example, <code>siltcli subnet schedule-weights-version VECTOR --minimum 17</code> accepts versions 17 and above once effective. The default is zero, so existing validators can keep their current submission format. For public grading pass <code>--version-key 17</code> to <code>subnet weights</code> or <code>subnet burn</code>. With manual commit/reveal, set <code>version_key</code> in the private file. The version is hidden at commit time and checked against the active minimum at reveal. Announce an increase early enough for validators to finish older reveals. Outdated grades leave the sender’s fee and nonce untouched.</p>
+<p>By default the validator publishes its scores immediately. On v16 an editable subnet owner can turn on manual commit/reveal for Yuma or Null. For example, <code>siltcli subnet schedule-commit-reveal VECTOR --period 1</code> activates after the current epoch settles. Validators then publish a hash of their scores. During the following epoch they sign a second transaction revealing the scores and their salt. The commitment updates the validator’s activity height. Its previous public scores remain in effect until a valid reveal. Null requires its current scoring permit to commit. Set the period to zero to return to direct grading at the next boundary. Changing the period clears outstanding commitments at that boundary.</p>
+<p>SDK v18 also supports minimum grading coverage, a maximum share per UID, a submission cooldown, and encrypted scores that an independent relay can reveal while the validator is offline. See the <a href="ref-46c5af4bb67a-TIMED-GRADES.html">grading policy and automatic reveal guide</a>.</p>
+<p>Prepare the reveal data privately. In this example the validator intends to give miner UID 3 its full weight. Substitute the intended miner’s current UID. The file holds the exact integer weights and 128 bits of random salt, and is created with owner-only permissions.</p>
+<pre><code class="language-sh">python3 - &lt;&lt;'PY'
+import json, os, secrets
+with open(os.open(&quot;vector-reveal.json&quot;, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), &quot;w&quot;) as f:
+    json.dump(dict(uids=[3], weights=[65535], salt=[secrets.randbits(16) for _ in range(8)], version_key=0), f)
+PY
+siltcli --account validator subnet commit-weights VECTOR --reveal-file vector-reveal.json
+siltcli --json subnet weight-commitments VECTOR --validator &quot;$VALIDATOR&quot;
+# In the reveal epoch, use the same account and file.
+siltcli --account validator subnet reveal-weights VECTOR --reveal-file vector-reveal.json
+</code></pre>
+<p>The query reports each queued hash and its commit epoch. Add <code>policy.period</code> to that epoch to find the reveal epoch. Once that epoch ends the commitment expires. Reveal data must stay private until the reveal transaction. A reveal consumes all earlier commitments from the same validator through the one it reveals. A target miner must have held its UID before the commitment block. Select the current UID again if a miner re-registers. The manual wire hash on netuids 1–65,535 matches Bittensor’s <code>generate_weight_hash</code> for the main mechanism. Higher Silt netuids use a domain-separated 64-bit extension. The validator schedules its own reveal and must have a way to pay both transaction fees.</p>
+<p>A validator with a scoring permit can send its entire miner weight to the burn target on SDK v15. A new Yuma subnet must first complete its fair-launch bootstrap and fund a validator with earned alpha. For example:</p>
+<pre><code class="language-sh">siltcli subnet weights VECTOR burn=100
+siltcli subnet epoch VECTOR
+</code></pre>
+<p>Use <code>1=75,burn=25</code> for a relative split, substituting the intended miner's current UID. Resume grading by submitting a new row that lists the miners' UIDs and their scores. Each validator signs its own row; the subnet's Yuma or Null rules determine the final allocation. <code>burn</code> identifies a permanent sink with no wallet or stake. Only the miner reward assigned there is destroyed. The epoch view shows the latest weights, last epoch's burn, cumulative burns, gross issuance and circulating alpha at one finalized block.</p>
+<p>For an extended maintenance window, each participating validator can keep its weights fresh from its own machine. For a window ending at finalized block 1,250, run:</p>
+<pre><code class="language-sh">siltcli subnet burn VECTOR --until-block 1250
+</code></pre>
+<p>The process signs a burn-only row and renews it only if it would expire before the bound. In Yuma it starts renewal halfway through the activity cutoff. In Null the row persists while the validator holds its permit. Each confirmed submission costs one transaction fee. A newer miner-grading row from the same validator or the loss of its permit ends maintenance early. Ctrl+C stops the local process. Stopping the process ends future renewals; the last signed row can continue to count. Submit fresh miner weights when grading resumes.</p>
+<p>On SDK v18, a subnet owner can let a new participant replace an incumbent when the roster fills. For example, the following policy caps VECTOR at 64 UIDs, protects new participants for 400 produced blocks and protects one UID belonging to the owner. The configured policy is visible before anyone registers.</p>
+<pre><code class="language-sh">siltcli --account owner subnet set-roster-policy VECTOR --capacity 64 --when-full replace --immunity-blocks 400 --protect-owner-uids 1
+siltcli subnet roster-policy VECTOR
+siltcli --account miner subnet claim-uid VECTOR
+</code></pre>
+<p>The chain ranks eligible participants by the most recent settled emission, then by earlier registration and lower UID. The new miner takes that UID with fresh scores. The retired miner and its backers retain their existing alpha. If all candidates are protected, the chain rejects the claim. The entrant can submit a new claim once a seat becomes eligible. Choose <code>--when-full wait</code> to require a voluntary vacancy, which is the default for existing and new subnets. Omit <code>--capacity</code> to use the mechanism's maximum. Raising or lowering the ceiling preserves every occupied UID. An owner can freeze the configured rules after setting the policy.</p>
+<p>For Bittensor's immunity fallback, add <code>--min-nonimmune N</code>. If N or fewer unprotected mature UIDs are left, a new registration can take an otherwise age-protected UID. The owner-protected seats always remain excluded. The standard strict immunity policy applies when this flag is omitted. <a href="https://www.bittensor.com/docs/hyperparameters/immunity-period">Upstream registration rules</a></p>
+<p>For a fee gate, pass <code>--max-admission 0.01</code> (or another signed ceiling in the configured gate token). A PoW gate takes <code>--proof-nonce</code>. A separate hotkey uses <code>--coldkey ADDRESS</code> after the coldkey's <code>prepare-hotkey</code> authorization. A failed claim rolls back the gate payment and UID replacement together. Signed transactions included in a block still pay the ordinary chain fee.</p>
+<p>On the SDK v18 localnet, SEATS filled all three UIDs behind a 0.01 SILT gate. Newcomer immunity initially blocked replacement. After the validator graded another miner higher and the owner ended immunity, the entrant took UID 1 at finalized block 59. Its former operator kept 0.76875 SEATS of stake. The original keypair later re-enrolled and appeared under its work address when a parent delegated 25% of its scoring weight to it. <a href="repository.html#ref-0ffcb738603d">Localnet receipt</a> · <a href="repository.html#ref-10b24ffa4397">Rehearsal</a></p>
+<p>Use the v18 <code>siltcli</code> and <code>silt-wallet</code> client tools together for these commands. Run <code>siltcli subnets uid-limits</code> to read the connected runtime’s slot, permit and weight row limits. The Python adapter also exposes <code>chain.uid_limits(netuid, block=height)</code>. SDK v16 reports 32 slots. SDK v17 supports 256 slots for Yuma and liquid-alpha Yuma, and 512 for Null. UIDs start at zero, so the last Null UID is 511. The separate burn target is 65535. CLI grading, metagraphs and manual commitments accept the whole active range. <code>--permits</code> selects the number of scoring permits when creating an epoch subnet or changing its mode, within that mode’s limit. Null awards its scoring permit to the leading eligible validator.</p>
+<p>Scores require a current permit. Enrolling assigns a UID. Each validator runs the task-specific evaluation off chain and signs its own scores. A mode change is visible ahead of time and applies after the current epoch settles. The owner can cancel a pending change with <code>siltcli subnet cancel-mode VEC</code>. <code>--fixed</code> on creation freezes the published policy. The existing arithmetic and panel subnets continue to settle work under their original rules.</p>
+<p>A holder can inspect a validator, delegate tokens, check redeemable value and earnings, change validators, and withdraw to the wallet. Here <code>$VALIDATOR</code> and <code>$NEXT_VALIDATOR</code> are public addresses. The enrolled validator signs its scores. Each holder keeps control of their delegated tokens. A published commission applies to that validator across subnets. The commission in effect when an epoch opens applies to that period’s dividends. The holder’s share depends on the stake they hold at the start of the scheduled closing block. With SDK v19, a withdrawal after that cutoff releases the currently redeemable alpha even if scoring is late. The chain credits the dividend on any withdrawn shares to the holder’s spendable balance automatically after the relevant rounds settle. Shares that stay staked continue to compound. The usual transaction fee applies. A slow subnet can delay the dividend.</p>
+<pre><code class="language-sh">siltcli subnet validators VEC
+siltcli subnet stake VEC &quot;$VALIDATOR&quot; 0.5
+siltcli subnet position VEC &quot;$VALIDATOR&quot;
+siltcli subnet switch VEC &quot;$VALIDATOR&quot; &quot;$NEXT_VALIDATOR&quot; all
+siltcli subnet withdraw VEC &quot;$NEXT_VALIDATOR&quot; all
+</code></pre>
+<p>Epoch miner rewards normally compound at the miner's own account. <code>siltcli subnet set-destination VEC &quot;$VALIDATOR&quot;</code> directs future rewards to another registered validator. Staking and redeeming VEC require no market liquidity. Every signed transaction needs a fee. You can pay in SILT, use an existing sponsor grant with <code>--fee-grant</code>, or sell spendable tokens into funded bids with <code>--fee-book VEC --max-fee-tokens … --min-fee-price …</code>.</p>
+<p>If your entire balance is staked VEC, you can authorize a fee sale from that specific position as part of a withdrawal. For example, this asks to receive exactly 0.1 VEC in your wallet and authorizes up to an additional 0.002 VEC for the fee. The limit price is in SILT grains per VEC lot. Use <code>all</code> to release whatever remains after the fee. With an empty book, a SILT fee or a sponsor grant still lets you redeem.</p>
+<pre><code class="language-sh">siltcli subnet withdraw VEC &quot;$VALIDATOR&quot; 0.1 --fee-from-stake --max-fee-tokens 0.002 --min-fee-price 800
+</code></pre>
+<p>Two optional operations execute the market trade and stake change together. <code>buy-stake</code> requires enough offers to buy the entire amount within both limits. <code>withdraw-sell</code> requires enough bids at or above the user's limit. If either operation cannot fill, its business actions roll back together. The included transaction still pays its ordinary fee.</p>
+<pre><code class="language-sh">siltcli subnet buy-stake VEC &quot;$VALIDATOR&quot; 0.5 --max-price 800 --max-spend 0.4
+siltcli subnet withdraw-sell VEC &quot;$VALIDATOR&quot; 0.5 --min-price 700
+</code></pre>
+<p>To purchase VEC with up to 10% of future chain staking earnings, set both a price ceiling and a SILT spending limit. In the example below, a 1,000-grain VEC lot makes the 800-grain ceiling equal to 0.8 SILT per VEC. The cap limits each purchase to 0.25 SILT. Sign the plan once. The chain then enforces those limits and runs purchases while your wallet is offline. The plan includes the holder's share of staking subsidies and chain fees. It buys spendable VEC. Each period starts when at least one whole SILT grain has been reserved and lasts 28,800 produced blocks, about a day at the three-second target. One due plan executes per block in queue order. The chain returns any amount it cannot fill within the limits to the holder. Reconfiguration or cancellation releases pending SILT. Selling always requires a separately signed instruction.</p>
+<pre><code class="language-sh">siltcli subnet set-buy-plan VEC 10 --max-price 800 --max-spend 0.25
+siltcli subnet buy-plan
+siltcli subnet cancel-buy-plan
+</code></pre>
+<p>To see how your latest purchase settled, run <code>siltcli --json subnet buy-plan</code> while the plan is active. The <code>last</code> record gives the block height, alpha grains bought, SILT grains spent, and SILT grains returned. When several plans are due together, each buyer sees the asks remaining at their turn. A fully refunded purchase records zero alpha bought. <a href="ref-bf8286ac6afb-AUDIT.html#automatic-alpha-purchases-on-a-five-node-localnet-30-november-2026">Three buyers competing for one ask</a></p>
+<p>While a plan is active, <code>siltcli subnet buy-plan --json</code> also reports its latest execution. In <code>last</code>, <code>bought</code> is measured in grains of the selected alpha. Both <code>spent</code> and <code>refunded</code> are in SILT grains. Use <code>--address</code> to inspect a public account.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#rehearse-without-creating-a-personal-wallet">Rehearse without creating a personal wallet</a><a href="#set-up-your-own-account">Set up your own account</a><a href="#stake-with-an-elected-validator">Stake with an elected validator</a><a href="#mine-bond-and-sign">Mine, bond and sign</a><a href="#disk-use">Disk use</a><a href="#subnet-tokens-and-epoch-scoring">Subnet tokens and epoch scoring</a></aside></div></body></html>

@@ -1,9 +1,9 @@
-"""Replay the Silt v10 staking credits for a finalized block range."""
+"""Replay the gross Silt staking earnings for a finalized block range."""
 
 from collections import Counter
 
 from sdk_custody import issuance
-from sdk_wallet import normalize_hash, require
+from sdk_wallet import supports_sdk, normalize_hash, require
 from silt_cli_status import Scale, consensus, silt_amount
 from silt_nominations import elected_exposures
 
@@ -60,8 +60,9 @@ def parent_hash(chain, height, block):
 
 def check_version(chain, block):
     version = chain.call("state_getRuntimeVersion", block)
-    require(version and version.get("specName") == "silt-sdk" and version.get("specVersion") == 10,
-            "staking reward replay requires Silt SDK runtime v10")
+    require(version and version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion")),
+            "staking reward replay requires Silt SDK runtime v10 through v27")
+    return version["specVersion"]
 
 
 def staking_rewards(chain, account, from_block=None, to_block=None):
@@ -93,13 +94,16 @@ def staking_rewards(chain, account, from_block=None, to_block=None):
         if state["pos"]:
             for height in range(end, max(start, terminal + 1) - 1, -1):
                 parent = parent_hash(chain, height, block)
-                # The parent runtime executes this block. The inherited
-                # exposure earns even on a block that installs a new election.
-                check_version(chain, parent)
-                backing = elected_exposures(chain, parent)
-                fees = receipt_fees(chain.call("state_getStorage", RECENT_KEY, block))
-                subsidy = issuance(height) - issuance(height - 1)
-                amount = staking_share(account, backing, subsidy + fees)
+                # Use the payout rule of the runtime that executed this block.
+                if check_version(chain, parent) >= 12:
+                    credit = Scale(chain.call("state_call", "SiltApi_staking_reward", "0x" + account, block))
+                    amount = credit.number(8)
+                    credit.finish()
+                else:
+                    backing = elected_exposures(chain, parent)
+                    fees = receipt_fees(chain.call("state_getStorage", RECENT_KEY, block))
+                    subsidy = issuance(height) - issuance(height - 1)
+                    amount = staking_share(account, backing, subsidy + fees)
                 earned += amount
                 credited += int(amount > 0)
                 block = parent
@@ -114,7 +118,7 @@ def staking_rewards(chain, account, from_block=None, to_block=None):
 def format_rewards(report):
     lines = [f"Account  {report.get('address') or report['account']}",
              f"Finalized blocks  {report['fromHeight']} through {report['throughHeight']} (inclusive)",
-             f"Staking rewards credited  {silt_amount(report['earnedGrains'])} "
+             f"Gross staking rewards earned  {silt_amount(report['earnedGrains'])} "
              f"across {report['creditedBlocks']} blocks",
              "Includes staking subsidy and transaction fee shares paid to this account."]
     if report["coversAllStakingThroughEnd"]:

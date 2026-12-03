@@ -1,0 +1,40 @@
+{
+  "baseImage": "sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76",
+  "operatorImage": "sha256:13f7ebbe09ea2e2a3656adab34bf20e48eebb898d4c7579340c3e36d623682f9",
+  "independentImage": "sha256:17963e86ec97a093d1356e4da2ec7bd332a397f41ad0877f315c39c922169f00",
+  "tag": "silt-sdk:v20-invite-tls",
+  "scope": "ARM64 operator toolbox only. Original interpreter and peer builds retain their own records.",
+  "advisory": "CVE-2026-115557",
+  "upstreamCommit": "98f0e4ed349f370dc8a00366da1a9797e11c9ed5",
+  "sourcePackage": "python3.13=3.13.5-2+deb13u5",
+  "sourceSnapshot": "20261201T180000Z",
+  "sourceHashes": {
+    "python3.13_3.13.5-2+deb13u5.dsc": "4be84e20fb902354fa86955e2fbea6e8bdbd158f54833423488308a9b3532662",
+    "python3.13_3.13.5-2+deb13u5.debian.tar.xz": "a51f456e654ce2c9b40cc1db8005e5041cdb0b2c3aa96ab0871c49fe95280366",
+    "python3.13_3.13.5.orig.tar.xz": "93e583f243454e6e9e4588ca2c2662206ad961659863277afcdb96801647d640",
+    "python3.13_3.13.5.orig.tar.xz.asc": "da6e013d98dcf8fc6696cdb2872b0051fc8fdeb632f73ef9f54d7b5a68647401"
+  },
+  "recipeHashes": {
+    "docker/OperatorTLS.Dockerfile": "385ef20aa057ccdfb853885cdfa813ca955faf15f780a430053e9acc98301710",
+    "patches/cpython-ssl-denylist.patch": "95020962b5378a2fbcff1ce205e088d84794548f9c87e6a35d0db57b31912a19",
+    "patches/LICENSE-Python": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231",
+    "OPERATOR-TLS.md": "66e9a9ea844ee674ee016e23be9a9f96fb9befdbd9c44bc308d1d4363e4de4ee",
+    "check_operator_tls.py": "b80d591bd747ddebd4fa416350eb9ec95402d9231817c7843e71392073f0870c"
+  },
+  "tests": {
+    "moduleSha256": "940cd3bd309c17fc0a9a31e66e4f073418678de45fbee07ae9bbcb54c9a4934a",
+    "tableSha256": "eb5a37259af0307ca7af7c5ad20d4e6065d40d95685701e4a4fe72c2a00f9a1a",
+    "upstreamDeniedIntermediateKeys": 8,
+    "verifiedLoopbackTLS": "TLSv1.3",
+    "wrongHostnameRejected": true
+  },
+  "baseAbsentTableVerified": true,
+  "independentNoCacheRebuildMatchedModule": true,
+  "unchangedFromOperator": {
+    "/usr/local/bin/silt-sdk-node": "74b212327a8e92a4605aa5ed379ee8558e549f82238d993f5c9c81b73982a958",
+    "/usr/local/bin/silt-wallet": "66a8b1394b732305c83812d553177e591e8df7fc66958153eabfdb431616ee3b",
+    "/usr/local/bin/silt-custody": "d6e45eb31d76f66a292c05a78cbf2e9d67ab3131bf60477c1deaa9e1e1c58c1e",
+    "/usr/local/share/silt/runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a",
+    "/usr/lib/python3.13/http/client.py": "69fe1c58f450565cceab90376015aaf33376f21bb5b2b369ec3fac575e238045"
+  }
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f5ef">
-  <meta name="description" content="Trade locally funded subnet tokens against SILT on a reference-ledger order book.">
+  <meta name="description" content="Trade subnet alpha against SILT on a funded reference-ledger order book.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
@@ -20,8 +20,8 @@
     </div>
   </header>
   <main>
-    <div class="page-head"><h1>Subnet markets</h1><div class="context"><p id="network-detail"></p><a id="source-link" href="/?rehearsal=1" hidden>View recorded localnet</a></div></div>
-    <nav id="markets" class="markets" aria-label="Choose a subnet market"></nav>
+    <div class="page-head"><h1>Alpha markets</h1><div class="context"><p id="network-detail"></p><a id="source-link" href="/?rehearsal=1" hidden>View recorded localnet</a></div></div>
+    <nav id="markets" class="markets" aria-label="Choose a subnet alpha market"></nav>
     <p id="connection" class="connection" role="status">Loading the local market…</p>
     <div id="workspace" hidden class="workspace">
       <section class="chart panel" aria-labelledby="chart-title">
@@ -42,7 +42,7 @@
         <div class="card-head"><h2 id="ticket-title">Limit order</h2></div>
         <form id="order-form">
           <div class="sides" role="group" aria-label="Order side"><button type="button" id="buy" aria-pressed="true">Buy</button><button type="button" id="sell" aria-pressed="false">Sell</button></div>
-          <label for="limit-price">Limit price <span>SILT per token</span></label>
+          <label for="limit-price">Limit price <span id="price-unit">SILT per alpha</span></label>
           <div class="inputbox"><input id="limit-price" name="price" type="text" inputmode="decimal" autocomplete="off" required><span>SILT</span></div>
           <label for="quantity">Quantity</label>
           <div class="inputbox"><input id="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" required><span id="quantity-unit"></span></div>
@@ -53,10 +53,12 @@
       </section>
       <section class="book panel" aria-labelledby="book-title">
         <div class="card-head"><h2 id="book-title">Order book</h2><span id="book-unit"></span></div>
+        <p id="depth-coverage" hidden></p>
         <div class="book-sides">
           <div><h3 class="side-title bid-key">Bids</h3><table class="levels"><thead><tr><th>Price <small>SILT</small></th><th>Size</th><th>Value <small>SILT</small></th></tr></thead><tbody id="bids"></tbody></table></div>
           <div><h3 class="side-title ask-key">Asks</h3><table class="levels"><thead><tr><th>Price <small>SILT</small></th><th>Size</th><th>Value <small>SILT</small></th></tr></thead><tbody id="asks"></tbody></table></div>
         </div>
+        <p id="trade-history-status" hidden>Trade history and trading volume are unavailable for this order book.</p>
       </section>
       <section class="wallet panel" aria-labelledby="wallet-title">
         <div class="card-head"><h2 id="wallet-title">Available balances</h2><span>Demo account</span></div>

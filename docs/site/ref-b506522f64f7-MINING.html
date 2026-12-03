@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Native mining experiments · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Native mining experiments</div><article><p class="source-path">Repository guide · <code>substrate/localnet/MINING.md</code></p><h1 id="native-mining-experiments">Native mining experiments</h1>
+<p>The default localnet profiles retain their original fixed difficulty. A chain specification with <code>economy: true</code>, <code>anchored_launch: true</code> and a positive <code>mining_start_ms</code> opts into the v9 mining rules. The last value is the agreed Unix launch time in milliseconds. Changing it changes genesis. Use a fresh local database for a new genesis.</p>
+<h2 id="what-nodes-verify">What nodes verify</h2>
+<ul>
+<li>A mining header carries an increasing timestamp and the exact difficulty computed from its parent history. Both fields are in the hashed header before the nonce search. A verifier rejects missing, reordered or extra fields.</li>
+<li>The target interval is three seconds. The first 18 blocks use the genesis difficulty. For block 19 and every 16 blocks afterward, the node measures 16 intervals between the middle timestamps of two three-block windows. It multiplies the previous difficulty by 48,000 milliseconds and divides by elapsed milliseconds, rounding down. Elapsed time is clamped to 12,000–192,000 milliseconds. Difficulty stays between 1 and the largest 32-bit unsigned integer. Short-run samples can vary substantially.</li>
+<li>A node temporarily declines headers more than six seconds ahead of its local clock. The same header can become eligible later. Historical retargets depend only on the validated timestamp history. An accurate clock matters during live synchronization.</li>
+<li>Before a certificate or configured election anchor settles a fork, a node compares the sum of the verified work of each block. A greater sum wins. Equal-work branches use the smaller header hash as a deterministic tie-breaker. The proof accepts a 64-bit digest prefix below the integer target. The credited work is the integer part of the number of possible prefixes divided by the number that satisfy that target.</li>
+<li>The test independently mines branches with 104 units of work in 20 blocks and 82 units in 28 blocks, imports each against the other, checks balances after the reorganization, and replays retargets from disk. Finalized checkpoints and the agreed election anchor continue to constrain fork choice. <a href="repository.html#ref-e5ecb6ba9e50">Native mining tests</a></li>
+</ul>
+<h2 id="reproduce-the-cpu-comparison">Reproduce the CPU comparison</h2>
+<p>The recorded machine is an Apple M5 with ten CPU cores and 32 GB of unified memory. The SHA-384 example calls SILT's release nonce loop and checks each winning nonce. The RandomX benchmark comes from the upstream v1.2.3 release. The release archive's SHA-256 is <code>096af0bbe9d0dfeed6962c8541cd8f705a7ee2cfc2a6f433bcecc56941b720b8</code>. <a href="https://github.com/tevador/RandomX/releases/tag/v1.2.3">RandomX source</a> · <a href="repository.html#ref-91f5c5356b07">SHA-384 bench</a></p>
+<p>Build the reference project outside the SILT checkout. On this Mac, its default AArch64 build enables hardware AES. The reference tests passed with three architecture-specific skips. Mining used secure JIT, small pages and a 2,080 MiB dataset. Light verification used the same algorithm with a 256 MiB cache. The throughput measurement excludes dataset initialization. The receipt records initialization time separately.</p>
+<pre><code class="language-sh">cmake -S /path/to/RandomX-1.2.3 -B /tmp/randomx-build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/randomx-build --target randomx-benchmark randomx-tests -j 4
+/tmp/randomx-build/randomx-tests
+cargo build --release --locked --manifest-path substrate/consensus/Cargo.toml --example miner_benchmark
+python3 substrate/localnet/mining_benchmark.py \
+  --sha-miner substrate/consensus/target/release/examples/miner_benchmark \
+  --randomx-benchmark /tmp/randomx-build/randomx-benchmark \
+  --cpu 'your processor model and memory' --report /tmp/mining-cpu.json
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th style="text-align:right">One worker</th>
+<th style="text-align:right">Four workers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SILT SHA-384</td>
+<td style="text-align:right">6.81 million H/s</td>
+<td style="text-align:right">25.28 million H/s</td>
+</tr>
+<tr>
+<td>RandomX fast-mode mining</td>
+<td style="text-align:right">659 H/s</td>
+<td style="text-align:right">2,603 H/s</td>
+</tr>
+<tr>
+<td>RandomX light verification</td>
+<td style="text-align:right">14.35 ms/hash</td>
+<td style="text-align:right"></td>
+</tr>
+</tbody>
+</table>
+<p>The two algorithms assign different costs to each trial. A worker's expected share within either system depends on its fraction of network hash rate. A single host cannot establish hardware concentration, resistance to specialized hardware, or a safe public starting difficulty. RandomX remains a candidate. The node's implemented work function uses SHA-384. <a href="repository.html#ref-1a3a258bbda8">CPU receipt</a></p>
+<h2 id="measure-mining-with-peers">Measure mining with peers</h2>
+<pre><code class="language-sh">cargo build --locked --manifest-path substrate/node/Cargo.toml
+python3 substrate/localnet/mining_retarget.py \
+  --node substrate/node/target/debug/silt-node --initial-difficulty 120000 \
+  --report /tmp/mining-localnet.json
+</code></pre>
+<p>The harness runs two independent mining processes and an observer on loopback. Its controller adds the second miner after the observer sees 18 blocks and withdraws it after 36. An in-flight job can finish at a boundary. The harness checks each canonical difficulty and cumulative-work total independently. It counts successful solutions the canonical chain retained, stale solutions and searches canceled when another miner advanced the chain. Detection samples peer tips every 50 milliseconds plus RPC and scheduling time. Observation spread includes that polling delay. The debug node's performance is separate from the release nonce benchmark.</p>
+<p>The pinned 56-block run saw 56 accepted solutions, zero stale solutions and 20 canceled searches. Median observer intervals across the three stages were 0.22, 0.61 and 4.31 seconds. The final stage included a 23.72-second interval. The p95 spread between peer observations was 112 milliseconds across 55 blocks observed on every peer. Initial difficulty 120,000 rose to 480,000, 1,920,000 and 2,222,436. The last adjustment still reflected the preceding fast blocks. A short window after a miner leaves can produce long waits. In a separate timed-profile drill, three peers certified block 33 with exactly 0.25 SILT of staking issuance, then settled both subnet economies through block 48. <a href="repository.html#ref-3e785432c589">Mining receipt</a> · <a href="repository.html#ref-b7f27d533178">Timed handoff receipt</a></p>
+<p>Wide-area propagation, mining on other ordinary CPUs, sustained hash-rate changes and operator clock behavior still need geographically distributed tests. These measurements leave public mining duration, initial difficulty, maturity, minimum bond and handoff thresholds open.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#what-nodes-verify">What nodes verify</a><a href="#reproduce-the-cpu-comparison">Reproduce the CPU comparison</a><a href="#measure-mining-with-peers">Measure mining with peers</a></aside></div></body></html>

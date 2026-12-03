@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Run the Silt testnet in Docker · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Run the Silt testnet in Docker</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/docker/README.md</code></p><h1 id="run-the-silt-testnet-in-docker">Run the Silt testnet in Docker</h1>
+<p>One person can reproduce these tests on Docker Desktop or a Linux Docker engine. The four validator containers use different keys, store their voting journals on separate volumes and communicate over internal bridge networks. The wallet clients sign inside their own containers. The commands create disposable test resources and leave the release image available for later runs.</p>
+<h2 id="build-the-released-node">Build the released node</h2>
+<p>From the project root, with Docker running and Python 3 available on the host, build the image from the v8 source archive. The Dockerfile checks the archive SHA-256 and each packaged file before compiling. The initial build requires registry access. Run the timed mining test on a native CPU architecture.</p>
+<pre><code class="language-sh">BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build -f packages/silt-testnet/docker/Dockerfile -t silt-operator:v8-local dist
+docker run --rm --network none silt-operator:v8-local silt-node wallet genesis --genesis /opt/silt/testnet-spec.json
+</code></pre>
+<p>The v8 rehearsal genesis is <code>abb17a260c444270593766cce063abd84e5dcf7f7f61311f5a5b97101ac681fd</code>. The timed v9 pilot generates its own spec, genesis and initial difficulty. Each consumes integer grains, with one billion grains to one SILT.</p>
+<h2 id="exercise-the-handoff-and-pay-for-a-service">Exercise the handoff and pay for a service</h2>
+<p>Choose an unused output directory for each run.</p>
+<pre><code class="language-sh">mkdir solo-results
+python3 substrate/localnet/docker_handoff.py --image silt-operator:v8-local \
+  --workload substrate/localnet/docker_workload.py --report solo-results/handoff.json
+</code></pre>
+<p>The harness mines and funds the four validators, checks their common election and certifies block 22. After block 23 it disconnects all links between the two pairs. Both pairs mine blocks 24–32 and record their block hashes. It restores connectivity with one validator still stopped, checks every canonical block through 49 across the validators and a cold observer, then verifies a signing-key change at a session boundary. The report contains both branch hashes, the winning chain, the finalized height on each side, and the first staking payout.</p>
+<p>After recovery, the owner registers SCI and two reviewers grade an assignment. The worker earns SCI while the book is empty, pays a transfer fee from SCI when a funded bid arrives, and buys an authenticated delivery from a service in a different container. The harness checks an altered delivery, a refund with the provider endpoint offline, and settlement across all five nodes. Its output includes the signed transaction IDs and the finalized block hash for each paid action.</p>
+<h2 id="measure-the-three-second-mining-target">Measure the three-second mining target</h2>
+<pre><code class="language-sh">python3 substrate/localnet/docker_mining.py --image silt-operator:v8-local \
+  --report solo-results/mining.json
+</code></pre>
+<p>The miner benchmarks the packaged nonce loop to select a starting difficulty for this CPU. The run has four 48-block stages and waits for six additional blocks after height 192. A second miner joins at 48, leaves at 96 and rejoins at 144. Three observers sample actual local arrivals. The summary records the distribution per stage, difficulty adjustments and displaced block tips. The public receipts contain the observed heights and hashes. Mining times vary, so allow more time than the nominal ten minutes.</p>
+<p>The source archive also includes the operator guide for running on distinct computers. Use the same pilot spec across machines and run each participant locally. Keep each node's private keys and voting journal on its own machine. Results from different CPU types and regions can inform public mining and network settings. An outside security reviewer can use the same release, public receipts and failure scenarios. <a href="repository.html#ref-cf11ae25a4d4">Original operator and mining kit</a></p>
+<h2 id="follow-the-measured-mining-chain-into-staking">Follow the measured mining chain into staking</h2>
+<p>The recorded pilot includes a compressed copy of the public genesis specification and mining block envelopes through height 198. To repeat the handoff from that history, run this command from the same project root. Each new validator reconstructs the ledger from the mining blocks and checks the historical hashes before mining its own SILT and bonding.</p>
+<pre><code class="language-sh">python3 substrate/localnet/docker_timed_handoff.py run --image silt-operator:v8-local \
+  --prefix substrate/localnet/verified-docker-timed-prefix.json.gz \
+  --mining-report substrate/localnet/verified-docker-mining.json \
+  --report solo-results/timed-handoff.json
+</code></pre>
+<p>This rehearsal uses a 3,000 ms local staking proposal interval. Mining after the saved prefix is driven one block at a time to exercise bonding and the election deterministically. Use the four measured mining stages above for mining-rate estimates. The continuation records the actual last mining height, first staking subsidy, next session and observed staking intervals.</p>
+<h2 id="compare-cpu-mining-algorithms">Compare CPU mining algorithms</h2>
+<p>Run the CPU benchmark after the network tests finish. Supply the model and memory of the actual machine running Docker. The helper verifies the upstream RandomX v1.2.3 source digest, runs the upstream self-test, then measures both miners with matching core limits. The first invocation needs access to the upstream build dependencies. To reuse an existing source archive, also pass <code>--archive PATH</code>.</p>
+<pre><code class="language-sh">python3 substrate/localnet/docker_cpu.py --image silt-operator:v8-local \
+  --cpu 'your native CPU model and installed RAM' --report solo-results/cpu.json
+</code></pre>
+<p>The hash rates describe different units of work. Use scaling from one to four threads, verification cost and memory to compare the algorithms on your hardware. The released Silt node mines SHA-384 and the RandomX executable runs as a separate benchmark.</p>
+<h2 id="recorded-runs">Recorded runs</h2>
+<table>
+<thead>
+<tr>
+<th>Exercise</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native release build and wallet setup</td>
+<td><a href="repository.html#ref-9fc34b4cbbd0">Image, binary and genesis checks</a></td>
+</tr>
+<tr>
+<td>Network split, validator rotation, research and service settlement</td>
+<td><a href="repository.html#ref-c7e22a0251f2">Canonical hashes, payout and transaction receipts</a></td>
+</tr>
+<tr>
+<td>Timed PoW with miners joining and leaving</td>
+<td><a href="repository.html#ref-12d99135cf32">Mining summary</a> and <a href="repository.html#ref-8e596cecd66f">original observations</a></td>
+</tr>
+<tr>
+<td>Timed PoW history carried into staking</td>
+<td><a href="repository.html#ref-c5d6e8a19d2f">Public prefix</a> and <a href="repository.html#ref-c55a73421425">handoff receipt</a></td>
+</tr>
+<tr>
+<td>SHA-384 and RandomX on the same processor</td>
+<td><a href="repository.html#ref-f4eab80840b5">CPU and memory measurements</a></td>
+</tr>
+</tbody>
+</table>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#build-the-released-node">Build the released node</a><a href="#exercise-the-handoff-and-pay-for-a-service">Exercise the handoff and pay for a service</a><a href="#measure-the-three-second-mining-target">Measure the three-second mining target</a><a href="#follow-the-measured-mining-chain-into-staking">Follow the measured mining chain into staking</a><a href="#compare-cpu-mining-algorithms">Compare CPU mining algorithms</a><a href="#recorded-runs">Recorded runs</a></aside></div></body></html>

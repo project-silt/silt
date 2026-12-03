@@ -1,0 +1,27 @@
+{
+  "scope": "Disposable SDK v16 Docker localnet and a temporary Brave profile loading Silt Wallet 0.5.0. The account was imported with the extension's Use Bittensor account form. The extension's staking review, signer, submission, and receipt reader were exercised inside the extension page. A separate finalized-state read confirmed the nomination.",
+  "image": "sha256:ffe2ca6124884b02ab33bb672961b89c53092f2a1bb5903e8b49b3ab05cdb9f2",
+  "runtimeSpecVersion": 16,
+  "genesis": "0x3d63595fa4de1bd9fe74bceba86b1ff5035d9029a6207cb2df81db0074f91ffd",
+  "account": {
+    "fixture": "Public Substrate development identity Alice",
+    "scheme": "sr25519",
+    "bittensorAddress": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "siltReceivingAddress": "5DBEGYfHit6EMPizf43PPYNZoFCmdCnbQ9VwkeQvcvnVxy81",
+    "siltAccountId": "313614abea84089172fa415b7457207069f8a9df7f38eed195071c6659afc8ea",
+    "localVaultVersion": 2,
+    "phraseInputClearedAfterImport": true,
+    "plaintextPhraseFoundInExtensionStorage": false
+  },
+  "nomination": {
+    "amountGrains": "10000000",
+    "feeGrains": "1000000",
+    "validatorAccountId": "5e970f095d972da659caa1afb149031cae03cb193e059d46dab2641c5316d3e5",
+    "finalizedHeight": 47,
+    "finalizedHash": "0xf17308946911d7c87f9edced36bb4ea822bc730df8cfa9f7c4857dc1addca03c",
+    "transactionId": "6b46a6f0caf7221a3188c7344730f850cca69da09a378924314850451575e107",
+    "extrinsicHash": "0xfa505cc24e602a3463c4014d04a4724ec02b2c1bcbc03f55de5d521b86c25b8d",
+    "nominatedGrainsAtFinalizedHash": "10000000",
+    "targetMatchedAtFinalizedHash": true
+  }
+}

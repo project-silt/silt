@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paged Alpha Market in SDK v22 · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Paged Alpha Market in SDK v22</div><article><p class="source-path">Repository guide · <code>substrate/localnet/PAGED_MARKET.md</code></p><h1 id="paged-alpha-market-in-sdk-v22">Paged Alpha Market in SDK v22</h1>
+<p>A pair with 1,024 resting bids can accept a 1,025th. A higher bid takes its place above lower bids. At an equal price the oldest order fills first. Each order continues to reserve its maker's funds until it fills or the maker cancels or replaces it. The chain applies the same rules in the opposite direction to asks. A maker's own crossing limit order can cancel their earlier offer under the self-trade rule. <a href="alpha-markets.html">Market guide</a> · <a href="ref-f340feeda992-market.html">Matching rules</a></p>
+<h2 id="why-use-pages">Why use pages</h2>
+<table>
+<thead>
+<tr>
+<th>Admission rule</th>
+<th>What a trader would experience</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reject once a side is full</td>
+<td>The next buyer can offer the best price in the market and still have to wait for someone else to free a slot. The earlier v21 localnet finalized a full-side rejection and charged its transaction fee.</td>
+</tr>
+<tr>
+<td>Admit a better bid by cancelling and refunding the worst one</td>
+<td>Buyers can improve the price, but an existing maker can lose an order without trading or asking to cancel. Two traders posting the same improved price also need a rule for displacing older quotes.</td>
+</tr>
+<tr>
+<td><strong>Keep the orders in pages</strong></td>
+<td><strong>Both traders can leave their funds on the book.</strong> Best price and then arrival order determine who trades. Nodes store an additional entry for every resting offer.</td>
+</tr>
+</tbody>
+</table>
+<p>The runtime stores up to 32 orders per price and ID page. It can seek by price or locate an order through its owner and ID. Existing v21 orders keep their IDs and queue positions across the storage change. Each execution leg examines up to 1,024 makers and changes up to 256. A wallet can request up to 64 entries per page at the same finalized block. <a href="repository.html#ref-05f4a3ecceb6">Storage layout</a> · <a href="repository.html#ref-34bb00f6943a">Fixed-cap localnet receipt</a></p>
+<h2 id="five-node-order-book">Five-node order book</h2>
+<p>Four validators and a fresh observer ran with separate disk-backed databases. Each offer on DEPTH/SILT went through the ordinary signed transaction path. The first 1,024 bids each reserved three SILT grains for one lot of 1,000 DEPTH grains.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Finalized block</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">179</td>
+<td>All 1,024 original bids were open.</td>
+</tr>
+<tr>
+<td style="text-align:right">182</td>
+<td>A second buyer bid four SILT grains per lot. Order 1,025 moved to the front.</td>
+</tr>
+<tr>
+<td style="text-align:right">183</td>
+<td>The first buyer posted the same improved price. Order 1,026 stood immediately behind 1,025. All 1,024 older bids remained in their original order.</td>
+</tr>
+<tr>
+<td style="text-align:right">186</td>
+<td>A miner sold one lot. The earlier buyer at the four-grain price received exactly 1,000 DEPTH grains. Order 1,026 remained at the front.</td>
+</tr>
+<tr>
+<td style="text-align:right">187</td>
+<td>The original maker cancelled order 1,024 by ID. The remaining orders held exactly 3,073 SILT grains. All five nodes agreed on the finalized block.</td>
+</tr>
+</tbody>
+</table>
+<p>Both browser wallet readers showed 1,026 bids, paged through the book and the maker's own orders, and reviewed cancellation of order 1,024. The observer independently reconciled the balances, open orders and indexes against raw chain storage. While the first 1,024 offers were being placed, the observed interval between consecutive finalized heights averaged 3.333 seconds across 127 intervals, with a 95th percentile of 3.641 seconds. <a href="ref-d79f2f5b5138-verified-sdk-v22-paged-market.html">Signed transactions, custody and wallet evidence</a></p>
+<p>At peak, the five market maps occupied <strong>238,514 bytes</strong> of encoded keys and values. Most of the bids shared one price. This figure excludes trie overhead, the node database's history and filesystem costs. New resting orders pay the usual transaction fee. A later Docker rehearsal measured the underlying databases while 64 makers posted 2,048 funded orders at 32 prices on each side. <a href="ref-d79f2f5b5138-verified-sdk-v22-paged-market.html">Per-map byte counts</a> · <a href="ref-fb994119cf6e-MARKET_DISK.html">Archive and pruning measurements</a></p>
+<h2 id="reading-a-deeper-market">Reading a deeper market</h2>
+<p>The native storage test inserted bids at 32,768 distinct prices. It compared the chain storage proof needed to read the best quote and to find a particular owner's order at the very bottom. Each owner had one bid.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Open bids</th>
+<th style="text-align:right">Best bid and one lookahead</th>
+<th style="text-align:right">Owner's bottom bid, including lookup by ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">2,048</td>
+<td style="text-align:right">1,890 bytes</td>
+<td style="text-align:right">3,757 bytes</td>
+</tr>
+<tr>
+<td style="text-align:right">32,768</td>
+<td style="text-align:right">2,385 bytes</td>
+<td style="text-align:right">4,680 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>These are encoded trie proof sizes for individual reads. They measure how much evidence is needed to read a quote as the book grows. The test inserts synthetic entries through the storage layer and measures neither disk footprint nor network latency. Run it with <code>cargo test --locked --manifest-path substrate/runtime/Cargo.toml --features sdk --lib first_quote_and_owned_order_lookup_with_a_longer_book -- --nocapture</code>. <a href="repository.html#ref-e62efd8a61d2">Storage and balance tests</a></p>
+<h2 id="importing-signed-blocks">Importing signed blocks</h2>
+<p>The Linux release runtime imported signed blocks from a funded parent with 16 signing validators, 1,024 SILT staking reward recipients and three alpha/SILT pairs. Each pair held 1,024 bids and 1,024 asks. On each trading leg the first 768 quotes belonged to the taker. The next 256 belonged to eligible counterparties. Six types of block were each imported 24 times with offers packed at the same price and 24 times with a distinct price per order. All 288 measured imports reached the expected state root and stayed within their declared time and storage-proof allowances.</p>
+<table>
+<thead>
+<tr>
+<th>Block contents</th>
+<th style="text-align:right">Slowest with same-price offers</th>
+<th style="text-align:right">Slowest with distinct prices</th>
+<th style="text-align:right">Reserved execution time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buy from 256 asks</td>
+<td style="text-align:right">167 ms</td>
+<td style="text-align:right">288 ms</td>
+<td style="text-align:right">1,044 ms</td>
+</tr>
+<tr>
+<td>Two-pair payment with the fee sold on a third pair</td>
+<td style="text-align:right">266 ms</td>
+<td style="text-align:right">385 ms</td>
+<td style="text-align:right">1,460 ms</td>
+</tr>
+<tr>
+<td>Six trades filling 1,536 funded offers</td>
+<td style="text-align:right">571 ms</td>
+<td style="text-align:right">907 ms</td>
+<td style="text-align:right">2,109 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The last block's encoded proof was 1,529,001 bytes with same-price offers and 2,021,481 with distinct prices. Its proof allowance was 5,674,394 bytes. These are single-host measurements using an in-memory trie. During a separate calibration a baseline block exceeded a reservation while a release image was compiling. That older check did not record the dimension or size of the overrun. The verifier now retains both measurements even on failure. Operators should measure the full node on their intended hardware, including disk writes, other services and peer traffic. <a href="ref-f99d22516309-verified-sdk-v22-market-capacity.html">Complete measurements and calibration record</a> · <a href="ref-572289aa67ed-verified-sdk-v21-v22-upgrade.html">Populated v21 upgrade comparison</a></p>
+<h2 id="reproduce-the-signed-node-test">Reproduce the signed-node test</h2>
+<p>Build a node image and start the local rehearsal from the repository root. Each run creates a fresh Docker network, independent node databases and temporary practice accounts. The full local report can contain operator-specific identifiers. The script stops its containers on exit.</p>
+<pre><code class="language-sh">docker build -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:paged-v22 .
+market_run=$(mktemp -d)
+python3 substrate/localnet/sdk_docker.py --image silt-sdk:paged-v22 \
+  --live-reconnect-mining --paged-market-only \
+  --output &quot;$market_run/report.json&quot; --logs &quot;$market_run/peers&quot;
+</code></pre>
+<p>The test submits signed offers through the node pool, uses two makers at the best bid, sells one lot and cancels an old bid by ID. A fifth node checks the finalized order sequence and reconciles the SILT and alpha held in custody. The wallet readers decode that node's pinned responses. <a href="repository.html#ref-3cb9c0a1c9c3">Node rehearsal</a> · <a href="repository.html#ref-bd9c266e9083">Wallet check</a> · <a href="repository.html#ref-f3da1f04ac6b">Independent custody reader</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#why-use-pages">Why use pages</a><a href="#five-node-order-book">Five-node order book</a><a href="#reading-a-deeper-market">Reading a deeper market</a><a href="#importing-signed-blocks">Importing signed blocks</a><a href="#reproduce-the-signed-node-test">Reproduce the signed-node test</a></aside></div></body></html>

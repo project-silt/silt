@@ -2,8 +2,10 @@
 import argparse
 import json
 from collections import Counter, defaultdict
+from itertools import chain
 
-from sdk_wallet import local, normalize_hash, require, rpc
+from sdk_wallet import supports_sdk, local, normalize_hash, require, rpc
+from sdk_market_custody import paged_books
 
 
 def issuance(height):
@@ -17,7 +19,7 @@ def issuance(height):
     return total
 
 
-def rows(endpoint, block, decoder, store, prefix):
+def storage_pages(endpoint, block, store, prefix):
     after = None
     while True:
         keys = rpc(endpoint, "state_getKeysPaged", [prefix, 64, after, block])
@@ -31,15 +33,117 @@ def rows(endpoint, block, decoder, store, prefix):
         pairs = changes[0]["changes"]
         require(sorted(k for k, v in pairs if v is not None) == keys and len(pairs) == len(keys),
                 f"incomplete storage values for {store}")
-        decoded = local(decoder, "decode", store, data=pairs)
-        require(len(decoded) == len(keys), "incomplete SCALE decode")
-        yield from decoded
+        # JSON-RPC can return changes in a different order than the request.
+        yield sorted(pairs)
         after = keys[-1]
         if len(keys) < 64:
             return
 
 
-def reconcile(height, last_mined, scan):
+def rows(endpoint, block, decoder, store, prefix, version=10):
+    for pairs in storage_pages(endpoint, block, store, prefix):
+        decoded = local(decoder, "decode-v11" if version >= 11 else "decode", store, data=pairs)
+        require(len(decoded) == len(pairs), "incomplete SCALE decode")
+        yield from decoded
+
+
+def outstanding_exits(scan, networks):
+    advances, positions, validators = Counter(), Counter(), Counter()
+    queued = defaultdict(dict)
+    for asset, index, height, vali, holder, count, amount, value in scan("SiltDelegation.Exits"):
+        units = int(count)
+        require(asset in networks and index not in queued[asset] and
+                units > 0 and 0 <= amount <= value, "invalid early alpha withdrawal record")
+        queued[asset][index] = height
+        advances[asset] += amount
+        positions[asset, vali, holder] += units
+        validators[asset, vali] += units
+    for asset, head, tail in scan("SiltDelegation.ExitBounds"):
+        entries = queued.pop(asset, {})
+        require(bool(entries) and tail - head == len(entries) and
+                min(entries) == head and max(entries) == tail - 1,
+                "incomplete early alpha withdrawal queue")
+        heights = [entries[index] for index in sorted(entries)]
+        require(heights == sorted(heights), "early alpha withdrawals are out of order")
+    require(not queued, "missing early alpha withdrawal queue bounds")
+    for store, expected in (("ExitShares", positions), ("ValidatorExitShares", validators),
+                            ("ExitAdvances", advances)):
+        recorded = {}
+        for *parts, count in scan("SiltDelegation." + store):
+            key = tuple(parts) if len(parts) > 1 else parts[0]
+            require(key not in recorded and parts[0] in networks,
+                    "invalid early alpha withdrawal aggregate")
+            recorded[key] = int(count)
+        require(all(recorded.get(key, 0) == expected[key] for key in set(expected) | set(recorded)),
+                f"withdrawal records disagree with {store}")
+    return positions, advances
+
+
+def delegated_custody(scan, networks, version):
+    exits, advances = outstanding_exits(scan, networks) if version >= 19 else ({}, {})
+    shares, stakes = {}, Counter()
+    for asset, validator, stake, count in scan("SiltDelegation.Pools"):
+        count = int(count)
+        key = (asset, validator)
+        require(asset in networks and key not in shares and (stake == 0) == (count == 0),
+                "invalid subnet validator stake record")
+        stakes[asset] += stake
+        shares[key] = count
+    members = Counter()
+    member_rows = scan("SiltDelegation.Members")
+    if version >= 25:
+        member_rows = chain(member_rows, scan("SiltDelegation.MemberSharesV2"))
+    seen_positions = set()
+    for asset, validator, holder, count in member_rows:
+        position = (asset, validator, holder)
+        require(position not in seen_positions, "duplicate subnet stake position")
+        seen_positions.add(position)
+        key = (asset, validator)
+        require(key in shares, "subnet stake member refers to unknown validator")
+        require(exits.pop((asset, validator, holder), 0) <= int(count),
+                "withdrawal exceeds the holder's shares")
+        members[key] += int(count)
+    require(not exits, "withdrawal has no underlying holder shares")
+    require(all(members[key] == count for key, count in shares.items()),
+            "validator share total disagrees with holder positions")
+    # Overdue rounds retain the historical pool stake used to calculate dividends.
+    # Principal already paid to a holder has moved to ordinary alpha custody.
+    for asset, amount in advances.items():
+        require(amount <= stakes[asset], "withdrawal advance exceeds gross validator stake")
+        stakes[asset] -= amount
+    recorded = dict(scan("SiltDelegation.TotalStaked"))
+    require(all(asset in networks and recorded.get(asset, 0) == stakes[asset]
+                for asset in set(stakes) | set(recorded)), "subnet staking custody mismatch")
+    return stakes
+
+
+def reward_purchase_custody(scan, scalar, networks):
+    total, funded = 0, {}
+    for owner, asset, bps, price, cap, pending, carry, due in scan("SiltRewardBuy.Plans"):
+        require(asset in networks and 1 <= bps <= 10000 and price > 0 and cap > 0 and
+                0 <= pending <= cap and 0 <= carry < 10000 and (pending > 0) == (due is not None),
+                "invalid reward purchase authorization or pending funds")
+        if pending:
+            funded[owner] = due
+            total += pending
+    require(total == scalar("SiltRewardBuy.Escrow"), "reward purchase escrow mismatch")
+    links = {owner: (prev, nxt) for owner, prev, nxt in scan("SiltRewardBuy.Queue")}
+    require(links.keys() == funded.keys(), "reward purchase queue differs from funded plans")
+    current = scalar("SiltRewardBuy.Head", None)
+    previous, prior_due, visited = None, 0, set()
+    while current is not None:
+        require(current in links and current not in visited and links[current][0] == previous
+                and funded[current] >= prior_due, "invalid reward purchase execution queue")
+        visited.add(current)
+        prior_due = funded[current]
+        previous, current = current, links[current][1]
+    require(visited == links.keys() and scalar("SiltRewardBuy.Tail", None) == previous,
+            "unreachable reward purchase queue entries")
+    return total
+
+
+def reconcile(height, last_mined, scan, version=10):
+    require(supports_sdk(version), "unsupported custody version")
     def scalar(store, default=0):
         result = list(scan(store))
         require(len(result) <= 1, f"duplicate scalar for {store}")
@@ -87,7 +191,25 @@ def reconcile(height, last_mined, scan):
         require(asset in networks, "holding refers to an unregistered asset")
         token_balances[asset] += amount
     book_silt = 0
-    for asset, bids, offers in scan("SiltMarket.Books"):
+    for row in (paged_books(scan) if version >= 22 else scan("SiltMarket.Books")):
+        if version >= 11:
+            asset, last_id, bid_rows, ask_rows = row
+            sequence = set()
+            for side, orders in ((-1, bid_rows), (1, ask_rows)):
+                previous = None
+                for _quantity, price, number in orders:
+                    priority = (side * price, number)
+                    require(price > 0 and 0 < number <= last_id and number not in sequence and
+                            (previous is None or priority > previous), "invalid book order or priority")
+                    sequence.add(number)
+                    previous = priority
+            require(not bid_rows or not ask_rows or bid_rows[0][1] <= ask_rows[0][1],
+                    "crossed orderbook")
+            bids = [(q, p) for q, p, _ in bid_rows]
+            offers = [q for q, _, _ in ask_rows]
+        else:
+            asset, bids, offers = row
+        require(asset in networks, "book refers to an unregistered asset")
         lot = networks[asset]["lot"]
         for quantity, price in bids:
             require(quantity > 0 and quantity % lot == 0 and price > 0, "invalid funded bid")
@@ -99,14 +221,29 @@ def reconcile(height, last_mined, scan):
     held_for_services = dict(scan("SiltServices.Escrow"))
     require(all(a in networks and held_for_services.get(a, 0) == buyers[a]
                 for a in set(held_for_services) | set(buyers)), "service token escrow mismatch")
+    delegated = delegated_custody(scan, networks, version) if version >= 11 else Counter()
+    subnet_burns = {}
+    if version >= 15:
+        for asset, amount in scan("SiltSubnets.Burned"):
+            require(asset in networks and asset not in subnet_burns and 0 <= amount <= networks[asset]["issued"],
+                    "invalid cumulative subnet burn")
+            subnet_burns[asset] = amount
     for asset, n in networks.items():
         n.update(liquid=token_balances[asset], asks=asks[asset], services=buyers[asset])
-        require(n["issued"] == n["liquid"] + n["asks"] + n["services"] + n["tasks"],
-                f"{asset} balances and escrows disagree with its issuance")
+        if version >= 11:
+            n["staked"] = delegated[asset]
+        existing_alpha = n["liquid"] + n["asks"] + n["services"] + n["tasks"] + delegated[asset]
+        burned_alpha = subnet_burns.get(asset, 0)
+        require(n["issued"] == existing_alpha + burned_alpha,
+                f"{asset} balances and escrows disagree with its issuance after burns")
+        if version >= 15:
+            n.update(burned=burned_alpha, circulating=existing_alpha)
 
     burned = scalar("Silt.NativeBurned")
     categories = dict(liquid=liquid, bonded=bonded, nominated=nominated, immature=immature,
                       unbonding=unlocking, bids=book_silt, service_reserves=service_silt, fee_grants=grants)
+    if version >= 11:
+        categories["reward_purchases"] = reward_purchase_custody(scan, scalar, networks)
     existing = sum(categories.values())
     require(existing + burned == pow_issued + pos_issued, "SILT existence plus burns differs from gross issuance")
     return dict(height=height, last_mining_height=last_mined, pow_issued=pow_issued,
@@ -137,12 +274,14 @@ def finalized_ancestor(endpoint, requested_height):
 def audit(endpoint, decoder, requested_height):
     height, block, header = finalized_ancestor(endpoint, requested_height)
     version = rpc(endpoint, "state_getRuntimeVersion", [block])
-    require(version["specName"] == "silt-sdk" and version["specVersion"] == 10,
+    require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
             "unsupported custody layout for this runtime version")
-    prefixes = local(decoder, "prefixes")
+    spec = version["specVersion"]
+    prefixes = local(decoder, "prefixes-v25" if spec >= 25 else "prefixes")
     counts = defaultdict(int)
     def scan(store):
-        for row in rows(endpoint, block, decoder, store, prefixes[store]):
+        require(store in prefixes, f"custody decoder missing {store} for runtime {spec}")
+        for row in rows(endpoint, block, decoder, store, prefixes[store], spec):
             counts[store] += 1
             yield row
     terminal = list(scan("Silt.TerminalPow"))
@@ -152,7 +291,7 @@ def audit(endpoint, decoder, requested_height):
         last_mined = int(rpc(endpoint, "chain_getHeader", [terminal[0]])["number"], 16)
         require(last_mined < height and rpc(endpoint, "chain_getBlockHash", [last_mined]) == terminal[0],
                 "terminal PoW hash is outside the requested canonical history")
-    result = reconcile(height, last_mined, scan)
+    result = reconcile(height, last_mined, scan, spec)
     return dict(genesis=rpc(endpoint,"chain_getBlockHash",[0]), block=block, state_root=header["stateRoot"],
                 storage_rows=dict(counts), **result)
 

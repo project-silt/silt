@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Migrating subnet stake on a running chain · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Migrating subnet stake on a running chain</div><article><p class="source-path">Repository guide · <code>substrate/localnet/STAKE_LAYOUT_UPGRADE.md</code></p><h1 id="migrating-subnet-stake-on-a-running-chain">Migrating subnet stake on a running chain</h1>
+<p>A subnet delegator owns shares in a validator’s alpha stake. Their position also records cumulative deposits and withdrawals. The v25 rehearsal moves each position to a new storage key and writes those three fields using SCALE compact integers. The public position query still identifies it by subnet, validator and holder. Open orders, their funding and the chain’s native staking records use their existing layouts.</p>
+<h2 id="docker-result">Docker result</h2>
+<p>Two local nodes followed a chain with 16 funded subnet staking positions and 128 funded SOAK/SILT orders. One holder had already made a partial withdrawal before the upgrade. The successor Wasm had SHA-256 <code>50bbc931f08b6080f97b25b47100f39ac579d188989e1390daef107350431037</code>. <a href="ref-ebb407a69be3-verified-sdk-v24-v25-stake-migration.html">Finalized block and balance comparisons</a></p>
+<table>
+<thead>
+<tr>
+<th>Finalized block</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>87–89</td>
+<td>V24 held all 16 positions in the old table. Block 88 installed v25. Block 89 converted the first position.</td>
+</tr>
+<tr>
+<td>90–91</td>
+<td>A holder withdrew their full 299,987 SOAK grains from a position still in the old table. The validator stopped with 13 old rows and three new ones, then reopened its database and finalized block 91.</td>
+</tr>
+<tr>
+<td>103–104</td>
+<td>All 16 records occupied the new table at 103. Block 104 marked the migration complete. The encoded position values in this sample went from 768 bytes to 264 bytes, including the holder’s updated withdrawal history.</td>
+</tr>
+<tr>
+<td>106–108</td>
+<td>A bid cancellation signed on v24 released its SILT. A buyer filled a pre-upgrade ask, and a second holder withdrew 400,000 SOAK grains.</td>
+</tr>
+</tbody>
+</table>
+<p>The archive validator and a restarted pruning observer independently checked each height from 87 through 104. They agreed on position ownership, shares, cumulative deposits and withdrawals, spendable balances, all 64 bids and 64 asks and their funding, native bonds and nominations. They reconciled SILT signing rewards and the signed withdrawal fee at the grain. Both produced the same report. The 768 and 264 bytes measure just the values in the stake table. They exclude keys, indexes and database history.</p>
+<h2 id="how-a-holder-can-withdraw-during-the-change">How a holder can withdraw during the change</h2>
+<p>The v24 genesis for this disposable network commits to one exact v25 Wasm. The activation block installs the code. Starting with the first block it executes, v25 converts up to one outstanding legacy position per NPoS block as background work. A holder can also change a position before that background pass reaches it. The runtime reads the position under either layout, applies the requested change, and writes the new record and removes the old one atomically. A successful full withdrawal retains the holder’s deposit and withdrawal history. Finalized storage records the conversion progress, including a marker once the old table is empty. <a href="repository.html#ref-e0f355d73547">Position migration</a> · <a href="ref-dbff300b0ce4-LIVE_RUNTIME_UPGRADE.html">Upgrade path</a></p>
+<p>Migration duration depends on how many older records exist and how often holders touch them. At one per produced block and a three-second block target, one million untouched records would take about 35 days. For a public release, count the actual rows at a finalized block, estimate the time to completion, and rehearse the largest due subnet reward period while migration is in progress. Pruning a node’s historical states does not remove outstanding positions from the current state.</p>
+<h2 id="what-happens-to-a-large-reward-period">What happens to a large reward period</h2>
+<p>A release-mode runtime test filled a 512-UID Null subnet and scheduled a change to its commit/reveal rules. While both stake layouts were active, settlement reserved 10,636,347 proof bytes against a 10,485,760-byte epoch limit. The window waited. A holder withdrew the full principal during the wait. Once migration finished, the window fit its budget and paid its original four-block allowance once. Operators should check how long this pause could last on a proposed production snapshot before approving that release. <a href="repository.html#ref-a884d582ff27">Large-subnet regression test</a></p>
+<p>A separate test converted one position in a trie containing 16,384 records across both layouts. Its encoded proof used 3,375 bytes against a 24,576-byte allowance. The release suite also exercises maximum integer values, interrupted progress, duplicate positions, and malformed legacy records. Run <code>cargo test --release --locked --manifest-path substrate/runtime/Cargo.toml --lib --features stake-layout-v25 -- --nocapture</code> to reproduce these checks. <a href="repository.html#ref-e0f355d73547">Migration and proof tests</a></p>
+<p>For this release, all 156 successor runtime tests and all 152 predecessor compatibility tests passed. The compact encoding saves space for typical small amounts. How much space a node uses on disk also depends on its historical states, block bodies, indexes and database compaction. <a href="ref-fb994119cf6e-MARKET_DISK.html">Database retention and measurements</a></p>
+<h2 id="reproducing-the-docker-rehearsal">Reproducing the Docker rehearsal</h2>
+<p>Use an archived copy of the exact v24 runtime as the predecessor. Its SHA-256 is <code>8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777</code>. Place it in an otherwise empty directory as <code>runtime.wasm</code>. The Docker target checks this hash and packages the actual v25 successor. The following commands use the previous release image already available on the local Docker engine. The host needs Python 3 and the Rust toolchain.</p>
+<pre><code class="language-sh">run_dir=$(mktemp -d)
+mkdir &quot;$run_dir/v24&quot;
+docker run --rm --pull=never --network none silt-sdk:scheduled-upgrade-v24 \
+  cat /usr/local/share/silt/runtime.wasm &gt; &quot;$run_dir/v24/runtime.wasm&quot;
+docker build --provenance=false --target stake-migration \
+  --build-context &quot;silt-v24-release=$run_dir/v24&quot; \
+  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:stake-layout-reviewed-v25 .
+cargo build --locked --release --bins --manifest-path substrate/clients/wallet/Cargo.toml \
+  --target-dir &quot;$run_dir/tools&quot;
+python3 substrate/localnet/sdk_stake_migration.py --image silt-sdk:stake-layout-reviewed-v25 \
+  --home &quot;$run_dir/network&quot; --wallet &quot;$run_dir/tools/release/silt-wallet&quot; \
+  --decoder &quot;$run_dir/tools/release/silt-custody&quot; --output &quot;$run_dir/result.json&quot;
+</code></pre>
+<p>The harness creates its own disposable accounts and uses ordinary signed transactions. It records local keys below the private run directory and stops the test nodes after collecting their results. <a href="repository.html#ref-828eed85de14">Rehearsal driver and economic checks</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#docker-result">Docker result</a><a href="#how-a-holder-can-withdraw-during-the-change">How a holder can withdraw during the change</a><a href="#what-happens-to-a-large-reward-period">What happens to a large reward period</a><a href="#reproducing-the-docker-rehearsal">Reproducing the Docker rehearsal</a></aside></div></body></html>

@@ -1,5 +1,6 @@
 """Regression tests for named wallet custody and the operator CLI transaction boundaries."""
 import argparse
+import json
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
@@ -33,6 +34,45 @@ class CliTests(unittest.TestCase):
             Path(value).write_bytes(b"x" * 32)
         return self.identity.copy()
 
+    def test_known_bittensor_identity_requires_explicit_transfer_destination(self):
+        raw = "external-ss58"
+        native = {"address": raw, "account": "aa" * 32}
+        owner = {
+            "scheme": cli.BITTENSOR_SCHEME,
+            "address": "silt-receiving",
+            "account": "bb" * 32,
+            "public_key": native["account"],
+            "bittensor_address": raw,
+        }
+        other = {"address": "unrelated", "account": "cc" * 32}
+        directory = cli.wallet_dir(self.args, "work")
+        directory.mkdir(parents=True)
+        (directory / "account.json").write_text(json.dumps({"name": "work", **owner}))
+        self.args.to_account, self.args.to = None, raw
+        choices = {
+            raw: native,
+            "bittensor:" + raw: owner,
+            owner["address"]: {"address": owner["address"], "account": owner["account"]},
+            "unrelated": other,
+        }
+        with (
+            patch.object(cli, "local", side_effect=lambda binary, cmd, value: choices[value]),
+            patch.object(cli, "chain_for") as connect,
+        ):
+            with self.assertRaisesRegex(ValueError, "--to bittensor:external-ss58"):
+                cli.transfer(self.args, self.identity)
+            connect.assert_not_called()
+            for recipient, expected in (
+                ("silt:" + raw, native),
+                ("bittensor:" + raw, owner),
+                (owner["address"], owner),
+                ("unrelated", other),
+            ):
+                self.args.to = recipient
+                self.assertEqual(cli.transfer_recipient(self.args)["account"], expected["account"])
+            self.args.to_account = "work"
+            self.assertEqual(cli.transfer_recipient(self.args)["account"], owner["account"])
+
     def test_create_preserves_existing_key_and_never_exposes_key_in_public_wallet(self):
         with patch.object(cli, "local", side_effect=self.wallet):
             public = cli.create_wallet(self.args)
@@ -61,6 +101,50 @@ class CliTests(unittest.TestCase):
         self.args.node_args = ["--", "--mine-to=somebody"]
         with self.assertRaisesRegex(ValueError, "payout"):
             cli.start_node(self.args, public)
+
+    def test_bittensor_import_checks_address_and_never_publishes_or_passes_secrets_in_argv(self):
+        from io import StringIO
+        ident = dict(self.identity, scheme="sr25519", public_key="42" * 32, bittensor_address="source-ss58")
+        self.args.expect_address = "wrong-ss58"
+        import sdk_wallet
+        def wallet(_binary, operation, value, **kwargs):
+            if operation == "import-sr25519":
+                self.assertEqual(kwargs["data"], {"uri": "example mnemonic", "password": "example encryption password"})
+                Path(value).write_bytes(b"example encrypted file")
+            else:
+                self.assertEqual((operation, value), ("decode-address", "bittensor:source-ss58"))
+            return ident.copy()
+        with patch.object(cli, "local", side_effect=wallet), patch.object(sdk_wallet, "wallet_password", return_value="example encryption password"):
+            with patch.object(cli.sys, "stdin", StringIO("example mnemonic\n")), self.assertRaisesRegex(ValueError, "expected Bittensor address"):
+                cli.create_wallet(self.args, import_bittensor=True)
+            self.assertFalse(cli.wallet_dir(self.args).exists())
+            self.args.expect_address = "source-ss58"
+            with patch.object(cli.sys, "stdin", StringIO("example mnemonic\n")):
+                created = cli.create_wallet(self.args, import_bittensor=True)
+            self.assertEqual(cli.public_wallet(self.args), created)
+            self.assertNotIn("example", (cli.wallet_dir(self.args) / "account.json").read_text())
+            self.args.as_validator = True
+            with self.assertRaisesRegex(ValueError, "ML-DSA"):
+                cli.start_node(self.args, created)
+            with self.assertRaisesRegex(ValueError, "ML-DSA"):
+                cli.bond(self.args, created)
+
+    def test_linked_hotkey_signs_exact_bytes_and_checks_the_keystore_at_unlock(self):
+        import silt_bittensor_wallet as linked
+        adapter = linked.BittensorSigner("31" * 32, lambda: pair)
+        pair = Mock(crypto_type=1, public_key=b"1" * 32)
+        pair.sign.return_value = b"s" * 64
+        request = {"genesis": "11" * 32, "nonce": 3, "action": {"Transfer": {"amount": 10, "to": [1] * 32}}}
+        with patch.object(linked, "local", side_effect=[{"payload": "0x0012ff"}, {"extrinsic": "0x01"}]) as wallet:
+            result = adapter.wallet_command("silt-wallet", "sign", request)
+            self.assertEqual(result, {"extrinsic": "0x01"})
+            pair.sign.assert_called_once_with(b"\x00\x12\xff")
+            wallet.assert_called_with("silt-wallet", "assemble-sr25519", data={
+                **request, "public_key": "31" * 32, "signature": (b"s" * 64).hex()})
+        pair.public_key = b"2" * 32
+        with patch.object(linked, "local", return_value={"payload": "0x12"}), self.assertRaisesRegex(ValueError, "key has changed"):
+            adapter.wallet_command("silt-wallet", "sign", request)
+        self.assertEqual(pair.sign.call_count, 1)
 
     def test_amounts_are_precise_and_account_names_cannot_escape(self):
         self.assertEqual(cli.amount_grains("0.000000001"), 1)
@@ -216,6 +300,53 @@ class CliTests(unittest.TestCase):
             with patch.object(sys, "argv", ["siltcli", "rewards", *args, "--to-block", "90"]):
                 parsed = cli.parse_args()
                 self.assertEqual((parsed.from_block, parsed.to_block), (first, 90))
+
+    def test_grouped_staking_commands_dispatch_to_the_existing_wallet_operations(self):
+        for grouped, original in ((["add", "0.05", "VALIDATOR"], ["nominate", "0.05", "VALIDATOR"]),
+                                  (["remove", "0.05"], ["unbond", "0.05"]),
+                                  (["list", "--address", "PUBLIC"], ["stake", "--address", "PUBLIC"]),
+                                  (["rewards", "--to-block", "50"], ["rewards", "--to-block", "50"]),
+                                  (["withdraw"], ["withdraw"])):
+            with self.subTest(grouped=grouped):
+                def parsed(words):
+                    with patch.object(sys, "argv", ["siltcli", "--account", "backer", *words, "--json"]):
+                        args = vars(cli.parse_args())
+                    args.pop("stake_action", None)
+                    if args.get("address") is None:
+                        args.pop("address", None)
+                    return args
+                self.assertEqual(parsed(["stake", *grouped]), parsed(original))
+
+    def test_transfer_requires_one_destination_and_a_positive_exact_amount(self):
+        for options in (["0.1"], ["0.1", "--to", "address", "--to-account", "holder"],
+                        ["0.0000000001", "--to", "address"], ["0", "--to-account", "holder"],
+                        ["0.1", "--to-account", "../holder"]):
+            with self.subTest(options=options), patch.object(sys, "stderr"), \
+                    patch.object(sys, "argv", ["siltcli", "transfer", *options]):
+                with self.assertRaises(SystemExit) as error:
+                    cli.parse_args()
+                self.assertEqual(error.exception.code, 2)
+        for flag in ("--to", "--to-account"):
+            with self.subTest(flag=flag), patch.object(sys, "argv", ["siltcli", "transfer", "0.000000001", flag, "holder"]):
+                self.assertEqual(cli.parse_args().amount, 1)
+
+    def test_transfer_checks_whole_debit_and_signs_for_the_selected_wallet(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.to, self.args.to_account = None, "holder"
+        receiver = {"address": "public-holder", "account": "cd" * 32}
+        directory = self.args.home / "accounts" / "holder"
+        directory.mkdir(parents=True)
+        (directory / "account.json").write_text(json.dumps({**receiver, "scheme": cli.SCHEME, "name": "holder"}))
+        with patch.object(cli, "local", return_value=receiver):
+            funds["free"] = self.args.amount + 999_999
+            with self.assertRaises(ValueError):
+                cli.transfer(self.args, self.identity)
+            chain.send_prepared.assert_not_called()
+            funds["free"] += 1
+            result = cli.transfer(self.args, self.identity)
+        self.assertEqual(chain.send_prepared.call_args.args[1],
+                         {"Transfer": {"to": [0xcd] * 32, "amount": self.args.amount}})
+        self.assertEqual((result["state"], result["fee_grains"]), ("finalized", 1_000_000))
 
 
 if __name__ == "__main__":

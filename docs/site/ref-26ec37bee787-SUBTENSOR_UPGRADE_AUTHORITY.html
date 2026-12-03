@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Who approves a Bittensor runtime upgrade? · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Who approves a Bittensor runtime upgrade?</div><article><p class="source-path">Repository guide · <code>substrate/localnet/SUBTENSOR_UPGRADE_AUTHORITY.md</code></p><h1 id="who-approves-a-bittensor-runtime-upgrade">Who approves a Bittensor runtime upgrade?</h1>
+<p>Bittensor's normal mainnet release starts in GitHub. The release workflow builds the runtime, promotes the same Wasm through the testing stages, and submits an on-chain proposal. CI signs for one side of a two-party deployment multisig. The other side is the chain's sudo account, controlled by a two-of-three multisig of Rao Foundation keys. Two Foundation keyholders approve the call out of band. The deployment account uses a proxy permission limited to installing runtime code. Subnet validators grade subnet work. The former Senate vote has been removed from Subtensor. <a href="https://www.bittensor.com/docs/internals/release-process">Release process</a> · <a href="https://github.com/RaoFoundation/subtensor/blob/v497/.github/scripts/deploy/propose-upgrade-multisig.js#L110-L145">Proposal implementation at v497</a> · <a href="https://www.bittensor.com/docs/guides/validating#root-and-governance">Root and governance</a></p>
+<h2 id="verified-on-finney">Verified on Finney</h2>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finalized block checked</td>
+<td>9,637,118 · <code>0x1f4057448014fa16d397c6773a0c7b21ec477475b3184a3033070fdadcb2a362</code></td>
+</tr>
+<tr>
+<td>Installed runtime version</td>
+<td>497</td>
+</tr>
+<tr>
+<td>Installed <code>:code</code> Blake2b-256</td>
+<td><code>0x1ef826aebed0d77300b7da09d4e3b23ad507317d72c8c01d827537643dbf2c15</code></td>
+</tr>
+<tr>
+<td>Release commit</td>
+<td><code>24e1fc7b12ea7ce9d390925dac602ba961997824</code></td>
+</tr>
+<tr>
+<td>Upgrade proposal recorded by the release</td>
+<td>Block 9,586,950, extrinsic 11</td>
+</tr>
+</tbody>
+</table>
+<p>At the finalized block above, <code>state_getRuntimeVersion</code> identified v497. <code>state_getStorageHash</code> for the raw <code>:code</code> key (<code>0x3a636f6465</code>) returned the same hash as the compressed Wasm in the v497 build digest. The earlier proposal block identifies when CI requested approval. The later finalized read establishes that the released bytes actually ran on Finney. Historical checks use the Finney archive endpoint. <a href="https://github.com/RaoFoundation/subtensor/releases/download/v497/subtensor-digest.json">Published build digest</a> · <a href="https://github.com/RaoFoundation/subtensor/releases/download/v497/upgrade-manifest.json">Proposal manifest</a> · <a href="https://www.bittensor.com/docs/concepts/network#networks-and-endpoints">Official endpoints</a></p>
+<p>The three public signatory keys in the manifest, combined at threshold two, derive the account held in <code>Sudo.Key</code> at the checked block. Combining that account with the published CI key at threshold two derives the deployment account. Its entry in <code>Proxy.Proxies</code> on the sudo account had type 14 (<code>SudoUncheckedSetCode</code>) and zero block delay. The tagged runtime limits this proxy to <code>sudoUncheckedWeight(system.setCode(...))</code>. The sudo account also had a second proxy entry of the same type. The published workflow therefore documents one authorized deployment route. The sudo multisig itself retains root authority. <a href="https://github.com/RaoFoundation/subtensor/blob/v497/.github/scripts/deploy/propose-upgrade-multisig.js#L55-L83">Account derivation in the release script</a> · <a href="https://github.com/RaoFoundation/subtensor/blob/v497/common/src/proxy.rs#L79-L83">Proxy type index</a> · <a href="https://github.com/RaoFoundation/subtensor/blob/v497/runtime/src/proxy_filters/call_groups.rs#L848-L853">Runtime call filter</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#verified-on-finney">Verified on Finney</a></aside></div></body></html>

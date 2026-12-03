@@ -1,0 +1,429 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>silt-wallet.mjs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>silt-wallet.mjs</div><article><p class="source-path">Repository source</p><h1>silt-wallet.mjs</h1><p><code>tools/silt-wallet/playwright/silt-wallet.mjs</code></p><pre class="source-code"><code><span id="L1">// Localnet acceptance for the installed Chromium extension. Recovery material is</span>
+<span id="L2">// ephemeral and is never included in receipts, console output, or screenshots.</span>
+<span id="L3">import assert from &quot;node:assert/strict&quot;</span>
+<span id="L4">import { spawn } from &quot;node:child_process&quot;</span>
+<span id="L5">import { once } from &quot;node:events&quot;</span>
+<span id="L6">import { mkdtemp, mkdir, rm, writeFile, readFile } from &quot;node:fs/promises&quot;</span>
+<span id="L7">import { createHash, randomBytes } from &quot;node:crypto&quot;</span>
+<span id="L8">import { join, resolve, dirname } from &quot;node:path&quot;</span>
+<span id="L9">import { tmpdir } from &quot;node:os&quot;</span>
+<span id="L10">import { createInterface } from &quot;node:readline&quot;</span>
+<span id="L11">import { fileURLToPath } from &quot;node:url&quot;</span>
+<span id="L12">import { chromium, expect } from &quot;@playwright/test&quot;</span>
+<span id="L13">import { checkNetworkRace } from &quot;./silt-network-race.mjs&quot;</span>
+<span id="L14"></span>
+<span id="L15">const walletRoot = resolve(dirname(fileURLToPath(import.meta.url)), &quot;..&quot;)</span>
+<span id="L16">const chainRoot = process.env.SILT_CHAIN_ROOT || resolve(walletRoot, &quot;../..&quot;)</span>
+<span id="L17">const extension = resolve(process.env.SILT_EXTENSION || join(walletRoot, &quot;apps/extension/dist/chrome-mv3&quot;))</span>
+<span id="L18">const manifest = JSON.parse(await readFile(join(extension, &quot;manifest.json&quot;), &quot;utf8&quot;))</span>
+<span id="L19">const inventoryPath = join(extension, &quot;silt-wxt-inventory.json&quot;)</span>
+<span id="L20">const hashFile = async (path) =&gt; createHash(&quot;sha256&quot;).update(await readFile(path)).digest(&quot;hex&quot;)</span>
+<span id="L21">const inventoryHash = await hashFile(inventoryPath)</span>
+<span id="L22">const inventory = JSON.parse(await readFile(inventoryPath, &quot;utf8&quot;))</span>
+<span id="L23">for (const [name, digest] of Object.entries(inventory.files)) {</span>
+<span id="L24">  assert.equal(await hashFile(join(extension, name)), digest, &quot;Build integrity check for &quot; + name)</span>
+<span id="L25">}</span>
+<span id="L26">assert.equal(manifest.name, &quot;Silt Wallet&quot;)</span>
+<span id="L27">assert.equal(manifest.background.service_worker, &quot;background.js&quot;)</span>
+<span id="L28">const browser = process.env.SILT_CHROMIUM</span>
+<span id="L29">if (!browser) throw new Error(&quot;Set SILT_CHROMIUM to a Chromium browser executable.&quot;)</span>
+<span id="L30">const screenshots = process.env.SILT_WALLET_SCREENSHOTS</span>
+<span id="L31">if (screenshots) await mkdir(screenshots, { recursive: true })</span>
+<span id="L32">const result = {}</span>
+<span id="L33">const resources = []</span>
+<span id="L34">const pass = () =&gt; randomBytes(24).toString(&quot;base64url&quot;)</span>
+<span id="L35">const profiles = await mkdtemp(join(tmpdir(), &quot;silt-wxt-wallet-browser-&quot;))</span>
+<span id="L36">const timeout = 30_000</span>
+<span id="L37"></span>
+<span id="L38">async function installed(profile) {</span>
+<span id="L39">  const ctx = await chromium.launchPersistentContext(join(profiles, profile), {</span>
+<span id="L40">    executablePath: browser,</span>
+<span id="L41">    headless: true,</span>
+<span id="L42">    ignoreDefaultArgs: [&quot;--disable-extensions&quot;],</span>
+<span id="L43">    args: [</span>
+<span id="L44">      &quot;--disable-extensions-except=&quot; + extension,</span>
+<span id="L45">      &quot;--load-extension=&quot; + extension,</span>
+<span id="L46">      &quot;--disable-background-networking&quot;,</span>
+<span id="L47">      &quot;--disable-sync&quot;,</span>
+<span id="L48">      &quot;--headless=new&quot;,</span>
+<span id="L49">    ],</span>
+<span id="L50">    viewport: { width: 1200, height: 820 },</span>
+<span id="L51">  })</span>
+<span id="L52">  resources.push(ctx)</span>
+<span id="L53">  ctx.setDefaultTimeout(timeout)</span>
+<span id="L54">  const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent(&quot;serviceworker&quot;, { timeout }))</span>
+<span id="L55">  const origin = new URL(worker.url()).origin.replace(</span>
+<span id="L56">    /^null$/,</span>
+<span id="L57">    worker.url().split(&quot;/&quot;).slice(0, 3).join(&quot;/&quot;)</span>
+<span id="L58">  )</span>
+<span id="L59">  return {</span>
+<span id="L60">    ctx,</span>
+<span id="L61">    origin,</span>
+<span id="L62">    async open(path, width) {</span>
+<span id="L63">      const page = await ctx.newPage()</span>
+<span id="L64">      if (width) await page.setViewportSize({ width, height: 650 })</span>
+<span id="L65">      await page.goto(origin + &quot;/&quot; + path)</span>
+<span id="L66">      return page</span>
+<span id="L67">    },</span>
+<span id="L68">  }</span>
+<span id="L69">}</span>
+<span id="L70"></span>
+<span id="L71">async function shot(page, name) {</span>
+<span id="L72">  if (!screenshots) return</span>
+<span id="L73">  await page.evaluate(() =&gt; document.fonts.ready)</span>
+<span id="L74">  await page.waitForTimeout(650) // let the upstream page transition finish for the still image</span>
+<span id="L75">  await page.screenshot({ path: join(screenshots, name + &quot;.png&quot;), animations: &quot;disabled&quot; })</span>
+<span id="L76">}</span>
+<span id="L77">async function passwordStep(session, password, images = false) {</span>
+<span id="L78">  await expect</span>
+<span id="L79">    .poll(</span>
+<span id="L80">      () =&gt;</span>
+<span id="L81">        session.ctx.pages().some((p) =&gt; p.url().startsWith(session.origin + &quot;/onboarding.html&quot;)),</span>
+<span id="L82">      { timeout }</span>
+<span id="L83">    )</span>
+<span id="L84">    .toBe(true)</span>
+<span id="L85">  const page = session.ctx</span>
+<span id="L86">    .pages()</span>
+<span id="L87">    .find((p) =&gt; p.url().startsWith(session.origin + &quot;/onboarding.html&quot;))</span>
+<span id="L88">  const start = page.getByTestId(&quot;onboarding-get-started-button&quot;)</span>
+<span id="L89">  await expect(start).toBeVisible()</span>
+<span id="L90">  if (images) await shot(page, &quot;welcome&quot;)</span>
+<span id="L91">  await start.click()</span>
+<span id="L92">  const first = page.locator(&#x27;input[name=&quot;password&quot;]&#x27;),</span>
+<span id="L93">    confirm = page.locator(&#x27;input[name=&quot;passwordConfirm&quot;]&#x27;)</span>
+<span id="L94">  await expect(confirm).toBeVisible()</span>
+<span id="L95">  if (images) await shot(page, &quot;password&quot;)</span>
+<span id="L96">  await first.fill(password)</span>
+<span id="L97">  await confirm.fill(password + &quot;x&quot;)</span>
+<span id="L98">  await expect(page.getByTestId(&quot;onboarding-password-confirm-button&quot;)).toBeDisabled()</span>
+<span id="L99">  await confirm.fill(password)</span>
+<span id="L100">  await page.getByTestId(&quot;onboarding-password-confirm-button&quot;).click()</span>
+<span id="L101">  await expect(page.getByTestId(&quot;silt-create-account&quot;)).toBeVisible()</span>
+<span id="L102">  return page</span>
+<span id="L103">}</span>
+<span id="L104">async function finish(page, session) {</span>
+<span id="L105">  await page.getByTestId(&quot;onboarding-enter-talisman-button&quot;).click()</span>
+<span id="L106">  await expect</span>
+<span id="L107">    .poll(() =&gt; session.ctx.pages().some((p) =&gt; p.url().includes(&quot;/dashboard.html&quot;)), { timeout })</span>
+<span id="L108">    .toBe(true)</span>
+<span id="L109">  return session.ctx.pages().find((p) =&gt; p.url().includes(&quot;/dashboard.html&quot;))</span>
+<span id="L110">}</span>
+<span id="L111">async function readAddress(page) {</span>
+<span id="L112">  await page.locator(&quot;#silt-receive&quot;).click()</span>
+<span id="L113">  const address = (await page.locator(&quot;#silt-address&quot;).innerText()).trim()</span>
+<span id="L114">  assert.match(address, /^5[1-9A-HJ-NP-Za-km-z]{46,49}$/)</span>
+<span id="L115">  return address</span>
+<span id="L116">}</span>
+<span id="L117">async function connect(session, config) {</span>
+<span id="L118">  const page = await session.open(&quot;dashboard.html#/portfolio&quot;)</span>
+<span id="L119">  await page.locator(&quot;#silt-network&quot;).click()</span>
+<span id="L120">  await page.locator(&quot;#silt-endpoint&quot;).fill(config.endpoint)</span>
+<span id="L121">  await page.locator(&quot;#silt-genesis&quot;).fill(config.genesis)</span>
+<span id="L122">  await page.locator(&quot;#silt-connect&quot;).click()</span>
+<span id="L123">  await expect(page.locator(&quot;#silt-connect&quot;)).toHaveCount(0)</span>
+<span id="L124">  return page</span>
+<span id="L125">}</span>
+<span id="L126">async function transfer(page, recipient, amount, ticker = &quot;SILT&quot;) {</span>
+<span id="L127">  await page.locator(&quot;#silt-send&quot;).click()</span>
+<span id="L128">  await page.locator(&quot;#silt-ticker&quot;).selectOption(ticker)</span>
+<span id="L129">  await page.locator(&quot;#silt-to&quot;).fill(recipient)</span>
+<span id="L130">  await page.locator(&quot;#silt-amount&quot;).fill(amount)</span>
+<span id="L131">  await page.locator(&quot;#silt-review&quot;).click()</span>
+<span id="L132">}</span>
+<span id="L133">async function sign(page, password) {</span>
+<span id="L134">  await page.locator(&quot;#silt-password&quot;).fill(password)</span>
+<span id="L135">  await page.locator(&quot;#silt-confirm&quot;).click()</span>
+<span id="L136">}</span>
+<span id="L137">async function startFixture(wallet) {</span>
+<span id="L138">  const child = spawn(</span>
+<span id="L139">    &quot;python3&quot;,</span>
+<span id="L140">    [join(chainRoot, &quot;substrate/localnet/sdk_full_wallet.py&quot;), &quot;--wallet&quot;, resolve(wallet)],</span>
+<span id="L141">    { stdio: [&quot;pipe&quot;, &quot;pipe&quot;, &quot;inherit&quot;] }</span>
+<span id="L142">  )</span>
+<span id="L143">  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()</span>
+<span id="L144">  const done = once(child, &quot;close&quot;)</span>
+<span id="L145">  const next = async () =&gt; {</span>
+<span id="L146">    const { value, done } = await lines.next()</span>
+<span id="L147">    if (done) throw new Error(&quot;Localnet fixture stopped.&quot;)</span>
+<span id="L148">    return JSON.parse(value)</span>
+<span id="L149">  }</span>
+<span id="L150">  return {</span>
+<span id="L151">    config: await next(),</span>
+<span id="L152">    async request(op, address) {</span>
+<span id="L153">      child.stdin.write(JSON.stringify({ op, address }) + &quot;\n&quot;)</span>
+<span id="L154">      return next()</span>
+<span id="L155">    },</span>
+<span id="L156">    async close() {</span>
+<span id="L157">      child.stdin.end(&#x27;{&quot;op&quot;:&quot;close&quot;}\n&#x27;)</span>
+<span id="L158">      await done</span>
+<span id="L159">    },</span>
+<span id="L160">  }</span>
+<span id="L161">}</span>
+<span id="L162"></span>
+<span id="L163">let fixture</span>
+<span id="L164">try {</span>
+<span id="L165">  const first = await installed(&quot;create&quot;),</span>
+<span id="L166">    password = pass()</span>
+<span id="L167">  let page = await passwordStep(first, password, true)</span>
+<span id="L168">  await page.getByTestId(&quot;silt-create-account&quot;).click()</span>
+<span id="L169">  await expect(page.getByTestId(&quot;silt-verify-backup&quot;)).toBeDisabled()</span>
+<span id="L170">  const reveal = page.getByTestId(&quot;silt-recovery-words&quot;)</span>
+<span id="L171">  await reveal.locator(&quot;button&quot;).first().click()</span>
+<span id="L172">  const words = await reveal.locator(&quot;span.notranslate&quot;).allTextContents()</span>
+<span id="L173">  assert.equal(words.length, 24)</span>
+<span id="L174">  await page.getByTestId(&quot;silt-verify-backup&quot;).click()</span>
+<span id="L175">  const index = Number(await page.getByTestId(&quot;silt-verify-index&quot;).innerText()) - 1</span>
+<span id="L176">  await page.getByTestId(&quot;silt-verify-word&quot;).fill(&quot;incorrect-fixture-word&quot;)</span>
+<span id="L177">  await page.getByTestId(&quot;silt-save-account&quot;).click()</span>
+<span id="L178">  await expect(page.getByRole(&quot;alert&quot;)).toBeVisible()</span>
+<span id="L179">  await page.getByTestId(&quot;silt-verify-word&quot;).fill(words[index])</span>
+<span id="L180">  await page.getByTestId(&quot;silt-save-account&quot;).click()</span>
+<span id="L181">  page = await finish(page, first)</span>
+<span id="L182">  const address = await readAddress(page)</span>
+<span id="L183">  result.creation = {</span>
+<span id="L184">    default: &quot;ML-DSA-65&quot;,</span>
+<span id="L185">    words: words.length,</span>
+<span id="L186">    backupChallenge: true,</span>
+<span id="L187">    passwordConfirmation: true,</span>
+<span id="L188">    address,</span>
+<span id="L189">  }</span>
+<span id="L190">  console.log(&quot;Created and backed up a new Silt account using the installed wallet.&quot;)</span>
+<span id="L191">  const second = await installed(&quot;restore&quot;),</span>
+<span id="L192">    restoredPassword = pass()</span>
+<span id="L193">  const restore = await passwordStep(second, restoredPassword)</span>
+<span id="L194">  await restore.getByTestId(&quot;silt-restore-pq&quot;).click()</span>
+<span id="L195">  await restore.getByTestId(&quot;silt-import-phrase&quot;).fill(words.join(&quot; &quot;))</span>
+<span id="L196">  await restore.getByTestId(&quot;silt-save-account&quot;).click()</span>
+<span id="L197">  const restored = await finish(restore, second)</span>
+<span id="L198">  assert.equal(await readAddress(restored), address)</span>
+<span id="L199">  result.recoveredInSecondProfile = true</span>
+<span id="L200">  await second.ctx.close()</span>
+<span id="L201"></span>
+<span id="L202">  let popup = await first.open(manifest.action.default_popup, 400)</span>
+<span id="L203">  await expect(popup.locator(&quot;#silt-portfolio&quot;)).toBeVisible()</span>
+<span id="L204">  await shot(popup, &quot;popup&quot;)</span>
+<span id="L205">  await popup.getByText(&quot;More&quot;, { exact: true }).click()</span>
+<span id="L206">  await popup.getByText(&quot;Lock Wallet&quot;, { exact: true }).click()</span>
+<span id="L207">  // Talisman closes the toolbar popup as part of its lock action. Reopen it.</span>
+<span id="L208">  popup = await first.open(manifest.action.default_popup, 400)</span>
+<span id="L209">  const unlock = popup.getByRole(&quot;button&quot;, { name: &quot;Unlock&quot;, exact: true })</span>
+<span id="L210">  await expect(unlock).toBeVisible()</span>
+<span id="L211">  await popup.locator(&#x27;input[type=&quot;password&quot;]&#x27;).fill(&quot;wrong-&quot; + password)</span>
+<span id="L212">  await unlock.click()</span>
+<span id="L213">  await expect(popup.getByText(&quot;Wallet access denied&quot;, { exact: true })).toBeVisible()</span>
+<span id="L214">  await expect(popup.locator(&quot;#silt-portfolio&quot;)).toHaveCount(0)</span>
+<span id="L215">  await expect(unlock).toBeVisible()</span>
+<span id="L216">  await popup.locator(&#x27;input[type=&quot;password&quot;]&#x27;).fill(password)</span>
+<span id="L217">  await unlock.click()</span>
+<span id="L218">  await expect(popup.locator(&quot;#silt-portfolio&quot;)).toBeVisible({ timeout })</span>
+<span id="L219">  result.lock = { wrongPasswordDenied: true, correctPasswordOpenedPortfolio: true }</span>
+<span id="L220">  console.log(&quot;Recovery matched the original address. Lock and unlock passed.&quot;)</span>
+<span id="L221"></span>
+<span id="L222">  const legacy = await installed(&quot;existing-substrate&quot;),</span>
+<span id="L223">    legacyPassword = pass()</span>
+<span id="L224">  const importPage = await passwordStep(legacy, legacyPassword)</span>
+<span id="L225">  await importPage.getByTestId(&quot;silt-restore-sr25519&quot;).click()</span>
+<span id="L226">  // The public Substrate development phrase and its Alice test derivation.</span>
+<span id="L227">  await importPage</span>
+<span id="L228">    .getByTestId(&quot;silt-import-phrase&quot;)</span>
+<span id="L229">    .fill(&quot;bottom drive obey lake curtain smoke basket hold race lonely fit walk&quot;)</span>
+<span id="L230">  await importPage.getByPlaceholder(&quot;//Account&quot;).fill(&quot;//Alice&quot;)</span>
+<span id="L231">  await importPage.getByTestId(&quot;silt-save-account&quot;).click()</span>
+<span id="L232">  const imported = await finish(importPage, legacy),</span>
+<span id="L233">    srAddress = await readAddress(imported)</span>
+<span id="L234">  await imported.getByText(&quot;Linked Bittensor identity&quot;, { exact: true }).click()</span>
+<span id="L235">  const linked = &quot;5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY&quot;</span>
+<span id="L236">  await expect(imported.getByText(linked, { exact: true })).toBeVisible()</span>
+<span id="L237">  assert.notEqual(srAddress, linked)</span>
+<span id="L238">  result.bittensorImport = { linkedDevelopmentAddress: linked, siltAddress: srAddress }</span>
+<span id="L239"></span>
+<span id="L240">  if (process.env.SILT_WALLET_BIN) {</span>
+<span id="L241">    fixture = await startFixture(process.env.SILT_WALLET_BIN)</span>
+<span id="L242">    const { genesis, recipient } = fixture.config</span>
+<span id="L243">    page = await connect(first, fixture.config)</span>
+<span id="L244">    await fixture.request(&quot;fund&quot;, address)</span>
+<span id="L245">    await page.reload()</span>
+<span id="L246">    await expect(page.locator(&quot;#silt-ticker&quot;)).toBeVisible()</span>
+<span id="L247">    await shot(page, &quot;dashboard&quot;)</span>
+<span id="L248">    const fundedPopup = await first.open(manifest.action.default_popup, 400)</span>
+<span id="L249">    await expect(fundedPopup.locator(&quot;#silt-ticker&quot;)).toBeVisible()</span>
+<span id="L250">    await shot(fundedPopup, &quot;popup&quot;)</span>
+<span id="L251">    await fundedPopup.close()</span>
+<span id="L252">    await transfer(page, recipient, &quot;0.099&quot;)</span>
+<span id="L253">    await sign(page, password)</span>
+<span id="L254">    await expect</span>
+<span id="L255">      .poll(async () =&gt; (await fixture.request(&quot;balance&quot;, recipient)).free, { timeout: 60000 })</span>
+<span id="L256">      .toBe(99000000)</span>
+<span id="L257">    const sender = await fixture.request(&quot;balance&quot;, address)</span>
+<span id="L258">    assert.equal(sender.free, 0)</span>
+<span id="L259">    assert.equal(sender.nonce, 1)</span>
+<span id="L260">    result.transfer = { genesis, recipientCredit: 99000000, senderAfter: sender }</span>
+<span id="L261">    console.log(&quot;The localnet finalized the signed ML-DSA transfer.&quot;)</span>
+<span id="L262"></span>
+<span id="L263">    const funded = await fixture.request(&quot;alpha&quot;, address)</span>
+<span id="L264">    await page.reload()</span>
+<span id="L265">    await transfer(page, recipient, &quot;0.000000001&quot;, &quot;GAMMA&quot;)</span>
+<span id="L266">    await expect(page.locator(&quot;#silt-error&quot;)).toContainText(&quot;funded bids&quot;)</span>
+<span id="L267">    await expect(page.locator(&quot;#silt-confirm&quot;)).toHaveCount(0)</span>
+<span id="L268">    const rejected = await fixture.request(&quot;balance&quot;, address)</span>
+<span id="L269">    for (const key of [&quot;free&quot;, &quot;alpha&quot;, &quot;nonce&quot;]) assert.equal(rejected[key], funded[key])</span>
+<span id="L270">    await fixture.request(&quot;bid&quot;, address)</span>
+<span id="L271">    await page.reload()</span>
+<span id="L272">    await transfer(page, recipient, &quot;0.000000001&quot;, &quot;GAMMA&quot;)</span>
+<span id="L273">    await expect(page.getByText(/0\.01 GAMMA maximum/)).toBeVisible()</span>
+<span id="L274">    await sign(page, password)</span>
+<span id="L275">    await expect</span>
+<span id="L276">      .poll(async () =&gt; (await fixture.request(&quot;balance&quot;, recipient)).alpha, { timeout: 60000 })</span>
+<span id="L277">      .toBe(1)</span>
+<span id="L278">    const swept = await fixture.request(&quot;balance&quot;, address)</span>
+<span id="L279">    assert.equal(swept.free, 0)</span>
+<span id="L280">    assert.equal(swept.alpha, 90_000_000)</span>
+<span id="L281">    assert.equal(swept.nonce, 2)</span>
+<span id="L282">    result.alphaFees = {</span>
+<span id="L283">      emptyBookBlockedBeforeSigning: true,</span>
+<span id="L284">      before: funded,</span>
+<span id="L285">      afterRefusal: rejected,</span>
+<span id="L286">      afterFundedBid: swept,</span>
+<span id="L287">      recipientGrains: 1,</span>
+<span id="L288">    }</span>
+<span id="L289">    console.log(</span>
+<span id="L290">      &quot;The wallet declined an empty book, then a funded bid covered the fee for a one-grain transfer.&quot;</span>
+<span id="L291">    )</span>
+<span id="L292"></span>
+<span id="L293">    const legacyPage = await connect(legacy, fixture.config)</span>
+<span id="L294">    await fixture.request(&quot;fund&quot;, srAddress)</span>
+<span id="L295">    await legacyPage.reload()</span>
+<span id="L296">    await transfer(legacyPage, recipient, &quot;0.099&quot;)</span>
+<span id="L297">    await sign(legacyPage, legacyPassword)</span>
+<span id="L298">    await expect</span>
+<span id="L299">      .poll(async () =&gt; (await fixture.request(&quot;balance&quot;, recipient)).free, { timeout: 60000 })</span>
+<span id="L300">      .toBe(198000000)</span>
+<span id="L301">    const legacyAfter = await fixture.request(&quot;balance&quot;, srAddress)</span>
+<span id="L302">    assert.equal(legacyAfter.free, 0)</span>
+<span id="L303">    assert.equal(legacyAfter.nonce, 1)</span>
+<span id="L304">    result.bittensorImport.afterSignedTransfer = legacyAfter</span>
+<span id="L305"></span>
+<span id="L306">  }</span>
+<span id="L307">  const privateNetwork = process.env.SILT_OBSERVER_MANIFEST</span>
+<span id="L308">    ? JSON.parse(await readFile(process.env.SILT_OBSERVER_MANIFEST, &quot;utf8&quot;)) : null</span>
+<span id="L309">  const watchAddress = privateNetwork?.nodes.v1.address || fixture?.config.recipient || address</span>
+<span id="L310">  const watched = await legacy.open(&quot;dashboard.html#/accounts/add&quot;)</span>
+<span id="L311">  await watched.locator(&quot;#silt-watch-add&quot;).click()</span>
+<span id="L312">  await watched.locator(&quot;#silt-watch-name&quot;).fill(&quot;Watched localnet recipient&quot;)</span>
+<span id="L313">  await watched.locator(&quot;#silt-watch-address&quot;).fill(watchAddress)</span>
+<span id="L314">  await watched.locator(&quot;#silt-watch-save&quot;).click()</span>
+<span id="L315">  await expect(watched.locator(&quot;#silt-watch-only&quot;)).toBeVisible()</span>
+<span id="L316">  await expect(watched.locator(&quot;#silt-send&quot;)).toBeDisabled()</span>
+<span id="L317">  assert.equal(await readAddress(watched), watchAddress)</span>
+<span id="L318">  await expect(watched.locator(&quot;#silt-confirm&quot;)).toHaveCount(0)</span>
+<span id="L319">  result.watchOnly = { receivedAddress: watchAddress }</span>
+<span id="L320">  if (privateNetwork) {</span>
+<span id="L321">    const active = () =&gt; watched.evaluate(async () =&gt; (await chrome.storage.local.get(&quot;silt:network&quot;))[&quot;silt:network&quot;])</span>
+<span id="L322">    const preset = async (name) =&gt; {</span>
+<span id="L323">      await watched.locator(&quot;#silt-network&quot;).click()</span>
+<span id="L324">      await watched.locator(&quot;#silt-network-preset&quot;).selectOption({ label: name })</span>
+<span id="L325">    }</span>
+<span id="L326">    const submitNetwork = () =&gt; watched.locator(&quot;#silt-connect&quot;).click()</span>
+<span id="L327">    await preset(&quot;Private testnet&quot;)</span>
+<span id="L328">    await watched.locator(&quot;#silt-genesis&quot;).fill(privateNetwork.genesis)</span>
+<span id="L329">    await submitNetwork()</span>
+<span id="L330">    await expect(watched.getByText(/Finalized · Block/)).toBeVisible()</span>
+<span id="L331">    const selected = await active()</span>
+<span id="L332">    assert.equal(selected.genesis, privateNetwork.genesis)</span>
+<span id="L333">    assert.equal(selected.endpoint, new URL(privateNetwork.endpoint).href)</span>
+<span id="L334">    await preset(&quot;Personal localnet&quot;)</span>
+<span id="L335">    await watched.locator(&quot;#silt-genesis&quot;).fill(privateNetwork.genesis)</span>
+<span id="L336">    await submitNetwork()</span>
+<span id="L337">    await expect(watched.getByRole(&quot;alert&quot;).filter({ hasText: &quot;Genesis mismatch&quot; })).toBeVisible()</span>
+<span id="L338">    assert.deepEqual(await active(), selected)</span>
+<span id="L339">    await watched.locator(&quot;#silt-genesis&quot;).fill(&quot;&quot;)</span>
+<span id="L340">    await submitNetwork()</span>
+<span id="L341">    await expect(watched.locator(&quot;#silt-connect&quot;)).toHaveCount(0)</span>
+<span id="L342">    const personal = await active()</span>
+<span id="L343">    assert.notEqual(personal.genesis, selected.genesis)</span>
+<span id="L344">    await preset(&quot;Private testnet&quot;)</span>
+<span id="L345">    await submitNetwork()</span>
+<span id="L346">    await expect(watched.getByText(/Finalized · Block/)).toBeVisible()</span>
+<span id="L347">    assert.deepEqual(await active(), selected)</span>
+<span id="L348">    result.privateTestnet = { selected, personal, rejectedWrongGenesis: true, restoredSavedPin: true }</span>
+<span id="L349">    const changeNetwork = async (name) =&gt; {</span>
+<span id="L350">      await preset(name)</span>
+<span id="L351">      await submitNetwork()</span>
+<span id="L352">      await expect(watched.locator(&quot;#silt-connect&quot;)).toHaveCount(0)</span>
+<span id="L353">    }</span>
+<span id="L354">    result.networkSwitchInFlight = await checkNetworkRace({</span>
+<span id="L355">      session: legacy, network: privateNetwork, account: srAddress, recipient: watchAddress, changeNetwork,</span>
+<span id="L356">    })</span>
+<span id="L357">    await changeNetwork(&quot;Private testnet&quot;)</span>
+<span id="L358">    await expect(watched.getByText(/Silt Private Testnet · Finalized/)).toBeVisible()</span>
+<span id="L359">    if (process.env.SILT_CHECK_PUBLIC_PROFILE) {</span>
+<span id="L360">      // Reserved test hostname. Relay read-only RPC inside the test harness.</span>
+<span id="L361">      const endpoint = &quot;https://rpc.example.invalid/silt&quot;</span>
+<span id="L362">      let wrongGenesis = true</span>
+<span id="L363">      await watched.route(endpoint, async (route) =&gt; {</span>
+<span id="L364">        const payload = route.request().postDataJSON()</span>
+<span id="L365">        const allowed = /^(chain_get|state_get|system_chain$|state_call$)/</span>
+<span id="L366">        assert.ok(allowed.test(payload.method), &quot;Only read-only wallet RPC is expected&quot;)</span>
+<span id="L367">        if (wrongGenesis &amp;&amp; payload.method === &quot;chain_getBlockHash&quot; &amp;&amp; payload.params[0] === 0) {</span>
+<span id="L368">          await route.fulfill({json: {id: payload.id, jsonrpc: &quot;2.0&quot;, result: &quot;0x&quot; + &quot;0&quot;.repeat(64)}})</span>
+<span id="L369">          return</span>
+<span id="L370">        }</span>
+<span id="L371">        const rpc = await fetch(privateNetwork.endpoint, {</span>
+<span id="L372">          method: &quot;POST&quot;, headers: {&quot;Content-Type&quot;: &quot;application/json&quot;}, body: JSON.stringify(payload),</span>
+<span id="L373">        })</span>
+<span id="L374">        assert.equal(rpc.status, 200)</span>
+<span id="L375">        await route.fulfill({json: await rpc.json()})</span>
+<span id="L376">      })</span>
+<span id="L377">      await preset(&quot;Public testnet&quot;)</span>
+<span id="L378">      await expect(watched.locator(&quot;#silt-genesis&quot;)).toHaveValue(privateNetwork.genesis)</span>
+<span id="L379">      await expect(watched.locator(&quot;#silt-genesis&quot;)).toHaveAttribute(&quot;readonly&quot;, &quot;&quot;)</span>
+<span id="L380">      await submitNetwork()</span>
+<span id="L381">      await expect(watched.getByText(/Genesis mismatch/)).toBeVisible()</span>
+<span id="L382">      assert.deepEqual(await active(), selected)</span>
+<span id="L383">      wrongGenesis = false</span>
+<span id="L384">      await submitNetwork()</span>
+<span id="L385">      await expect(watched.getByText(/Finalized · Block/)).toBeVisible()</span>
+<span id="L386">      assert.deepEqual(await active(), {endpoint, genesis: privateNetwork.genesis})</span>
+<span id="L387">      result.testPublicProfile = {endpoint, localRpcRelay: true, correctGenesisAccepted: true, wrongGenesisRejected: true}</span>
+<span id="L388">    }</span>
+<span id="L389">  }</span>
+<span id="L390">  if (process.env.SILT_GAMMA_REPORT) {</span>
+<span id="L391">    const demo = JSON.parse(await readFile(process.env.SILT_GAMMA_REPORT, &quot;utf8&quot;))</span>
+<span id="L392">    assert.equal(privateNetwork?.genesis, demo.genesis)</span>
+<span id="L393">    await watched.locator(&quot;#silt-markets&quot;).click()</span>
+<span id="L394">    await watched.locator(&quot;#silt-ticker&quot;).selectOption(&quot;GAMMA&quot;)</span>
+<span id="L395">    const depth = {}</span>
+<span id="L396">    for (const side of [&quot;Bids&quot;, &quot;Asks&quot;]) {</span>
+<span id="L397">      const section = watched.locator(&quot;section&quot;).filter({ has: watched.getByRole(&quot;heading&quot;, { name: side, exact: true }) }).last()</span>
+<span id="L398">      const expected = demo.market.restingOrders[side.toLowerCase()].map((order) =&gt; [</span>
+<span id="L399">        String(order.price / demo.market.lotSizeGrains),</span>
+<span id="L400">        String(order.remaining / 1e9),</span>
+<span id="L401">      ])</span>
+<span id="L402">      const rows = section.locator(&quot;tbody tr&quot;)</span>
+<span id="L403">      await expect(rows).toHaveCount(expected.length)</span>
+<span id="L404">      depth[side] = await Promise.all((await rows.all()).map((row) =&gt; row.locator(&quot;td&quot;).allTextContents()))</span>
+<span id="L405">      assert.deepEqual(depth[side], expected)</span>
+<span id="L406">    }</span>
+<span id="L407">    result.privateGammaMarket = { genesis: demo.genesis, depth }</span>
+<span id="L408">    await shot(watched, &quot;private-gamma-market&quot;)</span>
+<span id="L409">  }</span>
+<span id="L410">  result.manifestSha256 = createHash(&quot;sha256&quot;)</span>
+<span id="L411">    .update(await readFile(join(extension, &quot;manifest.json&quot;)))</span>
+<span id="L412">    .digest(&quot;hex&quot;)</span>
+<span id="L413">  assert.equal(await hashFile(inventoryPath), inventoryHash, &quot;Installed files changed during test&quot;)</span>
+<span id="L414">  result.inventorySha256 = inventoryHash</span>
+<span id="L415">  console.log(JSON.stringify(result, null, 2))</span>
+<span id="L416">  if (process.env.SILT_WALLET_RECEIPT)</span>
+<span id="L417">    await writeFile(process.env.SILT_WALLET_RECEIPT, JSON.stringify(result, null, 2) + &quot;\n&quot;, {</span>
+<span id="L418">      flag: &quot;wx&quot;,</span>
+<span id="L419">    })</span>
+<span id="L420">} finally {</span>
+<span id="L421">  for (const ctx of resources.reverse()) await ctx.close().catch(() =&gt; {})</span>
+<span id="L422">  if (fixture) await fixture.close()</span>
+<span id="L423">  await rm(profiles, { recursive: true, force: true })</span>
+<span id="L424">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

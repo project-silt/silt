@@ -1,0 +1,43 @@
+{
+  "genesis": "0x9f81022e32c573dc5a83fa10660daa828b9789cb41d66d994b691dfada44f738",
+  "image": "sha256:a8c8e36c3d53deef5c6365d6f3fdb8d9f50853b2c6eeeae93cba275c11cce135",
+  "runtime": 18,
+  "childkeys": {
+    "reenrolledAt": 61,
+    "pendingAt": 62,
+    "effectiveEpochEnd": 63,
+    "parentUid": 0,
+    "childWorkKeyRestored": true,
+    "fraction": 0.25
+  },
+  "subnet": "SEATS",
+  "registeredAt": 39,
+  "ownerUidAt": 41,
+  "linkedUidAt": 47,
+  "fundedGateFeeGrains": 10000000,
+  "immunityBlocked": true,
+  "maxFeeBlocked": true,
+  "rejectedTxFeesInSiltGrains": [
+    1000000,
+    0
+  ],
+  "lastScoreHeight": 57,
+  "replacementHeight": 59,
+  "replacementBlock": "0xbc631af5b63a57534bfecaaa711341fbd22a7f6c1d11c5d74ac69a08121fc63a",
+  "retainedColdkeyStakeBefore": 768750000,
+  "retainedColdkeyStakeAfter": 768750000,
+  "replacementStakeInFormerPool": 0,
+  "protectedOwnerUid": 0,
+  "replacedUid": 1,
+  "custody": {
+    "issued": 4500000000,
+    "lot": 1,
+    "tasks": 0,
+    "liquid": 810000000,
+    "asks": 0,
+    "services": 0,
+    "staked": 3690000000,
+    "burned": 0,
+    "circulating": 4500000000
+  }
+}

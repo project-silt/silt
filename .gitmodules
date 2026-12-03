@@ -1,0 +1,3 @@
+[submodule "wallet"]
+	path = tools/silt-wallet
+	url = https://github.com/project-silt/wallet.git

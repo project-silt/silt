@@ -1,0 +1,21 @@
+{
+  "scope": "Second build from the extracted content-pinned source on the same Apple silicon Docker host. A separate Cargo compiled-target cache was used. The pinned base images, build-tool layer, and downloaded Cargo registry were reused. Cargo used offline mode.",
+  "sourceArchiveSha256": "de620260bbb54af1d3f02cea3ed17c347c394b8fdded79d13c3c8696f98ae22a",
+  "primaryImageId": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "rebuildImageId": "sha256:f12b6939c0a56c3e95b9f390f0b5d0f7dcc645c3a53439a9b6d493e6678cfe2c",
+  "rebuildImageSourceLabel": "de620260bbb54af1d3f02cea3ed17c347c394b8fdded79d13c3c8696f98ae22a",
+  "sourceDateEpoch": 0,
+  "cacheInstance": "independent-83c262a",
+  "compileEntries": 1115,
+  "linuxArm64BinaryAndWasmSha256": {
+    "/usr/local/bin/silt-sdk-node": "53f0378e68fa6c6be8603d1a1b4646d15d13e7e7e7bfb029c148b8cb673dbe74",
+    "/usr/local/bin/silt-wallet": "66a8b1394b732305c83812d553177e591e8df7fc66958153eabfdb431616ee3b",
+    "/usr/local/bin/silt-custody": "d6e45eb31d76f66a292c05a78cbf2e9d67ab3131bf60477c1deaa9e1e1c58c1e",
+    "/usr/local/share/silt/runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a"
+  },
+  "sameFourPayloads": true,
+  "identicalClientSourceEntries": 22,
+  "rawGenesisSha256": "8bf37f303bfe37209ed0c032449b5a2de8416e3bc83c801fff92f3d5a853f683",
+  "rawGenesisBytesMatched": true,
+  "runtimeSpecVersionProbed": 20
+}

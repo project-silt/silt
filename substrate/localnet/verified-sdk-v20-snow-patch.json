@@ -1,0 +1,118 @@
+{
+  "scope": "Isolated, Linux ARM64 Docker candidate. Local smoke and economics rehearsal. This candidate was not installed on the long-running private network.",
+  "sourceArchiveSha256": "de620260bbb54af1d3f02cea3ed17c347c394b8fdded79d13c3c8696f98ae22a",
+  "verifiedOriginalSourceFiles": 139,
+  "patchedLockfile": "substrate/sdk-node/Cargo.lock",
+  "originalLockSha256": "e9d237b9e974424d75846150815a6ffafa280390aa7d424be00b170beb6c00bc",
+  "patchedLockSha256": "874e673ca18ec2715654a1831e51813aba994123727c8f5d34792aca3abf2402",
+  "patchSha256": "44274881dcabd19f359ec5c217c0bfed8933f14de3112f15d409e229d35a2670",
+  "originalImage": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "candidateImageTag": "silt-sdk:v20-snow097-874e673c",
+  "candidateImage": "sha256:f6fd6c14b4b75edd49d24684000d23d27b05f3e7e0e8f1b5c2ab37cc12fa8bd1",
+  "originalBinarySha256": {
+    "/usr/local/bin/silt-sdk-node": "53f0378e68fa6c6be8603d1a1b4646d15d13e7e7e7bfb029c148b8cb673dbe74",
+    "/usr/local/bin/silt-wallet": "66a8b1394b732305c83812d553177e591e8df7fc66958153eabfdb431616ee3b",
+    "/usr/local/bin/silt-custody": "d6e45eb31d76f66a292c05a78cbf2e9d67ab3131bf60477c1deaa9e1e1c58c1e",
+    "/usr/local/share/silt/runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a"
+  },
+  "candidateBinarySha256": {
+    "/usr/local/bin/silt-sdk-node": "91b905b9f643057e387306d0169e1d208dede83fa0fd7e5357de3a4aa2ebdee4",
+    "/usr/local/bin/silt-wallet": "66a8b1394b732305c83812d553177e591e8df7fc66958153eabfdb431616ee3b",
+    "/usr/local/bin/silt-custody": "d6e45eb31d76f66a292c05a78cbf2e9d67ab3131bf60477c1deaa9e1e1c58c1e",
+    "/usr/local/share/silt/runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a"
+  },
+  "onlyChangedBinary": "/usr/local/bin/silt-sdk-node",
+  "rawSpecIdentical": true,
+  "rawSpecSha256": "8bf37f303bfe37209ed0c032449b5a2de8416e3bc83c801fff92f3d5a853f683",
+  "paramsSha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793",
+  "expectedGenesis": "0xcc40d44691718ab4b3fb119a49f6396463ef7c44d15f1d136ef01c9a360d1274",
+  "signerOutage": {
+    "sourceReportSha256": "ed0d1b3020d391c2004e1e9aefa04af21b3c857a39b6147338c1e8b469b62372",
+    "offlineFromPayout": 58,
+    "offlineThroughPayout": 62,
+    "offlineFromBlockHash": "0xd8da93115ddbc40055f3004349c8fc9749c5a6b624687e2f1b654b4f612d0e97",
+    "offlineThroughBlockHash": "0x701b97835563249714f2a87ee0cbdcafad758dc1d1df0eb051272d6881141959",
+    "creditsWhileOfflineGrains": {
+      "controlValidator": 390625000,
+      "validator2": 390625000,
+      "validator3": 390625000,
+      "offlineValidator": 0,
+      "controlNominator": 78125000,
+      "offlineNominator": 0
+    },
+    "containerStoppedThroughout": true,
+    "offlineValidatorSelfBondGrains": 150000000,
+    "offlineNominatorPrincipalGrains": 30000000,
+    "unpaidBurnedDuringOutage": 0,
+    "recoveryBlock": 65,
+    "recoveryHash": "0xe2c03846158b7556fe50470f13091635f1ae41898f7edcbb0dada0d4054d06c4",
+    "returnedValidatorCreditGrains": 56818182,
+    "returnedNominatorCreditGrains": 11363636,
+    "peersAgreed": 5
+  },
+  "mixedPeerImport": {
+    "genesis": "0xcc40d44691718ab4b3fb119a49f6396463ef7c44d15f1d136ef01c9a360d1274",
+    "rawSpecSha256": "8bf37f303bfe37209ed0c032449b5a2de8416e3bc83c801fff92f3d5a853f683",
+    "baselineImage": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+    "candidateImage": "sha256:f6fd6c14b4b75edd49d24684000d23d27b05f3e7e0e8f1b5c2ab37cc12fa8bd1",
+    "baselinePeerId": "12D3KooWKgmPJrkP3nPFpzsx2ySGqzUzGadUMsxeNBf3sKA4sQLb",
+    "candidatePeerId": "12D3KooWFoNiZeAp5kudCwH7ZDbQeMVCBm1eViSwFxvmh8dY7JHq",
+    "bothPeersReportedCounterpart": true,
+    "bothIndividuallyRestartedAndReconnected": true,
+    "originalMinedCandidateImported1": "0x99e0163b212ad084eb29ae181fccd5544af7b7aeaedb8422c80b301d466f40ad",
+    "candidateMinedOriginalImported2": "0x6b80f17c619508ecc9c7ae3a660c0d9f193d4cc1dfae8ddc9d801f7a7d26f5d8"
+  },
+  "allPatched": {
+    "fullPrivateReportSha256": "06cb3cf7c4c5aba3a19613e842110909daa91b70f3786cc90865be4dff8c874a",
+    "genesis": "0xcc40d44691718ab4b3fb119a49f6396463ef7c44d15f1d136ef01c9a360d1274",
+    "electionHeight": 20,
+    "firstElectionHash": "0xcfa57a6e3249437e32694834b03105c10c4bdeadeaec4758f6930243e4a930c8",
+    "distinctBlock32": [
+      "0x1ae2ab22e64da30e014b979bdb3027f8e6ceeb65acb5d765f337aa44a44f90d3",
+      "0x664ea67f51b69b6a456bba59f93044e2d46ba04e88391f2c79871a44ae5a6951"
+    ],
+    "partitionLinkProbe": [
+      [
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        true,
+        true,
+        false,
+        false
+      ],
+      [
+        false,
+        false,
+        true,
+        true
+      ],
+      [
+        false,
+        false,
+        true,
+        true
+      ]
+    ],
+    "finalizedWhileSplit": 22,
+    "miningDuringReconnect": true,
+    "canonical32": "0x1ae2ab22e64da30e014b979bdb3027f8e6ceeb65acb5d765f337aa44a44f90d3",
+    "canonical33": "0x73cfc5ef69fd9c277dd3325858d06413988928c7c5d1a6e05df819d6d1c4fe5d",
+    "fourthValidator": "0900683bbe4d8ea53f67dde7e9850655e519e63bb9cce45c3d47f82c4dfebd71",
+    "coldObserver": "12D3KooWFK7rzpTZMxfdyJjxDaDqKBqcqfQZJZHBovo3is7b7K4j",
+    "powIssuanceAt32Grains": 8000000000,
+    "stakingIssuanceAt32Grains": 0,
+    "powIssuanceAt33Grains": 8000000000,
+    "stakingIssuanceAt33Grains": 250000000,
+    "finalizedAfterWorkload": {
+      "height": 106,
+      "hash": "0xb354703485e39b53631c06a2e02327fd36ebecd29c82c281ed3073b46ebd3325",
+      "stateRoot": "0x667e8a1204ac2207b5a3ccb8ee7e6829bd5c33655ffd79dfce97a72d0d8de3d1",
+      "nodes": 5
+    },
+    "complete": true
+  }
+}

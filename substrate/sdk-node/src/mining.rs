@@ -7,7 +7,7 @@ use codec::Encode;
 use sc_block_builder::BlockBuilderBuilder;
 use sc_consensus::import_queue::{ImportQueueService, IncomingBlock};
 use sc_transaction_pool_api::InPoolTransaction;
-use silt_runtime::sdk::{stage_extrinsic, SiltApi, Stage};
+use silt_runtime::sdk::{stage_extrinsic, Extrinsic, SiltApi, Stage};
 use sp_api::ProvideRuntimeApi;
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
@@ -25,7 +25,7 @@ pub(crate) fn candidate(
     client: &Client,
     pool: &Pool,
     parent: H256,
-    stage: Stage,
+    inherent: Extrinsic,
     digest: Digest,
 ) -> Result<Block, String> {
     let mut builder = BlockBuilderBuilder::new(client)
@@ -33,9 +33,7 @@ pub(crate) fn candidate(
         .fetch_parent_block_number(client)
         .and_then(|b| b.with_inherent_digests(digest).build())
         .map_err(|e| e.to_string())?;
-    builder
-        .push(stage_extrinsic(stage).into())
-        .map_err(|e| e.to_string())?;
+    builder.push(inherent.into()).map_err(|e| e.to_string())?;
     for tx in pool.ready().take(silt_runtime::MAX_BLOCK_TRANSACTIONS) {
         // The pool is shared across forks. Validate every item on this exact parent.
         let _ = builder.push(tx.data().as_ref().clone());
@@ -136,7 +134,13 @@ async fn mine(
     let digest = Digest {
         logs: vec![DigestItem::PreRuntime(ENGINE, (time, difficulty).encode())],
     };
-    let mut block = candidate(&client, &*pool, parent, Stage::Pow(account), digest)?;
+    let mut block = candidate(
+        &client,
+        &*pool,
+        parent,
+        stage_extrinsic(Stage::Pow(account)),
+        digest,
+    )?;
     let hash = block.header.hash();
     let nonce = tokio::task::spawn_blocking(move || {
         let deadline = Instant::now() + Duration::from_secs(2);

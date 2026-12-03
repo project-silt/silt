@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Silt Wallet",
+  "description": "View your Silt wallet in a popup or full page, stake SILT and alpha, track miner rewards and trade on subnet order books.",
+  "version": "0.6.0",
+  "version_name": "0.6.0 · Silt SDK v25",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Silt Wallet",
+    "default_icon": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"}
+  },
+  "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*","http://localhost/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; style-src 'self'; img-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+  }
+}

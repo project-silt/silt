@@ -1,0 +1,93 @@
+/* Popup chrome stays in place while long quotes and order books scroll. */
+html:not(.expanded) {width:392px; max-width:100%; height:570px; overflow:hidden}
+html:not(.expanded) body {width:100%; max-width:100%; height:min(570px, 100vh); min-height:0; margin:0; border:0; border-radius:0; overflow:hidden}
+html:not(.expanded) main {min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin}
+html:not(.expanded) header,html:not(.expanded) nav {flex:none}
+html:not(.expanded) nav {position:static}
+html:not(.expanded) header {padding:12px 16px; min-width:0}
+html:not(.expanded) header .net-tag {max-width:116px}
+.view-switch {display:inline-flex;align-items:center;background:#121611;border:1px solid #3b4538;border-radius:8px;padding:2px;gap:1px}
+.view-switch button {padding:4px 7px;border-radius:5px;color:var(--muted);background:transparent;font-size:11px;font-weight:500}
+.view-switch button[aria-pressed=true] {color:#e1ebcb;background:#354031}
+.title-row .view-switch {margin-left:auto}
+html:not(.expanded) .title-row {gap:7px}
+html:not(.expanded) .title-row button.small {font-size:11px}
+:root:not(.advanced) .advanced-only {display:none!important}
+.advanced .simple-only,:root:not(.advanced) .empty-native {display:none}
+:root:not(.advanced) .books:not(.paged) tbody tr:nth-child(n+6) {display:none}
+.balance-caption {display:flex; align-items:center; justify-content:space-between; gap:10px;width:100%}
+#wallet-mode {font-size:10px; color:#d0d8c0; background:#1e251c; padding:2px 6px; border-radius:5px}
+html:not(.expanded) #account-wallet {display:flex; flex-direction:column}
+html:not(.expanded):not(.advanced) #account-wallet .balance-detail {order:2}
+html:not(.expanded) #portfolio-assets .section-row {margin-bottom:5px}
+html:not(.expanded) #portfolio-assets th {padding-block:5px}
+:root.expanded:not(.advanced) #account-wallet:has(.empty-native) .balance-panel {grid-column:1/-1}
+nav button.inactive-role:not([aria-current=page]) {color:#899183}
+nav button.inactive-role:not([aria-current=page]) .ui-icon {opacity:.5}
+#alpha-wallet-row {display:none}
+#assets-status:empty {display:none}
+#portfolio-assets {margin-top:20px}
+#portfolio-assets table {width:100%}
+html:not(.expanded) #portfolio-assets tr td {padding:8px 4px}
+html:not(.expanded) #portfolio-assets .asset-mark {height:24px;width:24px}
+html:not(.expanded) .balance-detail .section-row {margin-top:16px}
+html:not(.expanded) #wallet .title-row {justify-content:flex-start}
+.market-bar {align-items:center;max-width:none;gap:10px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.market-bar .pager {padding:0;margin:0}
+.market-bar #browse-pairs {margin-left:auto;white-space:nowrap}
+.market-bar .pair-picker {display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}
+.pair-picker .asset-mark {width:32px;height:32px;display:grid;place-items:center;background:#d8e4aa;color:#293323;font-size:17px;border-radius:10px;font-weight:650}
+#asset {width:auto;max-width:100%;margin:0;padding:4px 2px;background:var(--bg);border:0;color:var(--text);font-size:17px;font-weight:600}
+#pair-directory {margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+#pair-directory table {width:100%;margin-top:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#pair-directory th,.book-details th {color:var(--muted);font-weight:500}
+#pair-directory th,#pair-directory td {text-align:right;padding:5px 2px}
+#pair-directory th:first-child,#pair-directory td:first-child {text-align:left}
+#pair-directory button {padding:1px 2px}
+#market-content .quotes,.market-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+#market-content .quotes {border:0;background:none;padding:0;margin:14px 0 0}
+#market-content .quotes>div+div {border:0;padding:0}
+.quotes small,.market-metrics small {display:block;font-size:11px;color:var(--muted)}
+.market-metrics {order:0;margin:10px 0}
+.market-metrics strong {font-size:13px;font-weight:500;overflow-wrap:anywhere}
+#depth-panel {margin:15px 0 12px;padding:14px;background:#1c221c;border:1px solid #384234;border-radius:10px;order:2;min-width:0}
+#depth-panel .section-row {margin:0 0 10px}
+#market-depth {width:100%;height:115px;display:block}
+.depth-axis {display:flex;justify-content:space-between;gap:4px;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+html:not(.expanded):not(.advanced) #depth-panel {display:none}
+.book-details {min-width:0}
+.book-details .books table {border-collapse:collapse}
+.book-details .books td:nth-child(2) {isolation:isolate;position:relative}
+.book-details .books td span {position:relative;z-index:1}
+.row-depth {-webkit-appearance:none;appearance:none;position:absolute;inset:3px 0 3px auto;width:100%;height:calc(100% - 6px);border:0;background:transparent;transform:scaleX(-1);opacity:.45;pointer-events:none}
+.row-depth::-webkit-meter-bar {background:transparent;border:0;border-radius:0;height:100%}
+#bids .row-depth::-webkit-meter-optimum-value {background:#416644}
+#asks .row-depth::-webkit-meter-optimum-value {background:#73503f}
+#supply-details {order:3;margin:12px 0}
+#supply-details summary {padding:7px 0;color:var(--lime)}
+.ticket-heading {margin-bottom:10px}
+.market-ticket {margin-top:10px}
+.market-ticket .trade-actions {margin-top:0}
+@media(min-width:760px) {
+  .expanded .market-bar {max-width:none}
+  .expanded #market-content {grid-template-columns:minmax(0,1.3fr) minmax(305px,1fr);gap:16px 26px}
+  .expanded .market-book {display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .expanded #market-content .quotes,.expanded .market-metrics {align-items:start; margin:15px 0 4px}
+  .expanded .market-metrics strong {font-size:16px}
+  .expanded .book-details,.expanded #depth-panel,.expanded #supply-details {grid-column:1/-1}
+  .expanded #depth-panel {order:1}
+  .expanded #market-depth {height:145px}
+  .expanded .market-ticket {border:1px solid #3d4738;border-radius:12px;padding:17px;background:#202620}
+  .expanded .market-ticket .box {border:0;padding:0;background:transparent;margin:12px 0 0}
+  .expanded .ticket-heading {font-size:20px}
+  .expanded .toolbar .view-switch {margin-right:auto;order:-1}
+}
+@media (max-width:375px) {
+  html:not(.expanded) body {max-width:100%}
+  .market-bar {gap:6px}
+  .pair-picker .asset-mark {width:26px;height:26px}
+  .view-switch button {padding-inline:5px}
+}
+
+.order-pager small {display:block; margin-top:.4rem}
+.order-pager button {margin:.25rem .25rem .125rem 0}

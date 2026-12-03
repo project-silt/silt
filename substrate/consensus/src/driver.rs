@@ -258,20 +258,27 @@ async fn quorum<T>(
     if req.encoded_size() > MAX_WIRE_BYTES {
         return Err("ballot exceeds transport limit".into());
     }
+    // Commits also prove participation for the child's staking payout. Preserve
+    // every verified, distinct response the transport collected for this round.
+    let all_commits = matches!(&req, Request::Commit { .. });
     let mut seen = BTreeSet::new();
     let mut accepted = Vec::new();
     for (voter, item) in net.exchange(req).await?.into_iter().filter_map(check) {
         if seen.insert(voter) {
             accepted.push(item);
-            if committee
-                .quorum(&seen.iter().copied().collect::<Vec<_>>())
-                .is_ok()
+            if !all_commits
+                && committee
+                    .quorum(&seen.iter().copied().collect::<Vec<_>>())
+                    .is_ok()
             {
                 return Ok(accepted);
             }
         }
     }
-    Err("elected quorum currently unavailable".into())
+    committee
+        .quorum(&seen.into_iter().collect::<Vec<_>>())
+        .map_err(|_| "elected quorum currently unavailable".to_owned())?;
+    Ok(accepted)
 }
 
 /// Collect one prepare and one commit quorum. The caller installs the returned

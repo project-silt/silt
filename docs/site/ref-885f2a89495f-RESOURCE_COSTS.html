@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Local runtime costs and registry access · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Local runtime costs and registry access</div><article><p class="source-path">Repository guide · <code>substrate/localnet/RESOURCE_COSTS.md</code></p><h1 id="local-runtime-costs-and-registry-access">Local runtime costs and registry access</h1>
+<p>One native release build ran on an Apple M5 with 32 GB of unified memory. The fixture commits the FRAME trie between operations. It starts at a synthetic funded height, registers each idle subnet using the real burn, and runs an active subnet alongside the idle ones. Every matched order is funded. The example checks the live book and token supply after each matching sample. <a href="repository.html#ref-7d81daed2f11">Benchmark implementation</a> · <a href="repository.html#ref-9e310a9fd2e9">Raw samples and binary digest</a></p>
+<table>
+<thead>
+<tr>
+<th>Median time</th>
+<th style="text-align:right">No idle subnets</th>
+<th style="text-align:right">128 idle subnets</th>
+<th style="text-align:right">2,048 idle subnets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Execute one empty runtime block</td>
+<td style="text-align:right">53.00 µs</td>
+<td style="text-align:right">50.67 µs</td>
+<td style="text-align:right">50.67 µs</td>
+</tr>
+<tr>
+<td>Check 127 program instructions and settle the reward</td>
+<td style="text-align:right">6.38 µs</td>
+<td style="text-align:right">8.58 µs</td>
+<td style="text-align:right">9.71 µs</td>
+</tr>
+<tr>
+<td>Read one subnet</td>
+<td style="text-align:right">1.38 µs</td>
+<td style="text-align:right">1.83 µs</td>
+<td style="text-align:right">2.04 µs</td>
+</tr>
+<tr>
+<td>Read up to 16 tickers</td>
+<td style="text-align:right">1.71 µs</td>
+<td style="text-align:right">6.54 µs</td>
+<td style="text-align:right">6.42 µs</td>
+</tr>
+<tr>
+<td>Build complete economy snapshot</td>
+<td style="text-align:right">10.00 µs</td>
+<td style="text-align:right">0.72 ms</td>
+<td style="text-align:right">12.86 ms</td>
+</tr>
+<tr>
+<td>Match one funded maker</td>
+<td style="text-align:right">9.17 µs</td>
+<td style="text-align:right">10.63 µs</td>
+<td style="text-align:right">11.21 µs</td>
+</tr>
+<tr>
+<td>Match 32 distinct funded makers</td>
+<td style="text-align:right">97.54 µs</td>
+<td style="text-align:right">106.67 µs</td>
+<td style="text-align:right">118.13 µs</td>
+</tr>
+<tr>
+<td>Match 256 distinct funded makers</td>
+<td style="text-align:right">0.77 ms</td>
+<td style="text-align:right">0.87 ms</td>
+<td style="text-align:right">0.96 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Verification of a genesis-bound ML-DSA-65 signature on a 320-byte payload took a median 74.96 µs over 256 samples. The idle-subnet records increased the live SCALE key/value total from 1,173 to 288,834 bytes. Actual trie, database, signing journal, process memory and historical block storage require their own measurements. The fixture holds native accounts approximately constant when adding idle subnets. Native account/stake iteration, elections, the distribution of live balances, and storage contention can change block cost independently. These timings cover the runtime operation, excluding key generation, networking, external database commits, serialization to HTTP, and consensus votes.</p>
+<h2 id="bounded-public-lookups">Bounded public lookups</h2>
+<ul>
+<li><code>GET /subnets/HEIGHT/LIMIT/-</code> reads the first page of tickers at a retained, finalized height. Choose 1–64 entries. The JSON <code>ids</code> field holds each ticker's ASCII bytes. If <code>next_after</code> is present, decode its bytes to ASCII and send <code>GET /subnets/HEIGHT/LIMIT/TICKER</code> using the same height. A null cursor marks the end. Ordering follows the storage keys.</li>
+<li><code>GET /holding/HEIGHT/TICKER/ACCOUNT</code> reads one subnet, its public policy, the selected account's balance in grains, and whether that account has a registered miner slot. Supply the 32-byte account as hex. Open admission permits work without an occupied slot.</li>
+<li>Both bounded routes accept requests on the peer listener. The loopback <code>/economy</code> endpoint still supplies the complete state for local audits. On a pruned node an unavailable historical height returns an error. An archive peer can answer retained older heights. The live drill paged both registered tickers, checked the worker’s VEC balance and rejected an oversized page and a full-state request through the peer listener. <a href="repository.html#ref-d76ac028636d">Public listener receipt</a></li>
+</ul>
+<pre><code class="language-sh">cargo run --release --locked --manifest-path substrate/runtime/Cargo.toml --example resource_benchmark
+</code></pre>
+<p>The example prints newline-delimited JSON with sample counts, medians, p95s, maxima and encoded live-storage sizes.</p>
+<h2 id="sdk-runtime-and-staking-load">SDK runtime and staking load</h2>
+<p>The SDK profile meters signed transactions and the initial stage inherent through FRAME's block weight accounting. A block accepts at most 64 signed transactions and 512 KiB of encoded signed payloads. Weight can fill a block sooner. Each transaction reserves time for signature verification. Each market leg, including a sale to cover the fee, reserves work for up to 256 makers. Parallel round actions and stake evidence have separate reservations. PoS blocks reserve work for reward recipients and scheduled elections. These are conservative scheduling parameters for the testnet rehearsal. Measuring the worst permitted combination of calls and database proof sizes on independent hardware remains a mainnet requirement. <a href="repository.html#ref-77b375d69b60">Weight declarations</a> · <a href="ref-bfe76052aaf9-tests.html">Block admission and rollback tests</a></p>
+<p>Across 64, 512 and 2,048 active signing accounts, native empty-block medians were 64, 69 and 70 µs. Full blocks of 64 transfers took 7.05, 7.14 and 7.48 ms at the median. The measured blocks check aggregate native custody. The fixture also enumerates the balance and stake records for independent reconciliation. A separate runtime regression exercises immature rewards, pending unlocks, order escrows, fee deposits and burns. <a href="repository.html#ref-fe46b84fca10">Native measurements and command</a> · <a href="ref-bfe76052aaf9-tests.html">Custody regression</a></p>
+<p>A second fixture funds all stake with mined SILT, submits signed bonds and nominations, and executes each block on two separate in-memory tries. One builds the block natively and the other imports it in release Wasm. Every state root matches. Each profile also exercises an underfunded election height and a paid, failed bond before a successful bond triggers the election. The SDK retries a previously underfunded election on a successful change in stake. Aggregate backing and candidate counts rule out an impossible election before reading every stake position. A funded election still verifies the complete NPoS result against the configured thresholds. <a href="repository.html#ref-3cf74f86b32f">Workload</a> · <a href="repository.html#ref-6bddc40f17c7">All measured samples and reproduction command</a></p>
+<table>
+<thead>
+<tr>
+<th>Funded candidates / nominators</th>
+<th style="text-align:right">Elected seats</th>
+<th style="text-align:right">Distinct reward accounts</th>
+<th style="text-align:right">First funded election</th>
+<th style="text-align:right">Ordinary PoS block p95</th>
+<th style="text-align:right">Session turnover max</th>
+<th style="text-align:right">64 transfers plus PoS payout p95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4 / 16</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">1.24 ms</td>
+<td style="text-align:right">0.62 ms</td>
+<td style="text-align:right">0.46 ms</td>
+<td style="text-align:right">27.33 ms</td>
+</tr>
+<tr>
+<td>16 / 64</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">68</td>
+<td style="text-align:right">2.21 ms</td>
+<td style="text-align:right">2.55 ms</td>
+<td style="text-align:right">1.72 ms</td>
+<td style="text-align:right">18.18 ms</td>
+</tr>
+<tr>
+<td>64 / 256</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">260</td>
+<td style="text-align:right">3.09 ms</td>
+<td style="text-align:right">1.79 ms</td>
+<td style="text-align:right">4.59 ms</td>
+<td style="text-align:right">20.55 ms</td>
+</tr>
+<tr>
+<td>128 / 512</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">516</td>
+<td style="text-align:right">6.25 ms</td>
+<td style="text-align:right">18.09 ms</td>
+<td style="text-align:right">23.53 ms</td>
+<td style="text-align:right">84.20 ms</td>
+</tr>
+<tr>
+<td>64 / 256</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">272</td>
+<td style="text-align:right">12.69 ms</td>
+<td style="text-align:right">4.01 ms</td>
+<td style="text-align:right">7.17 ms</td>
+<td style="text-align:right">25.93 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Times are Wasm block import on the Apple M5. Each row covers one initial election, 22 ordinary payouts, two session turnovers and eight blocks of transfers. With eight samples p95 equals the maximum. Nominators approve up to 16 candidates. These populations establish a measured envelope for an independent-operator rehearsal. Durable database writes, peer propagation, sealing, finality and operator hardware still need end-to-end timing against the three-second target.</p>
+<h3 id="mainnet-scaling-decision">Mainnet scaling decision</h3>
+<p>Staking remains open to new participants. The synchronous Phragmén election reads all funded stake positions, and every PoS block sorts beneficiaries and credits their spendable reward. The current combined exposure record is also decoded for an individual position lookup, a withdrawal, certain key rotations, or the final unbond of a candidate. Per-call indexing of each owner's active backing and of the elected stashes belongs in the mainnet scaling work. A large electorate or a large active exposure can occupy the block's available processing time, and conservative mandatory reservations can squeeze out signed transactions. The measurements above establish no population-independent bound.</p>
+<p>For a larger release, a fixed snapshot and deterministic computation resumed across bounded pages can preserve eligibility and the election rule. This requires an index for both funded candidates and voters, a defined snapshot cutoff, and a rule for an election unfinished at turnover. The SDK multi-block election provider already pages voter snapshots and submitted solutions, but its target snapshot is unpaged. Selecting a verified off-chain submission would also change the guarantee that the on-chain solver reproduces Silt’s exact deterministic result. <a href="https://paritytech.github.io/polkadot-sdk/master/pallet_election_provider_multi_block/index.html">SDK multi-block election provider</a></p>
+<p>Paged reward settlement could record entitlements against a fixed exposure and pay them later. Before adopting it, specify when participants can spend their rewards, how changes in stake affect each height, and how rounding residues are allocated across pages so total paid equals the allowance. The SDK's per-page staking payout is an implementation reference. It pays an era of rewards and has its own expiry rule. <a href="https://docs.rs/pallet-staking/latest/pallet_staking/dispatchables/fn.payout_stakers_by_page.html">SDK staking payout by page</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#bounded-public-lookups">Bounded public lookups</a><a href="#sdk-runtime-and-staking-load">SDK runtime and staking load</a></aside></div></body></html>

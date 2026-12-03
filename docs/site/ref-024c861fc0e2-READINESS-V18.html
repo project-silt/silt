@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt SDK v18 audit and launch decision · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Silt SDK v18 audit and launch decision</div><article><p class="source-path">Repository guide · <code>substrate/localnet/READINESS-V18.md</code></p><h1 id="silt-sdk-v18-audit-and-launch-decision">Silt SDK v18 audit and launch decision</h1>
+<p><strong>V20 private testnet update.</strong> The live Docker network and its separate fork rehearsal verified recovery, one-time handoff issuance and signing-based payouts on the current image. The public operator candidate and dependency review track internet-facing release work. <a href="ref-562c009e2fb5-PRIVATE-NETWORK.html">Private network evidence</a> · <a href="ref-fa7ea222c25e-V20-OPERATOR-CANDIDATE.html">V20 operator candidate</a></p>
+<p>December 1, 2026. The PoW handoff, nominated staking and subnet economies work on a controlled localnet. <strong>Hold the public testnet. Mainnet is a no-go.</strong> V19 releases a holder’s redeemable alpha during a delayed round. V20 subsequently verified full subnet payouts under combined chain load inside a bounded testnet profile. The remaining launch requirements include multi-host operation, release review and a live upgrade procedure. <a href="#alpha-withdrawals-at-a-round-boundary">Withdrawal fix</a></p>
+<table>
+<thead>
+<tr>
+<th>Deployment</th>
+<th>Decision</th>
+<th>Evidence or requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Personal or controlled Docker network</td>
+<td>Go with practice funds</td>
+<td>Mining, handoff, validator recovery, nomination and withdrawal passed on v18. Keep the tested scale and record the agreed election hash.</td>
+</tr>
+<tr>
+<td>Open, disposable public testnet</td>
+<td>Hold</td>
+<td>Close the two block-budget findings below or enforce demonstrably safe <em>combined</em> limits. Triage the dependency findings, freeze a reproducible v18 release, and rehearse the initial election and recovery on separately hosted nodes. Publish the genesis, bootnodes, RPC and reset policy.</td>
+</tr>
+<tr>
+<td>Mainnet with valuable balances</td>
+<td>No-go</td>
+<td>Requires the public-testnet gates, an in-place upgrade and migration procedure, a long-offline sync and signer-recovery policy, and sustained multi-host operation under load. Have an independent reviewer examine consensus, custody and the fixes before committing funds.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="findings-in-the-v18-audit">Findings in the v18 audit</h2>
+<ol>
+<li><strong>High. A large subnet can wait indefinitely for its payout.</strong> The scheduler tries to settle an entire subnet epoch in one block. With 16 elected seats and 1,024 staking reward recipients, routine chain rewards and reserved capacity can leave roughly 73 ms of the one-second weight budget before scheduler probes. A 512-slot, one-mechanism Null subnet alone requests at least 492.8 ms. Even explicit settlement plus the mandatory reward accounting can exceed the full block budget. In v18 that delay also blocked new grades and alpha withdrawals. The v19 combined-load test confirms the scheduling limit and verifies that holders can now withdraw their redeemable alpha during the delay. The small-subnet Docker runs completed. <strong>Fix and acceptance:</strong> make settlement resumable across blocks with a fixed snapshot and exactly-once credits, or enforce a joint capacity limit that always admits settlement. At the limit, prove that a backlog drains, an existing holder can exit, and every grain reconciles while ordinary transfers continue. <a href="repository.html#ref-77b375d69b60">Block budgeting</a> · <a href="repository.html#ref-65beb2346b7d">Settlement cost</a> · <a href="repository.html#ref-f0bc15896de3">Withdrawal gate</a></li>
+<li><strong>High. Some grading operations charge for less state than they process.</strong> Secondary-mechanism grades and commits can rewrite a separate set of weights and history. Changing child delegations also touches the subnet’s graph. Their ordinary call weight is based on the primary roster and primary Null rows. The scheduler has its own proof allowance, but the SDK runtime inherits FRAME’s default general block proof-size ceiling of <code>u64::MAX</code>. A byte limit on submitted transactions cannot bound the stored data those transactions read. <strong>Fix and acceptance:</strong> meter each affected path for its actual state, set an explicit network-wide proof limit, and benchmark the largest admissible mixed block in release Wasm. Measure proof bytes, execution time and headroom for networking within the three-second target. <a href="repository.html#ref-77b375d69b60">Transaction weights</a> · <a href="repository.html#ref-07cb42aaf5e5">Secondary grades</a> · <a href="repository.html#ref-79147709b3f4">Delegation graph</a> · <a href="ref-1245a43243b3-lib.html#L141">Runtime defaults</a></li>
+<li><strong>Consensus and recovery still require explicit operator decisions.</strong> The first validator set is stake-elected. If mining forks before that election, operators must agree on the same first-election block hash before enabling finality. The positive split test below shared this initial anchor. Signer communication also needs direct connectivity to a quorum. An online validator can miss a payment when its signature is absent from the recovered proof. Nominated principal survives this, though an exit can extend beyond nominal maturity while the stake still secures the elected set. Before a shared launch, rehearse conflicting first-election histories, lost peers, a cold observer and safe recovery after loss of a signer’s latest journal. Before mainnet, specify how a long-offline node authenticates a recent checkpoint and how retired keys are handled. Measure election cost across all funded positions and certificate size across committee sizes and retry histories. <a href="ref-4918224fd17b-source.html#L127">Election anchor and durable signer state</a> · <a href="repository.html#ref-1b7a7a8f1a7b">Peer selection</a> · <a href="repository.html#ref-1ebd7448224f">Stake release</a></li>
+<li><strong>The release and upgrade paths need separate evidence.</strong> The matching v18 node and runtime were present locally. The audited working tree includes uncommitted code and required untracked sources. The packaged RC1 reproducible build is for an older revision. V18 also has no on-chain call that installs new runtime Wasm. The v17→v18 replay cloned populated state and replaced its code outside a block. It checked balances, stake and orders across the change. An operator cannot use that procedure as a live protocol upgrade. Build the v18 release from a clean identified revision in two separate environments, compare the artifacts, publish a verifiable operator manifest, and rehearse an authorized in-place upgrade and failed-upgrade recovery before mainnet. <a href="ref-7c0880912cc3-sdk.html#L355">Executor</a> · <a href="repository.html#ref-f39a36220ad9">Upgrade fixture</a> · <a href="ref-6f1212eedc51-README.html">Earlier RC1</a></li>
+<li><strong>Locked dependencies need reachability review.</strong> The RustSec scan at database revision <code>8cfccd2c</code> found 17 vulnerability advisory/package matches on the ARM64 Linux node’s normal dependency graph, two each for the native wallet and Wasm runtime, and one for browser-wallet Wasm. Packages recur across graphs. These figures identify versions requiring investigation. Exposure depends on the affected APIs, enabled features and target. Record the disposition of every match, update affected reachable dependencies, then rebuild and repeat the drills. The scan excluded crate yanks and did not audit operating-system packages or external worker services. <a href="repository.html#ref-902515bf46cc">Four-target inventory</a> · <a href="repository.html#ref-9da36552ff6a">Reproducible scan</a></li>
+<li><strong>Wallet and service integration.</strong> A CLI-created sr25519 file with a short password is usable by the CLI but rejected by the browser importer. Validate legacy passwords on import and ask for a qualifying new vault password. Many signed actions bind genesis, nonce and action without a signed expiry. Sixty-four blocks of pool retention is separate from an on-chain deadline. Add a signed validity window with a migration strategy. Wallets trust the selected RPC for reported finality. A public service needs an authenticated endpoint and a published genesis. The explorer test below also identifies the missing standard Timestamp interface. <a href="repository.html#ref-4653921e5875">Key importer</a> · <a href="repository.html#ref-4877e5e62d3a">Signature payload</a> · <a href="ref-7c0880912cc3-sdk.html#L430">Pool lifetime</a> · <a href="ref-e305b83ad170-EXPLORER.html">Explorer compatibility</a></li>
+</ol>
+<h2 id="alpha-withdrawals-at-a-round-boundary">Alpha withdrawals at a round boundary</h2>
+<p>SDK v19 uses stake held when the round closes. Its cutoff is the start of the scheduled closing block, before that block’s user transactions. Someone who exits after that point receives their already redeemable alpha in the withdrawal transaction and keeps their share of that round’s eventual dividend. A later deposit starts earning in a subsequent round. Each amount is owed once. An ordinary alpha redemption can use a separately funded fee. A holder paying the fee out of the position also needs a funded bid for the fee slice. <a href="ref-7c0880912cc3-sdk.html#L261">Block ordering</a> · <a href="repository.html#ref-f0bc15896de3">Redemption and fee accounting</a></p>
+<p>V18 blocked the withdrawal until the subnet caught up. In the v19 GAMMA regression the round closed at 18, the holder redeemed 0.125 GAMMA at 19, and 0.5 GAMMA arrived in their spendable balance when the round paid at 20. The before-cutoff exit and after-cutoff entrant each received only their principal. The fee-from-stake test required a funded bid and verified complete rollback on an empty book. Other cases cover partial exits, consecutive overdue rounds and bounded payments across a restart. <a href="ref-a40cfe87d987-cutoff_withdrawals.html">Cutoff regressions</a></p>
+<p>V19 records each early withdrawal in FIFO order. Its original shares remain eligible for rounds that closed by the withdrawal block, and the holder cannot redeem them again. The chain pays the difference when those shares are retired. A window handles one eligible record at close and a separate queue handles up to four more records per block across ready subnets. Custody reconciles actual staked alpha against historical validator ledgers less principal already advanced. In v19 the 512-UID load case exceeded the available budget for the scoring step. Principal can exit during that delay. A dividend is deliverable once the round scores. <a href="repository.html#ref-8ca760c0de1d">Exit accounting</a> · <a href="ref-c9e40f59977f-overdue_exit.html">Combined-load test</a> · <a href="ref-135c9b97e155-SUBNET_SCHEDULING.html">Scheduling evidence</a></p>
+<p>The v20 follow-up closed the combined-load stall in its supported testnet profile and corrected grading reservations and proof limits. <a href="ref-135c9b97e155-SUBNET_SCHEDULING.html#sdk-v20-testnet-capacity">v20 capacity and evidence</a></p>
+<h2 id="what-the-v20-follow-up-found">What the v20 follow-up found</h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Consequence</th>
+<th>Gap in the earlier check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A single large round competed with every SILT staking payout for the same block budget.</td>
+<td>A holder could withdraw principal while the most recent paid round stayed at block 22, even as the chain kept producing blocks. The mixed v20 rehearsal paid the next three rounds at 34, 46 and 58.</td>
+<td>The large-subnet benchmark used one signer. The v19 mixed test ended after a successful withdrawal. <a href="repository.html#ref-8e1e286b3a5d">Signed-block comparison</a></td>
+</tr>
+<tr>
+<td>Grading a secondary mechanism reads a second copy of the votes and bonds. Updating child delegations also reads a separate graph.</td>
+<td>A populated secondary grade needed 277,582 bytes of trie proof for the call. The old formula reserved 76,907. The child-edit sample fit the old estimate, but its estimate omitted the graph that the code actually reads. V20 also charges cleanup when an owner removes a mechanism.</td>
+<td>Small multi-mechanism tests checked reward amounts. The large grading benchmark measured the primary mechanism. <a href="ref-4d57df316bc0-SUBNET_COSTS.html#grading-and-child-delegation-in-sdk-v20">Grading measurements</a></td>
+</tr>
+<tr>
+<td>The ordinary transaction meter inherited an effectively unlimited proof-size default, and the mandatory stage could exceed the block total.</td>
+<td>Block construction could accept more declared storage-proof work than the scheduler assumed. V20 shares one limit across scheduling and block admission. Boundary tests reject one byte over the limit.</td>
+<td>The previous admission test exhausted the time allowance first, leaving the proof-size path untested. <a href="ref-1245a43243b3-lib.html">FRAME limits</a> · <a href="ref-bfe76052aaf9-tests.html">Admission tests</a></td>
+</tr>
+<tr>
+<td>The first election has to process the new electorate, which can be large before a single staking reward has been paid.</td>
+<td>The measured 64-seat founding election exceeded its earlier 231 ms allowance. V20 counts funded positions during admission and reserves more work on election blocks.</td>
+<td>The earlier load checks focused on reward recipients and smaller election configurations. They did not measure founding and turnover with 1,024 positions across several candidate counts. <a href="ref-4d57df316bc0-SUBNET_COSTS.html#sdk-v20-chain-elections-and-signing">Election measurements and scope</a></td>
+</tr>
+</tbody>
+</table>
+<p>On the packaged v20 Docker chain, mining ended at 32, staking began at 33, and a test nominator recovered the full 0.05 SILT principal at block 84. A separate offline replay copied a populated v19 state and compared 37 account and subnet queries at each height through block 47, including a withdrawal and an order-book sale. Deploying an upgrade on a live network remains a separate release requirement. <a href="repository.html#ref-78982e9b4e43">v20 CLI rehearsal</a> · <a href="ref-17eee8b8e99c-verified-sdk-v19-v20-upgrade.html">v19 to v20 state comparison</a></p>
+<h2 id="what-passed-in-v18">What passed in v18</h2>
+<table>
+<thead>
+<tr>
+<th>Check on this audit</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two competing PoW histories</td>
+<td>Four validators split 2–2 after block 23 and mined different blocks 24 and 32. After reconnecting with one signer offline, three finalized the same branch. All four plus a fresh observer agreed through block 49. Block 32 had 8 SILT of gross mining issuance. Block 33 added exactly 0.25 SILT. <a href="repository.html#ref-ee038ad128fc">Chain hashes and independent balance inventory</a></td>
+</tr>
+<tr>
+<td>Offline validator and nominator</td>
+<td>Across five measured payouts the offline pair earned zero and kept its principal. Signers and their backers received the subsidy. The returning pair earned again by block 61. One continuously running signer missed that particular payout. <a href="repository.html#ref-757ea1381b90">Finalized rewards</a></td>
+</tr>
+<tr>
+<td>User journey</td>
+<td>A new wallet mined, bonded at 9, won the election at 20 and signed at 33. A separate wallet nominated 0.05 SILT, earned 0.0625 SILT and recovered its 0.05 principal at 84, with a 0.001 withdrawal fee. <a href="ref-c97a8cce436c-MINE-AND-STAKE.html">CLI tutorial</a> · <a href="repository.html#ref-8e8d87e9990b">Receipt</a></td>
+</tr>
+<tr>
+<td>Subnet scoring and accounting</td>
+<td>12,000 generated YC3/Null cases and six burn disagreements matched the pinned Subtensor comparison. This covers scoring on the supplied rows. The v18 regression records separately cover three signed concurrent subnet registrations, 200 small due windows, a stock worker and redeemable alpha dividends. <a href="ref-125734a43921-README.html">Scoring oracle</a> · <a href="repository.html#ref-476362f7e7b5">Scheduler receipt</a> · <a href="repository.html#ref-329dc6b95a7f">Worker receipt</a></td>
+</tr>
+<tr>
+<td>Regression and client checks</td>
+<td>216 JavaScript and 136 Python tests passed. Rust passed 121 SDK-runtime tests, 40 node/consensus/election tests and five native wallet/custody tests. The separate default runtime build passed 100 tests, and the historical host passed 28. The browser crypto release Wasm rebuilt byte-for-byte. Polkadot.js read finalized heads and decoded a real bond block. <a href="repository.html#ref-e95824295ddd">Explorer observations</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="economics-and-scope">Economics and scope</h2>
+<p>The Rust runtime pays the initial 0.25 SILT subsidy by block height, with halvings every 42 million blocks. With nine-decimal integer rounding, the subsidy series totals 20,999,999.454 SILT. Registration burns reduce existing supply and leave the issuance clock intact. Subnets pay their own alpha under their policy. The funded order book, fee conversion and one-way staking-reward purchase plan use existing balances. A zero-SILT fee payer needs sufficient eligible bids and a compatible lot size. Conservation checks at selected finalized heights and the regression suite passed. They do not establish every reachable state or market price. The legacy JavaScript reference uses different genesis and rounding rules. Use the Rust SDK runtime for launch accounting. <a href="ref-1245a43243b3-lib.html#L480">Subsidy</a> · <a href="ref-f340feeda992-market.html#L425">Market fee conversion</a> · <a href="repository.html#ref-78749ffc7b3e">Scheduled purchases</a></p>
+<p>The review covered the live SDK execution path, consensus, elections, custody, subnets, markets, clients, signing, explorer compatibility and operator packaging, with historical implementations used as regressions. Fresh drills ran on one Docker host against image <code>sha256:5a1465a3462306c39981765adf3d787ae9eba91f9ecf22f16c17b534f30c274a</code>. Multi-host latency, long-running disk growth, a public mining distribution, exhaustive cryptographic review and a production release build remain unverified. SHA-384 mining works on a CPU. Difficulty adjustment targets block cadence and supplies no guarantee of equal access across hardware.</p>
+<p>To repeat the two user-facing drills, run the following from a matching checkout with Docker running, the v18 image built and a fresh output path for each JSON file.</p>
+<pre><code class="language-sh">python3 substrate/localnet/sdk_mine_and_stake.py --image silt-sdk:subnet-v18 --output /tmp/silt-v18-mining.json
+python3 substrate/localnet/sdk_signer_rewards.py --image silt-sdk:subnet-v18 --output /tmp/silt-v18-outage.json
+</code></pre>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#findings-in-the-v18-audit">Findings in the v18 audit</a><a href="#alpha-withdrawals-at-a-round-boundary">Alpha withdrawals at a round boundary</a><a href="#what-the-v20-follow-up-found">What the v20 follow-up found</a><a href="#what-passed-in-v18">What passed in v18</a><a href="#economics-and-scope">Economics and scope</a></aside></div></body></html>

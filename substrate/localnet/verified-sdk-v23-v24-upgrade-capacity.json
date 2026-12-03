@@ -1,0 +1,29 @@
+{
+  "declaredProofBytes": 8959951,
+  "declaredTimePs": 1741296314000,
+  "encodedBlockBytes": 3172403,
+  "encodedProofBytes": 2627003,
+  "finalStateRoot": "0xaf702a105e2f8d6c65b66c80b60ca38a08c93639cfb6e177da9298d7c52c1552",
+  "predecessorParentRoot": "0xc22ac1d96cae9cb0cb697d0ce66a19b995dd8a2c0cc97cf66f779246a762e80e",
+  "rewardRecipients": 1024,
+  "runtimeAfterSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+  "runtimeBeforeSha256": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f",
+  "scope": "Release Wasm, in-memory trie, one warmup and eight independent timed imports. Synthetic funded snapshot; excludes peer traffic, durable database writes and finality.",
+  "signedParentVotes": 64,
+  "sortedImportNs": [
+    272106667,
+    277196583,
+    277545875,
+    278333042,
+    278765791,
+    282862792,
+    289724916,
+    421837292
+  ],
+  "standingOrders": 6144,
+  "withinReservations": true,
+  "candidateImage": "sha256:edb968f319aabd0b0839132eac4dc6075f381cffeacefe596bf3ca5b1b5c9b1e",
+  "storageShape": "Three pairs, each containing 1,024 bids and 1,024 asks. Each of 960 nominators backs every elected signer. The other 64 reward recipients are the signers themselves.",
+  "sourceFixture": "Give the export_full_market_blocks test the pre-upgrade-v23 feature and set SILT_CAPACITY_WASM to the predecessor Wasm, SILT_UPGRADE_CAPACITY_WASM to the successor, and SILT_MARKET_FIXTURE to a fresh output path.",
+  "replay": "Run the sdk_runtime example with SDK support and the arguments PREDECESSOR --upgrade-capacity SUCCESSOR FIXTURE."
+}

@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Use siltcli · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Use siltcli</div><article><h1 id="use-siltcli">Use siltcli</h1>
+<p>Use <code>siltcli</code> to manage accounts, mine SILT, run a chain validator, nominate a validator and stake subnet tokens. Account creation works offline. The CLI connects to a Silt node to read balances or submit transactions.</p>
+<h2 id="create-an-account-offline">Create an account offline</h2>
+<p>Run these commands from the Silt checkout in a terminal. You need Python 3.9 or later and the matching native <code>silt-wallet</code> binary on your path or supplied through <code>SILT_WALLET_BIN</code>. The checkout launcher also recognizes binaries installed by the project's local tooling. Running a standalone miner or validator additionally requires <code>silt-sdk-node</code>. <a href="ref-4918224fd17b-SDK-OPERATORS.html">Build and package instructions</a></p>
+<pre><code class="language-sh">./siltcli --help
+./siltcli --account learner wallet create
+./siltcli --account learner wallet show
+./siltcli wallet list
+</code></pre>
+<p><code>learner</code> is a local nickname. Choose an unused nickname when creating a wallet. The receiving address can be shared with anyone. The default account uses ML-DSA-65 and a generic Substrate prefix-42 address. Back up the new account's <strong>unencrypted</strong> <code>wallet.key</code> file offline. Anyone who obtains the file can spend from the account. The CLI prints its location. Keep the named account directory with the backup so you can restore the key and public account record together.</p>
+<p>Standalone accounts default to <code>~/.siltcli</code>. To keep practice accounts separate, place <code>--home PATH</code> before <code>--account</code> on each command. The personal Docker launcher has its own account directory. An account with the same nickname in each directory can have a different address. Compare <code>wallet show</code> before funding it.</p>
+<p>An existing Bittensor operator may also use <code>wallet import-bittensor --expect-address ADDRESS</code> or <code>wallet link-bittensor --help</code>. The import prompts for the recovery secret and encryption password. A link keeps the existing wallet as signer. On Silt, transfer to the <strong>Silt receiving address</strong> displayed by the CLI. The linked Bittensor address identifies the original sr25519 key. Chain validator signing currently requires ML-DSA-65. <a href="ref-92d1e4e8f802-SUBTENSOR-COMPAT.html">Account and hotkey guide</a></p>
+<h2 id="choose-the-chain">Choose the chain</h2>
+<table>
+<thead>
+<tr>
+<th>Network</th>
+<th>Command from the checkout</th>
+<th>Connection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Personal one-validator Docker practice chain</td>
+<td><code>./siltcli localnet status</code></td>
+<td>Uses this launcher's saved genesis, endpoint and wallets.</td>
+</tr>
+<tr>
+<td>Private five-node Docker testnet</td>
+<td><code>./siltcli testnet status</code></td>
+<td>Uses the private network's saved configuration.</td>
+</tr>
+<tr>
+<td>Standalone wallet with a supplied RPC</td>
+<td><code>./siltcli --rpc &quot;$SILT_RPC&quot; --genesis &quot;$SILT_GENESIS&quot; status</code></td>
+<td>Obtain the RPC endpoint and agreed genesis hash from the network operator.</td>
+</tr>
+</tbody>
+</table>
+<p>The standalone CLI accepts <code>SILT_RPC</code> and <code>SILT_GENESIS</code> as environment variables. The genesis hash identifies the chain's first block. Obtain the expected hash from the network operator before signing. Commands beginning with <code>./siltcli</code> assume a terminal in the repository root.</p>
+<h2 id="mine-then-validate-on-a-practice-network">Mine, then validate on a practice network</h2>
+<p>The commands below target a <strong>fresh personal practice network</strong>. An existing NPoS chain resumes in NPoS. To repeat the mining phase alongside an existing installation, select a new directory with <code>SILT_LOCALNET_HOME</code> and a free <code>SILT_LOCALNET_PORT</code> first. Select the same directory each time you return. Docker must be running. <a href="ref-c97a8cce436c-MINE-AND-STAKE.html">Fresh practice network setup</a></p>
+<pre><code class="language-sh">./siltcli localnet up
+./siltcli localnet wallet create
+./siltcli localnet mine --until 8
+./siltcli localnet status
+</code></pre>
+<p>Mining runs in the background and stops at the absolute height you specify. Wait until the best block reaches 8. In this practice profile, a miner winning all eight blocks has <strong>1.75 SILT spendable and 0.25 SILT pending</strong>. Each block pays 0.25 SILT and the newest reward matures in the following block. Three seconds is an average PoW target. A miner can work with just the public payout address. The owner uses the private key to spend or bond those earnings.</p>
+<pre><code class="language-sh">./siltcli localnet mine
+./siltcli localnet bond 0.15
+./siltcli localnet election
+</code></pre>
+<p>The bond reserves part of your balance for the validator election. Leave room for the transaction fee. Keep mining and repeat <code>election</code> until it shows the funded election with a height and hash. The earliest election in this practice profile is block 20. On this <strong>single-operator localnet</strong>, start the elected signer with the following command.</p>
+<pre><code class="language-sh">./siltcli localnet validate
+./siltcli localnet status
+</code></pre>
+<p>With the first funded election at block 20, mining ends at block 32 and staking rewards begin at block 33 once the elected signer certifies the handoff. Check the consensus phase, finalized height, election and recent signing certificate. The best height is the tip of the branch the node currently follows. The finalized height shows how far the network has certified that history. These example heights and the 0.15 SILT bond belong to the personal practice profile. <a href="launch.html">Launch guide</a> · <a href="tokenomics.html">Supply and handoff parameters</a></p>
+<h2 id="nominate-and-withdraw-silt">Nominate and withdraw SILT</h2>
+<p>Once the practice chain finalizes staking blocks, create a second account and send it some SILT from the funded operator. Run the first two commands once. Repeating the transfer sends more SILT.</p>
+<pre><code class="language-sh">./siltcli localnet --account backer wallet create
+./siltcli localnet transfer 0.10 --to-account backer
+./siltcli localnet validators
+</code></pre>
+<p>Copy the chosen <strong>staking address</strong> from <code>validators</code> into the variable below. The nominator signs from <code>backer</code>. Its wallet can then stay offline.</p>
+<pre><code class="language-sh">VALIDATOR='paste the elected staking address here'
+./siltcli localnet --account backer nominate 0.05 &quot;$VALIDATOR&quot;
+./siltcli localnet --account backer stake
+./siltcli localnet --account backer rewards
+</code></pre>
+<p><code>stake</code> shows the nomination, the part currently backing the elected committee, and amounts unlocking. <code>rewards</code> reads credits over finalized blocks. New backing can take an election to activate. A missed signature can reduce the reward while the principal stays bonded.</p>
+<pre><code class="language-sh">./siltcli localnet --account backer unbond 0.05
+./siltcli localnet --account backer stake
+</code></pre>
+<p>Wait until <strong>Withdrawable</strong> shows the amount you want. <code>unbond</code> requests an exit. In this practice runtime, 32 produced blocks must pass after inclusion and an election must release any backing still in use. Then collect the mature amount with <code>./siltcli localnet --account backer withdraw</code>. Keep spendable SILT for both fees. If a transaction times out, inspect its receipt and your stake before signing another transaction.</p>
+<h2 id="use-subnet-alpha">Use subnet alpha</h2>
+<p>Choose a registered subnet ticker from <code>subnet list</code> and its validator's Silt staking address from <code>subnet validators</code>. The example uses a subnet named GAMMA and a funded account named <code>backer</code> on the personal practice network.</p>
+<pre><code class="language-sh">./siltcli localnet subnet list
+./siltcli localnet subnet validators GAMMA
+ALPHA_VALIDATOR='paste the subnet validator address here'
+./siltcli localnet --account backer subnet stake GAMMA &quot;$ALPHA_VALIDATOR&quot; 1
+./siltcli localnet --account backer subnet position GAMMA &quot;$ALPHA_VALIDATOR&quot;
+./siltcli localnet --account backer subnet withdraw GAMMA &quot;$ALPHA_VALIDATOR&quot; all
+</code></pre>
+<p>Staking GAMMA requires spendable GAMMA. Subnet validator dividends accrue in GAMMA, subject to commission. A direct alpha withdrawal returns the subnet token. If the fee is paid in SILT, the withdrawal can work with an empty order book. An alpha-funded fee requires sufficient bids in the fee token's pair. Inspect <code>./siltcli subnet withdraw --help</code> for the fee limits and <code>--fee-from-stake</code> option. <a href="alpha-markets.html">Alpha Market</a> · <a href="subnet-guide.html">Subnet guide</a></p>
+<p>For a purchase plan, <code>./siltcli subnet set-buy-plan --help</code> shows the percentage, price ceiling and spending cap. The CLI ceiling is in <strong>SILT grains per lot</strong> of the selected pair. The browser wallet displays prices per whole alpha. Read the pair’s lot size before entering a number. Use <code>subnet buy-plan</code> to inspect the current plan and <code>subnet cancel-buy-plan</code> to end it. <a href="browser-wallet.html">Browser wallet</a></p>
+<p>To browse the funded GAMMA/SILT book or check your own standing orders, run</p>
+<pre><code class="language-sh">./siltcli localnet market book GAMMA --side bid
+./siltcli localnet market book GAMMA --side ask
+./siltcli localnet --account backer market orders GAMMA
+</code></pre>
+<p>Each row has a durable order ID, a price in SILT grains per market lot and a remaining quantity in alpha grains. Each command reads one finalized snapshot. Append the <code>--at</code> and <code>--after</code> values printed under the table to get the next page at the same block. Choose a page size from 1 to 64 with <code>--limit</code>. Submit a fresh command without the cursor to see current orders.</p>
+<p>When you finish a personal practice session, <code>./siltcli localnet stop</code> preserves the chain and wallets. <code>./siltcli localnet up</code> resumes that saved network later.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#create-an-account-offline">Create an account offline</a><a href="#choose-the-chain">Choose the chain</a><a href="#mine-then-validate-on-a-practice-network">Mine, then validate on a practice network</a><a href="#nominate-and-withdraw-silt">Nominate and withdraw SILT</a><a href="#use-subnet-alpha">Use subnet alpha</a></aside></div></body></html>

@@ -1,0 +1,36 @@
+{
+  "scope": "One fresh Docker signer with 100 synthetic genesis rosters, normal PoW/NPoS, signed RPC exit and finalized raw custody checks",
+  "image": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "genesis": "0x0b7677378a0ca942ba2d773b482b7579e66cea9f350bd84030658d4b16dc16c8",
+  "version": 20,
+  "cutoff": {
+    "height": 57,
+    "block": "0xc747023e8efe98314626e78c3a5fbeb31552bdbd68d5f2516e6eaa77ee0608c6",
+    "through": 45,
+    "staked": 3000000000,
+    "liquid": 0
+  },
+  "withdrawal": {
+    "height": 58,
+    "block": "0x615367b38995ec672ce96c1da6bd40526c7d8898f99324e037d58d68c2e28e66",
+    "through": 45,
+    "staked": 0,
+    "liquid": 3000000000
+  },
+  "txHash": "0x40fe88dac5f0999909d3591dcc0757a29c370b3fdb783d9442cbd0d1573bfe7f",
+  "dividend": {
+    "height": 63,
+    "block": "0xd5ea886235bf81c57c4b9b5e709b1ba2c048c22b96c555a83c1828577a31bc32",
+    "through": 57,
+    "staked": 1500000000,
+    "liquid": 4500000000
+  },
+  "auditedHeights": [
+    58,
+    63
+  ],
+  "auditedStateRoots": {
+    "58": "0xb8957931cd8de1c3217f215701e4215434a69d30f88ed7f75583031cbd074086",
+    "63": "0xa64a4a2b47b46b9d804b4aab44ffa0f6c1d7472f97ceaeafcc1a6c16408207aa"
+  }
+}

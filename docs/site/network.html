@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How Silt works · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>How Silt works</div><article><h1 id="how-silt-works">How Silt works</h1>
+<p>Silt is a universal incentive layer for any kind of task. Participants share one blockchain, and each subnet defines the work it wants to reward. A subnet can pay for a correct calculation, a human review, or a documented attempt to reproduce a research result. It pays contributors in its own token, called <strong>alpha</strong>.</p>
+<p><strong>SILT</strong> is the native currency. It pays for securing the shared chain and serves as the currency in which every alpha token is traded. For example, a chain validator can earn SILT for confirming a block that contains a researcher's submission. The researcher can earn the research subnet's alpha if the submission meets its rules. These payments come from separate issuance schedules.</p>
+<h2 id="who-earns-which-token">Who earns which token?</h2>
+<table>
+<thead>
+<tr>
+<th>Activity</th>
+<th>How the reward is earned</th>
+<th>Currency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mine during launch</td>
+<td>Find a valid proof of work for a block on the accepted chain</td>
+<td>SILT</td>
+</tr>
+<tr>
+<td>Validate the chain or nominate a validator</td>
+<td>The elected validator signs and its signature is included in the rewarded proof. Its backers share in the reward.</td>
+<td>SILT</td>
+</tr>
+<tr>
+<td>Complete or grade subnet work</td>
+<td>Meet the subnet's admission and scoring rules</td>
+<td>That subnet's alpha</td>
+</tr>
+<tr>
+<td>Back a subnet validator</td>
+<td>Stake that subnet's alpha and earn a share of the validator's dividends after commission</td>
+<td>That subnet's alpha</td>
+</tr>
+</tbody>
+</table>
+<p>A chain validator confirms the shared history. A subnet validator grades work under one subnet's rules. An operator can do either job or both. <a href="subnet-guide.html">Subnet participation</a></p>
+<h2 id="the-supply-of-silt">The supply of SILT</h2>
+<p>SILT starts at zero. Accepted mining blocks distribute the first coins. Holders can bond the SILT they earn, and eligible candidates can enter the first validator election. After the handoff, elected validators and their nominators earn SILT for securing the same chain. The subsidy starts at 0.25 SILT per block, halves every 42 million produced blocks, and has a lifetime ceiling of 21 million SILT. Registering a subnet burns SILT permanently. <a href="tokenomics.html">SILT tokenomics and handoff requirements</a> · <a href="launch.html">Nodes and mainnet launch</a></p>
+<h2 id="how-alpha-is-traded">How alpha is traded</h2>
+<p>The <strong>Alpha Market</strong> is one exchange built into the chain. Each subnet token has its own trading pair against SILT and its own order book. On GAMMA/SILT, a bid commits SILT to buy GAMMA and an ask commits GAMMA for sale. On VEC/SILT the orders are for VEC. Buyers and sellers choose their price and quantity. A large bid on GAMMA/SILT adds no depth to VEC/SILT.</p>
+<p>Holding alpha gives a participant several choices. They can trade into a funded bid, back a validator of the subnet, or buy a service priced in that alpha. A holder with no SILT can authorize the chain to sell enough alpha to pay a transaction fee if eligible bids cover it. <a href="alpha-markets.html">Trading and fees in the Alpha Market</a></p>
+<h2 id="project-background">Project background</h2>
+<p>Silt takes inspiration from Bittensor's model of subnets that reward different kinds of work. The litepaper explains the choice of order books, open mining and stake-based chain security. <a href="litepaper.html">Silt litepaper</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#who-earns-which-token">Who earns which token?</a><a href="#the-supply-of-silt">The supply of SILT</a><a href="#how-alpha-is-traded">How alpha is traded</a><a href="#project-background">Project background</a></aside></div></body></html>

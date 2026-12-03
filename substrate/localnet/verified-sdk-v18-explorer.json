@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-01",
+  "scope": "Disposable SDK v18 personal chain. Stock API then self-hosted upstream Apps on an advancing validator. UI, Chromium and validator shared a Docker network namespace without external networking.",
+  "siltImage": "sha256:5a1465a3462306c39981765adf3d787ae9eba91f9ecf22f16c17b534f30c274a",
+  "appsImage": "jacogr/polkadot-js-apps@sha256:5e2e6511512d312f1dd23072ff5d161164f3623bc7162457aecae383758e82c0",
+  "browserImage": "mcr.microsoft.com/playwright:v1.56.1-noble",
+  "api": {
+    "library": "17.0.2",
+    "genesis": "0xb5e4659a6c2370e19623f8d54785ee06d1580dab7222ffb15a5e98d250adaeea",
+    "chain": "Silt Personal Localnet",
+    "runtime": 18,
+    "metadata": 16,
+    "properties": {
+      "isEthereum": false,
+      "ss58Format": "42",
+      "tokenDecimals": [
+        "9"
+      ],
+      "tokenSymbol": [
+        "SILT"
+      ]
+    },
+    "finalizedHeight": 44,
+    "finalizedHash": "0x319d43a91bab13ad86a7f763970ba34fff515cee3e1485a3e6afbaaf6502c671",
+    "subscription": [
+      44,
+      45
+    ],
+    "blockMethods": [
+      "siltTransactions.beginPos"
+    ],
+    "bondHeight": 19,
+    "bondHash": "0x642f58478bbb8ed419f1fcc03836990104374cee1404e8c38163497cee886307",
+    "bondBlockMethods": [
+      "siltTransactions.begin",
+      "siltTransactions.submit"
+    ],
+    "bondEvents": [
+      "system.ExtrinsicSuccess",
+      "siltTransactions.TransactionSettled",
+      "system.ExtrinsicSuccess"
+    ],
+    "balancesPallet": false,
+    "pallets": [
+      "system",
+      "siltTransactions"
+    ]
+  },
+  "appsExplicitRpc": {
+    "firstBest": 75,
+    "laterBest": 76,
+    "reportedEndpoints": [
+      "ws://127.0.0.1:18194/"
+    ],
+    "recentBlocks": "No blocks available",
+    "distinctPageErrors": [
+      "Cannot read properties of undefined (reading 'now')"
+    ],
+    "detailHeight": 19,
+    "detailHash": "0x642f58478bbb8ed419f1fcc03836990104374cee1404e8c38163497cee886307",
+    "detailExtrinsics": 2,
+    "detailEvents": 3
+  },
+  "appsLocalhost8080UsingWS_URL": {
+    "firstBest": 153,
+    "laterBest": 154,
+    "reportedEndpoints": [
+      "ws://127.0.0.1:18194/"
+    ],
+    "recentBlocks": "No blocks available",
+    "distinctPageErrors": [
+      "Cannot read properties of undefined (reading 'now')"
+    ],
+    "detailHeight": 19,
+    "detailHash": "0x642f58478bbb8ed419f1fcc03836990104374cee1404e8c38163497cee886307",
+    "detailExtrinsics": 2,
+    "detailEvents": 3
+  }
+}

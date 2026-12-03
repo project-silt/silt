@@ -1,8 +1,17 @@
 use super::*;
 use codec::DecodeAll;
-use silt_consensus::Signer;
+use silt_consensus::{
+    checkpoint::{self, Committee, Instance, Prepared},
+    Proposal, Signer,
+};
 use sp_core::{storage::StateVersion, H256};
 use sp_runtime::generic::Digest;
+
+mod yuma_isolation;
+mod sr25519_spending;
+mod overdue_exit;
+mod market_capacity;
+mod stake_capacity;
 
 fn config() -> Genesis {
     Genesis {
@@ -52,16 +61,103 @@ fn skeleton(parent: H256, number: u32, stage: Stage, difficulty: u32) -> Header 
     Header::new(number, H256::zero(), H256::zero(), parent, Digest { logs })
 }
 
+// Generate real parent commits using the same phase and journal as election validators.
+fn parent_commits(height: u32, electorate: &[(Account, u64)], signers: &[&Signer]) -> CommitVotes {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let directory = std::env::temp_dir().join(format!(
+        "silt-reward-votes-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir(&directory).unwrap();
+    let spec = Params::<Runtime>::get();
+    let term = terminal_height(&spec).unwrap();
+    let ancestor = System::block_hash(height - 2).0;
+    let genesis = System::block_hash(0).0;
+    let instance = Instance {
+        genesis,
+        anchor: if height == term + 1 {
+            let offset =
+                FirstElection::<Runtime>::get().unwrap() - BootstrapHeight::<Runtime>::get();
+            System::block_hash(spec.snapshot_height + offset).0
+        } else {
+            ancestor
+        },
+        height: u64::from(height - 1),
+    };
+    let value = Proposal {
+        genesis,
+        parent: ancestor,
+        hash: System::parent_hash().0,
+        height: instance.height,
+    };
+    let committee = Committee {
+        members: electorate,
+        min_signers: spec.min_signers,
+        min_stake: spec.min_signing_stake,
+    };
+    let votes = signers
+        .iter()
+        .map(|s| {
+            s.prepare(
+                &directory,
+                &instance,
+                0,
+                &value,
+                &checkpoint::NewView { promises: vec![] },
+                &committee,
+            )
+            .unwrap()
+        })
+        .collect();
+    let prepared = Prepared {
+        view: 0,
+        value,
+        votes,
+    };
+    let mut commits: Vec<_> = signers
+        .iter()
+        .map(|s| {
+            s.commit_checkpoint(&directory, &instance, &prepared, &committee)
+                .unwrap()
+        })
+        .collect();
+    std::fs::remove_dir_all(directory).unwrap();
+    commits.sort_by_key(|vote| silt_consensus::account_id(&vote.public_key));
+    commits
+        .into_iter()
+        .map(|v| participation::CommitVote::try_from(v).unwrap())
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap()
+}
+
 fn build(
     parent: H256,
     height: u32,
     stage: Stage,
+    signer: &Signer,
     transactions: impl IntoIterator<Item = SignedTx>,
 ) -> Block {
     let draft = skeleton(parent, height, stage, consensus_state().next_difficulty);
     let _: ExtrinsicInclusionMode = call("Core_initialize_block", &draft);
     let mut data = InherentData::new();
     data.put_data(STAGE_INHERENT, &stage).unwrap();
+    if stage == Stage::Pos {
+        data.put_data(
+            PARENT_COMMITS_INHERENT,
+            &(
+                0u64,
+                parent_commits(
+                    height,
+                    &[(signer.account(), Params::<Runtime>::get().min_signing_stake)],
+                    &[signer],
+                ),
+            ),
+        )
+        .unwrap();
+    }
     let mut xts: Vec<Extrinsic> = call("BlockBuilder_inherent_extrinsics", &data);
     xts.extend(transactions.into_iter().map(transaction_extrinsic));
     for xt in &xts {
@@ -111,7 +207,13 @@ fn sdk_block_builder_core_replay_and_pq_pool_agree_through_handoff() {
                 assert!(result.is_ok(), "{result:?}");
                 assert_eq!(NextNonce::<Runtime>::get(signer.account()), 0);
             }
-            build(parent, height, stage, (height == 2).then(|| tx.clone()))
+            build(
+                parent,
+                height,
+                stage,
+                &signer,
+                (height == 2).then(|| tx.clone()),
+            )
         });
         follower.execute_with(|| {
             let mut data = InherentData::new();
@@ -260,7 +362,7 @@ fn tracked_custody_matches_all_native_records_across_fees_burn_escrow_and_unbond
                     auth,
                 }
             });
-            parent = build(parent, height, stage, txs).header.hash();
+            parent = build(parent, height, stage, &signer, txs).header.hash();
             let totals = transactions::NativeTotals::<Runtime>::get();
             assert_eq!(
                 totals,
@@ -373,7 +475,7 @@ fn only_successful_mining_stake_changes_trigger_an_election_retry() {
     ext.execute_with(|| {
         let signer = Signer::from_seed(&[6; 32]);
         let stage = Stage::Pow(signer.account());
-        let parent = build(genesis, 1, stage, None).header.hash();
+        let parent = build(genesis, 1, stage, &signer, None).header.hash();
         initialize(&skeleton(parent, 2, stage, 1));
         apply(stage_extrinsic(stage)).unwrap().unwrap();
         for (nonce, action, changed) in [
@@ -433,10 +535,13 @@ fn standard_weight_exhaustion_is_atomic_and_preserves_a_lighter_payer() {
                     action,
                 }
             });
-            parent = build(parent, h, stage, tx).header.hash();
+            parent = build(parent, h, stage, &key, tx).header.hash();
         }
         initialize(&skeleton(parent, 11, Stage::Pos, 1));
-        apply(stage_extrinsic(Stage::Pos)).unwrap().unwrap();
+        let commits = parent_commits(11, &committee(), &[&key]);
+        apply(participation::commit_extrinsic(0, commits))
+            .unwrap()
+            .unwrap();
         let asset: subnets::AssetId = b"UNLISTED".to_vec().try_into().unwrap();
         let expensive = EconomicCall::Market(market::MarketCall::PathPay {
             sell: asset.clone(),
@@ -489,4 +594,275 @@ fn standard_weight_exhaustion_is_atomic_and_preserves_a_lighter_payer() {
         assert_eq!(Free::<Runtime>::get(owner), native_fee - BASE_FEE - 1);
         finalize();
     });
+}
+
+#[test]
+fn first_reward_purchase_enqueues_fit_the_pos_weight_reservation() {
+    let (mut ext, _) = chain();
+    ext.execute_with(|| {
+        transactions::RewardAccounts::<Runtime>::put(0);
+        let base = weights::stage(Stage::Pos);
+        transactions::RewardAccounts::<Runtime>::put(1_024);
+        let full = weights::stage(Stage::Pos);
+        // The worst of 24 Wasm runs for 1,024 first enqueues exceeded 189 ms.
+        // Keep margin for variance when updating the per-account reservation.
+        assert!(full.ref_time() - base.ref_time() >= 300_000_000_000);
+        assert!(full.proof_size() > base.proof_size());
+        let mut spec = Params::<Runtime>::get();
+        spec.seats = 16;
+        Params::<Runtime>::put(spec);
+        let dense = weights::stage(Stage::Pos);
+        assert!(dense.ref_time() - base.ref_time() >= 650_000_000_000);
+    });
+}
+
+#[test]
+fn parent_commit_quorum_filters_split_backing_and_preserves_reward_grains() {
+    let (mut ext, _) = chain();
+    ext.execute_with(|| {
+        let signers: Vec<_> = (1u8..=4).map(|i| Signer::from_seed(&[i; 32])).collect();
+        let keys: Vec<_> = signers.iter().map(Signer::account).collect();
+        let mixed = [95; 32];
+        let absent = [96; 32];
+        let spec = Genesis {
+            min_signers: 3,
+            seats: 4,
+            ..config()
+        };
+        Params::<Runtime>::put(&spec);
+        FirstElection::<Runtime>::put(3);
+        install_election(BTreeMap::from([
+            (keys[0], BTreeMap::from([(keys[0], 50), (mixed, 50)])),
+            (keys[1], BTreeMap::from([(keys[1], 100)])),
+            (keys[2], BTreeMap::from([(keys[2], 100)])),
+            (
+                keys[3],
+                BTreeMap::from([(keys[3], 40), (mixed, 40), (absent, 20)]),
+            ),
+        ]));
+        let accounting_before = Elected::<Runtime>::get();
+        System::set_block_number(10);
+        initialize(&skeleton(H256::repeat_byte(72), 11, Stage::Pos, 1));
+        let commits = parent_commits(11, &committee(), &[&signers[0], &signers[1], &signers[2]]);
+        let verify = |votes| participation::verify(11, 0, votes, &spec);
+        let mut short = commits.clone();
+        short.pop();
+        assert!(verify(short).is_err());
+        let mut duplicate = commits.clone();
+        duplicate[0] = duplicate[1].clone();
+        assert!(verify(duplicate).is_err());
+        let mut reversed = commits.clone();
+        reversed.as_mut().swap(0, 1);
+        assert!(verify(reversed).is_err());
+        // Three valid signatures satisfy the count alone. Raising the absent
+        // validator's backing to exactly a third makes the quorum insufficient.
+        let mut no_supermajority = accounting_before.clone();
+        no_supermajority
+            .get_mut(&keys[3])
+            .unwrap()
+            .insert(keys[3], 90);
+        Elected::<Runtime>::put(no_supermajority);
+        assert!(verify(commits.clone()).is_err());
+        Elected::<Runtime>::put(&accounting_before);
+        assert!(participation::verify(11, 1, commits.clone(), &spec).is_err());
+        assert!(participation::verify(12, 0, commits.clone(), &spec).is_err());
+        assert!(apply(stage_extrinsic(Stage::Pos)).is_err());
+        let signed = verify(commits).unwrap();
+        for (pool, credits) in [(400, vec![67, 133, 133, 0, 67, 0]), (1, vec![])] {
+            let owners = [keys[0], keys[1], keys[2], keys[3], mixed, absent];
+            let before = owners.map(Free::<Runtime>::get);
+            let burned = NativeBurned::<Runtime>::get();
+            participation::pay(11, pool, signed.clone()).unwrap();
+            let actual = owners.map(|who| call::<_, u64>("SiltApi_staking_reward", &who));
+            for i in 0..owners.len() {
+                assert_eq!(actual[i], Free::<Runtime>::get(owners[i]) - before[i]);
+            }
+            assert_eq!(NativeBurned::<Runtime>::get(), burned);
+            assert_eq!(actual.iter().sum::<u64>(), pool);
+            if !credits.is_empty() {
+                assert_eq!(&actual[..], &credits);
+            } else {
+                // Equal largest remainders go to the lower owner account.
+                assert_eq!(participation::credit(&keys[1].min(keys[2])), 1);
+            }
+            assert_eq!(Elected::<Runtime>::get(), accounting_before);
+        }
+    });
+}
+
+#[test]
+fn every_grain_goes_to_active_backing_including_split_nominations() {
+    let (mut ext, _) = chain();
+    ext.execute_with(|| {
+        let validators = [[1; 32], [2; 32], [3; 32], [4; 32]];
+        let mixed = [5; 32];
+        let owners = [
+            validators[0],
+            validators[1],
+            validators[2],
+            validators[3],
+            mixed,
+        ];
+        // Each validator has seven grains. The fifth owner's five grains are
+        // divided 3:2 between the first and last. Every three-key proof is a quorum.
+        install_election(BTreeMap::from([
+            (
+                validators[0],
+                BTreeMap::from([(validators[0], 4), (mixed, 3)]),
+            ),
+            (validators[1], BTreeMap::from([(validators[1], 7)])),
+            (validators[2], BTreeMap::from([(validators[2], 7)])),
+            (
+                validators[3],
+                BTreeMap::from([(validators[3], 5), (mixed, 2)]),
+            ),
+        ]));
+        System::set_block_number(11);
+        let pay = |budget, missing: Option<usize>| {
+            let signers = validators
+                .iter()
+                .enumerate()
+                .filter_map(|(i, key)| (Some(i) != missing).then_some(*key))
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+            let before = owners.map(Free::<Runtime>::get);
+            let burned = NativeBurned::<Runtime>::get();
+            participation::pay(11, budget, signers).unwrap();
+            let credits = owners.map(|owner| participation::credit(&owner));
+            for (i, owner) in owners.iter().enumerate() {
+                assert_eq!(credits[i], Free::<Runtime>::get(owner) - before[i]);
+            }
+            assert_eq!(credits.iter().sum::<u64>(), budget);
+            assert_eq!(NativeBurned::<Runtime>::get(), burned);
+            credits
+        };
+        for budget in (0..=29).chain([INITIAL_SUBSIDY + BASE_FEE, 21_000_000 * subnets::GRAIN_UNIT])
+        {
+            for missing in [None, Some(0), Some(1), Some(2), Some(3)] {
+                let actual = pay(budget, missing);
+                let mut stake = [4u64, 7, 7, 5, 5];
+                if let Some(i) = missing {
+                    stake[i] = 0;
+                    stake[4] -= [3, 0, 0, 2][i];
+                }
+                let total: u128 = stake.iter().map(|s| u128::from(*s)).sum();
+                let mut rounding = Vec::new();
+                for (i, grains) in stake.into_iter().enumerate() {
+                    let exact = u128::from(grains) * u128::from(budget);
+                    let floor = (exact / total) as u64;
+                    assert!(actual[i] == floor || actual[i] == floor + 1);
+                    if grains == 0 {
+                        assert_eq!(actual[i], 0);
+                    }
+                    rounding.push((exact % total, owners[i], actual[i] > floor));
+                }
+                // Those winning the extra grain precede every nonwinner in
+                // remainder order, with the account ID breaking equal remainders.
+                rounding.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                assert!(rounding.windows(2).all(|w| w[0].2 || !w[1].2));
+            }
+        }
+    });
+}
+
+#[test]
+fn child_uses_old_keys_and_backing_for_the_rotation_checkpoint() {
+    let (mut ext, genesis) = chain();
+    let stash = Signer::from_seed(&[6; 32]);
+    let replacement = Signer::from_seed(&[9; 32]);
+    let nominator = Signer::from_seed(&[10; 32]);
+    let mut parent = genesis;
+    ext.execute_with(|| {
+        for height in 1..=27 {
+            let owner = stash.account();
+            let nominee = nominator.account();
+            let stage = if height <= 9 {
+                Stage::Pow(if height == 3 { nominee } else { owner })
+            } else {
+                Stage::Pos
+            };
+            let outgoing = if height <= 26 { &stash } else { &replacement };
+            let tx = match height {
+                2 => Some((
+                    &stash,
+                    Action::Bond {
+                        amount: 100_000_000,
+                    },
+                )),
+                11 => Some((
+                    &nominator,
+                    Action::Nominate {
+                        amount: 50_000_000,
+                        targets: vec![owner],
+                    },
+                )),
+                12 => {
+                    let nonce = NextNonce::<Runtime>::get(owner);
+                    let proof = replacement.sign_action(
+                        &genesis.0,
+                        &staking::rotation_payload(&owner, &replacement.account(), nonce),
+                    );
+                    Some((
+                        &stash,
+                        Action::Paid {
+                            fee: FeePayment::Native,
+                            call: EconomicCall::Stake(staking::StakeCall::Rotate {
+                                key: replacement.account(),
+                                proof,
+                            }),
+                        },
+                    ))
+                }
+                _ => None,
+            }
+            .map(|(signer, action)| {
+                let nonce = NextNonce::<Runtime>::get(signer.account());
+                SignedTx {
+                    nonce,
+                    auth: signer.sign_action(&genesis.0, &(nonce, &action).encode()),
+                    action,
+                }
+            });
+            let before = [owner, nominee].map(Free::<Runtime>::get);
+            parent = build(parent, height, stage, outgoing, tx).header.hash();
+            if height == 25 {
+                assert_eq!(committee(), vec![(replacement.account(), 150_000_000)]);
+            }
+            let credits = [owner, nominee].map(|id| call::<_, u64>("SiltApi_staking_reward", &id));
+            if height <= 9 {
+                assert_eq!(credits, [0, 0]);
+            }
+            if (24..=27).contains(&height) {
+                let expected = if height == 27 {
+                    [166_666_667, 83_333_333]
+                } else {
+                    [250_000_000, 0]
+                };
+                assert_eq!(credits, expected);
+                assert_eq!(Free::<Runtime>::get(owner) - before[0], expected[0]);
+                assert_eq!(Free::<Runtime>::get(nominee) - before[1], expected[1]);
+                assert_eq!(participation::credit(&replacement.account()), 0);
+            }
+        }
+    });
+}
+
+#[test]
+fn proof_decoding_caps_signatures_and_committee_size() {
+    let max = Vote {
+        public_key: vec![1; 1952],
+        signature: vec![2; 3309],
+    };
+    let wire = vec![max.clone(); 64].encode();
+    let decoded = CommitVotes::decode_all(&mut &wire[..]).unwrap();
+    assert_eq!(decoded.len(), 64);
+    assert_eq!(decoded.encode(), wire);
+    let mut oversized = max.clone();
+    oversized.public_key.push(0);
+    assert!(CommitVotes::decode_all(&mut &vec![oversized].encode()[..]).is_err());
+    let mut oversized = max.clone();
+    oversized.signature.push(0);
+    assert!(CommitVotes::decode_all(&mut &vec![oversized].encode()[..]).is_err());
+    assert!(CommitVotes::decode_all(&mut &vec![max; 65].encode()[..]).is_err());
 }

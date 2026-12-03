@@ -3567,6 +3567,7 @@ name = "silt-replay"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "libc",
  "parity-scale-codec",
  "rusqlite",
  "sc-executor",

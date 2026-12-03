@@ -1,0 +1,182 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt v20 operator and signer dependency review · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Silt v20 operator and signer dependency review</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/V20-RUST-REACHABILITY.md</code></p><h1 id="silt-v20-operator-and-signer-dependency-review">Silt v20 operator and signer dependency review</h1>
+<p>On December 1, 2026, the post-DNS/Noise node lock had four RustSec vulnerability matches on Linux ARM64. The wallet had two, the runtime had two, and the browser signer had one. Several matches describe the same dependency across builds. The affected signing algorithms, CPU backend, trust store and decoder paths are identified below. These conclusions cover the pinned operator profile and the two Silt account types.</p>
+<p>The scan used RustSec revision <code>8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8</code>, cargo-audit 0.23.0 and stable Rust/Cargo 1.100.0. The four lockfile hashes and direct parents for every match are recorded by <code>check_dependencies.py</code>. The reviewed node lock SHA-256 is <code>b4bc6bc999fdc2349644779e5adf1193a63e5bfb1e2c61abfdfd0fd9cb65eb04</code>. A second comparison using <code>cargo tree -e normal,build</code> found zero additional RustSec matches across the four builds. The inventory excludes yanks. Recheck these dispositions when the flagged versions, callers, features, compiler, architecture or runtime change. <a href="https://github.com/RustSec/advisory-db/tree/8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8">RustSec database snapshot</a></p>
+<h2 id="signing-network-trust-and-compression">Signing, network trust and compression</h2>
+<table>
+<thead>
+<tr>
+<th>Advisory and locked dependency</th>
+<th>Where the affected operation would occur</th>
+<th>Evidence for the operator profile</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://rustsec.org/advisories/RUSTSEC-2026-0387.html">RUSTSEC-2026-0387</a>, <code>crypto-bigint 0.5.5</code></td>
+<td>Timing of arithmetic on secret integers. The only parent is <code>elliptic-curve 0.13.8</code>, through <code>k256 0.13.4</code> in <code>sp-core 44.0.0</code> and <code>frame-support 50.0.0</code>. Generic Substrate software can use this code for ECDSA secrets.</td>
+<td>Account signing uses FIPS 204 ML-DSA-65 or Schnorrkel sr25519. Validator voting and key rotation use ML-DSA. Litep2p identity uses Ed25519. FRAME's Ethereum-address helper converts public keys. The shipped runtime has 21 host imports. Its sole crypto host import is <code>ext_crypto_sr25519_verify_version_2</code>. The Silt wallet exposes neither an ECDSA identity nor an ECDSA signing action. The browser signer graph has no <code>crypto-bigint</code>. Introducing an ECDSA wallet, consensus key, secret-key runtime host call or a different chain spec requires a new assessment.</td>
+</tr>
+<tr>
+<td><a href="https://rustsec.org/advisories/RUSTSEC-2026-0620.html">RUSTSEC-2026-0620</a>, <code>curve25519-dalek 4.1.3</code></td>
+<td>The broken scalar multiplication backend in this version requires x86-64, a nightly build and AVX-512 runtime dispatch.</td>
+<td>The operator image builds for Linux ARM64 and both Wasm artifacts build for <code>wasm32v1-none</code> using stable Rust. None can select the affected backend. The upstream workaround for 4.1.3 includes compiling on stable. A future x86 image needs its own build and platform checks.</td>
+</tr>
+<tr>
+<td><a href="https://rustsec.org/advisories/RUSTSEC-2026-0381.html">RUSTSEC-2026-0381</a>, <code>webpki-roots 0.25.4</code></td>
+<td><code>libp2p-websocket 0.44.0</code> is the sole parent. Its <code>tls::client_root_store</code> does load the distrusted CA when this transport is instantiated. The libp2p telemetry transport also uses it.</td>
+<td>Silt constructs <code>FullNetworkConfiguration&lt;..., Litep2pNetworkBackend&gt;</code>, passes <code>None</code> to <code>new_full_parts</code>, and supplies no telemetry worker in <code>spawn_tasks</code>. Litep2p uses its own WebSocket implementation. Enabling libp2p WebSocket transport or Substrate telemetry requires updating the root bundle first. <a href="repository.html#ref-2ad28b2ad62b">Node setup</a></td>
+</tr>
+<tr>
+<td><a href="https://rustsec.org/advisories/RUSTSEC-2026-0403.html">RUSTSEC-2026-0403</a>, <code>zstd-safe 6.0.6</code></td>
+<td>The affected Rust API exposes output from failed legacy-frame streaming decompression through a write decoder.</td>
+<td>Its only caller chain is <code>sp-maybe-compressed-blob 11.1.0 → zstd 0.12.4</code>. The SDK constructs a fresh <code>zstd::Decoder::new</code>, the public alias for the <strong>read</strong> decoder. It reads at most the caller's limit plus one byte and returns an error on failure. Upstream explicitly excludes that decoder. The resolved C library features are <code>std</code> with legacy-frame support disabled. <a href="https://docs.rs/sp-maybe-compressed-blob/11.1.0/src/sp_maybe_compressed_blob/lib.rs.html">SDK decoder source</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="unsoundness-and-maintenance-notices">Unsoundness and maintenance notices</h2>
+<table>
+<thead>
+<tr>
+<th>Advisory IDs</th>
+<th>Call-site review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RUSTSEC-2026-0395, -0397, -0399, -0400, -0401, -0402, -0404, -0406 on <code>zstd-safe 6.0.6</code></td>
+<td>The SDK uses fresh read decoders and single-thread write encoders. It uses no prepared dictionaries, prefix references, context cloning, dictionary training, stable-input mode, nonzero-position output buffer, or one-shot dictionary calls on open streams. The <code>zstd</code> crate has no enabled features, <code>zstd-safe</code> has only <code>std</code>, and the unified <code>zstd-sys</code> has only <code>std</code>. The writer creates zero-position output buffers and does not start multithreaded compression. Wasmtime's separate <code>zstd 0.13.6</code> uses <code>zstd-safe 7.4.2</code>. <a href="https://github.com/RustSec/advisory-db/tree/8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8/crates/zstd-safe">RustSec entries</a></td>
+</tr>
+<tr>
+<td><a href="https://rustsec.org/advisories/RUSTSEC-2026-0186.html">RUSTSEC-2026-0186</a>, <code>memmap2 0.5.10</code></td>
+<td>ParityDB 0.4.13 calls <code>map.flush_range(META_SIZE, map.len() - META_SIZE)</code> in <code>src/index.rs</code>. Both creation paths size the file to its index entries <strong>plus</strong> the fixed metadata size before mapping it. The one mapped range ends exactly at the end of the mapping. No caller supplies either boundary from a peer or RPC. ParityDB's other advice call operates directly on the entire mapping. This reasoning assumes the database files are managed by the operator node.</td>
+</tr>
+<tr>
+<td><a href="https://rustsec.org/advisories/RUSTSEC-2026-0002.html">RUSTSEC-2026-0002</a> and <a href="https://rustsec.org/advisories/RUSTSEC-2026-0253.html">RUSTSEC-2026-0253</a>, <code>lru 0.12.5</code> and <code>0.7.8</code></td>
+<td>The libp2p identify/swarm cache uses ordinary shared iteration. Its removal path pops a <code>Multiaddr</code> key holding <code>Arc&lt;Vec&lt;u8&gt;&gt;</code> without a panicking destructor. Silt selects the Litep2p backend. The tracing-log 0.2.0 cache uses <code>get</code> and <code>put</code>, with no explicit <code>pop</code> or mutable LRU iteration. The two advisories respectively require mutable iteration and a panic in the key destructor during removal.</td>
+</tr>
+</tbody>
+</table>
+<p>The other normal graph notices mark eight crates unmaintained. The node's SDK brings in <code>chrono 0.4.45</code> (CLI, tracing and telemetry), <code>fxhash 0.2.1</code> (profiler), <code>instant 0.1.13</code> (older parking_lot), <code>libsecp256k1 0.7.2</code> (Substrate crypto), <code>parity-wasm 0.45.0</code> (runtime version and instrumentation), <code>paste 1.0.15</code> (macros), <code>pin-utils 0.1.1</code> (wasm-timer) and <code>proc-macro-error 1.0.4</code> (documentation macro). Maintenance risk remains on these upstream SDK branches. The associated notices list no patched release. Retain these rows across SDK upgrades and check newly disclosed vulnerabilities separately.</p>
+<h2 id="native-libraries-inside-the-rust-dependency-graph">Native libraries inside the Rust dependency graph</h2>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Version evidence and disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenSSL</td>
+<td><code>str0m-openssl → openssl-sys 0.9.118</code> normally builds vendored <code>openssl-src 300.6.1+3.6.3</code>. This version misses upstream security fixes. The compatible crates.io 300.x series still ends at 3.6.3. The operator Dockerfile sets <code>OPENSSL_NO_VENDOR=1 OPENSSL_STATIC=0</code> so this dependency discovers system OpenSSL. Release acceptance requires resolved <code>libssl.so.3</code> and <code>libcrypto.so.3</code> in the <strong>final</strong> image and an OS review of their exact Debian package. Standalone Cargo builds using the vendor defaults do not qualify. <a href="https://openssl-library.org/news/vulnerabilities-3.6/">Upstream OpenSSL advisories</a></td>
+</tr>
+<tr>
+<td>zstd</td>
+<td><code>zstd-sys 2.2.0+zstd.1.6.0</code> contains upstream 1.6.0 in its C headers. This includes the fix for CVE-2026-124851 affecting 1.5.1 through 1.5.7. The older Rust wrapper remains reviewed separately above. <a href="https://github.com/facebook/zstd/blob/v1.6.0/CHANGELOG">Upstream release changes</a></td>
+</tr>
+<tr>
+<td>LZ4</td>
+<td><code>lz4-sys 1.11.1+lz4-1.10.0</code> bundles C library 1.10.0. ParityDB's only LZ4 calls use single-block default compression and safe decompression. The <code>lz4 1.28.1</code> wrapper checks sizes and supplies source/destination slices. No ring decoding, dictionary, frame, streaming, destination-size or multithreaded CLI path is used here. The dirty-state reset regression was introduced in C 1.11.0. Track the Rust binding for its upstream 1.11.1 refresh. <a href="https://github.com/lz4/lz4/blob/v1.11.1/NEWS">Upstream LZ4 changes</a></td>
+</tr>
+<tr>
+<td>libsecp256k1</td>
+<td>The C source embedded in <code>secp256k1-sys 0.9.2</code> records revision <code>199d27cea32203b224b208627533c2e813cd3b21</code> under <code>depend/secp256k1-HEAD-revision.txt</code>. The Rust wrapper is 0.28.2. Later changes include better stack clearing and changes to ElligatorSwift, MuSig and Silent Payments. No Silt account, vote or staking key uses these algorithms. The runtime imports no secp256k1 host functions. This library and the unmaintained Rust implementation above are distinct packages. <a href="https://github.com/bitcoin-core/secp256k1/blob/master/CHANGELOG.md">Upstream changelog</a></td>
+</tr>
+<tr>
+<td>ring and SQLite</td>
+<td>The reachable <code>ring 0.17.14</code> contains its own native code and exceeds the RustSec 0.17.12 fix for its earlier AES issue. SQLite and <code>libsqlite3-sys</code> are absent from the four reviewed Rust target graphs. The operator image's Python interpreter comes from Debian and has a separate package-level SQLite inventory. <a href="https://rustsec.org/advisories/RUSTSEC-2025-0009.html">ring advisory</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="checks-performed">Checks performed</h2>
+<ul>
+<li>The native wallet/custody test suites passed all six tests on ARM64 macOS. Ten browser and Talisman-keyring tests passed, including sr25519 identity recovery, agreement with ML-DSA native signature vectors, transfer amounts and alpha fee limits.</li>
+<li>A fresh <code>cargo build --locked --offline --release --target wasm32v1-none</code> of the browser signer matched both shipped copies byte-for-byte. SHA-256 was <code>89713f865fbe3c452ba739fe985d4e8a5fd036af71fbf07a326a316cedb68c36</code>. Inspecting the module found zero imports.</li>
+<li>The Wasm read directly from the frozen v20 raw chain spec had SHA-256 <code>b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a</code>. Its one sr25519 verification import agrees with the two branches in the account verification code. <a href="repository.html#ref-4877e5e62d3a">Silt account signatures</a></li>
+<li>All four upstream <code>sp-maybe-compressed-blob</code> tests passed on ARM64 macOS, covering ordinary round trips, magic-prefix dispatch and the two size-limit cases. These behavioral checks complement the source-path and feature analysis.</li>
+</ul>
+<h2 id="debian-findings-in-the-public-facing-peer">Debian findings in the public-facing peer</h2>
+<p>The invite candidate's shell-free peer has image ID <code>sha256:9b5a8ff3a668729f319978c43e246aea3b5e0cb975044de2ca182531fa8e678c</code>. The operator companion is <code>sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76</code>. Both contain identical node bytes (<code>74b212327a8e92a4605aa5ed379ee8558e549f82238d993f5c9c81b73982a958</code>) and matching hashes for all eight ELF dependencies, including the loader. The node directly requires Debian's <code>libssl.so.3</code>, <code>libcrypto.so.3</code>, <code>libgcc_s.so.1</code>, <code>libm.so.6</code> and <code>libc.so.6</code>. The loader, <code>libz.so.1</code> and <code>libzstd.so.1</code> complete the closure. The system CA bundle contains 148 roots and excludes the distrusted emSign ECC Root CA - G3. The Debian tracker lists 36 open source-package records across the peer's installed files. The separate operator toolbox also contains Python and system utilities. Its OS inventory is larger.</p>
+<h3 id="openssl-359-1deb13u1-15-records">OpenSSL 3.5.9-1~deb13u1 (15 records)</h3>
+<p>The Debian package still has open advisories. The node-level transport restriction closes one deployment path that was reachable in the previous configuration. Substrate can add WebRTC to an observer's default listeners. The release node now defaults both validators and observers to TCP and rejects WebRTC-Direct listeners, advertised addresses and configured peers. It also rejects <code>--force-enable-webrtc</code>. The SDK constructs its str0m/OpenSSL DTLS transport only when a WebRTC listener exists. Litep2p TCP/Noise uses snow/ring. The OpenSSL DTLS method symbol remains imported by the compiled WebRTC code. Its presence is one reason to enforce the policy at startup. <a href="repository.html#ref-edb49da9bc21">Listener defaults</a> · <a href="repository.html#ref-2ad28b2ad62b">Service check</a> · <a href="https://openssl-library.org/news/vulnerabilities-3.5/">OpenSSL 3.5 advisories</a></p>
+<table>
+<thead>
+<tr>
+<th>CVEs</th>
+<th>Disposition for this peer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2026-95690</td>
+<td>Fragmented DTLS handshakes can exhaust memory on an enabled DTLS listener. The released Silt guard prevents constructing that transport. Reassess before re-enabling WebRTC.</td>
+</tr>
+<tr>
+<td>CVE-2026-107494, -124709, -84785, -88822, -95691</td>
+<td>Each needs OpenSSL QUIC client/server protocol processing. Silt configures no OpenSSL QUIC transport. The node has no dynamic import of an OpenSSL QUIC API.</td>
+</tr>
+<tr>
+<td>CVE-2026-107493, -107496, -121482, -121481</td>
+<td>These require, respectively, appending to an existing PEM X509 stack on failure, CMS encryption to a supplied EC certificate, signed CMS/PKCS#7 validation with CRLs, and very large input to EVP's base64 encoder. The node exposes none of these operations to peers and imports no corresponding API. The raw-chain reader and peer codecs accept neither CMS nor PEM messages for these operations.</td>
+</tr>
+<tr>
+<td>CVE-2026-35190, -84786</td>
+<td>These require a Suite B certificate flag on a TLS 1.3 server or a DANE-enabled TLS client. The Silt profile configures neither. <code>libssl</code> itself imports a DANE helper, while the application never enables that mode.</td>
+</tr>
+<tr>
+<td>CVE-2026-88823, -95692</td>
+<td>These depend on using AES-GCM-SIV, with particular AAD fragments or an incorrect IV length. The str0m SRTP source selects ordinary AES-CTR/GCM/ECB and the guarded profile never opens its transport. The node imports no AES-SIV selector.</td>
+</tr>
+<tr>
+<td>CVE-2026-120666</td>
+<td>The Debian snapshot had no description. The OpenSSL CNA published the missing details on December 1. It affects AES-SIV when an application supplies AAD <strong>after</strong> plaintext. Upstream explicitly excludes its TLS, QUIC and CMS implementations from this use. Silt and str0m make no such AES-SIV calls. The 3.5 branch fix is 3.5.10. <a href="https://www.cve.org/CVERecord?id=CVE-2026-120666">OpenSSL CNA record</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="glibc-241-12deb13u5-14-records-and-gcc-14-1420-19-7-records">glibc 2.41-12+deb13u5 (14 records) and gcc-14 14.2.0-19 (7 records)</h3>
+<table>
+<thead>
+<tr>
+<th>CVEs</th>
+<th>Disposition for this peer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2010-4756, CVE-2026-126765</td>
+<td>Pathname globbing. The executable and loaded dependency import tables contain no glibc glob call. Peer multiaddresses, SCALE data and RPC inputs do not become shell glob expressions.</td>
+</tr>
+<tr>
+<td>CVE-2018-20796, CVE-2019-9192, CVE-2026-100290</td>
+<td>C POSIX regular-expression matching/compilation. No loaded ELF object imports the affected interfaces. Rust filtering uses Rust's own parsers.</td>
+</tr>
+<tr>
+<td>CVE-2026-115819, -121757, -121758, -124024</td>
+<td>Wide scanf input and the CP949, ISO-2022-CN-EXT, IBM1390/1399 conversion paths. No dynamic consumer imports wide scanf or iconv. The shell-free peer contains no gconv modules and exposes no input encoding selection via its protocol.</td>
+</tr>
+<tr>
+<td>CVE-2026-84243</td>
+<td>GNU gettext catalog selection via the process's <code>LANGUAGE</code> environment. The peer has no gettext catalogs, exposes no peer control of its process environment, and has no gettext imports.</td>
+</tr>
+<tr>
+<td>CVE-2019-1010023</td>
+<td>Local loader behavior involving an operator running ldd on untrusted ELF files. Peer messages cannot create this workflow. The build's linkage checks use the compiled Silt executable.</td>
+</tr>
+<tr>
+<td>CVE-2019-1010022, -1010024, -1010025</td>
+<td><strong>Residual upstream hardening findings.</strong> Silt creates threads and uses the allocator. Stack/heap-layout predictability and guard circumvention can weaken defenses if another flaw already exposes memory. Symbol inspection cannot eliminate these findings. Debian assigns them unimportant urgency. There is no package fix in the reviewed release. Keep monitoring the distro; the peer runs as an unprivileged user. <a href="https://security-tracker.debian.org/tracker/source-package/glibc">Debian glibc tracker</a></td>
+</tr>
+<tr>
+<td>CVE-2026-102010, -114690, -114691, -115455, -115456, -125709, -95619</td>
+<td>GCC's seven notices apply to libstdc++ (priority queues, parallel search, vector/bitset, number parsing, file streams and aligned allocation). This peer ships only <code>libgcc_s.so.1</code> from gcc-14 for unwinding. No linked ELF requires libstdc++, and the unstripped node's symbol table has no Itanium-mangled C++ definitions. <a href="https://security-tracker.debian.org/tracker/source-package/gcc-14">Debian gcc-14 tracker</a></td>
+</tr>
+</tbody>
+</table>
+<p>ELF symbol inspection maps direct caller dependencies. A shared library can still call its own internal functions, so network entry paths, algorithms, transport selection and configuration were checked alongside the symbols. Refresh the Debian feed and test upgraded distro packages before widening access.</p>
+<p>The listener regression ran the actual shell-free peer with an isolated loopback network. The RPC reported IPv4 and IPv6 TCP/30333 for an observer using defaults, and IPv4 and IPv6 TCP/30334 for a validator selecting only a port. Explicit TCP/30335 and WebSocket/30336 worked. Both the WebRTC listen address and force-enable option were rejected with a transport-specific error. The test uses ephemeral keys and publishes no host ports. The kit's listener and ELF receipts record the image IDs. <a href="repository.html#ref-187e896cbe13">Regression runner</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#signing-network-trust-and-compression">Signing, network trust and compression</a><a href="#unsoundness-and-maintenance-notices">Unsoundness and maintenance notices</a><a href="#native-libraries-inside-the-rust-dependency-graph">Native libraries inside the Rust dependency graph</a><a href="#checks-performed">Checks performed</a><a href="#debian-findings-in-the-public-facing-peer">Debian findings in the public-facing peer</a></aside></div></body></html>

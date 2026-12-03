@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+  <title>Silt Wallet</title><link rel="icon" href="icons/32.png"><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="staking-ui.css"><link rel="stylesheet" href="miner-ui.css"><link rel="stylesheet" href="markets.css"><script type="module" src="popup.js"></script>
+</head><body>
+<header><a href="#wallet" id="brand"><img src="icons/48.png" width="32" height="32" alt=""><strong>Silt</strong><span>Wallet</span></a><div class="toolbar"><div class="view-switch" id="view-switch" role="group" aria-label="Wallet detail"><button id="simple-view" type="button" aria-pressed="true">Simple</button><button id="advanced-view" type="button" aria-pressed="false">Advanced</button></div><button type="button" class="net-tag" id="net-open"><i></i><span id="net-label">Connect node</span></button><button id="toolbar-account" class="secondary desktop-only" data-view="accounts" hidden><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#account"></use></svg><span></span></button><button id="expand-wallet" class="secondary" aria-label="Open full page" title="Open full page"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#expand"></use></svg><span>Expand</span></button></div></header>
+<main>
+  <p role="alert" id="error" hidden></p><p role="status" id="notice" hidden></p>
+  <section id="wallet" class="tab">
+    <div class="title-row"><h1>Wallet</h1><button id="account-open" class="secondary small" hidden>Accounts</button></div>
+    <div id="onboarding" class="intro">
+      <div class="strata" aria-hidden="true"></div>
+      <h2>Your Silt account</h2><p>Create a quantum-resistant account, or watch the address you already use in your terminal.</p>
+      <div class="actions"><button id="create-open">Create account</button><button class="secondary" id="watch-open">Watch address</button></div>
+      <button class="text-link" id="import-open">Import wallet file</button> <button class="text-link" id="bittensor-open">Use Bittensor account</button>
+    </div>
+    <div id="account-wallet" hidden>
+      <div class="balance-panel"><div class="strata" aria-hidden="true"></div><div class="balance-caption"><span class="balance-label">Spendable balance</span><span id="wallet-mode"></span></div>
+        <div class="balance"><strong id="free-balance">—</strong> <span>SILT</span></div>
+        <button class="address" id="copy-address" title="Copy full public address"><span id="short-address"></span><span aria-hidden="true">⧉</span></button>
+      <div class="desktop-only wallet-shortcuts"><button id="wallet-stake">Stake SILT</button><button data-view="markets" class="secondary">Trade alpha</button></div></div>
+      <div class="balance-detail"><div class="section-row"><h2>Account balances</h2></div>
+      <dl class="ledger"><div><dt>Bonded SILT</dt><dd id="bonded">—</dd></div><div><dt>Nominated SILT</dt><dd id="nominated">—</dd></div><div><dt>Unbonding SILT</dt><dd id="unlocking">—</dd></div><div><dt>Pending mining rewards</dt><dd id="immature">—</dd></div><div id="alpha-wallet-row" hidden><dt id="wallet-alpha-title"></dt><dd id="wallet-alpha">—</dd></div></dl><p id="maturity-note" class="hint" hidden></p></div>
+      <section id="portfolio-assets"><div class="section-row"><h2>Subnet tokens</h2><div class="pager"><button id="assets-prev" class="secondary small" aria-label="Previous assets">‹</button><button id="assets-next" class="secondary small" aria-label="Next assets">›</button></div></div><table><thead><tr><th>Asset</th><th>Spendable</th><th><span class="sr-only">Market</span></th></tr></thead><tbody id="assets-list"></tbody></table><p id="assets-status" class="hint" aria-live="polite"></p></section>
+    </div>
+  </section>
+  <section id="markets" class="tab" hidden>
+    <div class="title-row"><h1>Markets</h1><button class="secondary small" id="refresh">Refresh</button></div>
+    <div class="market-bar"><label class="pair-picker"><span class="sr-only">Trading pair</span><span class="asset-mark" id="pair-mark" aria-hidden="true">α</span><select id="asset"></select></label><div class="pager"><button id="prev-page" class="secondary small" aria-label="Previous market page">‹</button><button id="next-page" class="secondary small" aria-label="Next market page">›</button></div><button type="button" class="secondary small" id="browse-pairs" aria-expanded="false" aria-controls="pair-directory">All markets</button></div>
+    <section id="pair-directory" hidden><h2>Market pairs</h2><table><thead><tr><th>Pair</th><th>Best bid</th><th>Best ask</th></tr></thead><tbody></tbody></table><p class="hint">Prices in SILT per alpha.</p></section>
+    <p class="empty" id="market-empty">Connect a node to read its order books.</p>
+    <div id="market-content" hidden>
+      <div class="market-book"><div class="quotes"><div><small>Best bid</small><strong id="best-bid">—</strong></div><div><small>Best ask</small><strong id="best-ask">—</strong></div></div>
+      <div class="market-metrics"><div><small>Spread</small><strong id="market-spread">—</strong></div><div><small>Circulating supply</small><strong id="market-issued">—</strong></div></div>
+      <section id="depth-panel"><div class="section-row"><h2>Market depth</h2><span id="depth-unit" class="subtle"></span></div><canvas id="market-depth" role="img" aria-label="Depth of funded bids and asks"></canvas><div class="depth-axis"><span id="depth-low"></span><span>Price in SILT</span><span id="depth-high"></span></div></section>
+      <div class="book-details"><div class="section-row"><h2>Order book</h2><span id="price-unit" class="subtle"></span></div>
+      <div class="books"><section><h3 class="buy">Bids</h3><table><thead><tr><th>Price</th><th>Size</th></tr></thead><tbody id="bids"></tbody></table><div id="order-pager-Buy" class="order-pager" hidden><small id="order-range-Buy"></small><div><button type="button" class="secondary small" id="order-back-Buy" aria-label="Previous bids">Previous</button><button type="button" class="secondary small" id="order-more-Buy" aria-label="Next bids">Next</button></div></div></section><section><h3 class="sell">Asks</h3><table><thead><tr><th>Price</th><th>Size</th></tr></thead><tbody id="asks"></tbody></table><div id="order-pager-Sell" class="order-pager" hidden><small id="order-range-Sell"></small><div><button type="button" class="secondary small" id="order-back-Sell" aria-label="Previous asks">Previous</button><button type="button" class="secondary small" id="order-more-Sell" aria-label="Next asks">Next</button></div></div></section></div>
+      <p id="book-truncated" class="hint simple-only" hidden>Top five prices on each side. Advanced shows every level.</p><p class="hint advanced-only" id="lot"></p></div>
+      <details id="supply-details" class="advanced-only"><summary>Supply and order funding</summary><dl class="ledger" id="market-custody"></dl></details></div>
+      <div class="market-ticket"><h2 class="ticket-heading">Trade</h2><div class="trade-actions" role="group" aria-label="Trade this alpha">
+        <button id="trade-buy" type="button" aria-pressed="false">Buy now</button>
+        <button id="trade-bid" type="button" class="secondary" aria-pressed="false">Place bid</button>
+        <button id="trade-ask" type="button" class="secondary" aria-pressed="false">Place ask</button>
+      </div>
+      <div id="trade-access" class="hint" hidden><span id="trade-access-text"></span> <button id="trade-accounts" class="text-link" type="button">Manage accounts</button></div>
+      <div id="trade-fee-picker" hidden></div>
+      <form id="trade-form" class="box" hidden>
+        <h2 id="trade-title"></h2><p class="hint" id="trade-help"></p>
+        <label><span id="trade-quantity-label">Quantity</span><input id="trade-quantity" inputmode="decimal" required autocomplete="off" placeholder="0.00"></label>
+        <label id="trade-price-field"><span id="trade-price-label">Limit price</span><input id="trade-price" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+        <p class="hint" id="trade-available"></p>
+        <button id="trade-review" type="submit">Review order</button>
+      </form>
+      <div class="box" id="trade-confirmation" hidden>
+        <h2 id="trade-review-title"></h2><dl class="ledger" id="trade-terms"></dl>
+        <p class="hint" id="trade-settlement"></p>
+        <form id="trade-sign-form"><label>Wallet password<input type="password" id="trade-password" autocomplete="off" required></label>
+          <button type="submit" id="trade-submit">Sign and submit</button></form>
+        <button type="button" id="trade-back" class="secondary small">Back</button>
+      </div>
+      <div id="trade-pending" class="box" role="status" hidden><h2>Pending transaction</h2><p id="trade-pending-info" class="hint"></p>
+        <button id="trade-forget" type="button" class="secondary small">Stop tracking</button></div>
+      <p id="trade-receipt" class="hint" role="status" hidden></p></div>
+      <div id="own-orders-section" hidden><div class="section-row"><h2>Your open orders</h2><span id="own-orders-count" class="subtle"></span></div><ul id="own-orders"></ul><div id="order-pager-Own" class="order-pager" hidden><small id="order-range-Own"></small><div><button type="button" class="secondary small" id="order-back-Own" aria-label="Previous open orders">Previous</button><button type="button" class="secondary small" id="order-more-Own" aria-label="Next open orders">Next</button></div></div></div>
+      <details id="cancel-by-id" hidden><summary>Cancel by order ID</summary>
+        <form id="cancel-id-form"><label>Open order ID<input id="cancel-id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20" required></label>
+          <button class="secondary" type="submit">Review cancellation</button></form>
+      </details>
+    </div>
+  </section>
+  <section id="staking" class="tab" hidden></section>
+  <section id="miners" class="tab" hidden></section>
+  <section id="plans" class="tab" hidden>
+    <div class="title-row"><h1>Reward purchases</h1></div>
+    <p class="intro-copy">Use a share of your future SILT staking earnings to buy a subnet’s alpha.</p>
+    <div id="plan-state" class="box"></div>
+    <div id="pending-box" class="box" hidden><h2>Submitted purchase plan</h2><p id="pending-info" class="hint"></p><button id="forget-pending" class="secondary small">Stop tracking</button></div>
+    <form id="plan-form" hidden>
+      <label>Alpha ticker<input id="plan-ticker" placeholder="VEC" maxlength="12" required autocomplete="off"></label>
+      <div class="two"><label>Staking rewards (%)<input id="plan-percent" inputmode="decimal" placeholder="10" required></label><label>Spending cap (SILT)<input id="plan-cap" inputmode="decimal" placeholder="0.25" required></label></div>
+      <label>Price ceiling (SILT per whole alpha)<input id="plan-price" inputmode="decimal" placeholder="0.8" required></label>
+      <div id="plan-fee-picker"></div>
+      <div class="actions"><button id="review-plan" type="submit">Review plan</button><button id="cancel-plan" type="button" class="secondary" hidden>Review cancellation</button></div>
+    </form>
+    <div class="box" id="confirmation" hidden><h2 id="review-title">Review purchase plan</h2><dl class="ledger" id="review-terms"></dl>
+      <form id="sign-form"><label id="plan-password-label">Wallet password<input type="password" id="sign-password" autocomplete="off" required></label><div class="actions"><button type="submit" id="confirm-plan">Sign and submit</button><button type="button" id="back-plan" class="secondary">Back</button></div></form>
+    </div>
+  </section>
+  <section id="settings" class="tab" hidden>
+    <div class="title-row"><h1>Network settings</h1></div><form id="network-form"><label>Node RPC endpoint<input id="endpoint" type="url" required spellcheck="false" value="http://127.0.0.1:9944"></label>
+      <label>Expected genesis hash<input type="text" id="genesis" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+      <p class="hint">For your first local connection, leave the hash blank to pin the genesis reported by your node. For a testnet, enter the hash published by its operator.</p>
+      <button type="submit" id="connect">Connect network</button></form>
+    <div id="network-details" class="box" hidden><h2>Connected network</h2><dl class="ledger"><div><dt>Name</dt><dd id="chain-name"></dd></div><div><dt>Consensus</dt><dd id="phase"></dd></div><div><dt>Finalized block</dt><dd id="final-height"></dd></div></dl><small class="subtle">Pinned genesis</small><code id="pinned"></code></div>
+    <div class="version-row"><span>Silt Wallet <strong id="extension-version"></strong></span><button id="manage-extension" type="button" class="secondary small" hidden>Open browser extensions</button></div>
+  </section>
+  <section id="accounts" class="tab" hidden>
+    <div class="title-row"><h1>Accounts</h1><button class="secondary small" data-view="wallet">Done</button></div>
+    <label id="picker-label" hidden>Current account<select id="account-picker"></select></label>
+    <div id="account-tools" class="box" hidden><h2 id="account-kind"></h2><p class="hint" id="receiving-caption" hidden>Silt receiving address</p><code id="full-address"></code><div id="bittensor-identity" hidden><p class="hint">Linked Bittensor address · sr25519</p><code id="linked-address"></code></div>
+      <form id="unlock-form"><label>Wallet password<input type="password" id="unlock-password" autocomplete="off" required></label><button type="submit" class="secondary">Unlock wallet</button></form>
+      <div id="unlocked-tools" hidden><p class="hint">Password verified in this window.</p><div class="actions"><button type="button" class="secondary" id="backup">Save encrypted backup</button><button type="button" class="text-link" id="lock">Lock</button></div>
+        <details><summary>Export key for siltcli</summary><p class="hint" id="export-hint">This downloads the unencrypted spending key. Anyone with the file can spend funds. Keep it private.</p><form id="raw-form"><label>Confirm password<input id="raw-password" type="password" autocomplete="off" required></label><button type="submit" class="secondary">Export wallet.key</button></form></details>
+      </div></div>
+    <div class="actions"><button data-account="create">Create account</button><button class="secondary" data-account="watch">Watch address</button></div><button class="text-link" data-account="import">Import wallet file</button> <button class="text-link" data-account="bittensor">Use Bittensor account</button>
+  </section>
+  <section id="account-entry" class="tab" hidden>
+    <div class="title-row"><h1 id="entry-title"></h1><button class="secondary small" data-view="wallet">Back</button></div>
+    <form id="create-form" hidden><p class="intro-copy">Your browser generates a new ML-DSA-65 key. Choose a password to encrypt it on this device.</p>
+      <label>New wallet password<input id="new-password" type="password" minlength="12" placeholder="At least 12 characters" autocomplete="new-password" required></label><label>Confirm password<input id="new-confirm" type="password" minlength="12" autocomplete="new-password" required></label>
+      <button type="submit">Create encrypted account</button></form>
+    <form id="watch-form" hidden><p class="intro-copy">Enter a Silt receiving address, or prefix a linked Bittensor address with bittensor: to watch its Silt balance.</p>
+      <label>Public Silt address<input id="watch-address" required placeholder="5… or a 32-byte account ID" autocomplete="off" spellcheck="false"></label><button type="submit">Watch account</button></form>
+    <form id="bittensor-form" hidden><p class="intro-copy">Use your existing sr25519 key on Silt SDK v16. This account uses conventional signatures. New Silt accounts use quantum-resistant signatures.</p>
+      <label>English recovery phrase<input id="sr-phrase" type="password" required autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+      <details><summary>Derivation options</summary><label>Substrate derivation path<input id="sr-path" placeholder="e.g. //Alice" autocomplete="off" spellcheck="false" autocapitalize="none"></label><label>Phrase passphrase, if used<input id="sr-passphrase" type="password" autocomplete="off"></label></details>
+      <label>New wallet password<input id="sr-password" type="password" minlength="12" required autocomplete="new-password"></label>
+      <label>Confirm wallet password<input id="sr-confirm" type="password" required autocomplete="new-password"></label>
+      <button type="submit">Import sr25519 account</button></form>
+    <form id="import-form" hidden><p class="intro-copy">Choose an encrypted Silt Wallet backup or a wallet.key from siltcli. Files are processed on this device.</p>
+      <label>Wallet file<input id="wallet-file" type="file" required></label><label>Password<input id="import-password" type="password" autocomplete="off" required></label><p class="hint">For a raw key, choose a new password of at least 12 characters. For a backup, enter its original password.</p>
+      <button type="submit">Import account</button></form>
+  </section>
+  <div id="snapshot" hidden><i></i><span id="snapshot-text"></span></div>
+</main>
+<nav aria-label="Wallet navigation">
+<button data-view="wallet" aria-label="Wallet"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#wallet"></use></svg><span>Wallet</span></button>
+<button data-view="markets" aria-label="Markets"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#markets"></use></svg><span>Markets</span></button>
+<button data-view="staking" aria-label="Staking"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#staking"></use></svg><span>Staking</span></button>
+<button data-view="miners" aria-label="Miner rewards"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#miners"></use></svg><span>Rewards</span><span class="nav-wide">Miner rewards</span></button>
+<button data-view="plans" aria-label="Purchase plans"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#plans"></use></svg><span>Plans</span><span class="nav-wide">Purchase plans</span></button>
+<button data-view="settings" aria-label="Settings"><svg class="ui-icon" aria-hidden="true"><use href="icons/navigation.svg#settings"></use></svg><span>Settings</span></button>
+</nav>
+</body></html>

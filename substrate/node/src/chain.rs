@@ -516,7 +516,7 @@ impl Chain {
         })
     }
     pub fn economy_snapshot(&self, height: u32) -> Result<Value> {
-        self.read_economy(height, || Ok(silt_runtime::economy::snapshot()))
+        self.read_economy(height, silt_runtime::economy::snapshot)
     }
     pub fn preflight(
         &self,

@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dependency review for the Silt v20 operator candidate · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Dependency review for the Silt v20 operator candidate</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/V20-DEPENDENCIES.md</code></p><h1 id="dependency-review-for-the-silt-v20-operator-candidate">Dependency review for the Silt v20 operator candidate</h1>
+<p>This is the original practice-image scan. For the revised invitation candidate, use the <a href="ref-9fa2e7959d2b-V20-REVIEWED.html">dependency review and release evidence</a>. The image tags and remaining findings differ.</p>
+<p>The December 1 scan used cargo-audit 0.23.0, Cargo 1.100.0 and RustSec database commit <code>8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8</code>. It checked each locked version against the normal dependency graph for its target. Advisory counts can overlap across targets. This run covered Rust crates; OS packages and the separate browser extension JavaScript inventory require their own review.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th style="text-align:right">Vulnerability advisory/package matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux ARM64 node</td>
+<td style="text-align:right">18</td>
+</tr>
+<tr>
+<td>Native wallet</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>Runtime Wasm</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>Browser signing Wasm</td>
+<td style="text-align:right">1</td>
+</tr>
+</tbody>
+</table>
+<p>The ARM64 node groups into 13 DNS library findings (12 for <code>hickory-proto</code>, one for <code>hickory-resolver</code>), and one each for <code>snow</code>, <code>webpki-roots</code>, <code>zstd-safe</code>, <code>crypto-bigint</code> and <code>curve25519-dalek</code>. The raw report records each advisory ID and its callers. These counts identify affected package versions. Establishing the effect in Silt requires following the enabled features, target CPU and actual call paths.</p>
+<h2 id="noise-transport-update">Noise transport update</h2>
+<p>The new match since the v18 scan is <code>RUSTSEC-2026-0626</code> on <code>snow</code> 0.9.6. Silt's Litep2p dependency uses this library for its peer handshake. The upstream advisory describes inconsistent state following a handshake error. The operator node includes the affected API. Before exposing peers publicly, update the dependency and run peer interoperability and recovery tests. <a href="https://rustsec.org/advisories/RUSTSEC-2026-0626.html">RustSec advisory</a></p>
+<p>An isolated candidate changes only the snow version and checksum in the node lockfile. Cargo resolved <code>litep2p</code> 0.17.0 and <code>libp2p-noise</code> 0.45.0 against 0.9.7 in the locked Linux ARM64 graph. The patched crate compiled on the ARM64 macOS host. Rescanning the candidate removed this one match and left 17 for the node. The distributed and running v20 node still uses 0.9.6. <a href="repository.html#ref-440ae9d0c946">Candidate lockfile patch</a> · <a href="repository.html#ref-e4f2b352504d">Dependency comparison</a></p>
+<p>The Linux ARM64 candidate <code>silt-sdk:v20-snow097-874e673c</code> passed a five-node Docker rehearsal on one host. The native node binary changed. The wallet, custody decoder, runtime Wasm and raw genesis remained byte-identical. Two mining partitions produced different blocks at height 32. After reconnection all five peers agreed on a single chain through block 106, including a fresh observer. Mining had issued 8 SILT at height 32 and staking added 0.25 SILT at 33. In a separate outage the offline validator and its backer earned zero for five payouts, kept their principal, and earned again by block 65. Original and patched peers also reconnected and each imported the other's mined block. <a href="repository.html#ref-4f41d7eb3dc6">Candidate test results</a></p>
+<p>To repeat the checks from the Silt project root, extract the frozen sources to a new temporary directory, apply the patch and build a separate image. The test scripts run from the full checkout. Choose a fresh output path for each run.</p>
+<pre><code class="language-sh">source_root=$(mktemp -d)
+tar -xzf dist/sdk-v20-local/silt-sdk-source.tar.gz -C &quot;$source_root&quot;
+patch -d &quot;$source_root/silt-sdk&quot; -p1 &lt; packages/silt-testnet/patches/snow-0.9.7.patch
+cargo tree --locked --target aarch64-unknown-linux-gnu \
+  --manifest-path &quot;$source_root/silt-sdk/substrate/sdk-node/Cargo.toml&quot; -e normal -i snow@0.9.7
+BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build \
+  --build-arg SILT_SOURCE_COMMIT=de620260-snow-0.9.7-874e673c \
+  -f &quot;$source_root/silt-sdk/packages/silt-testnet/docker/SDK.Dockerfile&quot; \
+  -t silt-sdk:v20-snow097-874e673c &quot;$source_root/silt-sdk&quot;
+python3 substrate/localnet/sdk_docker.py --image silt-sdk:v20-snow097-874e673c \
+  --live-reconnect-mining --output patched-handoff.json
+python3 substrate/localnet/sdk_signer_rewards.py --image silt-sdk:v20-snow097-874e673c \
+  --output patched-outage.json
+python3 substrate/localnet/sdk_peer_compatibility.py --original silt-sdk:subnet-v20 \
+  --candidate silt-sdk:v20-snow097-874e673c --output mixed-peers.json
+</code></pre>
+<p>The long-running practice network and frozen operator archive retain the baseline image. A public rollout still needs a pinned, reproducible patched release, review of the remaining advisories and a separately hosted rehearsal.</p>
+<h2 id="remaining-review-before-a-public-launch">Remaining review before a public launch</h2>
+<ul>
+<li><strong>DNS</strong>. Identify which resolver, DNS security validation, text-record parsing, and record-encoding functions the public bootnode and discovery configurations use. Local Docker exercises peers with local addresses. Review pinned SDK-compatible upgrades and all 13 findings.</li>
+<li><strong>TLS trust and decompression</strong>. Check which client paths consume the <code>webpki-roots</code> store, and which inputs reach <code>zstd-safe</code> with legacy support in the node. Update affected transitive versions and test the corresponding network/sync paths.</li>
+<li><strong>Cryptography</strong>. The <code>crypto-bigint</code> advisory concerns timing behavior in specific operations. Map those operations to enabled signers and key material. The <code>curve25519-dalek</code> advisory concerns an x86 AVX-512 backend. The packaged node is ARM64 and the browser signer uses Wasm. Evaluate hardware/backend selection separately before offering an x86 operator binary.</li>
+</ul>
+<p>The local network operates with practice funds. Public peer exposure still needs remediation or a documented, independently reviewable disposition for each applicable finding. <a href="repository.html#ref-67b610fc8349">Complete Rust dependency inventory</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#noise-transport-update">Noise transport update</a><a href="#remaining-review-before-a-public-launch">Remaining review before a public launch</a></aside></div></body></html>

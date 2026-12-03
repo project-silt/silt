@@ -1,0 +1,66 @@
+{
+  "creation": {
+    "default": "ML-DSA-65",
+    "words": 24,
+    "backupChallenge": true,
+    "passwordConfirmation": true,
+    "address": "5F4FkxtcywySUChUQnw8G4CrdXXb15Cjkta8RekQjqvMJRsZ"
+  },
+  "recoveredInSecondProfile": true,
+  "lock": {
+    "wrongPasswordDenied": true,
+    "correctPasswordOpenedPortfolio": true
+  },
+  "bittensorImport": {
+    "linkedDevelopmentAddress": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "siltAddress": "5DBEGYfHit6EMPizf43PPYNZoFCmdCnbQ9VwkeQvcvnVxy81",
+    "afterSignedTransfer": {
+      "height": 48,
+      "block": "0x502d97d3742641109c6284c2f4695e2e065abcc2c9625295f06cf10718142069",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 0
+    }
+  },
+  "transfer": {
+    "genesis": "0x656894cd3c7a8f0baa819c745d8422131cec5265a3f434ccf82fd2fccc22bbe0",
+    "recipientCredit": 99000000,
+    "senderAfter": {
+      "height": 40,
+      "block": "0xd1b7cbee9e84e5790c20a3908f4a90fd3c8a06ac5fa98efc508977013c0beb1f",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 0
+    }
+  },
+  "alphaFees": {
+    "emptyBookBlockedBeforeSigning": true,
+    "before": {
+      "height": 44,
+      "block": "0x214c3b03e3d75543255fd6823f33e595dfc0eb76fb042da063d6cbdc891a647a",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 100000001
+    },
+    "afterRefusal": {
+      "height": 44,
+      "block": "0x214c3b03e3d75543255fd6823f33e595dfc0eb76fb042da063d6cbdc891a647a",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 100000001
+    },
+    "afterFundedBid": {
+      "height": 46,
+      "block": "0xda3b599f0742362f54ae5aaa9ec48c897662f36e2a071361f090767b7fddc8ea",
+      "free": 0,
+      "nonce": 2,
+      "alpha": 90000000
+    },
+    "recipientGrains": 1
+  },
+  "watchOnly": {
+    "receivedAddress": "5Hkdv4B1HEAAL1jMvboaEz8Hj9Ats3YLwMEDPZctQxKhaGzP"
+  },
+  "manifestSha256": "d0a6f541efccf780a85cd5072161a01d9e8b2f6bbe9158041dfba81be89fbecb",
+  "inventorySha256": "c27a76e0bc99f23430e66674ebba648cb84a6df2b84db2d7dde622506cf1b7cc"
+}

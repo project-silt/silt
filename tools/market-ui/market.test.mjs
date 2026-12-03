@@ -10,6 +10,7 @@ test('each seeded market has funded multi-level depth and completed trades', () 
   const exchange = new DemoMarket();
   const account = exchange.openAccount();
   const state = exchange.view(account);
+  assert.equal(state.tradeHistoryAvailable, true);
   assert.deepEqual(state.markets.map(m => m.symbol), ['VEC', 'SCI', 'EDIT']);
   for (const market of state.markets) {
     assert.equal(market.bids.length, 8);

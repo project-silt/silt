@@ -61,18 +61,33 @@ class NativeMarkets:
             height, block = self.chain.head()
             if self.last and self.last["finalizedHash"] == block:
                 return self.last
+            version = self.chain.call("state_getRuntimeVersion", block)["specVersion"]
             markets = []
             for symbol in self.symbols(block):
                 arg = {"asset": list(symbol.encode("ascii"))}
                 lot = self.chain.query({"Subnet": arg}, block)["subnet"]["lot_size"]
                 if lot <= 0 or UNIT % lot:
                     raise ValueError("node returned an invalid lot size")
-                book = self.chain.query({"Book": arg}, block)
-                markets.append({"symbol": symbol, "name": symbol, "lotSize": units(lot),
+                coverage = {}
+                if version >= 22:
+                    book = {}
+                    totals = {}
+                    for side, key in (("Buy", "bids"), ("Sell", "asks")):
+                        page = self.chain.query({"BookPage": {**arg, "side": side, "after": None, "limit": 64}}, block)
+                        rows = page["orders"]
+                        if len(rows) != min(64, page["total"]) or (page["next"] is not None) != (page["total"] > 64):
+                            raise ValueError("inconsistent market depth page")
+                        book[key], totals[key] = rows, page["total"]
+                    if max(totals.values()) > 64:
+                        coverage = {"visibleOrdersPerSide": 64, "bidOrders": str(totals["bids"]),
+                                    "askOrders": str(totals["asks"])}
+                else:
+                    book = self.chain.query({"Book": arg}, block)
+                markets.append({**coverage, "symbol": symbol, "name": symbol, "lotSize": units(lot),
                                 "priceTick": units(UNIT // lot),
                                 "bids": levels(book["bids"], lot, True),
                                 "asks": levels(book["asks"], lot, False), "trades": [], "orders": []})
-            self.last = {"readOnly": True, "network": "Silt SDK", "finalizedHeight": height,
+            self.last = {"readOnly": True, "tradeHistoryAvailable": False, "network": "Silt SDK", "finalizedHeight": height,
                          "finalizedHash": block, "revision": height, "account": None,
                          "fee": units(self.chain.query("Supply", block)["fee"]), "markets": markets}
             return self.last

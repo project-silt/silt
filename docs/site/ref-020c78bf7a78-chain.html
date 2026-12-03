@@ -1,0 +1,522 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>chain.mjs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>chain.mjs</div><article><p class="source-path">Repository source</p><h1>chain.mjs</h1><p><code>src/chain.mjs</code></p><pre class="source-code"><code><span id="L1">import { NATIVE, address, amount, canonical, credit, debit, fields, need, protocolDigest, subsidy, wireCopy } from &#x27;./common.mjs&#x27;;</span>
+<span id="L2">import { verifyData } from &#x27;./keys.mjs&#x27;;</span>
+<span id="L3">import { initStake, applyStake, snapshotStake, stakeHoldings, rewardStake } from &#x27;./stake.mjs&#x27;;</span>
+<span id="L4">import { electCommittee, MAX_COMMITTEE } from &#x27;./npos.mjs&#x27;;</span>
+<span id="L5">import { initSubnets, applySubnet, subnetHoldings } from &#x27;./subnets.mjs&#x27;;</span>
+<span id="L6">import { initExchange, applyExchange, exchangeHoldings, settleBookFee } from &#x27;./exchange.mjs&#x27;;</span>
+<span id="L7">import { initServices, applyService, serviceHoldings } from &#x27;./services.mjs&#x27;;</span>
+<span id="L8">import { verifiedBonds } from &#x27;./genesis.mjs&#x27;;</span>
+<span id="L9">import { GRAINS, SUPPLY_CAP, heightSubsidy, issuedThroughHeight, posBlockAllowance, posTicks, scheduled, slotAllowance } from &#x27;./emission.mjs&#x27;;</span>
+<span id="L10">import { minePow, verifyPow } from &#x27;./pow.mjs&#x27;;</span>
+<span id="L11">import { checkHandoff, initLaunch, miningAllowance, releaseCoinbases, settleMining } from &#x27;./launch.mjs&#x27;;</span>
+<span id="L12"></span>
+<span id="L13">// Clients replaying protocols 1–3 use this historical native denomination.</span>
+<span id="L14">// V4 wallet amounts use parseUnits() or the BigInt GRAINS from emission.mjs.</span>
+<span id="L15">export const ATOMS = 1_000_000;</span>
+<span id="L16">const LEGACY_BASE = {</span>
+<span id="L17">  slotSeconds: 12,</span>
+<span id="L18">  nativeReward: ATOMS, nativeHalving: 10_500_000, activation: 1_000_000 * ATOMS,</span>
+<span id="L19">  minSelfBond: 10 * ATOMS, unbondDelay: 100,</span>
+<span id="L20">  subnetReward: 64, subnetHalving: 10_500_000, txFee: 1_000,</span>
+<span id="L21">};</span>
+<span id="L22">export const LEGACY_DEFAULTS = Object.freeze({</span>
+<span id="L23">  ...LEGACY_BASE, protocol: 3,</span>
+<span id="L24">  registrationFloor: 100 * ATOMS, registrationBump: 100 * ATOMS, registrationDecayBlocks: 600,</span>
+<span id="L25">});</span>
+<span id="L26">export const POS_DEFAULTS = Object.freeze({</span>
+<span id="L27">  protocol: 5, slotSeconds: 3, activation: Number(1_000_000n * GRAINS),</span>
+<span id="L28">  minSelfBond: Number(10n * GRAINS), unbondDelay: 100, txFee: 1_000_000,</span>
+<span id="L29">  registrationFloor: Number(100n * GRAINS), registrationBump: Number(100n * GRAINS), registrationDecayBlocks: 600,</span>
+<span id="L30">});</span>
+<span id="L31">const MINING_DEFAULTS = {</span>
+<span id="L32">  slotSeconds: 3, powTargetSeconds: 30,</span>
+<span id="L33">  minSelfBond: Number(10n * GRAINS), unbondDelay: 100, txFee: 1_000_000,</span>
+<span id="L34">  powDifficulty: 4096, powMaturity: 12, minReadyValidators: 4, minReadyStake: Number(100_000n * GRAINS),</span>
+<span id="L35">};</span>
+<span id="L36">export const V6_DEFAULTS = Object.freeze({</span>
+<span id="L37">  ...MINING_DEFAULTS, protocol: 6, activation: Number(1_000_000n * GRAINS),</span>
+<span id="L38">});</span>
+<span id="L39">export const V7_DEFAULTS = Object.freeze({</span>
+<span id="L40">  ...MINING_DEFAULTS, protocol: 7, activationHeight: 400_000, posTargetSeconds: 30,</span>
+<span id="L41">});</span>
+<span id="L42">export const V8_DEFAULTS = Object.freeze({</span>
+<span id="L43">  ...MINING_DEFAULTS, protocol: 8, slotSeconds: 1, powTargetSeconds: 3, posTargetSeconds: 3,</span>
+<span id="L44">  activationHeight: 4_000_000, registrationCooldownSeconds: 6 * 3600,</span>
+<span id="L45">});</span>
+<span id="L46">export const DEFAULTS = Object.freeze({</span>
+<span id="L47">  ...MINING_DEFAULTS, protocol: 9, slotSeconds: 1, powTargetSeconds: 3, posTargetSeconds: 3,</span>
+<span id="L48">  activationHeight: 400_000, minReadyStake: Number(25_000n * GRAINS),</span>
+<span id="L49">  maxActiveValidators: 16, sessionBlocks: 7_200, registrationDecaySeconds: 8 * 3600,</span>
+<span id="L50">});</span>
+<span id="L51">export const MAX_TXS = 128;</span>
+<span id="L52">export const MAX_TX_BYTES = 16_384;</span>
+<span id="L53">// A v5 service settlement can carry two complete ML-DSA key/signature pairs.</span>
+<span id="L54">export const MAX_PQ_TX_BYTES = 32_768;</span>
+<span id="L55"></span>
+<span id="L56">function checkedConfig(config) {</span>
+<span id="L57">  if (Object.hasOwn(config, &#x27;protocol&#x27;)) {</span>
+<span id="L58">    const schema = {2: LEGACY_DEFAULTS, 3: LEGACY_DEFAULTS, 4: POS_DEFAULTS, 5: POS_DEFAULTS,</span>
+<span id="L59">      6: V6_DEFAULTS, 7: V7_DEFAULTS, 8: V7_DEFAULTS, 9: DEFAULTS}[config.protocol];</span>
+<span id="L60">    need(Number.isSafeInteger(config.protocol) &amp;&amp; schema, &#x27;unsupported protocol version&#x27;);</span>
+<span id="L61">    const keys = Object.keys(schema);</span>
+<span id="L62">    if (config.protocol === 6 &amp;&amp; Object.hasOwn(config, &#x27;posTargetSeconds&#x27;)) keys.push(&#x27;posTargetSeconds&#x27;);</span>
+<span id="L63">    // The first v8 genesis format omitted the cooldown and committed to 48 hours.</span>
+<span id="L64">    if (config.protocol === 8 &amp;&amp; Object.hasOwn(config, &#x27;registrationCooldownSeconds&#x27;)) keys.push(&#x27;registrationCooldownSeconds&#x27;);</span>
+<span id="L65">    fields(config, keys);</span>
+<span id="L66">  } else {</span>
+<span id="L67">    // The original genesis format is itself signed into every legacy block.</span>
+<span id="L68">    fields(config, [...Object.keys(LEGACY_BASE), &#x27;registrationBond&#x27;]);</span>
+<span id="L69">  }</span>
+<span id="L70">  for (const val of Object.values(config)) need(Number.isSafeInteger(val) &amp;&amp; val &gt; 0, &#x27;invalid chain parameter&#x27;);</span>
+<span id="L71">  if (config.protocol &gt;= 6) {</span>
+<span id="L72">    need(config.powTargetSeconds % config.slotSeconds === 0, &#x27;mining target must be a whole number of clock slots&#x27;);</span>
+<span id="L73">    need((config.posTargetSeconds ?? config.slotSeconds) % config.slotSeconds === 0,</span>
+<span id="L74">      &#x27;PoS target must be a whole number of clock slots&#x27;);</span>
+<span id="L75">    let maximum = SUPPLY_CAP;</span>
+<span id="L76">    if (config.protocol &gt;= 7) {</span>
+<span id="L77">      need(config.posTargetSeconds === config.powTargetSeconds, &#x27;PoW and PoS block targets must match&#x27;);</span>
+<span id="L78">      // At most one block can use a clock tick. A finer tick lets the</span>
+<span id="L79">      // retarget observe faster-than-target mining and raise the difficulty.</span>
+<span id="L80">      need(config.slotSeconds &lt; config.powTargetSeconds, &#x27;mining target requires a finer clock tick&#x27;);</span>
+<span id="L81">      maximum = issuedThroughHeight(Number.MAX_SAFE_INTEGER, config);</span>
+<span id="L82">      need(Number.isSafeInteger(config.activationHeight + Math.max(2, config.powMaturity)),</span>
+<span id="L83">        &#x27;unreachable handoff height&#x27;);</span>
+<span id="L84">    }</span>
+<span id="L85">    need(BigInt(config.minReadyValidators) * BigInt(config.minSelfBond) &lt;= maximum &amp;&amp;</span>
+<span id="L86">      BigInt(config.minReadyStake) &lt;= maximum, &#x27;unreachable handoff stake&#x27;);</span>
+<span id="L87">    if (config.protocol &gt;= 9) {</span>
+<span id="L88">      need(config.maxActiveValidators &gt;= config.minReadyValidators &amp;&amp; config.maxActiveValidators &lt;= MAX_COMMITTEE,</span>
+<span id="L89">        &#x27;invalid active validator limit&#x27;);</span>
+<span id="L90">      need(Number.isSafeInteger(config.activationHeight + config.sessionBlocks + config.unbondDelay + 1),</span>
+<span id="L91">        &#x27;unreachable first session or withdrawal height&#x27;);</span>
+<span id="L92">    }</span>
+<span id="L93">  }</span>
+<span id="L94">  if (config.protocol &gt;= 4) return config;</span>
+<span id="L95">  let potential = 0n;</span>
+<span id="L96">  for (let rate = BigInt(config.nativeReward); rate &gt; 0n; rate &gt;&gt;= 1n) {</span>
+<span id="L97">    potential += rate * BigInt(config.nativeHalving);</span>
+<span id="L98">  }</span>
+<span id="L99">  need(BigInt(config.activation) &lt;= potential, &#x27;unreachable subnet activation&#x27;);</span>
+<span id="L100">  return config;</span>
+<span id="L101">}</span>
+<span id="L102"></span>
+<span id="L103">function genesisState(genesis) {</span>
+<span id="L104">  fields(genesis, [&#x27;network&#x27;, &#x27;startTime&#x27;, &#x27;config&#x27;, &#x27;allocations&#x27;, &#x27;bonds&#x27;]);</span>
+<span id="L105">  need(Number.isSafeInteger(genesis.startTime) &amp;&amp; genesis.startTime &gt;= 0, &#x27;invalid genesis start time&#x27;);</span>
+<span id="L106">  need(typeof genesis.network === &#x27;string&#x27; &amp;&amp; /^[a-zA-Z0-9_-]{1,64}$/.test(genesis.network), &#x27;invalid network name&#x27;);</span>
+<span id="L107">  const config = checkedConfig(genesis.config);</span>
+<span id="L108">  need(Array.isArray(genesis.allocations) &amp;&amp; Array.isArray(genesis.bonds), &#x27;genesis requires allocation and bond lists&#x27;);</span>
+<span id="L109">  if (config.protocol &gt;= 6) {</span>
+<span id="L110">    need(genesis.allocations.length === 0 &amp;&amp; genesis.bonds.length === 0, &#x27;PoW genesis requires zero allocations and bonds&#x27;);</span>
+<span id="L111">  } else need(genesis.bonds.length &gt; 0, &#x27;genesis requires validator bonds&#x27;);</span>
+<span id="L112">  const chain = protocolDigest(config.protocol, [&#x27;silt-genesis-v1&#x27;, genesis]);</span>
+<span id="L113">  const state = {</span>
+<span id="L114">    chain, head: chain, height: 0, slot: 0, startTime: genesis.startTime,</span>
+<span id="L115">    config, nativeMinted: 0n, nativeBurned: 0n,</span>
+<span id="L116">    genesisSupply: 0n, supply: {[NATIVE]: 0n}, balances: {}, nonces: {},</span>
+<span id="L117">  };</span>
+<span id="L118">  if (genesis.config.protocol &gt;= 2) {</span>
+<span id="L119">    state.protocol = genesis.config.protocol;</span>
+<span id="L120">    state.registration = state.protocol &gt;= 6 ? {burned: 0n} : {lastHeight: 0, premium: 0n, burned: 0n};</span>
+<span id="L121">    initServices(state);</span>
+<span id="L122">  }</span>
+<span id="L123">  if (state.protocol &gt;= 5) {</span>
+<span id="L124">    state.nativeEarned = 0n;</span>
+<span id="L125">    state.nativeFeeBurned = 0n;</span>
+<span id="L126">  }</span>
+<span id="L127">  if (state.protocol &gt;= 6) state.launch = initLaunch(config);</span>
+<span id="L128">  for (const allocation of genesis.allocations) {</span>
+<span id="L129">    fields(allocation, [&#x27;owner&#x27;, &#x27;amount&#x27;]);</span>
+<span id="L130">    const who = address(allocation.owner, state.protocol ?? 1);</span>
+<span id="L131">    need(!Object.hasOwn(state.balances, who), &#x27;duplicate genesis allocation&#x27;);</span>
+<span id="L132">    const value = amount(allocation.amount);</span>
+<span id="L133">    credit(state, who, NATIVE, value);</span>
+<span id="L134">    state.genesisSupply += value;</span>
+<span id="L135">  }</span>
+<span id="L136">  state.supply[NATIVE] = state.genesisSupply;</span>
+<span id="L137">  if (state.protocol &gt;= 4) {</span>
+<span id="L138">    need(state.genesisSupply &lt;= SUPPLY_CAP, &#x27;genesis exceeds SILT supply cap&#x27;);</span>
+<span id="L139">    if (state.protocol &lt;= 6) need(BigInt(config.activation) &lt;= SUPPLY_CAP - state.genesisSupply, &#x27;unreachable subnet activation&#x27;);</span>
+<span id="L140">  }</span>
+<span id="L141">  const signedBonds = state.protocol &gt;= 2 &amp;&amp; state.protocol &lt;= 5;</span>
+<span id="L142">  initStake(state, signedBonds ? verifiedBonds(genesis) : genesis.bonds);</span>
+<span id="L143">  initSubnets(state);</span>
+<span id="L144">  initExchange(state);</span>
+<span id="L145">  auditSupply(state);</span>
+<span id="L146">  return state;</span>
+<span id="L147">}</span>
+<span id="L148"></span>
+<span id="L149">// All figures are in native grains (legacy atoms for earlier journals).</span>
+<span id="L150">export function nativeSupply(state) {</span>
+<span id="L151">  const registrationBurned = state.registration?.burned ?? 0n;</span>
+<span id="L152">  const earned = state.nativeEarned ?? state.nativeMinted;</span>
+<span id="L153">  return {</span>
+<span id="L154">    genesis: state.genesisSupply, blockIssuance: state.nativeMinted,</span>
+<span id="L155">    ...(state.launch ? {powIssued: state.launch.powIssued, posIssued: state.launch.posIssued} : {}),</span>
+<span id="L156">    lifetimeIssued: state.genesisSupply + state.nativeMinted, earned,</span>
+<span id="L157">    registrationBurned, missedSubsidyBurned: state.nativeMinted - earned,</span>
+<span id="L158">    missedFeesBurned: state.nativeFeeBurned ?? state.nativeBurned - registrationBurned,</span>
+<span id="L159">    totalBurned: state.nativeBurned, existing: state.supply[NATIVE],</span>
+<span id="L160">  };</span>
+<span id="L161">}</span>
+<span id="L162"></span>
+<span id="L163">// Count every custody location. Failed reconciliation invalidates the entire proposed block.</span>
+<span id="L164">export function auditSupply(state) {</span>
+<span id="L165">  const totals = new Map();</span>
+<span id="L166">  function count(asset, value) {</span>
+<span id="L167">    need(Object.hasOwn(state.supply, asset) &amp;&amp; typeof value === &#x27;bigint&#x27; &amp;&amp; value &gt;= 0n, &#x27;invalid holdings&#x27;);</span>
+<span id="L168">    totals.set(asset, (totals.get(asset) ?? 0n) + value);</span>
+<span id="L169">  }</span>
+<span id="L170">  for (const row of Object.values(state.balances)) {</span>
+<span id="L171">    for (const [asset, value] of Object.entries(row)) count(asset, value);</span>
+<span id="L172">  }</span>
+<span id="L173">  count(NATIVE, stakeHoldings(state));</span>
+<span id="L174">  if (state.protocol &gt;= 6) {</span>
+<span id="L175">    const launch = state.launch;</span>
+<span id="L176">    need(launch &amp;&amp; typeof launch.powIssued === &#x27;bigint&#x27; &amp;&amp; launch.powIssued &gt;= 0n &amp;&amp;</span>
+<span id="L177">      typeof launch.posIssued === &#x27;bigint&#x27; &amp;&amp; launch.posIssued &gt;= 0n &amp;&amp;</span>
+<span id="L178">      launch.powIssued + launch.posIssued === state.nativeMinted, &#x27;phase issuance mismatch&#x27;);</span>
+<span id="L179">    let previousHeight = state.height;</span>
+<span id="L180">    for (const reward of launch.immature) {</span>
+<span id="L181">      need(Number.isSafeInteger(reward.height) &amp;&amp; reward.height &gt; previousHeight &amp;&amp; reward.amount &gt; 0n,</span>
+<span id="L182">        &#x27;invalid immature coinbase&#x27;);</span>
+<span id="L183">      address(reward.miner, state.protocol);</span>
+<span id="L184">      count(NATIVE, reward.amount);</span>
+<span id="L185">      previousHeight = reward.height;</span>
+<span id="L186">    }</span>
+<span id="L187">    need(typeof launch.totalWork === &#x27;bigint&#x27; &amp;&amp; (state.height === 0 ? launch.totalWork === 0n : launch.totalWork &gt; 0n),</span>
+<span id="L188">      &#x27;invalid cumulative mining work&#x27;);</span>
+<span id="L189">    if (launch.phase === &#x27;pow&#x27;) {</span>
+<span id="L190">      need((state.protocol === 6 || launch.openHeight === null) &amp;&amp; launch.posIssued === 0n &amp;&amp;</span>
+<span id="L191">        launch.openSlot === null &amp;&amp; launch.terminalPowHead === null &amp;&amp;</span>
+<span id="L192">        launch.firstPosHead === null, &#x27;invalid mining phase metadata&#x27;);</span>
+<span id="L193">    } else {</span>
+<span id="L194">      const ticks = posTicks(state.config);</span>
+<span id="L195">      const firstSlot = launch.openSlot - ticks;</span>
+<span id="L196">      if (state.protocol &gt;= 7) {</span>
+<span id="L197">        const terminalHeight = launch.openHeight - 2;</span>
+<span id="L198">        need(Number.isSafeInteger(launch.openHeight) &amp;&amp; terminalHeight &gt;= state.config.activationHeight &amp;&amp;</span>
+<span id="L199">          terminalHeight &lt; state.height &amp;&amp; launch.powIssued === issuedThroughHeight(terminalHeight, state.config),</span>
+<span id="L200">          &#x27;incorrect PoW checkpoint height or subsidy&#x27;);</span>
+<span id="L201">      } else need(launch.powIssued &gt;= BigInt(state.config.activation), &#x27;invalid PoS issuance milestone&#x27;);</span>
+<span id="L202">      need(launch.phase === &#x27;pos&#x27; &amp;&amp;</span>
+<span id="L203">        [launch.terminalPowHead, launch.firstPosHead].every(id =&gt; typeof id === &#x27;string&#x27; &amp;&amp; /^[0-9a-f]{96}$/.test(id)) &amp;&amp;</span>
+<span id="L204">        launch.terminalPowHead !== launch.firstPosHead &amp;&amp; Number.isSafeInteger(launch.openSlot) &amp;&amp; firstSlot &gt; 0 &amp;&amp;</span>
+<span id="L205">        firstSlot &lt;= state.slot &amp;&amp; (state.slot - firstSlot) % ticks === 0, &#x27;invalid PoS checkpoint metadata&#x27;);</span>
+<span id="L206">    }</span>
+<span id="L207">  }</span>
+<span id="L208">  for (const [asset, value] of subnetHoldings(state)) count(asset, value);</span>
+<span id="L209">  for (const [asset, value] of exchangeHoldings(state)) count(asset, value);</span>
+<span id="L210">  if (state.protocol &gt;= 2) {</span>
+<span id="L211">    for (const [asset, value] of serviceHoldings(state)) count(asset, value);</span>
+<span id="L212">    const registrations = Object.values(state.subnets).reduce((sum, net) =&gt; sum + net.registrationBurn, 0n);</span>
+<span id="L213">    need(registrations === state.registration.burned &amp;&amp; registrations &lt;= state.nativeBurned,</span>
+<span id="L214">      &#x27;registration burn mismatch&#x27;);</span>
+<span id="L215">  }</span>
+<span id="L216">  for (const [asset, supply] of Object.entries(state.supply)) {</span>
+<span id="L217">    need(typeof supply === &#x27;bigint&#x27; &amp;&amp; supply &gt;= 0n &amp;&amp; (totals.get(asset) ?? 0n) === supply,</span>
+<span id="L218">      &#x27;supply mismatch for &#x27; + asset);</span>
+<span id="L219">  }</span>
+<span id="L220">  need(state.supply[NATIVE] === state.genesisSupply + state.nativeMinted - state.nativeBurned,</span>
+<span id="L221">    &#x27;native issuance mismatch&#x27;);</span>
+<span id="L222">  if (state.protocol &gt;= 5) {</span>
+<span id="L223">    const money = nativeSupply(state);</span>
+<span id="L224">    need(money.earned &gt;= 0n &amp;&amp; money.missedSubsidyBurned &gt;= 0n &amp;&amp; money.missedFeesBurned &gt;= 0n &amp;&amp;</span>
+<span id="L225">      money.totalBurned === money.registrationBurned + money.missedSubsidyBurned + money.missedFeesBurned,</span>
+<span id="L226">      &#x27;native burn breakdown mismatch&#x27;);</span>
+<span id="L227">  }</span>
+<span id="L228">  if (state.protocol &gt;= 7) {</span>
+<span id="L229">    need(state.genesisSupply === 0n &amp;&amp; state.nativeMinted === issuedThroughHeight(state.height, state.config),</span>
+<span id="L230">      &#x27;native issuance differs from height schedule&#x27;);</span>
+<span id="L231">    for (const net of Object.values(state.subnets)) {</span>
+<span id="L232">      need(state.supply[net.id] &lt;= issuedThroughHeight(state.height - net.born + 1, state.config),</span>
+<span id="L233">        &#x27;subnet issuance exceeds height schedule&#x27;);</span>
+<span id="L234">    }</span>
+<span id="L235">  } else if (state.protocol &gt;= 4) {</span>
+<span id="L236">    const seconds = BigInt(state.config.slotSeconds);</span>
+<span id="L237">    need(state.genesisSupply + state.nativeMinted &lt;= SUPPLY_CAP &amp;&amp;</span>
+<span id="L238">      state.nativeMinted &lt;= scheduled(BigInt(state.slot) * seconds), &#x27;native issuance exceeds schedule or cap&#x27;);</span>
+<span id="L239">    for (const net of Object.values(state.subnets)) {</span>
+<span id="L240">      const age = BigInt(state.slot - net.bornSlot) + BigInt(state.launch ? posTicks(state.config) : 1);</span>
+<span id="L241">      need(state.supply[net.id] &lt;= scheduled(age * seconds), &#x27;subnet issuance exceeds schedule or cap&#x27;);</span>
+<span id="L242">    }</span>
+<span id="L243">  }</span>
+<span id="L244">}</span>
+<span id="L245"></span>
+<span id="L246">function dispatch(state, actor, action, height) {</span>
+<span id="L247">  switch (action.type) {</span>
+<span id="L248">    case &#x27;transfer&#x27;: {</span>
+<span id="L249">      fields(action, [&#x27;type&#x27;, &#x27;to&#x27;, &#x27;asset&#x27;, &#x27;amount&#x27;]);</span>
+<span id="L250">      const to = address(action.to, state.protocol ?? 1);</span>
+<span id="L251">      need(typeof action.asset === &#x27;string&#x27; &amp;&amp; Object.hasOwn(state.supply, action.asset), &#x27;unknown asset&#x27;);</span>
+<span id="L252">      const value = amount(action.amount);</span>
+<span id="L253">      debit(state, actor, action.asset, value);</span>
+<span id="L254">      credit(state, to, action.asset, value);</span>
+<span id="L255">      return;</span>
+<span id="L256">    }</span>
+<span id="L257">    case &#x27;nominate&#x27;: case &#x27;renominate&#x27;: case &#x27;unbondNomination&#x27;:</span>
+<span id="L258">      need(state.protocol &gt;= 9, &#x27;unknown transaction type&#x27;);</span>
+<span id="L259">      return applyStake(state, actor, action, height);</span>
+<span id="L260">    case &#x27;bond&#x27;: case &#x27;delegate&#x27;: case &#x27;unbond&#x27;: case &#x27;withdraw&#x27;:</span>
+<span id="L261">      return applyStake(state, actor, action, height);</span>
+<span id="L262">    case &#x27;registerSubnet&#x27;: case &#x27;openTask&#x27;: case &#x27;submitWork&#x27;: case &#x27;voteWork&#x27;: case &#x27;expireTask&#x27;:</span>
+<span id="L263">      return applySubnet(state, actor, action, height);</span>
+<span id="L264">    case &#x27;registerMiner&#x27;: case &#x27;leaveMiner&#x27;:</span>
+<span id="L265">      need(state.protocol &gt;= 5, &#x27;unknown transaction type&#x27;);</span>
+<span id="L266">      return applySubnet(state, actor, action, height);</span>
+<span id="L267">    case &#x27;updateSubnet&#x27;: case &#x27;freezeSubnet&#x27;:</span>
+<span id="L268">      need(state.protocol &gt;= 2, &#x27;unknown transaction type&#x27;);</span>
+<span id="L269">      return applySubnet(state, actor, action, height);</span>
+<span id="L270">    case &#x27;publishService&#x27;: case &#x27;buyService&#x27;: case &#x27;fulfillService&#x27;: case &#x27;refundService&#x27;: case &#x27;closeService&#x27;:</span>
+<span id="L271">      need(state.protocol &gt;= 2, &#x27;unknown transaction type&#x27;);</span>
+<span id="L272">      return applyService(state, actor, action, height);</span>
+<span id="L273">    case &#x27;order&#x27;: case &#x27;cancel&#x27;:</span>
+<span id="L274">      return applyExchange(state, actor, action, height);</span>
+<span id="L275">    default: throw new Error(&#x27;unknown transaction type&#x27;);</span>
+<span id="L276">  }</span>
+<span id="L277">}</span>
+<span id="L278"></span>
+<span id="L279">function executeTransaction(state, tx, height) {</span>
+<span id="L280">  fields(tx, [&#x27;body&#x27;, &#x27;signature&#x27;]);</span>
+<span id="L281">  const {body, signature} = tx;</span>
+<span id="L282">  const withBookFee = state.protocol &gt;= 3 &amp;&amp; body &amp;&amp; Object.hasOwn(body, &#x27;fee&#x27;);</span>
+<span id="L283">  fields(body, withBookFee ? [&#x27;chain&#x27;, &#x27;actor&#x27;, &#x27;nonce&#x27;, &#x27;action&#x27;, &#x27;fee&#x27;] : [&#x27;chain&#x27;, &#x27;actor&#x27;, &#x27;nonce&#x27;, &#x27;action&#x27;]);</span>
+<span id="L284">  need(body.chain === state.chain, &#x27;transaction belongs to another chain&#x27;);</span>
+<span id="L285">  const who = address(body.actor, state.protocol ?? 1);</span>
+<span id="L286">  need(Number.isSafeInteger(body.nonce) &amp;&amp; body.nonce === (state.nonces[who] ?? 0) + 1, &#x27;incorrect nonce&#x27;);</span>
+<span id="L287">  need(body.action &amp;&amp; typeof body.action === &#x27;object&#x27; &amp;&amp; !Array.isArray(body.action), &#x27;invalid action&#x27;);</span>
+<span id="L288">  verifyData(who, &#x27;transaction&#x27;, body, signature);</span>
+<span id="L289">  if (withBookFee) {</span>
+<span id="L290">    const feeFields = [&#x27;asset&#x27;, &#x27;maxTokens&#x27;, &#x27;minPrice&#x27;, &#x27;validUntil&#x27;];</span>
+<span id="L291">    if (body.fee &amp;&amp; Object.hasOwn(body.fee, &#x27;maxChange&#x27;)) feeFields.push(&#x27;maxChange&#x27;);</span>
+<span id="L292">    fields(body.fee, feeFields);</span>
+<span id="L293">    need(Number.isSafeInteger(body.fee.validUntil) &amp;&amp; height &lt;= body.fee.validUntil, &#x27;book fee authorization expired&#x27;);</span>
+<span id="L294">  }</span>
+<span id="L295">  // Settle against the balances and real bids left by this action. Either the</span>
+<span id="L296">  // whole action and its fee commit, or the speculative block is discarded.</span>
+<span id="L297">  const receipt = dispatch(state, who, body.action, height);</span>
+<span id="L298">  if (withBookFee) {</span>
+<span id="L299">    need(!receipt?.feePrepaid, &#x27;transaction fee already sponsored&#x27;);</span>
+<span id="L300">    const {validUntil, ...payment} = body.fee;</span>
+<span id="L301">    settleBookFee(state, who, payment);</span>
+<span id="L302">  } else if (!receipt?.feePrepaid) {</span>
+<span id="L303">    debit(state, who, NATIVE, BigInt(state.config.txFee));</span>
+<span id="L304">  }</span>
+<span id="L305">  state.nonces[who] = body.nonce;</span>
+<span id="L306">}</span>
+<span id="L307"></span>
+<span id="L308">function checkRoster(snapshot, signers, protocol) {</span>
+<span id="L309">  need(Array.isArray(signers) &amp;&amp; signers.length &gt; 0 &amp;&amp; signers.length &lt;= snapshot.length, &#x27;invalid signer roster&#x27;);</span>
+<span id="L310">  const powers = new Map(snapshot.map(entry =&gt; [entry.validator, entry.power]));</span>
+<span id="L311">  const totalPower = snapshot.reduce((total, entry) =&gt; total + entry.power, 0n);</span>
+<span id="L312">  let signedPower = 0n;</span>
+<span id="L313">  for (let i = 0; i &lt; signers.length; i++) {</span>
+<span id="L314">    const who = address(signers[i], protocol);</span>
+<span id="L315">    need(powers.has(who) &amp;&amp; (i === 0 || signers[i - 1] &lt; who), &#x27;signers must be active, unique and sorted&#x27;);</span>
+<span id="L316">    signedPower += powers.get(who);</span>
+<span id="L317">  }</span>
+<span id="L318">  need(3n * signedPower &gt; 2n * totalPower, &#x27;certificate needs strictly more than two-thirds of parent stake&#x27;);</span>
+<span id="L319">  return signedPower;</span>
+<span id="L320">}</span>
+<span id="L321"></span>
+<span id="L322">function startStakeSession(state, firstHeight, members) {</span>
+<span id="L323">  const endHeight = firstHeight + (state.config.sessionBlocks - 1);</span>
+<span id="L324">  need(Number.isSafeInteger(firstHeight) &amp;&amp; Number.isSafeInteger(endHeight), &#x27;session height overflow&#x27;);</span>
+<span id="L325">  need(members.length &gt;= state.config.minReadyValidators, &#x27;too few elected validators for session&#x27;);</span>
+<span id="L326">  state.stake.session = {firstHeight, endHeight, members};</span>
+<span id="L327">}</span>
+<span id="L328"></span>
+<span id="L329">export class Chain {</span>
+<span id="L330">  #state;</span>
+<span id="L331">  #genesis;</span>
+<span id="L332">  #clock;</span>
+<span id="L333">  #powHistory = [];</span>
+<span id="L334">  constructor(genesis, clock = () =&gt; Math.floor(Date.now() / 1000)) {</span>
+<span id="L335">    this.#genesis = wireCopy(genesis);</span>
+<span id="L336">    this.#state = genesisState(this.#genesis);</span>
+<span id="L337">    this.#clock = clock;</span>
+<span id="L338">  }</span>
+<span id="L339">  get id() { return this.#state.chain; }</span>
+<span id="L340">  get protocol() { return this.#state.protocol ?? 1; }</span>
+<span id="L341">  get height() { return this.#state.height; }</span>
+<span id="L342">  get head() { return this.#state.head; }</span>
+<span id="L343">  get state() { return structuredClone(this.#state); }</span>
+<span id="L344">  nonce(who) { return (this.#state.nonces[address(who, this.#state.protocol ?? 1)] ?? 0) + 1; }</span>
+<span id="L345"></span>
+<span id="L346">  slotAt(unixSeconds) {</span>
+<span id="L347">    need(Number.isSafeInteger(unixSeconds) &amp;&amp; unixSeconds &gt;= 0, &#x27;invalid clock&#x27;);</span>
+<span id="L348">    return Math.floor((unixSeconds - this.#state.startTime) / this.#state.config.slotSeconds);</span>
+<span id="L349">  }</span>
+<span id="L350"></span>
+<span id="L351">  propose(transactions = [], signers = snapshotStake(this.#state).map(v =&gt; v.validator),</span>
+<span id="L352">    slot = this.slotAt(this.#clock())) {</span>
+<span id="L353">    return {chain: this.id, parent: this.head, height: this.height + 1, slot,</span>
+<span id="L354">      ...(this.#state.launch ? {kind: &#x27;pos&#x27;} : {}),</span>
+<span id="L355">      signers: [...signers].sort(), transactions: structuredClone(transactions)};</span>
+<span id="L356">  }</span>
+<span id="L357"></span>
+<span id="L358">  proposePow(miner, transactions = [], slot = this.slotAt(this.#clock())) {</span>
+<span id="L359">    need(this.#state.launch?.phase === &#x27;pow&#x27;, &#x27;mining phase is closed&#x27;);</span>
+<span id="L360">    return {chain: this.id, parent: this.head, height: this.height + 1, slot, kind: &#x27;pow&#x27;,</span>
+<span id="L361">      miner: address(miner, this.protocol), transactions: wireCopy(transactions)};</span>
+<span id="L362">  }</span>
+<span id="L363"></span>
+<span id="L364">  mine(miner, transactions = [], slot, options) {</span>
+<span id="L365">    const template = this.proposePow(miner, transactions, slot);</span>
+<span id="L366">    return {block: minePow(template, this.#state.launch.window.difficulty, options, this.protocol)};</span>
+<span id="L367">  }</span>
+<span id="L368"></span>
+<span id="L369">  #inspect(block) {</span>
+<span id="L370">    const launch = this.#state.launch;</span>
+<span id="L371">    if (launch) {</span>
+<span id="L372">      need(block.kind === &#x27;pow&#x27; || block.kind === &#x27;pos&#x27;, &#x27;unknown consensus phase&#x27;);</span>
+<span id="L373">      need(block.kind !== &#x27;pow&#x27; || launch.phase === &#x27;pow&#x27;, &#x27;mining phase is closed&#x27;);</span>
+<span id="L374">    }</span>
+<span id="L375">    const auth = launch &amp;&amp; block.kind === &#x27;pow&#x27; ? [&#x27;miner&#x27;, &#x27;nonce&#x27;] : [&#x27;signers&#x27;];</span>
+<span id="L376">    fields(block, [&#x27;chain&#x27;, &#x27;parent&#x27;, &#x27;height&#x27;, &#x27;slot&#x27;, &#x27;transactions&#x27;, ...auth, ...(launch ? [&#x27;kind&#x27;] : [])]);</span>
+<span id="L377">    need(block.chain === this.id &amp;&amp; block.parent === this.head, &#x27;wrong chain or parent&#x27;);</span>
+<span id="L378">    need(Number.isSafeInteger(block.height) &amp;&amp; block.height === this.height + 1, &#x27;invalid block height&#x27;);</span>
+<span id="L379">    need(Number.isSafeInteger(block.slot) &amp;&amp; block.slot &gt; this.#state.slot, &#x27;slot must advance&#x27;);</span>
+<span id="L380">    if (launch) need(block.slot &lt;= this.slotAt(this.#clock()), &#x27;block is ahead of local clock&#x27;);</span>
+<span id="L381">    need(Array.isArray(block.transactions) &amp;&amp; block.transactions.length &lt;= MAX_TXS, &#x27;transaction count limit&#x27;);</span>
+<span id="L382">    const maxBytes = this.#state.protocol &gt;= 5 ? MAX_PQ_TX_BYTES : MAX_TX_BYTES;</span>
+<span id="L383">    for (const tx of block.transactions) {</span>
+<span id="L384">      need(Buffer.byteLength(canonical(tx)) &lt;= maxBytes, &#x27;transaction size limit&#x27;);</span>
+<span id="L385">    }</span>
+<span id="L386">    const head = protocolDigest(this.#state.protocol, [&#x27;silt-block-v1&#x27;, block]);</span>
+<span id="L387">    if (launch &amp;&amp; block.kind === &#x27;pow&#x27;) return {head, work: verifyPow(block, launch.window.difficulty, this.protocol)};</span>
+<span id="L388">    if (launch) {</span>
+<span id="L389">      const ticks = posTicks(this.#state.config);</span>
+<span id="L390">      const elapsed = block.slot - this.#state.slot;</span>
+<span id="L391">      // The first PoS block sets the alignment. Every descendant advances a whole</span>
+<span id="L392">      // number of those intervals, including when one or more are skipped.</span>
+<span id="L393">      need(elapsed &gt;= ticks &amp;&amp; (launch.phase === &#x27;pow&#x27; || elapsed % ticks === 0),</span>
+<span id="L394">        &#x27;block outside PoS target cadence&#x27;);</span>
+<span id="L395">    }</span>
+<span id="L396">    const snapshot = snapshotStake(this.#state);</span>
+<span id="L397">    const signedPower = checkRoster(snapshot, block.signers, this.#state.protocol ?? 1);</span>
+<span id="L398">    if (launch?.phase === &#x27;pow&#x27;) checkHandoff(this.#state, block.signers, signedPower);</span>
+<span id="L399">    return {snapshot, head};</span>
+<span id="L400">  }</span>
+<span id="L401"></span>
+<span id="L402">  #execute(block, {snapshot, head, work}) {</span>
+<span id="L403">    const next = structuredClone(this.#state);</span>
+<span id="L404">    next.slot = block.slot;</span>
+<span id="L405">    if (next.launch) {</span>
+<span id="L406">      releaseCoinbases(next, block.height);</span>
+<span id="L407">      if (next.launch.phase === &#x27;pow&#x27; &amp;&amp; block.kind === &#x27;pos&#x27;) {</span>
+<span id="L408">        next.launch.phase = &#x27;pos&#x27;;</span>
+<span id="L409">        if (next.protocol &gt;= 9) startStakeSession(next, block.height, snapshot);</span>
+<span id="L410">        next.launch.terminalPowHead = block.parent;</span>
+<span id="L411">        next.launch.firstPosHead = head;</span>
+<span id="L412">        if (next.protocol &gt;= 7) {</span>
+<span id="L413">          next.launch.openHeight = block.height + 1;</span>
+<span id="L414">          need(Number.isSafeInteger(next.launch.openHeight), &#x27;registration opening height overflow&#x27;);</span>
+<span id="L415">        }</span>
+<span id="L416">        next.launch.openSlot = block.slot + posTicks(next.config);</span>
+<span id="L417">        need(Number.isSafeInteger(next.launch.openSlot), &#x27;registration opening slot overflow&#x27;);</span>
+<span id="L418">      }</span>
+<span id="L419">    }</span>
+<span id="L420">    for (const tx of block.transactions) executeTransaction(next, tx, block.height);</span>
+<span id="L421">    const fees = BigInt(block.transactions.length) * BigInt(next.config.txFee);</span>
+<span id="L422">    let issued, earned, feeBurn;</span>
+<span id="L423">    if (block.kind === &#x27;pow&#x27;) {</span>
+<span id="L424">      issued = next.protocol &gt;= 7 ? heightSubsidy(block.height, next.config) : miningAllowance(next, block.slot);</span>
+<span id="L425">      earned = issued;</span>
+<span id="L426">      feeBurn = 0n;</span>
+<span id="L427">      settleMining(next, block, work, issued, fees);</span>
+<span id="L428">    } else {</span>
+<span id="L429">      let allowance;</span>
+<span id="L430">      if (next.protocol &gt;= 7) allowance = heightSubsidy(block.height, next.config);</span>
+<span id="L431">      else if (next.launch) allowance = posBlockAllowance(block.slot, next.config);</span>
+<span id="L432">      else if (next.protocol &gt;= 4) allowance = slotAllowance(block.slot - 1, next.config.slotSeconds, next.genesisSupply);</span>
+<span id="L433">      else allowance = subsidy(next.config.nativeReward, next.config.nativeHalving, block.height - 1);</span>
+<span id="L434">      earned = rewardStake(next, snapshot, block.signers, allowance);</span>
+<span id="L435">      feeBurn = fees - rewardStake(next, snapshot, block.signers, fees);</span>
+<span id="L436">      issued = next.protocol &gt;= 5 ? allowance : earned;</span>
+<span id="L437">      if (next.launch) next.launch.posIssued += issued;</span>
+<span id="L438">    }</span>
+<span id="L439">    const missedSubsidy = issued - earned;</span>
+<span id="L440">    // The outgoing committee certifies and earns the final block. Its executed</span>
+<span id="L441">    // state supplies the roster and exposures for the next session&#x27;s first block.</span>
+<span id="L442">    if (next.protocol &gt;= 9 &amp;&amp; next.stake.session?.endHeight === block.height) {</span>
+<span id="L443">      startStakeSession(next, block.height + 1, electCommittee(next));</span>
+<span id="L444">    }</span>
+<span id="L445">    if (next.protocol &gt;= 5) {</span>
+<span id="L446">      next.nativeEarned += earned;</span>
+<span id="L447">      next.nativeFeeBurned += feeBurn;</span>
+<span id="L448">    }</span>
+<span id="L449">    next.supply[NATIVE] += earned - feeBurn;</span>
+<span id="L450">    next.nativeMinted += issued;</span>
+<span id="L451">    next.nativeBurned += missedSubsidy + feeBurn;</span>
+<span id="L452">    next.height = block.height;</span>
+<span id="L453">    next.head = head;</span>
+<span id="L454">    auditSupply(next);</span>
+<span id="L455">    return next;</span>
+<span id="L456">  }</span>
+<span id="L457"></span>
+<span id="L458">  // A validator executes the entire proposal before deciding whether to sign its hash.</span>
+<span id="L459">  check(proposal) {</span>
+<span id="L460">    const block = wireCopy(proposal);</span>
+<span id="L461">    return this.#execute(block, this.#inspect(block)).head;</span>
+<span id="L462">  }</span>
+<span id="L463"></span>
+<span id="L464">  // Local fork choice accepts full candidate PoW journals from genesis. Replaying</span>
+<span id="L465">  // reconstructs balances, nonces, bonds and immature rewards on the winning fork.</span>
+<span id="L466">  adoptPowBranch(envelopes) {</span>
+<span id="L467">    need(this.#state.launch?.phase === &#x27;pow&#x27;, &#x27;cannot reorganize a PoS checkpoint&#x27;);</span>
+<span id="L468">    need(Array.isArray(envelopes) &amp;&amp; envelopes.length &gt; 0, &#x27;expected a PoW journal&#x27;);</span>
+<span id="L469">    const candidate = new Chain(this.#genesis, this.#clock);</span>
+<span id="L470">    for (const entry of envelopes) {</span>
+<span id="L471">      const envelope = wireCopy(entry);</span>
+<span id="L472">      need(envelope.block?.kind === &#x27;pow&#x27;, &#x27;expected a work-only fork&#x27;);</span>
+<span id="L473">      candidate.finalize(envelope);</span>
+<span id="L474">    }</span>
+<span id="L475">    const ours = this.#state.launch.totalWork, theirs = candidate.#state.launch.totalWork;</span>
+<span id="L476">    if (theirs &lt; ours || (theirs === ours &amp;&amp; candidate.head &gt;= this.head)) return false;</span>
+<span id="L477">    this.#state = candidate.#state;</span>
+<span id="L478">    this.#powHistory = candidate.#powHistory;</span>
+<span id="L479">    return true;</span>
+<span id="L480">  }</span>
+<span id="L481"></span>
+<span id="L482">  finalize(envelope) {</span>
+<span id="L483">    const block = wireCopy(envelope.block);</span>
+<span id="L484">    if (this.#state.launch &amp;&amp; block.kind === &#x27;pow&#x27;) {</span>
+<span id="L485">      fields(envelope, [&#x27;block&#x27;]);</span>
+<span id="L486">      const info = this.#inspect(block);</span>
+<span id="L487">      this.#state = this.#execute(block, info);</span>
+<span id="L488">      this.#powHistory.push({head: info.head, block});</span>
+<span id="L489">      return info.head;</span>
+<span id="L490">    }</span>
+<span id="L491">    fields(envelope, [&#x27;block&#x27;, &#x27;signatures&#x27;]);</span>
+<span id="L492">    const signatures = wireCopy(envelope.signatures);</span>
+<span id="L493">    need(Array.isArray(signatures) &amp;&amp; Array.isArray(block?.signers) &amp;&amp;</span>
+<span id="L494">      signatures.length === block.signers.length, &#x27;incomplete certificate&#x27;);</span>
+<span id="L495">    // Some miners may have extended the terminal PoW block while its child&#x27;s</span>
+<span id="L496">    // votes were in flight. Only a certified handoff on our selected history</span>
+<span id="L497">    // may supersede that suffix. Never perform this rollback after PoS starts.</span>
+<span id="L498">    if (this.#state.launch?.phase === &#x27;pow&#x27; &amp;&amp; block.parent !== this.head &amp;&amp; block.kind === &#x27;pos&#x27;) {</span>
+<span id="L499">      const depth = block.height - 1;</span>
+<span id="L500">      need(Number.isSafeInteger(depth) &amp;&amp; depth &gt; 0 &amp;&amp; depth &lt; this.height &amp;&amp;</span>
+<span id="L501">        this.#powHistory[depth - 1]?.head === block.parent, &#x27;handoff parent outside selected PoW history&#x27;);</span>
+<span id="L502">      const candidate = new Chain(this.#genesis, this.#clock);</span>
+<span id="L503">      for (let i = 0; i &lt; depth; i++) candidate.finalize({block: this.#powHistory[i].block});</span>
+<span id="L504">      const head = candidate.finalize({block, signatures});</span>
+<span id="L505">      this.#state = candidate.#state;</span>
+<span id="L506">      this.#powHistory = [];</span>
+<span id="L507">      return head;</span>
+<span id="L508">    }</span>
+<span id="L509">    const info = this.#inspect(block);</span>
+<span id="L510">    for (let i = 0; i &lt; signatures.length; i++) {</span>
+<span id="L511">      verifyData(block.signers[i], &#x27;block-vote&#x27;, info.head, signatures[i]);</span>
+<span id="L512">    }</span>
+<span id="L513">    this.#state = this.#execute(block, info);</span>
+<span id="L514">    if (this.#state.launch) this.#powHistory = [];</span>
+<span id="L515">    return info.head;</span>
+<span id="L516">  }</span>
+<span id="L517">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

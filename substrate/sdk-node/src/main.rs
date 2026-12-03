@@ -1,5 +1,6 @@
 use clap::{Parser, Subcommand};
-use sc_cli::{RunCmd, SubstrateCli};
+use sc_cli::{DefaultConfigurationValues, NetworkParams, RunCmd, SubstrateCli};
+use sc_network::{multiaddr::Protocol, Multiaddr};
 use sc_service::{ChainSpec, GenericChainSpec};
 use silt_sdk_node::{chain_spec, consensus::LaunchAnchor, service};
 use sp_core::crypto::{AccountId32, Ss58AddressFormat, Ss58Codec};
@@ -27,6 +28,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Print one unsigned SCALE extrinsic carrying a genesis-authorized runtime.
+    EncodeUpgrade {
+        #[arg(long)]
+        runtime_wasm: PathBuf,
+    },
     /// Print the full SDK raw chain spec for these Silt parameters and runtime Wasm.
     BuildSpec {
         #[arg(long)]
@@ -73,8 +79,35 @@ impl SubstrateCli for Cli {
     }
 }
 
+fn configure_listeners(network: &mut NetworkParams) -> sc_cli::Result<()> {
+    if network.force_enable_webrtc {
+        return Err(sc_cli::Error::Input(
+            "WebRTC/DTLS is disabled in this Silt release. Use a TCP listen address.".into(),
+        ));
+    }
+    if network.listen_addr.is_empty() {
+        // Upstream can implicitly open UDP/WebRTC listeners on observer nodes.
+        let port = network.port.unwrap_or_else(<()>::p2p_listen_port);
+        network.listen_addr = [
+            Protocol::Ip4(std::net::Ipv4Addr::UNSPECIFIED),
+            Protocol::Ip6(std::net::Ipv6Addr::UNSPECIFIED),
+        ]
+        .into_iter()
+        .map(|ip| Multiaddr::empty().with(ip).with(Protocol::Tcp(port)))
+        .collect();
+    }
+    Ok(())
+}
+
 fn main() -> sc_cli::Result<()> {
-    let cli = <Cli as SubstrateCli>::from_args();
+    let mut cli = <Cli as SubstrateCli>::from_args();
+    if let Some(Command::EncodeUpgrade { runtime_wasm }) = &cli.command {
+        use codec::Encode;
+        let call = silt_runtime::sdk::upgrade::extrinsic(std::fs::read(runtime_wasm)?)
+            .map_err(|e| sc_cli::Error::Input(e.into()))?;
+        println!("{}", sp_core::bytes::to_hex(&call.encode(), false));
+        return Ok(());
+    }
     if let Some(Command::BuildSpec {
         parameters,
         runtime_wasm,
@@ -82,10 +115,11 @@ fn main() -> sc_cli::Result<()> {
     {
         let spec = serde_json::from_slice(&std::fs::read(parameters)?)
             .map_err(|e| sc_cli::Error::Input(e.to_string()))?;
-        let chain = chain_spec::build(&spec, std::fs::read(runtime_wasm)?)?;
+        let chain = chain_spec::build_from_parameters(spec, std::fs::read(runtime_wasm)?)?;
         println!("{}", chain.as_json(true)?);
         return Ok(());
     }
+    configure_listeners(&mut cli.run.network_params)?;
     let runner = cli.create_runner(&cli.run)?;
     Ok(runner.run_node_until_exit(move |config| async move {
         service::run(

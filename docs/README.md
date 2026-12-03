@@ -1,0 +1,18 @@
+# Silt documentation
+
+[Read the published handbook](https://project-silt.github.io/docs/) or [open the offline website](site/index.html) from the checkout. The offline copy works without Docker. The Markdown guides below can also be read on GitHub.
+
+Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md#start-here-with-your-own-subnet) starts with the owner, miner, validator and staker roles. It includes a v11 worker example, the integration changes each SDK family needs, and the account and payout checks to make before inviting participants.
+
+- [How Silt works](network.md)
+- [SILT tokenomics, halvings and the mining-to-staking handoff](tokenomics.md)
+- [Nodes, network operation and mainnet launch](launch.md)
+- [siltcli for miners, validators and nominators](siltcli.md)
+- [Install, recover and use the browser wallet](browser-wallet.md)
+- [The Alpha Market, trading pairs and fees](alpha-markets.md)
+- [Subnet ownership, mining, validation and dividends](subnet-guide.md)
+- [Pilot an existing Bittensor subnet on Silt](bittensor-pilot.md)
+- [Developer guide to RPC, pallets, signing and Bittensor SDK migration](developers.md)
+- [Audit findings and release work](review.md)
+
+To initialize the pinned wallet sources referenced by the handbook, run `git submodule update --init --recursive`. To regenerate the local static site, run `uv run --script docs/build_site.py` from the checkout. With Python and the declared Markdown renderer already installed, `python3 docs/build_site.py` also works. Distribute the contents of `docs/site/` together. Preview just that directory when using an HTTP server. The site has no wallet connection and needs no RPC endpoint.

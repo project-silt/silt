@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt v20 dependency review and invitation candidate · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Silt v20 dependency review and invitation candidate</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/V20-REVIEWED.md</code></p><h1 id="silt-v20-dependency-review-and-invitation-candidate">Silt v20 dependency review and invitation candidate</h1>
+<p>This review covers the Linux ARM64 operator and peer images, the runtime and signing Wasm, and the Silt build of the Talisman extension. The invitation chain uses practice SILT. Its raw short-window spec is for rehearsals. The candidate, both images, checksums and local evidence are collected in the <a href="repository.html#ref-8b4a731e3555">operator kit</a>.</p>
+<h2 id="node-and-operating-system">Node and operating system</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Reason and verification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upgrade Noise to snow 0.9.7 and remove both Hickory 0.24.4 crates</td>
+<td>The peer handshake and older DNS stack appeared in 14 node advisory matches. Backported libp2p adapters preserve the SDK interfaces while both dependency paths now resolve Hickory 0.26.4. See the <a href="ref-4d6a5784792b-UPSTREAM.html">transport provenance</a> and the kit’s DNS restart receipt.</td>
+</tr>
+<tr>
+<td>Use shared system OpenSSL</td>
+<td>The old Rust build used bundled OpenSSL 3.6.3. The build now selects Debian’s maintained shared ABI, and the image check compares the actual peer libraries to the audited operator copies by hash. <a href="https://openssl-library.org/news/vulnerabilities-3.6/">OpenSSL 3.6 upstream advisories</a></td>
+</tr>
+<tr>
+<td>Set TCP defaults and reject WebRTC for this release</td>
+<td>The SDK could automatically enable a WebRTC listener on an observer. Silt uses TCP and Noise, and the DTLS code in this OpenSSL release has open tracker entries. An unsupported request now gives an operator error. <a href="repository.html#ref-2ad28b2ad62b">Node service</a></td>
+</tr>
+<tr>
+<td>Split the peer from the operator tools</td>
+<td>The peer runs as UID 65532 with a dedicated data volume. It contains the node, its runtime libraries, CA certificates and notices. The CLI, shell, Python and package manager are confined to the operator image.</td>
+</tr>
+<tr>
+<td>Update the operator base and Python HTTP client</td>
+<td>The pinned Debian 13 snapshot supplies the interpreter, libraries and package records. The CLI uses Python’s HTTP response parser for RPC. Upstream GH-150752 was backported to the exact installed module, with a source-hash check. The runtime image has no pip. The optional timed relay installs its hash-pinned abi3 wheel in a separate build stage. <a href="https://github.com/psf/advisory-database/blob/main/advisories/python/PSF-2026-47.json">PSF advisory</a></td>
+</tr>
+</tbody>
+</table>
+<p>The RustSec normal target graph went from 18 to four vulnerability matches for the node. The two native-wallet matches, two runtime matches and one browser-signer match were traced to their actual algorithms, compiler backends and call paths. Additional native libraries and maintenance notices are covered in the <a href="ref-0125b07f65c0-V20-RUST-REACHABILITY.html">Rust reachability review</a>. That disposition is specific to the tested target, features and compiler.</p>
+<h3 id="debian-tracker-accounting">Debian tracker accounting</h3>
+<p>The scanner uses each installed <strong>source</strong> package and version, Debian’s own ordering via <code>dpkg --compare-versions</code>, and the matching release dataset. It records every remaining tracker row. The saved feed SHA-256 is <code>42c1f655a43aebf39f5c2da92a8dc730006f3abab3db8f6133795e5300e6cca7</code>. The feed was last modified at 01:45 UTC on December 2 (December 1 in Chicago). <a href="https://security-tracker.debian.org/tracker/">Debian Security Tracker</a></p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Debian results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Peer image</td>
+<td>Six source packages including the CA bundle. 517 resolved entries and 36 still listed open. Zero known published fixes newer than the installed version in the scanned release. The peer report retains source-level matches even when the affected binary or protocol is absent.</td>
+</tr>
+<tr>
+<td>Operator image</td>
+<td>63 source packages. 1,145 resolved, 138 open, two undetermined, zero with a newer published Debian fix in the scanned release. The backported HTTP fix remains counted as open by Debian because its source package version is unchanged.</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="ref-0125b07f65c0-V20-RUST-REACHABILITY.html">peer-by-peer dependency disposition</a> maps all 36 records to the shipped libraries and network configuration. Three longstanding glibc findings about stack guards and address layout remain relevant as hardening limitations. No release containing this glibc should claim those findings are fixed.</p>
+<p>The operator toolbox runs the CLI against the validator’s local RPC for the private pilot. Its 140 open or undetermined entries include tools and modules outside that path. The SQLite shell and PAM namespace entries are the two undetermined cases. The peer contains neither library. Silt’s operator database is ParityDB. Python’s alternate-base64 finding concerns a different alphabet from the service’s <code>b64decode(..., validate=True)</code>. The CLI does not run an XML parser or mail service.</p>
+<p><strong>Use <code>silt-sdk:v20-invite-tls</code> for wallet and RPC commands.</strong> It adds CPython’s official 3.13 protection against eight compromised intermediate certificate keys to the exact Debian interpreter. A normal local TLS 1.3 connection succeeded, and the compiled module contains the upstream denylist. Debian still counts this entry by package version. The separate <code>silt-sdk:v20-invite-rc</code> image is included for build reproduction. The peer image is <code>silt-peer:v20-invite-rc</code>. <a href="https://security-tracker.debian.org/tracker/CVE-2026-115557">Upstream advisory</a> · <a href="ref-06e143e1ada7-OPERATOR-TLS.html">Toolbox patch and reproduction</a></p>
+<h2 id="wallet-and-deployment">Wallet and deployment</h2>
+<p>The extension has its own lockfile and build. The production scan fell from eight advisory matches to two and the full workspace from 122 to the same two. The high-severity <code>bigint-buffer</code> advisory concerns its native addon. The build disables that addon and emits only the JavaScript browser module. The <code>elliptic</code> package and the copy previously embedded by ethers v5 are both absent from the output. These decisions are enforced by checks of the built bundle. Disposable browser tests covered new ML-DSA and recovered sr25519 accounts, funded and empty fee books, and an HTTPS wallet profile accepting the right genesis and rejecting a mismatch. <a href="ref-d6f0611987cf-SILT-DEPENDENCIES.html">Wallet dependency inventory</a> · <a href="ref-0c219b75fe33-verified-dependency-review-wallet-local.html">Local browser receipt</a> · <a href="repository.html#ref-70f41af67abb">HTTPS profile receipt</a></p>
+<p>All 1,528 wallet workspace tests passed, alongside 10 SDK interoperability tests and the extension TypeScript checks. The normal loopback distribution at <code>dist/silt-wallet</code> matches the tested 107-file build. The HTTPS profile used an example hostname and a local read-only relay. An actual public wallet build needs the observer’s HTTPS origin and verified launch genesis.</p>
+<h2 id="local-acceptance">Local acceptance</h2>
+<ul>
+<li>The split produced two different mining blocks at height 32. After reconnecting, five peers agreed on the same finalized block and state root at height 105. The canonical ledger contained 8 SILT of mining issuance at block 32. Block 33 added exactly 0.25 SILT of staking issuance. The runtime Wasm and rehearsal genesis stayed compatible with the earlier image.</li>
+<li>A non-root peer reached the older node through a DNS boot address. Each mined a block the other imported. Both restarted with the same identities and reconnected. The test published zero host ports.</li>
+<li>The assembled node reported TCP listeners for an observer and validator with default network settings. Explicit TCP and TCP/WebSocket worked. Both explicit WebRTC forms exited with a configuration error.</li>
+<li>Three validators kept finalizing during five measured payouts, heights 52 through 56, with one validator stopped. The offline validator and its nominator earned zero. The nominator kept all 0.03 SILT of its principal. The unpaid share went to active participants, with zero burn. Both returning accounts earned again by block 60.</li>
+<li>The recommended TLS-hardened toolbox repeated the DNS restart and outage drills. Blocks 52–56 again gave the offline validator and its nominator zero, principal stayed intact, and both earned again by block 61.</li>
+<li>The optional timed-reveal image built successfully against the new operator toolbox. Its pinned <code>bittensor-core 0.1.14</code> abi3 wheel imported with Debian Python 3.13.5. This check covers installation and import.</li>
+<li>A second ARM64 build used the 165 checksummed frozen source files, another compiler cache and Cargo offline on the same physical machine. Both builds produced identical node, native signer, custody tool and runtime Wasm bytes. The short and invitation-preview raw chain specs also matched byte for byte.</li>
+</ul>
+<p>For the separate-host run, use the release image IDs and SHA-256 manifest, obtain one authenticated raw spec, and independently verify the first funded election. Keep each signer and its persistent journal on one host. The <a href="ref-3e40a75aee93-SEPARATE-HOSTS.html">host handoff</a> specifies the host access, ports and tests. A separate-host run and a public wallet endpoint are distinct deployment steps.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#node-and-operating-system">Node and operating system</a><a href="#wallet-and-deployment">Wallet and deployment</a><a href="#local-acceptance">Local acceptance</a></aside></div></body></html>

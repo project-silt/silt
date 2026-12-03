@@ -9,7 +9,7 @@ use codec::{Decode, DecodeWithMemTracking, Encode};
 use frame_support::pallet_prelude::*;
 use scale_info::TypeInfo;
 use serde::{Deserialize, Serialize};
-use silt_consensus::{verify_action, Vote};
+use silt_consensus::Vote;
 
 pub type Id = [u8; 32];
 /// SHA-384 content commitment, exactly 48 bytes when admitted.
@@ -234,7 +234,7 @@ pub(crate) fn dispatch(
             if p.provider != *actor
                 || result.len() != 48
                 || height > p.deadline
-                || verify_action(genesis, &acceptance(order, result), buyer_acceptance)? != p.buyer
+                || crate::account_auth::verify(genesis, &acceptance(order, result), buyer_acceptance)? != p.buyer
             {
                 return Err("invalid service acceptance".into());
             }

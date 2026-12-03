@@ -155,7 +155,7 @@ fn rotation_requires_key_possession_reserves_the_pending_identity_and_switches_a
         act(&spec, &A, 36, call).unwrap();
         heights(&spec, 35, 47);
         assert_eq!(signing_key(A), A);
-        crate::pay_elected(10).unwrap();
+        crate::pay_elected(10, 1).unwrap();
         turnover(&spec, 48).unwrap();
         assert_eq!(signing_key(A), key);
         assert_eq!(
@@ -164,7 +164,7 @@ fn rotation_requires_key_possession_reserves_the_pending_identity_and_switches_a
         );
         assert_eq!(Free::<Runtime>::get(key), 0);
         assert_eq!(Free::<Runtime>::get(A), 5);
-        crate::pay_elected(10).unwrap();
+        crate::pay_elected(10, 2).unwrap();
         assert_eq!(Free::<Runtime>::get(A), 10);
         assert_eq!(Free::<Runtime>::get(key), 0);
         assert_eq!(

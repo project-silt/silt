@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Subtensor epoch comparison · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Subtensor epoch comparison</div><article><p class="source-path">Repository guide · <code>substrate/localnet/epoch_oracle/README.md</code></p><h1 id="subtensor-epoch-comparison">Subtensor epoch comparison</h1>
+<p>The driver exercises Silt’s working-tree Rust scorer against functions extracted from Subtensor commit <code>24e1fc7b12ea7ce9d390925dac602ba961997824</code>. It compiles the comparison in a temporary Cargo project. It uses the same fixed-point dependency as upstream, pinned to <code>d5f70362f2e05b5f33fb51cd7baa825323e4e6c5</code>. <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/epoch/run_epoch.rs">Subtensor epoch implementation</a> · <a href="https://github.com/encointer/substrate-fixed/tree/d5f70362f2e05b5f33fb51cd7baa825323e4e6c5">Fixed-point library</a></p>
+<p>With Python 3.9+, Cargo supporting Rust 2024, and the two checkouts at those commits, run from the Silt checkout:</p>
+<pre><code class="language-sh">python3 substrate/localnet/epoch_oracle/check.py \
+  --subtensor ../subtensor --fixed ../substrate-fixed
+</code></pre>
+<p>The driver reads the pinned Git objects, so local edits in either reference checkout do not change the oracle. <code>--fixed</code> also accepts the checksum-verified GitHub source tarball for the listed commit. For offline runs with other Cargo dependencies cached, pass <code>--offline</code> and optionally <code>--typenum-crate path/to/substrate-typenum-1.17.0.crate</code>. The driver checks that crate’s SHA-256 against Subtensor’s lockfile. <code>CARGO_TARGET_DIR</code> can point to a reusable compilation cache.</p>
+<p>The deterministic generator uses seed <code>17477331</code>. It compares 4,000 fixed-smoothing YC3 cases and 4,000 liquid-alpha cases on miner scores, validator dividends, stored bonds and consensus. Inputs include 1–15 participants, varying stake and activity, sparse or zero weights, multiple penalties and bond moving averages, prior-consensus selection, and liquid-alpha steepness. A further 4,000 cases compare Null’s winning validator, miner payouts, integer division of a funded dividend budget and the validator commission payable in whole grains. Across all three modes the oracle compares the published incentive, dividend, validator trust and combined emission in alpha grains. The Yuma check executes the pinned upstream normalization, stake fallback and I96F32 rounding on the same participant budget. A mismatch fails the process and identifies the case. The scorer receives already-masked rows; enrollment, permissions, custody and epoch scheduling have separate native runtime tests.</p>
+<h2 id="opposing-burn-and-grading-votes">Opposing burn and grading votes</h2>
+<p>The driver gives one validator's whole vote to a burn target. A second validator scores two miners approximately 4:1. It compares Silt's virtual burn target with a fifth, zero-stake Subtensor UID. Both implementations score the same weights. On Bittensor the later payout step withholds miner incentives for an eligible owner-associated hotkey and applies the configured burn or recycle policy. <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/coinbase/run_coinbase.rs#L819-L853">Subtensor payout code</a></p>
+<p>With an 820,000,000-grain miner budget, no bond history, zero smoothing, full clipping penalty and the default <code>kappa = 32767</code>, the miner budgets match grain for grain.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Burner's active stake</th>
+<th style="text-align:right">First miner</th>
+<th style="text-align:right">Second miner</th>
+<th style="text-align:right">Burn target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">40%</td>
+<td style="text-align:right">655,997,998</td>
+<td style="text-align:right">164,002,002</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td style="text-align:right">50%</td>
+<td style="text-align:right">327,998,999</td>
+<td style="text-align:right">82,001,000</td>
+<td style="text-align:right">410,000,001</td>
+</tr>
+<tr>
+<td style="text-align:right">60%</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">820,000,000</td>
+</tr>
+</tbody>
+</table>
+<p>The tie is sensitive to the encoded threshold. With 500,007 of 1,000,000 stake units backing the burner, the grader still clears the default threshold. At 500,008, both miner scores drop to zero. Changing <code>kappa</code> to 32768 makes both disjoint rows miss consensus at equal stake. A separate dividend check gives the burner a prior bond on the first miner and sets bond smoothing to 90%. Its 40% burn vote still burns zero, yet it earns 531,889,917 of 820,000,000 validator grains from that prior bond. <a href="https://www.bittensor.com/docs/hyperparameters/kappa">Bittensor κ documentation</a> · <a href="https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/epoch/run_epoch.rs#L1033-L1083">Subtensor dividend calculation</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#opposing-burn-and-grading-votes">Opposing burn and grading votes</a></aside></div></body></html>

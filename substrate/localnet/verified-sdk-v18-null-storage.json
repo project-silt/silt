@@ -1,0 +1,52 @@
+{
+  "scope": "The certified block uses the production v18 release Wasm, one real NPoS signer, one signed holder transfer and a synthetic fully populated subnet at height 25. Each of 512 linked operator and custody pairs has a historical vote for every UID and burn, full commission and ten queued commitments before the policy cleanup. The certified block is imported 12 times from the same in-memory parent. Numbers exclude disk, networking and distributed finality. Other tests shared this host.",
+  "machine": "Apple M5, 10 CPU cores, 32 GiB RAM",
+  "certifiedBlock": {
+    "block": 26,
+    "case": "null_512_1_513",
+    "committeeSize": 1,
+    "compactProofBytes": 434341,
+    "extrinsics": 2,
+    "finalStateRoot": "0x0fc90531d7fb2232e8e5ec31cd67ef51302ce97e5b9d27ff98afcab2bd3a0f31",
+    "maxNs": 781702750,
+    "medianNs": 634622375,
+    "paidGrains": 1000000000,
+    "productionWasmSha256": "19c8aa3b9f3e1f20987e04572dea59626461abc70fd0e52897d3fd905a7e3e58",
+    "proofBytes": 643160,
+    "samples": 12,
+    "uids": 512,
+    "wireBytes": 10697
+  },
+  "v17CertifiedBlockComparison": {
+    "reference": "verified-sdk-v17-uid-capacity.json",
+    "case": "null_512_1_513",
+    "proofBytes": 1671996,
+    "compactProofBytes": 1463365,
+    "proofReductionBytes": 1028836
+  },
+  "isolatedDevelopmentEpoch": {
+    "scope": "Compiled runtime epoch scheduler and storage proof on synthetic funded state; excludes chain staking, other extrinsics, networking and disk I/O.",
+    "platform": "arm64",
+    "system": "Darwin",
+    "osVersion": "27.2.1",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "linkedFullCommissionAndQueueCleanup": true,
+    "nullHistoricalEdgeLimit": null,
+    "hostProfile": "development",
+    "guestProfile": "release",
+    "epochSourceSha256": "305de2236605981b6f1ae9e1d620050295bd5a7ff0e64cd87e978fa9844cd109",
+    "guestSha256": "0641a25dfee282eee7d5e38c084cb2be9323176af16d0f804226021dd3390517",
+    "exploreLimits": null,
+    "cases": {
+      "null_512_1_513": {
+        "encoded_bytes": 572902,
+        "compact_bytes": 388485,
+        "samples": 6,
+        "median_ns": 359866500,
+        "p95_ns": 492626875,
+        "max_ns": 492626875,
+        "state_root": "8dd6764b23e6d3ad229c49d4f5343f7bbad14666e5d1574b8b16b4eb4f9d736c"
+      }
+    }
+  }
+}

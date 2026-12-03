@@ -14,6 +14,8 @@ For the supply query, put the JSON string `"Supply"` in `supply.json`. All value
 
 The offline signer also accepts JSON on stdin via `silt-wallet sign holder.key` with fields `genesis`, `nonce` and `action`. Its output contains an SDK extrinsic for `author_submitExtrinsic`, a native transaction ID for economic receipts, and the hash of the whole extrinsic. Standard RPC can read the metadata and archived block state. Signed transactions use ML-DSA-65 and prefix-42 Silt account IDs. The online client reads wallet views using `state_call("SiltApi_holder_query", query_scale, block_hash)`. For external clients, the runtime's query and answer enums are the authoritative SCALE schema. Use `silt-wallet query-encode` and `query-decode` to cross-check an implementation.
 
+SDK v16 also accepts opt-in sr25519 spending signatures. `silt-wallet import-sr25519 FILE` reads a JSON object with `uri` and `password` on stdin. Its identity contains a funding-safe Silt `address` and `account`, the original `bittensor_address`, the raw `public_key` and the `sr25519` scheme. `decode-address bittensor:ADDRESS` resolves the same account. `address FILE` reads only public identity information. To sign locally with the encrypted file, supply `wallet_password` in the ordinary signing request. To keep a key in its existing signer, send `genesis`, `nonce` and `action` to `sr-signing-payload`. Decode its hexadecimal `payload` to bytes and sign with a standard Substrate sr25519 key. Pass the same transaction fields plus hex `public_key` and `signature` to `assemble-sr25519`. It verifies the signature and emits the same extrinsic JSON as `sign`. [Named wallet import and receiving addresses](SILTCLI.md#use-an-existing-bittensor-key)
+
 An inclusion timeout prints the extrinsic hash. Before sending a service action again, check finalized blocks since the preview for an extrinsic whose encoded bytes have that Blake2b-256 hash. If you saved the offline signing output or the finalized receipt, its `tx_id` identifies the runtime receipt. At the inclusion block, run `query receipt.json --at BLOCK_HASH` with `{"Receipt":{"tx":[...]}}` in the file, supplying the 32 bytes of that ID as integers. Check the signer, nonce and error field. Both delivery and refund remove the purchase, so a closed order alone cannot tell you who received the invoice.
 
 ## Parallel work
@@ -33,10 +35,34 @@ VoteRound   {id,version,round,terms,scores:[[digest_or_null,unsigned_16_bit_scor
 CloseRound  {id,version,round,terms}
 ```
 
-Put a subnet call inside `{"Paid":{"fee":"Native","call":{"Subnet":{...}}}}`. A finalized `{"Subnet":{"asset":[83,67,73]}}` query reads SCI's active round and the latest settlement. Confirm the local rules, brief and artifact bytes before signing. An owner can fund the exact signed call of a worker holding zero SILT using a nonce-bound fee grant. Once paid, holders can sell part of their subnet tokens into funded bids to cover another call. Runnable signed examples of both subnets, fee grants, path payments and service purchases are in [the SDK workload](../localnet/sdk_subnet_workload.py).
+Put a subnet call inside `{"Paid":{"fee":"Native","call":{"Subnet":{...}}}}`. A finalized `{"Subnet":{"asset":[83,67,73]}}` query reads SCI's active round and the latest settlement. Confirm the local rules, brief and artifact bytes before signing. An owner can fund the exact signed call of a worker holding zero SILT using a nonce-bound fee grant. Once paid, holders can sell some of the subnet’s alpha into funded bids to cover another call. Runnable signed examples of both subnets, fee grants, path payments and service purchases are in [the SDK workload](../localnet/sdk_subnet_workload.py).
 
 `sdk_round.py` prepares a participant's public call and nonce-bound sponsorship request from finalized jobs. A research worker supplies `--rules rules.txt submit --brief brief.txt --artifact result.bin`. A reviewer uses `--rules rules.txt vote --scores scores.json`. Both commands take `--genesis`, `--key`, `--ticker`, and the same RPC and wallet options as the client. For a built-in dot-product job, `submit` computes the checked integer directly. For a general bounded checker, use `submit --integer RESULT`.
 
 Each entry in the reviewer’s JSON array specifies `worker` (prefix-42 address or account hex), `brief` (local file path), `artifact` (file path, or null for an absent output), and `score` (0–65,535). Relative paths are resolved next to the score file. The helper orders the resulting ballot by on-chain accounts and verifies every brief and artifact digest plus the published rule text. Participants select their own scores. Inspect the printed call before signing or funding it. A fee grant names the printed account, nonce, call hash and expiry.
 
 The rehearsal starts two copies of `sdk_arithmetic_worker.py`, each with a different key. Each worker reads its own finalized assignment, computes its result and emits a proposed fee grant. After the sponsor funds the exact call, a local `submit` command on stdin releases the worker to sign it. The rehearsal records the two process intervals and both finalized signer receipts. For the one-grain service purchase, the buyer retrieves the result over local HTTP, checks its bytes against the published offer and signs their commitment.
+
+## Funded offers and path payments in SDK v11
+
+Every subnet issues its own alpha token and has one market against SILT. In a wallet call, the `asset` field identifies the alpha by its ticker. The market lot is a number of grains of that alpha. Offer quantities and immediate-fill minimums use subnet grains in multiples of that lot. Prices are SILT grains per lot.
+
+| Wallet call under `Paid.call.Market` | Execution |
+| --- | --- |
+| `Place {asset, side, quantity, price}` | A buy or sell crosses funded offers at their resting prices. Any remainder rests at the signed limit. |
+| `Cancel {asset, id}` | The owner releases the unfilled quantity or SILT collateral. |
+| `Replace {asset, id, side, quantity, price}` | The owner changes the offer atomically. The replacement receives a new order ID and time priority. An invalid replacement preserves the old offer. |
+| `PassiveSell` or `PassiveBuy`, each with `{asset, quantity, price}` | Trades at strictly better prices. It can rest alongside an equal-priced offer on the other side. |
+| `Immediate {asset, side, quantity, price, min_fill}` | Fills now within the signed price limit. Any unmatched remainder returns to the wallet. A zero minimum lets the order expire unfilled. A minimum equal to the quantity requires a full fill. |
+| `PathPay {sell, buy, recipient, max_input, min_output, valid_until}` | The recipient receives the exact requested destination amount; the payer limits the source spent. Both books settle atomically. |
+| `PathSend {sell, buy, recipient, input, min_output, valid_until}` | The payer sells the exact source quantity. The recipient gets the maximum whole destination lots available from those proceeds and must receive the stated minimum. The payer receives SILT too small for the next lot. Insufficient depth rolls the payment back. |
+
+A path payment lets a customer spend one subnet’s alpha and pay someone who wants another’s. A customer holding VEC can pay a seller who accepts SCI. The runtime sells into bids on the first book and buys from asks on the second, using SILT in between. A direct market order only uses one book. Fee sales and both path queries respect available funded depth at the execution block. A failed included business call still pays its transaction fee. The wallet preflights both path variants at a single block using the user's fee choice. [Stellar exchange offers](https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools) · [Stellar path payments](https://developers.stellar.org/docs/build/guides/transactions/path-payments)
+
+For example, the following signed call buys up to 2 VEC and requires at least 1 VEC to fill. It assumes a VEC lot of 1,000 grains. At 800 SILT grains per lot, the most the order could spend is 1.6 SILT before the fee.
+
+```json
+{"Paid":{"fee":"Native","call":{"Market":{"Immediate":{"asset":[86,69,67],"side":"Buy","quantity":2000000000,"price":800,"min_fill":1000000000}}}}}
+```
+
+Pass the JSON file through `sdk_wallet.py --genesis "$GENESIS" send "$KEY" order.json`. A holder can use the same fee options for subnet delegation and epoch calls. The higher-level commands are described in the [subnet CLI guide](SILTCLI.md#subnet-tokens-and-epoch-scoring).

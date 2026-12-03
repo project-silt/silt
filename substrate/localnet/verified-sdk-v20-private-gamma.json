@@ -1,0 +1,379 @@
+{
+  "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3",
+  "network": "private five-node Docker testnet",
+  "roles": {
+    "owner": {
+      "account": "fc0c0155b5936fcb0a07ea085d00550f8c59939347d7c30ca93c167683b29def",
+      "address": "5HmBVPxUMiHVwZ71XYQRs3Tn9AQH5gThUf4oocbRgKJDgR3e"
+    },
+    "miner": {
+      "account": "c7d4a3aa518aa2821a83ecd7262d11e4f288f67852302c4443e2e002c5dc8ba7",
+      "address": "5GaiZ3WoqBhzu6XHriN8PoVJhPg4cpHj1ATeLEkjt3SpZcob"
+    },
+    "grader": {
+      "account": "272755899cd2444d1b7a34436d258d32cda1284ebba0c30483b9dbc832ad1b38",
+      "address": "5Cx3QhH61CrfWNfsDcHS5xWCGL1RBQsLVx9KZsTnhAoxWKwX"
+    },
+    "backer": {
+      "account": "a469399b04dfd36e8c8b950244fd855e4d19d58a9378ef4f9f3eb03fcd6d090f",
+      "address": "5FnGy8fb2MPQ2WAofXPM3NhJTV6JLcgPBhA5qwCXRyw45bQQ"
+    },
+    "trader": {
+      "account": "aeaf19cc2190ca657d1279a9aa8dd230e1cffbd368fa5ee4e7df4179bfd8e2eb",
+      "address": "5G1kCqWizLjqKKEx8xTPek4E9bhYqFR8af3ZK1wVM5GDqmEZ"
+    }
+  },
+  "registrationBurnGrains": 1000000000,
+  "task": {
+    "inputs": {
+      "left": [
+        2,
+        -1,
+        3
+      ],
+      "right": [
+        4,
+        5,
+        2
+      ]
+    },
+    "answer": 9,
+    "earnedGrains": 250000000
+  },
+  "yuma": {
+    "height": 100,
+    "block": "0xe18fc849e5b1ac4070db97b69b8cba75b900baffbc9ccfd40b49a67ac8e3068f",
+    "scheduledGrains": 2000000000,
+    "issuedGrains": 2000000000,
+    "minerGrains": 820000000,
+    "validatorGrossGrains": 820000000,
+    "ownerGrains": 360000000,
+    "backerDividendGrains": 668452354
+  },
+  "market": {
+    "height": 105,
+    "block": "0x06aeb61ebd0e70e7173e9b3f3127884ec0367a0f8994506d701d1cb079099ca4",
+    "lotSizeGrains": 1000,
+    "filledGrains": 10000000,
+    "siltPaidGrains": 1100000,
+    "restingOrders": {
+      "asks": [
+        {
+          "id": 3,
+          "owner": [
+            199,
+            212,
+            163,
+            170,
+            81,
+            138,
+            162,
+            130,
+            26,
+            131,
+            236,
+            215,
+            38,
+            45,
+            17,
+            228,
+            242,
+            136,
+            246,
+            120,
+            82,
+            48,
+            44,
+            68,
+            67,
+            226,
+            224,
+            2,
+            197,
+            220,
+            139,
+            167
+          ],
+          "price": 110,
+          "remaining": 30000000
+        },
+        {
+          "id": 4,
+          "owner": [
+            199,
+            212,
+            163,
+            170,
+            81,
+            138,
+            162,
+            130,
+            26,
+            131,
+            236,
+            215,
+            38,
+            45,
+            17,
+            228,
+            242,
+            136,
+            246,
+            120,
+            82,
+            48,
+            44,
+            68,
+            67,
+            226,
+            224,
+            2,
+            197,
+            220,
+            139,
+            167
+          ],
+          "price": 120,
+          "remaining": 40000000
+        }
+      ],
+      "bids": [
+        {
+          "id": 1,
+          "owner": [
+            174,
+            175,
+            25,
+            204,
+            33,
+            144,
+            202,
+            101,
+            125,
+            18,
+            121,
+            169,
+            170,
+            141,
+            210,
+            48,
+            225,
+            207,
+            251,
+            211,
+            104,
+            250,
+            94,
+            228,
+            231,
+            223,
+            65,
+            121,
+            191,
+            216,
+            226,
+            235
+          ],
+          "price": 90,
+          "remaining": 40000000
+        },
+        {
+          "id": 2,
+          "owner": [
+            174,
+            175,
+            25,
+            204,
+            33,
+            144,
+            202,
+            101,
+            125,
+            18,
+            121,
+            169,
+            170,
+            141,
+            210,
+            48,
+            225,
+            207,
+            251,
+            211,
+            104,
+            250,
+            94,
+            228,
+            231,
+            223,
+            65,
+            121,
+            191,
+            216,
+            226,
+            235
+          ],
+          "price": 80,
+          "remaining": 40000000
+        }
+      ],
+      "last_id": 4
+    }
+  },
+  "nomination": {
+    "target": "5C5W9gEewHbNMqJX7YQtfhBWXdsoZAd9DNUsD2Woi9KD6u6u",
+    "principalGrains": 50000000,
+    "firstCreditGrains": 19230769,
+    "height": 114,
+    "block": "0x097e1999be4664c0c4d433f198151659bb632d96bbe61b5677654a82ac44246a"
+  },
+  "transactions": {
+    "fund miner": {
+      "height": 74,
+      "block": "0xf407bf115d19997888773bf8ff8c05dabb6b955efc6eb2d42ea48344370d6478",
+      "txId": "dbab0307fc0244f311331436107020dcd53adb27a56706a96f2f4759b813ec5c",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    "fund grader": {
+      "height": 75,
+      "block": "0x3a02c1e468ddc20fa326955cf2ee8cb833c7fac5d83de9c9aa2a7c50e3153ee1",
+      "txId": "440a42571ae500a69496de2e0fe17f7738530e67a87a3b01d1b22c65f89e1e6b",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    "fund backer": {
+      "height": 76,
+      "block": "0x7b746676d619ed27938ee765f3b96417aa997aa2c2f65b079f62c1ad0ccc6048",
+      "txId": "8656c0da734ec595ffb6816e87fff6f8de506cd11d2dd2e1aca7afdb3ba4bef8",
+      "feeGrains": 1000000,
+      "nonce": 2
+    },
+    "fund trader": {
+      "height": 77,
+      "block": "0xe6d50e3780ed1eca1daf9e2dd5b50b9a13476ff47f0a23741761c879820ebc98",
+      "txId": "ee329e1485a58b1580d8746bd793a8983904c88a8b012386d30d49452f4d4456",
+      "feeGrains": 1000000,
+      "nonce": 3
+    },
+    "register GAMMA": {
+      "height": 78,
+      "block": "0x6457d61451f890bb5a4ccf55dfebbdf2341bc4df0b2f3364e7f82e3e2320056d",
+      "txId": "122e1c613ecfc0932723fe940a2600a3fc8d5933e26d0e635b5dac1ee24af2f3",
+      "feeGrains": 1000000,
+      "nonce": 4
+    },
+    "assign dot product": {
+      "height": 79,
+      "block": "0x87b69fd6faa3c94f0efe89c3965bcd03d9ed1f6ca3d7ba7fa65005bc4b097157",
+      "txId": "4cd4a6393cbf0dd21739a0d1c67253da3a35e4550778a5f14e417b2480e69822",
+      "feeGrains": 1000000,
+      "nonce": 5
+    },
+    "solve dot product": {
+      "height": 80,
+      "block": "0xb6004567f51fcf8ac74f896f47e1ac735ea9dc681175eeed2d038d3c23b9dfa9",
+      "txId": "f4c6fafe4bee73c9d74e371ba061bdbbed44808936b20f2240c4338f843f7c5a",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    "share earned GAMMA": {
+      "height": 81,
+      "block": "0x6be3b9ea3362bc41c5bbbb36b654ce416f54c1067d57e16d78bfebafa26e2549",
+      "txId": "f1b4860eede662449523a1ee6c519ad590a236aab2cbb4f8c46a88e0d474524a",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    "publish grader commission": {
+      "height": 82,
+      "block": "0xee1663d27cb79806db8194753c613c26ed5a73379514f9cc3d57ce3342643225",
+      "txId": "0dd87a778c696c8d384163d50bc688e3bc25db7d1993433a0b6680311ec72f7b",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    "back subnet grader": {
+      "height": 83,
+      "block": "0x4439aea7da9d00cecb78d78001ff7bd5330603d4a9d22fb80b101e58abbb2598",
+      "txId": "e612a815883167aae6d73b63959a0b2bb9c1302d65a01b79643e4137eb8612a3",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    "enable Yuma": {
+      "height": 84,
+      "block": "0xd4d73198fe0675fc2e3d197225770e6dce18d318b4d1d29e796826e3187b7d72",
+      "txId": "903fed7440aaca309992ac5f47b6a3aa90916ebcd4fb03235838c999e0c03a08",
+      "feeGrains": 1000000,
+      "nonce": 6
+    },
+    "enroll grader": {
+      "height": 85,
+      "block": "0x9c72115a4e6b3bfbc1c907151bbae7f093205e3a0820a4b8d827f2ecadd52eea",
+      "txId": "6e799e57ca608d859f9ce591146aaf058d61a06a8d1f01977eee1ad97f8fd36a",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    "enroll miner": {
+      "height": 86,
+      "block": "0x326d09839bdeeebd4ac526af22924ffbb9171b6deda439b8cb68f07a18bcc897",
+      "txId": "7b70d541088a0c491f15ab5b8b9433d8c974ea4e2e6019e9738875ee18cb533f",
+      "feeGrains": 1000000,
+      "nonce": 2
+    },
+    "grade miner": {
+      "height": 93,
+      "block": "0x43fecb83bca570814d9f651e357405b0fcf6ec6ec6da03037ef63d9b1725739c",
+      "txId": "5005488a91a0f7bebc569bd797a711bdfdb65cba9f1d7a566ad4b69f058aa8bd",
+      "feeGrains": 1000000,
+      "nonce": 2
+    },
+    "bid 1": {
+      "height": 101,
+      "block": "0x2f1e28d646738e2446128a290f5410546d32d28e373875b3be3e40d214996580",
+      "txId": "be8b031cf7439a6cd7e8ec5e0346bb683307aece4cf15c9c14e19ddadf97f2fe",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    "bid 2": {
+      "height": 102,
+      "block": "0x40bcb64c5e2995a765e763531d6daba3ad238d2d39443815a749e98ab1070fe6",
+      "txId": "28b5d929a6bcd07a71bdd87d9c8fa55fdea19ab2d85422e85229f8bdd4c84455",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    "ask 1": {
+      "height": 103,
+      "block": "0xf8c2563d67d642ac11cf2f4938af6c1a9557f29a5005f0c577f7eac39ef176b8",
+      "txId": "d8a9bb0746d87357e629aff430c39534d1344bfe3baba96a8aeaf94745c53f43",
+      "feeGrains": 1000000,
+      "nonce": 3
+    },
+    "ask 2": {
+      "height": 104,
+      "block": "0xa6010943aa0df51e771b560f4c38a6350fd4d018c48d18d33be473edb619293c",
+      "txId": "954fbff112716d8fe3e420014849839d31ae0190e2b85e41bb7f22cbc3d2bc9c",
+      "feeGrains": 1000000,
+      "nonce": 4
+    },
+    "buy GAMMA from miner": {
+      "height": 105,
+      "block": "0x06aeb61ebd0e70e7173e9b3f3127884ec0367a0f8994506d701d1cb079099ca4",
+      "txId": "c4f278558719f6ab13a493dcdb980ce3d6c3e8512c5a8037a799b3f45680e26d",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    "nominate chain validator": {
+      "height": 106,
+      "block": "0xce3d6a9048a48105fb26d0e327bca50611185253f27e88079c2cfc1bb4dff939",
+      "txId": "f59e9a6562617a27e0770e2adf97cc0eb4464942f21803f07d196c893fc7036e",
+      "feeGrains": 1000000,
+      "nonce": 2
+    }
+  },
+  "initialOwnerFunding": {
+    "height": 73,
+    "block": "0x47b9b6ff65b07fef1577d6de9aa05893ddcab6d9a9754ecb66f6ee9d91255e35",
+    "txId": "50c3c764de2270f45590443bfe23c464a83f8de777714f0be58f97b55556dad1",
+    "feeGrains": 1000000,
+    "nonce": 1
+  }
+}

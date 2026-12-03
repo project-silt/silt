@@ -502,6 +502,12 @@ button:disabled {
   gap: 18px;
 }
 
+#trade-history-status {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .side-title {
   font-size: 12px;
   font-weight: 650;

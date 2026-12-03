@@ -1,0 +1,539 @@
+{
+  "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3",
+  "image": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "baseline": {
+    "height": 55,
+    "block": "0x1888f1b58858338a3bb480b6cf44da8f87e24ea99bd25797c0cfdefc34979374",
+    "parent": "0x43de27664a59f41850c319f13d7f900c54d48aaa2dab54b2916608e48f552a0a",
+    "proofHeight": 54,
+    "view": 0,
+    "archiveParentView": 0,
+    "archiveParentCommits": [
+      "v1",
+      "v2",
+      "v3",
+      "v4"
+    ],
+    "inherentBytes": 21076,
+    "minSigners": 3,
+    "minStake": 450000000,
+    "fees": 0,
+    "powBefore": 8000000000,
+    "powAfter": 8000000000,
+    "posBefore": 5500000000,
+    "posAfter": 5750000000,
+    "burnedBefore": 0,
+    "burnedAfter": 0,
+    "wallets": {
+      "v1": {
+        "freeBefore": 7040500004,
+        "freeAfter": 7103000004,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      },
+      "v2": {
+        "freeBefore": 1953166666,
+        "freeAfter": 2015666666,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      },
+      "v3": {
+        "freeBefore": 1953166665,
+        "freeAfter": 2015666665,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      },
+      "v4": {
+        "freeBefore": 1953166665,
+        "freeAfter": 2015666665,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      }
+    },
+    "signers": [
+      "v1",
+      "v2",
+      "v3",
+      "v4"
+    ],
+    "signedBacking": 600000000,
+    "totalBacking": 600000000,
+    "fullCommitteeCredits": {
+      "v1": 62500000,
+      "v2": 62500000,
+      "v3": 62500000,
+      "v4": 62500000
+    },
+    "unpaidBurned": 0
+  },
+  "outage": [
+    {
+      "height": 60,
+      "block": "0x3d7f72facb782e68f89c0507c4931a44d411269449d8760c210216d03ff91458",
+      "parent": "0x8c00b27c476030fffb0b7fa59cbcc852ee46183a27c45274c907232864ed3d89",
+      "proofHeight": 59,
+      "view": 1099511627776,
+      "archiveParentView": 1099511627776,
+      "archiveParentCommits": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "inherentBytes": 15809,
+      "minSigners": 3,
+      "minStake": 450000000,
+      "fees": 0,
+      "powBefore": 8000000000,
+      "powAfter": 8000000000,
+      "posBefore": 6750000000,
+      "posAfter": 7000000000,
+      "burnedBefore": 0,
+      "burnedAfter": 0,
+      "wallets": {
+        "v1": {
+          "freeBefore": 7415500006,
+          "freeAfter": 7498833340,
+          "credit": 83333334,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v2": {
+          "freeBefore": 2328166665,
+          "freeAfter": 2411499998,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v3": {
+          "freeBefore": 2244833331,
+          "freeAfter": 2328166664,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v4": {
+          "freeBefore": 2161499998,
+          "freeAfter": 2161499998,
+          "credit": 0,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        }
+      },
+      "signers": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "signedBacking": 450000000,
+      "totalBacking": 600000000,
+      "fullCommitteeCredits": {
+        "v1": 62500000,
+        "v2": 62500000,
+        "v3": 62500000,
+        "v4": 62500000
+      },
+      "unpaidBurned": 0
+    },
+    {
+      "height": 61,
+      "block": "0xc8b890d2a4094bddaba482a0041ac1eb8bd4bed2c0b80d345c1ba537c5edc61e",
+      "parent": "0x3d7f72facb782e68f89c0507c4931a44d411269449d8760c210216d03ff91458",
+      "proofHeight": 60,
+      "view": 0,
+      "archiveParentView": 0,
+      "archiveParentCommits": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "inherentBytes": 15809,
+      "minSigners": 3,
+      "minStake": 450000000,
+      "fees": 0,
+      "powBefore": 8000000000,
+      "powAfter": 8000000000,
+      "posBefore": 7000000000,
+      "posAfter": 7250000000,
+      "burnedBefore": 0,
+      "burnedAfter": 0,
+      "wallets": {
+        "v1": {
+          "freeBefore": 7498833340,
+          "freeAfter": 7582166674,
+          "credit": 83333334,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v2": {
+          "freeBefore": 2411499998,
+          "freeAfter": 2494833331,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v3": {
+          "freeBefore": 2328166664,
+          "freeAfter": 2411499997,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v4": {
+          "freeBefore": 2161499998,
+          "freeAfter": 2161499998,
+          "credit": 0,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        }
+      },
+      "signers": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "signedBacking": 450000000,
+      "totalBacking": 600000000,
+      "fullCommitteeCredits": {
+        "v1": 62500000,
+        "v2": 62500000,
+        "v3": 62500000,
+        "v4": 62500000
+      },
+      "unpaidBurned": 0
+    },
+    {
+      "height": 62,
+      "block": "0x5844946062100177889f08088713b4a4aab776b1222d4c1ea736e0bee6ee9038",
+      "parent": "0xc8b890d2a4094bddaba482a0041ac1eb8bd4bed2c0b80d345c1ba537c5edc61e",
+      "proofHeight": 61,
+      "view": 0,
+      "archiveParentView": 0,
+      "archiveParentCommits": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "inherentBytes": 15809,
+      "minSigners": 3,
+      "minStake": 450000000,
+      "fees": 0,
+      "powBefore": 8000000000,
+      "powAfter": 8000000000,
+      "posBefore": 7250000000,
+      "posAfter": 7500000000,
+      "burnedBefore": 0,
+      "burnedAfter": 0,
+      "wallets": {
+        "v1": {
+          "freeBefore": 7582166674,
+          "freeAfter": 7665500008,
+          "credit": 83333334,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v2": {
+          "freeBefore": 2494833331,
+          "freeAfter": 2578166664,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v3": {
+          "freeBefore": 2411499997,
+          "freeAfter": 2494833330,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v4": {
+          "freeBefore": 2161499998,
+          "freeAfter": 2161499998,
+          "credit": 0,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        }
+      },
+      "signers": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "signedBacking": 450000000,
+      "totalBacking": 600000000,
+      "fullCommitteeCredits": {
+        "v1": 62500000,
+        "v2": 62500000,
+        "v3": 62500000,
+        "v4": 62500000
+      },
+      "unpaidBurned": 0
+    },
+    {
+      "height": 63,
+      "block": "0x3b2c5e9564474537f6c5620a80e4f5f521dce617e235fb4174f8a9f18d7855ad",
+      "parent": "0x5844946062100177889f08088713b4a4aab776b1222d4c1ea736e0bee6ee9038",
+      "proofHeight": 62,
+      "view": 0,
+      "archiveParentView": 0,
+      "archiveParentCommits": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "inherentBytes": 15809,
+      "minSigners": 3,
+      "minStake": 450000000,
+      "fees": 0,
+      "powBefore": 8000000000,
+      "powAfter": 8000000000,
+      "posBefore": 7500000000,
+      "posAfter": 7750000000,
+      "burnedBefore": 0,
+      "burnedAfter": 0,
+      "wallets": {
+        "v1": {
+          "freeBefore": 7665500008,
+          "freeAfter": 7748833342,
+          "credit": 83333334,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v2": {
+          "freeBefore": 2578166664,
+          "freeAfter": 2661499997,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v3": {
+          "freeBefore": 2494833330,
+          "freeAfter": 2578166663,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v4": {
+          "freeBefore": 2161499998,
+          "freeAfter": 2161499998,
+          "credit": 0,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        }
+      },
+      "signers": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "signedBacking": 450000000,
+      "totalBacking": 600000000,
+      "fullCommitteeCredits": {
+        "v1": 62500000,
+        "v2": 62500000,
+        "v3": 62500000,
+        "v4": 62500000
+      },
+      "unpaidBurned": 0
+    },
+    {
+      "height": 64,
+      "block": "0xbda63949f9ba9c2f81baea5071bceb6685447072361a70fe58478ec02265cfc4",
+      "parent": "0x3b2c5e9564474537f6c5620a80e4f5f521dce617e235fb4174f8a9f18d7855ad",
+      "proofHeight": 63,
+      "view": 1099511627776,
+      "archiveParentView": 1099511627776,
+      "archiveParentCommits": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "inherentBytes": 15809,
+      "minSigners": 3,
+      "minStake": 450000000,
+      "fees": 0,
+      "powBefore": 8000000000,
+      "powAfter": 8000000000,
+      "posBefore": 7750000000,
+      "posAfter": 8000000000,
+      "burnedBefore": 0,
+      "burnedAfter": 0,
+      "wallets": {
+        "v1": {
+          "freeBefore": 7748833342,
+          "freeAfter": 7832166676,
+          "credit": 83333334,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v2": {
+          "freeBefore": 2661499997,
+          "freeAfter": 2744833330,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v3": {
+          "freeBefore": 2578166663,
+          "freeAfter": 2661499996,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "v4": {
+          "freeBefore": 2161499998,
+          "freeAfter": 2161499998,
+          "credit": 0,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        }
+      },
+      "signers": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "signedBacking": 450000000,
+      "totalBacking": 600000000,
+      "fullCommitteeCredits": {
+        "v1": 62500000,
+        "v2": 62500000,
+        "v3": 62500000,
+        "v4": 62500000
+      },
+      "unpaidBurned": 0
+    }
+  ],
+  "resumed": {
+    "height": 67,
+    "block": "0xba82358b1668f539241f8e451b77ce16a630e9fee61b47cfb2dcfa7e25acc7fe",
+    "parent": "0xfd9e55ff814893567a29c973b05eac3b577b624ff83917c12ffe73efa79605d7",
+    "proofHeight": 66,
+    "view": 0,
+    "archiveParentView": 0,
+    "archiveParentCommits": [
+      "v1",
+      "v2",
+      "v3",
+      "v4"
+    ],
+    "inherentBytes": 21076,
+    "minSigners": 3,
+    "minStake": 450000000,
+    "fees": 0,
+    "powBefore": 8000000000,
+    "powAfter": 8000000000,
+    "posBefore": 8500000000,
+    "posAfter": 8750000000,
+    "burnedBefore": 0,
+    "burnedAfter": 0,
+    "wallets": {
+      "v1": {
+        "freeBefore": 7998833344,
+        "freeAfter": 8061333344,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      },
+      "v2": {
+        "freeBefore": 2911499996,
+        "freeAfter": 2973999996,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      },
+      "v3": {
+        "freeBefore": 2828166662,
+        "freeAfter": 2890666662,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      },
+      "v4": {
+        "freeBefore": 2161499998,
+        "freeAfter": 2223999998,
+        "credit": 62500000,
+        "bonded": 150000000,
+        "nominated": 0,
+        "unlocking": [],
+        "suspension": null
+      }
+    },
+    "signers": [
+      "v1",
+      "v2",
+      "v3",
+      "v4"
+    ],
+    "signedBacking": 600000000,
+    "totalBacking": 600000000,
+    "fullCommitteeCredits": {
+      "v1": 62500000,
+      "v2": 62500000,
+      "v3": 62500000,
+      "v4": 62500000
+    },
+    "unpaidBurned": 0
+  },
+  "allFiveFinalized": {
+    "height": 67,
+    "hash": "0xba82358b1668f539241f8e451b77ce16a630e9fee61b47cfb2dcfa7e25acc7fe"
+  }
+}

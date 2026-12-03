@@ -254,10 +254,18 @@ function drawMarket(resetPrice) {
   $("chart-axis").textContent = "Cumulative " + symbol;
   $("chart-hover").textContent = "";
   $("book-unit").textContent = "Size in " + symbol;
+  // Older recorded SDK snapshots contain placeholder empty trade arrays.
+  $("trade-history-status").hidden = state.tradeHistoryAvailable ?? !state.readOnly;
+  const coverage = $("depth-coverage");
+  coverage.hidden = !book.visibleOrdersPerSide;
+  coverage.textContent = book.visibleOrdersPerSide
+    ? "Depth shows the first " + book.visibleOrdersPerSide + " orders per side. This pair has " +
+      grouped(book.bidOrders) + " bids and " + grouped(book.askOrders) + " asks." : "";
   drawBook("bids",book.bids); drawBook("asks",book.asks);
   if (!state.readOnly) {
     if (resetPrice) defaultPrice();
     $("quantity-unit").textContent = symbol;
+    $("price-unit").textContent = "SILT per " + symbol;
     $("fee").textContent = grouped(state.fee) + " SILT";
     drawBalances(); drawActivity(); updateTicket();
   }

@@ -19,8 +19,30 @@ class ViewerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             levels([{"price": 7, "remaining": 1}], 100_000, False)
 
+    def test_v22_view_reads_bounded_depth_on_the_same_finalized_block(self):
+        chain = Mock()
+        chain.call.return_value = {"specVersion": 22}
+        chain.head.return_value = (42, "final")
+        def query(request, at):
+            self.assertEqual(at, "final")
+            if request == "Supply":
+                return {"fee": 1_000_000}
+            if "Subnet" in request:
+                return {"subnet": {"lot_size": 1}}
+            fields = request["BookPage"]
+            self.assertIsNone(fields["after"])
+            self.assertEqual(fields["limit"], 64)
+            if fields["side"] == "Sell":
+                return {"total": 0, "orders": [], "next": None}
+            return {"total": 1_100, "orders": [{"price": 3, "remaining": 1}]*64, "next": [3, 64]}
+        chain.query.side_effect = query
+        market = NativeMarkets(chain, ["SCI"]).state()["markets"][0]
+        self.assertEqual((market["bidOrders"], market["askOrders"]), ("1100", "0"))
+        self.assertEqual(market["bids"][0]["quantity"], "0.000000064")
+
     def test_registry_and_all_books_use_one_finalized_hash_and_refresh_after_new_blocks(self):
         chain = Mock()
+        chain.call.return_value = {"specVersion": 21}
         chain.head.side_effect = [(8, "block-a"), (8, "block-a"), (9, "block-b")]
         def query(request, block):
             if request == "Supply":
@@ -38,6 +60,7 @@ class ViewerTests(unittest.TestCase):
         first = markets.state()
         self.assertEqual([m["symbol"] for m in first["markets"]], ["SCI", "VEC"])
         self.assertTrue(first["readOnly"])
+        self.assertFalse(first["tradeHistoryAvailable"])
         self.assertEqual(first["fee"], "0.001")
         self.assertTrue(all(c.args[1] == "block-a" for c in chain.query.call_args_list))
         chain.query.reset_mock()

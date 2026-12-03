@@ -1,0 +1,544 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>tests.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>tests.rs</div><article><p class="source-path">Repository source</p><h1>tests.rs</h1><p><code>substrate/runtime/src/market/tests.rs</code></p><pre class="source-code"><code><span id="L1">use super::*;</span>
+<span id="L2">use crate::subnets::{Admission, Assignment, Output, Policy, Rules, Split, SubnetCall, GRAIN_UNIT};</span>
+<span id="L3">use crate::{Free, Runtime};</span>
+<span id="L4"></span>
+<span id="L5">mod capacity;</span>
+<span id="L6">mod signed;</span>
+<span id="L7"></span>
+<span id="L8">const OWNER: Account = [250; 32];</span>
+<span id="L9">const WORKER: Account = [1; 32];</span>
+<span id="L10">const BIDDER: Account = [2; 32];</span>
+<span id="L11">const SELLER: Account = [3; 32];</span>
+<span id="L12">const OTHER: Account = [4; 32];</span>
+<span id="L13"></span>
+<span id="L14">// Real registrations and accepted tasks seed each fixture&#x27;s supply.</span>
+<span id="L15">pub(super) fn earned_asset(name: &amp;[u8], lot_size: u64, worker: Account) -&gt; AssetId {</span>
+<span id="L16">    let id = AssetId::try_from(name.to_vec()).unwrap();</span>
+<span id="L17">    add_balance(&amp;OWNER, 3 * GRAIN_UNIT).unwrap();</span>
+<span id="L18">    let rules = Rules {</span>
+<span id="L19">        policy: Policy::Dot,</span>
+<span id="L20">        admission: Admission::Open,</span>
+<span id="L21">        split: Split {</span>
+<span id="L22">            miner: 10_000,</span>
+<span id="L23">            reviewers: 0,</span>
+<span id="L24">            owner: 0,</span>
+<span id="L25">        },</span>
+<span id="L26">    };</span>
+<span id="L27">    subnets::dispatch(</span>
+<span id="L28">        &amp;OWNER,</span>
+<span id="L29">        &amp;[9; 32],</span>
+<span id="L30">        1,</span>
+<span id="L31">        &amp;SubnetCall::Register {</span>
+<span id="L32">            id: id.clone(),</span>
+<span id="L33">            rules,</span>
+<span id="L34">            fixed: true,</span>
+<span id="L35">            lot_size,</span>
+<span id="L36">            max_burn: 3 * GRAIN_UNIT,</span>
+<span id="L37">            bootstrap_miner: None,</span>
+<span id="L38">        },</span>
+<span id="L39">    )</span>
+<span id="L40">    .unwrap();</span>
+<span id="L41">    let coordinate: BoundedVec&lt;i32, ConstU32&lt;64&gt;&gt; = vec![2].try_into().unwrap();</span>
+<span id="L42">    subnets::dispatch(</span>
+<span id="L43">        &amp;OWNER,</span>
+<span id="L44">        &amp;[9; 32],</span>
+<span id="L45">        2,</span>
+<span id="L46">        &amp;SubnetCall::Open {</span>
+<span id="L47">            id: id.clone(),</span>
+<span id="L48">            version: 1,</span>
+<span id="L49">            worker,</span>
+<span id="L50">            deadline: 10,</span>
+<span id="L51">            bounty: 0,</span>
+<span id="L52">            fee_per_vote: 0,</span>
+<span id="L53">            assignment: Assignment::Dot {</span>
+<span id="L54">                left: coordinate.clone(),</span>
+<span id="L55">                right: coordinate,</span>
+<span id="L56">            },</span>
+<span id="L57">        },</span>
+<span id="L58">    )</span>
+<span id="L59">    .unwrap();</span>
+<span id="L60">    subnets::dispatch(</span>
+<span id="L61">        &amp;worker,</span>
+<span id="L62">        &amp;[9; 32],</span>
+<span id="L63">        3,</span>
+<span id="L64">        &amp;SubnetCall::Submit {</span>
+<span id="L65">            id: id.clone(),</span>
+<span id="L66">            task: 1,</span>
+<span id="L67">            output: Output::Integer(4),</span>
+<span id="L68">        },</span>
+<span id="L69">    )</span>
+<span id="L70">    .unwrap();</span>
+<span id="L71">    id</span>
+<span id="L72">}</span>
+<span id="L73"></span>
+<span id="L74">fn place_order(who: &amp;Account, id: &amp;AssetId, side: Side, quantity: u64, price: u64) -&gt; Result&lt;()&gt; {</span>
+<span id="L75">    dispatch(</span>
+<span id="L76">        who,</span>
+<span id="L77">        4,</span>
+<span id="L78">        &amp;MarketCall::Place {</span>
+<span id="L79">            asset: id.clone(),</span>
+<span id="L80">            side,</span>
+<span id="L81">            quantity,</span>
+<span id="L82">            price,</span>
+<span id="L83">        },</span>
+<span id="L84">    )</span>
+<span id="L85">}</span>
+<span id="L86"></span>
+<span id="L87">fn cancel_order(who: &amp;Account, id: &amp;AssetId, order: u64) -&gt; Result&lt;()&gt; {</span>
+<span id="L88">    dispatch(</span>
+<span id="L89">        who,</span>
+<span id="L90">        4,</span>
+<span id="L91">        &amp;MarketCall::Cancel {</span>
+<span id="L92">            asset: id.clone(),</span>
+<span id="L93">            id: order,</span>
+<span id="L94">        },</span>
+<span id="L95">    )</span>
+<span id="L96">}</span>
+<span id="L97"></span>
+<span id="L98">fn audit_markets(assets: &amp;[&amp;AssetId]) {</span>
+<span id="L99">    audit_native_escrow().unwrap();</span>
+<span id="L100">    for &amp;id in assets {</span>
+<span id="L101">        subnets::audit(id, token_escrow(id)).unwrap();</span>
+<span id="L102">    }</span>
+<span id="L103">}</span>
+<span id="L104"></span>
+<span id="L105">#[test]</span>
+<span id="L106">fn three_makers_match_by_price_time_and_return_taker_price_improvement() {</span>
+<span id="L107">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L108">        let vec = earned_asset(b&quot;VEC&quot;, 10, WORKER);</span>
+<span id="L109">        subnets::dispatch(</span>
+<span id="L110">            &amp;WORKER,</span>
+<span id="L111">            &amp;[9; 32],</span>
+<span id="L112">            4,</span>
+<span id="L113">            &amp;SubnetCall::Transfer {</span>
+<span id="L114">                id: vec.clone(),</span>
+<span id="L115">                to: SELLER,</span>
+<span id="L116">                amount: 30,</span>
+<span id="L117">            },</span>
+<span id="L118">        )</span>
+<span id="L119">        .unwrap();</span>
+<span id="L120">        place_order(&amp;WORKER, &amp;vec, Side::Sell, 40, 5).unwrap();</span>
+<span id="L121">        place_order(&amp;SELLER, &amp;vec, Side::Sell, 20, 5).unwrap();</span>
+<span id="L122">        place_order(&amp;SELLER, &amp;vec, Side::Sell, 10, 4).unwrap();</span>
+<span id="L123">        add_balance(&amp;BIDDER, 100).unwrap();</span>
+<span id="L124">        place_order(&amp;BIDDER, &amp;vec, Side::Buy, 60, 9).unwrap();</span>
+<span id="L125">        assert_eq!(Free::&lt;Runtime&gt;::get(BIDDER), 100 - 4 - 5 * 5);</span>
+<span id="L126">        assert_eq!(Free::&lt;Runtime&gt;::get(WORKER), 20);</span>
+<span id="L127">        assert_eq!(Free::&lt;Runtime&gt;::get(SELLER), 9);</span>
+<span id="L128">        assert_eq!(subnets::balance(&amp;vec, &amp;BIDDER), 60);</span>
+<span id="L129">        let last = &amp;book(&amp;vec).unwrap().asks[0];</span>
+<span id="L130">        assert_eq!((last.id, last.remaining, last.owner), (2, 10, SELLER));</span>
+<span id="L131">        assert!(cancel_order(&amp;WORKER, &amp;vec, 2).is_err());</span>
+<span id="L132">        assert_eq!(token_escrow(&amp;vec), 10);</span>
+<span id="L133">        cancel_order(&amp;SELLER, &amp;vec, 2).unwrap();</span>
+<span id="L134">        assert_eq!(subnets::balance(&amp;vec, &amp;SELLER), 10);</span>
+<span id="L135">        assert!(place_order(&amp;BIDDER, &amp;vec, Side::Buy, 11, 1).is_err());</span>
+<span id="L136">        assert!(place_order(&amp;BIDDER, &amp;vec, Side::Buy, 10, 0).is_err());</span>
+<span id="L137">        audit_markets(&amp;[&amp;vec]);</span>
+<span id="L138">    })</span>
+<span id="L139">}</span>
+<span id="L140"></span>
+<span id="L141">#[test]</span>
+<span id="L142">fn self_cross_releases_the_resting_order_and_a_better_bid_preserves_all_resting_bids() {</span>
+<span id="L143">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L144">        let vec = earned_asset(b&quot;VEC&quot;, 1, WORKER);</span>
+<span id="L145">        let capacity = u64::from(MAX_RESTING_ORDERS);</span>
+<span id="L146">        add_balance(&amp;WORKER, capacity + 44).unwrap();</span>
+<span id="L147">        let tokens = subnets::balance(&amp;vec, &amp;WORKER);</span>
+<span id="L148">        place_order(&amp;WORKER, &amp;vec, Side::Sell, 2, 1).unwrap();</span>
+<span id="L149">        for _ in 0..capacity {</span>
+<span id="L150">            place_order(&amp;WORKER, &amp;vec, Side::Buy, 1, 1).unwrap();</span>
+<span id="L151">        }</span>
+<span id="L152">        assert!(book(&amp;vec).unwrap().asks.is_empty());</span>
+<span id="L153">        assert_eq!(subnets::balance(&amp;vec, &amp;WORKER), tokens);</span>
+<span id="L154">        assert_eq!(native_escrow(), capacity);</span>
+<span id="L155">        place_order(&amp;WORKER, &amp;vec, Side::Buy, 1, 2).unwrap();</span>
+<span id="L156">        let best = page(&amp;vec, Side::Buy, None, 2).unwrap();</span>
+<span id="L157">        assert_eq!(best.total, capacity + 1);</span>
+<span id="L158">        assert_eq!((best.orders[0].price, best.orders[0].id), (2, capacity + 2));</span>
+<span id="L159">        assert_eq!((best.orders[1].price, best.orders[1].id), (1, 2));</span>
+<span id="L160">        assert!(book(&amp;vec).is_err());</span>
+<span id="L161">        let snapshot = crate::economy::snapshot().unwrap().subnets.remove(0);</span>
+<span id="L162">        assert_eq!(snapshot.book.bids.len(), capacity as usize);</span>
+<span id="L163">        let depth = snapshot.partial_book.unwrap();</span>
+<span id="L164">        assert_eq!((depth.total_bids, depth.total_asks), (capacity+1, 0));</span>
+<span id="L165">        cancel_order(&amp;WORKER, &amp;vec, 2).unwrap();</span>
+<span id="L166">        assert_eq!((native_escrow(), Free::&lt;Runtime&gt;::get(WORKER)), (capacity + 1, 43));</span>
+<span id="L167">        assert_eq!(book(&amp;vec).unwrap().bids.len(), capacity as usize);</span>
+<span id="L168">        audit_markets(&amp;[&amp;vec]);</span>
+<span id="L169">    })</span>
+<span id="L170">}</span>
+<span id="L171"></span>
+<span id="L172">#[test]</span>
+<span id="L173">fn fractional_fee_uses_funded_depth_and_enforces_every_signed_limit() {</span>
+<span id="L174">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L175">        let vec = earned_asset(b&quot;VEC&quot;, 1000, WORKER);</span>
+<span id="L176">        let fee = 1_000_000;</span>
+<span id="L177">        assert_eq!(Free::&lt;Runtime&gt;::get(WORKER), 0);</span>
+<span id="L178">        assert!(quote_book_fee(&amp;WORKER, &amp;vec, 1, fee).is_err());</span>
+<span id="L179">        add_balance(&amp;BIDDER, fee).unwrap();</span>
+<span id="L180">        place_order(&amp;BIDDER, &amp;vec, Side::Buy, 500_000, 2_000).unwrap();</span>
+<span id="L181">        let quote = quote_book_fee(&amp;WORKER, &amp;vec, 1, fee).unwrap();</span>
+<span id="L182">        assert_eq!((quote.tokens_sold, quote.native_change), (500_000, 0));</span>
+<span id="L183">        assert!(quote_book_fee(&amp;BIDDER, &amp;vec, 1, fee).is_err());</span>
+<span id="L184">        let limits = BookFee {</span>
+<span id="L185">            asset: vec.clone(),</span>
+<span id="L186">            min_price: 2_000,</span>
+<span id="L187">            max_tokens: 500_000,</span>
+<span id="L188">            max_change: Some(0),</span>
+<span id="L189">            valid_until: 4,</span>
+<span id="L190">        };</span>
+<span id="L191">        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L192">        assert!(charge_book_fee(&amp;WORKER, 5, &amp;limits, fee).is_err());</span>
+<span id="L193">        assert!(charge_book_fee(</span>
+<span id="L194">            &amp;WORKER,</span>
+<span id="L195">            4,</span>
+<span id="L196">            &amp;BookFee {</span>
+<span id="L197">                min_price: 2_001,</span>
+<span id="L198">                ..limits.clone()</span>
+<span id="L199">            },</span>
+<span id="L200">            fee</span>
+<span id="L201">        )</span>
+<span id="L202">        .is_err());</span>
+<span id="L203">        assert!(charge_book_fee(</span>
+<span id="L204">            &amp;WORKER,</span>
+<span id="L205">            4,</span>
+<span id="L206">            &amp;BookFee {</span>
+<span id="L207">                max_tokens: 499_999,</span>
+<span id="L208">                ..limits.clone()</span>
+<span id="L209">            },</span>
+<span id="L210">            fee</span>
+<span id="L211">        )</span>
+<span id="L212">        .is_err());</span>
+<span id="L213">        assert!(charge_book_fee(&amp;OTHER, 4, &amp;limits, fee).is_err());</span>
+<span id="L214">        assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));</span>
+<span id="L215">        assert_eq!(charge_book_fee(&amp;WORKER, 4, &amp;limits, fee).unwrap(), quote);</span>
+<span id="L216">        assert_eq!(subnets::balance(&amp;vec, &amp;BIDDER), 500_000);</span>
+<span id="L217">        assert_eq!(native_escrow(), 0);</span>
+<span id="L218">        assert!(charge_book_fee(&amp;WORKER, 4, &amp;limits, fee).is_err());</span>
+<span id="L219">        assert_eq!(Free::&lt;Runtime&gt;::get(WORKER), 0);</span>
+<span id="L220">        audit_markets(&amp;[&amp;vec]);</span>
+<span id="L221">    })</span>
+<span id="L222">}</span>
+<span id="L223"></span>
+<span id="L224">#[test]</span>
+<span id="L225">fn integer_fee_change_is_strictly_less_than_the_marginal_lot_price() {</span>
+<span id="L226">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L227">        let vec = earned_asset(b&quot;VEC&quot;, 100, WORKER);</span>
+<span id="L228">        add_balance(&amp;BIDDER, 7).unwrap();</span>
+<span id="L229">        add_balance(&amp;OTHER, 30).unwrap();</span>
+<span id="L230">        place_order(&amp;BIDDER, &amp;vec, Side::Buy, 100, 7).unwrap();</span>
+<span id="L231">        place_order(&amp;OTHER, &amp;vec, Side::Buy, 500, 6).unwrap();</span>
+<span id="L232">        let limits = BookFee {</span>
+<span id="L233">            asset: vec.clone(),</span>
+<span id="L234">            min_price: 6,</span>
+<span id="L235">            max_tokens: 200,</span>
+<span id="L236">            max_change: Some(0),</span>
+<span id="L237">            valid_until: 4,</span>
+<span id="L238">        };</span>
+<span id="L239">        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L240">        assert!(charge_book_fee(&amp;WORKER, 4, &amp;limits, 9).is_err());</span>
+<span id="L241">        assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));</span>
+<span id="L242">        let q = charge_book_fee(</span>
+<span id="L243">            &amp;WORKER,</span>
+<span id="L244">            4,</span>
+<span id="L245">            &amp;BookFee {</span>
+<span id="L246">                max_change: Some(4),</span>
+<span id="L247">                ..limits</span>
+<span id="L248">            },</span>
+<span id="L249">            9,</span>
+<span id="L250">        )</span>
+<span id="L251">        .unwrap();</span>
+<span id="L252">        assert_eq!(</span>
+<span id="L253">            (q.tokens_sold, q.native_proceeds, q.native_change),</span>
+<span id="L254">            (200, 13, 4)</span>
+<span id="L255">        );</span>
+<span id="L256">        assert_eq!(</span>
+<span id="L257">            q.fills.iter().map(|f| f.maker_id).collect::&lt;Vec&lt;_&gt;&gt;(),</span>
+<span id="L258">            vec![1, 2]</span>
+<span id="L259">        );</span>
+<span id="L260">        assert_eq!(Free::&lt;Runtime&gt;::get(WORKER), 4);</span>
+<span id="L261">        assert_eq!(native_escrow(), 24);</span>
+<span id="L262">        audit_markets(&amp;[&amp;vec]);</span>
+<span id="L263">    })</span>
+<span id="L264">}</span>
+<span id="L265"></span>
+<span id="L266">#[test]</span>
+<span id="L267">fn atomic_two_book_transfer_delivers_exact_output_and_returns_both_kinds_of_change() {</span>
+<span id="L268">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L269">        let vec = earned_asset(b&quot;VEC&quot;, 100, WORKER);</span>
+<span id="L270">        let edit = earned_asset(b&quot;EDIT&quot;, 10, SELLER);</span>
+<span id="L271">        add_balance(&amp;BIDDER, 40).unwrap();</span>
+<span id="L272">        place_order(&amp;BIDDER, &amp;vec, Side::Buy, 200, 20).unwrap();</span>
+<span id="L273">        place_order(&amp;SELLER, &amp;edit, Side::Sell, 20, 3).unwrap();</span>
+<span id="L274">        let payment = |max_input, valid_until| MarketCall::PathPay {</span>
+<span id="L275">            sell: vec.clone(),</span>
+<span id="L276">            buy: edit.clone(),</span>
+<span id="L277">            recipient: OTHER,</span>
+<span id="L278">            max_input,</span>
+<span id="L279">            min_output: 25,</span>
+<span id="L280">            valid_until,</span>
+<span id="L281">        };</span>
+<span id="L282">        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L283">        assert!(dispatch(&amp;WORKER, 4, &amp;payment(100, 4)).is_err()); // Incomplete output depth.</span>
+<span id="L284">        assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));</span>
+<span id="L285">        place_order(&amp;SELLER, &amp;edit, Side::Sell, 20, 5).unwrap();</span>
+<span id="L286">        let quote = quote_path(&amp;WORKER, &amp;vec, &amp;edit, 25).unwrap();</span>
+<span id="L287">        assert_eq!(</span>
+<span id="L288">            (</span>
+<span id="L289">                quote.input,</span>
+<span id="L290">                quote.output,</span>
+<span id="L291">                quote.output_change,</span>
+<span id="L292">                quote.native_change</span>
+<span id="L293">            ),</span>
+<span id="L294">            (100, 25, 5, 9)</span>
+<span id="L295">        );</span>
+<span id="L296">        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L297">        assert!(dispatch(&amp;WORKER, 4, &amp;payment(99, 4)).is_err()); // Both books must roll back.</span>
+<span id="L298">        assert!(dispatch(&amp;WORKER, 5, &amp;payment(100, 4)).is_err());</span>
+<span id="L299">        assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));</span>
+<span id="L300">        dispatch(&amp;WORKER, 4, &amp;payment(100, 4)).unwrap();</span>
+<span id="L301">        assert_eq!(subnets::balance(&amp;vec, &amp;BIDDER), 100);</span>
+<span id="L302">        assert_eq!(subnets::balance(&amp;edit, &amp;OTHER), 25);</span>
+<span id="L303">        assert_eq!(subnets::balance(&amp;edit, &amp;WORKER), 5);</span>
+<span id="L304">        assert_eq!(Free::&lt;Runtime&gt;::get(WORKER), 9);</span>
+<span id="L305">        assert_eq!(Free::&lt;Runtime&gt;::get(SELLER), 11);</span>
+<span id="L306">        assert_eq!((native_escrow(), token_escrow(&amp;edit)), (20, 10));</span>
+<span id="L307">        audit_markets(&amp;[&amp;vec, &amp;edit]);</span>
+<span id="L308">    })</span>
+<span id="L309">}</span>
+<span id="L310"></span>
+<span id="L311">#[test]</span>
+<span id="L312">fn successful_fee_and_payment_match_reference_vectors() {</span>
+<span id="L313">    let mut lines = include_str!(&quot;../../../../test/fixtures/market-payments.csv&quot;).lines();</span>
+<span id="L314">    let columns: Vec&lt;_&gt; = lines.next().unwrap().split(&#x27;,&#x27;).skip(1).collect();</span>
+<span id="L315">    for row in lines {</span>
+<span id="L316">        let values: alloc::collections::BTreeMap&lt;&amp;str, u64&gt; = columns</span>
+<span id="L317">            .iter()</span>
+<span id="L318">            .copied()</span>
+<span id="L319">            .zip(row.split(&#x27;,&#x27;).skip(1).map(|x| x.parse().unwrap()))</span>
+<span id="L320">            .collect();</span>
+<span id="L321">        sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L322">            let id = earned_asset(b&quot;VEC&quot;, values[&quot;input_lot&quot;], WORKER);</span>
+<span id="L323">            let edit = earned_asset(b&quot;EDIT&quot;, values[&quot;output_lot&quot;], SELLER);</span>
+<span id="L324">            let initial = subnets::balance(&amp;id, &amp;WORKER);</span>
+<span id="L325">            add_balance(</span>
+<span id="L326">                &amp;BIDDER,</span>
+<span id="L327">                values[&quot;fee_lots&quot;] * values[&quot;fee_price&quot;] + 4 * values[&quot;bid_price&quot;],</span>
+<span id="L328">            )</span>
+<span id="L329">            .unwrap();</span>
+<span id="L330">            place_order(</span>
+<span id="L331">                &amp;BIDDER,</span>
+<span id="L332">                &amp;id,</span>
+<span id="L333">                Side::Buy,</span>
+<span id="L334">                values[&quot;fee_lots&quot;] * values[&quot;input_lot&quot;],</span>
+<span id="L335">                values[&quot;fee_price&quot;],</span>
+<span id="L336">            )</span>
+<span id="L337">            .unwrap();</span>
+<span id="L338">            place_order(</span>
+<span id="L339">                &amp;BIDDER,</span>
+<span id="L340">                &amp;id,</span>
+<span id="L341">                Side::Buy,</span>
+<span id="L342">                4 * values[&quot;input_lot&quot;],</span>
+<span id="L343">                values[&quot;bid_price&quot;],</span>
+<span id="L344">            )</span>
+<span id="L345">            .unwrap();</span>
+<span id="L346">            place_order(</span>
+<span id="L347">                &amp;SELLER,</span>
+<span id="L348">                &amp;edit,</span>
+<span id="L349">                Side::Sell,</span>
+<span id="L350">                values[&quot;first_lots&quot;] * values[&quot;output_lot&quot;],</span>
+<span id="L351">                values[&quot;first_price&quot;],</span>
+<span id="L352">            )</span>
+<span id="L353">            .unwrap();</span>
+<span id="L354">            place_order(</span>
+<span id="L355">                &amp;SELLER,</span>
+<span id="L356">                &amp;edit,</span>
+<span id="L357">                Side::Sell,</span>
+<span id="L358">                values[&quot;next_lots&quot;] * values[&quot;output_lot&quot;],</span>
+<span id="L359">                values[&quot;next_price&quot;],</span>
+<span id="L360">            )</span>
+<span id="L361">            .unwrap();</span>
+<span id="L362">            let fee = BookFee {</span>
+<span id="L363">                asset: id.clone(),</span>
+<span id="L364">                min_price: 1,</span>
+<span id="L365">                max_tokens: values[&quot;fee_input&quot;],</span>
+<span id="L366">                max_change: Some(values[&quot;fee_change&quot;]),</span>
+<span id="L367">                valid_until: 4,</span>
+<span id="L368">            };</span>
+<span id="L369">            let charge = charge_book_fee(&amp;WORKER, 4, &amp;fee, crate::BASE_FEE).unwrap();</span>
+<span id="L370">            assert_eq!(</span>
+<span id="L371">                (charge.tokens_sold, charge.native_change),</span>
+<span id="L372">                (values[&quot;fee_input&quot;], values[&quot;fee_change&quot;])</span>
+<span id="L373">            );</span>
+<span id="L374">            dispatch(</span>
+<span id="L375">                &amp;WORKER,</span>
+<span id="L376">                4,</span>
+<span id="L377">                &amp;MarketCall::PathPay {</span>
+<span id="L378">                    sell: id.clone(),</span>
+<span id="L379">                    buy: edit.clone(),</span>
+<span id="L380">                    recipient: OTHER,</span>
+<span id="L381">                    max_input: values[&quot;path_input&quot;],</span>
+<span id="L382">                    min_output: values[&quot;invoice&quot;],</span>
+<span id="L383">                    valid_until: 4,</span>
+<span id="L384">                },</span>
+<span id="L385">            )</span>
+<span id="L386">            .unwrap();</span>
+<span id="L387">            assert_eq!(</span>
+<span id="L388">                Free::&lt;Runtime&gt;::get(WORKER),</span>
+<span id="L389">                values[&quot;fee_change&quot;] + values[&quot;path_change&quot;]</span>
+<span id="L390">            );</span>
+<span id="L391">            assert_eq!(</span>
+<span id="L392">                subnets::balance(&amp;id, &amp;BIDDER),</span>
+<span id="L393">                values[&quot;fee_input&quot;] + values[&quot;path_input&quot;]</span>
+<span id="L394">            );</span>
+<span id="L395">            assert_eq!(</span>
+<span id="L396">                subnets::balance(&amp;id, &amp;WORKER),</span>
+<span id="L397">                initial - values[&quot;fee_input&quot;] - values[&quot;path_input&quot;]</span>
+<span id="L398">            );</span>
+<span id="L399">            assert_eq!(subnets::balance(&amp;edit, &amp;WORKER), values[&quot;output_change&quot;]);</span>
+<span id="L400">            assert_eq!(subnets::balance(&amp;edit, &amp;OTHER), values[&quot;invoice&quot;]);</span>
+<span id="L401">            audit_markets(&amp;[&amp;id, &amp;edit]);</span>
+<span id="L402">        })</span>
+<span id="L403">    }</span>
+<span id="L404">}</span>
+<span id="L405"></span>
+<span id="L406">#[test]</span>
+<span id="L407">fn passive_replacement_and_immediate_orders_preserve_price_time_and_custody() {</span>
+<span id="L408">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L409">        let asset = earned_asset(b&quot;OFF&quot;, 1, SELLER);</span>
+<span id="L410">        add_balance(&amp;BIDDER, 120).unwrap();</span>
+<span id="L411">        place_order(&amp;BIDDER, &amp;asset, Side::Buy, 10, 3).unwrap();</span>
+<span id="L412">        dispatch(</span>
+<span id="L413">            &amp;SELLER,</span>
+<span id="L414">            5,</span>
+<span id="L415">            &amp;MarketCall::PassiveSell {</span>
+<span id="L416">                asset: asset.clone(),</span>
+<span id="L417">                quantity: 10,</span>
+<span id="L418">                price: 3,</span>
+<span id="L419">            },</span>
+<span id="L420">        )</span>
+<span id="L421">        .unwrap();</span>
+<span id="L422">        let resting = book(&amp;asset).unwrap();</span>
+<span id="L423">        assert_eq!((resting.bids.len(), resting.asks.len()), (1, 1));</span>
+<span id="L424">        audit_markets(&amp;[&amp;asset]);</span>
+<span id="L425">        let ask = resting.asks[0].id;</span>
+<span id="L426">        assert!(dispatch(</span>
+<span id="L427">            &amp;SELLER,</span>
+<span id="L428">            6,</span>
+<span id="L429">            &amp;MarketCall::Replace {</span>
+<span id="L430">                asset: asset.clone(),</span>
+<span id="L431">                id: ask,</span>
+<span id="L432">                side: Side::Sell,</span>
+<span id="L433">                quantity: u64::MAX,</span>
+<span id="L434">                price: 3</span>
+<span id="L435">            }</span>
+<span id="L436">        )</span>
+<span id="L437">        .is_err());</span>
+<span id="L438">        assert_eq!(book(&amp;asset).unwrap(), resting);</span>
+<span id="L439">        dispatch(</span>
+<span id="L440">            &amp;SELLER,</span>
+<span id="L441">            6,</span>
+<span id="L442">            &amp;MarketCall::Replace {</span>
+<span id="L443">                asset: asset.clone(),</span>
+<span id="L444">                id: ask,</span>
+<span id="L445">                side: Side::Sell,</span>
+<span id="L446">                quantity: 9,</span>
+<span id="L447">                price: 4,</span>
+<span id="L448">            },</span>
+<span id="L449">        )</span>
+<span id="L450">        .unwrap();</span>
+<span id="L451">        assert!(book(&amp;asset).unwrap().asks[0].id &gt; ask);</span>
+<span id="L452">        let before = book(&amp;asset).unwrap();</span>
+<span id="L453">        let ioc = |min_fill| MarketCall::Immediate {</span>
+<span id="L454">            asset: asset.clone(),</span>
+<span id="L455">            side: Side::Buy,</span>
+<span id="L456">            quantity: 12,</span>
+<span id="L457">            price: 5,</span>
+<span id="L458">            min_fill,</span>
+<span id="L459">        };</span>
+<span id="L460">        assert!(dispatch(&amp;BIDDER, 7, &amp;ioc(10)).is_err());</span>
+<span id="L461">        assert_eq!(book(&amp;asset).unwrap(), before);</span>
+<span id="L462">        dispatch(&amp;BIDDER, 7, &amp;ioc(9)).unwrap();</span>
+<span id="L463">        assert_eq!(subnets::balance(&amp;asset, &amp;BIDDER), 9);</span>
+<span id="L464">        assert_eq!(Free::&lt;Runtime&gt;::get(BIDDER), 120 - 30 - 36);</span>
+<span id="L465">        let end = book(&amp;asset).unwrap();</span>
+<span id="L466">        assert!(end.asks.is_empty());</span>
+<span id="L467">        assert_eq!(end.bids, before.bids);</span>
+<span id="L468">        audit_markets(&amp;[&amp;asset]);</span>
+<span id="L469">    });</span>
+<span id="L470">}</span>
+<span id="L471"></span>
+<span id="L472">#[test]</span>
+<span id="L473">fn passive_buy_skips_equal_ask_and_immediate_order_can_expire_unfilled() {</span>
+<span id="L474">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L475">        let asset = earned_asset(b&quot;PB&quot;, 2, SELLER);</span>
+<span id="L476">        add_balance(&amp;BIDDER, 100).unwrap();</span>
+<span id="L477">        place_order(&amp;SELLER, &amp;asset, Side::Sell, 4, 2).unwrap();</span>
+<span id="L478">        place_order(&amp;SELLER, &amp;asset, Side::Sell, 6, 3).unwrap();</span>
+<span id="L479">        dispatch(</span>
+<span id="L480">            &amp;BIDDER,</span>
+<span id="L481">            7,</span>
+<span id="L482">            &amp;MarketCall::PassiveBuy {</span>
+<span id="L483">                asset: asset.clone(),</span>
+<span id="L484">                quantity: 8,</span>
+<span id="L485">                price: 3,</span>
+<span id="L486">            },</span>
+<span id="L487">        )</span>
+<span id="L488">        .unwrap();</span>
+<span id="L489">        let before = book(&amp;asset).unwrap();</span>
+<span id="L490">        assert_eq!((before.asks[0].remaining, before.bids[0].remaining), (6, 4));</span>
+<span id="L491">        assert_eq!(subnets::balance(&amp;asset, &amp;BIDDER), 4);</span>
+<span id="L492">        assert_eq!(Free::&lt;Runtime&gt;::get(BIDDER), 90);</span>
+<span id="L493">        assert_eq!(Free::&lt;Runtime&gt;::get(SELLER), 4);</span>
+<span id="L494">        let unfilled = MarketCall::Immediate {</span>
+<span id="L495">            asset: asset.clone(),</span>
+<span id="L496">            side: Side::Buy,</span>
+<span id="L497">            quantity: 4,</span>
+<span id="L498">            price: 1,</span>
+<span id="L499">            min_fill: 0,</span>
+<span id="L500">        };</span>
+<span id="L501">        dispatch(&amp;BIDDER, 8, &amp;unfilled).unwrap();</span>
+<span id="L502">        assert_eq!(book(&amp;asset).unwrap(), before);</span>
+<span id="L503">        assert_eq!(Free::&lt;Runtime&gt;::get(BIDDER), 90);</span>
+<span id="L504">        audit_markets(&amp;[&amp;asset]);</span>
+<span id="L505">    });</span>
+<span id="L506">}</span>
+<span id="L507"></span>
+<span id="L508">#[test]</span>
+<span id="L509">fn exact_send_funds_both_legs_returns_only_lot_dust_and_rolls_back_bounds() {</span>
+<span id="L510">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L511">        let src = earned_asset(b&quot;SRC&quot;, 2, WORKER);</span>
+<span id="L512">        let dst = earned_asset(b&quot;DST&quot;, 10, SELLER);</span>
+<span id="L513">        add_balance(&amp;BIDDER, 100).unwrap();</span>
+<span id="L514">        place_order(&amp;BIDDER, &amp;src, Side::Buy, 20, 7).unwrap();</span>
+<span id="L515">        place_order(&amp;SELLER, &amp;dst, Side::Sell, 20, 6).unwrap();</span>
+<span id="L516">        place_order(&amp;SELLER, &amp;dst, Side::Sell, 30, 8).unwrap();</span>
+<span id="L517">        let route = |min_output| MarketCall::PathSend {</span>
+<span id="L518">            sell: src.clone(),</span>
+<span id="L519">            buy: dst.clone(),</span>
+<span id="L520">            recipient: OTHER,</span>
+<span id="L521">            input: 8,</span>
+<span id="L522">            min_output,</span>
+<span id="L523">            valid_until: 10,</span>
+<span id="L524">        };</span>
+<span id="L525">        let before = book(&amp;src).unwrap();</span>
+<span id="L526">        let q = quote_send(&amp;WORKER, &amp;src, &amp;dst, 8).unwrap();</span>
+<span id="L527">        assert_eq!((q.input, q.output, q.native_change), (8, 40, 0));</span>
+<span id="L528">        assert!(dispatch(&amp;WORKER, 11, &amp;route(1)).is_err());</span>
+<span id="L529">        assert!(dispatch(&amp;WORKER, 8, &amp;route(41)).is_err());</span>
+<span id="L530">        assert_eq!(book(&amp;src).unwrap(), before);</span>
+<span id="L531">        dispatch(&amp;WORKER, 8, &amp;route(40)).unwrap();</span>
+<span id="L532">        assert_eq!(subnets::balance(&amp;dst, &amp;OTHER), 40);</span>
+<span id="L533">        // The remaining six SILT grains cannot purchase the next lot.</span>
+<span id="L534">        place_order(&amp;SELLER, &amp;dst, Side::Sell, 20, 11).unwrap();</span>
+<span id="L535">        assert_eq!(quote_send(&amp;WORKER, &amp;src, &amp;dst, 4).unwrap().native_change, 6);</span>
+<span id="L536">        assert!(quote_send(&amp;WORKER, &amp;src, &amp;dst, 9).is_err());</span>
+<span id="L537">        audit_markets(&amp;[&amp;src, &amp;dst]);</span>
+<span id="L538">    });</span>
+<span id="L539">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

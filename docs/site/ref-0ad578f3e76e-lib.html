@@ -1,0 +1,247 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>lib.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>lib.rs</div><article><p class="source-path">Repository source</p><h1>lib.rs</h1><p><code>substrate/election/src/lib.rs</code></p><pre class="source-code"><code><span id="L1">//! Elect Silt validators from a snapshot of separately funded stake positions.</span>
+<span id="L2">#![no_std]</span>
+<span id="L3"></span>
+<span id="L4">extern crate alloc;</span>
+<span id="L5"></span>
+<span id="L6">use alloc::collections::{BTreeMap, BTreeSet};</span>
+<span id="L7">use alloc::vec::Vec;</span>
+<span id="L8">use sp_arithmetic::Perquintill;</span>
+<span id="L9">use sp_npos_elections::{assignment_ratio_to_staked_normalized, seq_phragmen};</span>
+<span id="L10"></span>
+<span id="L11">pub type Account = [u8; 32];</span>
+<span id="L12">pub const MAX_ISSUED_GRAINS: u64 = 21_000_000 * 1_000_000_000;</span>
+<span id="L13">pub const MAX_NOMINEES: usize = 16;</span>
+<span id="L14">pub const MAX_SEATS: u16 = 64;</span>
+<span id="L15"></span>
+<span id="L16">/// Each entry represents a distinct balance already locked by the staking ledger.</span>
+<span id="L17">/// A self-bond names its owner&#x27;s validator account as its sole target.</span>
+<span id="L18">pub struct BondedPosition {</span>
+<span id="L19">    pub owner: Account,</span>
+<span id="L20">    pub id: u32,</span>
+<span id="L21">    pub grains: u64,</span>
+<span id="L22">    pub targets: Vec&lt;Account&gt;,</span>
+<span id="L23">}</span>
+<span id="L24"></span>
+<span id="L25">/// For each elected validator, the grains assigned to it by each owner.</span>
+<span id="L26">/// Summing the inner map gives the validator&#x27;s signing stake.</span>
+<span id="L27">pub type Exposures = BTreeMap&lt;Account, BTreeMap&lt;Account, u64&gt;&gt;;</span>
+<span id="L28"></span>
+<span id="L29">#[derive(Debug, PartialEq, Eq)]</span>
+<span id="L30">pub enum ElectionError {</span>
+<span id="L31">    InvalidSeatCount,</span>
+<span id="L32">    DuplicateCandidate,</span>
+<span id="L33">    DuplicatePosition,</span>
+<span id="L34">    TooManyTargets,</span>
+<span id="L35">    InvalidBudget,</span>
+<span id="L36">    Solver,</span>
+<span id="L37">}</span>
+<span id="L38"></span>
+<span id="L39">/// Elect at most `seats` validators using the Polkadot SDK&#x27;s sequential Phragmén.</span>
+<span id="L40">/// The caller supplies eligible candidates and a size-bounded snapshot of locked</span>
+<span id="L41">/// positions. Positions backing only retired or unelected candidates stay idle.</span>
+<span id="L42">/// A tiny split position can also stay idle if all SDK edges round to zero.</span>
+<span id="L43">pub fn elect(</span>
+<span id="L44">    seats: u16,</span>
+<span id="L45">    mut candidates: Vec&lt;Account&gt;,</span>
+<span id="L46">    mut positions: Vec&lt;BondedPosition&gt;,</span>
+<span id="L47">) -&gt; Result&lt;Exposures, ElectionError&gt; {</span>
+<span id="L48">    if seats == 0 || seats &gt; MAX_SEATS {</span>
+<span id="L49">        return Err(ElectionError::InvalidSeatCount);</span>
+<span id="L50">    }</span>
+<span id="L51">    candidates.sort_unstable();</span>
+<span id="L52">    if candidates.windows(2).any(|pair| pair[0] == pair[1]) {</span>
+<span id="L53">        return Err(ElectionError::DuplicateCandidate);</span>
+<span id="L54">    }</span>
+<span id="L55">    positions.sort_unstable_by_key(|p| (p.owner, p.id));</span>
+<span id="L56">    if positions</span>
+<span id="L57">        .windows(2)</span>
+<span id="L58">        .any(|p| (p[0].owner, p[0].id) == (p[1].owner, p[1].id))</span>
+<span id="L59">    {</span>
+<span id="L60">        return Err(ElectionError::DuplicatePosition);</span>
+<span id="L61">    }</span>
+<span id="L62"></span>
+<span id="L63">    // SDK voter identifiers index separate funded positions, so one owner can</span>
+<span id="L64">    // self-bond and separately nominate without merging those two budgets.</span>
+<span id="L65">    let mut total = 0_u64;</span>
+<span id="L66">    let mut voters = Vec::with_capacity(positions.len());</span>
+<span id="L67">    for (index, position) in positions.iter().enumerate() {</span>
+<span id="L68">        if position.targets.len() &gt; MAX_NOMINEES {</span>
+<span id="L69">            return Err(ElectionError::TooManyTargets);</span>
+<span id="L70">        }</span>
+<span id="L71">        total = total</span>
+<span id="L72">            .checked_add(position.grains)</span>
+<span id="L73">            .ok_or(ElectionError::InvalidBudget)?;</span>
+<span id="L74">        if position.grains == 0 || total &gt; MAX_ISSUED_GRAINS {</span>
+<span id="L75">            return Err(ElectionError::InvalidBudget);</span>
+<span id="L76">        }</span>
+<span id="L77">        let approvals: BTreeSet&lt;u64&gt; = position</span>
+<span id="L78">            .targets</span>
+<span id="L79">            .iter()</span>
+<span id="L80">            .filter_map(|who| candidates.binary_search(who).ok().map(|i| i as u64))</span>
+<span id="L81">            .collect();</span>
+<span id="L82">        voters.push((index as u64, position.grains, approvals));</span>
+<span id="L83">    }</span>
+<span id="L84">    let election = seq_phragmen::&lt;u64, Perquintill&gt;(</span>
+<span id="L85">        usize::from(seats),</span>
+<span id="L86">        (0..candidates.len() as u64).collect(),</span>
+<span id="L87">        voters,</span>
+<span id="L88">        None,</span>
+<span id="L89">    )</span>
+<span id="L90">    .map_err(|_| ElectionError::Solver)?;</span>
+<span id="L91">    let assignments = assignment_ratio_to_staked_normalized(election.assignments, |index| {</span>
+<span id="L92">        positions[*index as usize].grains</span>
+<span id="L93">    })</span>
+<span id="L94">    .map_err(|_| ElectionError::Solver)?;</span>
+<span id="L95"></span>
+<span id="L96">    let mut exposures = Exposures::new();</span>
+<span id="L97">    for assignment in assignments {</span>
+<span id="L98">        let owner = positions[assignment.who as usize].owner;</span>
+<span id="L99">        for (validator_index, grains) in assignment.distribution {</span>
+<span id="L100">            if grains &gt; 0 {</span>
+<span id="L101">                let validator = candidates[validator_index as usize];</span>
+<span id="L102">                let allocated = exposures</span>
+<span id="L103">                    .entry(validator)</span>
+<span id="L104">                    .or_default()</span>
+<span id="L105">                    .entry(owner)</span>
+<span id="L106">                    .or_default();</span>
+<span id="L107">                *allocated += u64::try_from(grains).map_err(|_| ElectionError::InvalidBudget)?;</span>
+<span id="L108">            }</span>
+<span id="L109">        }</span>
+<span id="L110">    }</span>
+<span id="L111">    Ok(exposures)</span>
+<span id="L112">}</span>
+<span id="L113"></span>
+<span id="L114">#[cfg(test)]</span>
+<span id="L115">mod tests {</span>
+<span id="L116">    use super::*;</span>
+<span id="L117">    use alloc::vec;</span>
+<span id="L118"></span>
+<span id="L119">    fn account(n: u8) -&gt; Account {</span>
+<span id="L120">        [n; 32]</span>
+<span id="L121">    }</span>
+<span id="L122"></span>
+<span id="L123">    fn position(owner: u8, id: u32, grains: u64, targets: &amp;[u8]) -&gt; BondedPosition {</span>
+<span id="L124">        BondedPosition {</span>
+<span id="L125">            owner: account(owner),</span>
+<span id="L126">            id,</span>
+<span id="L127">            grains,</span>
+<span id="L128">            targets: targets.iter().copied().map(account).collect(),</span>
+<span id="L129">        }</span>
+<span id="L130">    }</span>
+<span id="L131"></span>
+<span id="L132">    #[test]</span>
+<span id="L133">    fn sdk_three_candidate_example_preserves_each_budget() {</span>
+<span id="L134">        // Same election graph as the SDK&#x27;s phragmen_core_poc_works test.</span>
+<span id="L135">        let result = elect(</span>
+<span id="L136">            2,</span>
+<span id="L137">            vec![account(3), account(1), account(2)],</span>
+<span id="L138">            vec![</span>
+<span id="L139">                position(20, 0, 20, &amp;[3, 1]),</span>
+<span id="L140">                position(10, 0, 10, &amp;[2, 1]),</span>
+<span id="L141">                position(30, 0, 30, &amp;[2, 3]),</span>
+<span id="L142">            ],</span>
+<span id="L143">        )</span>
+<span id="L144">        .unwrap();</span>
+<span id="L145">        assert_eq!(</span>
+<span id="L146">            result,</span>
+<span id="L147">            BTreeMap::from([</span>
+<span id="L148">                (</span>
+<span id="L149">                    account(2),</span>
+<span id="L150">                    BTreeMap::from([(account(10), 10), (account(30), 15)])</span>
+<span id="L151">                ),</span>
+<span id="L152">                (</span>
+<span id="L153">                    account(3),</span>
+<span id="L154">                    BTreeMap::from([(account(20), 20), (account(30), 15)])</span>
+<span id="L155">                ),</span>
+<span id="L156">            ])</span>
+<span id="L157">        );</span>
+<span id="L158">    }</span>
+<span id="L159"></span>
+<span id="L160">    #[test]</span>
+<span id="L161">    fn self_bond_and_separate_nomination_aggregate_without_double_counting() {</span>
+<span id="L162">        let result = elect(</span>
+<span id="L163">            1,</span>
+<span id="L164">            vec![account(1), account(2)],</span>
+<span id="L165">            vec![</span>
+<span id="L166">                position(1, 0, 20, &amp;[1]),</span>
+<span id="L167">                position(1, 1, 5, &amp;[1, 2, 2]),</span>
+<span id="L168">                position(2, 0, 10, &amp;[2]),</span>
+<span id="L169">                position(3, 0, 2, &amp;[9]),</span>
+<span id="L170">            ],</span>
+<span id="L171">        )</span>
+<span id="L172">        .unwrap();</span>
+<span id="L173">        assert_eq!(</span>
+<span id="L174">            result,</span>
+<span id="L175">            BTreeMap::from([(account(1), BTreeMap::from([(account(1), 25)]))])</span>
+<span id="L176">        );</span>
+<span id="L177">    }</span>
+<span id="L178"></span>
+<span id="L179">    #[test]</span>
+<span id="L180">    fn reject_duplicate_position_and_supply_overflow() {</span>
+<span id="L181">        assert_eq!(</span>
+<span id="L182">            elect(</span>
+<span id="L183">                1,</span>
+<span id="L184">                vec![account(1)],</span>
+<span id="L185">                vec![position(1, 0, 1, &amp;[1]), position(1, 0, 1, &amp;[1]),]</span>
+<span id="L186">            ),</span>
+<span id="L187">            Err(ElectionError::DuplicatePosition)</span>
+<span id="L188">        );</span>
+<span id="L189">        assert_eq!(</span>
+<span id="L190">            elect(</span>
+<span id="L191">                1,</span>
+<span id="L192">                vec![account(1)],</span>
+<span id="L193">                vec![</span>
+<span id="L194">                    position(1, 0, MAX_ISSUED_GRAINS, &amp;[1]),</span>
+<span id="L195">                    position(2, 0, 1, &amp;[1]),</span>
+<span id="L196">                ]</span>
+<span id="L197">            ),</span>
+<span id="L198">            Err(ElectionError::InvalidBudget)</span>
+<span id="L199">        );</span>
+<span id="L200">    }</span>
+<span id="L201"></span>
+<span id="L202">    #[test]</span>
+<span id="L203">    fn tiny_split_budget_matches_sdk_rounding() {</span>
+<span id="L204">        let result = elect(</span>
+<span id="L205">            2,</span>
+<span id="L206">            vec![account(1), account(2)],</span>
+<span id="L207">            vec![</span>
+<span id="L208">                position(1, 0, 10, &amp;[1]),</span>
+<span id="L209">                position(2, 0, 10, &amp;[2]),</span>
+<span id="L210">                position(3, 0, 1, &amp;[1, 2]),</span>
+<span id="L211">            ],</span>
+<span id="L212">        )</span>
+<span id="L213">        .unwrap();</span>
+<span id="L214">        assert_eq!(</span>
+<span id="L215">            result,</span>
+<span id="L216">            BTreeMap::from([</span>
+<span id="L217">                (account(1), BTreeMap::from([(account(1), 10)])),</span>
+<span id="L218">                (account(2), BTreeMap::from([(account(2), 10)])),</span>
+<span id="L219">            ])</span>
+<span id="L220">        );</span>
+<span id="L221">    }</span>
+<span id="L222"></span>
+<span id="L223">    #[test]</span>
+<span id="L224">    fn reject_invalid_snapshot_limits() {</span>
+<span id="L225">        assert_eq!(</span>
+<span id="L226">            elect(MAX_SEATS + 1, vec![], vec![]),</span>
+<span id="L227">            Err(ElectionError::InvalidSeatCount)</span>
+<span id="L228">        );</span>
+<span id="L229">        assert_eq!(</span>
+<span id="L230">            elect(1, vec![account(1), account(1)], vec![]),</span>
+<span id="L231">            Err(ElectionError::DuplicateCandidate)</span>
+<span id="L232">        );</span>
+<span id="L233">        assert_eq!(</span>
+<span id="L234">            elect(</span>
+<span id="L235">                1,</span>
+<span id="L236">                vec![account(1)],</span>
+<span id="L237">                vec![position(2, 0, 1, &amp;[1; MAX_NOMINEES + 1])]</span>
+<span id="L238">            ),</span>
+<span id="L239">            Err(ElectionError::TooManyTargets)</span>
+<span id="L240">        );</span>
+<span id="L241">    }</span>
+<span id="L242">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

@@ -1,0 +1,435 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>test_sdk_wallet.py · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>test_sdk_wallet.py</div><article><p class="source-path">Repository source</p><h1>test_sdk_wallet.py</h1><p><code>test/test_sdk_wallet.py</code></p><pre class="source-code"><code><span id="L1">&quot;&quot;&quot;Charged base calls and paid calls both require an actual successful receipt.&quot;&quot;&quot;</span>
+<span id="L2"></span>
+<span id="L3">import hashlib</span>
+<span id="L4">import io</span>
+<span id="L5">import json</span>
+<span id="L6">import sys</span>
+<span id="L7">import unittest</span>
+<span id="L8">from pathlib import Path</span>
+<span id="L9">from unittest.mock import Mock, patch</span>
+<span id="L10"></span>
+<span id="L11">sys.path.insert(0, str(Path(__file__).resolve().parents[1] / &quot;substrate&quot; / &quot;clients&quot;))</span>
+<span id="L12">import sdk_wallet</span>
+<span id="L13"></span>
+<span id="L14"></span>
+<span id="L15">class RpcResponseTests(unittest.TestCase):</span>
+<span id="L16">    def rpc(self, response):</span>
+<span id="L17">        with patch(&quot;sdk_wallet.urlopen&quot;, return_value=io.BytesIO(json.dumps(response).encode())):</span>
+<span id="L18">            return sdk_wallet.rpc(&quot;http://localhost&quot;, &quot;read&quot;, [])</span>
+<span id="L19"></span>
+<span id="L20">    def test_valid_null_result_and_server_error(self):</span>
+<span id="L21">        self.assertIsNone(self.rpc({&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;result&quot;: None}))</span>
+<span id="L22">        with self.assertRaisesRegex(ValueError, &quot;read.*unavailable&quot;):</span>
+<span id="L23">            self.rpc({&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;error&quot;: {&quot;code&quot;: -32000, &quot;message&quot;: &quot;unavailable&quot;}})</span>
+<span id="L24"></span>
+<span id="L25">    def test_malformed_reply_fails_with_a_client_error(self):</span>
+<span id="L26">        base = {&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1}</span>
+<span id="L27">        for reply in ([], base, {**base, &quot;error&quot;: {}, &quot;result&quot;: None}, {**base, &quot;id&quot;: True, &quot;result&quot;: 0}):</span>
+<span id="L28">            with self.subTest(reply=reply), self.assertRaisesRegex(ValueError, &quot;RPC response&quot;):</span>
+<span id="L29">                self.rpc(reply)</span>
+<span id="L30"></span>
+<span id="L31"></span>
+<span id="L32">class ServiceTests(unittest.TestCase):</span>
+<span id="L33">    buyer = [1] * 32</span>
+<span id="L34">    provider = [2] * 32</span>
+<span id="L35">    invoice_asset = list(b&quot;SCI&quot;)</span>
+<span id="L36">    fee_asset = list(b&quot;VEC&quot;)</span>
+<span id="L37">    fee_grains = 1_000_000</span>
+<span id="L38">    offer_id = [3] * 32</span>
+<span id="L39"></span>
+<span id="L40">    def setUp(self):</span>
+<span id="L41">        self.chain = object.__new__(sdk_wallet.Chain)</span>
+<span id="L42">        self.chain.wallet = &quot;wallet&quot;</span>
+<span id="L43">        self.chain.head = Mock(return_value=(9, &quot;snapshot&quot;))</span>
+<span id="L44">        self.chain.call = Mock(return_value={&quot;specName&quot;: &quot;silt-sdk&quot;, &quot;specVersion&quot;: 20, &quot;transactionVersion&quot;: 1})</span>
+<span id="L45">        self.chain.query = self.query</span>
+<span id="L46">        self.chain.submit = Mock()</span>
+<span id="L47">        self.signer = self.buyer</span>
+<span id="L48">        self.holdings = {b&quot;SCI&quot;: 1, b&quot;VEC&quot;: self.fee_grains}</span>
+<span id="L49">        self.free = 0</span>
+<span id="L50">        self.offer = {&quot;asset&quot;: self.invoice_asset, &quot;price&quot;: 1, &quot;provider&quot;: self.provider,</span>
+<span id="L51">                      &quot;sponsorship&quot;: 2 * self.fee_grains}</span>
+<span id="L52">        self.buy = {&quot;offer&quot;: self.offer_id, &quot;request&quot;: [4] * 48, &quot;max_price&quot;: 1, &quot;valid_until&quot;: 10}</span>
+<span id="L53">        self.order_id = [5] * 32</span>
+<span id="L54">        self.purchase = {&quot;provider&quot;: self.provider, &quot;buyer&quot;: self.buyer, &quot;deadline&quot;: 10,</span>
+<span id="L55">                         &quot;refund_fee&quot;: self.fee_grains}</span>
+<span id="L56">        signer = patch(&quot;sdk_wallet.local&quot;, side_effect=self.local)</span>
+<span id="L57">        signer.start()</span>
+<span id="L58">        self.addCleanup(signer.stop)</span>
+<span id="L59"></span>
+<span id="L60">    def local(self, wallet, command, *args, **kwargs):</span>
+<span id="L61">        if command == &quot;address&quot;:</span>
+<span id="L62">            self.assertEqual(args[0], &quot;buyer.key&quot; if self.signer == self.buyer else &quot;provider.key&quot;)</span>
+<span id="L63">            return {&quot;account&quot;: bytes(self.signer).hex()}</span>
+<span id="L64">        if command == &quot;hash-call&quot;:</span>
+<span id="L65">            self.assertEqual(kwargs[&quot;data&quot;], {&quot;Service&quot;: {&quot;Buy&quot;: self.buy}})</span>
+<span id="L66">            return &quot;ab&quot; * 32</span>
+<span id="L67">        self.fail(f&quot;unexpected local wallet command {command}&quot;)</span>
+<span id="L68"></span>
+<span id="L69">    def query(self, query, block):</span>
+<span id="L70">        self.assertEqual(block, &quot;snapshot&quot;)</span>
+<span id="L71">        if query == &quot;Supply&quot;:</span>
+<span id="L72">            return {&quot;fee&quot;: self.fee_grains}</span>
+<span id="L73">        name, args = next(iter(query.items()))</span>
+<span id="L74">        if name == &quot;Account&quot;:</span>
+<span id="L75">            self.assertEqual(args[&quot;account&quot;], self.signer)</span>
+<span id="L76">            return {&quot;free&quot;: self.free, &quot;nonce&quot;: 7}</span>
+<span id="L77">        if name == &quot;Offer&quot;:</span>
+<span id="L78">            self.assertEqual(args[&quot;id&quot;], self.offer_id)</span>
+<span id="L79">            return self.offer</span>
+<span id="L80">        if name == &quot;Purchase&quot;:</span>
+<span id="L81">            self.assertEqual(args[&quot;id&quot;], self.order_id)</span>
+<span id="L82">            return self.purchase</span>
+<span id="L83">        if name == &quot;Holding&quot;:</span>
+<span id="L84">            self.assertEqual(args[&quot;account&quot;], self.buyer)</span>
+<span id="L85">            return {&quot;balance&quot;: self.holdings[bytes(args[&quot;asset&quot;])]}</span>
+<span id="L86">        if name == &quot;FeeQuote&quot;:</span>
+<span id="L87">            self.assertEqual(args[&quot;payer&quot;], self.buyer)</span>
+<span id="L88">            return {&quot;tokens_sold&quot;: self.fee_grains, &quot;native_change&quot;: 0}</span>
+<span id="L89">        if name == &quot;Grant&quot;:</span>
+<span id="L90">            self.assertEqual(args, {&quot;sponsor&quot;: self.provider, &quot;worker&quot;: self.buyer, &quot;nonce&quot;: 7})</span>
+<span id="L91">            return [[171] * 32, 10]</span>
+<span id="L92">        self.fail(f&quot;unexpected holder query {name}&quot;)</span>
+<span id="L93"></span>
+<span id="L94">    def book(self, asset):</span>
+<span id="L95">        return {&quot;Book&quot;: {&quot;asset&quot;: asset, &quot;min_price&quot;: 1, &quot;max_tokens&quot;: self.fee_grains,</span>
+<span id="L96">                         &quot;max_change&quot;: 0, &quot;valid_until&quot;: 10}}</span>
+<span id="L97"></span>
+<span id="L98">    def action(self, fee):</span>
+<span id="L99">        return {&quot;Paid&quot;: {&quot;fee&quot;: fee, &quot;call&quot;: {&quot;Service&quot;: {&quot;Buy&quot;: self.buy}}}}</span>
+<span id="L100"></span>
+<span id="L101">    def assert_rejected(self, action, reason):</span>
+<span id="L102">        key = &quot;buyer.key&quot; if self.signer == self.buyer else &quot;provider.key&quot;</span>
+<span id="L103">        with self.assertRaisesRegex(ValueError, reason):</span>
+<span id="L104">            self.chain.send(key, action)</span>
+<span id="L105">        self.chain.submit.assert_not_called()</span>
+<span id="L106"></span>
+<span id="L107">    def test_invoice_and_book_fee_share_the_last_grain(self):</span>
+<span id="L108">        action = self.action(self.book(self.invoice_asset))</span>
+<span id="L109">        self.holdings[b&quot;SCI&quot;] = self.fee_grains</span>
+<span id="L110">        self.assert_rejected(action, &quot;insufficient subnet grains&quot;)</span>
+<span id="L111">        self.holdings[b&quot;SCI&quot;] += 1</span>
+<span id="L112">        quote = self.chain.prepare(&quot;buyer.key&quot;, action, finalized=False)</span>
+<span id="L113">        self.chain.head.assert_called_with(False)</span>
+<span id="L114">        self.assertEqual(quote[&quot;invoice&quot;][&quot;grains&quot;], 1)</span>
+<span id="L115">        self.assertEqual(quote[&quot;fee_quote&quot;][&quot;tokens_sold&quot;], self.fee_grains)</span>
+<span id="L116"></span>
+<span id="L117">    def test_other_fee_sources_leave_exact_invoice_balance_spendable(self):</span>
+<span id="L118">        for fee in (self.book(self.fee_asset), &quot;Native&quot;, {&quot;Grant&quot;: {&quot;sponsor&quot;: self.provider}}, &quot;Service&quot;):</span>
+<span id="L119">            with self.subTest(fee=fee):</span>
+<span id="L120">                self.free = self.fee_grains if fee == &quot;Native&quot; else 0</span>
+<span id="L121">                action = self.action(fee)</span>
+<span id="L122">                self.holdings[b&quot;SCI&quot;] = 0</span>
+<span id="L123">                self.assert_rejected(action, &quot;insufficient subnet grains&quot;)</span>
+<span id="L124">                self.holdings[b&quot;SCI&quot;] = 1</span>
+<span id="L125">                self.assertEqual(self.chain.prepare(&quot;buyer.key&quot;, action)[&quot;invoice&quot;][&quot;grains&quot;], 1)</span>
+<span id="L126"></span>
+<span id="L127">    def test_provider_and_offer_limits_are_checked_before_signing(self):</span>
+<span id="L128">        action = self.action(&quot;Service&quot;)</span>
+<span id="L129">        self.offer[&quot;provider&quot;] = self.buyer</span>
+<span id="L130">        self.assert_rejected(action, &quot;buyer must differ&quot;)</span>
+<span id="L131">        self.offer[&quot;provider&quot;] = self.provider</span>
+<span id="L132">        self.offer[&quot;sponsorship&quot;] -= 1</span>
+<span id="L133">        self.assert_rejected(action, &quot;insufficient service sponsorship&quot;)</span>
+<span id="L134">        self.offer[&quot;sponsorship&quot;] += 1</span>
+<span id="L135">        self.buy[&quot;valid_until&quot;] = 9</span>
+<span id="L136">        self.assert_rejected(action, &quot;expired or repriced offer&quot;)</span>
+<span id="L137"></span>
+<span id="L138">    def test_delivery_checks_provider_and_last_eligible_block(self):</span>
+<span id="L139">        action = {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: {&quot;Service&quot;: {&quot;Deliver&quot;: {</span>
+<span id="L140">            &quot;order&quot;: self.order_id, &quot;result&quot;: [4] * 48, &quot;buyer_acceptance&quot;: {}}}}}}</span>
+<span id="L141">        self.free = self.fee_grains</span>
+<span id="L142">        self.assert_rejected(action, &quot;only the provider&quot;)</span>
+<span id="L143">        self.signer = self.provider</span>
+<span id="L144">        self.assertEqual(self.chain.prepare(&quot;provider.key&quot;, action)[&quot;action&quot;], action)</span>
+<span id="L145">        action[&quot;Paid&quot;][&quot;fee&quot;] = &quot;Service&quot;</span>
+<span id="L146">        self.assert_rejected(action, &quot;sponsorship unavailable for delivery&quot;)</span>
+<span id="L147">        action[&quot;Paid&quot;][&quot;fee&quot;] = &quot;Native&quot;</span>
+<span id="L148">        self.purchase[&quot;deadline&quot;] = 9</span>
+<span id="L149">        self.assert_rejected(action, &quot;delivery window expired&quot;)</span>
+<span id="L150">        self.purchase = None</span>
+<span id="L151">        self.assert_rejected(action, &quot;purchase is closed&quot;)</span>
+<span id="L152"></span>
+<span id="L153">    def test_refund_checks_buyer_first_eligible_block_and_reserve(self):</span>
+<span id="L154">        action = {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Service&quot;, &quot;call&quot;: {&quot;Service&quot;: {&quot;Refund&quot;: {&quot;order&quot;: self.order_id}}}}}</span>
+<span id="L155">        self.assert_rejected(action, &quot;before the deadline passes&quot;)</span>
+<span id="L156">        self.purchase[&quot;deadline&quot;] = 9</span>
+<span id="L157">        self.signer = self.provider</span>
+<span id="L158">        self.assert_rejected(action, &quot;only the buyer&quot;)</span>
+<span id="L159">        self.signer = self.buyer</span>
+<span id="L160">        self.assertEqual(self.chain.prepare(&quot;buyer.key&quot;, action)[&quot;action&quot;], action)</span>
+<span id="L161">        self.purchase[&quot;refund_fee&quot;] = 0</span>
+<span id="L162">        self.assert_rejected(action, &quot;no reserved refund fee&quot;)</span>
+<span id="L163">        action[&quot;Paid&quot;][&quot;fee&quot;] = self.book(self.fee_asset)</span>
+<span id="L164">        self.assertEqual(self.chain.prepare(&quot;buyer.key&quot;, action)[&quot;action&quot;], action)</span>
+<span id="L165">        self.purchase = None</span>
+<span id="L166">        self.assert_rejected(action, &quot;purchase is closed&quot;)</span>
+<span id="L167"></span>
+<span id="L168"></span>
+<span id="L169">class AdmissionPreviewTests(unittest.TestCase):</span>
+<span id="L170">    def test_fee_quote_is_bound_to_policy_price_and_skips_an_existing_gate(self):</span>
+<span id="L171">        chain = object.__new__(sdk_wallet.Chain)</span>
+<span id="L172">        chain.wallet = &quot;wallet&quot;</span>
+<span id="L173">        chain.call = Mock(return_value={&quot;specName&quot;: &quot;silt-sdk&quot;, &quot;specVersion&quot;: 20, &quot;transactionVersion&quot;: 1})</span>
+<span id="L174">        actor = [1] * 32</span>
+<span id="L175">        price = {&quot;Fee&quot;: {&quot;asset&quot;: &quot;Subnet&quot;, &quot;amount&quot;: 40, &quot;capacity&quot;: 3}}</span>
+<span id="L176">        admitted = False</span>
+<span id="L177">        def query(request, block):</span>
+<span id="L178">            self.assertEqual(block, &quot;pinned&quot;)</span>
+<span id="L179">            if request == &quot;Supply&quot;:</span>
+<span id="L180">                return {&quot;fee&quot;: 1}</span>
+<span id="L181">            if &quot;Account&quot; in request:</span>
+<span id="L182">                return {&quot;free&quot;: 10, &quot;nonce&quot;: 2}</span>
+<span id="L183">            if &quot;Subnet&quot; in request:</span>
+<span id="L184">                return {&quot;subnet&quot;: {&quot;version&quot;: 7, &quot;rules&quot;: {&quot;admission&quot;: price}}}</span>
+<span id="L185">            self.assertEqual(request, {&quot;Holding&quot;: {&quot;asset&quot;: [65, 65], &quot;account&quot;: actor}})</span>
+<span id="L186">            return {&quot;balance&quot;: 90, &quot;registered_miner&quot;: admitted}</span>
+<span id="L187">        chain.query = query</span>
+<span id="L188">        def quote(limit):</span>
+<span id="L189">            action = {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: {&quot;Subnet&quot;: {&quot;RegisterUid&quot;: {</span>
+<span id="L190">                &quot;id&quot;: [65,65], &quot;version&quot;: 7, &quot;coldkey&quot;: None, &quot;proof_nonce&quot;: None, &quot;max_admission&quot;: limit}}}}}</span>
+<span id="L191">            return chain.prepare(None, action, identity={&quot;account&quot;: bytes(actor).hex()}, snapshot=(10,&quot;pinned&quot;))</span>
+<span id="L192">        with self.assertRaisesRegex(ValueError, &quot;signed maximum&quot;):</span>
+<span id="L193">            quote(39)</span>
+<span id="L194">        self.assertEqual(quote(40)[&quot;admission_quote&quot;], {&quot;grains&quot;: 40, &quot;asset&quot;: &quot;AA&quot;})</span>
+<span id="L195">        admitted = True</span>
+<span id="L196">        self.assertNotIn(&quot;admission_quote&quot;, quote(0))</span>
+<span id="L197"></span>
+<span id="L198"></span>
+<span id="L199">class SigningVersionTests(unittest.TestCase):</span>
+<span id="L200">    def test_known_runtime_for_each_scheme_and_pinned_snapshot(self):</span>
+<span id="L201">        chain = object.__new__(sdk_wallet.Chain)</span>
+<span id="L202">        chain.wallet = &quot;wallet&quot;</span>
+<span id="L203">        chain.query = Mock(return_value={&quot;nonce&quot;: 3})</span>
+<span id="L204">        for version, scheme in ((10, &quot;ml-dsa-65&quot;), (20, &quot;ml-dsa-65&quot;), (16, &quot;sr25519&quot;), (23, &quot;sr25519&quot;), (24, &quot;ml-dsa-65&quot;)):</span>
+<span id="L205">            with self.subTest(version=version, scheme=scheme):</span>
+<span id="L206">                chain.call = Mock(return_value={&quot;specName&quot;: &quot;silt-sdk&quot;, &quot;specVersion&quot;: version, &quot;transactionVersion&quot;: 1})</span>
+<span id="L207">                quote = chain.prepare(None, {&quot;Bond&quot;: {&quot;amount&quot;: 1}}, snapshot=(8, &quot;pinned&quot;),</span>
+<span id="L208">                                      identity={&quot;scheme&quot;: scheme, &quot;account&quot;: &quot;01&quot; * 32})</span>
+<span id="L209">                self.assertEqual((quote[&quot;block&quot;], quote[&quot;nonce&quot;]), (&quot;pinned&quot;, 3))</span>
+<span id="L210">                chain.call.assert_called_once_with(&quot;state_getRuntimeVersion&quot;, &quot;pinned&quot;)</span>
+<span id="L211"></span>
+<span id="L212">    @patch(&quot;sdk_wallet.local&quot;)</span>
+<span id="L213">    def test_unsupported_runtime_or_wire_format_stops_before_wallet_access(self, signer):</span>
+<span id="L214">        chain = object.__new__(sdk_wallet.Chain)</span>
+<span id="L215">        chain.head = Mock(return_value=(8, &quot;pinned&quot;))</span>
+<span id="L216">        chain.query, chain.submit = Mock(), Mock()</span>
+<span id="L217">        known = {&quot;specName&quot;: &quot;silt-sdk&quot;, &quot;specVersion&quot;: 21, &quot;transactionVersion&quot;: 1}</span>
+<span id="L218">        for change in ({&quot;specName&quot;: &quot;other&quot;}, {&quot;specVersion&quot;: 28}, {&quot;specVersion&quot;: 9},</span>
+<span id="L219">                       {&quot;transactionVersion&quot;: 2}, {&quot;transactionVersion&quot;: True}, {&quot;transactionVersion&quot;: None}):</span>
+<span id="L220">            chain.call = Mock(return_value={**known, **change})</span>
+<span id="L221">            for action in ({&quot;Transfer&quot;: {&quot;to&quot;: [0] * 32, &quot;amount&quot;: 1}},</span>
+<span id="L222">                           {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: {&quot;Market&quot;: {}}}}):</span>
+<span id="L223">                with self.subTest(change=change, action=action), self.assertRaisesRegex(ValueError, &quot;transaction version&quot;):</span>
+<span id="L224">                    chain.send(&quot;wallet.key&quot;, action)</span>
+<span id="L225">                chain.query.assert_not_called()</span>
+<span id="L226">                chain.submit.assert_not_called()</span>
+<span id="L227">                signer.assert_not_called()</span>
+<span id="L228"></span>
+<span id="L229"></span>
+<span id="L230">class ReceiptTests(unittest.TestCase):</span>
+<span id="L231">    def test_grant_and_redemption_bind_to_worker_nonce_chain_and_call(self):</span>
+<span id="L232">        c = object.__new__(sdk_wallet.Chain)</span>
+<span id="L233">        c.wallet, c.genesis = &quot;wallet&quot;, &quot;0x&quot; + &quot;55&quot; * 32</span>
+<span id="L234">        c.head, c.query = Mock(return_value=(9, &quot;tip&quot;)), Mock(return_value={&quot;nonce&quot;: 4})</span>
+<span id="L235">        c.account, c.send = Mock(return_value=[7] * 32), Mock()</span>
+<span id="L236">        call = {&quot;Subnet&quot;: {&quot;CloseRound&quot;: {&quot;id&quot;: [65]}}}</span>
+<span id="L237">        request = {&quot;genesis&quot;: c.genesis, &quot;nonce&quot;: 4, &quot;expires&quot;: 13,</span>
+<span id="L238">                   &quot;account&quot;: [2] * 32, &quot;call&quot;: call, &quot;call_hash&quot;: &quot;ab&quot; * 32}</span>
+<span id="L239">        with patch(&quot;sdk_wallet.local&quot;, side_effect=lambda _, method, *args, **kw:</span>
+<span id="L240">                   &quot;ab&quot; * 32 if method == &quot;hash-call&quot; else {&quot;account&quot;: &quot;02&quot; * 32}):</span>
+<span id="L241">            c.fund_or_use_grant(&quot;sponsor.key&quot;, request)</span>
+<span id="L242">            c.send.assert_called_once_with(&quot;sponsor.key&quot;, {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: {&quot;Grant&quot;: {</span>
+<span id="L243">                &quot;worker&quot;: [2] * 32, &quot;nonce&quot;: 4, &quot;expires&quot;: 13, &quot;call_hash&quot;: [171] * 32}}}})</span>
+<span id="L244">            c.send.reset_mock()</span>
+<span id="L245">            c.fund_or_use_grant(&quot;worker.key&quot;, request, sponsor=&quot;public address&quot;)</span>
+<span id="L246">            c.send.assert_called_once_with(&quot;worker.key&quot;, {&quot;Paid&quot;: {&quot;fee&quot;: {&quot;Grant&quot;: {&quot;sponsor&quot;: [7] * 32}},</span>
+<span id="L247">                                                               &quot;call&quot;: call}}, expected_nonce=4)</span>
+<span id="L248">            c.send.reset_mock()</span>
+<span id="L249">            for change in ({&quot;genesis&quot;: &quot;12&quot; * 32}, {&quot;nonce&quot;: 5}, {&quot;expires&quot;: 9},</span>
+<span id="L250">                           {&quot;call_hash&quot;: &quot;1a&quot; * 32}, {&quot;account&quot;: [3] * 32}):</span>
+<span id="L251">                with self.subTest(change=change), self.assertRaises(ValueError):</span>
+<span id="L252">                    c.fund_or_use_grant(&quot;worker.key&quot;, {**request, **change}, sponsor=&quot;public address&quot;)</span>
+<span id="L253">            c.send.assert_not_called()</span>
+<span id="L254"></span>
+<span id="L255">    def chain(self, receipt):</span>
+<span id="L256">        class Responder(sdk_wallet.Chain):</span>
+<span id="L257">            def __init__(self):</span>
+<span id="L258">                self.wallet = &quot;wallet&quot;</span>
+<span id="L259">                self.genesis = &quot;00&quot; * 32</span>
+<span id="L260"></span>
+<span id="L261">            def prepare(self, key, action, finalized=True):</span>
+<span id="L262">                return {&quot;nonce&quot;: 3, &quot;height&quot;: 5, &quot;block&quot;: &quot;old&quot;, &quot;account&quot;: [1] * 32, &quot;action&quot;: action}</span>
+<span id="L263"></span>
+<span id="L264">            def submit(self, signed):</span>
+<span id="L265">                return signed</span>
+<span id="L266"></span>
+<span id="L267">            def wait(self, signed, since, finalized=True, parent=None):</span>
+<span id="L268">                return {&quot;block&quot;: &quot;0x123&quot;, &quot;receipt&quot;: receipt}</span>
+<span id="L269"></span>
+<span id="L270">        return Responder()</span>
+<span id="L271"></span>
+<span id="L272">    @patch(&quot;sdk_wallet.local&quot;, return_value={&quot;account&quot;: &quot;01&quot; * 32, &quot;nonce&quot;: 3})</span>
+<span id="L273">    def test_charged_mining_bond_and_transfer_failures_are_reported(self, _):</span>
+<span id="L274">        for action in (</span>
+<span id="L275">            {&quot;Bond&quot;: {&quot;amount&quot;: 4}},</span>
+<span id="L276">            {&quot;Transfer&quot;: {&quot;to&quot;: [7] * 32, &quot;amount&quot;: 4}},</span>
+<span id="L277">        ):</span>
+<span id="L278">            with self.subTest(action=action):</span>
+<span id="L279">                r = {</span>
+<span id="L280">                    &quot;account&quot;: [1] * 32,</span>
+<span id="L281">                    &quot;nonce&quot;: 3,</span>
+<span id="L282">                    &quot;error&quot;: list(b&quot;insufficient free balance&quot;),</span>
+<span id="L283">                }</span>
+<span id="L284">                with self.assertRaisesRegex(</span>
+<span id="L285">                    ValueError, &quot;charged dispatch failure.*insufficient free balance&quot;</span>
+<span id="L286">                ):</span>
+<span id="L287">                    self.chain(r).send(&quot;own.key&quot;, action, finalized=False)</span>
+<span id="L288"></span>
+<span id="L289">    def test_signer_or_nonce_change_aborts_before_broadcast(self):</span>
+<span id="L290">        chain = self.chain(None)</span>
+<span id="L291">        action = {&quot;Bond&quot;: {&quot;amount&quot;: 7}}</span>
+<span id="L292">        for account, nonce in [(&quot;02&quot; * 32, 3), (&quot;01&quot; * 32, 4)]:</span>
+<span id="L293">            with patch(&quot;sdk_wallet.local&quot;, return_value={&quot;account&quot;: account, &quot;nonce&quot;: nonce}), \</span>
+<span id="L294">                    patch.object(chain, &quot;submit&quot;) as submit:</span>
+<span id="L295">                with self.assertRaisesRegex(ValueError, &quot;differs from preflight&quot;):</span>
+<span id="L296">                    chain.send(&quot;own.key&quot;, action)</span>
+<span id="L297">                submit.assert_not_called()</span>
+<span id="L298"></span>
+<span id="L299">    @patch(&quot;sdk_wallet.local&quot;, return_value={&quot;account&quot;: &quot;01&quot; * 32, &quot;nonce&quot;: 3})</span>
+<span id="L300">    def test_missing_or_wrong_receipt_cannot_establish_success(self, _):</span>
+<span id="L301">        for receipt in (</span>
+<span id="L302">            None,</span>
+<span id="L303">            {&quot;account&quot;: [2] * 32, &quot;nonce&quot;: 3, &quot;error&quot;: None},</span>
+<span id="L304">            {&quot;account&quot;: [1] * 32, &quot;nonce&quot;: 4, &quot;error&quot;: None},</span>
+<span id="L305">        ):</span>
+<span id="L306">            with self.subTest(receipt=receipt), self.assertRaises(ValueError):</span>
+<span id="L307">                self.chain(receipt).send(</span>
+<span id="L308">                    &quot;own.key&quot;, {&quot;Nominate&quot;: {&quot;amount&quot;: 7, &quot;targets&quot;: [[8] * 32]}}</span>
+<span id="L309">                )</span>
+<span id="L310">        ok = {&quot;account&quot;: [1] * 32, &quot;nonce&quot;: 3, &quot;error&quot;: None}</span>
+<span id="L311">        self.assertEqual(</span>
+<span id="L312">            self.chain(ok).send(&quot;own.key&quot;, {&quot;Bond&quot;: {&quot;amount&quot;: 7}})[&quot;receipt&quot;], ok</span>
+<span id="L313">        )</span>
+<span id="L314"></span>
+<span id="L315">    def finalized_chain(self, heads):</span>
+<span id="L316">        block_hash = lambda n: &quot;0x&quot; + f&quot;{n:064x}&quot;</span>
+<span id="L317">        blocks = {</span>
+<span id="L318">            block_hash(n): {&quot;block&quot;: {&quot;header&quot;: {&quot;number&quot;: hex(n), &quot;parentHash&quot;: block_hash(n - 1)},</span>
+<span id="L319">                                      &quot;extrinsics&quot;: []}}</span>
+<span id="L320">            for n in range(4, 9)</span>
+<span id="L321">        }</span>
+<span id="L322">        signed = {&quot;extrinsic&quot;: &quot;0x0102&quot;, &quot;tx_id&quot;: &quot;00&quot; * 32,</span>
+<span id="L323">                  &quot;extrinsic_hash&quot;: &quot;0x&quot; + hashlib.blake2b(bytes([1, 2]), digest_size=32).hexdigest()}</span>
+<span id="L324">        blocks[block_hash(7)][&quot;block&quot;][&quot;extrinsics&quot;] = [signed[&quot;extrinsic&quot;]]</span>
+<span id="L325">        tips = iter(heads)</span>
+<span id="L326"></span>
+<span id="L327">        def rpc(method, *args):</span>
+<span id="L328">            if method == &quot;chain_getFinalizedHead&quot;:</span>
+<span id="L329">                n = next(tips)</span>
+<span id="L330">                return None if n is None else block_hash(n)</span>
+<span id="L331">            self.assertIsNotNone(args[0], &quot;an unspecified hash would read the best chain&quot;)</span>
+<span id="L332">            if method == &quot;chain_getBlockHash&quot;:</span>
+<span id="L333">                # An unavailable or stale best-chain height index.</span>
+<span id="L334">                return None if args[0] == 5 else block_hash(88)</span>
+<span id="L335">            block = blocks.get(args[0])</span>
+<span id="L336">            if method == &quot;chain_getHeader&quot;:</span>
+<span id="L337">                return block[&quot;block&quot;][&quot;header&quot;] if block is not None else None</span>
+<span id="L338">            if method == &quot;chain_getBlock&quot;:</span>
+<span id="L339">                return block</span>
+<span id="L340">            self.fail(f&quot;unexpected RPC {method}&quot;)</span>
+<span id="L341"></span>
+<span id="L342">        c = object.__new__(sdk_wallet.Chain)</span>
+<span id="L343">        c.call, c.query, c.timeout = Mock(side_effect=rpc), Mock(return_value={&quot;fee&quot;: 1_000_000}), 2</span>
+<span id="L344">        return c, signed, blocks, block_hash</span>
+<span id="L345"></span>
+<span id="L346">    @patch(&quot;sdk_wallet.time.sleep&quot;)</span>
+<span id="L347">    def test_finalized_receipt_uses_exact_ancestor_across_polls(self, _):</span>
+<span id="L348">        c, signed, _, h = self.finalized_chain([6, 8])</span>
+<span id="L349">        observed = c.wait(signed, 4, parent=h(4))</span>
+<span id="L350">        self.assertEqual((observed[&quot;height&quot;], observed[&quot;block&quot;], observed[&quot;finalized&quot;]), (7, h(7), True))</span>
+<span id="L351">        c.query.assert_called_once_with({&quot;Receipt&quot;: {&quot;tx&quot;: [0] * 32}}, h(7))</span>
+<span id="L352">        self.assertFalse(any(call.args[0] == &quot;chain_getBlockHash&quot; for call in c.call.call_args_list))</span>
+<span id="L353">        self.assertEqual([call.args[1] for call in c.call.call_args_list if call.args[0] == &quot;chain_getBlock&quot;],</span>
+<span id="L354">                         [h(5), h(6), h(7)])</span>
+<span id="L355"></span>
+<span id="L356">    def test_pending_user_receipt_crosses_an_upgrade_sized_block_entry(self):</span>
+<span id="L357">        chain, signed, blocks, block_hash = self.finalized_chain([8])</span>
+<span id="L358">        size = sdk_wallet.MAX_EXTRINSIC_BYTES + 10</span>
+<span id="L359">        wasm_length = ((size &lt;&lt; 2) | 2).to_bytes(4, &quot;little&quot;)</span>
+<span id="L360">        payload = bytes([5, 2, 3]) + wasm_length + bytes(size)</span>
+<span id="L361">        upgraded = ((len(payload) &lt;&lt; 2) | 2).to_bytes(4, &quot;little&quot;) + payload</span>
+<span id="L362">        blocks[block_hash(6)][&quot;block&quot;][&quot;extrinsics&quot;] = [&quot;0x&quot; + upgraded.hex()]</span>
+<span id="L363">        result = chain.wait(signed, 5, parent=block_hash(5))</span>
+<span id="L364">        self.assertEqual((result[&quot;height&quot;], result[&quot;block&quot;]), (7, block_hash(7)))</span>
+<span id="L365">        with self.assertRaises(ValueError):</span>
+<span id="L366">            sdk_wallet.extrinsic_bytes(&quot;0x&quot; + upgraded.hex())  # signed user payload limit still applies</span>
+<span id="L367"></span>
+<span id="L368">    def test_unavailable_or_disconnected_finalized_history_returns_no_receipt(self):</span>
+<span id="L369">        for problem in (&quot;missing head hash&quot;, &quot;missing ancestry&quot;, &quot;wrong height&quot;, &quot;wrong parent&quot;):</span>
+<span id="L370">            c, signed, blocks, h = self.finalized_chain([None if problem == &quot;missing head hash&quot; else 8])</span>
+<span id="L371">            if problem == &quot;missing ancestry&quot;:</span>
+<span id="L372">                del blocks[h(7)]</span>
+<span id="L373">            elif problem == &quot;wrong height&quot;:</span>
+<span id="L374">                blocks[h(7)][&quot;block&quot;][&quot;header&quot;][&quot;number&quot;] = &quot;0x6&quot;</span>
+<span id="L375">            elif problem == &quot;wrong parent&quot;:</span>
+<span id="L376">                blocks[h(7)][&quot;block&quot;][&quot;header&quot;][&quot;parentHash&quot;] = h(66)</span>
+<span id="L377">            with self.subTest(problem=problem), self.assertRaises(ValueError):</span>
+<span id="L378">                c.wait(signed, 6, parent=h(6))</span>
+<span id="L379">            c.query.assert_not_called()</span>
+<span id="L380"></span>
+<span id="L381">    def test_provisional_inclusion_follows_replacement_at_preview_height(self):</span>
+<span id="L382">        class Fork(sdk_wallet.Chain):</span>
+<span id="L383">            timeout = 1</span>
+<span id="L384"></span>
+<span id="L385">            def __init__(self):</span>
+<span id="L386">                pass</span>
+<span id="L387"></span>
+<span id="L388">            def head(self, finalized):</span>
+<span id="L389">                return 5, &quot;new5&quot;</span>
+<span id="L390"></span>
+<span id="L391">            def call(self, method, arg):</span>
+<span id="L392">                if method == &quot;chain_getBlockHash&quot;:</span>
+<span id="L393">                    return {4: &quot;shared4&quot;, 5: &quot;new5&quot;}[arg]</span>
+<span id="L394">                if method == &quot;chain_getHeader&quot;:</span>
+<span id="L395">                    return {&quot;parentHash&quot;: &quot;shared4&quot;}</span>
+<span id="L396">                if method == &quot;chain_getBlock&quot; and arg == &quot;new5&quot;:</span>
+<span id="L397">                    return {</span>
+<span id="L398">                        &quot;block&quot;: {</span>
+<span id="L399">                            &quot;header&quot;: {&quot;parentHash&quot;: &quot;shared4&quot;},</span>
+<span id="L400">                            &quot;extrinsics&quot;: [self.wire],</span>
+<span id="L401">                        }</span>
+<span id="L402">                    }</span>
+<span id="L403">                raise AssertionError(f&quot;unexpected RPC {method}&quot;)</span>
+<span id="L404"></span>
+<span id="L405">            def query(self, query, block):</span>
+<span id="L406">                return {&quot;fee&quot;: 1000000}</span>
+<span id="L407"></span>
+<span id="L408">        signed = {</span>
+<span id="L409">            &quot;extrinsic&quot;: &quot;0x0102&quot;,</span>
+<span id="L410">            &quot;tx_id&quot;: &quot;00&quot; * 32,</span>
+<span id="L411">            &quot;extrinsic_hash&quot;: &quot;0x&quot; + hashlib.blake2b(b&quot;\x01\x02&quot;, digest_size=32).hexdigest(),</span>
+<span id="L412">        }</span>
+<span id="L413">        node = Fork()</span>
+<span id="L414">        for wire in ([1, 2], &quot;0x0102&quot;):</span>
+<span id="L415">            node.wire = wire</span>
+<span id="L416">            observed = node.wait(signed, 5, False, &quot;orphan5&quot;)</span>
+<span id="L417">            self.assertEqual(</span>
+<span id="L418">                (observed[&quot;height&quot;], observed[&quot;block&quot;], observed[&quot;finalized&quot;]),</span>
+<span id="L419">                (5, &quot;new5&quot;, False),</span>
+<span id="L420">            )</span>
+<span id="L421">        with self.assertRaisesRegex(ValueError, &quot;hash differs&quot;):</span>
+<span id="L422">            node.wait({**signed, &quot;extrinsic_hash&quot;: &quot;f0&quot; * 32}, 5, False, &quot;orphan5&quot;)</span>
+<span id="L423">        for wire in ([True, 2], [256], &quot;0x1&quot;, &quot;12&quot;, [], [None]):</span>
+<span id="L424">            with self.subTest(wire=wire), self.assertRaises(ValueError):</span>
+<span id="L425">                sdk_wallet.extrinsic_bytes(wire)</span>
+<span id="L426"></span>
+<span id="L427"></span>
+<span id="L428"></span>
+<span id="L429">if __name__ == &quot;__main__&quot;:</span>
+<span id="L430">    unittest.main()</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

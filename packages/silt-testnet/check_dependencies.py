@@ -13,6 +13,7 @@ BUILDS = (
     ("node", "substrate/sdk-node", LINUX, []),
     ("wallet", "substrate/clients/wallet", LINUX, []),
     ("runtime", "substrate/runtime", "wasm32v1-none", ["--no-default-features", "--features", "sdk"]),
+    ("browser-wallet-crypto", "substrate/clients/browser-wallet-crypto", "wasm32v1-none", []),
 )
 
 

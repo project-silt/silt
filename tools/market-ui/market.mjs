@@ -156,7 +156,7 @@ export class DemoMarket {
         name: 'Demo trader', address: actor,
         balances: Object.fromEntries(ASSETS.map(asset => [asset, formatUnits(balance(this.ledger, actor, asset))])),
       },
-      readOnly: false, fee: formatUnits(FEE), revision: this.revision,
+      readOnly: false, tradeHistoryAvailable: true, fee: formatUnits(FEE), revision: this.revision,
     };
   }
 }

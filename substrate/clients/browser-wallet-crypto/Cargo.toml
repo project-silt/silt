@@ -1,0 +1,26 @@
+[package]
+name = "silt-browser-wallet-crypto"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fips204 = { version = "=0.4.6", default-features = false, features = ["ml-dsa-65"] }
+sha2 = { version = "=0.10.9", default-features = false }
+blake2 = { version = "=0.10.6", default-features = false }
+bs58 = { version = "=0.5.1", default-features = false }
+bip39 = { version = "=2.2.2", default-features = false }
+schnorrkel = { version = "=0.11.5", default-features = false }
+rand_chacha = { version = "=0.3.1", default-features = false }
+rand_core = { version = "=0.6.4", default-features = false }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+codegen-units = 1
+lto = true
+strip = true

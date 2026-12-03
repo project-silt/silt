@@ -28,6 +28,9 @@ pub(crate) fn describe(
     };
     let mut fee = json!({"asset":"SILT","fee_grains":BASE_FEE,"fee_tokens":units(BASE_FEE),"payer":address(actor)});
     match paid.map(|(f, _)| f).unwrap_or(&FeePayment::Native) {
+        FeePayment::StakedBook { .. } => {
+            return Err("paying from subnet stake requires the SDK v11 wallet and runtime".into());
+        }
         FeePayment::Book(limits) => {
             let q = market::charge_book_fee(&actor, next, limits, BASE_FEE)?;
             fee = json!({"kind":"book","asset":ticker(&limits.asset)?,"grains_per_unit":1_000_000_000u64,

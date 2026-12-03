@@ -1,0 +1,353 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>rounds.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>rounds.rs</div><article><p class="source-path">Repository source</p><h1>rounds.rs</h1><p><code>substrate/runtime/src/subnets/rounds.rs</code></p><pre class="source-code"><code><span id="L1">//! Parallel assignments share the subnet&#x27;s ordinary block allowance. Review votes</span>
+<span id="L2">//! name the exact artifacts in roster order, and every positive row has equal voice.</span>
+<span id="L3">use super::*;</span>
+<span id="L4"></span>
+<span id="L5">type Roster&lt;T&gt; = BoundedVec&lt;T, ConstU32&lt;32&gt;&gt;;</span>
+<span id="L6">pub type Jobs = Roster&lt;(Account, Assignment)&gt;;</span>
+<span id="L7">pub type Scores = Roster&lt;(Option&lt;Digest48&gt;, u16)&gt;;</span>
+<span id="L8">const ROW_UNITS: u64 = 1 &lt;&lt; 32;</span>
+<span id="L9"></span>
+<span id="L10">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]</span>
+<span id="L11">pub struct Round {</span>
+<span id="L12">    pub id: u64,</span>
+<span id="L13">    pub version: u32,</span>
+<span id="L14">    pub terms: Digest48,</span>
+<span id="L15">    pub submit_until: u32,</span>
+<span id="L16">    pub review_until: u32,</span>
+<span id="L17">    pub jobs: Jobs,</span>
+<span id="L18">    pub outputs: Roster&lt;Option&lt;Output&gt;&gt;,</span>
+<span id="L19">    pub weights: Roster&lt;u64&gt;,</span>
+<span id="L20">    pub ballots: BoundedVec&lt;(Account, bool), ConstU32&lt;31&gt;&gt;,</span>
+<span id="L21">}</span>
+<span id="L22"></span>
+<span id="L23">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]</span>
+<span id="L24">pub struct RoundSettlement {</span>
+<span id="L25">    pub id: u64,</span>
+<span id="L26">    pub version: u32,</span>
+<span id="L27">    pub terms: Digest48,</span>
+<span id="L28">    pub height: u32,</span>
+<span id="L29">    pub verdict: Verdict,</span>
+<span id="L30">    pub miners: Roster&lt;(Account, u64)&gt;,</span>
+<span id="L31">    pub reviewers: BoundedVec&lt;(Account, u64), ConstU32&lt;31&gt;&gt;,</span>
+<span id="L32">    pub owner_reward: u64,</span>
+<span id="L33">    pub minted: u64,</span>
+<span id="L34">}</span>
+<span id="L35"></span>
+<span id="L36">#[frame_support::storage_alias]</span>
+<span id="L37">type ParallelEnabled = StorageValue&lt;SiltSubnets, bool, ValueQuery&gt;;</span>
+<span id="L38">#[frame_support::storage_alias]</span>
+<span id="L39">type Rounds = StorageMap&lt;SiltSubnets, Blake2_128Concat, AssetId, Round&gt;;</span>
+<span id="L40">#[frame_support::storage_alias]</span>
+<span id="L41">type LastRound = StorageMap&lt;SiltSubnets, Blake2_128Concat, AssetId, RoundSettlement&gt;;</span>
+<span id="L42"></span>
+<span id="L43">/// Genesis switch for chains using this version of the economic calls.</span>
+<span id="L44">pub fn enable_parallel_work() {</span>
+<span id="L45">    ParallelEnabled::put(true);</span>
+<span id="L46">}</span>
+<span id="L47">pub fn parallel_work_enabled() -&gt; bool {</span>
+<span id="L48">    ParallelEnabled::get()</span>
+<span id="L49">}</span>
+<span id="L50">pub fn round(id: &amp;AssetId) -&gt; Option&lt;Round&gt; {</span>
+<span id="L51">    Rounds::get(id)</span>
+<span id="L52">}</span>
+<span id="L53">pub fn last_round(id: &amp;AssetId) -&gt; Option&lt;RoundSettlement&gt; {</span>
+<span id="L54">    LastRound::get(id)</span>
+<span id="L55">}</span>
+<span id="L56">pub(super) fn is_open(id: &amp;AssetId) -&gt; bool {</span>
+<span id="L57">    Rounds::contains_key(id)</span>
+<span id="L58">}</span>
+<span id="L59">pub(super) fn assigned(id: &amp;AssetId, worker: &amp;Account) -&gt; bool {</span>
+<span id="L60">    round(id).is_some_and(|r| r.jobs.binary_search_by_key(worker, |j| j.0).is_ok())</span>
+<span id="L61">}</span>
+<span id="L62">pub(super) fn paid_at(id: &amp;AssetId, height: u32) -&gt; bool {</span>
+<span id="L63">    last_round(id).is_some_and(|r| r.verdict == Verdict::Accepted &amp;&amp; r.height == height)</span>
+<span id="L64">}</span>
+<span id="L65"></span>
+<span id="L66">impl Round {</span>
+<span id="L67">    fn bind(&amp;self, version: u32, number: u64, terms: &amp;Digest48) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L68">        if self.id != number || self.version != version || &amp;self.terms != terms {</span>
+<span id="L69">            return Err(&quot;stale round number, terms or policy version&quot;.into());</span>
+<span id="L70">        }</span>
+<span id="L71">        Ok(())</span>
+<span id="L72">    }</span>
+<span id="L73">    fn submissions_frozen(&amp;self, height: u32) -&gt; bool {</span>
+<span id="L74">        height &gt; self.submit_until || self.outputs.iter().all(Option::is_some)</span>
+<span id="L75">    }</span>
+<span id="L76">}</span>
+<span id="L77"></span>
+<span id="L78">/// Largest remainder. Equal residuals use canonical account order rotated by</span>
+<span id="L79">/// previous issuance so a repeated one-grain tie alternates between workers.</span>
+<span id="L80">fn distribute(pot: u64, weights: &amp;[u64], cursor: u64) -&gt; Vec&lt;u64&gt; {</span>
+<span id="L81">    let total: u128 = weights.iter().copied().map(u128::from).sum();</span>
+<span id="L82">    if total == 0 {</span>
+<span id="L83">        return alloc::vec![0; weights.len()];</span>
+<span id="L84">    }</span>
+<span id="L85">    let mut out = Vec::with_capacity(weights.len());</span>
+<span id="L86">    let mut ranked = Vec::with_capacity(weights.len());</span>
+<span id="L87">    for (i, &amp;weight) in weights.iter().enumerate() {</span>
+<span id="L88">        let amount = u128::from(pot) * u128::from(weight);</span>
+<span id="L89">        out.push((amount / total) as u64);</span>
+<span id="L90">        let start = (cursor % weights.len() as u64) as usize;</span>
+<span id="L91">        ranked.push((</span>
+<span id="L92">            core::cmp::Reverse(amount % total),</span>
+<span id="L93">            (i + weights.len() - start) % weights.len(),</span>
+<span id="L94">            i,</span>
+<span id="L95">        ));</span>
+<span id="L96">    }</span>
+<span id="L97">    ranked.sort_unstable();</span>
+<span id="L98">    let remaining = pot - out.iter().sum::&lt;u64&gt;();</span>
+<span id="L99">    for (_, _, i) in ranked.into_iter().take(remaining as usize) {</span>
+<span id="L100">        out[i] += 1;</span>
+<span id="L101">    }</span>
+<span id="L102">    out</span>
+<span id="L103">}</span>
+<span id="L104"></span>
+<span id="L105">pub(super) fn apply(ctx: &amp;WorkContext&lt;&#x27;_&gt;, call: &amp;SubnetCall) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L106">    if !parallel_work_enabled() {</span>
+<span id="L107">        return Err(&quot;parallel work is unavailable on this chain&quot;.into());</span>
+<span id="L108">    }</span>
+<span id="L109">    match call {</span>
+<span id="L110">        SubnetCall::OpenRound {</span>
+<span id="L111">            id,</span>
+<span id="L112">            version,</span>
+<span id="L113">            submit_until,</span>
+<span id="L114">            review_until,</span>
+<span id="L115">            jobs,</span>
+<span id="L116">        } =&gt; {</span>
+<span id="L117">            let mut net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L118">            if matches!(net.rules.policy, Policy::Epoch { .. })</span>
+<span id="L119">                || net.owner != *ctx.actor</span>
+<span id="L120">                || net.version != *version</span>
+<span id="L121">                || net.active.is_some()</span>
+<span id="L122">                || is_open(id)</span>
+<span id="L123">                || net</span>
+<span id="L124">                    .last</span>
+<span id="L125">                    .as_ref()</span>
+<span id="L126">                    .is_some_and(|s| s.height == ctx.height &amp;&amp; s.verdict == Verdict::Accepted)</span>
+<span id="L127">                || paid_at(id, ctx.height)</span>
+<span id="L128">            {</span>
+<span id="L129">                return Err(&quot;unavailable round, owner or policy version&quot;.into());</span>
+<span id="L130">            }</span>
+<span id="L131">            let reviewed = matches!(net.rules.policy, Policy::Review { .. });</span>
+<span id="L132">            if *submit_until &lt;= ctx.height</span>
+<span id="L133">                || review_until &lt; submit_until</span>
+<span id="L134">                || (review_until &gt; submit_until) != reviewed</span>
+<span id="L135">                || *review_until - ctx.height &gt; 4096</span>
+<span id="L136">            {</span>
+<span id="L137">                return Err(&quot;invalid submission or review deadline&quot;.into());</span>
+<span id="L138">            }</span>
+<span id="L139">            if jobs.is_empty() || jobs.windows(2).any(|row| row[0].0 &gt;= row[1].0) {</span>
+<span id="L140">                return Err(&quot;round workers must be distinct and ordered by account&quot;.into());</span>
+<span id="L141">            }</span>
+<span id="L142">            for (worker, assignment) in jobs {</span>
+<span id="L143">                if net.rules.policy.voters().contains(worker)</span>
+<span id="L144">                    || (!matches!(net.rules.admission, Admission::Open) &amp;&amp; !admitted(id, worker))</span>
+<span id="L145">                {</span>
+<span id="L146">                    return Err(&quot;ineligible round worker&quot;.into());</span>
+<span id="L147">                }</span>
+<span id="L148">                net.rules.policy.expected(assignment)?;</span>
+<span id="L149">            }</span>
+<span id="L150">            net.sequence = net</span>
+<span id="L151">                .sequence</span>
+<span id="L152">                .checked_add(1)</span>
+<span id="L153">                .ok_or(&quot;task sequence exhausted&quot;)?;</span>
+<span id="L154">            let terms = Sha384::new()</span>
+<span id="L155">                .chain_update(b&quot;silt-native/work-round/v1\0&quot;)</span>
+<span id="L156">                .chain_update(</span>
+<span id="L157">                    (</span>
+<span id="L158">                        ctx.genesis,</span>
+<span id="L159">                        id,</span>
+<span id="L160">                        net.owner,</span>
+<span id="L161">                        net.sequence,</span>
+<span id="L162">                        net.version,</span>
+<span id="L163">                        &amp;net.rules,</span>
+<span id="L164">                        submit_until,</span>
+<span id="L165">                        review_until,</span>
+<span id="L166">                        jobs,</span>
+<span id="L167">                    )</span>
+<span id="L168">                        .encode(),</span>
+<span id="L169">                )</span>
+<span id="L170">                .finalize();</span>
+<span id="L171">            let work = Round {</span>
+<span id="L172">                id: net.sequence,</span>
+<span id="L173">                version: *version,</span>
+<span id="L174">                terms: Digest48::truncate_from(terms.to_vec()),</span>
+<span id="L175">                submit_until: *submit_until,</span>
+<span id="L176">                review_until: *review_until,</span>
+<span id="L177">                outputs: Roster::truncate_from(alloc::vec![None; jobs.len()]),</span>
+<span id="L178">                weights: Roster::truncate_from(alloc::vec![0; jobs.len()]),</span>
+<span id="L179">                jobs: jobs.clone(),</span>
+<span id="L180">                ballots: Default::default(),</span>
+<span id="L181">            };</span>
+<span id="L182">            Rounds::insert(id, work);</span>
+<span id="L183">            Networks::insert(id, net);</span>
+<span id="L184">            Ok(())</span>
+<span id="L185">        }</span>
+<span id="L186">        SubnetCall::SubmitRound {</span>
+<span id="L187">            id,</span>
+<span id="L188">            version,</span>
+<span id="L189">            round: number,</span>
+<span id="L190">            terms,</span>
+<span id="L191">            output,</span>
+<span id="L192">        } =&gt; {</span>
+<span id="L193">            let net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L194">            let mut work = round(id).ok_or(&quot;no active round&quot;)?;</span>
+<span id="L195">            work.bind(*version, *number, terms)?;</span>
+<span id="L196">            let i = work</span>
+<span id="L197">                .jobs</span>
+<span id="L198">                .binary_search_by_key(ctx.actor, |j| j.0)</span>
+<span id="L199">                .map_err(|_| &quot;worker not assigned&quot;)?;</span>
+<span id="L200">            if ctx.height &gt; work.submit_until || work.outputs[i].is_some() {</span>
+<span id="L201">                return Err(&quot;submission closed or already recorded&quot;.into());</span>
+<span id="L202">            }</span>
+<span id="L203">            match (net.rules.policy.expected(&amp;work.jobs[i].1)?, output) {</span>
+<span id="L204">                (Some(expected), Output::Integer(got)) if expected == *got =&gt; work.weights[i] = 1,</span>
+<span id="L205">                (None, Output::Artifact(digest)) if digest.len() == 48 =&gt; (),</span>
+<span id="L206">                _ =&gt; return Err(&quot;incorrect round result&quot;.into()),</span>
+<span id="L207">            }</span>
+<span id="L208">            work.outputs[i] = Some(output.clone());</span>
+<span id="L209">            Rounds::insert(id, work);</span>
+<span id="L210">            Ok(())</span>
+<span id="L211">        }</span>
+<span id="L212">        SubnetCall::VoteRound {</span>
+<span id="L213">            id,</span>
+<span id="L214">            version,</span>
+<span id="L215">            round: number,</span>
+<span id="L216">            terms,</span>
+<span id="L217">            scores,</span>
+<span id="L218">        } =&gt; {</span>
+<span id="L219">            let net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L220">            let mut work = round(id).ok_or(&quot;no active round&quot;)?;</span>
+<span id="L221">            work.bind(*version, *number, terms)?;</span>
+<span id="L222">            let reviewers = net.rules.policy.voters();</span>
+<span id="L223">            if !reviewers.contains(ctx.actor)</span>
+<span id="L224">                || work.ballots.iter().any(|row| row.0 == *ctx.actor)</span>
+<span id="L225">                || !work.submissions_frozen(ctx.height)</span>
+<span id="L226">                || ctx.height &gt; work.review_until</span>
+<span id="L227">            {</span>
+<span id="L228">                return Err(&quot;ineligible, late, early or duplicate round ballot&quot;.into());</span>
+<span id="L229">            }</span>
+<span id="L230">            if scores.len() != work.jobs.len() {</span>
+<span id="L231">                return Err(&quot;ballot does not cover the frozen roster&quot;.into());</span>
+<span id="L232">            }</span>
+<span id="L233">            let mut weights = Vec::with_capacity(scores.len());</span>
+<span id="L234">            for ((digest, weight), output) in scores.iter().zip(work.outputs.iter()) {</span>
+<span id="L235">                match (digest, output) {</span>
+<span id="L236">                    (None, None) if *weight == 0 =&gt; (),</span>
+<span id="L237">                    (Some(d), Some(Output::Artifact(actual))) if d == actual =&gt; (),</span>
+<span id="L238">                    _ =&gt; return Err(&quot;ballot does not match submitted artifacts&quot;.into()),</span>
+<span id="L239">                }</span>
+<span id="L240">                weights.push(u64::from(*weight));</span>
+<span id="L241">            }</span>
+<span id="L242">            let supports = weights.iter().any(|w| *w != 0);</span>
+<span id="L243">            if supports {</span>
+<span id="L244">                for (sum, add) in work</span>
+<span id="L245">                    .weights</span>
+<span id="L246">                    .iter_mut()</span>
+<span id="L247">                    .zip(distribute(ROW_UNITS, &amp;weights, 0))</span>
+<span id="L248">                {</span>
+<span id="L249">                    *sum = sum.checked_add(add).ok_or(&quot;score overflow&quot;)?;</span>
+<span id="L250">                }</span>
+<span id="L251">            }</span>
+<span id="L252">            work.ballots</span>
+<span id="L253">                .try_push((*ctx.actor, supports))</span>
+<span id="L254">                .map_err(|_| &quot;too many ballots&quot;)?;</span>
+<span id="L255">            if work.ballots.len() == reviewers.len() {</span>
+<span id="L256">                settle_round(id, ctx.height, net, work)</span>
+<span id="L257">            } else {</span>
+<span id="L258">                Rounds::insert(id, work);</span>
+<span id="L259">                Ok(())</span>
+<span id="L260">            }</span>
+<span id="L261">        }</span>
+<span id="L262">        SubnetCall::CloseRound {</span>
+<span id="L263">            id,</span>
+<span id="L264">            version,</span>
+<span id="L265">            round: number,</span>
+<span id="L266">            terms,</span>
+<span id="L267">        } =&gt; {</span>
+<span id="L268">            let net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L269">            let work = round(id).ok_or(&quot;no active round&quot;)?;</span>
+<span id="L270">            work.bind(*version, *number, terms)?;</span>
+<span id="L271">            if !work.submissions_frozen(ctx.height)</span>
+<span id="L272">                || (!net.rules.policy.voters().is_empty() &amp;&amp; ctx.height &lt;= work.review_until)</span>
+<span id="L273">            {</span>
+<span id="L274">                return Err(&quot;round is still accepting submissions or ballots&quot;.into());</span>
+<span id="L275">            }</span>
+<span id="L276">            settle_round(id, ctx.height, net, work)</span>
+<span id="L277">        }</span>
+<span id="L278">        _ =&gt; unreachable!(&quot;only round calls are dispatched here&quot;),</span>
+<span id="L279">    }</span>
+<span id="L280">}</span>
+<span id="L281"></span>
+<span id="L282">fn settle_round(id: &amp;AssetId, height: u32, mut net: Subnet, mut work: Round) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L283">    let verdict = match &amp;net.rules.policy {</span>
+<span id="L284">        Policy::Review {</span>
+<span id="L285">            threshold,</span>
+<span id="L286">            reviewers,</span>
+<span id="L287">            ..</span>
+<span id="L288">        } =&gt; {</span>
+<span id="L289">            let approvals = work.ballots.iter().filter(|row| row.1).count();</span>
+<span id="L290">            let required = usize::from(*threshold);</span>
+<span id="L291">            if approvals &gt;= required {</span>
+<span id="L292">                Verdict::Accepted</span>
+<span id="L293">            } else if work.ballots.len() - approvals &gt; reviewers.len() - required {</span>
+<span id="L294">                Verdict::Rejected</span>
+<span id="L295">            } else {</span>
+<span id="L296">                Verdict::Expired</span>
+<span id="L297">            }</span>
+<span id="L298">        }</span>
+<span id="L299">        _ if work.weights.iter().any(|w| *w != 0) =&gt; Verdict::Accepted,</span>
+<span id="L300">        _ =&gt; Verdict::Expired,</span>
+<span id="L301">    };</span>
+<span id="L302">    let [past_miner, _, past_reviewers] = policy::entitlements(net.rules.split, net.issued);</span>
+<span id="L303">    let [miner, owner, reviewers] = if verdict == Verdict::Accepted {</span>
+<span id="L304">        claim_budget(id, &amp;mut net, height)?</span>
+<span id="L305">    } else {</span>
+<span id="L306">        [0; 3]</span>
+<span id="L307">    };</span>
+<span id="L308">    let mut receipt = RoundSettlement {</span>
+<span id="L309">        id: work.id,</span>
+<span id="L310">        version: work.version,</span>
+<span id="L311">        terms: work.terms,</span>
+<span id="L312">        height,</span>
+<span id="L313">        verdict,</span>
+<span id="L314">        miners: Default::default(),</span>
+<span id="L315">        reviewers: Default::default(),</span>
+<span id="L316">        owner_reward: owner,</span>
+<span id="L317">        minted: miner + owner + reviewers,</span>
+<span id="L318">    };</span>
+<span id="L319">    for ((worker, _), grains) in work</span>
+<span id="L320">        .jobs</span>
+<span id="L321">        .iter()</span>
+<span id="L322">        .zip(distribute(miner, &amp;work.weights, past_miner))</span>
+<span id="L323">    {</span>
+<span id="L324">        credit(id, worker, grains)?;</span>
+<span id="L325">        receipt</span>
+<span id="L326">            .miners</span>
+<span id="L327">            .try_push((*worker, grains))</span>
+<span id="L328">            .map_err(|_| &quot;too many workers&quot;)?;</span>
+<span id="L329">    }</span>
+<span id="L330">    work.ballots.as_mut().sort_unstable_by_key(|row| row.0);</span>
+<span id="L331">    let shares = distribute(</span>
+<span id="L332">        reviewers,</span>
+<span id="L333">        &amp;alloc::vec![1; work.ballots.len()],</span>
+<span id="L334">        past_reviewers,</span>
+<span id="L335">    );</span>
+<span id="L336">    for ((reviewer, _), grains) in work.ballots.iter().zip(shares) {</span>
+<span id="L337">        credit(id, reviewer, grains)?;</span>
+<span id="L338">        receipt</span>
+<span id="L339">            .reviewers</span>
+<span id="L340">            .try_push((*reviewer, grains))</span>
+<span id="L341">            .map_err(|_| &quot;too many reviewers&quot;)?;</span>
+<span id="L342">    }</span>
+<span id="L343">    credit(id, &amp;net.owner, owner)?;</span>
+<span id="L344">    Networks::insert(id, net);</span>
+<span id="L345">    LastRound::insert(id, receipt);</span>
+<span id="L346">    Rounds::remove(id);</span>
+<span id="L347">    Ok(())</span>
+<span id="L348">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

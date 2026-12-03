@@ -1,0 +1,161 @@
+{
+  "scope": "Independently signed registrations on three disposable single-signer NPoS Docker chains; one funded grading validator per subnet",
+  "v17Package": {
+    "image": "sha256:fe0da2f1b202dccb6a4047a45a790e7914ee1519d791c54a59b164f77c7e49ff",
+    "identicalInTestedAndPackagedImages": {
+      "runtime.wasm": "541ee3f158c2df173721556fb73cf4bc4803b5386ee246559f84fea0d8aff5f3",
+      "silt-sdk-node": "badef87b839753f712fd1097b867e678d453014bd697cb8eddf79771d7be3af3",
+      "silt-wallet": "b824b2537115cffe53606bf4976b604dd03fcfec5579a2c110d8005051a04ae6"
+    }
+  },
+  "runs": [
+    {
+      "mode": "Yuma",
+      "genesis": "0x3972c4f3fcefcb27bef07c6ff5a112a67741017e600eadfbe752918e45a0037e",
+      "image": "sha256:65e0dc7c112d7c85de6dc76af07e6e3bab335c662d15c3b538cc0a8444c49e0e",
+      "runtime": 16,
+      "registeredAt": 35,
+      "members": 32,
+      "highestUid": 31,
+      "fullChecked": true,
+      "gradedAt": 47,
+      "paidAt": 51,
+      "paidBlock": "0x6bb635fda693e53192c5eae881dae9b23c33ae5f9b081bfd765446650c21a722",
+      "minerGrains": 820000000,
+      "resignedAt": 52,
+      "replacedAt": 53,
+      "replacedBlock": "0x5908a2c0853497191d7fdb6b9aa228c70634cad4b2899e3e1245dd2c54e6265e",
+      "retiredMinerClaimGrains": 820000000,
+      "custody": {
+        "issued": 4000000000,
+        "lot": 1,
+        "tasks": 0,
+        "liquid": 720000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 3280000000,
+        "burned": 0,
+        "circulating": 4000000000
+      }
+    },
+    {
+      "mode": "Yuma",
+      "genesis": "0x8f90e9bca8553299c05fff073f2ed4c7b9555291e6d4bf0be2cf1ece6f2c1772",
+      "image": "sha256:892fa02e314bd907b5d631336319eada6072ae0d182dc9e3592f305b86ca6a59",
+      "runtime": 17,
+      "registeredAt": 35,
+      "members": 256,
+      "highestUid": 255,
+      "fullChecked": true,
+      "gradedAt": 62,
+      "paidAt": 67,
+      "paidBlock": "0x48025d8850f2e1e611f5d1e8991a88d358cd689781923938e5f94915a6994913",
+      "minerGrains": 820000000,
+      "resignedAt": 74,
+      "replacedAt": 75,
+      "replacedBlock": "0x35e8b9cdad8b9171388ad2c6e5504c220972c9d557993046e1452978a0a97748",
+      "retiredMinerClaimGrains": 820000000,
+      "custody": {
+        "issued": 7540000000,
+        "lot": 1,
+        "tasks": 0,
+        "liquid": 1800000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 5740000000,
+        "burned": 0,
+        "circulating": 7540000000
+      },
+      "observedFinality": {
+        "fromHeight": 67,
+        "toHeight": 73,
+        "intervals": [
+          {
+            "blocks": 1,
+            "elapsedMs": 3271
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3359
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3387
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3214
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3319
+          }
+        ]
+      }
+    },
+    {
+      "mode": "Null",
+      "genesis": "0x33e43760f737d04cc9c3699fce5fc83c7aec53357dab916d4209695a52aad3c0",
+      "image": "sha256:892fa02e314bd907b5d631336319eada6072ae0d182dc9e3592f305b86ca6a59",
+      "runtime": 17,
+      "registeredAt": 35,
+      "members": 512,
+      "highestUid": 511,
+      "fullChecked": true,
+      "gradedAt": 78,
+      "paidAt": 83,
+      "paidBlock": "0xd7f57cdae0b929679957b3c8bfd7736870da1a3c2d1cee1230eaab520c2da4d7",
+      "minerGrains": 820000000,
+      "resignedAt": 90,
+      "replacedAt": 91,
+      "replacedBlock": "0xfc895c4c1905747b94091ce3af24dd767de789ccdb65283eb36e5dbfd4944011",
+      "retiredMinerClaimGrains": 820000000,
+      "custody": {
+        "issued": 14000000000,
+        "lot": 1,
+        "tasks": 0,
+        "liquid": 2520000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 11480000000,
+        "burned": 0,
+        "circulating": 14000000000
+      },
+      "observedFinality": {
+        "fromHeight": 83,
+        "toHeight": 89,
+        "intervals": [
+          {
+            "blocks": 1,
+            "elapsedMs": 3308
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3313
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3328
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3349
+          },
+          {
+            "blocks": 1,
+            "elapsedMs": 3337
+          }
+        ]
+      }
+    }
+  ],
+  "fullNullMetagraph": {
+    "height": 76,
+    "block": "0xf1e5963261d66c05673a0911349b76ef73e56a7bc7acd96bdc2e19a84bdee523",
+    "netuid": 1,
+    "uids": 512,
+    "highestUid": 511,
+    "weightRows": 512,
+    "bondRows": 512
+  }
+}

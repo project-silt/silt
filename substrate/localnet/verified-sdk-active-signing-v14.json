@@ -1,0 +1,1339 @@
+{
+  "scope": "Five disposable nodes on one local Docker host.",
+  "clientSource": "packaged executables and clients",
+  "image": "sha256:c6a3404f3956d085ab7e55e91c2b221b5831337d39dc76f5aa63a4ee2c557f84",
+  "clientSha256": {
+    "siltcli": "5704ab71aad774c3da1c324b43c449b9733a621dad9617ed478a0abbbbe45c4d",
+    "silt_cli_status.py": "1f5c6f41fbcc7f1b30b559fa8be82fc6a31609f728d626384fea8ef1aeb5715d",
+    "sdk_wallet.py": "6ee2418caac6a8844854c6a66d66663b026ee6e536245278bba649d933112886",
+    "sdk_custody.py": "d672a06074ef357c5e2de1ee42a2f239d8d672a3b9c540841f5ab84604f8b8eb",
+    "silt_nominations.py": "b3c7fab0a35a0bb982b74d35b0c30fd541671c7410e18b7c88eebe60ef58dbfc",
+    "silt_rewards.py": "5e2b8e43baf71c488c0df2d9aee2f3a443709bab10beb321e1ef6889d20e73ff",
+    "silt_subnet.py": "623ef22f15c596fb4c0d8d7628f3c2794b039df89274ed36bd9b7badd423c03c"
+  },
+  "rawSpecSha256": "ee382564e8b6bc824ef1718ad63afe162bf18870a32fbb9bdb6c630764c65d0e",
+  "genesis": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651",
+  "wallets": [
+    "5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv",
+    "5D1Eo189XDnY2JnPrLgHoaYhUxGywYDN1est2Vw45gUg6bR4",
+    "5F7y1dxDAAWERqFG5sCBZosVuDngaw3G4fJax97rcpwMmo3z",
+    "5CaUXGks5fK1tQ1xkgZjPBprcbUizHvTGyhUckz4qgGhH4mh"
+  ],
+  "mining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651",
+      "phase": "PoW",
+      "best": {
+        "height": 3,
+        "hash": "0x696ab98d1a217a8bd7c54150f5e44aaf815546fabbac879c1b480042eedb3da9"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651"
+      },
+      "snapshot": {
+        "height": 3,
+        "hash": "0x696ab98d1a217a8bd7c54150f5e44aaf815546fabbac879c1b480042eedb3da9",
+        "finalized": false
+      },
+      "firstElectionHeight": null,
+      "terminalMiningHeight": null,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 18000000,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 0,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "signingKey": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "freeGrains": 500000000,
+        "bondedGrains": 0,
+        "nominatedGrains": 0,
+        "eligible": false,
+        "elected": false,
+        "signingFor": null,
+        "electedBackingGrains": 0,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 4,
+        "pendingRewards": [
+          {
+            "height": 4,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 4
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 3   Finalized block 0\nFinalized hash  0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651\nAccount and election state at provisional mined tip 3.\nWaiting for the first funded election (earliest block 20).\nCommittee  0 of 4 seats\nWallet     operator  5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv\nSpendable  0.5 SILT\nBonded     0 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 4)\nValidator  Not elected\nSigning    no recent finalized certificate available",
+    "miningWalletFiles": [
+      "account.json"
+    ]
+  },
+  "electionAnchor": "20:0xbc42a734d6b8be591bceacd8db1784a7bc91e73e342ca7f9b98c0a67146561ee",
+  "electedDuringMining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651",
+      "phase": "PoW",
+      "best": {
+        "height": 20,
+        "hash": "0xbc42a734d6b8be591bceacd8db1784a7bc91e73e342ca7f9b98c0a67146561ee"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651"
+      },
+      "snapshot": {
+        "height": 20,
+        "hash": "0xbc42a734d6b8be591bceacd8db1784a7bc91e73e342ca7f9b98c0a67146561ee",
+        "finalized": false
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 15136119,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "signingKey": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "freeGrains": 2353000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 21,
+        "pendingRewards": [
+          {
+            "height": 21,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 21
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 20   Finalized block 0\nFinalized hash  0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651\nAccount and election state at provisional mined tip 20.\nFirst election at block 20. Terminal mining block 32.\nCommittee  4 of 4 seats\nWallet     operator  5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv\nSpendable  2.353 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 21)\nValidator  Elected\nSigning    no recent finalized certificate available"
+  },
+  "bonds": [
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x65d236349eab64caec0a2062541154782ccc63beb8f37d90c17715ce5cca44dc",
+      "extrinsic_hash": "0xbac11fa68120591971908f5cda9aed42443e557a2c59b7d0165e712ac99c49da",
+      "tx_id": "d2b5904f7af06222ce4894eb8a2a840222811198fb03adf7c9c3842564f0702f",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x65d236349eab64caec0a2062541154782ccc63beb8f37d90c17715ce5cca44dc",
+      "extrinsic_hash": "0xd45a729ddddd6ff7213bb11549e3d7b9826bec15d05eec1b9d9730cfcb6ddf0b",
+      "tx_id": "6f9ca61b3e1b47f8356afa86c5e66ffacd36dc719cb110b41dbb39bf64e6f216",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x65d236349eab64caec0a2062541154782ccc63beb8f37d90c17715ce5cca44dc",
+      "extrinsic_hash": "0x3e670ebb8f83e80ac534616a6323a308db09b94a5f70dabc529137c3f4cd7f09",
+      "tx_id": "b3e3348125989b815a267c7e440e0280a6eb8f67a7401cced6093a3ff7e31937",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 13,
+      "block": "0x65d236349eab64caec0a2062541154782ccc63beb8f37d90c17715ce5cca44dc",
+      "extrinsic_hash": "0x88de040884a5789c029a0c69341511a8c8f3401e2d8024aeeabfb4d3d2989284",
+      "tx_id": "4dd1da0a22029c0b21c508415b878ca487cacf60d39c52389afe2fab79d79138",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    }
+  ],
+  "staking": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651",
+      "phase": "PoS",
+      "best": {
+        "height": 34,
+        "hash": "0xb5768eec3a659fa78b583a0246df2960a337183ba6b2de9c60d0f5dc973521f9"
+      },
+      "finalized": {
+        "height": 34,
+        "hash": "0xb5768eec3a659fa78b583a0246df2960a337183ba6b2de9c60d0f5dc973521f9"
+      },
+      "snapshot": {
+        "height": 34,
+        "hash": "0xb5768eec3a659fa78b583a0246df2960a337183ba6b2de9c60d0f5dc973521f9",
+        "finalized": true
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": null,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "signingKey": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "freeGrains": 5748833333,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 0,
+        "nextMaturityHeight": null,
+        "pendingRewards": [],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 34
+      },
+      "signing": {
+        "observed": true,
+        "lastObservedHeight": 34,
+        "phases": [
+          "prepare",
+          "commit"
+        ],
+        "certificatesRead": 1,
+        "blocksChecked": 1,
+        "missingBodies": 0
+      },
+      "address": "5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoS\nBest block 34   Finalized block 34\nFinalized hash  0xb5768eec3a659fa78b583a0246df2960a337183ba6b2de9c60d0f5dc973521f9\nStaking started at block 33.\nCommittee  4 of 4 seats\nWallet     operator  5FmT6oTG3NynEEjQKr6gx7HRBXb1u4JXV5F7Db3eBVoqKWkv\nSpendable  5.748833333 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nValidator  Elected\nSigning    observed at finalized block 34 (prepare, commit)"
+  },
+  "handoff": {
+    "minedHeight": 32,
+    "minedHash": "0x064030a90d9708d2baeb6150ee71f04b7f1972189ce702c96a27d9b177e28b02",
+    "stakingHeight": 33,
+    "stakingHash": "0xeb9e8f82082ab4d4bdef96b987c52edf81509e761d88988de4cb7e62f9462319",
+    "powIssuedGrains": 8000000000,
+    "firstPosIssuedGrains": 250000000,
+    "agreeingNodes": 5
+  },
+  "signerRewards": {
+    "runtimeVersion": 14,
+    "accounts": {
+      "controlValidator": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+      "validator2": "299764f5caa19fbdc1f3084158b2e34c49099bfb888312cc2fa93aa9b8d1e4e0",
+      "validator3": "8731739eb622b348a92ad8e8e2f03c3b12c79d8f599e09357a4f8c28eae623cf",
+      "offlineValidator": "16b479774e6bac55dbec7089b7a03aefbc5d2fd424f02a3e6d9ee259a3581a2c",
+      "controlNominator": "c01b119a063ad65fe39f5e651c5dfd076b0b703320401ee3ee46350160ffa1b9",
+      "offlineNominator": "cb9191397cd247c0b5d71c3955d2cfddd91545aa9d18f3d9b85ee745317baf49"
+    },
+    "nominators": [
+      {
+        "account": "c01b119a063ad65fe39f5e651c5dfd076b0b703320401ee3ee46350160ffa1b9",
+        "address": "5GQb6JA9KuiuELw6gn5GE2PLhmWqmskM6RxncKrUc3ikPVf9",
+        "validator": "a3c81674233a98fbfc59d5ce42a369677813d228c89608310c00d1c445fd6a62",
+        "funding": {
+          "height": 36,
+          "block": "0x360c966b58bac27e77042ac26f40c577c991918fe976c612f0f765dc578dbdd7",
+          "txId": "44d0b20d5ba8d160c931ce7ffd687aab56a27e842df53f99714d35d93e5067af",
+          "extrinsicHash": "0xfbba998c7614c9557e80b74c9b2e0a18a9b4d91f406aa8f272dbfcc280241178",
+          "feeGrains": 1000000,
+          "nonce": 1
+        },
+        "nomination": {
+          "height": 37,
+          "block": "0xc28c3fc71b0f9a3aeebb3b3870e68abf1c089882c6dccefca59255a78eebc9bc",
+          "txId": "c26b438b456cb80c815ef583e4ae46bdefd415ade71cd63cef52337da7396553",
+          "extrinsicHash": "0x0df8197998b8279b81fbcfef39fd8d45d72b8a2105da111f7b51028b6f58cf83",
+          "feeGrains": 1000000,
+          "nonce": 0
+        }
+      },
+      {
+        "account": "cb9191397cd247c0b5d71c3955d2cfddd91545aa9d18f3d9b85ee745317baf49",
+        "address": "5GfcpXeNVVKAdZExbhnNV7FiX8X9MT4XA6Eo2wMKFK36q6Qb",
+        "validator": "16b479774e6bac55dbec7089b7a03aefbc5d2fd424f02a3e6d9ee259a3581a2c",
+        "funding": {
+          "height": 36,
+          "block": "0x360c966b58bac27e77042ac26f40c577c991918fe976c612f0f765dc578dbdd7",
+          "txId": "6edfe72b50147c4163e253c171d478ef6e4878d0c577ab4f655996e22a0dc830",
+          "extrinsicHash": "0x3782bb2ec1a8c577b0dab14a4eb16bf05d304de5e7e0b09e2da397e2fc3e0496",
+          "feeGrains": 1000000,
+          "nonce": 1
+        },
+        "nomination": {
+          "height": 37,
+          "block": "0xc28c3fc71b0f9a3aeebb3b3870e68abf1c089882c6dccefca59255a78eebc9bc",
+          "txId": "22887fe0012fbaf59266395a0cb126989e78a129993e857a112e46af585def09",
+          "extrinsicHash": "0xb3afadebdd875f32be1edfe13e27c1f5790d95ebe9bfaec6042326fa145d999a",
+          "feeGrains": 1000000,
+          "nonce": 0
+        }
+      }
+    ],
+    "activationElection": 48,
+    "outgoingExposurePayout": {
+      "height": 49,
+      "block": "0xa2d80c4b4baa130fa29978cf2c8a9e6b3f50daed8a4b84a06e5e0bbf17d1c36a",
+      "parent": "0xa240089ad3e749ada61c039b747c97ad59916399c481691c918a65d1c6f6e0f0",
+      "proofHeight": 48,
+      "view": 0,
+      "archiveParentView": 0,
+      "archiveParentCommits": [
+        "offlineValidator",
+        "validator2",
+        "validator3"
+      ],
+      "inherentBytes": 15809,
+      "minSigners": 3,
+      "minStake": 450000000,
+      "fees": 0,
+      "powBefore": 8000000000,
+      "powAfter": 8000000000,
+      "posBefore": 4000000000,
+      "posAfter": 4250000000,
+      "burnedBefore": 0,
+      "burnedAfter": 0,
+      "wallets": {
+        "controlValidator": {
+          "freeBefore": 6606333332,
+          "freeAfter": 6606333332,
+          "credit": 0,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "validator2": {
+          "freeBefore": 1599999999,
+          "freeAfter": 1683333332,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "validator3": {
+          "freeBefore": 1433333333,
+          "freeAfter": 1516666666,
+          "credit": 83333333,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "offlineValidator": {
+          "freeBefore": 1602333336,
+          "freeAfter": 1685666670,
+          "credit": 83333334,
+          "bonded": 150000000,
+          "nominated": 0,
+          "unlocking": [],
+          "suspension": null
+        },
+        "controlNominator": {
+          "freeBefore": 49000000,
+          "freeAfter": 49000000,
+          "credit": 0,
+          "bonded": 0,
+          "nominated": 30000000,
+          "unlocking": [],
+          "suspension": null
+        },
+        "offlineNominator": {
+          "freeBefore": 49000000,
+          "freeAfter": 49000000,
+          "credit": 0,
+          "bonded": 0,
+          "nominated": 30000000,
+          "unlocking": [],
+          "suspension": null
+        }
+      },
+      "signers": [
+        "offlineValidator",
+        "validator2",
+        "validator3"
+      ],
+      "signedBacking": 450000000,
+      "totalBacking": 600000000,
+      "fullCommitteeCredits": {
+        "controlValidator": 62500000,
+        "validator2": 62500000,
+        "validator3": 62500000,
+        "offlineValidator": 62500000,
+        "controlNominator": 0,
+        "offlineNominator": 0
+      },
+      "unpaidBurned": 0
+    },
+    "baseline": [
+      {
+        "height": 50,
+        "block": "0xba6afba9bc31491923ed640d5b3d339f4a66270d85122c7e23572bc6eca41119",
+        "parent": "0xa2d80c4b4baa130fa29978cf2c8a9e6b3f50daed8a4b84a06e5e0bbf17d1c36a",
+        "proofHeight": 49,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "offlineValidator",
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 21076,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 4250000000,
+        "posAfter": 4500000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 6606333332,
+            "freeAfter": 6663151514,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 1683333332,
+            "freeAfter": 1740151514,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 1516666666,
+            "freeAfter": 1573484848,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1685666670,
+            "freeAfter": 1742484852,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 49000000,
+            "freeAfter": 60363636,
+            "credit": 11363636,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 49000000,
+            "freeAfter": 60363636,
+            "credit": 11363636,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "offlineValidator",
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 660000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      }
+    ],
+    "allFourSignedAt": 50,
+    "bestAtStop": 50,
+    "offlineFromPayout": 52,
+    "offlineThroughPayout": 56,
+    "containerStoppedThroughout": true,
+    "outage": [
+      {
+        "height": 52,
+        "block": "0xb328c790d85a29e911b1e40599172e0136c8b3e96658c71436484826e90c1377",
+        "parent": "0xedb286d9da72611da8ab0d622b45df3343a249d6f8520de58365e92cd36d1562",
+        "proofHeight": 51,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 4750000000,
+        "posAfter": 5000000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 6719969696,
+            "freeAfter": 6798094696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 1796969696,
+            "freeAfter": 1875094696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 1630303030,
+            "freeAfter": 1708428030,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 87352272,
+            "credit": 15625000,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      },
+      {
+        "height": 53,
+        "block": "0x1da7de841269cfa3560fd90dbd2d5b5fe208935ecd8071826b16726335518dc8",
+        "parent": "0xb328c790d85a29e911b1e40599172e0136c8b3e96658c71436484826e90c1377",
+        "proofHeight": 52,
+        "view": 1099511627776,
+        "archiveParentView": 1099511627776,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 5000000000,
+        "posAfter": 5250000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 6798094696,
+            "freeAfter": 6876219696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 1875094696,
+            "freeAfter": 1953219696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 1708428030,
+            "freeAfter": 1786553030,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 87352272,
+            "freeAfter": 102977272,
+            "credit": 15625000,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      },
+      {
+        "height": 54,
+        "block": "0x8be95df1169f70dc8269ac2df48b39f86a5233fe635cbe12b7c1fa8aa3b53145",
+        "parent": "0x1da7de841269cfa3560fd90dbd2d5b5fe208935ecd8071826b16726335518dc8",
+        "proofHeight": 53,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 5250000000,
+        "posAfter": 5500000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 6876219696,
+            "freeAfter": 6954344696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 1953219696,
+            "freeAfter": 2031344696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 1786553030,
+            "freeAfter": 1864678030,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 102977272,
+            "freeAfter": 118602272,
+            "credit": 15625000,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      },
+      {
+        "height": 55,
+        "block": "0xa0078af44202c22a4fa77bcd60209fe0962da6ef1c6f7b25724c09e34ba95c58",
+        "parent": "0x8be95df1169f70dc8269ac2df48b39f86a5233fe635cbe12b7c1fa8aa3b53145",
+        "proofHeight": 54,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 5500000000,
+        "posAfter": 5750000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 6954344696,
+            "freeAfter": 7032469696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 2031344696,
+            "freeAfter": 2109469696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 1864678030,
+            "freeAfter": 1942803030,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 118602272,
+            "freeAfter": 134227272,
+            "credit": 15625000,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      },
+      {
+        "height": 56,
+        "block": "0xff2c20e1f62f6e97ea21ee4078fe62160e953585edb57d0e3ca493c3bcbe3749",
+        "parent": "0xa0078af44202c22a4fa77bcd60209fe0962da6ef1c6f7b25724c09e34ba95c58",
+        "proofHeight": 55,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 5750000000,
+        "posAfter": 6000000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 7032469696,
+            "freeAfter": 7110594696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 2109469696,
+            "freeAfter": 2187594696,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 1942803030,
+            "freeAfter": 2020928030,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 134227272,
+            "freeAfter": 149852272,
+            "credit": 15625000,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      }
+    ],
+    "summedByCli": {
+      "controlValidator": 390625000,
+      "validator2": 390625000,
+      "validator3": 390625000,
+      "offlineValidator": 0,
+      "controlNominator": 78125000,
+      "offlineNominator": 0
+    },
+    "custodyAtOutageEnd": {
+      "genesis": "0x59dea53ae0a23613925499f703181acf4d6f37fe3bece53e9231d2b5b9d1c651",
+      "block": "0xff2c20e1f62f6e97ea21ee4078fe62160e953585edb57d0e3ca493c3bcbe3749",
+      "state_root": "0xdf91fbda4779f47b56beb898e2deb7d17b11eaade24397d5a65958be40325863",
+      "storage_rows": {
+        "Silt.TerminalPow": 1,
+        "Silt.PowIssued": 1,
+        "Silt.PosIssued": 1,
+        "Silt.Free": 6,
+        "Silt.Bonds": 4,
+        "Silt.Nominees": 2,
+        "SiltTransactions.NativeTotals": 1
+      },
+      "height": 56,
+      "last_mining_height": 32,
+      "pow_issued": 8000000000,
+      "pos_issued": 6000000000,
+      "burned": 0,
+      "existing": 14000000000,
+      "custody": {
+        "liquid": 13340000000,
+        "bonded": 600000000,
+        "nominated": 60000000,
+        "immature": 0,
+        "unbonding": 0,
+        "bids": 0,
+        "service_reserves": 0,
+        "fee_grants": 0,
+        "reward_purchases": 0
+      },
+      "funded_positions": {
+        "candidates": 4,
+        "nominators": 2
+      },
+      "subnets": {}
+    },
+    "feeExample": {
+      "transferGrains": 17,
+      "receipt": {
+        "height": 57,
+        "block": "0x5113edbc6c783801dd5b26bf282282f880f55e51e6eeb89e72074476d556ccd7",
+        "txId": "45f05599f2d2925064afe85f75acfb12376de49f080a3263642d931d65c7e71f",
+        "extrinsicHash": "0xf8aac6b15d184028727891515aa2e5183daf3dcda6d6e72878e4814ab0fbc059",
+        "feeGrains": 1000000,
+        "nonce": 2
+      },
+      "payout": {
+        "height": 57,
+        "block": "0x5113edbc6c783801dd5b26bf282282f880f55e51e6eeb89e72074476d556ccd7",
+        "parent": "0xff2c20e1f62f6e97ea21ee4078fe62160e953585edb57d0e3ca493c3bcbe3749",
+        "proofHeight": 56,
+        "view": 1099511627776,
+        "archiveParentView": 1099511627776,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 1000000,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 6000000000,
+        "posAfter": 6250000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 7110594696,
+            "freeAfter": 7188032179,
+            "credit": 78437500,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 2187594696,
+            "freeAfter": 2266032196,
+            "credit": 78437500,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 2020928030,
+            "freeAfter": 2099365530,
+            "credit": 78437500,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 149852272,
+            "freeAfter": 165539789,
+            "credit": 15687500,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 57045454,
+          "validator2": 57045455,
+          "validator3": 57045454,
+          "offlineValidator": 57045455,
+          "controlNominator": 11409091,
+          "offlineNominator": 11409091
+        },
+        "unpaidBurned": 0
+      }
+    },
+    "finalizedBeforeRestart": 57,
+    "recovered": [
+      {
+        "height": 59,
+        "block": "0x3246ed6f8862db94cac0e8175b239e18f73208c2e9dd8c5838d4f72dc6220cab",
+        "parent": "0x7a9c32a28690843afaf78dd8beec6eef2fd3853da503e782cc9e1fe95604b7b6",
+        "proofHeight": 58,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 15809,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 6500000000,
+        "posAfter": 6750000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 7266157179,
+            "freeAfter": 7344282179,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 2344157196,
+            "freeAfter": 2422282196,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 2177490530,
+            "freeAfter": 2255615530,
+            "credit": 78125000,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1799303034,
+            "credit": 0,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 181164789,
+            "freeAfter": 196789789,
+            "credit": 15625000,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 71727272,
+            "credit": 0,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 480000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      },
+      {
+        "height": 60,
+        "block": "0x13e681a2a08f3ea9206eefcb8601650967d8474c7e5e8cc9f173bfc111289778",
+        "parent": "0x3246ed6f8862db94cac0e8175b239e18f73208c2e9dd8c5838d4f72dc6220cab",
+        "proofHeight": 59,
+        "view": 0,
+        "archiveParentView": 0,
+        "archiveParentCommits": [
+          "offlineValidator",
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "inherentBytes": 21076,
+        "minSigners": 3,
+        "minStake": 450000000,
+        "fees": 0,
+        "powBefore": 8000000000,
+        "powAfter": 8000000000,
+        "posBefore": 6750000000,
+        "posAfter": 7000000000,
+        "burnedBefore": 0,
+        "burnedAfter": 0,
+        "wallets": {
+          "controlValidator": {
+            "freeBefore": 7344282179,
+            "freeAfter": 7401100361,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator2": {
+            "freeBefore": 2422282196,
+            "freeAfter": 2479100378,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "validator3": {
+            "freeBefore": 2255615530,
+            "freeAfter": 2312433712,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineValidator": {
+            "freeBefore": 1799303034,
+            "freeAfter": 1856121216,
+            "credit": 56818182,
+            "bonded": 150000000,
+            "nominated": 0,
+            "unlocking": [],
+            "suspension": null
+          },
+          "controlNominator": {
+            "freeBefore": 196789789,
+            "freeAfter": 208153425,
+            "credit": 11363636,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          },
+          "offlineNominator": {
+            "freeBefore": 71727272,
+            "freeAfter": 83090908,
+            "credit": 11363636,
+            "bonded": 0,
+            "nominated": 30000000,
+            "unlocking": [],
+            "suspension": null
+          }
+        },
+        "signers": [
+          "offlineValidator",
+          "validator2",
+          "validator3",
+          "controlValidator"
+        ],
+        "signedBacking": 660000000,
+        "totalBacking": 660000000,
+        "fullCommitteeCredits": {
+          "controlValidator": 56818182,
+          "validator2": 56818182,
+          "validator3": 56818182,
+          "offlineValidator": 56818182,
+          "controlNominator": 11363636,
+          "offlineNominator": 11363636
+        },
+        "unpaidBurned": 0
+      }
+    ],
+    "agreeingNodes": 5,
+    "finalHash": "0x13e681a2a08f3ea9206eefcb8601650967d8474c7e5e8cc9f173bfc111289778"
+  }
+}

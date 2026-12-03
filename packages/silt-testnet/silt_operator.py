@@ -50,6 +50,7 @@ def initialize(args):
         subprocess.run([binary, 'keygen', key], check=True, stdout=subprocess.DEVNULL)
         identity = wallet(binary, 'address', '--key', key)
     cfg = dict(binary=str(binary), binary_sha256=file_hash(binary), genesis=genesis,
+               evidence_source=secrets.token_hex(16),
                rpc=args.port, listen=args.peer_listen, peers=args.peer, identity=identity)
     write_json(home / 'operator.json', cfg)
     return dict(genesis=genesis, identity=identity, peer_listener=args.peer_listen,
@@ -187,6 +188,8 @@ class Operator:
         result = dict(format=1, genesis=self.cfg['genesis'], binary_sha256=self.cfg['binary_sha256'],
                       spec_sha256=file_hash(self.home/'spec.json'), identity=self.cfg['identity'],
                       launch_manifest=manifest, first_pos=first, finalized=final, blocks=rows)
+        if 'evidence_source' in self.cfg:
+            result['evidence_source'] = self.cfg['evidence_source']
         write_json(args.out, result)
         return dict(saved=str(args.out), finalized=final, sha256=file_hash(args.out))
 
@@ -201,14 +204,34 @@ def verify_evidence(paths):
     for k in ('genesis','launch_manifest','first_pos'):
         if any(r[k] != reports[0][k] for r in reports):
             raise ValueError(f'evidence disagrees on {k}')
-    indexes = [{b['height']: b for b in report['blocks']} for report in reports]
+    sources, documents, accounts = set(), set(), set()
+    indexes, observed = [], {}
+    fields = ('kind','hash','parent','stateRoot','extrinsicsRoot','powIssued','posIssued','existing','committee')
+    for report in reports:
+        document = json.dumps(report, sort_keys=True, separators=(',', ':'))
+        source = report.get('evidence_source')
+        account = (report.get('identity') or {}).get('account')
+        if document in documents or (source and source in sources) or (account and account in accounts):
+            raise ValueError('repeated operator evidence; collect each report from a different node')
+        documents.add(document)
+        if source:
+            sources.add(source)
+        if account:
+            accounts.add(account)
+        index = {}
+        for block in report['blocks']:
+            height = block['height']
+            if height in index or not 0 <= height <= report['finalized']:
+                raise ValueError('evidence contains a duplicate or unfinalized height')
+            index[height] = block
+            earlier = observed.setdefault(height, block)
+            for key in fields:
+                if block[key] != earlier[key]:
+                    raise ValueError(f'evidence disagrees at height {height} on {key}')
+        indexes.append(index)
     common = sorted(set.intersection(*(set(index) for index in indexes)))
     if first-1 not in common or first not in common:
         raise ValueError('missing the finalized handoff or its mining parent')
-    for h in common:
-        for key in ('kind','hash','parent','stateRoot','extrinsicsRoot','powIssued','posIssued','existing','committee'):
-            if any(index[h][key] != indexes[0][h][key] for index in indexes):
-                raise ValueError(f'evidence disagrees at height {h} on {key}')
     last_mining, handoff = indexes[0][first-1], indexes[0][first]
     if (last_mining['kind'] != 'pow' or handoff['kind'] != 'pos' or handoff['parent'] != last_mining['hash'] or
         handoff['powIssued'] != last_mining['powIssued'] or last_mining['posIssued'] != 0 or

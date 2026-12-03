@@ -1,0 +1,17 @@
+{
+  "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+  "networkMode": "none",
+  "connectedPeers": 0,
+  "finalizedHead": 470,
+  "queriedHeight": 470,
+  "finalizedBlock": "0x4b54f11571fc9fb9ebc8e639a936db5847c863e906e07da31feae2adcc936d04",
+  "stateRoot": "0xfd1b94c9ecf55cc9ff72c1eea5ddb24a78ae2f1d5cbf9bb894246f0934b3f2d4",
+  "totalOpenBids": 1023,
+  "totalOpenAsks": 1023,
+  "existingSiltGrains": 116500000000,
+  "oldHeight": 40,
+  "oldBodyAvailable": false,
+  "oldStateAvailable": false,
+  "stateRetention": 256,
+  "bodyRetention": 256
+}

@@ -1,0 +1,24 @@
+{
+  "peerImage": "sha256:9b5a8ff3a668729f319978c43e246aea3b5e0cb975044de2ca182531fa8e678c",
+  "operatorImage": "sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76",
+  "listeners": {
+    "observer": [
+      "/ip4/127.0.0.1/tcp/30333/p2p/12D3KooWEqLfcUKnPRM7a1ddNA8hig1rx37KXT1xpAyrvWziyEuR",
+      "/ip6/::1/tcp/30333/p2p/12D3KooWEqLfcUKnPRM7a1ddNA8hig1rx37KXT1xpAyrvWziyEuR"
+    ],
+    "validator": [
+      "/ip4/127.0.0.1/tcp/30334/p2p/12D3KooWGZfgdCASQmsajRLDhzfX3Hi4x5chrq1xbN1SNAyKh2Fo",
+      "/ip6/::1/tcp/30334/p2p/12D3KooWGZfgdCASQmsajRLDhzfX3Hi4x5chrq1xbN1SNAyKh2Fo"
+    ],
+    "explicitTCP": [
+      "/ip4/127.0.0.1/tcp/30335/p2p/12D3KooWPd1jupV5Aiisk3XNUcdPHmuvEg7yiti5gyB1fc1ZbGFC"
+    ],
+    "explicitWebSocket": [
+      "/ip4/127.0.0.1/tcp/30336/ws/p2p/12D3KooWMq5VFPst3eBGpWfxMArcnWg4hpKGx9vWrXvUZg9FLU2Z"
+    ]
+  },
+  "rejections": {
+    "explicitWebRTC": 1,
+    "forceWebRTC": 1
+  }
+}

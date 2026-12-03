@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import silt_subnet
+import silt_market_pages
 from urllib.error import URLError
 
 from sdk_wallet import Chain, local, normalize_hash, require, rpc
@@ -18,6 +20,7 @@ from silt_rewards import format_rewards, staking_rewards
 
 UNIT = 1_000_000_000
 SCHEME = "ML-DSA-65"
+BITTENSOR_SCHEME = "sr25519"
 
 
 def account_name(value):
@@ -36,11 +39,11 @@ def amount_grains(value):
     return amount
 
 
-def wallet_dir(args):
-    return args.home.expanduser() / "accounts" / args.account
+def wallet_dir(args, name=None):
+    return args.home.expanduser() / "accounts" / (args.account if name is None else name)
 
 
-def create_wallet(args):
+def create_wallet(args, import_bittensor=False, link_bittensor=False):
     dest = wallet_dir(args)
     dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(not dest.exists(), f"account {args.account} already exists")
@@ -48,7 +51,28 @@ def create_wallet(args):
     with tempfile.TemporaryDirectory(prefix=".create-", dir=dest.parent) as temp:
         staged = Path(temp) / "account"
         staged.mkdir(mode=0o700)
-        identity = local(args.wallet_bin, "keygen", staged / "wallet.key")
+        key = staged / "wallet.key"
+        if link_bittensor:
+            from silt_bittensor_wallet import link_descriptor
+            descriptor, identity = link_descriptor(args, args.wallet_bin)
+            with (staged / "bittensor-link.json").open("x") as out:
+                json.dump(descriptor, out)
+                out.flush()
+                os.fsync(out.fileno())
+        elif import_bittensor:
+            from sdk_wallet import hidden_prompt, wallet_password
+            if sys.stdin.isatty():
+                uri = hidden_prompt("Bittensor mnemonic or secret URI: ")
+            else:
+                uri = sys.stdin.readline(4097).rstrip("\r\n")
+            require(0 < len(uri) <= 4096, "expected one mnemonic or secret URI on standard input")
+            identity = local(args.wallet_bin, "import-sr25519", key,
+                             data={"uri": uri, "password": wallet_password(confirm=True)})
+            require(identity["scheme"] == BITTENSOR_SCHEME, "unexpected imported wallet scheme")
+            require(not args.expect_address or identity["bittensor_address"] == args.expect_address,
+                    "derived address differs from the expected Bittensor address; check your derivation")
+        else:
+            identity = local(args.wallet_bin, "keygen", key)
         data = {"name": args.account, "scheme": SCHEME, **identity}
         with (staged / "account.json").open("x") as out:
             json.dump(data, out)
@@ -69,18 +93,38 @@ def sync_directory(directory):
         os.close(fd)
 
 
-def public_wallet(args):
-    directory = wallet_dir(args)
-    require((directory / "account.json").is_file(), f"no public record for {args.account}; run siltcli wallet create for a new account")
+def public_wallet(args, name=None):
+    name = args.account if name is None else name
+    directory = wallet_dir(args, name)
+    require((directory / "account.json").is_file(), f"no public record for {name}; run siltcli wallet create for a new account")
     data = json.loads((directory / "account.json").read_text())
-    require(data.get("name") == args.account and data.get("scheme") == SCHEME, "unexpected wallet identity or scheme")
-    identity = local(args.wallet_bin, "decode-address", data["address"])
+    scheme = data.get("scheme")
+    require(data.get("name") == name and scheme in (SCHEME, BITTENSOR_SCHEME), "unexpected wallet identity or scheme")
+    address = data["address"]
+    if scheme == BITTENSOR_SCHEME:
+        address = "bittensor:" + data["bittensor_address"]
+    identity = local(args.wallet_bin, "decode-address", address)
     require(identity["address"] == data["address"] and identity["account"] == data["account"],
             "public record address does not match its account ID")
-    return {"name": args.account, "scheme": SCHEME, **identity}
+    require(scheme != BITTENSOR_SCHEME or identity["public_key"] == data["public_key"],
+            "Bittensor address does not match the recorded public key")
+    return {"name": name, "scheme": scheme, **identity}
+
+
+def list_wallets(args):
+    accounts = wallet_dir(args).parent
+    if not accounts.is_dir():
+        return []
+    return [public_wallet(args, path.parent.name) for path in sorted(accounts.glob("*/account.json"))
+            if not path.parent.name.startswith(".")]
 
 
 def signing_key(args, identity):
+    link = wallet_dir(args) / "bittensor-link.json"
+    if link.is_file():
+        from silt_bittensor_wallet import linked_signer
+        require(identity["scheme"] == BITTENSOR_SCHEME, "a linked Bittensor wallet requires an sr25519 identity")
+        return linked_signer(json.loads(link.read_text()), identity["public_key"])
     key = wallet_dir(args) / "wallet.key"
     require(key.is_file(), f"signing key unavailable for {args.account}")
     require(local(args.wallet_bin, "address", key)["account"] == identity["account"],
@@ -123,13 +167,14 @@ def start_node(args, identity):
     if args.command == "mine":
         argv += ["--mine-to", identity["address"]]
     if args.command == "validate" or args.as_validator:
+        require(identity.get("scheme") != BITTENSOR_SCHEME, "chain validators use an ML-DSA-65 signing wallet")
         argv += ["--validator-key", str(signing_key(args, identity))]
     if args.election_anchor:
         argv += ["--election-anchor", args.election_anchor]
     os.execvp(argv[0], argv + extra)
 
 
-def staking_preflight(chain, key, identity, action, use_final):
+def transaction_preflight(chain, key, identity, action, use_final):
     preview = chain.prepare(key, action, finalized=use_final)
     require(bytes(preview["account"]).hex() == identity["account"], "preflight signer differs from the named wallet")
     tip = preview["block"]
@@ -138,7 +183,7 @@ def staking_preflight(chain, key, identity, action, use_final):
     return preview, account, fee
 
 
-def submit_stake(chain, key, preview, action, use_final, wait, address, fee):
+def submit_transaction(chain, key, preview, action, use_final, wait, address, fee):
     result = chain.send_prepared(key, action, preview, use_final, wait_for_receipt=wait)
     result.pop("preflight")
     if wait:
@@ -147,20 +192,66 @@ def submit_stake(chain, key, preview, action, use_final, wait, address, fee):
     return {**result, "address": address, "fee_grains": fee}
 
 
+def transfer_recipient(args):
+    if args.to_account:
+        return public_wallet(args, args.to_account)
+    value = args.to
+    if value.startswith("silt:"):
+        value = value.removeprefix("silt:")
+        require(":" not in value, "silt: requires a native Silt address or account ID")
+        return local(args.wallet_bin, "decode-address", value)
+    recipient = local(args.wallet_bin, "decode-address", value)
+    if value == recipient["address"]:
+        for record in wallet_dir(args).parent.glob("*/account.json"):
+            if record.parent.name.startswith("."):
+                continue
+            try:
+                public = json.loads(record.read_text())
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if (
+                isinstance(public, dict)
+                and public.get("scheme") == BITTENSOR_SCHEME
+                and public.get("bittensor_address") == value
+            ):
+                verified = public_wallet(args, record.parent.name)
+                raise ValueError(
+                    f"this is the Bittensor identity for {verified['name']}. "
+                    f"Fund its Silt account with --to {verified['address']} or --to bittensor:{value}. "
+                    f"To select the native ledger ID encoded in the supplied address, use --to silt:{value}"
+                )
+    return recipient
+
+
+def transfer(args, identity):
+    recipient = transfer_recipient(args)
+    chain = chain_for(args, signing=True)
+    use_final = consensus(chain, chain.head()[1])["pos"]
+    key = signing_key(args, identity)
+    action = {"Transfer": {"to": list(bytes.fromhex(recipient["account"])), "amount": args.amount}}
+    preview, account, fee = transaction_preflight(chain, key, identity, action, use_final)
+    require(account["free"] >= args.amount + fee,
+            f"transfer requires {silt_amount(args.amount + fee)} including the {silt_amount(fee)} fee; "
+            f"available {silt_amount(account['free'])}")
+    result = submit_transaction(chain, key, preview, action, use_final, True, identity["address"], fee)
+    return {**result, "amount_grains": args.amount, "recipient": recipient["address"]}
+
+
 def bond(args, identity):
+    require(identity.get("scheme") != BITTENSOR_SCHEME, "a chain validator self-bond requires an ML-DSA-65 wallet; an sr25519 holder can nominate")
     chain = chain_for(args, signing=True)
     key = signing_key(args, identity)
     # Before staking begins the newest spendable mining rewards may be provisional.
     use_final = not args.mined and consensus(chain, chain.head()[1])["pos"]
     action = {"Bond": {"amount": args.amount}}
-    preview, account, fee = staking_preflight(chain, key, identity, action, use_final)
+    preview, account, fee = transaction_preflight(chain, key, identity, action, use_final)
     minimum = launch_params(chain, preview["block"])["minimumBondGrains"]
     require(account["stake"]["bonded"] + args.amount >= minimum,
             f"this network requires a total self-bond of at least {silt_amount(minimum)}")
     require(account["free"] >= args.amount + fee,
             f"bond requires {silt_amount(args.amount + fee)} including the {silt_amount(fee)} fee; "
             f"available {silt_amount(account['free'])}")
-    result = submit_stake(chain, key, preview, action, use_final, not args.submit_only, identity["address"], fee)
+    result = submit_transaction(chain, key, preview, action, use_final, not args.submit_only, identity["address"], fee)
     return {**result, "bond_grains": args.amount}
 
 
@@ -172,7 +263,7 @@ def nominate(args, identity):
     action = {"Nominate": {"amount": args.amount, "targets": targets}}
     key = signing_key(args, identity)
     use_final = consensus(chain, chain.head()[1])["pos"]
-    preview, account, fee = staking_preflight(chain, key, identity, action, use_final)
+    preview, account, fee = transaction_preflight(chain, key, identity, action, use_final)
     previous = account["stake"]["nomination"]
     require(not previous or sorted(previous[1]) == targets or args.replace_targets,
             "these targets would also replace the targets of your existing nomination; "
@@ -185,7 +276,7 @@ def nominate(args, identity):
                 "a target has no validator self-bond; use the staking address shown by siltcli validators")
         require(candidate["stake"]["suspended_until_generation"] is None,
                 "a target is suspended; select an available validator with siltcli validators")
-    result = submit_stake(chain, key, preview, action, use_final, True, identity["address"], fee)
+    result = submit_transaction(chain, key, preview, action, use_final, True, identity["address"], fee)
     return {**result, "amount_grains": args.amount, "target_accounts": [bytes(t).hex() for t in targets]}
 
 
@@ -214,7 +305,7 @@ def exit_stake(args, identity):
     unbonding = args.command == "unbond"
     call = {"UnbondNomination": {"amount": args.amount}} if unbonding else "Withdraw"
     action = {"Paid": {"fee": "Native", "call": {"Stake": call}}}
-    preview, account, fee = staking_preflight(chain, key, identity, action, True)
+    preview, account, fee = transaction_preflight(chain, key, identity, action, True)
     stake = account["stake"]
     if unbonding:
         nomination = stake["nomination"]
@@ -223,7 +314,7 @@ def exit_stake(args, identity):
     else:
         require(withdrawable_grains(stake, preview["height"] + 1) > 0,
                 "nothing withdrawable at the next block; use siltcli stake to see unlock heights and active backing")
-    result = submit_stake(chain, key, preview, action, True, True, identity["address"], fee)
+    result = submit_transaction(chain, key, preview, action, True, True, identity["address"], fee)
     if unbonding:
         return {**result, "amount_grains": args.amount}
     return {**result, "withdrawn_grains": withdrawn_principal(chain, result)}
@@ -241,6 +332,8 @@ def parse_args():
     p.add_argument("--timeout", type=int, default=180, help="seconds to wait for a transaction receipt")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     sub = p.add_subparsers(dest="command", required=True)
+    silt_market_pages.arguments(sub)
+    silt_subnet.arguments(sub, amount_grains)
     st = sub.add_parser("status", help="network, balance, election and observed signing at the connected node")
     st.add_argument("--address", help="inspect a public address without opening a wallet")
     el = sub.add_parser("election", help="show the first funded election for comparison with other operators")
@@ -261,10 +354,25 @@ def parse_args():
     unbond = sub.add_parser("unbond", help="move nominated SILT into the unbonding queue")
     unbond.add_argument("amount", type=amount_grains, help="amount of your nomination to unbond, in SILT")
     wd = sub.add_parser("withdraw", help="return all mature stake free of active backing to your spendable balance")
-    wallet = sub.add_parser("wallet", help="create or inspect a named quantum-resistant wallet")
+    wallet = sub.add_parser("wallet", help="create, import or inspect a named wallet")
     w = wallet.add_subparsers(dest="wallet_action", required=True)
     create = w.add_parser("create", help="create a new ML-DSA-65 wallet offline")
+    imported = w.add_parser("import-bittensor", help="import an existing sr25519 mnemonic or secret URI offline")
+    imported.add_argument("--expect-address", help="check the derived Bittensor SS58 address before saving")
+    linked = w.add_parser("link-bittensor", help="sign with an existing Bittensor wallet directory")
+    linked.add_argument("--wallet.name", "--wallet-name", dest="bittensor_name", required=True,
+                        help="name of the Bittensor wallet")
+    linked.add_argument("--wallet.hotkey", "--wallet-hotkey", dest="bittensor_hotkey",
+                        help="use this operational key (default: wallet coldkey)")
+    linked.add_argument("--wallet.path", "--wallet-path", dest="bittensor_path", help="parent directory of Bittensor wallets")
+    linked.add_argument("--expect-address", help="check the selected Bittensor SS58 address before linking")
     show = w.add_parser("show", help="display the saved public address")
+    wallets = w.add_parser("list", help="list local wallet names and public receiving addresses offline")
+    send = sub.add_parser("transfer", help="send spendable SILT to an address or a named local wallet")
+    send.add_argument("amount", type=amount_grains, help="amount in SILT, excluding the transfer fee")
+    recipient = send.add_mutually_exclusive_group(required=True)
+    recipient.add_argument("--to", metavar="ADDRESS", help="Silt receiving address, bittensor:IDENTITY, or silt:ADDRESS for an explicit native recipient")
+    recipient.add_argument("--to-account", type=account_name, metavar="NAME", help="recipient in this wallet directory")
     for name, help_text in (("mine", "mine to the named wallet"), ("validate", "run a signing node for the named account")):
         node = sub.add_parser(name, help=help_text)
         node.add_argument("--chain", type=Path, required=True, help="shared SDK raw chain specification")
@@ -277,8 +385,19 @@ def parse_args():
     b.add_argument("amount", type=amount_grains, help="amount in SILT, e.g. 0.15")
     b.add_argument("--mined", action="store_true", help="use the provisional tip (automatic during bootstrap)")
     b.add_argument("--submit-only", action="store_true", help="return after pool submission, before inclusion")
-    for command in (st, el, vals, position, rewards, nom, unbond, wd, create, show, b):
+    for command in (st, el, vals, position, rewards, nom, unbond, wd, create, imported, linked, show, wallets, b, send):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    actions = position.add_subparsers(dest="stake_action")
+    listing = actions.add_parser("list", help="show this wallet's chain staking position")
+    listing.add_argument("--address", default=argparse.SUPPRESS)
+    listing.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    for alias, target, original, description in (
+            ("add", "nominate", nom, "nominate chain validators with SILT"),
+            ("remove", "unbond", unbond, "start unlocking nominated SILT"),
+            ("withdraw", "withdraw", wd, "withdraw mature, released stake"),
+            ("rewards", "rewards", rewards, "show finalized staking earnings")):
+        action = actions.add_parser(alias, parents=[original], add_help=False, help=description)
+        action.set_defaults(command=target)
     return p.parse_args()
 
 
@@ -298,6 +417,21 @@ def main():
             if "name" in identity:
                 result["walletName"] = identity["name"]
         message = None if args.json else format_status(result)
+    elif args.command == "market":
+        chain = chain_for(args)
+        owner = None
+        if args.market_view == "orders":
+            owner = chain.account(args.address) if args.address else list(bytes.fromhex(public_wallet(args)["account"]))
+        result = silt_market_pages.read_page(chain, args, owner)
+        message = None if args.json else silt_market_pages.format_page(result)
+    elif args.command == "subnet":
+        signing = args.op not in silt_subnet.READS
+        needs_identity = signing or (args.op in ("position", "destination", "buy-plan") and not args.address)
+        identity = public_wallet(args) if needs_identity else None
+        result = silt_subnet.run(args, chain_for(args, signing=signing),
+                                 identity["account"] if identity else None,
+                                 signing_key(args, identity) if signing else None)
+        message = None if args.json else silt_subnet.format_result(args, result)
     elif args.command == "election":
         result = election(chain_for(args))
         message = "Waiting for the first funded election."
@@ -317,15 +451,29 @@ def main():
             result = staking_rewards(chain, identity["account"], args.from_block, args.to_block)
             result["address"] = identity["address"]
             message = None if args.json else format_rewards(result)
+    elif args.command == "wallet" and args.wallet_action == "list":
+        result = list_wallets(args)
+        message = "\n".join(f"{w['name']}  {w['address']}" for w in result) or "No local wallets."
     elif args.command == "wallet":
-        created = args.wallet_action == "create"
-        result = create_wallet(args) if created else public_wallet(args)
-        message = f"{result['name']}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result['address']}"
-        if created:
+        created = args.wallet_action != "show"
+        result = create_wallet(args, args.wallet_action == "import-bittensor",
+                               args.wallet_action == "link-bittensor") if created else public_wallet(args)
+        if result["scheme"] == BITTENSOR_SCHEME:
+            message = (f"{result['name']}  ·  Bittensor key (sr25519)\n"
+                       f"Silt receiving address  {result['address']}\nBittensor address       {result['bittensor_address']}\n"
+                       f"Silt CLI recipient      bittensor:{result['bittensor_address']}")
+        else:
+            message = f"{result['name']}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result['address']}"
+        if args.wallet_action == "link-bittensor":
+            message += "\nThe private key stays in your Bittensor wallet."
+        elif created:
             message += f"\nBack up the private key file offline: {wallet_dir(args) / 'wallet.key'}"
-    elif args.command in ("bond", "nominate", "unbond", "withdraw"):
+    elif args.command in ("transfer", "bond", "nominate", "unbond", "withdraw"):
         identity = public_wallet(args)
-        if args.command == "bond":
+        if args.command == "transfer":
+            result = transfer(args, identity)
+            description = f"Transfer  {silt_amount(result['amount_grains'])} to {result['recipient']}"
+        elif args.command == "bond":
             result = bond(args, identity)
             description = "Bond  " + silt_amount(result["bond_grains"])
         elif args.command == "nominate":

@@ -1,0 +1,230 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Subnet accounting costs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Subnet accounting costs</div><article><p class="source-path">Repository guide · <code>substrate/localnet/SUBNET_COSTS.md</code></p><h1 id="subnet-accounting-costs">Subnet accounting costs</h1>
+<h2 id="sdk-v20-combined-chain-and-subnet-check">SDK v20 combined chain and subnet check</h2>
+<p>The combined regression funds 16 chain validators and 1,008 nominators, each backing all 16 validators. A separate Null subnet has 512 occupied UIDs and one non-mining alpha holder. Every UID retains its full 513-target grade history. The current validator signs a grade awarding the miner allocation to UID 1. All 1,024 chain reward recipients have a newly configured automatic purchase plan to fund at the first cutoff. All 16 chain validators sign each measured checkpoint, a signed SILT transfer runs each block, and the alpha holder signs a withdrawal at the first cutoff. The regression checks the holder’s exact dividend, miner pay, alpha custody, the SILT issuance schedule and the next two scheduled rounds.</p>
+<p>On the final v20 guest, all 26 imported blocks matched their authored state root. The rounds closed and paid at 34, 46 and 58, issuing 3 alpha each. The separate holder withdrew 5,859,375 grains of principal plus the 2,929,687-grain closing dividend at 34. On the same first-block inputs, v19 returned the principal and its last paid round remained 22. The 26 imports took 134–522 ms. Five additional imports of the first cutoff took 407–1,425 ms. The largest execution proof was 1,174,909 bytes. The test used a warm in-memory trie on one Mac while other tasks shared the machine. Peers, disk synchronization and distributed finality are outside those timings. A real election in the measured sequence changed positive voter allocations from 16,144 to 7,072 while preserving 16 signers and 1,024 reward recipients. <a href="repository.html#ref-8e1e286b3a5d">Signed-block results and v19 comparison</a></p>
+<p>To replay this workload, set <code>SILT_MIXED_WASM</code> to the v20 runtime Wasm path, <code>SILT_V19_WASM</code> to the v19 runtime Wasm path, and choose a fresh fixture path. The first command below writes the complete public synthetic checkpoint and 26 signed blocks. The second uses a separate state trie, compares the native and compiled state roots after every block and measures each block’s storage proof and import time. It repeats the first mixed-load cutoff five more times from the same state. To check the earlier behavior too, pass the v19 Wasm as the final argument. The verifier runs the same signed inputs through v19 on a separate copy of the checkpoint. Run both commands from the same checkout. The release guest is read from the supplied file.</p>
+<pre><code class="language-sh">export SILT_MIXED_FIXTURE=/tmp/silt-mixed-capacity.scale
+cargo test --locked --manifest-path substrate/runtime/Cargo.toml --features sdk --lib large_subnet_pays_each_round
+cargo run --locked --manifest-path substrate/replay/Cargo.toml --features sdk --example sdk_runtime -- \
+  &quot;$SILT_MIXED_WASM&quot; --mixed-import &quot;$SILT_MIXED_FIXTURE&quot; &quot;$SILT_V19_WASM&quot;
+</code></pre>
+<p>The <a href="ref-135c9b97e155-SUBNET_SCHEDULING.html">SDK v18 scheduling measurements</a> cover simultaneous subnet payouts and the change to separately stored primary Null grades. The v17 figures below are the historical baseline.</p>
+<h2 id="grading-and-child-delegation-in-sdk-v20">Grading and child delegation in SDK v20</h2>
+<p>Every secondary scoring mechanism stores its own grades and bond history. A signed secondary grade or reveal can read and rewrite that history while the primary roster stays the same size. An edit to a validator's children reads and rewrites the subnet's proposed child graph. V20 reserves both the primary roster and the additional records each call can touch. Manual and timed commitments also reserve space for the commitment queue and an encrypted envelope. A Yuma burn grade before the first issuance accounts for the check of enrolled validators' backing.</p>
+<p>The native trie recorder measured 277,582 bytes for a secondary grade on a 256-UID, two-mechanism Null subnet with dense historical grades. V18 and v19 would have reserved 76,907 bytes on that roster. V20 reserved 494,187 bytes. A child delegation on the same roster, with five children per parent, used 72,414 proof bytes against its v20 reservation of 146,539. This sample also fit the earlier allowance, although that allowance ignored the graph entirely. The independent SDK tests fill the ordinary and mandatory proof budgets to the last byte, verify that a call exceeding its budget leaves the counter intact, and check that transaction-pool admission uses the next block's individual allowance. <a href="repository.html#ref-1ecd4999319e">Proof and admission tests</a></p>
+<p>The release-Wasm replay includes the chain signature and block accounting alongside the signed grading and child calls. It imports each block into a separate trie and checks the resulting roots and submitted values. The synthetic subnet is added to a real local PoW-to-NPoS history. Timings cover warm in-memory imports on one machine. <a href="repository.html#ref-efd7e4328dc1">Grading block results</a></p>
+<pre><code class="language-sh">SILT_GRADING_FIXTURE=/tmp/silt-grading.scale cargo test --locked \
+  --manifest-path substrate/runtime/Cargo.toml --features sdk --lib secondary_grade_and_child_call
+cargo run --locked --manifest-path substrate/replay/Cargo.toml --features sdk --example sdk_runtime -- \
+  &quot;$SILT_RUNTIME_WASM&quot; --grading-import /tmp/silt-grading.scale
+</code></pre>
+<h2 id="uid-capacity-in-sdk-v17">UID capacity in SDK v17</h2>
+<p>The runtime admits <strong>256 UIDs per Yuma subnet</strong> and <strong>512 per Null subnet</strong>. A UID can grade every participant and include the explicit burn target. Null uses one winning validator's row at settlement. Former winners keep their grades, so a full Null roster can still have 512 rows with 513 entries each. The storage proof grows with this history.</p>
+<p>The production Wasm experiment builds a real PoW-to-NPoS test history with one chain signer, seeds a synthetic populated subnet at block 25, and authors block 26 with a valid parent certificate and an ordinary signed SILT transfer. Each row below covers 12 independent imports of the identical block from a warm in-memory trie. The miner and validator proceeds, owner credit and explicit burn reconcile to the issued alpha. Compiled Wasm checks the resulting state root on every import. Measurements use a 10-core Apple M5 with 32 GiB RAM on macOS 27.2.1, a release Wasm guest and development-profile host. Other jobs used the same machine during the run.</p>
+<table>
+<thead>
+<tr>
+<th>Subnet at capacity</th>
+<th style="text-align:right">Median block import</th>
+<th style="text-align:right">Slowest import</th>
+<th style="text-align:right">Encoded execution proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yuma, 256 UIDs</td>
+<td style="text-align:right">194 ms</td>
+<td style="text-align:right">209 ms</td>
+<td style="text-align:right">822,849 bytes</td>
+</tr>
+<tr>
+<td>Liquid-alpha Yuma, 256 UIDs</td>
+<td style="text-align:right">261 ms</td>
+<td style="text-align:right">453 ms</td>
+<td style="text-align:right">822,863 bytes</td>
+</tr>
+<tr>
+<td>Null, 512 UIDs</td>
+<td style="text-align:right">354 ms</td>
+<td style="text-align:right">359 ms</td>
+<td style="text-align:right">1,671,996 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>Each UID has separate work and custody keys, maximum commission, and a miner reward destination on another validator. The fixture fills all weight rows, includes a burn vote, and seeds ten pending commitments per participant before an owner-scheduled cleanup. This includes deliberately conservative historical state for Null. The signed block contains two extrinsics. The reported proof measures storage touched while executing them. Node database writes, peer propagation, distributed finality, maximum chain staking load, and competing subnets need their own measurements. The automatic scheduler services one subnet per block. A single-subnet import does not establish that every subnet will settle on the same block when many are due. <a href="repository.html#ref-84d5bb19a3ff">Measured results and production Wasm digest</a></p>
+<p>To reproduce, extract <code>/usr/local/share/silt/runtime.wasm</code> from the corresponding local node image. Use an available Rust toolchain, its <code>wasm32v1-none</code> target and Cargo dependencies. From the repository root run the following command with the extracted file.</p>
+<pre><code class="language-sh">python3 substrate/localnet/subnet_cost/capacity.py --linked --samples 12 \
+  --full-block-wasm /path/to/silt-runtime.wasm
+</code></pre>
+<p>The command prints the output directory containing machine-readable results. The isolated epoch tests build an extra measurement export in a temporary source copy. The complete block imports use the production Wasm supplied by the operator. Use <code>--offline</code> for cached dependencies and <code>--cache PATH</code> to reuse separate <code>native</code>, <code>wasm</code> and <code>replay</code> Cargo targets.</p>
+<h3 id="larger-candidate-rosters">Larger candidate rosters</h3>
+<p>The same harness lifted the caps in an isolated build and retained the full weight history for every UID. These figures cover the epoch scheduler alone. The 512-UID liquid Yuma candidate produced a 2,423,154-byte proof. Null candidates at 640, 768 and 1,024 UIDs produced 2,326,597, 3,183,446 and 5,288,211 bytes respectively. At 2,500 Null UIDs, native execution reconciled the payouts, but compiled Wasm trapped requesting a memory allocation. That candidate produced no valid Wasm settlement. Raising the ceiling further calls for moving historical rows out of the single roster storage value and measuring the revised cost of payout and proof generation. <a href="repository.html#ref-7505b9fe9844">Candidate measurements and allocator failure</a></p>
+<pre><code class="language-sh">python3 substrate/localnet/subnet_cost/capacity.py --linked --explore-limits 512 1024 \
+  --cases liquid:512:512:513,null:640:1:641,null:768:1:769,null:1024:1:1025
+python3 substrate/localnet/subnet_cost/capacity.py --linked --explore-limits 256 2500 \
+  --cases null:2500:1:2501 --samples 3
+</code></pre>
+<h3 id="reproduce-the-live-roster-test">Reproduce the live roster test</h3>
+<p>Each command starts its own Docker localnet, mines through the transition to NPoS, and funds a separate signing key for each participant. Supply a local v17 node image and the path to the host's v17 <code>silt-wallet</code> executable. Use a fresh output path for each run.</p>
+<pre><code class="language-sh">python3 substrate/localnet/sdk_uid_capacity.py --image &quot;$SILT_IMAGE&quot; --wallet &quot;$SILT_WALLET&quot; \
+  --mode Yuma --members 256 --expect-full --output yuma-256.json
+python3 substrate/localnet/sdk_uid_capacity.py --image &quot;$SILT_IMAGE&quot; --wallet &quot;$SILT_WALLET&quot; \
+  --mode Null --members 512 --expect-full --output null-512.json
+</code></pre>
+<p>The receipt identifies the finalized blocks for the highest UID's grade, miner payout, resignation and replacement. The test checks that the departing miner keeps its share claim, the replacement starts without grades or credit, and issued alpha reconciles with on-chain balances, stake, escrow and permanent burns. <a href="repository.html#ref-56ade6a1553a">Recorded localnet runs</a></p>
+<h2 id="earlier-32-uid-reference">Earlier 32-UID reference</h2>
+<p>The local SDK v11 check runs 13 accounting fixtures through the native Rust runtime and compiled Wasm. Each pair must produce the same V1 trie root. The table gives elapsed Wasm time and encoded storage-proof size from one arm64 macOS run with Rust 1.100.0, a release guest and the development-profile Substrate host.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align:right">p95 ms</th>
+<th style="text-align:right">Max ms</th>
+<th style="text-align:right">Proof bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Null, 32 participants</td>
+<td style="text-align:right">37.60</td>
+<td style="text-align:right">66.88</td>
+<td style="text-align:right">16,301</td>
+</tr>
+<tr>
+<td>Yuma, 32 participants</td>
+<td style="text-align:right">42.39</td>
+<td style="text-align:right">58.04</td>
+<td style="text-align:right">22,317</td>
+</tr>
+<tr>
+<td>Yuma with Liquid Alpha, 32 participants</td>
+<td style="text-align:right">15.64</td>
+<td style="text-align:right">15.90</td>
+<td style="text-align:right">22,331</td>
+</tr>
+<tr>
+<td>One purchase fills 256 asks from different sellers</td>
+<td style="text-align:right">9.17</td>
+<td style="text-align:right">9.18</td>
+<td style="text-align:right">15,778</td>
+</tr>
+<tr>
+<td>32 PoS recipients, no purchase plans</td>
+<td style="text-align:right">1.63</td>
+<td style="text-align:right">1.64</td>
+<td style="text-align:right">1,735</td>
+</tr>
+<tr>
+<td>32 PoS recipients, first credit to all plans</td>
+<td style="text-align:right">4.17</td>
+<td style="text-align:right">4.19</td>
+<td style="text-align:right">5,975</td>
+</tr>
+<tr>
+<td>32 PoS recipients, all plans already funded</td>
+<td style="text-align:right">2.87</td>
+<td style="text-align:right">2.90</td>
+<td style="text-align:right">9,602</td>
+</tr>
+<tr>
+<td>256 PoS recipients, no plans</td>
+<td style="text-align:right">23.88</td>
+<td style="text-align:right">24.43</td>
+<td style="text-align:right">10,696</td>
+</tr>
+<tr>
+<td>256 PoS recipients, first credit to all plans</td>
+<td style="text-align:right">44.89</td>
+<td style="text-align:right">46.36</td>
+<td style="text-align:right">43,868</td>
+</tr>
+<tr>
+<td>256 PoS recipients, all plans already funded</td>
+<td style="text-align:right">24.93</td>
+<td style="text-align:right">27.51</td>
+<td style="text-align:right">71,088</td>
+</tr>
+<tr>
+<td>1,024 PoS recipients, no plans</td>
+<td style="text-align:right">79.07</td>
+<td style="text-align:right">90.12</td>
+<td style="text-align:right">41,418</td>
+</tr>
+<tr>
+<td>1,024 PoS recipients, first credit to all plans</td>
+<td style="text-align:right">151.53</td>
+<td style="text-align:right">164.47</td>
+<td style="text-align:right">173,906</td>
+</tr>
+<tr>
+<td>1,024 PoS recipients, all plans already funded</td>
+<td style="text-align:right">122.32</td>
+<td style="text-align:right">126.60</td>
+<td style="text-align:right">282,010</td>
+</tr>
+</tbody>
+</table>
+<p>The Yuma fixtures submit a different dense row for every permitted UID, retain preceding consensus and bonds, and settle again at block 26. An assertion counts 992 adaptive exponential evaluations, one for each of the 32 × 31 eligible non-self edges. The Null fixture uses its single permitted scorer. The purchase consumes every funded ask in a full book. The PoS fixtures put the indicated number of rewarded accounts behind one elected validator.</p>
+<p>Each operation runs once to warm the executor, then 24 times against the same committed in-memory state. The p95 is the 23rd sorted sample. The timer includes guest execution and host storage accesses. Fixture setup, trie commit, rollback, proof creation, disk reads, signature verification, block construction, propagation and finality are outside the interval. The proof column measures the SCALE-encoded Substrate execution proof against the fixture trie. A larger live trie and a different database or machine can change both figures.</p>
+<p>An earlier run of the same fixtures reached 97.51 ms for Yuma, 16.35 ms for the purchase and 189.34 ms for the 1,024 first credits. The v11 runtime reserved 0.35 ms and 2,048 proof bytes per recipient, plus 256 ms and 512 KiB for a scheduled epoch and 128 ms and 256 KiB for a due book. Production calibration still needs whole-block measurements against representative on-disk state and validator hardware. <a href="repository.html#ref-77b375d69b60">Runtime weight accounting</a></p>
+<h2 id="sdk-v13-signer-payments">SDK v13 signer payments</h2>
+<p>SDK v13 calculates each owner's entitlement from the full elected backing. Four additional fixtures start with 1,024 owners and 16 validators. Every owner has an unfunded automatic-purchase plan. In the single-allocation cases, each owner backs one validator. In the dense cases, each owner backs all 16. Payout uses a 250,000,001-grain budget and either 12 or 16 authenticated signer identities. Signature verification, the election and network collection are outside this measurement.</p>
+<table>
+<thead>
+<tr>
+<th>Allocation and signer count</th>
+<th style="text-align:right">p95 ms</th>
+<th style="text-align:right">Max ms</th>
+<th style="text-align:right">Proof bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One validator per owner, 12 signatures</td>
+<td style="text-align:right">144.06</td>
+<td style="text-align:right">144.69</td>
+<td style="text-align:right">152,718</td>
+</tr>
+<tr>
+<td>One validator per owner, 16 signatures</td>
+<td style="text-align:right">310.84</td>
+<td style="text-align:right">392.77</td>
+<td style="text-align:right">174,476</td>
+</tr>
+<tr>
+<td>All 16 validators per owner, 12 signatures</td>
+<td style="text-align:right">152.06</td>
+<td style="text-align:right">156.28</td>
+<td style="text-align:right">788,876</td>
+</tr>
+<tr>
+<td>All 16 validators per owner, 16 signatures</td>
+<td style="text-align:right">155.89</td>
+<td style="text-align:right">157.32</td>
+<td style="text-align:right">788,876</td>
+</tr>
+</tbody>
+</table>
+<p>Two preliminary dense 12-signature runs with different fixture account IDs measured maxima of 527.65 and 364.77 ms. Both exceeded the previous 358.4 ms payout reservation. SDK v13 adds 0.02 ms per recipient per possible extra seat, up to 16 extra seats for the combination of a self-bond and nominations. Sixteen seats and 1,024 owners reserve 665.6 ms. The weight uses the larger of the new and outgoing beneficiary counts at a change of validators. All 17 native and Wasm replay roots matched in the final run, whose benchmark guest SHA-256 was <code>7460eadaacf8914843960a19d83b135a99de19b63195833b949054881e05bb43</code>. These are local timing samples.</p>
+<h2 id="reproduce">Reproduce</h2>
+<p>Use Python 3, Cargo and the Rust <code>wasm32v1-none</code> target. From the repository root, run the following with a fresh output directory.</p>
+<pre><code class="language-sh">python3 substrate/localnet/subnet_cost/measure.py --output /tmp/silt-subnet-costs
+</code></pre>
+<p>The runner copies the locked crates and fixture sources to that directory, adds a benchmark-only entry point in the copy, and leaves the native samples, Wasm results, proof sizes and state fixtures there. Use <code>--cache</code> for a reusable benchmark build directory and <code>--offline</code> when Cargo dependencies are already cached. The guest SHA-256 in this run was <code>ae11f120560009e983807f33fcaff1b435801ce3f0f29070a29561337122798a</code>. The benchmark uses its own Wasm artifact. <a href="repository.html#ref-685e9f1093d8">Fixture setup</a> · <a href="repository.html#ref-04850f3eb489">Wasm executor and proof reader</a></p>
+<h2 id="sdk-v20-chain-elections-and-signing">SDK v20 chain elections and signing</h2>
+<p>The v20 testnet limits the combined number of funded SILT validator bonds and nominations to 1,024. Each funded position is an input to the next election. Measuring only the accounts that currently receive payouts misses candidates who could win at the next rotation. Existing holders can add stake, change targets and leave when the network is at capacity. New nominations leave room for every configured validator seat during launch. The v19 capacity fixture selected 1,024 recipients for measurement, and the runtime had no matching admission check. <a href="repository.html#ref-d3a438eb49b4">Admission and historical position tests</a> · <a href="ref-4918224fd17b-SDK-OPERATORS.html#verify-payouts-and-recover">Read-only check before an upgrade rehearsal</a></p>
+<p>Three 64-seat fixtures split the 1,024 positions into 64 candidates and 960 nominators, 512 and 512, or 1,024 candidates without nominations. Every nominator chooses 16 distinct candidates. The fixture allocates coins from a test miner’s PoW earnings. It exercises the real founding election and a session turnover with one outgoing signer. It separately verifies 64 ML-DSA parent signatures and the 1,024-recipient SILT payout. Each runtime method runs eight times in the compiled release guest after warming up, with a separate storage proof and a comparison against the native result and state root. These timings exclude collection of signatures over the network, durable signing-journal writes, and on-disk block imports.</p>
+<p>Before recalibration, the 64-candidate founding election took up to 459 ms on a shared host. A second run reached 243 ms. Both exceeded its 231 ms election allowance at that population. The prior benchmark featured smaller founding electorates. A large <em>new</em> electorate can be expensive even while the <em>outgoing</em> set is small. V20 reserves 688 ms at the measured population and 64 seats for blocks eligible to run either election. The usual three-second block target also includes transactions and networking. <a href="repository.html#ref-77b375d69b60">Runtime resource accounting</a> · <a href="repository.html#ref-591ef1dcc076">Measured method timings</a></p>
+<p>On the final guest, the dense founding election took up to 1,056 ms while other local builds and tests shared the machine. Once those jobs finished, the same inputs gave a p95 of 228 ms elapsed. A paired repeat gave a p95 of 307 ms elapsed, 176 ms on the calling thread and 2,002 ms of CPU across all process threads. Repeating the identical state again at the end of that run took 112 ms for each measure. All samples returned the same output and state root, with a 166,138-byte proof. Each p95 here is the slowest of eight trials. The shared-host outlier exceeded the reservation. These measurements leave the wall-time margin on operators’ hardware to be established during testnet.</p>
+<p>To reproduce, set <code>SILT_RUNTIME_WASM</code> to the release guest and run from a matching checkout.</p>
+<pre><code class="language-sh">export SILT_STAKING_CAPACITY=&quot;$(mktemp -d)&quot; SILT_CAPACITY_WASM=&quot;$SILT_RUNTIME_WASM&quot;
+cargo test --locked --manifest-path substrate/runtime/Cargo.toml --features sdk --lib export_chain_staking_capacity_cases
+cargo run --locked --manifest-path substrate/replay/Cargo.toml --features sdk --example sdk_runtime -- \
+  &quot;$SILT_RUNTIME_WASM&quot; --staking-capacity &quot;$SILT_STAKING_CAPACITY&quot;
+</code></pre>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#sdk-v20-combined-chain-and-subnet-check">SDK v20 combined chain and subnet check</a><a href="#grading-and-child-delegation-in-sdk-v20">Grading and child delegation in SDK v20</a><a href="#uid-capacity-in-sdk-v17">UID capacity in SDK v17</a><a href="#earlier-32-uid-reference">Earlier 32-UID reference</a><a href="#sdk-v13-signer-payments">SDK v13 signer payments</a><a href="#reproduce">Reproduce</a><a href="#sdk-v20-chain-elections-and-signing">SDK v20 chain elections and signing</a></aside></div></body></html>

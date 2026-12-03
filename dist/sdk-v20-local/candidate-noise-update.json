@@ -1,0 +1,26 @@
+{
+  "scope": "Candidate dependency update in isolated source. Cargo resolved target dependency graph and host compiled the patched crate. No patched node image was deployed.",
+  "databaseRevision": "8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8",
+  "patchSha256": "44274881dcabd19f359ec5c217c0bfed8933f14de3112f15d409e229d35a2670",
+  "activeNodeLockSha256": "e9d237b9e974424d75846150815a6ffafa280390aa7d424be00b170beb6c00bc",
+  "candidateNodeLockSha256": "874e673ca18ec2715654a1831e51813aba994123727c8f5d34792aca3abf2402",
+  "candidateChangedPackage": "snow 0.9.6 to 0.9.7",
+  "target": "aarch64-unknown-linux-gnu",
+  "directUsers": [
+    "litep2p 0.17.0",
+    "libp2p-noise 0.45.0"
+  ],
+  "nativeRustCheck": "macOS / aarch64, cargo check --offline --locked -p snow@0.9.7",
+  "normalNodeMatches": {
+    "before": 18,
+    "candidate": 17
+  },
+  "removedMatches": [
+    [
+      "RUSTSEC-2026-0626",
+      "snow@0.9.6"
+    ]
+  ],
+  "addedMatches": [],
+  "deployStatus": "Awaiting patched image build and node acceptance."
+}

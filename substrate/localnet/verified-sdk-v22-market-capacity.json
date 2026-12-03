@@ -1,0 +1,178 @@
+{
+  "runtimeVersion": 22,
+  "releaseImageManifest": "sha256:91cba707af5c4a8e7eb2d78234fc8d1597136a147004775230c3fcfb0c89781c",
+  "runtimeWasmSha256": "01f9f48cd8b1d6175c1a39cf72bc5ab750edbb6a2e7615842060c7a38d09a56a",
+  "scope": "Complete signed sibling blocks imported in release Wasm on one host, in-memory trie. Excludes disk commit, peer propagation and distributed finality.",
+  "samplesPerCase": 24,
+  "chainSigners": 16,
+  "pairs": 3,
+  "stakingRewardRecipients": 1024,
+  "restingOrdersPerSidePerPair": 1024,
+  "skippedSelfOrdersPerTradeLeg": 768,
+  "makersFilledPerLegOfPathAndFee": 256,
+  "host": "Darwin 27.2.0 arm64",
+  "seeding": "A synthetic parent for each layout. Three alpha/SILT pairs were registered, received alpha from objective task settlement, and had 6,144 funded orders placed through runtime dispatch. The measured blocks have real signed transactions and signatory commitments. Each timed run replays the same signed sibling against the same populated parent.",
+  "timedImports": 288,
+  "checks": "Verified the native state root for every imported Wasm block, successful economic receipts, total SILT bid escrow and per-subnet alpha conservation on each distinct resulting state. One untimed storage proof and one untimed warm import precede timing each case.",
+  "calibration": "One preliminary packed-baseline observation exceeded a reservation during an overlapping operator-image rebuild. The preliminary verifier aborted before saving its individual time and proof size. Both complete runs below started after the rebuild, with other localnet processes on the host.",
+  "layouts": {
+    "sparse": {
+      "description": "Each order on a side has its own price and occupies its own storage page.",
+      "parentRoot": "0x2f79cf8d0a5f2c590bff29469d3b1cfbe15b54d169b6a9d0d315f3cfd142f022",
+      "cases": [
+        {
+          "compactProofBytes": 757412,
+          "declaredProofBytes": 2338279,
+          "declaredTimePs": 835816314000,
+          "encodedProofBytes": 811508,
+          "maxNs": 188946167,
+          "medianNs": 91192750,
+          "name": "baseline",
+          "p95Ns": 186241625,
+          "stateRoot": "0x6959785aa087e1c663df70445e0fc1c47926de103d2f40d8e81a63d806e2d660",
+          "wireBytes": 89674
+        },
+        {
+          "compactProofBytes": 761684,
+          "declaredProofBytes": 2862542,
+          "declaredTimePs": 1043816314000,
+          "encodedProofBytes": 816521,
+          "maxNs": 101078959,
+          "medianNs": 89782375,
+          "name": "cancel",
+          "p95Ns": 92386208,
+          "stateRoot": "0xef10a8075a72df21a8e4b43358b14c8038d414ef682aa7fc6154d9c21714d86d",
+          "wireBytes": 89649
+        },
+        {
+          "compactProofBytes": 762229,
+          "declaredProofBytes": 3386847,
+          "declaredTimePs": 1251816314000,
+          "encodedProofBytes": 817224,
+          "maxNs": 109397958,
+          "medianNs": 90498125,
+          "name": "replace",
+          "p95Ns": 100326875,
+          "stateRoot": "0xa7e4919df018079c5a7b8264879c1321f0fbaaf403ba7c7774d0f9a97e0bae46",
+          "wireBytes": 89666
+        },
+        {
+          "compactProofBytes": 895081,
+          "declaredProofBytes": 2862559,
+          "declaredTimePs": 1043816314000,
+          "encodedProofBytes": 1044931,
+          "maxNs": 287736417,
+          "medianNs": 204161708,
+          "name": "immediate",
+          "p95Ns": 245585750,
+          "stateRoot": "0x898f9505cd8050c9fd29e23998d1d4282decd53fbd43a94e8cffdfa293e92a3e",
+          "wireBytes": 89666
+        },
+        {
+          "compactProofBytes": 1134948,
+          "declaredProofBytes": 3911199,
+          "declaredTimePs": 1459816314000,
+          "encodedProofBytes": 1470112,
+          "maxNs": 384952208,
+          "medianNs": 373898459,
+          "name": "path_and_book_fee",
+          "p95Ns": 384664875,
+          "stateRoot": "0xf5357f81266d675e637e854ec977a5ed2e16e376f7a95b62243d852d714124bd",
+          "wireBytes": 89730
+        },
+        {
+          "compactProofBytes": 1432266,
+          "declaredProofBytes": 5674394,
+          "declaredTimePs": 2109357099000,
+          "encodedProofBytes": 2021481,
+          "maxNs": 906827666,
+          "medianNs": 747578917,
+          "name": "six_sweeps",
+          "p95Ns": 888979000,
+          "stateRoot": "0xbc924c86485b69f2901f77ff2116a2bfee2d8a71163062cfe1a2a6de3570458f",
+          "wireBytes": 116221
+        }
+      ],
+      "exceededReservations": []
+    },
+    "packed": {
+      "description": "All 1,024 orders on a side share a single price. Each full page holds 32 orders.",
+      "parentRoot": "0x96c455b182f7a2a69d328b9fd50cd3d36f4ea0f5ad7c45beffb4b6119c496597",
+      "cases": [
+        {
+          "compactProofBytes": 757412,
+          "declaredProofBytes": 2338279,
+          "declaredTimePs": 835816314000,
+          "encodedProofBytes": 811508,
+          "maxNs": 175555583,
+          "medianNs": 92510875,
+          "name": "baseline",
+          "p95Ns": 173059875,
+          "stateRoot": "0x8ee9f6649864d9b4cbfc90c62d5015e40d683e1ec55416399122b62535139554",
+          "wireBytes": 89674
+        },
+        {
+          "compactProofBytes": 762856,
+          "declaredProofBytes": 2862542,
+          "declaredTimePs": 1043816314000,
+          "encodedProofBytes": 817661,
+          "maxNs": 102478209,
+          "medianNs": 90209167,
+          "name": "cancel",
+          "p95Ns": 99679125,
+          "stateRoot": "0x2a3bdc186f983057651cf9fe434c8b0bebbbc6ebb823e958d2503f894568f6e7",
+          "wireBytes": 89649
+        },
+        {
+          "compactProofBytes": 765177,
+          "declaredProofBytes": 3386847,
+          "declaredTimePs": 1251816314000,
+          "encodedProofBytes": 820108,
+          "maxNs": 97100125,
+          "medianNs": 91135833,
+          "name": "replace",
+          "p95Ns": 96255375,
+          "stateRoot": "0xb7d20a9f80b6c1283fbfe3d9d5d6fe2ec07afdf2073f0ae36661ba28481530c6",
+          "wireBytes": 89666
+        },
+        {
+          "compactProofBytes": 877181,
+          "declaredProofBytes": 2862559,
+          "declaredTimePs": 1043816314000,
+          "encodedProofBytes": 962864,
+          "maxNs": 167281916,
+          "medianNs": 151778417,
+          "name": "immediate",
+          "p95Ns": 165621709,
+          "stateRoot": "0xaa186e5fb8296823f97567bd5228cdf5b9e6115cece7509c7d1f0929df344a3b",
+          "wireBytes": 89666
+        },
+        {
+          "compactProofBytes": 1081238,
+          "declaredProofBytes": 3911199,
+          "declaredTimePs": 1459816314000,
+          "encodedProofBytes": 1223835,
+          "maxNs": 265903916,
+          "medianNs": 227715333,
+          "name": "path_and_book_fee",
+          "p95Ns": 261701792,
+          "stateRoot": "0x827022a0d0cc3d9c601dc8c69cf7975e4ed3c9e6752cb00948ddc0e0ae185d97",
+          "wireBytes": 89730
+        },
+        {
+          "compactProofBytes": 1324854,
+          "declaredProofBytes": 5674394,
+          "declaredTimePs": 2109357099000,
+          "encodedProofBytes": 1529001,
+          "maxNs": 571207583,
+          "medianNs": 417041750,
+          "name": "six_sweeps",
+          "p95Ns": 442859875,
+          "stateRoot": "0xfe56e26edef87809297759c87e182c5d6e20866f80827d1879b9b66f526dea34",
+          "wireBytes": 116221
+        }
+      ],
+      "exceededReservations": []
+    }
+  }
+}

@@ -1,0 +1,19 @@
+Silt Wallet
+Copyright 2026 Silt contributors
+
+This directory is a modified copy of Talisman Wallet v3.7.1 by the Talisman
+contributors. The upstream commit is 125ff52b45a3be8d57707cf7980b4ac8f08866f5.
+https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5
+Upstream source archive SHA-256:
+876a1f56580f434452f974b73c13492ea429c8a5333faf54d58b6c6c3a481984
+
+On December 1, 2026 Silt contributors adapted the Chromium target, branding,
+onboarding, keyring, account selection, portfolio, transaction review and
+network access for Silt. The wallet fork uses GPL-3.0-or-later. See LICENSE
+and the original notices in the source tree for individual components.
+THIRD-PARTY-LICENSES.json records the bundled JavaScript package notices.
+SILT-PACKAGE-NOTICES.txt supplements the declarations in packages whose
+npm distribution omits a standalone notice.
+Silt blockchain client modules and the Silt browser signing module retain
+their Apache-2.0 notices. See apps/extension/public/SILT-APACHE-2.0, SILT-CHAIN-NOTICE and
+SILT-CRYPTO-LICENSES.txt in that directory. The signing module source is in crypto/. Build, dependency and test information is in SILT.md.

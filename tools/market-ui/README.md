@@ -1,6 +1,6 @@
 # Silt order books
 
-From the project root, run `npm run market` and open [the market](http://127.0.0.1:8787/). Select a subnet token to see how much people have offered to buy and sell at each price. Prices are SILT per whole subnet token. Select an ask to prepare a buy or a bid to prepare a sale, then choose the quantity and submit your limit order.
+From the project root, run `npm run market` and open [the market](http://127.0.0.1:8787/). Each subnet issues its own token, called alpha. Select a ticker such as VEC to see its funded bids and asks. The VEC book shows prices in SILT per whole VEC. Select an ask to prepare a buy or a bid to prepare a sale, then choose the quantity and submit your limit order.
 
 ## Trade with demo funds
 

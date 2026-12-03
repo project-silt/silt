@@ -1,0 +1,145 @@
+{
+  "reviewDateUtc": "2026-12-02",
+  "upstream": "125ff52b45a3be8d57707cf7980b4ac8f08866f5",
+  "lockfileSha256": "e4f77902a1634c9721517320623f558d5ba37a7bf21a43cf9d142268ab57b57d",
+  "packageManager": "pnpm 11.6.0",
+  "audits": {
+    "productionCommand": "pnpm audit --prod --json",
+    "fullWorkspaceCommand": "pnpm audit --json",
+    "production": {
+      "scannedDependencies": 988,
+      "counts": {
+        "info": 0,
+        "low": 1,
+        "moderate": 0,
+        "high": 1,
+        "critical": 0
+      },
+      "remaining": [
+        {
+          "id": "GHSA-3gc7-fjrx-p6mg",
+          "package": "bigint-buffer@1.1.5",
+          "severity": "high",
+          "renderedModules": [
+            "dist/browser.js"
+          ],
+          "disposition": "The extension ships the JavaScript browser entry. Its native addon is absent and its install script is disabled.",
+          "advisory": "https://github.com/advisories/GHSA-3gc7-fjrx-p6mg"
+        },
+        {
+          "id": "GHSA-848j-6mx2-7j84",
+          "package": "elliptic@6.6.1",
+          "severity": "low",
+          "renderedModules": [],
+          "disposition": "The Rollup inventory contains neither elliptic nor the vendored copy from ethers v5.",
+          "advisory": "https://github.com/advisories/GHSA-848j-6mx2-7j84"
+        }
+      ]
+    },
+    "fullWorkspace": {
+      "scannedDependencies": 1824,
+      "counts": {
+        "info": 0,
+        "low": 1,
+        "moderate": 0,
+        "high": 1,
+        "critical": 0
+      },
+      "remaining": [
+        {
+          "id": "GHSA-3gc7-fjrx-p6mg",
+          "package": "bigint-buffer@1.1.5",
+          "severity": "high",
+          "renderedModules": [
+            "dist/browser.js"
+          ],
+          "disposition": "The extension ships the JavaScript browser entry. Its native addon is absent and its install script is disabled.",
+          "advisory": "https://github.com/advisories/GHSA-3gc7-fjrx-p6mg"
+        },
+        {
+          "id": "GHSA-848j-6mx2-7j84",
+          "package": "elliptic@6.6.1",
+          "severity": "low",
+          "renderedModules": [],
+          "disposition": "The Rollup inventory contains neither elliptic nor the vendored copy from ethers v5.",
+          "advisory": "https://github.com/advisories/GHSA-848j-6mx2-7j84"
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "loopback": {
+      "renderedPackages": 292,
+      "entrypoints": [
+        "background.js",
+        "chunks/dashboard-6d082a62.js",
+        "chunks/onboarding-ad12e85e.js",
+        "chunks/popup-824f2ac9.js",
+        "chunks/support-e02cf50d.js"
+      ],
+      "packageLicenseEntries": 294,
+      "permissions": [
+        "storage",
+        "alarms"
+      ],
+      "hosts": [
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "manifestSha256": "d0a6f541efccf780a85cd5072161a01d9e8b2f6bbe9158041dfba81be89fbecb",
+      "artifactInventorySha256": "58b78d14970b0399bbd678acab6571d145f6b0c722afd7d49d17ed24de80e8b4",
+      "signingWasmSha256": "89713f865fbe3c452ba739fe985d4e8a5fd036af71fbf07a326a316cedb68c36",
+      "canonicalRebuild": {
+        "path": "../../dist/silt-wallet",
+        "version": "3.7.1",
+        "identicalInventoryVerified": true,
+        "hashedFiles": 107
+      }
+    },
+    "httpsRehearsal": {
+      "renderedPackages": 292,
+      "entrypoints": [
+        "background.js",
+        "chunks/dashboard-81609665.js",
+        "chunks/onboarding-ad12e85e.js",
+        "chunks/popup-28edf13d.js",
+        "chunks/support-e02cf50d.js"
+      ],
+      "packageLicenseEntries": 294,
+      "permissions": [
+        "storage",
+        "alarms"
+      ],
+      "hosts": [
+        "http://127.0.0.1/*",
+        "http://localhost/*",
+        "https://rpc.example.invalid/*"
+      ],
+      "manifestSha256": "0ff29f4dcb88f2bed045aafd03ca77b1c9741807e26f6a783a1a9cc1b00e2c3e",
+      "artifactInventorySha256": "a52303be8acc1f28b6113cf4e3b859fe3741a24df55e1200090738022b3f65ef",
+      "signingWasmSha256": "89713f865fbe3c452ba739fe985d4e8a5fd036af71fbf07a326a316cedb68c36"
+    }
+  },
+  "compatibility": {
+    "vitestFocused": 23,
+    "rootWalletTests": 10,
+    "extensionTypecheck": true,
+    "frozenOfflineLockcheck": true,
+    "jaysonBrowserRoundtripAndExplicitZeroId": true,
+    "uuidV4FromLedgerConsumer": true,
+    "writePackageDeepmerge": true,
+    "unreviewedAdvisoryRejected": true,
+    "retiredPackageFixturesRejected": 4,
+    "vitestWorkspace": {
+      "files": 149,
+      "passed": 1528,
+      "failed": 0
+    }
+  },
+  "evidence": {
+    "loopback": "../../substrate/localnet/verified-dependency-review-wallet-local.json",
+    "httpsThroughLocalRelay": "../../substrate/localnet/verified-dependency-review-wallet-https.json",
+    "rebuildAndGate": "SILT.md#dependency-and-release-verification"
+  },
+  "scope": "The audited artifacts are Chromium extension builds. The HTTPS profile used a reserved example domain relayed to a local node. A public build must use the deployed RPC origin and verified genesis, and repeat the review on its own artifacts."
+}

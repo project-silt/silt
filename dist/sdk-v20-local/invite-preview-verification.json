@@ -1,0 +1,16 @@
+{
+  "scope": "Offline build-spec generated twice plus one disconnected observer querying block zero. No PoW mined, no operator invited, and no public launch time selected.",
+  "imageId": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "parametersSha256": "fcf6a7a366a95c624b5c959921436d0bde52ceed8c5f98c2d31d6c83d904f7f3",
+  "rawFileSha256": "5b233428b2336885a403cf19959d3638fc13a00320fad47775f4ae32d30ee331",
+  "rawByteComparison": true,
+  "observerGenesis": "0xb7b3596b092cc3dd0753f86caadb196532bd04c38bab86e8c29d66ebd9d098eb",
+  "runtimeSpecVersion": 20,
+  "head": 0,
+  "earliestElectionHeight": 26400,
+  "earliestSuccessorSnapshotHeight": 27600,
+  "earliestLastPoWHeight": 28800,
+  "earliestFirstStakingHeight": 28801,
+  "illustrativeTargetSeconds": 3,
+  "outboundAccess": false
+}

@@ -25,6 +25,31 @@ pub fn run(
     anchor: Option<LaunchAnchor>,
     validator_key: Option<&Path>,
 ) -> Result<TaskManager, Error> {
+    // The bundled SDK enables DTLS when even one WebRTC listener is present.
+    // Check the complete configuration, including bootnodes from the chain spec.
+    let network = &config.network;
+    let peers = network
+        .boot_nodes
+        .iter()
+        .chain(&network.default_peers_set.reserved_nodes);
+    for address in network
+        .listen_addresses
+        .iter()
+        .chain(&network.public_addresses)
+        .chain(peers.map(|peer| &peer.multiaddr))
+    {
+        use sc_network::multiaddr::Protocol;
+        if address.iter().any(|part| {
+            matches!(
+                part,
+                Protocol::WebRTCDirect | Protocol::P2pWebRtcDirect | Protocol::P2pWebRtcStar
+            )
+        }) {
+            return Err(Error::Other(format!(
+                "WebRTC/DTLS is disabled in this Silt release. Use a TCP address instead of {address}."
+            )));
+        }
+    }
     if !matches!(config.network.sync_mode, sc_network::config::SyncMode::Full) {
         return Err(Error::Other(
             "Silt requires full block-by-block synchronization".into(),
@@ -34,7 +59,8 @@ pub fn run(
     let (client, backend, keystore, mut tasks) =
         sc_service::new_full_parts::<Block, RuntimeApi, _>(&config, None, executor, vec![])?;
     let client = Arc::new(client);
-    let verifier = ImportVerifier::new(client.clone(), anchor).map_err(Error::Other)?;
+    let verifier =
+        ImportVerifier::new(client.clone(), backend.clone(), anchor).map_err(Error::Other)?;
     let pool = sc_transaction_pool::Builder::new(
         tasks.spawn_essential_handle(),
         client.clone(),
@@ -43,6 +69,13 @@ pub fn run(
     .with_options(config.transaction_pool.clone())
     .with_prometheus(config.prometheus_registry())
     .build();
+    #[cfg(feature = "steward-wire")]
+    let pool: Arc<Pool> = Arc::new(crate::release_pool::ReleasePool {
+        inner: pool,
+        api: sc_transaction_pool::FullChainApi::new(
+            client.clone(), None, &tasks.spawn_essential_handle(),
+        ),
+    });
     let queue = BasicQueue::new(
         verifier.clone(),
         Box::new(verifier.clone()),

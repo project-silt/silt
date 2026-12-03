@@ -1,0 +1,33 @@
+{
+  "sourceArchiveSha256": "147e83ab136ac398be312839b5253b373bb8269a5c70164dfc3f42d51ab33a3c",
+  "sourceInventoryFiles": 165,
+  "primaryImageId": "sha256:e9179319b8fbe8d25ae6e313806814993216b779331723f0487690d6a5589e76",
+  "rebuildImageId": "sha256:13e87ee71d3f6ecddd90cf101f0dd15321a4efb228dea1c81d0bb3658d0602bc",
+  "platform": "linux/arm64",
+  "compiledTargetCache": "independent-83c262a",
+  "cargoNetOffline": true,
+  "cargoBuildJobs": 1,
+  "compiledCrateEntries": 67,
+  "fourPayloadsEqual": true,
+  "binaryAndWasmSha256": {
+    "/usr/local/bin/silt-sdk-node": "74b212327a8e92a4605aa5ed379ee8558e549f82238d993f5c9c81b73982a958",
+    "/usr/local/bin/silt-wallet": "66a8b1394b732305c83812d553177e591e8df7fc66958153eabfdb431616ee3b",
+    "/usr/local/bin/silt-custody": "d6e45eb31d76f66a292c05a78cbf2e9d67ab3131bf60477c1deaa9e1e1c58c1e",
+    "/usr/local/share/silt/runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a"
+  },
+  "rawSpecs": {
+    "sdk-testnet-spec.json": {
+      "parametersSha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793",
+      "rawSha256": "8bf37f303bfe37209ed0c032449b5a2de8416e3bc83c801fff92f3d5a853f683",
+      "rawBytes": 5299512,
+      "bothMatchedRecordedSpec": true
+    },
+    "sdk-invite-preview.json": {
+      "parametersSha256": "fcf6a7a366a95c624b5c959921436d0bde52ceed8c5f98c2d31d6c83d904f7f3",
+      "rawSha256": "5b233428b2336885a403cf19959d3638fc13a00320fad47775f4ae32d30ee331",
+      "rawBytes": 5299512,
+      "bothMatchedRecordedSpec": true
+    }
+  },
+  "scope": "Two compiler target caches on one ARM64 Docker host; source archive, compiler image and downloaded dependency registry shared."
+}

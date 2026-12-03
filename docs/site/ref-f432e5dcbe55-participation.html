@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>participation.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>participation.rs</div><article><p class="source-path">Repository source</p><h1>participation.rs</h1><p><code>substrate/runtime/src/sdk/participation.rs</code></p><pre class="source-code"><code><span id="L1">//! A block commits the votes for its already finalized parent. Votes for this</span>
+<span id="L2">//! block cannot affect its own state root, and certificates stored separately by</span>
+<span id="L3">//! two honest nodes can contain different valid subsets.</span>
+<span id="L4">use super::*;</span>
+<span id="L5">use silt_consensus::{</span>
+<span id="L6">    checkpoint::{check_commit_vote, Committee, Instance},</span>
+<span id="L7">    Proposal,</span>
+<span id="L8">};</span>
+<span id="L9"></span>
+<span id="L10">pub const PARENT_COMMITS_INHERENT: [u8; 8] = *b&quot;siltcmit&quot;;</span>
+<span id="L11">/// Same SCALE representation as a checkpoint Vote, with per-vote decoding</span>
+<span id="L12">/// limits before ML-DSA verification or any allocation proportional to input.</span>
+<span id="L13">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, TypeInfo)]</span>
+<span id="L14">pub struct CommitVote {</span>
+<span id="L15">    public_key: BoundedVec&lt;u8, ConstU32&lt;1952&gt;&gt;,</span>
+<span id="L16">    signature: BoundedVec&lt;u8, ConstU32&lt;3309&gt;&gt;,</span>
+<span id="L17">}</span>
+<span id="L18">impl TryFrom&lt;Vote&gt; for CommitVote {</span>
+<span id="L19">    type Error = &amp;&#x27;static str;</span>
+<span id="L20">    fn try_from(vote: Vote) -&gt; Result&lt;Self, Self::Error&gt; {</span>
+<span id="L21">        if vote.public_key.len() != 1952 || vote.signature.len() != 3309 {</span>
+<span id="L22">            return Err(&quot;invalid parent commit length&quot;);</span>
+<span id="L23">        }</span>
+<span id="L24">        Ok(Self {</span>
+<span id="L25">            public_key: vote</span>
+<span id="L26">                .public_key</span>
+<span id="L27">                .try_into()</span>
+<span id="L28">                .map_err(|_| &quot;invalid public key&quot;)?,</span>
+<span id="L29">            signature: vote.signature.try_into().map_err(|_| &quot;invalid signature&quot;)?,</span>
+<span id="L30">        })</span>
+<span id="L31">    }</span>
+<span id="L32">}</span>
+<span id="L33">impl From&lt;CommitVote&gt; for Vote {</span>
+<span id="L34">    fn from(vote: CommitVote) -&gt; Self {</span>
+<span id="L35">        Self {</span>
+<span id="L36">            public_key: vote.public_key.into_inner(),</span>
+<span id="L37">            signature: vote.signature.into_inner(),</span>
+<span id="L38">        }</span>
+<span id="L39">    }</span>
+<span id="L40">}</span>
+<span id="L41">pub type CommitVotes = BoundedVec&lt;CommitVote, ConstU32&lt;64&gt;&gt;;</span>
+<span id="L42">pub(super) type Signers = BoundedVec&lt;Account, ConstU32&lt;64&gt;&gt;;</span>
+<span id="L43"></span>
+<span id="L44">#[frame_support::storage_alias(verbatim)]</span>
+<span id="L45">type SnapshotAnchor = StorageValue&lt;SiltParticipation, [u8; 32]&gt;;</span>
+<span id="L46">/// Outgoing exposure keyed by the actual signing key, before pending keys/stake</span>
+<span id="L47">/// take effect. This snapshot is needed at the closing height and its child.</span>
+<span id="L48">#[frame_support::storage_alias(verbatim)]</span>
+<span id="L49">type Outgoing = StorageMap&lt;SiltParticipation, Twox64Concat, u32, Exposures&gt;;</span>
+<span id="L50">#[frame_support::storage_alias(verbatim)]</span>
+<span id="L51">type OutgoingCount = StorageMap&lt;SiltParticipation, Twox64Concat, u32, u64, ValueQuery&gt;;</span>
+<span id="L52"></span>
+<span id="L53">#[derive(Decode, Encode)]</span>
+<span id="L54">struct Paid {</span>
+<span id="L55">    signers: Signers,</span>
+<span id="L56">    reward: u64,</span>
+<span id="L57">    backing: u64,</span>
+<span id="L58">    cutoff: RoundingCutoff,</span>
+<span id="L59">}</span>
+<span id="L60">#[frame_support::storage_alias(verbatim)]</span>
+<span id="L61">type LastPaid = StorageValue&lt;SiltParticipation, Paid&gt;;</span>
+<span id="L62"></span>
+<span id="L63">pub(super) fn commit_extrinsic(view: u64, commits: CommitVotes) -&gt; Extrinsic {</span>
+<span id="L64">    Extrinsic::new_bare(RuntimeCall::SiltTransactions(</span>
+<span id="L65">        transactions::Call::begin_pos { view, commits },</span>
+<span id="L66">    ))</span>
+<span id="L67">}</span>
+<span id="L68"></span>
+<span id="L69">pub fn signed_stage_extrinsic(view: u64, commits: Vec&lt;Vote&gt;) -&gt; Result&lt;Extrinsic, &amp;&#x27;static str&gt; {</span>
+<span id="L70">    if commits.len() &gt; 64 {</span>
+<span id="L71">        return Err(&quot;too many parent commits&quot;);</span>
+<span id="L72">    }</span>
+<span id="L73">    let commits = commits</span>
+<span id="L74">        .into_iter()</span>
+<span id="L75">        .map(CommitVote::try_from)</span>
+<span id="L76">        .collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()?</span>
+<span id="L77">        .try_into()</span>
+<span id="L78">        .map_err(|_| &quot;too many parent commits&quot;)?;</span>
+<span id="L79">    Ok(commit_extrinsic(view, commits))</span>
+<span id="L80">}</span>
+<span id="L81"></span>
+<span id="L82">pub(super) fn remember_snapshot(height: u32, spec: &amp;Genesis) {</span>
+<span id="L83">    // Some launch profiles place the snapshot outside FRAME&#x27;s recent block hash</span>
+<span id="L84">    // retention by the time the terminal PoW checkpoint is paid.</span>
+<span id="L85">    let snapshot = FirstElection::&lt;Runtime&gt;::get()</span>
+<span id="L86">        .map(|h| h + (spec.snapshot_height - BootstrapHeight::&lt;Runtime&gt;::get()));</span>
+<span id="L87">    if height.checked_sub(1) == snapshot &amp;&amp; snapshot.is_some() {</span>
+<span id="L88">        SnapshotAnchor::put(System::parent_hash().0);</span>
+<span id="L89">    }</span>
+<span id="L90">}</span>
+<span id="L91"></span>
+<span id="L92">fn current_exposure() -&gt; Exposures {</span>
+<span id="L93">    Elected::&lt;Runtime&gt;::get()</span>
+<span id="L94">        .into_iter()</span>
+<span id="L95">        .map(|(stash, owners)| (staking::signing_key(stash), owners))</span>
+<span id="L96">        .collect()</span>
+<span id="L97">}</span>
+<span id="L98"></span>
+<span id="L99">pub(crate) fn save_outgoing(height: u32) {</span>
+<span id="L100">    Outgoing::insert(height, current_exposure());</span>
+<span id="L101">    OutgoingCount::insert(height, transactions::RewardAccounts::&lt;Runtime&gt;::get());</span>
+<span id="L102">}</span>
+<span id="L103"></span>
+<span id="L104">pub(super) fn outgoing_count(height: u32) -&gt; u64 {</span>
+<span id="L105">    OutgoingCount::get(height.saturating_sub(1))</span>
+<span id="L106">}</span>
+<span id="L107"></span>
+<span id="L108">fn eligible_exposure(height: u32) -&gt; Exposures {</span>
+<span id="L109">    // The finalized state at a rotation already contains its successor set.</span>
+<span id="L110">    // During execution of that same block, current_exposure() is still outgoing.</span>
+<span id="L111">    Outgoing::get(height)</span>
+<span id="L112">        .or_else(|| Outgoing::get(height.saturating_sub(1)))</span>
+<span id="L113">        .unwrap_or_else(current_exposure)</span>
+<span id="L114">}</span>
+<span id="L115"></span>
+<span id="L116">fn checkpoint(height: u32, spec: &amp;Genesis) -&gt; Result&lt;(Instance, Proposal), &amp;&#x27;static str&gt; {</span>
+<span id="L117">    let parent_height = height.checked_sub(1).ok_or(&quot;missing reward parent&quot;)?;</span>
+<span id="L118">    let previous = parent_height</span>
+<span id="L119">        .checked_sub(1)</span>
+<span id="L120">        .ok_or(&quot;missing checkpoint parent&quot;)?;</span>
+<span id="L121">    let parent = System::block_hash(previous).0;</span>
+<span id="L122">    let genesis = System::block_hash(0).0;</span>
+<span id="L123">    let anchor = if Some(parent_height) == terminal_height(spec) {</span>
+<span id="L124">        SnapshotAnchor::get().ok_or(&quot;missing launch snapshot hash&quot;)?</span>
+<span id="L125">    } else {</span>
+<span id="L126">        parent</span>
+<span id="L127">    };</span>
+<span id="L128">    let instance = Instance {</span>
+<span id="L129">        genesis,</span>
+<span id="L130">        anchor,</span>
+<span id="L131">        height: u64::from(parent_height),</span>
+<span id="L132">    };</span>
+<span id="L133">    let value = Proposal {</span>
+<span id="L134">        genesis,</span>
+<span id="L135">        parent,</span>
+<span id="L136">        height: instance.height,</span>
+<span id="L137">        hash: System::parent_hash().0,</span>
+<span id="L138">    };</span>
+<span id="L139">    Ok((instance, value))</span>
+<span id="L140">}</span>
+<span id="L141"></span>
+<span id="L142">pub(super) fn verify(</span>
+<span id="L143">    height: u32,</span>
+<span id="L144">    view: u64,</span>
+<span id="L145">    commits: CommitVotes,</span>
+<span id="L146">    spec: &amp;Genesis,</span>
+<span id="L147">) -&gt; Result&lt;Signers, &amp;&#x27;static str&gt; {</span>
+<span id="L148">    let (instance, value) = checkpoint(height, spec)?;</span>
+<span id="L149">    let exposure = eligible_exposure(height);</span>
+<span id="L150">    if commits.len() &lt; spec.min_signers as usize || commits.len() &gt; exposure.len() {</span>
+<span id="L151">        return Err(&quot;invalid number of parent commits&quot;);</span>
+<span id="L152">    }</span>
+<span id="L153">    let members: Vec&lt;_&gt; = exposure</span>
+<span id="L154">        .iter()</span>
+<span id="L155">        .map(|(&amp;key, owners)| (key, owners.values().sum()))</span>
+<span id="L156">        .collect();</span>
+<span id="L157">    let committee = Committee {</span>
+<span id="L158">        members: &amp;members,</span>
+<span id="L159">        min_signers: spec.min_signers,</span>
+<span id="L160">        min_stake: spec.min_signing_stake,</span>
+<span id="L161">    };</span>
+<span id="L162">    let mut signed = Signers::default();</span>
+<span id="L163">    for vote in commits {</span>
+<span id="L164">        let key = check_commit_vote(&amp;instance, view, &amp;value, &amp;vote.into(), &amp;committee)?;</span>
+<span id="L165">        if signed.last().is_some_and(|last| *last &gt;= key) {</span>
+<span id="L166">            return Err(&quot;parent commit keys must be unique and sorted&quot;);</span>
+<span id="L167">        }</span>
+<span id="L168">        signed</span>
+<span id="L169">            .try_push(key)</span>
+<span id="L170">            .map_err(|_| &quot;too many parent commit keys&quot;)?;</span>
+<span id="L171">    }</span>
+<span id="L172">    committee.quorum(&amp;signed)?;</span>
+<span id="L173">    Ok(signed)</span>
+<span id="L174">}</span>
+<span id="L175"></span>
+<span id="L176">pub(super) fn pay(height: u32, reward: u64, signers: Signers) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L177">    let exposure = eligible_exposure(height);</span>
+<span id="L178">    // Pay only backing for verified commits, including the signers&#x27; nominators.</span>
+<span id="L179">    let signed_exposure = signers.iter().filter_map(|key| exposure.get(key));</span>
+<span id="L180">    let (backing, cutoff) = distribute_reward(signed_exposure, reward, height)?;</span>
+<span id="L181">    LastPaid::put(Paid {</span>
+<span id="L182">        signers,</span>
+<span id="L183">        reward,</span>
+<span id="L184">        backing,</span>
+<span id="L185">        cutoff,</span>
+<span id="L186">    });</span>
+<span id="L187">    // At most one old electorate is retained; fully independent of the length</span>
+<span id="L188">    // of a session, a fallback, or the history retained by the node.</span>
+<span id="L189">    if let Some(old) = height.checked_sub(2) {</span>
+<span id="L190">        Outgoing::remove(old);</span>
+<span id="L191">        OutgoingCount::remove(old);</span>
+<span id="L192">    }</span>
+<span id="L193">    Ok(())</span>
+<span id="L194">}</span>
+<span id="L195"></span>
+<span id="L196">pub(super) fn credit(owner: &amp;Account) -&gt; u64 {</span>
+<span id="L197">    let Some(paid) = LastPaid::get() else {</span>
+<span id="L198">        return 0;</span>
+<span id="L199">    };</span>
+<span id="L200">    let exposure = eligible_exposure(System::block_number());</span>
+<span id="L201">    let stake: u64 = paid</span>
+<span id="L202">        .signers</span>
+<span id="L203">        .iter()</span>
+<span id="L204">        .filter_map(|key| exposure.get(key)?.get(owner))</span>
+<span id="L205">        .sum();</span>
+<span id="L206">    if stake == 0 {</span>
+<span id="L207">        return 0;</span>
+<span id="L208">    }</span>
+<span id="L209">    let numerator = u128::from(stake) * u128::from(paid.reward);</span>
+<span id="L210">    let quotient = (numerator / u128::from(paid.backing)) as u64;</span>
+<span id="L211">    let rem = (numerator % u128::from(paid.backing)) as u64;</span>
+<span id="L212">    let extra = paid</span>
+<span id="L213">        .cutoff</span>
+<span id="L214">        .is_some_and(|(last, who)| rem &gt; last || (rem == last &amp;&amp; *owner &lt;= who));</span>
+<span id="L215">    quotient + u64::from(extra)</span>
+<span id="L216">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

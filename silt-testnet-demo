@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Run the practice GAMMA subnet, inspect it, or fund a wallet on the private five-node chain."""
+
+import argparse
+import fcntl
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+TOOL = ROOT / "substrate/localnet/private_demo.py"
+OBSERVER = "silt-private-observer"
+OPERATOR = "silt-private-v1"
+NETWORK = ROOT / ".runs/private-testnet"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("run", help="create the demonstration once and print finalized evidence")
+    commands.add_parser("status", help="show live balances, market depth and public demo addresses")
+    fund = commands.add_parser(
+        "fund", help="send practice SILT from validator 1 to a Silt receiving address"
+    )
+    fund.add_argument("address")
+    fund.add_argument("amount", nargs="?", default="1", help="SILT (default 1)")
+    args = parser.parse_args()
+    if args.command == "status":
+        return execute(args)
+    with (NETWORK / ".demo.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        execute(args)
+
+
+def execute(args):
+    manifest = json.loads((NETWORK / "network.json").read_text())
+    genesis = manifest["genesis"]
+    if not manifest["ready"] or not genesis:
+        raise ValueError("the five-node testnet must finish its launch first")
+
+    def inside(container, *command, capture=True):
+        return subprocess.run(
+            ["docker", "exec", "-i", container, *command], text=True, check=True, capture_output=capture
+        )
+
+    def step(container, *command):
+        # Only public reports and addresses leave the private-chain volumes.
+        endpoint = manifest["endpoint"] if container == OBSERVER else "http://127.0.0.1:9944"
+        return subprocess.check_output(
+            ["docker", "exec", "-i", container, "python3", "-", genesis, endpoint, *command],
+            input=TOOL.read_text(),
+            text=True,
+        )
+
+    if args.command == "fund":
+        inside(
+            OPERATOR,
+            "siltcli",
+            "--home",
+            "/silt/cli",
+            "--account",
+            "operator",
+            "--rpc",
+            "http://127.0.0.1:9944",
+            "--genesis",
+            genesis,
+            "transfer",
+            args.amount,
+            "--to",
+            args.address,
+            capture=False,
+        )
+    elif args.command == "status":
+        print(step(OBSERVER, "status"), end="")
+    else:
+        owner = json.loads(step(OBSERVER, "accounts"))["owner"]["address"]
+        topup = json.loads(step(OPERATOR, "seed", owner))
+        target = json.loads(
+            inside(OPERATOR, "silt-wallet", "address", "/silt/cli/accounts/operator/wallet.key").stdout
+        )
+        report = json.loads(step(OBSERVER, "run", target["address"]))
+        report["initialOwnerFunding"] = topup
+        destination = NETWORK / "gamma.json"
+        tmp = destination.with_suffix(".new.json")
+        tmp.write_text(json.dumps(report, indent=2) + "\n")
+        tmp.replace(destination)
+        print(f"GAMMA is live. Finalized demo receipts: {destination}", file=sys.stderr)
+        print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        sys.exit(exc.returncode)
+    except (KeyError, OSError, ValueError) as exc:
+        sys.exit(f"silt-testnet-demo: {exc}")

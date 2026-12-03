@@ -1,0 +1,2069 @@
+{
+  "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+  "runtime": 23,
+  "standbyBlock": "0xa51c719f5c2c01ba7242473bd9993c04dec4916d372b7272d7ac95adbc1d4414",
+  "participants": 65,
+  "makers": 64,
+  "subnet": "SOAK",
+  "ordersPerSide": 1024,
+  "finalizedTransactions": {
+    "fund-makers": 64,
+    "nominate-register": 2,
+    "assign": 1,
+    "earn-publish-commission": 2,
+    "distribute-alpha": 64,
+    "alpha-stake": 2,
+    "place": 2048,
+    "replace": 128,
+    "cancel": 128,
+    "take": 128,
+    "replenish": 256,
+    "witness-ask": 1
+  },
+  "extrinsicsSha256": "bc477019d5f9179dafb77271b867e451cecbb66970bc7274eca06e15fb9c3a8a",
+  "samples": [
+    {
+      "stage": "start",
+      "elapsedSeconds": 0.727,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 34,
+          "blockBefore": "0x99700eb4f013ea02a927c386d47ff3e7110dab2f815117ce835e611166f4bf5b",
+          "heightAfter": 34,
+          "blockAfter": "0x99700eb4f013ea02a927c386d47ff3e7110dab2f815117ce835e611166f4bf5b",
+          "apparentBytes": 252775153,
+          "allocatedBytes": 220459008,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 34,
+          "blockBefore": "0x99700eb4f013ea02a927c386d47ff3e7110dab2f815117ce835e611166f4bf5b",
+          "heightAfter": 34,
+          "blockAfter": "0x99700eb4f013ea02a927c386d47ff3e7110dab2f815117ce835e611166f4bf5b",
+          "apparentBytes": 1382104,
+          "allocatedBytes": 2162688,
+          "files": 3
+        }
+      },
+      "transactions": {}
+    },
+    {
+      "stage": "fund-makers",
+      "elapsedSeconds": 2.881,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 35,
+          "blockBefore": "0xf6d126ad2c5f6e303c68678d4d8d097547b91c4d46bcb2e179a07c5d4a96cc26",
+          "heightAfter": 35,
+          "blockAfter": "0xf6d126ad2c5f6e303c68678d4d8d097547b91c4d46bcb2e179a07c5d4a96cc26",
+          "apparentBytes": 253404961,
+          "allocatedBytes": 221114368,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 35,
+          "blockBefore": "0xf6d126ad2c5f6e303c68678d4d8d097547b91c4d46bcb2e179a07c5d4a96cc26",
+          "heightAfter": 35,
+          "blockAfter": "0xf6d126ad2c5f6e303c68678d4d8d097547b91c4d46bcb2e179a07c5d4a96cc26",
+          "apparentBytes": 1686608,
+          "allocatedBytes": 2162688,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64
+      }
+    },
+    {
+      "stage": "nominate-register",
+      "elapsedSeconds": 5.827,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 36,
+          "blockBefore": "0x8bff66fba6f7791206ce3e6c85d9208ebb4b7793642b94fb9348a2042d9c2c2e",
+          "heightAfter": 36,
+          "blockAfter": "0x8bff66fba6f7791206ce3e6c85d9208ebb4b7793642b94fb9348a2042d9c2c2e",
+          "apparentBytes": 253470997,
+          "allocatedBytes": 221179904,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 36,
+          "blockBefore": "0x8bff66fba6f7791206ce3e6c85d9208ebb4b7793642b94fb9348a2042d9c2c2e",
+          "heightAfter": 36,
+          "blockAfter": "0x8bff66fba6f7791206ce3e6c85d9208ebb4b7793642b94fb9348a2042d9c2c2e",
+          "apparentBytes": 1740134,
+          "allocatedBytes": 2162688,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2
+      }
+    },
+    {
+      "stage": "assign",
+      "elapsedSeconds": 9.085,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 37,
+          "blockBefore": "0xfc1da5b9701e29a27c23b6ee2333ff2091ca32711570fd307e63e99d70ea724d",
+          "heightAfter": 37,
+          "blockAfter": "0xfc1da5b9701e29a27c23b6ee2333ff2091ca32711570fd307e63e99d70ea724d",
+          "apparentBytes": 253525044,
+          "allocatedBytes": 221245440,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 37,
+          "blockBefore": "0xfc1da5b9701e29a27c23b6ee2333ff2091ca32711570fd307e63e99d70ea724d",
+          "heightAfter": 37,
+          "blockAfter": "0xfc1da5b9701e29a27c23b6ee2333ff2091ca32711570fd307e63e99d70ea724d",
+          "apparentBytes": 1785577,
+          "allocatedBytes": 2162688,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1
+      }
+    },
+    {
+      "stage": "earn-publish-commission",
+      "elapsedSeconds": 12.369,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 38,
+          "blockBefore": "0x1a076f9c102fc76379d562303ceefa53a88f3e74b533f47eaec196dd298e8559",
+          "heightAfter": 38,
+          "blockAfter": "0x1a076f9c102fc76379d562303ceefa53a88f3e74b533f47eaec196dd298e8559",
+          "apparentBytes": 253592463,
+          "allocatedBytes": 221310976,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 38,
+          "blockBefore": "0x1a076f9c102fc76379d562303ceefa53a88f3e74b533f47eaec196dd298e8559",
+          "heightAfter": 38,
+          "blockAfter": "0x1a076f9c102fc76379d562303ceefa53a88f3e74b533f47eaec196dd298e8559",
+          "apparentBytes": 1841468,
+          "allocatedBytes": 2162688,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2
+      }
+    },
+    {
+      "stage": "distribute-alpha",
+      "elapsedSeconds": 16.413,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 39,
+          "blockBefore": "0xc25ca88293ed4c281a59a3c82c03bdf748a990c8ca11767456a273b72166d04c",
+          "heightAfter": 39,
+          "blockAfter": "0xc25ca88293ed4c281a59a3c82c03bdf748a990c8ca11767456a273b72166d04c",
+          "apparentBytes": 254222359,
+          "allocatedBytes": 222359552,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 39,
+          "blockBefore": "0xc25ca88293ed4c281a59a3c82c03bdf748a990c8ca11767456a273b72166d04c",
+          "heightAfter": 39,
+          "blockAfter": "0xc25ca88293ed4c281a59a3c82c03bdf748a990c8ca11767456a273b72166d04c",
+          "apparentBytes": 2147690,
+          "allocatedBytes": 2162688,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64
+      }
+    },
+    {
+      "stage": "alpha-stake",
+      "elapsedSeconds": 18.997,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 40,
+          "blockBefore": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "heightAfter": 40,
+          "blockAfter": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "apparentBytes": 254293696,
+          "allocatedBytes": 222359552,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 40,
+          "blockBefore": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "heightAfter": 40,
+          "blockAfter": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "apparentBytes": 2210558,
+          "allocatedBytes": 3211264,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "idle-start",
+      "elapsedSeconds": 19.005,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 40,
+          "blockBefore": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "heightAfter": 40,
+          "blockAfter": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "apparentBytes": 254293696,
+          "allocatedBytes": 222359552,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 40,
+          "blockBefore": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "heightAfter": 40,
+          "blockAfter": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+          "apparentBytes": 2210558,
+          "allocatedBytes": 3211264,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "idle-interval",
+      "elapsedSeconds": 45.438,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 48,
+          "blockBefore": "0x33b0d8706ca7cfc534cb8689800dcd5e5107e58577fb83d8621b26801871fb0a",
+          "heightAfter": 48,
+          "blockAfter": "0x33b0d8706ca7cfc534cb8689800dcd5e5107e58577fb83d8621b26801871fb0a",
+          "apparentBytes": 254642686,
+          "allocatedBytes": 222359552,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 48,
+          "blockBefore": "0x33b0d8706ca7cfc534cb8689800dcd5e5107e58577fb83d8621b26801871fb0a",
+          "heightAfter": 48,
+          "blockAfter": "0x33b0d8706ca7cfc534cb8689800dcd5e5107e58577fb83d8621b26801871fb0a",
+          "apparentBytes": 2519187,
+          "allocatedBytes": 3211264,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "idle-interval",
+      "elapsedSeconds": 71.792,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 56,
+          "blockBefore": "0x64c8c0685000bb5164107a17fc575a1dbf9362159c2a85ee8a1503c362dcde23",
+          "heightAfter": 56,
+          "blockAfter": "0x64c8c0685000bb5164107a17fc575a1dbf9362159c2a85ee8a1503c362dcde23",
+          "apparentBytes": 254994736,
+          "allocatedBytes": 223408128,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 56,
+          "blockBefore": "0x64c8c0685000bb5164107a17fc575a1dbf9362159c2a85ee8a1503c362dcde23",
+          "heightAfter": 56,
+          "blockAfter": "0x64c8c0685000bb5164107a17fc575a1dbf9362159c2a85ee8a1503c362dcde23",
+          "apparentBytes": 2835005,
+          "allocatedBytes": 3211264,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "idle-interval",
+      "elapsedSeconds": 98.621,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 64,
+          "blockBefore": "0x0f6d54550471d129b2a63ac28e50d5a0b4c3d3e92e3b8e14a7b6e92d9118eee5",
+          "heightAfter": 64,
+          "blockAfter": "0x0f6d54550471d129b2a63ac28e50d5a0b4c3d3e92e3b8e14a7b6e92d9118eee5",
+          "apparentBytes": 255348613,
+          "allocatedBytes": 223408128,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 64,
+          "blockBefore": "0x0f6d54550471d129b2a63ac28e50d5a0b4c3d3e92e3b8e14a7b6e92d9118eee5",
+          "heightAfter": 64,
+          "blockAfter": "0x0f6d54550471d129b2a63ac28e50d5a0b4c3d3e92e3b8e14a7b6e92d9118eee5",
+          "apparentBytes": 3153928,
+          "allocatedBytes": 3211264,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "idle-end",
+      "elapsedSeconds": 125.41,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 72,
+          "blockBefore": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "heightAfter": 72,
+          "blockAfter": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "apparentBytes": 255701684,
+          "allocatedBytes": 223408128,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 72,
+          "blockBefore": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "heightAfter": 72,
+          "blockAfter": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "apparentBytes": 3472221,
+          "allocatedBytes": 4259840,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "placement-start",
+      "elapsedSeconds": 125.424,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 72,
+          "blockBefore": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "heightAfter": 72,
+          "blockAfter": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "apparentBytes": 255701684,
+          "allocatedBytes": 223408128,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 72,
+          "blockBefore": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "heightAfter": 72,
+          "blockAfter": "0x563db386844d5be49b3f14a290da9d3498c696b2a46ea22c0e9691ed9a9cb86e",
+          "apparentBytes": 3472221,
+          "allocatedBytes": 4259840,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 165.699,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 84,
+          "blockBefore": "0x2c2db1ff7b3550eac85e9d3fdd60cb15cac84bb0021d899f8b8e321f2ca187d7",
+          "heightAfter": 84,
+          "blockAfter": "0x2c2db1ff7b3550eac85e9d3fdd60cb15cac84bb0021d899f8b8e321f2ca187d7",
+          "apparentBytes": 257349697,
+          "allocatedBytes": 225505280,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 84,
+          "blockBefore": "0x2c2db1ff7b3550eac85e9d3fdd60cb15cac84bb0021d899f8b8e321f2ca187d7",
+          "heightAfter": 84,
+          "blockAfter": "0x2c2db1ff7b3550eac85e9d3fdd60cb15cac84bb0021d899f8b8e321f2ca187d7",
+          "apparentBytes": 4738807,
+          "allocatedBytes": 5308416,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 96
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 205.726,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 96,
+          "blockBefore": "0x2f5fb59a7ce0c31c68df2727e365397cc777af60571cedd9586eb3c1fee57daa",
+          "heightAfter": 96,
+          "blockAfter": "0x2f5fb59a7ce0c31c68df2727e365397cc777af60571cedd9586eb3c1fee57daa",
+          "apparentBytes": 259023722,
+          "allocatedBytes": 227602432,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 96,
+          "blockBefore": "0x2f5fb59a7ce0c31c68df2727e365397cc777af60571cedd9586eb3c1fee57daa",
+          "heightAfter": 96,
+          "blockAfter": "0x2f5fb59a7ce0c31c68df2727e365397cc777af60571cedd9586eb3c1fee57daa",
+          "apparentBytes": 6066369,
+          "allocatedBytes": 6356992,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 192
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 246.023,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 108,
+          "blockBefore": "0x4759eb461df58b41dbf64b7898319baa647c014d4bdaf6b615bd304fe74fa941",
+          "heightAfter": 108,
+          "blockAfter": "0x4759eb461df58b41dbf64b7898319baa647c014d4bdaf6b615bd304fe74fa941",
+          "apparentBytes": 260705047,
+          "allocatedBytes": 228651008,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 108,
+          "blockBefore": "0x4759eb461df58b41dbf64b7898319baa647c014d4bdaf6b615bd304fe74fa941",
+          "heightAfter": 108,
+          "blockAfter": "0x4759eb461df58b41dbf64b7898319baa647c014d4bdaf6b615bd304fe74fa941",
+          "apparentBytes": 7411362,
+          "allocatedBytes": 8454144,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 288
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 285.987,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 120,
+          "blockBefore": "0x75caac07356b67b310c595ad3df52723f3de26db849e0cad917ad8780cb3e227",
+          "heightAfter": 120,
+          "blockAfter": "0x75caac07356b67b310c595ad3df52723f3de26db849e0cad917ad8780cb3e227",
+          "apparentBytes": 262393774,
+          "allocatedBytes": 230748160,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 120,
+          "blockBefore": "0x75caac07356b67b310c595ad3df52723f3de26db849e0cad917ad8780cb3e227",
+          "heightAfter": 120,
+          "blockAfter": "0x75caac07356b67b310c595ad3df52723f3de26db849e0cad917ad8780cb3e227",
+          "apparentBytes": 8770048,
+          "allocatedBytes": 9502720,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 384
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 326.026,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 132,
+          "blockBefore": "0xee0f193a2bbf3bfa8283d4f7a753818a3d4a0d32f7929ae71a2c43258e587068",
+          "heightAfter": 132,
+          "blockAfter": "0xee0f193a2bbf3bfa8283d4f7a753818a3d4a0d32f7929ae71a2c43258e587068",
+          "apparentBytes": 264093534,
+          "allocatedBytes": 231796736,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 132,
+          "blockBefore": "0xee0f193a2bbf3bfa8283d4f7a753818a3d4a0d32f7929ae71a2c43258e587068",
+          "heightAfter": 132,
+          "blockAfter": "0xee0f193a2bbf3bfa8283d4f7a753818a3d4a0d32f7929ae71a2c43258e587068",
+          "apparentBytes": 10151178,
+          "allocatedBytes": 10551296,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 480
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 366.036,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 144,
+          "blockBefore": "0xfb15c37b5c1381ddfddf3cefaf5b923a9589fa7df5cd78bcd095f0a651f2c1e1",
+          "heightAfter": 144,
+          "blockAfter": "0xfb15c37b5c1381ddfddf3cefaf5b923a9589fa7df5cd78bcd095f0a651f2c1e1",
+          "apparentBytes": 265796536,
+          "allocatedBytes": 233893888,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 144,
+          "blockBefore": "0xfb15c37b5c1381ddfddf3cefaf5b923a9589fa7df5cd78bcd095f0a651f2c1e1",
+          "heightAfter": 144,
+          "blockAfter": "0xfb15c37b5c1381ddfddf3cefaf5b923a9589fa7df5cd78bcd095f0a651f2c1e1",
+          "apparentBytes": 11537176,
+          "allocatedBytes": 11599872,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 576
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 405.998,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 156,
+          "blockBefore": "0x687ba027929cf29cbee03ab36fed18d3e1ef347e52c0cb6b1cd323b6d4fa7f53",
+          "heightAfter": 156,
+          "blockAfter": "0x687ba027929cf29cbee03ab36fed18d3e1ef347e52c0cb6b1cd323b6d4fa7f53",
+          "apparentBytes": 267491191,
+          "allocatedBytes": 235991040,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 156,
+          "blockBefore": "0x687ba027929cf29cbee03ab36fed18d3e1ef347e52c0cb6b1cd323b6d4fa7f53",
+          "heightAfter": 156,
+          "blockAfter": "0x687ba027929cf29cbee03ab36fed18d3e1ef347e52c0cb6b1cd323b6d4fa7f53",
+          "apparentBytes": 12910211,
+          "allocatedBytes": 13697024,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 672
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 445.807,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 168,
+          "blockBefore": "0x33f3affb635024dcd2c70820817aaeb85e6cd089bc8ab3e242cb5600be4eb0d1",
+          "heightAfter": 168,
+          "blockAfter": "0x33f3affb635024dcd2c70820817aaeb85e6cd089bc8ab3e242cb5600be4eb0d1",
+          "apparentBytes": 269192437,
+          "allocatedBytes": 237039616,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 168,
+          "blockBefore": "0x33f3affb635024dcd2c70820817aaeb85e6cd089bc8ab3e242cb5600be4eb0d1",
+          "heightAfter": 168,
+          "blockAfter": "0x33f3affb635024dcd2c70820817aaeb85e6cd089bc8ab3e242cb5600be4eb0d1",
+          "apparentBytes": 14296744,
+          "allocatedBytes": 14745600,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 768
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 485.794,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 180,
+          "blockBefore": "0xceda3b25bd0a874f5d0ab5678990099be6884fd5df699d54494004438051edef",
+          "heightAfter": 180,
+          "blockAfter": "0xceda3b25bd0a874f5d0ab5678990099be6884fd5df699d54494004438051edef",
+          "apparentBytes": 270893347,
+          "allocatedBytes": 239136768,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 180,
+          "blockBefore": "0xceda3b25bd0a874f5d0ab5678990099be6884fd5df699d54494004438051edef",
+          "heightAfter": 180,
+          "blockAfter": "0xceda3b25bd0a874f5d0ab5678990099be6884fd5df699d54494004438051edef",
+          "apparentBytes": 15685649,
+          "allocatedBytes": 15794176,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 864
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 525.812,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 192,
+          "blockBefore": "0xb7601e3e0c2a3bfe8e8bb8be2eec89e82b3abfb48a8937a1b0a383e38e87f6b0",
+          "heightAfter": 192,
+          "blockAfter": "0xb7601e3e0c2a3bfe8e8bb8be2eec89e82b3abfb48a8937a1b0a383e38e87f6b0",
+          "apparentBytes": 272603417,
+          "allocatedBytes": 241233920,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 192,
+          "blockBefore": "0xb7601e3e0c2a3bfe8e8bb8be2eec89e82b3abfb48a8937a1b0a383e38e87f6b0",
+          "heightAfter": 192,
+          "blockAfter": "0xb7601e3e0c2a3bfe8e8bb8be2eec89e82b3abfb48a8937a1b0a383e38e87f6b0",
+          "apparentBytes": 17090616,
+          "allocatedBytes": 17891328,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 960
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 565.919,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 204,
+          "blockBefore": "0x91e5b3e798a1214fc549dc5026f6e830b2aef77a269d7eab302ceefec50f09e0",
+          "heightAfter": 204,
+          "blockAfter": "0x91e5b3e798a1214fc549dc5026f6e830b2aef77a269d7eab302ceefec50f09e0",
+          "apparentBytes": 274308543,
+          "allocatedBytes": 242282496,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 204,
+          "blockBefore": "0x91e5b3e798a1214fc549dc5026f6e830b2aef77a269d7eab302ceefec50f09e0",
+          "heightAfter": 204,
+          "blockAfter": "0x91e5b3e798a1214fc549dc5026f6e830b2aef77a269d7eab302ceefec50f09e0",
+          "apparentBytes": 18484846,
+          "allocatedBytes": 18939904,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1056
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 605.863,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 216,
+          "blockBefore": "0xe99e3600d89b70f2ba8f3314207ccd616d9fa609c5d6072f96ef6fe36c8de1d4",
+          "heightAfter": 216,
+          "blockAfter": "0xe99e3600d89b70f2ba8f3314207ccd616d9fa609c5d6072f96ef6fe36c8de1d4",
+          "apparentBytes": 276002993,
+          "allocatedBytes": 244379648,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 216,
+          "blockBefore": "0xe99e3600d89b70f2ba8f3314207ccd616d9fa609c5d6072f96ef6fe36c8de1d4",
+          "heightAfter": 216,
+          "blockAfter": "0xe99e3600d89b70f2ba8f3314207ccd616d9fa609c5d6072f96ef6fe36c8de1d4",
+          "apparentBytes": 19856649,
+          "allocatedBytes": 19988480,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1152
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 645.841,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 228,
+          "blockBefore": "0x81567047a15eccfe97504623d23760f501b915e362fa3adc8a9e005844bc4c2b",
+          "heightAfter": 228,
+          "blockAfter": "0x81567047a15eccfe97504623d23760f501b915e362fa3adc8a9e005844bc4c2b",
+          "apparentBytes": 277713097,
+          "allocatedBytes": 245428224,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 228,
+          "blockBefore": "0x81567047a15eccfe97504623d23760f501b915e362fa3adc8a9e005844bc4c2b",
+          "heightAfter": 228,
+          "blockAfter": "0x81567047a15eccfe97504623d23760f501b915e362fa3adc8a9e005844bc4c2b",
+          "apparentBytes": 21261331,
+          "allocatedBytes": 22085632,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1248
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 685.819,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 240,
+          "blockBefore": "0x87fb66b96012d46ac223c5d815707566a67036b937a2f13446fa49ad853db36d",
+          "heightAfter": 240,
+          "blockAfter": "0x87fb66b96012d46ac223c5d815707566a67036b937a2f13446fa49ad853db36d",
+          "apparentBytes": 279421388,
+          "allocatedBytes": 247525376,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 240,
+          "blockBefore": "0x87fb66b96012d46ac223c5d815707566a67036b937a2f13446fa49ad853db36d",
+          "heightAfter": 240,
+          "blockAfter": "0x87fb66b96012d46ac223c5d815707566a67036b937a2f13446fa49ad853db36d",
+          "apparentBytes": 22663261,
+          "allocatedBytes": 23134208,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1344
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 725.729,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 252,
+          "blockBefore": "0xd6dcd211ffbe356db7fbebe7597a5de29968a2e4b513a365f41b7fdd3060e581",
+          "heightAfter": 252,
+          "blockAfter": "0xd6dcd211ffbe356db7fbebe7597a5de29968a2e4b513a365f41b7fdd3060e581",
+          "apparentBytes": 281136660,
+          "allocatedBytes": 249622528,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 252,
+          "blockBefore": "0xd6dcd211ffbe356db7fbebe7597a5de29968a2e4b513a365f41b7fdd3060e581",
+          "heightAfter": 252,
+          "blockAfter": "0xd6dcd211ffbe356db7fbebe7597a5de29968a2e4b513a365f41b7fdd3060e581",
+          "apparentBytes": 24080170,
+          "allocatedBytes": 24182784,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1440
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 765.769,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 264,
+          "blockBefore": "0xd52796983c3575d5d18a3214e1edc29da4a6ee3c2d71ed01fe052d11ddb9b0e2",
+          "heightAfter": 264,
+          "blockAfter": "0xd52796983c3575d5d18a3214e1edc29da4a6ee3c2d71ed01fe052d11ddb9b0e2",
+          "apparentBytes": 282865094,
+          "allocatedBytes": 250671104,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 264,
+          "blockBefore": "0xd52796983c3575d5d18a3214e1edc29da4a6ee3c2d71ed01fe052d11ddb9b0e2",
+          "heightAfter": 264,
+          "blockAfter": "0xd52796983c3575d5d18a3214e1edc29da4a6ee3c2d71ed01fe052d11ddb9b0e2",
+          "apparentBytes": 25531093,
+          "allocatedBytes": 26279936,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1536
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 805.741,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 276,
+          "blockBefore": "0x71c5e7e1e6c65ff4f0169d69babe7feb05add0612d1cff3ddfd7d368f1781220",
+          "heightAfter": 276,
+          "blockAfter": "0x71c5e7e1e6c65ff4f0169d69babe7feb05add0612d1cff3ddfd7d368f1781220",
+          "apparentBytes": 284566323,
+          "allocatedBytes": 252768256,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 276,
+          "blockBefore": "0x71c5e7e1e6c65ff4f0169d69babe7feb05add0612d1cff3ddfd7d368f1781220",
+          "heightAfter": 276,
+          "blockAfter": "0x71c5e7e1e6c65ff4f0169d69babe7feb05add0612d1cff3ddfd7d368f1781220",
+          "apparentBytes": 26934061,
+          "allocatedBytes": 27328512,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1632
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 845.754,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 288,
+          "blockBefore": "0x97c8311728dc6c4b4458c2d5d716153fc43bdacb02576b473906811d8fa7dc75",
+          "heightAfter": 288,
+          "blockAfter": "0x97c8311728dc6c4b4458c2d5d716153fc43bdacb02576b473906811d8fa7dc75",
+          "apparentBytes": 286284987,
+          "allocatedBytes": 254865408,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 288,
+          "blockBefore": "0x97c8311728dc6c4b4458c2d5d716153fc43bdacb02576b473906811d8fa7dc75",
+          "heightAfter": 288,
+          "blockAfter": "0x97c8311728dc6c4b4458c2d5d716153fc43bdacb02576b473906811d8fa7dc75",
+          "apparentBytes": 28371248,
+          "allocatedBytes": 28377088,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1728
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 885.719,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 300,
+          "blockBefore": "0x4798cb1742183a34e4495e6e51c340644be735ac899da12db139aef9c1c09170",
+          "heightAfter": 300,
+          "blockAfter": "0x4798cb1742183a34e4495e6e51c340644be735ac899da12db139aef9c1c09170",
+          "apparentBytes": 288008471,
+          "allocatedBytes": 255913984,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 300,
+          "blockBefore": "0x4798cb1742183a34e4495e6e51c340644be735ac899da12db139aef9c1c09170",
+          "heightAfter": 300,
+          "blockAfter": "0x4798cb1742183a34e4495e6e51c340644be735ac899da12db139aef9c1c09170",
+          "apparentBytes": 29828776,
+          "allocatedBytes": 30474240,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1824
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 925.612,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 312,
+          "blockBefore": "0x67a60d9fba4df68d5a1e4de587dbd66f3cbec7019b5ca256b61a4e6f7c27df17",
+          "heightAfter": 312,
+          "blockAfter": "0x67a60d9fba4df68d5a1e4de587dbd66f3cbec7019b5ca256b61a4e6f7c27df17",
+          "apparentBytes": 289732286,
+          "allocatedBytes": 258011136,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 312,
+          "blockBefore": "0x67a60d9fba4df68d5a1e4de587dbd66f3cbec7019b5ca256b61a4e6f7c27df17",
+          "heightAfter": 312,
+          "blockAfter": "0x67a60d9fba4df68d5a1e4de587dbd66f3cbec7019b5ca256b61a4e6f7c27df17",
+          "apparentBytes": 31280894,
+          "allocatedBytes": 31522816,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 1920
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 965.624,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 324,
+          "blockBefore": "0x2d6ab316443b4238ec5f9d5320191ef476c3e4488c389da785beb7268af35d3a",
+          "heightAfter": 324,
+          "blockAfter": "0x2d6ab316443b4238ec5f9d5320191ef476c3e4488c389da785beb7268af35d3a",
+          "apparentBytes": 291472873,
+          "allocatedBytes": 260108288,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 324,
+          "blockBefore": "0x2d6ab316443b4238ec5f9d5320191ef476c3e4488c389da785beb7268af35d3a",
+          "heightAfter": 324,
+          "blockAfter": "0x2d6ab316443b4238ec5f9d5320191ef476c3e4488c389da785beb7268af35d3a",
+          "apparentBytes": 32765362,
+          "allocatedBytes": 33619968,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2016
+      }
+    },
+    {
+      "stage": "place",
+      "elapsedSeconds": 978.72,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 328,
+          "blockBefore": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "heightAfter": 328,
+          "blockAfter": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "apparentBytes": 292051474,
+          "allocatedBytes": 260108288,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 328,
+          "blockBefore": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "heightAfter": 328,
+          "blockAfter": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "apparentBytes": 33257037,
+          "allocatedBytes": 33619968,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048
+      }
+    },
+    {
+      "stage": "placement-end",
+      "elapsedSeconds": 978.727,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 328,
+          "blockBefore": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "heightAfter": 328,
+          "blockAfter": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "apparentBytes": 292051474,
+          "allocatedBytes": 260108288,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 328,
+          "blockBefore": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "heightAfter": 328,
+          "blockAfter": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "apparentBytes": 33257037,
+          "allocatedBytes": 33619968,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048
+      }
+    },
+    {
+      "stage": "churn-start",
+      "elapsedSeconds": 979.002,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 328,
+          "blockBefore": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "heightAfter": 328,
+          "blockAfter": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "apparentBytes": 292051474,
+          "allocatedBytes": 260108288,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 328,
+          "blockBefore": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "heightAfter": 328,
+          "blockAfter": "0xf7a33855254dc2fb3b69991d3d20bc2269df00021b44e1b70b9c6d9faf1a599b",
+          "apparentBytes": 33257037,
+          "allocatedBytes": 33619968,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048
+      }
+    },
+    {
+      "stage": "replace",
+      "elapsedSeconds": 1058.78,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 352,
+          "blockBefore": "0x1220df2fe2d865f378ab1f27b5bd4da19e1dc30632a0f4e331ea68361ee2fcee",
+          "heightAfter": 352,
+          "blockAfter": "0x1220df2fe2d865f378ab1f27b5bd4da19e1dc30632a0f4e331ea68361ee2fcee",
+          "apparentBytes": 294482326,
+          "allocatedBytes": 262205440,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 352,
+          "blockBefore": "0x1220df2fe2d865f378ab1f27b5bd4da19e1dc30632a0f4e331ea68361ee2fcee",
+          "heightAfter": 352,
+          "blockAfter": "0x1220df2fe2d865f378ab1f27b5bd4da19e1dc30632a0f4e331ea68361ee2fcee",
+          "apparentBytes": 35593655,
+          "allocatedBytes": 35717120,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 96
+      }
+    },
+    {
+      "stage": "replace",
+      "elapsedSeconds": 1085.781,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 360,
+          "blockBefore": "0xaabd7126f899e7cea98cf97a3fc9061a5b1e86e787959be2ecc26a2d4b46ddfa",
+          "heightAfter": 360,
+          "blockAfter": "0xaabd7126f899e7cea98cf97a3fc9061a5b1e86e787959be2ecc26a2d4b46ddfa",
+          "apparentBytes": 295298365,
+          "allocatedBytes": 263254016,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 360,
+          "blockBefore": "0xaabd7126f899e7cea98cf97a3fc9061a5b1e86e787959be2ecc26a2d4b46ddfa",
+          "heightAfter": 360,
+          "blockAfter": "0xaabd7126f899e7cea98cf97a3fc9061a5b1e86e787959be2ecc26a2d4b46ddfa",
+          "apparentBytes": 36386501,
+          "allocatedBytes": 36765696,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128
+      }
+    },
+    {
+      "stage": "cancel",
+      "elapsedSeconds": 1126.076,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 372,
+          "blockBefore": "0x17af2267ade5c98f844fa93d8332ab097fdbb7be6ee03cbe08af177836a33a5b",
+          "heightAfter": 372,
+          "blockAfter": "0x17af2267ade5c98f844fa93d8332ab097fdbb7be6ee03cbe08af177836a33a5b",
+          "apparentBytes": 297100945,
+          "allocatedBytes": 265351168,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 372,
+          "blockBefore": "0x17af2267ade5c98f844fa93d8332ab097fdbb7be6ee03cbe08af177836a33a5b",
+          "heightAfter": 372,
+          "blockAfter": "0x17af2267ade5c98f844fa93d8332ab097fdbb7be6ee03cbe08af177836a33a5b",
+          "apparentBytes": 37988120,
+          "allocatedBytes": 38862848,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 96
+      }
+    },
+    {
+      "stage": "cancel",
+      "elapsedSeconds": 1139.253,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 376,
+          "blockBefore": "0xadac73ad8f9ec0144b860e2ebb970619be59174ea1eb9a77faa63a347b4bbb6a",
+          "heightAfter": 376,
+          "blockAfter": "0xadac73ad8f9ec0144b860e2ebb970619be59174ea1eb9a77faa63a347b4bbb6a",
+          "apparentBytes": 297710523,
+          "allocatedBytes": 266399744,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 376,
+          "blockBefore": "0xadac73ad8f9ec0144b860e2ebb970619be59174ea1eb9a77faa63a347b4bbb6a",
+          "heightAfter": 376,
+          "blockAfter": "0xadac73ad8f9ec0144b860e2ebb970619be59174ea1eb9a77faa63a347b4bbb6a",
+          "apparentBytes": 38539077,
+          "allocatedBytes": 38862848,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128
+      }
+    },
+    {
+      "stage": "take",
+      "elapsedSeconds": 1179.628,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 388,
+          "blockBefore": "0x1ee73c97a4e83a3be04d0b9ce8c5b5246f5cc248271fed117cdcf41723417dd9",
+          "heightAfter": 388,
+          "blockAfter": "0x1ee73c97a4e83a3be04d0b9ce8c5b5246f5cc248271fed117cdcf41723417dd9",
+          "apparentBytes": 299298702,
+          "allocatedBytes": 267448320,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 388,
+          "blockBefore": "0x1ee73c97a4e83a3be04d0b9ce8c5b5246f5cc248271fed117cdcf41723417dd9",
+          "heightAfter": 388,
+          "blockAfter": "0x1ee73c97a4e83a3be04d0b9ce8c5b5246f5cc248271fed117cdcf41723417dd9",
+          "apparentBytes": 39888564,
+          "allocatedBytes": 39911424,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 96
+      }
+    },
+    {
+      "stage": "take",
+      "elapsedSeconds": 1193.202,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 392,
+          "blockBefore": "0xe3ecaa6e89b7526b4afe10379005bd1c5908690c3da7fd7429956c2ca1c7888f",
+          "heightAfter": 392,
+          "blockAfter": "0xe3ecaa6e89b7526b4afe10379005bd1c5908690c3da7fd7429956c2ca1c7888f",
+          "apparentBytes": 299829087,
+          "allocatedBytes": 268496896,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 392,
+          "blockBefore": "0xe3ecaa6e89b7526b4afe10379005bd1c5908690c3da7fd7429956c2ca1c7888f",
+          "heightAfter": 392,
+          "blockAfter": "0xe3ecaa6e89b7526b4afe10379005bd1c5908690c3da7fd7429956c2ca1c7888f",
+          "apparentBytes": 40339968,
+          "allocatedBytes": 40960000,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128
+      }
+    },
+    {
+      "stage": "replenish",
+      "elapsedSeconds": 1233.083,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 404,
+          "blockBefore": "0x84b1e5887bf80f6b86c09467efd518ea3ca2ece2380449783fa14a95c371d058",
+          "heightAfter": 404,
+          "blockAfter": "0x84b1e5887bf80f6b86c09467efd518ea3ca2ece2380449783fa14a95c371d058",
+          "apparentBytes": 301541783,
+          "allocatedBytes": 269545472,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 404,
+          "blockBefore": "0x84b1e5887bf80f6b86c09467efd518ea3ca2ece2380449783fa14a95c371d058",
+          "heightAfter": 404,
+          "blockAfter": "0x84b1e5887bf80f6b86c09467efd518ea3ca2ece2380449783fa14a95c371d058",
+          "apparentBytes": 41814308,
+          "allocatedBytes": 42008576,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 96
+      }
+    },
+    {
+      "stage": "replenish",
+      "elapsedSeconds": 1273.706,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 416,
+          "blockBefore": "0xe846c4a391bd745eab37a11fa11294ac650b81d8345f98914d212ae713e86198",
+          "heightAfter": 416,
+          "blockAfter": "0xe846c4a391bd745eab37a11fa11294ac650b81d8345f98914d212ae713e86198",
+          "apparentBytes": 303259149,
+          "allocatedBytes": 271642624,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 416,
+          "blockBefore": "0xe846c4a391bd745eab37a11fa11294ac650b81d8345f98914d212ae713e86198",
+          "heightAfter": 416,
+          "blockAfter": "0xe846c4a391bd745eab37a11fa11294ac650b81d8345f98914d212ae713e86198",
+          "apparentBytes": 43301397,
+          "allocatedBytes": 44105728,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 192
+      }
+    },
+    {
+      "stage": "replenish",
+      "elapsedSeconds": 1300.455,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 424,
+          "blockBefore": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "heightAfter": 424,
+          "blockAfter": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "apparentBytes": 304403694,
+          "allocatedBytes": 272691200,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 424,
+          "blockBefore": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "heightAfter": 424,
+          "blockAfter": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "apparentBytes": 44292066,
+          "allocatedBytes": 45154304,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256
+      }
+    },
+    {
+      "stage": "churn-end",
+      "elapsedSeconds": 1300.462,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 424,
+          "blockBefore": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "heightAfter": 424,
+          "blockAfter": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "apparentBytes": 304403694,
+          "allocatedBytes": 272691200,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 424,
+          "blockBefore": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "heightAfter": 424,
+          "blockAfter": "0x5ebbc9ae9164333334abb8559e7f1b596dd08e6b01342ac029dec9dca588bfd0",
+          "apparentBytes": 44292066,
+          "allocatedBytes": 45154304,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256
+      }
+    },
+    {
+      "stage": "witness-ask",
+      "elapsedSeconds": 1303.698,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 425,
+          "blockBefore": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "heightAfter": 425,
+          "blockAfter": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "apparentBytes": 304468053,
+          "allocatedBytes": 272691200,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 425,
+          "blockBefore": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "heightAfter": 425,
+          "blockAfter": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "apparentBytes": 44362647,
+          "allocatedBytes": 45154304,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256,
+        "witness-ask": 1
+      }
+    },
+    {
+      "stage": "idle-populated-start",
+      "elapsedSeconds": 1303.708,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 425,
+          "blockBefore": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "heightAfter": 425,
+          "blockAfter": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "apparentBytes": 304468053,
+          "allocatedBytes": 272691200,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 425,
+          "blockBefore": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "heightAfter": 425,
+          "blockAfter": "0x82d1bea0ade97e5ebb2c7dce187f22fac1c4370921afa4dfd0087956a3e0cf90",
+          "apparentBytes": 44362647,
+          "allocatedBytes": 45154304,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256,
+        "witness-ask": 1
+      }
+    },
+    {
+      "stage": "idle-populated-interval",
+      "elapsedSeconds": 1330.332,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 433,
+          "blockBefore": "0xf5310d41e5fed3508d24994002ca9f0ae99df68a4e72f04a1b8f6ba0cdca85c9",
+          "heightAfter": 433,
+          "blockAfter": "0xf5310d41e5fed3508d24994002ca9f0ae99df68a4e72f04a1b8f6ba0cdca85c9",
+          "apparentBytes": 304829225,
+          "allocatedBytes": 272691200,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 433,
+          "blockBefore": "0xf5310d41e5fed3508d24994002ca9f0ae99df68a4e72f04a1b8f6ba0cdca85c9",
+          "heightAfter": 433,
+          "blockAfter": "0xf5310d41e5fed3508d24994002ca9f0ae99df68a4e72f04a1b8f6ba0cdca85c9",
+          "apparentBytes": 44746395,
+          "allocatedBytes": 45154304,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256,
+        "witness-ask": 1
+      }
+    },
+    {
+      "stage": "idle-populated-interval",
+      "elapsedSeconds": 1356.936,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 441,
+          "blockBefore": "0x10dd671b7c076a82d880ed5850edd71692d4c8bb77944d03c7b1a2060d14f6e8",
+          "heightAfter": 441,
+          "blockAfter": "0x10dd671b7c076a82d880ed5850edd71692d4c8bb77944d03c7b1a2060d14f6e8",
+          "apparentBytes": 305188596,
+          "allocatedBytes": 273739776,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 441,
+          "blockBefore": "0x10dd671b7c076a82d880ed5850edd71692d4c8bb77944d03c7b1a2060d14f6e8",
+          "heightAfter": 441,
+          "blockAfter": "0x10dd671b7c076a82d880ed5850edd71692d4c8bb77944d03c7b1a2060d14f6e8",
+          "apparentBytes": 45125847,
+          "allocatedBytes": 45154304,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256,
+        "witness-ask": 1
+      }
+    },
+    {
+      "stage": "idle-populated-interval",
+      "elapsedSeconds": 1383.84,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 449,
+          "blockBefore": "0x0a939fc87c7d56c68bbc64477a94abc96e18a4cdeb05c0e0c3b0c633ea37b064",
+          "heightAfter": 449,
+          "blockAfter": "0x0a939fc87c7d56c68bbc64477a94abc96e18a4cdeb05c0e0c3b0c633ea37b064",
+          "apparentBytes": 305549296,
+          "allocatedBytes": 273739776,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 449,
+          "blockBefore": "0x0a939fc87c7d56c68bbc64477a94abc96e18a4cdeb05c0e0c3b0c633ea37b064",
+          "heightAfter": 449,
+          "blockAfter": "0x0a939fc87c7d56c68bbc64477a94abc96e18a4cdeb05c0e0c3b0c633ea37b064",
+          "apparentBytes": 45507557,
+          "allocatedBytes": 46202880,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256,
+        "witness-ask": 1
+      }
+    },
+    {
+      "stage": "idle-populated-end",
+      "elapsedSeconds": 1410.455,
+      "databases": {
+        "archiveValidator": {
+          "heightBefore": 457,
+          "blockBefore": "0xa51c719f5c2c01ba7242473bd9993c04dec4916d372b7272d7ac95adbc1d4414",
+          "heightAfter": 457,
+          "blockAfter": "0xa51c719f5c2c01ba7242473bd9993c04dec4916d372b7272d7ac95adbc1d4414",
+          "apparentBytes": 305909316,
+          "allocatedBytes": 273739776,
+          "files": 75
+        },
+        "prunedObserver": {
+          "heightBefore": 457,
+          "blockBefore": "0xa51c719f5c2c01ba7242473bd9993c04dec4916d372b7272d7ac95adbc1d4414",
+          "heightAfter": 457,
+          "blockAfter": "0xa51c719f5c2c01ba7242473bd9993c04dec4916d372b7272d7ac95adbc1d4414",
+          "apparentBytes": 45887617,
+          "allocatedBytes": 46202880,
+          "files": 3
+        }
+      },
+      "transactions": {
+        "fund-makers": 64,
+        "nominate-register": 2,
+        "assign": 1,
+        "earn-publish-commission": 2,
+        "distribute-alpha": 64,
+        "alpha-stake": 2,
+        "place": 2048,
+        "replace": 128,
+        "cancel": 128,
+        "take": 128,
+        "replenish": 256,
+        "witness-ask": 1
+      }
+    }
+  ],
+  "retention": {
+    "archiveValidator": "archive state and blocks",
+    "prunedObserver": "256 state and blocks"
+  },
+  "phases": {
+    "quietBefore": {
+      "seconds": 106.405,
+      "transactions": 0,
+      "databases": {
+        "archiveValidator": {
+          "blocks": 32,
+          "fromHeight": 40,
+          "throughHeight": 72,
+          "allocatedDeltaBytes": 1048576,
+          "apparentDeltaBytes": 1407988,
+          "allocatedBytesPerBlock": 32768.0,
+          "allocatedMiBPerMinute": 0.564
+        },
+        "prunedObserver": {
+          "blocks": 32,
+          "fromHeight": 40,
+          "throughHeight": 72,
+          "allocatedDeltaBytes": 1048576,
+          "apparentDeltaBytes": 1261663,
+          "allocatedBytesPerBlock": 32768.0,
+          "allocatedMiBPerMinute": 0.564
+        }
+      }
+    },
+    "addOrders": {
+      "seconds": 853.303,
+      "transactions": 2048,
+      "databases": {
+        "archiveValidator": {
+          "blocks": 256,
+          "fromHeight": 72,
+          "throughHeight": 328,
+          "allocatedDeltaBytes": 36700160,
+          "apparentDeltaBytes": 36349790,
+          "allocatedBytesPerBlock": 143360.0,
+          "allocatedMiBPerMinute": 2.461
+        },
+        "prunedObserver": {
+          "blocks": 256,
+          "fromHeight": 72,
+          "throughHeight": 328,
+          "allocatedDeltaBytes": 29360128,
+          "apparentDeltaBytes": 29784816,
+          "allocatedBytesPerBlock": 114688.0,
+          "allocatedMiBPerMinute": 1.969
+        }
+      }
+    },
+    "churn": {
+      "seconds": 321.46,
+      "transactions": 640,
+      "databases": {
+        "archiveValidator": {
+          "blocks": 96,
+          "fromHeight": 328,
+          "throughHeight": 424,
+          "allocatedDeltaBytes": 12582912,
+          "apparentDeltaBytes": 12352220,
+          "allocatedBytesPerBlock": 131072.0,
+          "allocatedMiBPerMinute": 2.24
+        },
+        "prunedObserver": {
+          "blocks": 96,
+          "fromHeight": 328,
+          "throughHeight": 424,
+          "allocatedDeltaBytes": 11534336,
+          "apparentDeltaBytes": 11035029,
+          "allocatedBytesPerBlock": 120149.3,
+          "allocatedMiBPerMinute": 2.053
+        }
+      }
+    },
+    "quietWithOrders": {
+      "seconds": 106.747,
+      "transactions": 0,
+      "databases": {
+        "archiveValidator": {
+          "blocks": 32,
+          "fromHeight": 425,
+          "throughHeight": 457,
+          "allocatedDeltaBytes": 1048576,
+          "apparentDeltaBytes": 1441263,
+          "allocatedBytesPerBlock": 32768.0,
+          "allocatedMiBPerMinute": 0.562
+        },
+        "prunedObserver": {
+          "blocks": 32,
+          "fromHeight": 425,
+          "throughHeight": 457,
+          "allocatedDeltaBytes": 1048576,
+          "apparentDeltaBytes": 1524970,
+          "allocatedBytesPerBlock": 32768.0,
+          "allocatedMiBPerMinute": 0.562
+        }
+      }
+    }
+  },
+  "scope": "Host filesystem file lengths and allocated blocks for node ParityDB only. Excludes wallets, images, other node files, and Docker VM image capacity. Both nodes are on one machine. Each live directory walk is bracketed by two finalized reads. Rates include ordinary consensus and database allocation or compaction over this finite run.",
+  "beforeRetentionHorizon": {
+    "archive": {
+      "fromHead": 226,
+      "block40": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+      "codeHash": "0x5b3a2e3083a8a799819c1fe3ff8e5726f2adf61e439d9b688fb6fa026c09624c",
+      "extrinsics": 3
+    },
+    "pruned": {
+      "fromHead": 226,
+      "block40": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+      "codeHash": "0x5b3a2e3083a8a799819c1fe3ff8e5726f2adf61e439d9b688fb6fa026c09624c",
+      "extrinsics": 3
+    }
+  },
+  "historicalReads": {
+    "recent": {
+      "height": 310,
+      "block": "0x8f485bbc6ad99347c866b441116c9c91c8d628ffb9d567785cc0b36aaf576445",
+      "archive": {
+        "codeHash": "0x5b3a2e3083a8a799819c1fe3ff8e5726f2adf61e439d9b688fb6fa026c09624c",
+        "body": {
+          "extrinsics": 9,
+          "payloadsSha256": "3be30f052b6603f5272dabcf58165cc339fec91dc8ddcea4843cca34d9ccb0ad"
+        },
+        "errors": {}
+      },
+      "pruned": {
+        "codeHash": "0x5b3a2e3083a8a799819c1fe3ff8e5726f2adf61e439d9b688fb6fa026c09624c",
+        "body": {
+          "extrinsics": 9,
+          "payloadsSha256": "3be30f052b6603f5272dabcf58165cc339fec91dc8ddcea4843cca34d9ccb0ad"
+        },
+        "errors": {}
+      }
+    },
+    "old": {
+      "height": 40,
+      "block": "0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32",
+      "archive": {
+        "codeHash": "0x5b3a2e3083a8a799819c1fe3ff8e5726f2adf61e439d9b688fb6fa026c09624c",
+        "body": {
+          "extrinsics": 3,
+          "payloadsSha256": "005df31fbd68c81cd279c92513603792b7ae305d1302395fe86b8dd7687402a0"
+        },
+        "errors": {}
+      },
+      "pruned": {
+        "codeHash": null,
+        "body": null,
+        "errors": {
+          "state": "state_getStorageHash: {'code': 4003, 'message': 'Client error: UnknownBlock: State already discarded for 0xa8b41666e343de856e4447680acf96832b6ebee5cde8124d3d2ef4901813ac32'}"
+        }
+      }
+    }
+  },
+  "gracefulShutdownStableDatabaseFiles": {
+    "archiveValidator": {
+      "apparentBytes": 328090143,
+      "allocatedBytes": 295768064,
+      "files": 137
+    },
+    "prunedObserver": {
+      "apparentBytes": 345654486,
+      "allocatedBytes": 345661440,
+      "files": 229
+    }
+  },
+  "hostAndGuestAtStart": {
+    "archiveValidator": {
+      "fromHeight": 42,
+      "fromBlock": "0x9ecb4da7cdc57e2f2b3d911fbf972c32be9672973decce0216f5eba73c665e8b",
+      "throughHeight": 42,
+      "throughBlock": "0x9ecb4da7cdc57e2f2b3d911fbf972c32be9672973decce0216f5eba73c665e8b",
+      "hostFiles": {
+        "apparentBytes": 254381061,
+        "allocatedBytes": 222359552,
+        "files": 75
+      },
+      "guestAllocatedBytesIncludingDirs": 222359552,
+      "guestApparentBytesIncludingDirs": 254381061
+    },
+    "prunedObserver": {
+      "fromHeight": 42,
+      "fromBlock": "0x9ecb4da7cdc57e2f2b3d911fbf972c32be9672973decce0216f5eba73c665e8b",
+      "throughHeight": 42,
+      "throughBlock": "0x9ecb4da7cdc57e2f2b3d911fbf972c32be9672973decce0216f5eba73c665e8b",
+      "hostFiles": {
+        "apparentBytes": 2288152,
+        "allocatedBytes": 3211264,
+        "files": 3
+      },
+      "guestAllocatedBytesIncludingDirs": 3211264,
+      "guestApparentBytesIncludingDirs": 2288152
+    }
+  },
+  "hostAndGuestImmediatelyBeforeShutdown": {
+    "archiveValidator": {
+      "fromHeight": 470,
+      "fromBlock": "0x4b54f11571fc9fb9ebc8e639a936db5847c863e906e07da31feae2adcc936d04",
+      "throughHeight": 470,
+      "throughBlock": "0x4b54f11571fc9fb9ebc8e639a936db5847c863e906e07da31feae2adcc936d04",
+      "hostFiles": {
+        "apparentBytes": 311333334,
+        "allocatedBytes": 280031232,
+        "files": 75
+      },
+      "guestAllocatedBytesIncludingDirs": 280031232,
+      "guestApparentBytesIncludingDirs": 311333334
+    },
+    "prunedObserver": {
+      "fromHeight": 470,
+      "fromBlock": "0x4b54f11571fc9fb9ebc8e639a936db5847c863e906e07da31feae2adcc936d04",
+      "throughHeight": 470,
+      "throughBlock": "0x4b54f11571fc9fb9ebc8e639a936db5847c863e906e07da31feae2adcc936d04",
+      "hostFiles": {
+        "apparentBytes": 51352863,
+        "allocatedBytes": 51445760,
+        "files": 3
+      },
+      "guestAllocatedBytesIncludingDirs": 51445760,
+      "guestApparentBytesIncludingDirs": 51352863
+    }
+  },
+  "marketStorageAtUpgrade": {
+    "SiltMarket.BookState": {
+      "keyBytes": 53,
+      "records": 1,
+      "valueBytes": 32
+    },
+    "SiltMarket.Books": {
+      "keyBytes": 0,
+      "records": 0,
+      "valueBytes": 0
+    },
+    "SiltMarket.ById": {
+      "keyBytes": 124928,
+      "records": 2048,
+      "valueBytes": 18432
+    },
+    "SiltMarket.ByOwner": {
+      "keyBytes": 190464,
+      "records": 2048,
+      "valueBytes": 18432
+    },
+    "SiltMarket.OrderPages": {
+      "keyBytes": 134960,
+      "records": 1928,
+      "valueBytes": 116616
+    }
+  },
+  "marketKeyValueBytes": 603917,
+  "software": {
+    "releaseImage": "sha256:edb968f319aabd0b0839132eac4dc6075f381cffeacefe596bf3ca5b1b5c9b1e",
+    "predecessorWasmSha256": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f",
+    "successorWasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777"
+  },
+  "activationHeight": 460,
+  "inputReceiptsSha256": {
+    "disk.json": "21352c2b4a0de712cd580644623e13d084b35de464c7186f9933dd34943205fc",
+    "retained-before.json": "2c85050e871629388870d646103da85cb88c2b03a9988f80ae3d1182370efc5c",
+    "history-check.json": "4e9de6712ce67f4d6e2a73055af521f93380f5a58f64fcec663eaa2abb0a9548",
+    "stopped-space.json": "60251094b242110f66f0324d9fdc17961f2e1b3e19f8806222d7609bf0a6255f",
+    "initial-space.json": "f4b9652d8e34609b39fbc37369f510b5a3defc41af412abbe8355113eed1e234",
+    "final-live-space.json": "cfaa16b12aa4d24b924f9d4858f58ce09a572e2c07d4ee5b3496bad3e2e10453",
+    "activation.json": "59446d7329569711ac2332b68fba39b22a6ecc23979651cf4c3f2a7d54bc1264",
+    "post.json": "3eb51d32c7e62688957ef146c8a13b0402264df6d28b4368a055b96855bb8572",
+    "validator-custody.json": "af0039eed81255814b39ae7615806b72a8077f7cfca68f92cd6a549666ae641b"
+  }
+}

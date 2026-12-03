@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt participant clients · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Silt participant clients</div><article><p class="source-path">Repository guide · <code>substrate/clients/README.md</code></p><h1 id="silt-participant-clients">Silt participant clients</h1>
+<p>For the SDK testnet, follow the <a href="ref-ded96aa4c47b-SDK-HOLDERS.html">holder walkthrough</a> to register a subnet, earn its token and purchase a service. The <a href="ref-4ffb843769dc-SDK-WALLET.html">SDK wallet reference</a> describes the signer, transaction format and parallel round rules.</p>
+<h2 id="buy-and-deliver-a-file-on-the-historical-v8-host">Buy and deliver a file on the historical v8 host</h2>
+<p>The provider echoes up to 65,536 bytes exactly. The buyer checks the published terms, pins the endpoint, and signs a maximum price in the subnet’s own grains. The provider reserves enough SILT for the purchase fee and a possible refund. The buyer needs the invoice amount in the subnet’s own alpha token and may hold zero SILT.</p>
+<p>Use Python 3.9 or later and Bash or Zsh. Run the examples from the extracted source package root. The provider and buyer each use a synced local node on the same v8 genesis after its first finalized staking block. On <strong>each</strong> host set the following values. Change <code>PORT</code> if your local RPC uses a different port. Participant calls read from that loopback RPC and sign locally. The remote peer port (normally 30333) accepts signed transactions but serves a smaller API.</p>
+<pre><code class="language-sh">NODE=&quot;$PWD/substrate/node/target/release/silt-node&quot;
+SPEC=&quot;$PWD/testnet-spec.json&quot;
+PORT=9944
+ASSET=SCI
+relay=()
+</code></pre>
+<p>The distributed node propagates transactions through outbound peer connections. Keep the empty array for that build. For a historical pull-only observer that cannot propagate transactions, set <code>relay=(--submit-peer https://your-validator.example)</code> to the actual public HTTP(S) origin of a connected validator. Keep the service endpoint and validator origin separate.</p>
+<h2 id="provision-the-two-wallets">Provision the two wallets</h2>
+<p>A fresh chain has no alpha in circulation. Complete <a href="#run-a-reviewed-subnet-on-the-shared-chain">the reviewed subnet workflow</a> on this chain and set <code>ASSET</code> to its registered ticker. The simplest buyer is the worker who already earned that token. That buyer can pay the one-grain invoice with zero SILT and an empty order book. For a separate new buyer, have that worker transfer one grain to the buyer's public prefix-42 address using the funded-bid and spend commands in the same walkthrough. Use the buyer as the transfer recipient and wait for the finalized transfer.</p>
+<p>On the provider host, generate a fresh local key, then share its public address with a funded SILT holder. Set <code>PROVIDER_KEY</code> to a private path on this host. On the buyer host, set <code>BUYER_KEY</code> to the existing worker key or the separate buyer key that received payment grains.</p>
+<pre><code class="language-sh">&quot;$NODE&quot; keygen &quot;$PROVIDER_KEY&quot;
+&quot;$NODE&quot; wallet address --key &quot;$PROVIDER_KEY&quot;
+</code></pre>
+<p>In the funded holder's shell, set <code>FUNDER_KEY</code> to that holder's local key and <code>PROVIDER_ADDRESS</code> to the provider's public address. The example transfers 4,000,000 SILT grains to the provider. That covers a 1,000,000-grain publication fee, 2,000,000 grains of sponsorship and the provider's 1,000,000-grain delivery fee. The funding holder also pays its own transfer fee.</p>
+<pre><code class="language-sh">python3 substrate/clients/research.py --node &quot;$NODE&quot; --genesis &quot;$SPEC&quot; --port &quot;$PORT&quot; \
+  --key &quot;$FUNDER_KEY&quot; &quot;${relay[@]}&quot; fund --to &quot;$PROVIDER_ADDRESS&quot; --silt-grains 4000000
+</code></pre>
+<h2 id="provider">Provider</h2>
+<p>Choose a reachable service origin. On separate machines, configure your HTTPS reverse proxy to forward the service origin to <code>127.0.0.1:8700</code> on the provider host. Set <code>SERVICE_ORIGIN</code> to that exact origin. For two processes on the same machine use <code>SERVICE_ORIGIN=http://127.0.0.1:8700</code>. The stock terms commit to the literal UTF-8 sentence <code>SILT echo service v1: return the exact requested bytes, up to 65536 bytes.</code> The provider publishes its SHA-384 digest and the buyer checks the same bytes.</p>
+<pre><code class="language-sh">provider=(python3 substrate/clients/service_provider.py --node &quot;$NODE&quot; --genesis &quot;$SPEC&quot; --port &quot;$PORT&quot; --key &quot;$PROVIDER_KEY&quot; &quot;${relay[@]}&quot;)
+&quot;${provider[@]}&quot; publish --asset &quot;$ASSET&quot; --price-grains 1 --window 32 \
+  --sponsorship-grains 2000000 --endpoint &quot;$SERVICE_ORIGIN&quot; &gt; offer.json
+OFFER_ID=$(python3 -c 'import json; print(json.load(open(&quot;offer.json&quot;))[&quot;offer&quot;])')
+&quot;${provider[@]}&quot; serve --offer &quot;$OFFER_ID&quot; --listen 8700
+</code></pre>
+<p>Wait for the server's ready message. Share the public offer ID, asset ticker, exact origin and terms with the buyer. The budget covers one sponsored purchase and its possible refund. On delivery the reserved refund fee returns to the provider's free SILT balance. The provider can run <code>close --offer &quot;$OFFER_ID&quot;</code> from a second shell to reclaim any unused offer sponsorship. Existing purchases retain their terms and refund reserve.</p>
+<h2 id="buyer">Buyer</h2>
+<p>Set <code>OFFER_ID</code>, <code>ASSET</code> and <code>SERVICE_ORIGIN</code> from the provider. The first command below prints the finalized height and current token balance. It must show at least one grain. Choose <code>VALID_UNTIL</code> as the latest height at which you authorize the purchase, allowing time for inclusion. The offer's separate 32-block delivery window begins when the purchase is included. Create a small request or supply an existing file up to 65,536 bytes. Choose fresh paths for the private order record, downloaded file and attestation.</p>
+<pre><code class="language-sh">python3 substrate/clients/research.py --node &quot;$NODE&quot; --genesis &quot;$SPEC&quot; --port &quot;$PORT&quot; \
+  --key &quot;$BUYER_KEY&quot; status --asset &quot;$ASSET&quot;
+printf '%s\n' 'SILT service check' &gt; request.bin
+buyer=(python3 substrate/clients/service_buyer.py --node &quot;$NODE&quot; --genesis &quot;$SPEC&quot; --port &quot;$PORT&quot; --key &quot;$BUYER_KEY&quot; &quot;${relay[@]}&quot;)
+&quot;${buyer[@]}&quot; buy --offer &quot;$OFFER_ID&quot; --asset &quot;$ASSET&quot; --max-price-grains 1 --valid-until &quot;$VALID_UNTIL&quot; \
+  --endpoint &quot;$SERVICE_ORIGIN&quot; --request request.bin --record order.json
+&quot;${buyer[@]}&quot; download --record order.json --request request.bin --file received.bin --attestation provider.json
+&quot;${buyer[@]}&quot; accept --record order.json --file received.bin --attestation provider.json
+</code></pre>
+<p>Each paid command prints the finalized fee and payment preview on standard error before signing. Results and finalized transaction IDs go to standard output.</p>
+<p>The buyer commits the SHA-384 digest of the request when purchasing. To download, the buyer answers a fresh, single-use 30-second challenge bound to the genesis and purchase. The client verifies the provider's ML-DSA signature over the purchase and returned bytes. At acceptance it reads the saved file again, verifies the signature, and authorizes delivery. The provider verifies the buyer signature before submitting settlement. The buyer saves the provider’s acknowledged transaction ID and height next to the order in <code>order.json.settlement.json</code>, then waits for its local node to finalize that height and checks that the purchase left escrow. If the local verification times out, keep both files and repeat the same <code>accept</code> command. It verifies the existing acknowledgement without contacting the provider or submitting another payment. The node needs historical state at the settlement height and its parent for this check. <a href="repository.html#ref-89fa8e62f407">Lagged-buyer regression</a></p>
+<p>If the provider settles the order and its response is lost before the buyer saves <code>order.json.settlement.json</code>, the v8 buyer cannot recover that acknowledgement automatically. Ask the provider for the transaction ID and height. Check your node’s finalized records for delivery of that order before retrying or paying for a new purchase.</p>
+<p>If the provider is unavailable or the result cannot be authenticated, the buyer can reclaim the invoice after the on-chain deadline. This command talks directly to the public node and can run while the provider is offline.</p>
+<pre><code class="language-sh">&quot;${buyer[@]}&quot; refund --record order.json
+</code></pre>
+<p>Network requests use timeouts. The default wait for a finalized transaction or refund eligibility is 90 seconds and <code>--timeout SECONDS</code> can change it. A finality timeout after submission reports the transaction ID. Look up the finalized outcome before retrying.</p>
+<h2 id="reproduce-locally">Reproduce locally</h2>
+<pre><code class="language-sh">python3 substrate/localnet/service_http.py --node &quot;$PWD/substrate/node/target/release/silt-node&quot; --report /tmp/silt-service-http-run.json
+</code></pre>
+<p>The drill creates two validators, one observer and separate provider and buyer wallet directories. It pays a one-grain invoice after an HTTP download, verifies that changing the saved file stops acceptance, and exercises a separate refund with the provider stopped. The report records finalized hashes, fee previews and balances. All processes in this drill run under one operator.</p>
+<h2 id="run-a-reviewed-subnet-on-the-shared-chain">Run a reviewed subnet on the shared chain</h2>
+<p>The following commands connect to the already-running testnet after its first finalized staking block. One owner, one worker and two reviewers use their own local wallet keys. A funded holder supplies the owner’s operating balance. After the worker submits an artifact, both reviewers must approve it to release issuance. The worker earns 50%, the reviewers share 50%, and the owner earns zero. Rules are fixed at registration.</p>
+<p><strong>Set up each participant.</strong> From the extracted package root in Bash or Zsh, set the binary and spec paths below. Use the public RPC port of a synced local node. Set <code>HOLDER_KEY</code> to a fresh private path for your role, generate the key once, and keep the file on your own machine. An existing funded holder uses their existing local key. Exchange public prefix-42 addresses, then set <code>OWNER</code>, <code>WORKER</code>, <code>REVIEWER_A</code> and <code>REVIEWER_B</code> to the corresponding addresses wherever a command needs them.</p>
+<pre><code class="language-sh">NODE=&quot;$PWD/substrate/node/target/release/silt-node&quot;
+SPEC=&quot;$PWD/testnet-spec.json&quot;
+PORT=9944
+HOLDER_KEY=&quot;$HOME/private-research-wallet.key&quot;
+&quot;$NODE&quot; keygen &quot;$HOLDER_KEY&quot;
+research() {
+  python3 substrate/clients/research.py --node &quot;$NODE&quot; --genesis &quot;$SPEC&quot; --port &quot;$PORT&quot; --key &quot;$HOLDER_KEY&quot; &quot;$@&quot;
+}
+research status
+</code></pre>
+<p>Check the genesis against the distributor’s identifier. Status also reports your account nonce, SILT balance, finalized height and current registration burn. Choose an unused ticker and pay attention to intervening registrations. The following amounts assume a one-SILT burn. The owner signs a maximum and can choose a fresh ticker or retry at a later price.</p>
+<p><strong>Fund and register.</strong> In the funding holder's shell, transfer 1.1 SILT of their existing balance to the owner.</p>
+<pre><code class="language-sh">research fund --to &quot;$OWNER&quot; --silt-grains 1100000000
+</code></pre>
+<p>In the owner's shell, choose the ticker, write the public review rules and register. Set <code>DEADLINE</code> to a future finalized height sufficient for the human work and two reviews, within 4,096 blocks of assignment. Share the exact brief bytes with the worker and both reviewers. This example uses a two-reviewer rule and open miner admission.</p>
+<pre><code class="language-sh">TICKER=SCI
+printf '%s\n' 'Both reviewers independently verify the arithmetic and approve a correct derivation.' &gt; rules.txt
+printf '%s\n' 'Give the sum of the first four positive integers with a derivation.' &gt; brief.txt
+research register --asset &quot;$TICKER&quot; --rules rules.txt --reviewer &quot;$REVIEWER_A&quot; --reviewer &quot;$REVIEWER_B&quot; --max-burn-grains 1000000000
+research open --asset &quot;$TICKER&quot; --worker &quot;$WORKER&quot; --brief brief.txt --deadline &quot;$DEADLINE&quot;
+</code></pre>
+<p><strong>Submit the work.</strong> The worker sets the same <code>TICKER</code>, writes the artifact, and prepares a public fee-grant request. The program verifies the brief against the active assignment. It binds the SHA-384 artifact digest to the task, genesis, signing account and current nonce. Give the owner <code>worker-request.json</code>. Give each reviewer the exact artifact bytes.</p>
+<pre><code class="language-sh">printf '%s\n' '1 + 2 + 3 + 4 = 10.' &gt; result.txt
+research prepare-submit --asset &quot;$TICKER&quot; --brief brief.txt --artifact result.txt --out worker-request.json
+</code></pre>
+<p>The owner runs the first command below and waits for its finalized grant receipt. The worker runs the second. The owner prepays this specific submission’s fee. A missing grant, changed call hash or used nonce stops the workflow. The worker sees the exact approved call and fee source before signing. Each command returns a transaction ID, finalized block hash and height.</p>
+<p>An unused grant stays under its sponsor’s control. The sponsor can reclaim it with <code>research revoke --to &quot;$WORKER&quot; --nonce N</code>, where <code>N</code> is the nonce in that worker’s grant request. A revoke is a fee-paying transaction.</p>
+<pre><code class="language-sh"># Owner
+research grant --to &quot;$WORKER&quot; --request worker-request.json --valid-until &quot;$DEADLINE&quot;
+# Worker
+research execute --request worker-request.json --sponsor &quot;$OWNER&quot;
+</code></pre>
+<p><strong>Review independently.</strong> Each reviewer examines the brief, rules and artifact, then chooses <code>--approve</code> or <code>--reject</code>. These commands illustrate reviewer A. On the second reviewer’s machine use <code>review-b.json</code> and use <code>$REVIEWER_B</code> in the corresponding owner command. Each reviewer returns their own public request to the owner and signs from their own key after the grant finalizes.</p>
+<pre><code class="language-sh"># Reviewer A
+research prepare-vote --asset &quot;$TICKER&quot; --brief brief.txt --artifact result.txt --approve --out review-a.json
+# Owner, after receiving the request
+research grant --to &quot;$REVIEWER_A&quot; --request review-a.json --valid-until &quot;$DEADLINE&quot;
+# Reviewer A
+research execute --request review-a.json --sponsor &quot;$OWNER&quot;
+research status --asset &quot;$TICKER&quot;
+</code></pre>
+<p>On an accepted task in the initial subsidy era, the status records 250,000,000 issued subnet grains, 125,000,000 paid to the worker and 62,500,000 per reviewer. An empty book permits the same work and payouts. With this threshold, one rejection ends the assignment. The owner can open another task and each holder can prepare fresh requests at their current nonce.</p>
+<p><strong>Spend with zero SILT.</strong> As owner, enter a funded bid. As worker, transfer one subnet grain to the owner's address using the book to pay the chain fee. Set <code>SPEND_UNTIL</code> to a height by which the worker is willing to trade. At the illustrated price and lot size, preflight shows a fee sale of 500,000 subnet grains and zero SILT change. Other holders can fill that bid before the worker’s transaction lands.</p>
+<pre><code class="language-sh"># Owner
+research bid --asset &quot;$TICKER&quot; --quantity-grains 500000 --silt-grains-per-lot 2000
+# Worker
+research spend --asset &quot;$TICKER&quot; --to &quot;$OWNER&quot; --token-grains 1 --min-price 2000 --max-fee-token-grains 500000 --max-change-grains 0 --valid-until &quot;$SPEND_UNTIL&quot;
+research status --asset &quot;$TICKER&quot;
+</code></pre>
+<p>Keep the registration, assignment, grant, vote and spend receipts for the reviewer. The participant commands only use the node’s public transaction and state APIs. Reproducing the full setup as a local rehearsal is a separate operator exercise. <a href="repository.html#ref-d8dd1ec38567">Four-validator verification harness</a></p>
+<p>To submit to a specific validator, put <code>--submit-peer https://validator.example</code> before the holder subcommand. This optional route sends the signed SCALE transaction to the validator’s public listener after checking its genesis. The local node still supplies the fee quote, next nonce and independently finalized receipt.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#buy-and-deliver-a-file-on-the-historical-v8-host">Buy and deliver a file on the historical v8 host</a><a href="#provision-the-two-wallets">Provision the two wallets</a><a href="#provider">Provider</a><a href="#buyer">Buyer</a><a href="#reproduce-locally">Reproduce locally</a><a href="#run-a-reviewed-subnet-on-the-shared-chain">Run a reviewed subnet on the shared chain</a></aside></div></body></html>

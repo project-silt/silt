@@ -1,0 +1,27 @@
+{
+  "scope": "Single signer and single host Docker practice chain",
+  "genesis": "0xbdf47f570c585de72e242100f069e1912161e9bf0962dd8941f4034376baad29",
+  "wallet": "5GwWXehDKRCMM2cG8CfvZyYpsqXzcrdqF8vir7d7HKhWHTpT",
+  "firstMiningStop": {
+    "height": 8,
+    "hash": "0x68440a6b8c4120bd77ca330ddcf1fcbfb198eff4bf12c2debb0cb62e1fd34681"
+  },
+  "matureGrains": 1750000000,
+  "immatureGrains": 250000000,
+  "retainedMiningHash": "0x68440a6b8c4120bd77ca330ddcf1fcbfb198eff4bf12c2debb0cb62e1fd34681",
+  "bondHeight": 9,
+  "election": "20:0xc111e9703ffc78bb7e38c22e404c97a1ba66b2805de2b2051339794171816931",
+  "firstStakingHeight": 33,
+  "signingBeforeRestart": {
+    "height": 33,
+    "hash": "0x3be120b022d9b46ade02582256edfc70cf075d702c7677cd2872d4e6a525e72b"
+  },
+  "signingAfterRestart": {
+    "height": 34,
+    "hash": "0x0d5bfdc40e8e490aaa34986726f30b486d732b648577a9a4a86c9fac9fb3c8a0"
+  },
+  "signingPhasesAfterRestart": [
+    "prepare",
+    "commit"
+  ]
+}

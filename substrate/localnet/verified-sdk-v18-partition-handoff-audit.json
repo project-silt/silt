@@ -1,0 +1,142 @@
+{
+  "scope": "Single Docker Engine. Stock quiesced two-by-two network partition at block 23, stopped mining after each branch reached 32, one validator offline during reconnection; returned validator and fifth cold archive observer checked to 49. No host-facing node ports.",
+  "imageId": "sha256:5a1465a3462306c39981765adf3d787ae9eba91f9ecf22f16c17b534f30c274a",
+  "imageBinaries": {
+    "/usr/local/bin/silt-sdk-node": "ab74a1e467eb6a16eed85069a832244973cd7160eba2b6fbc50aef97baa00208",
+    "/usr/local/bin/silt-wallet": "429a130822e6f66da96a597f59cdf264a48015bd6f8f755a4a6628d3b85fb32f",
+    "/usr/local/bin/silt-custody": "ebb4eeec98e2e5b9d5d95402f22009d4ca874fc7e0e9d88954537d656ee21150",
+    "/usr/local/share/silt/runtime.wasm": "19c8aa3b9f3e1f20987e04572dea59626461abc70fd0e52897d3fd905a7e3e58"
+  },
+  "rawSpecSha256": "afc2bcd005c36dc3948af05a16b9c693e912038d862a8966baef537a32c572ed",
+  "parametersSha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793",
+  "commonBlock23": "0xfacda5ea6b5b7553e3374270c1c7fe3add6822debf9b36d42d71581fbcbb68be",
+  "branches": [
+    {
+      "24": "0x8bfb364767e8fec1714505bad5dc3bb0d0ae26da0998c5e6638d77d076d19789",
+      "32": "0x731208ae31d55569cc99901efecfc98c964486135371fbd57c0041a9c1c5a992",
+      "supply": {
+        "bids": 0,
+        "burned": 0,
+        "fee": 1000000,
+        "fee_grants": 0,
+        "next_registration": 1000000000,
+        "pos": 0,
+        "pow": 8000000000,
+        "service_sponsorship": 0,
+        "unbonding": 0
+      }
+    },
+    {
+      "24": "0x608d0b0c2c6f1bccd1e1610e87b5789e07f3fad8607db26f91db2a2e0c1f32c2",
+      "32": "0x6e2a8e872b5d41914f397b45c34b3b7d2dd462ffea0adf36241ec18ba674d3a7",
+      "supply": {
+        "bids": 0,
+        "burned": 0,
+        "fee": 1000000,
+        "fee_grants": 0,
+        "next_registration": 1000000000,
+        "pos": 0,
+        "pow": 8000000000,
+        "service_sponsorship": 0,
+        "unbonding": 0
+      }
+    }
+  ],
+  "reachability": [
+    [
+      true,
+      true,
+      false,
+      false
+    ],
+    [
+      true,
+      true,
+      false,
+      false
+    ],
+    [
+      false,
+      false,
+      true,
+      true
+    ],
+    [
+      false,
+      false,
+      true,
+      true
+    ]
+  ],
+  "finalizedWhileIsolated": 22,
+  "terminalHash": "0x6e2a8e872b5d41914f397b45c34b3b7d2dd462ffea0adf36241ec18ba674d3a7",
+  "firstStakingHash": "0xe78706ba23ab4a325694cda1d03ba7437e934ea12c4fbeaa954a245ca7b776c6",
+  "supply32": {
+    "bids": 0,
+    "burned": 0,
+    "fee": 1000000,
+    "fee_grants": 0,
+    "next_registration": 1000000000,
+    "pos": 0,
+    "pow": 8000000000,
+    "service_sponsorship": 0,
+    "unbonding": 0
+  },
+  "supply33": {
+    "bids": 0,
+    "burned": 0,
+    "fee": 1000000,
+    "fee_grants": 0,
+    "next_registration": 1000000000,
+    "pos": 250000000,
+    "pow": 8000000000,
+    "service_sponsorship": 0,
+    "unbonding": 0
+  },
+  "nodesAgreeingAt49": 5,
+  "sharedHash49": "0xf539f714a2e98bfb26342e33717cdd20833aa3b4e4ca7229f3dd4700f4553a68",
+  "custodyAt33": {
+    "genesis": "0xb5924e8971f36b34a6d5c3024c03b548aff6d84d405931eb0d2e17d49bc54fa9",
+    "block": "0xe78706ba23ab4a325694cda1d03ba7437e934ea12c4fbeaa954a245ca7b776c6",
+    "state_root": "0x846911bcdda70118612a8b9b4d296ff19e7bdfff8e8e741aebbcaa91fa5920a8",
+    "storage_rows": {
+      "Silt.TerminalPow": 1,
+      "Silt.PowIssued": 1,
+      "Silt.PosIssued": 1,
+      "Silt.Free": 4,
+      "Silt.Bonds": 4,
+      "SiltTransactions.NativeTotals": 1
+    },
+    "height": 33,
+    "last_mining_height": 32,
+    "pow_issued": 8000000000,
+    "pos_issued": 250000000,
+    "burned": 0,
+    "existing": 8250000000,
+    "custody": {
+      "liquid": 7650000000,
+      "bonded": 600000000,
+      "nominated": 0,
+      "immature": 0,
+      "unbonding": 0,
+      "bids": 0,
+      "service_reserves": 0,
+      "fee_grants": 0,
+      "reward_purchases": 0
+    },
+    "funded_positions": {
+      "candidates": 4,
+      "nominators": 0
+    },
+    "subnets": {}
+  },
+  "genesisHash": "0xb5924e8971f36b34a6d5c3024c03b548aff6d84d405931eb0d2e17d49bc54fa9",
+  "runtimeVersion": 18,
+  "harness": {
+    "entry": "sdk_docker.run(..., live_reconnect_mining=False) through custody, ancestry and block RPC verification; the audit stopped before the unrelated market workload.",
+    "sourceSha256": {
+      "sdk_docker.py": "a2f558abb841c3765612805132333accaf0a2570a435e43f5391b94524bea8d7",
+      "sdk_checkpoints.py": "49b68de9f7ab499a8e6250982c804aa3f1c8120ba3a05a511cd66f7aaf185756"
+    }
+  }
+}

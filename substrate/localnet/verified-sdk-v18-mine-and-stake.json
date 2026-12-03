@@ -1,0 +1,91 @@
+{
+  "scope": "Single host, one elected signer, two new wallets",
+  "sdk": 18,
+  "image": "sha256:5a1465a3462306c39981765adf3d787ae9eba91f9ecf22f16c17b534f30c274a",
+  "genesis": "0x9eb08c7cb112a0382bacaa6d804c2a8b45808a7e90cc82d14a6a6e735e4a8402",
+  "mining": {
+    "stop": {
+      "height": 8,
+      "hash": "0x94c783866a8122118293b615e8964f76d95ee00859076d28541bb4631e3280be"
+    },
+    "spendableGrains": 1750000000,
+    "immatureGrains": 250000000
+  },
+  "validator": {
+    "stakingAddress": "5D96FdHwbpuMhdpE6JqqcjJyrUh8CEL7VLS6W83Zbw5sURJ9",
+    "bond": {
+      "height": 9,
+      "block": "0x8285728b5fc0b92a1f7f8d8c1760c0a27a89466a526a7b830a9a5cb45904f3a3",
+      "extrinsic_hash": "0x3591c9754de06ca77bd20cf15af88f44bb312945a4cc5a9ad55e324ce9fb436f",
+      "fee_grains": 1000000,
+      "finalized": false
+    },
+    "election": "20:0x8a76d0f392ce176368753f1f48550ea90e197313f2f32c8b492c59732ff596b5",
+    "lastMiningBlock": {
+      "height": 32,
+      "hash": "0x840e3c786f883dd10e607f49b3bcdfa5b0f6651f48878170e85cc08aa83a7027"
+    },
+    "firstStakingBlock": {
+      "height": 33,
+      "hash": "0x2e4bff3d04329ffcb4b75df4dd03d7b644d1448ef05c360577716e28d517c182"
+    },
+    "observed": {
+      "height": 33,
+      "hash": "0x2e4bff3d04329ffcb4b75df4dd03d7b644d1448ef05c360577716e28d517c182"
+    },
+    "phases": [
+      "prepare",
+      "commit"
+    ],
+    "resumedAt": {
+      "height": 85,
+      "hash": "0x2d57ef786abf043904b9829dd6e4a735ddaea54405cbd6304204e64c402a205c"
+    },
+    "resumedAfterPause": {
+      "height": 86,
+      "hash": "0x39bc3803bcc11d69de1fc166b08924b005d500e1cade3f6615f3b17fe9fa1b93"
+    }
+  },
+  "nominator": {
+    "address": "5DMjXzQZszVJkxk7HBxcGr79YWTpohazYmHCyweC4yRuxR22",
+    "funding": {
+      "height": 35,
+      "block": "0xf31a0804391723c08a4ee00efdc0e98b55ad8e7e8802638fc3542d9cb86490f7",
+      "extrinsic_hash": "0x79a3585f3a0e5e2775a32facab15559d352d6a6e8330ece061e37707d5ec2218",
+      "fee_grains": 1000000,
+      "finalized": true
+    },
+    "nomination": {
+      "height": 36,
+      "block": "0xd30408129481d90ea3308101fd7d72d20a94d3a488996c4fdb738e6b08fdf4f9",
+      "extrinsic_hash": "0x4d190a5e7cdb2aa1a1484a3a38bc5cb63be729829d8855f646d4e5e374a3802a",
+      "fee_grains": 1000000,
+      "finalized": true
+    },
+    "activeWhenChecked": 48,
+    "backingGrains": 50000000,
+    "earnedGrains": 62500000,
+    "rewardRange": [
+      27,
+      50
+    ],
+    "unbond": {
+      "height": 51,
+      "block": "0x79280e6e33e31fba14ad398b0b8a61f787f506f7b0289f270185ee710a42add4",
+      "extrinsic_hash": "0xdaba5f0c1b6fc46d59a3b819800e48a6d1ec8629e590390f7fdfcfe12fc33ad3",
+      "fee_grains": 1000000,
+      "finalized": true
+    },
+    "maturity": 83,
+    "availableWhenChecked": 83,
+    "withdrawal": {
+      "height": 84,
+      "block": "0xc5791fce01c916b00567e765200ee3c03aadc1582c386df0648af2c31508d057",
+      "extrinsic_hash": "0xec5d1c18ffd37c3a468999b07df724a8197c19236f786da53f527633171768e5",
+      "fee_grains": 1000000,
+      "finalized": true
+    },
+    "returnedPrincipalGrains": 50000000,
+    "withdrawalNetGrains": 49000000
+  }
+}

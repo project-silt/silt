@@ -1,0 +1,583 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>sdk_wallet.py · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>sdk_wallet.py</div><article><p class="source-path">Repository source</p><h1>sdk_wallet.py</h1><p><code>substrate/clients/sdk_wallet.py</code></p><pre class="source-code"><code><span id="L1">&quot;&quot;&quot;Sign locally, submit via standard Substrate RPC, and read finalized Silt receipts.&quot;&quot;&quot;</span>
+<span id="L2"></span>
+<span id="L3">import argparse</span>
+<span id="L4">import getpass</span>
+<span id="L5">import hashlib</span>
+<span id="L6">import json</span>
+<span id="L7">import os</span>
+<span id="L8">import re</span>
+<span id="L9">import subprocess</span>
+<span id="L10">import sys</span>
+<span id="L11">import time</span>
+<span id="L12">import warnings</span>
+<span id="L13">from pathlib import Path</span>
+<span id="L14">from urllib.request import Request, urlopen</span>
+<span id="L15"></span>
+<span id="L16">MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024</span>
+<span id="L17">MAX_EXTRINSIC_BYTES = 1024 * 1024</span>
+<span id="L18"># A finalized block may also contain the dedicated 3 MiB runtime-upgrade</span>
+<span id="L19"># call, with its compact code length, call and extrinsic envelope.</span>
+<span id="L20">MAX_BLOCK_ITEM_BYTES = 3 * 1024 * 1024 + 16</span>
+<span id="L21"></span>
+<span id="L22"></span>
+<span id="L23">def require(ok, message):</span>
+<span id="L24">    if not ok:</span>
+<span id="L25">        raise ValueError(message)</span>
+<span id="L26"></span>
+<span id="L27"></span>
+<span id="L28">def supports_sdk(version, minimum=10):</span>
+<span id="L29">    return type(version) is int and minimum &lt;= version &lt;= 27</span>
+<span id="L30"></span>
+<span id="L31"></span>
+<span id="L32">def uid_limits(chain, asset, block, version):</span>
+<span id="L33">    if version &lt; 17:</span>
+<span id="L34">        legacy = dict(roster=32, permits=32, weight_targets=32)</span>
+<span id="L35">        return dict(yuma=legacy, null=legacy, current=legacy if asset is not None else None)</span>
+<span id="L36">    return chain.query({&quot;UidLimits&quot;: {&quot;asset&quot;: asset}}, block)</span>
+<span id="L37"></span>
+<span id="L38"></span>
+<span id="L39">def check_targets(uids, limits):</span>
+<span id="L40">    require(limits is not None, &quot;subnet has no epoch roster&quot;)</span>
+<span id="L41">    require(len(uids) &lt;= limits[&quot;weight_targets&quot;], f&quot;subnet allows at most {limits[&#x27;weight_targets&#x27;]} scored targets&quot;)</span>
+<span id="L42">    require(all(uid == 65535 or 0 &lt;= uid &lt; limits[&quot;roster&quot;] for uid in uids),</span>
+<span id="L43">            f&quot;choose a UID below {limits[&#x27;roster&#x27;]} or the burn target&quot;)</span>
+<span id="L44"></span>
+<span id="L45"></span>
+<span id="L46">def normalize_hash(value):</span>
+<span id="L47">    require(</span>
+<span id="L48">        isinstance(value, str) and re.fullmatch(r&quot;(?:0x)?[a-fA-F0-9]{64}&quot;, value),</span>
+<span id="L49">        &quot;expected a 32-byte hexadecimal hash&quot;,</span>
+<span id="L50">    )</span>
+<span id="L51">    return &quot;0x&quot; + value.removeprefix(&quot;0x&quot;).lower()</span>
+<span id="L52"></span>
+<span id="L53"></span>
+<span id="L54">def extrinsic_bytes(wire, *, limit=MAX_EXTRINSIC_BYTES):</span>
+<span id="L55">    # Typed SDK blocks can encode byte arrays in JSON; opaque blocks use 0x hex.</span>
+<span id="L56">    if isinstance(wire, str):</span>
+<span id="L57">        require(</span>
+<span id="L58">            len(wire) &lt;= 2 + 2 * limit and len(wire) % 2 == 0 and re.fullmatch(r&quot;0x[a-fA-F0-9]+&quot;, wire),</span>
+<span id="L59">            &quot;invalid hexadecimal block extrinsic&quot;,</span>
+<span id="L60">        )</span>
+<span id="L61">        return bytes.fromhex(wire[2:])</span>
+<span id="L62">    require(</span>
+<span id="L63">        isinstance(wire, list) and 0 &lt; len(wire) &lt;= limit</span>
+<span id="L64">        and all(type(b) is int and 0 &lt;= b &lt; 256 for b in wire),</span>
+<span id="L65">        &quot;invalid byte-array block extrinsic&quot;,</span>
+<span id="L66">    )</span>
+<span id="L67">    return bytes(wire)</span>
+<span id="L68"></span>
+<span id="L69"></span>
+<span id="L70">def local(wallet, *args, data=None):</span>
+<span id="L71">    if len(args) == 2 and hasattr(args[1], &quot;wallet_command&quot;):</span>
+<span id="L72">        return args[1].wallet_command(wallet, args[0], data)</span>
+<span id="L73">    if args and args[0] in (&quot;sign&quot;, &quot;accept&quot;) and isinstance(data, dict) and &quot;wallet_password&quot; not in data:</span>
+<span id="L74">        key = Path(args[1])</span>
+<span id="L75">        if key.stat().st_size != 32:</span>
+<span id="L76">            with key.open(&quot;rb&quot;) as infile:</span>
+<span id="L77">                if infile.read(8) == b&quot;SILTSR16&quot;:</span>
+<span id="L78">                    data = {**data, &quot;wallet_password&quot;: wallet_password()}</span>
+<span id="L79">    proc = subprocess.run(</span>
+<span id="L80">        [str(wallet), *map(str, args)],</span>
+<span id="L81">        input=json.dumps(data),</span>
+<span id="L82">        text=True,</span>
+<span id="L83">        capture_output=True,</span>
+<span id="L84">        timeout=30,</span>
+<span id="L85">    )</span>
+<span id="L86">    require(proc.returncode == 0, proc.stderr.strip() or &quot;wallet failed&quot;)</span>
+<span id="L87">    return json.loads(proc.stdout)</span>
+<span id="L88"></span>
+<span id="L89"></span>
+<span id="L90">def hidden_prompt(label):</span>
+<span id="L91">    with warnings.catch_warnings():</span>
+<span id="L92">        warnings.simplefilter(&quot;error&quot;, getpass.GetPassWarning)</span>
+<span id="L93">        try:</span>
+<span id="L94">            return getpass.getpass(label)</span>
+<span id="L95">        except getpass.GetPassWarning as error:</span>
+<span id="L96">            raise ValueError(&quot;a terminal with hidden input is required&quot;) from error</span>
+<span id="L97"></span>
+<span id="L98"></span>
+<span id="L99">def wallet_password(confirm=False):</span>
+<span id="L100">    descriptor = os.getenv(&quot;SILT_WALLET_PASSWORD_FD&quot;)</span>
+<span id="L101">    if descriptor is not None:</span>
+<span id="L102">        require(descriptor.isdecimal() and int(descriptor) &gt;= 3,</span>
+<span id="L103">                &quot;SILT_WALLET_PASSWORD_FD must name an open descriptor other than standard input or output&quot;)</span>
+<span id="L104">        # Duplicate the descriptor so the caller retains ownership.</span>
+<span id="L105">        with os.fdopen(os.dup(int(descriptor)), encoding=&quot;utf-8&quot;) as pipe:</span>
+<span id="L106">            password = pipe.readline(4097).rstrip(&quot;\r\n&quot;)</span>
+<span id="L107">        require(0 &lt; len(password) &lt;= 4096, &quot;expected a wallet password on the supplied descriptor&quot;)</span>
+<span id="L108">        return password</span>
+<span id="L109">    require(sys.stdin.isatty(), &quot;unlock the wallet from a terminal or provide SILT_WALLET_PASSWORD_FD&quot;)</span>
+<span id="L110">    password = hidden_prompt(&quot;Wallet encryption password: &quot;)</span>
+<span id="L111">    require(password, &quot;a wallet encryption password is required&quot;)</span>
+<span id="L112">    if confirm:</span>
+<span id="L113">        require(password == hidden_prompt(&quot;Confirm wallet encryption password: &quot;), &quot;wallet passwords differ&quot;)</span>
+<span id="L114">    return password</span>
+<span id="L115"></span>
+<span id="L116"></span>
+<span id="L117">def rpc(endpoint, method, params):</span>
+<span id="L118">    req = Request(</span>
+<span id="L119">        endpoint,</span>
+<span id="L120">        data=json.dumps(</span>
+<span id="L121">            {&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;method&quot;: method, &quot;params&quot;: params}</span>
+<span id="L122">        ).encode(),</span>
+<span id="L123">        headers={&quot;Content-Type&quot;: &quot;application/json&quot;},</span>
+<span id="L124">    )</span>
+<span id="L125">    with urlopen(req, timeout=10) as response:</span>
+<span id="L126">        raw = response.read(MAX_RPC_RESPONSE_BYTES + 1)</span>
+<span id="L127">    require(len(raw) &lt;= MAX_RPC_RESPONSE_BYTES, &quot;RPC response exceeds 8 MiB&quot;)</span>
+<span id="L128">    reply = json.loads(raw)</span>
+<span id="L129">    require(</span>
+<span id="L130">        isinstance(reply, dict) and reply.get(&quot;jsonrpc&quot;) == &quot;2.0&quot;</span>
+<span id="L131">        and type(reply.get(&quot;id&quot;)) in (int, float) and reply[&quot;id&quot;] == 1,</span>
+<span id="L132">        &quot;mismatched RPC response&quot;,</span>
+<span id="L133">    )</span>
+<span id="L134">    require((&quot;result&quot; in reply) != (&quot;error&quot; in reply), &quot;RPC response must contain exactly one result or error&quot;)</span>
+<span id="L135">    require(&quot;error&quot; not in reply, f&quot;{method}: {reply.get(&#x27;error&#x27;)}&quot;)</span>
+<span id="L136">    return reply[&quot;result&quot;]</span>
+<span id="L137"></span>
+<span id="L138"></span>
+<span id="L139">class Chain:</span>
+<span id="L140">    def __init__(self, wallet, endpoint, genesis, timeout=180):</span>
+<span id="L141">        self.wallet, self.endpoint, self.timeout = wallet, endpoint, timeout</span>
+<span id="L142">        self.genesis = normalize_hash(genesis)</span>
+<span id="L143">        require(</span>
+<span id="L144">            self.call(&quot;chain_getBlockHash&quot;, 0) == self.genesis,</span>
+<span id="L145">            &quot;unexpected genesis on RPC endpoint&quot;,</span>
+<span id="L146">        )</span>
+<span id="L147"></span>
+<span id="L148">    def call(self, method, *params):</span>
+<span id="L149">        return rpc(self.endpoint, method, list(params))</span>
+<span id="L150"></span>
+<span id="L151">    def head(self, finalized=True):</span>
+<span id="L152">        if finalized:</span>
+<span id="L153">            block_hash = self.call(&quot;chain_getFinalizedHead&quot;)</span>
+<span id="L154">        else:</span>
+<span id="L155">            block_hash = self.call(&quot;chain_getBlockHash&quot;)</span>
+<span id="L156">        block_hash = normalize_hash(block_hash)</span>
+<span id="L157">        header = self.call(&quot;chain_getHeader&quot;, block_hash)</span>
+<span id="L158">        require(header, &quot;node lacks the requested head header&quot;)</span>
+<span id="L159">        return int(header[&quot;number&quot;], 16), block_hash</span>
+<span id="L160"></span>
+<span id="L161">    def query(self, query, block=None):</span>
+<span id="L162">        if block is None:</span>
+<span id="L163">            block = self.head()[1]</span>
+<span id="L164">        encoded = local(self.wallet, &quot;query-encode&quot;, data=query)</span>
+<span id="L165">        result = self.call(&quot;state_call&quot;, &quot;SiltApi_holder_query&quot;, encoded, block)</span>
+<span id="L166">        response = local(self.wallet, &quot;query-decode&quot;, data=result)</span>
+<span id="L167">        require(&quot;Error&quot; not in response, response.get(&quot;Error&quot;))</span>
+<span id="L168">        key = query if isinstance(query, str) else next(iter(query))</span>
+<span id="L169">        # Both relay previews return the same SCALE answer variant.</span>
+<span id="L170">        if key == &quot;CheckMechanismRelay&quot;:</span>
+<span id="L171">            key = &quot;CheckTimedGrade&quot;</span>
+<span id="L172">        return response[key]</span>
+<span id="L173"></span>
+<span id="L174">    def account(self, value):</span>
+<span id="L175">        return list(</span>
+<span id="L176">            bytes.fromhex(local(self.wallet, &quot;decode-address&quot;, value)[&quot;account&quot;])</span>
+<span id="L177">        )</span>
+<span id="L178"></span>
+<span id="L179">    def prepare(self, key, action, finalized=True, *, identity=None, snapshot=None):</span>
+<span id="L180">        &quot;&quot;&quot;Take every pre-sign quote from one immutable state; expose actual fills and limits.&quot;&quot;&quot;</span>
+<span id="L181">        height, block = self.head(finalized) if snapshot is None else snapshot</span>
+<span id="L182">        version = self.call(&quot;state_getRuntimeVersion&quot;, block)</span>
+<span id="L183">        require(</span>
+<span id="L184">            isinstance(version, dict) and version.get(&quot;specName&quot;) == &quot;silt-sdk&quot;</span>
+<span id="L185">            and supports_sdk(version.get(&quot;specVersion&quot;))</span>
+<span id="L186">            and type(version.get(&quot;transactionVersion&quot;)) is int and version[&quot;transactionVersion&quot;] == 1,</span>
+<span id="L187">            &quot;unsupported Silt runtime or transaction version for signing&quot;,</span>
+<span id="L188">        )</span>
+<span id="L189">        wallet_identity = identity if identity is not None else local(self.wallet, &quot;address&quot;, key)</span>
+<span id="L190">        if wallet_identity.get(&quot;scheme&quot;) == &quot;sr25519&quot;:</span>
+<span id="L191">            require(version[&quot;specVersion&quot;] &gt;= 16,</span>
+<span id="L192">                    &quot;Bittensor-key spending requires Silt SDK v16 or newer&quot;)</span>
+<span id="L193">        actor = list(bytes.fromhex(wallet_identity[&quot;account&quot;]))</span>
+<span id="L194">        funds = self.query({&quot;Account&quot;: {&quot;account&quot;: actor}}, block)</span>
+<span id="L195">        quote = {</span>
+<span id="L196">            &quot;height&quot;: height,</span>
+<span id="L197">            &quot;block&quot;: block,</span>
+<span id="L198">            &quot;account&quot;: actor,</span>
+<span id="L199">            &quot;nonce&quot;: funds[&quot;nonce&quot;],</span>
+<span id="L200">            &quot;action&quot;: action,</span>
+<span id="L201">        }</span>
+<span id="L202">        paid = action.get(&quot;Paid&quot;)</span>
+<span id="L203">        if paid is None:</span>
+<span id="L204">            return quote</span>
+<span id="L205">        fee, call = paid[&quot;fee&quot;], paid[&quot;call&quot;]</span>
+<span id="L206">        epoch = call.get(&quot;Epoch&quot;, {})</span>
+<span id="L207">        for name in (&quot;SetWeights&quot;, &quot;SetWeightsVersioned&quot;, &quot;RevealWeights&quot;):</span>
+<span id="L208">            if name not in epoch:</span>
+<span id="L209">                continue</span>
+<span id="L210">            grade = epoch[name]</span>
+<span id="L211">            require(version[&quot;specVersion&quot;] &gt;= 11,</span>
+<span id="L212">                    &quot;unsupported runtime for subnet weights&quot;)</span>
+<span id="L213">            if version[&quot;specVersion&quot;] &gt;= 16:</span>
+<span id="L214">                policy = self.query({&quot;WeightsVersion&quot;: {&quot;asset&quot;: grade[&quot;asset&quot;]}}, block)</span>
+<span id="L215">                require(grade.get(&quot;version_key&quot;, 0) &gt;= policy[&quot;minimum&quot;],</span>
+<span id="L216">                        f&quot;weights version is below the subnet minimum of {policy[&#x27;minimum&#x27;]}&quot;)</span>
+<span id="L217">            else:</span>
+<span id="L218">                require(name == &quot;SetWeights&quot;, &quot;versioned weights and manual reveals require SDK v16&quot;)</span>
+<span id="L219">            if name == &quot;RevealWeights&quot;:</span>
+<span id="L220">                uids = grade[&quot;uids&quot;]</span>
+<span id="L221">            else:</span>
+<span id="L222">                uids = [uid for uid, _ in grade[&quot;weights&quot;]]</span>
+<span id="L223">            check_targets(uids, uid_limits(self, grade[&quot;asset&quot;], block, version[&quot;specVersion&quot;])[&quot;current&quot;])</span>
+<span id="L224">            break</span>
+<span id="L225">        supply = self.query(&quot;Supply&quot;, block)</span>
+<span id="L226">        base = supply[&quot;fee&quot;]</span>
+<span id="L227">        book_fee = fee.get(&quot;Book&quot;) if isinstance(fee, dict) else None</span>
+<span id="L228">        staked_fee = fee.get(&quot;StakedBook&quot;) if isinstance(fee, dict) else None</span>
+<span id="L229">        if staked_fee is not None:</span>
+<span id="L230">            require(version[&quot;specVersion&quot;] &gt;= 11,</span>
+<span id="L231">                    &quot;fees from subnet stake require Silt SDK runtime v11 or later&quot;)</span>
+<span id="L232">            book_fee = staked_fee[&quot;limits&quot;]</span>
+<span id="L233">            withdrawal = call.get(&quot;Delegation&quot;, {}).get(&quot;Withdraw&quot;)</span>
+<span id="L234">            require(withdrawal is not None and withdrawal[&quot;asset&quot;] == book_fee[&quot;asset&quot;]</span>
+<span id="L235">                    and withdrawal[&quot;validator&quot;] == staked_fee[&quot;validator&quot;],</span>
+<span id="L236">                    &quot;a staked fee must use the asset and validator of the signed withdrawal&quot;)</span>
+<span id="L237">        if book_fee is not None:</span>
+<span id="L238">            asset = book_fee[&quot;asset&quot;]</span>
+<span id="L239">            q = self.query(</span>
+<span id="L240">                {</span>
+<span id="L241">                    &quot;FeeQuote&quot;: {</span>
+<span id="L242">                        &quot;asset&quot;: asset,</span>
+<span id="L243">                        &quot;payer&quot;: actor,</span>
+<span id="L244">                        &quot;min_price&quot;: book_fee[&quot;min_price&quot;],</span>
+<span id="L245">                    }</span>
+<span id="L246">                },</span>
+<span id="L247">                block,</span>
+<span id="L248">            )</span>
+<span id="L249">            if staked_fee is None:</span>
+<span id="L250">                fee_balance = self.query({&quot;Holding&quot;: {&quot;asset&quot;: asset, &quot;account&quot;: actor}}, block)[&quot;balance&quot;]</span>
+<span id="L251">            else:</span>
+<span id="L252">                position = self.query({&quot;SubnetPosition&quot;: {&quot;asset&quot;: asset, &quot;holder&quot;: actor,</span>
+<span id="L253">                                                          &quot;validator&quot;: staked_fee[&quot;validator&quot;]}}, block)</span>
+<span id="L254">                fee_balance = position[&quot;stake&quot;]</span>
+<span id="L255">            require(</span>
+<span id="L256">                q[&quot;tokens_sold&quot;] &lt;= min(fee_balance, book_fee[&quot;max_tokens&quot;])</span>
+<span id="L257">                and height &lt; book_fee[&quot;valid_until&quot;],</span>
+<span id="L258">                &quot;fee quote exceeds token balance, signed limit or expiry&quot;,</span>
+<span id="L259">            )</span>
+<span id="L260">            require(</span>
+<span id="L261">                book_fee[&quot;max_change&quot;] is None</span>
+<span id="L262">                or q[&quot;native_change&quot;] &lt;= book_fee[&quot;max_change&quot;],</span>
+<span id="L263">                &quot;fee quote exceeds signed change ceiling&quot;,</span>
+<span id="L264">            )</span>
+<span id="L265">            quote[&quot;fee_quote&quot;] = {</span>
+<span id="L266">                **q,</span>
+<span id="L267">                &quot;ticker&quot;: bytes(asset).decode(&quot;ascii&quot;),</span>
+<span id="L268">                &quot;grains_per_token&quot;: 10**9,</span>
+<span id="L269">            }</span>
+<span id="L270">            if staked_fee is not None:</span>
+<span id="L271">                amount = withdrawal[&quot;amount&quot;]</span>
+<span id="L272">                net = fee_balance - q[&quot;tokens_sold&quot;] if amount is None else amount</span>
+<span id="L273">                require(amount is None or amount &gt; 0, &quot;withdraw a positive quantity or all&quot;)</span>
+<span id="L274">                gross = net + q[&quot;tokens_sold&quot;]</span>
+<span id="L275">                require(gross &lt;= fee_balance, &quot;withdrawal and fee exceed the staked position&quot;)</span>
+<span id="L276">                require(gross == fee_balance or gross &lt;= position[&quot;max_partial&quot;],</span>
+<span id="L277">                        &quot;partial redemption would exhaust shares; withdraw all instead&quot;)</span>
+<span id="L278">                quote[&quot;withdrawal_quote&quot;] = {&quot;asset&quot;: asset, &quot;validator&quot;: staked_fee[&quot;validator&quot;],</span>
+<span id="L279">                                              &quot;redeemable&quot;: fee_balance, &quot;gross_redeemed&quot;: gross,</span>
+<span id="L280">                                              &quot;fee_tokens&quot;: q[&quot;tokens_sold&quot;], &quot;net_received&quot;: net}</span>
+<span id="L281">        elif fee == &quot;Native&quot;:</span>
+<span id="L282">            require(</span>
+<span id="L283">                funds[&quot;free&quot;] &gt;= base, &quot;insufficient available SILT for the chain fee&quot;</span>
+<span id="L284">            )</span>
+<span id="L285">        elif isinstance(fee, dict) and &quot;Grant&quot; in fee:</span>
+<span id="L286">            grant = self.query(</span>
+<span id="L287">                {</span>
+<span id="L288">                    &quot;Grant&quot;: {</span>
+<span id="L289">                        &quot;sponsor&quot;: fee[&quot;Grant&quot;][&quot;sponsor&quot;],</span>
+<span id="L290">                        &quot;worker&quot;: actor,</span>
+<span id="L291">                        &quot;nonce&quot;: funds[&quot;nonce&quot;],</span>
+<span id="L292">                    }</span>
+<span id="L293">                },</span>
+<span id="L294">                block,</span>
+<span id="L295">            )</span>
+<span id="L296">            require(</span>
+<span id="L297">                grant</span>
+<span id="L298">                and bytes(grant[0]).hex() == local(self.wallet, &quot;hash-call&quot;, data=call)</span>
+<span id="L299">                and height &lt; grant[1],</span>
+<span id="L300">                &quot;grant missing, expired, or bound to another call&quot;,</span>
+<span id="L301">            )</span>
+<span id="L302">        admission = call.get(&quot;Subnet&quot;, {}).get(&quot;RegisterUid&quot;)</span>
+<span id="L303">        if admission is not None:</span>
+<span id="L304">            asset = admission[&quot;id&quot;]</span>
+<span id="L305">            net = self.query({&quot;Subnet&quot;: {&quot;asset&quot;: asset}}, block)[&quot;subnet&quot;]</span>
+<span id="L306">            require(net[&quot;version&quot;] == admission[&quot;version&quot;], &quot;subnet admission policy version changed&quot;)</span>
+<span id="L307">            gate = net[&quot;rules&quot;][&quot;admission&quot;]</span>
+<span id="L308">            if isinstance(gate, dict) and &quot;Fee&quot; in gate:</span>
+<span id="L309">                holding = self.query({&quot;Holding&quot;: {&quot;asset&quot;: asset, &quot;account&quot;: actor}}, block)</span>
+<span id="L310">                if not holding[&quot;registered_miner&quot;]:</span>
+<span id="L311">                    price = gate[&quot;Fee&quot;]</span>
+<span id="L312">                    require(price[&quot;amount&quot;] &lt;= admission[&quot;max_admission&quot;], &quot;admission fee exceeds the signed maximum&quot;)</span>
+<span id="L313">                    quote[&quot;admission_quote&quot;] = {</span>
+<span id="L314">                        &quot;grains&quot;: price[&quot;amount&quot;],</span>
+<span id="L315">                        &quot;asset&quot;: &quot;SILT&quot; if price[&quot;asset&quot;] == &quot;Silt&quot; else bytes(asset).decode(),</span>
+<span id="L316">                    }</span>
+<span id="L317">        market = call.get(&quot;Market&quot;, {})</span>
+<span id="L318">        if &quot;PathPay&quot; in market or &quot;PathSend&quot; in market:</span>
+<span id="L319">            strict_send = &quot;PathSend&quot; in market</span>
+<span id="L320">            path = market[&quot;PathSend&quot; if strict_send else &quot;PathPay&quot;]</span>
+<span id="L321">            q = self.query(</span>
+<span id="L322">                {</span>
+<span id="L323">                    (&quot;SendQuote&quot; if strict_send else &quot;PathQuote&quot;): {</span>
+<span id="L324">                        &quot;payer&quot;: actor,</span>
+<span id="L325">                        &quot;sell&quot;: path[&quot;sell&quot;],</span>
+<span id="L326">                        &quot;buy&quot;: path[&quot;buy&quot;],</span>
+<span id="L327">                        **({&quot;input&quot;: path[&quot;input&quot;]} if strict_send else {&quot;min_output&quot;: path[&quot;min_output&quot;]}),</span>
+<span id="L328">                        &quot;book_fee&quot;: book_fee,</span>
+<span id="L329">                    }</span>
+<span id="L330">                },</span>
+<span id="L331">                block,</span>
+<span id="L332">            )</span>
+<span id="L333">            held = self.query(</span>
+<span id="L334">                {&quot;Holding&quot;: {&quot;asset&quot;: path[&quot;sell&quot;], &quot;account&quot;: actor}}, block</span>
+<span id="L335">            )[&quot;balance&quot;]</span>
+<span id="L336">            charged = (</span>
+<span id="L337">                quote.get(&quot;fee_quote&quot;, {}).get(&quot;tokens_sold&quot;, 0)</span>
+<span id="L338">                if book_fee and book_fee[&quot;asset&quot;] == path[&quot;sell&quot;]</span>
+<span id="L339">                else 0</span>
+<span id="L340">            )</span>
+<span id="L341">            require(</span>
+<span id="L342">                q[&quot;input&quot;] &lt;= held - charged</span>
+<span id="L343">                and (q[&quot;input&quot;] == path[&quot;input&quot;] and q[&quot;output&quot;] &gt;= path[&quot;min_output&quot;]</span>
+<span id="L344">                     if strict_send else q[&quot;input&quot;] &lt;= path[&quot;max_input&quot;])</span>
+<span id="L345">                and height &lt; path[&quot;valid_until&quot;],</span>
+<span id="L346">                &quot;path quote exceeds balance, signed input limit or expiry&quot;,</span>
+<span id="L347">            )</span>
+<span id="L348">            quote[&quot;path_quote&quot;] = q</span>
+<span id="L349">        service = call.get(&quot;Service&quot;, {})</span>
+<span id="L350">        if &quot;Buy&quot; in service:</span>
+<span id="L351">            buy = service[&quot;Buy&quot;]</span>
+<span id="L352">            offer = self.query({&quot;Offer&quot;: {&quot;id&quot;: buy[&quot;offer&quot;]}}, block)</span>
+<span id="L353">            require(</span>
+<span id="L354">                offer</span>
+<span id="L355">                and offer[&quot;price&quot;] &lt;= buy[&quot;max_price&quot;]</span>
+<span id="L356">                and height &lt; buy[&quot;valid_until&quot;],</span>
+<span id="L357">                &quot;expired or repriced offer&quot;,</span>
+<span id="L358">            )</span>
+<span id="L359">            require(offer[&quot;provider&quot;] != actor, &quot;buyer must differ from provider&quot;)</span>
+<span id="L360">            require(</span>
+<span id="L361">                fee != &quot;Service&quot; or offer[&quot;sponsorship&quot;] &gt;= 2 * base,</span>
+<span id="L362">                &quot;insufficient service sponsorship&quot;,</span>
+<span id="L363">            )</span>
+<span id="L364">            if book_fee is not None and book_fee[&quot;asset&quot;] == offer[&quot;asset&quot;]:</span>
+<span id="L365">                available = fee_balance - quote[&quot;fee_quote&quot;][&quot;tokens_sold&quot;]</span>
+<span id="L366">            else:</span>
+<span id="L367">                available = self.query(</span>
+<span id="L368">                    {&quot;Holding&quot;: {&quot;asset&quot;: offer[&quot;asset&quot;], &quot;account&quot;: actor}}, block</span>
+<span id="L369">                )[&quot;balance&quot;]</span>
+<span id="L370">            require(available &gt;= offer[&quot;price&quot;], &quot;insufficient subnet grains for the invoice after fees&quot;)</span>
+<span id="L371">            quote[&quot;invoice&quot;] = {</span>
+<span id="L372">                &quot;asset&quot;: bytes(offer[&quot;asset&quot;]).decode(),</span>
+<span id="L373">                &quot;grains&quot;: offer[&quot;price&quot;],</span>
+<span id="L374">                &quot;grains_per_token&quot;: 10**9,</span>
+<span id="L375">            }</span>
+<span id="L376">        elif &quot;Deliver&quot; in service or &quot;Refund&quot; in service:</span>
+<span id="L377">            delivering = &quot;Deliver&quot; in service</span>
+<span id="L378">            order = service[&quot;Deliver&quot; if delivering else &quot;Refund&quot;][&quot;order&quot;]</span>
+<span id="L379">            purchase = self.query({&quot;Purchase&quot;: {&quot;id&quot;: order}}, block)</span>
+<span id="L380">            require(purchase is not None, &quot;purchase is closed or unknown&quot;)</span>
+<span id="L381">            # The earliest inclusion is the child of the quoted block.</span>
+<span id="L382">            if delivering:</span>
+<span id="L383">                require(actor == purchase[&quot;provider&quot;], &quot;only the provider can deliver&quot;)</span>
+<span id="L384">                require(height &lt; purchase[&quot;deadline&quot;], &quot;delivery window expired&quot;)</span>
+<span id="L385">                require(fee != &quot;Service&quot;, &quot;service sponsorship unavailable for delivery&quot;)</span>
+<span id="L386">            else:</span>
+<span id="L387">                require(actor == purchase[&quot;buyer&quot;], &quot;only the buyer can refund&quot;)</span>
+<span id="L388">                require(height &gt;= purchase[&quot;deadline&quot;], &quot;refund unavailable before the deadline passes&quot;)</span>
+<span id="L389">                require(fee != &quot;Service&quot; or purchase[&quot;refund_fee&quot;] == base, &quot;no reserved refund fee&quot;)</span>
+<span id="L390">        return quote</span>
+<span id="L391"></span>
+<span id="L392">    def submit(self, signed):</span>
+<span id="L393">        require(</span>
+<span id="L394">            normalize_hash(signed[&quot;genesis&quot;]) == self.genesis,</span>
+<span id="L395">            &quot;signed transaction belongs to another chain&quot;,</span>
+<span id="L396">        )</span>
+<span id="L397">        tx_hash = self.call(&quot;author_submitExtrinsic&quot;, signed[&quot;extrinsic&quot;])</span>
+<span id="L398">        require(</span>
+<span id="L399">            tx_hash == signed[&quot;extrinsic_hash&quot;],</span>
+<span id="L400">            &quot;returned extrinsic hash disagrees with signed bytes&quot;,</span>
+<span id="L401">        )</span>
+<span id="L402">        return tx_hash</span>
+<span id="L403"></span>
+<span id="L404">    def wait(self, signed, since, finalized=True, parent=None):</span>
+<span id="L405">        wanted = extrinsic_bytes(signed[&quot;extrinsic&quot;])</span>
+<span id="L406">        require(</span>
+<span id="L407">            &quot;0x&quot; + hashlib.blake2b(wanted, digest_size=32).hexdigest()</span>
+<span id="L408">            == normalize_hash(signed[&quot;extrinsic_hash&quot;]),</span>
+<span id="L409">            &quot;signed extrinsic hash differs from its bytes&quot;,</span>
+<span id="L410">        )</span>
+<span id="L411">        deadline = time.monotonic() + self.timeout</span>
+<span id="L412">        timeout_message = f&quot;timed out waiting for inclusion of {signed[&#x27;extrinsic_hash&#x27;]}&quot;</span>
+<span id="L413">        height = since + 1</span>
+<span id="L414">        while time.monotonic() &lt; deadline:</span>
+<span id="L415">            top, tip = self.head(finalized)</span>
+<span id="L416">            if finalized and height &lt;= top:</span>
+<span id="L417">                # Pin every new height to the reported finality head. A best-chain</span>
+<span id="L418">                # height index may be missing or point to a different fork.</span>
+<span id="L419">                finalized_path = [tip]</span>
+<span id="L420">                for n in range(top, height, -1):</span>
+<span id="L421">                    if time.monotonic() &gt;= deadline:</span>
+<span id="L422">                        raise TimeoutError(timeout_message)</span>
+<span id="L423">                    header = self.call(&quot;chain_getHeader&quot;, finalized_path[-1])</span>
+<span id="L424">                    require(header and int(header[&quot;number&quot;], 16) == n, &quot;missing or inconsistent finalized header&quot;)</span>
+<span id="L425">                    finalized_path.append(normalize_hash(header[&quot;parentHash&quot;]))</span>
+<span id="L426">            # Mining can replace an already scanned block or even the preview</span>
+<span id="L427">            # parent. Resume at the shared ancestor of the provisional suffix.</span>
+<span id="L428">            if not finalized:</span>
+<span id="L429">                while parent and self.call(&quot;chain_getBlockHash&quot;, height - 1) != parent:</span>
+<span id="L430">                    require(</span>
+<span id="L431">                        time.monotonic() &lt; deadline and height &gt; 1,</span>
+<span id="L432">                        &quot;could not locate a shared mining history&quot;,</span>
+<span id="L433">                    )</span>
+<span id="L434">                    old = self.call(&quot;chain_getHeader&quot;, parent)</span>
+<span id="L435">                    require(</span>
+<span id="L436">                        old,</span>
+<span id="L437">                        &quot;node pruned a mining header needed to locate the transaction&quot;,</span>
+<span id="L438">                    )</span>
+<span id="L439">                    parent, height = old[&quot;parentHash&quot;], height - 1</span>
+<span id="L440">            while height &lt;= top and time.monotonic() &lt; deadline:</span>
+<span id="L441">                block_hash = finalized_path.pop() if finalized else self.call(&quot;chain_getBlockHash&quot;, height)</span>
+<span id="L442">                if not block_hash:</span>
+<span id="L443">                    break</span>
+<span id="L444">                block = self.call(&quot;chain_getBlock&quot;, block_hash)</span>
+<span id="L445">                require(block, f&quot;node lacks requested block {height}&quot;)</span>
+<span id="L446">                header = block[&quot;block&quot;][&quot;header&quot;]</span>
+<span id="L447">                if finalized:</span>
+<span id="L448">                    require(int(header[&quot;number&quot;], 16) == height and</span>
+<span id="L449">                            (parent is None or header[&quot;parentHash&quot;] == parent),</span>
+<span id="L450">                            &quot;block body disagrees with finalized ancestry&quot;)</span>
+<span id="L451">                elif parent and header[&quot;parentHash&quot;] != parent:</span>
+<span id="L452">                    break</span>
+<span id="L453">                if any(extrinsic_bytes(item, limit=MAX_BLOCK_ITEM_BYTES) == wanted for item in block[&quot;block&quot;][&quot;extrinsics&quot;]):</span>
+<span id="L454">                    receipt = self.query(</span>
+<span id="L455">                        {&quot;Receipt&quot;: {&quot;tx&quot;: list(bytes.fromhex(signed[&quot;tx_id&quot;]))}},</span>
+<span id="L456">                        block_hash,</span>
+<span id="L457">                    )</span>
+<span id="L458">                    return {</span>
+<span id="L459">                        &quot;height&quot;: height,</span>
+<span id="L460">                        &quot;block&quot;: block_hash,</span>
+<span id="L461">                        &quot;finalized&quot;: finalized,</span>
+<span id="L462">                        &quot;receipt&quot;: receipt,</span>
+<span id="L463">                        &quot;tx_id&quot;: signed[&quot;tx_id&quot;],</span>
+<span id="L464">                        &quot;extrinsic_hash&quot;: signed[&quot;extrinsic_hash&quot;],</span>
+<span id="L465">                    }</span>
+<span id="L466">                parent, height = block_hash, height + 1</span>
+<span id="L467">            time.sleep(0.35)</span>
+<span id="L468">        raise TimeoutError(timeout_message)</span>
+<span id="L469"></span>
+<span id="L470">    def send(self, key, action, finalized=True, expected_nonce=None):</span>
+<span id="L471">        preview = self.prepare(key, action, finalized)</span>
+<span id="L472">        if expected_nonce is not None:</span>
+<span id="L473">            require(preview[&quot;nonce&quot;] == expected_nonce, &quot;account nonce changed&quot;)</span>
+<span id="L474">        return self.send_prepared(key, action, preview, finalized)</span>
+<span id="L475"></span>
+<span id="L476">    def send_prepared(self, key, action, preview, finalized=True, wait_for_receipt=True):</span>
+<span id="L477">        require(preview[&quot;action&quot;] == action, &quot;transaction differs from preflight&quot;)</span>
+<span id="L478">        signed = local(</span>
+<span id="L479">            self.wallet,</span>
+<span id="L480">            &quot;sign&quot;,</span>
+<span id="L481">            key,</span>
+<span id="L482">            data={&quot;genesis&quot;: self.genesis, &quot;nonce&quot;: preview[&quot;nonce&quot;], &quot;action&quot;: action},</span>
+<span id="L483">        )</span>
+<span id="L484">        return self.submit_prepared(signed, preview, finalized, wait_for_receipt)</span>
+<span id="L485"></span>
+<span id="L486">    def submit_prepared(self, signed, preview, finalized=True, wait_for_receipt=True):</span>
+<span id="L487">        require(normalize_hash(signed[&quot;account&quot;])[2:] == bytes(preview[&quot;account&quot;]).hex()</span>
+<span id="L488">                and signed[&quot;nonce&quot;] == preview[&quot;nonce&quot;], &quot;signed account or nonce differs from preflight&quot;)</span>
+<span id="L489">        self.submit(signed)</span>
+<span id="L490">        if not wait_for_receipt:</span>
+<span id="L491">            return {&quot;state&quot;: &quot;submitted&quot;, &quot;extrinsic_hash&quot;: signed[&quot;extrinsic_hash&quot;],</span>
+<span id="L492">                    &quot;tx_id&quot;: signed[&quot;tx_id&quot;], &quot;preflight&quot;: preview}</span>
+<span id="L493">        record = self.wait(signed, preview[&quot;height&quot;], finalized, preview[&quot;block&quot;])</span>
+<span id="L494">        require(</span>
+<span id="L495">            record[&quot;receipt&quot;] is not None,</span>
+<span id="L496">            &quot;included SDK transaction has no runtime receipt&quot;,</span>
+<span id="L497">        )</span>
+<span id="L498">        receipt = record[&quot;receipt&quot;]</span>
+<span id="L499">        require(</span>
+<span id="L500">            receipt[&quot;account&quot;] == preview[&quot;account&quot;]</span>
+<span id="L501">            and receipt[&quot;nonce&quot;] == preview[&quot;nonce&quot;],</span>
+<span id="L502">            &quot;runtime receipt identifies a different signer or nonce&quot;,</span>
+<span id="L503">        )</span>
+<span id="L504">        reason = receipt[&quot;error&quot;]</span>
+<span id="L505">        require(</span>
+<span id="L506">            reason is None,</span>
+<span id="L507">            f&quot;charged dispatch failure at {record[&#x27;block&#x27;]}: {bytes(reason or []).decode()}&quot;,</span>
+<span id="L508">        )</span>
+<span id="L509">        return {**record, &quot;preflight&quot;: preview}</span>
+<span id="L510"></span>
+<span id="L511">    def fund_or_use_grant(self, key, request, sponsor=None):</span>
+<span id="L512">        &quot;&quot;&quot;Sponsor one committed call, or let the designated holder redeem it.&quot;&quot;&quot;</span>
+<span id="L513">        require(normalize_hash(request.get(&quot;genesis&quot;)) == self.genesis, &quot;fee request belongs to another chain&quot;)</span>
+<span id="L514">        worker = request.get(&quot;account&quot;)</span>
+<span id="L515">        require(isinstance(worker, list) and len(worker) == 32</span>
+<span id="L516">                and all(type(b) is int and 0 &lt;= b &lt; 256 for b in worker), &quot;invalid worker account&quot;)</span>
+<span id="L517">        nonce, expires, call = (request.get(field) for field in (&quot;nonce&quot;, &quot;expires&quot;, &quot;call&quot;))</span>
+<span id="L518">        require(type(nonce) is int and nonce &gt;= 0 and type(expires) is int and isinstance(call, dict),</span>
+<span id="L519">                &quot;invalid fee request terms&quot;)</span>
+<span id="L520">        digest = normalize_hash(local(self.wallet, &quot;hash-call&quot;, data=call))</span>
+<span id="L521">        require(digest == normalize_hash(request.get(&quot;call_hash&quot;)), &quot;call differs from fee request&quot;)</span>
+<span id="L522">        height, block = self.head()</span>
+<span id="L523">        require(height &lt; expires and self.query({&quot;Account&quot;: {&quot;account&quot;: worker}}, block)[&quot;nonce&quot;] == nonce,</span>
+<span id="L524">                &quot;request expired or worker nonce changed&quot;)</span>
+<span id="L525">        if sponsor is None:</span>
+<span id="L526">            grant = {&quot;Grant&quot;: {&quot;worker&quot;: worker, &quot;nonce&quot;: nonce, &quot;expires&quot;: expires,</span>
+<span id="L527">                               &quot;call_hash&quot;: list(bytes.fromhex(digest[2:]))}}</span>
+<span id="L528">            return self.send(key, {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: grant}})</span>
+<span id="L529">        signer = local(self.wallet, &quot;address&quot;, key)[&quot;account&quot;]</span>
+<span id="L530">        require(bytes(worker).hex() == signer, &quot;fee request belongs to a different worker&quot;)</span>
+<span id="L531">        return self.send(key, {&quot;Paid&quot;: {&quot;fee&quot;: {&quot;Grant&quot;: {&quot;sponsor&quot;: self.account(sponsor)}}, &quot;call&quot;: call}},</span>
+<span id="L532">                         expected_nonce=nonce)</span>
+<span id="L533"></span>
+<span id="L534"></span>
+<span id="L535">def main():</span>
+<span id="L536">    p = argparse.ArgumentParser(description=__doc__)</span>
+<span id="L537">    p.add_argument(&quot;--wallet&quot;, default=&quot;silt-wallet&quot;)</span>
+<span id="L538">    p.add_argument(&quot;--rpc&quot;, default=&quot;http://127.0.0.1:9944&quot;)</span>
+<span id="L539">    p.add_argument(&quot;--genesis&quot;, required=True)</span>
+<span id="L540">    p.add_argument(&quot;--timeout&quot;, type=int, default=180)</span>
+<span id="L541">    sub = p.add_subparsers(dest=&quot;command&quot;, required=True)</span>
+<span id="L542">    query = sub.add_parser(&quot;query&quot;)</span>
+<span id="L543">    query.add_argument(&quot;input&quot;, type=Path)</span>
+<span id="L544">    query.add_argument(&quot;--at&quot;)</span>
+<span id="L545">    for name in (&quot;preview&quot;, &quot;send&quot;):</span>
+<span id="L546">        cmd = sub.add_parser(name)</span>
+<span id="L547">        cmd.add_argument(&quot;key&quot;, type=Path)</span>
+<span id="L548">        cmd.add_argument(&quot;input&quot;, type=Path)</span>
+<span id="L549">        cmd.add_argument(</span>
+<span id="L550">            &quot;--mined&quot;,</span>
+<span id="L551">            action=&quot;store_true&quot;,</span>
+<span id="L552">            help=&quot;use the provisional mining tip before the first checkpoint&quot;,</span>
+<span id="L553">        )</span>
+<span id="L554">    for name in (&quot;grant&quot;, &quot;use-grant&quot;):</span>
+<span id="L555">        cmd = sub.add_parser(name)</span>
+<span id="L556">        cmd.add_argument(&quot;key&quot;, type=Path, help=&quot;your own signing key&quot;)</span>
+<span id="L557">        cmd.add_argument(&quot;input&quot;, type=Path, help=&quot;the checked fee request from sdk_round.py&quot;)</span>
+<span id="L558">        if name == &quot;use-grant&quot;:</span>
+<span id="L559">            cmd.add_argument(&quot;--sponsor&quot;, required=True, help=&quot;sponsor&#x27;s prefix-42 address or hex account&quot;)</span>
+<span id="L560">    a = p.parse_args()</span>
+<span id="L561">    chain = Chain(a.wallet, a.rpc, a.genesis, a.timeout)</span>
+<span id="L562">    data = json.loads(a.input.read_bytes())</span>
+<span id="L563">    if a.command == &quot;query&quot;:</span>
+<span id="L564">        answer = chain.query(data, normalize_hash(a.at) if a.at else None)</span>
+<span id="L565">    elif a.command == &quot;preview&quot;:</span>
+<span id="L566">        answer = chain.prepare(a.key, data, not a.mined)</span>
+<span id="L567">    elif a.command in (&quot;grant&quot;, &quot;use-grant&quot;):</span>
+<span id="L568">        answer = chain.fund_or_use_grant(a.key, data, getattr(a, &quot;sponsor&quot;, None))</span>
+<span id="L569">    else:</span>
+<span id="L570">        answer = chain.send(a.key, data, not a.mined)</span>
+<span id="L571">    print(json.dumps(answer, indent=2))</span>
+<span id="L572"></span>
+<span id="L573"></span>
+<span id="L574">if __name__ == &quot;__main__&quot;:</span>
+<span id="L575">    try:</span>
+<span id="L576">        main()</span>
+<span id="L577">    except (ValueError, OSError, TimeoutError) as err:</span>
+<span id="L578">        sys.exit(str(err))</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

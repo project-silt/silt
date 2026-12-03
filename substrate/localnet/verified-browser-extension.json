@@ -1,0 +1,119 @@
+{
+  "scope": "One loopback Docker practice node and an unpacked extension in an isolated Brave profile",
+  "browser": "Brave Browser 158.1.100.58",
+  "runtime": 11,
+  "genesis": "0x67d4c2588f28f3c76f5d5428abacaeabea72965ca55abe1852cc935a780c54b7",
+  "cryptoWasmSha256": "b3e92424bccdb24dd912127e00377720ad19e0eac34b4278866d4e706b8bca57",
+  "mining": {
+    "height": 8,
+    "block": "0x850e84d46eb7190876bdf6d02c0211c4ccf6bf0442a81581457f1b6576691e71",
+    "spendableGrains": 1750000000,
+    "immatureGrains": 250000000,
+    "provisionalInBrowser": true
+  },
+  "handoff": {
+    "lastMining": "0xda292fd48dff58b5bdc6f71f7f95067ee73e52a6f83e24ae05d590aa185e86e0",
+    "firstStaking": "0xd764be874c121dcbecf99a9defd5e0e9251b7c6818ebcade7c5a4d9a5024c95b",
+    "miningIssuedAt32": 8000000000,
+    "miningIssuedAt33": 8000000000,
+    "stakingIssuedAt32": 0,
+    "stakingIssuedAt33": 250000000
+  },
+  "book": {
+    "block": "0x413fd9b1c30827f2c0d06de0aaed885a65d8fbfe41ca6455c834158e68cffaf3",
+    "ticker": "VEC",
+    "alphaGrainsPerLot": 1000,
+    "bid": {
+      "siltPerWhole": "0.7",
+      "sizeAlpha": "0.03"
+    },
+    "ask": {
+      "siltPerWhole": "0.8",
+      "sizeAlpha": "0.025"
+    }
+  },
+  "browserAccount": "5FM2V6QAZ3Uom29J6UZcLjj42AyMhf1t8mndU5Dm13h4pYkB",
+  "encryptedBackupRestored": {
+    "address": "5FM2V6QAZ3Uom29J6UZcLjj42AyMhf1t8mndU5Dm13h4pYkB",
+    "free": "0.018",
+    "alpha": "0.000001234",
+    "wrongPasswordRejected": true
+  },
+  "reopenedWhileTracking": true,
+  "independentlyCheckedTransactions": [
+    {
+      "operation": "configure",
+      "block": "0xf74ab4204b1633ab64fbfef242d60a499e9dfdb0ba28840c01e8e7b83d2384af",
+      "height": 75,
+      "extrinsicHash": "0xcc8a7efff42e2a76467276c1042980b8ae15c0faec126bcbc3d1904258b5bd5c",
+      "transactionId": "6fb6058ac271dd421fad7e64a592f68f4271ce79f6a0e23bda87a6294f4e5d91",
+      "nonce": 0,
+      "feeGrains": 1000000,
+      "freeAfterGrains": 19000000,
+      "alphaAfterGrains": 1234,
+      "planAfter": {
+        "asset": [
+          86,
+          69,
+          67
+        ],
+        "bps": 1000,
+        "carry": 0,
+        "last": null,
+        "max_price": 800,
+        "max_spend": 10000000,
+        "next_execution": null,
+        "pending": 0
+      }
+    },
+    {
+      "operation": "cancel",
+      "block": "0x356f52a24ac29d3bd5da3f76d7c139e88b9a75687dff2b97c28874fe25ebcd19",
+      "height": 83,
+      "extrinsicHash": "0x81c3b09c4ed059804af6c0299b2fcf2381fb1d31e8102b47205cadcde9188761",
+      "transactionId": "ccbe369a6bd19aa2d9095e02acae01f874ee0f83109f0d3fa822f5f6ce91c652",
+      "nonce": 1,
+      "feeGrains": 1000000,
+      "freeAfterGrains": 18000000,
+      "alphaAfterGrains": 1234,
+      "planAfter": null
+    },
+    {
+      "operation": "configure",
+      "block": "0xcbe5501809889b201fc17bc3a30e48a95db884decb28968d437fba82e287d5d1",
+      "height": 137,
+      "extrinsicHash": "0x837e14eaba1c3883a3c440885df33d3945b9cedcd0b66f11490ff5dcb867860e",
+      "transactionId": "e1f2c273cb20c9076d69cf6f174a8cab74ccd4250b65dc86b49f52ea7bc10699",
+      "nonce": 2,
+      "feeGrains": 1000000,
+      "freeAfterGrains": 17000000,
+      "alphaAfterGrains": 1234,
+      "planAfter": {
+        "asset": [
+          86,
+          69,
+          67
+        ],
+        "bps": 1000,
+        "carry": 0,
+        "last": null,
+        "max_price": 800,
+        "max_spend": 10000000,
+        "next_execution": null,
+        "pending": 0
+      }
+    },
+    {
+      "operation": "cancel",
+      "block": "0x5e83d4357432a5e2ad31358a5eea1282af21aba2b2b2672434ff10945d7013a1",
+      "height": 139,
+      "extrinsicHash": "0x6dbabe5b2573723da05a120849df16e6be5a672bd8fada1640f0cf31e8aba27b",
+      "transactionId": "0abcd6c22d35d4c045eec08581a7089dd22b1a68d9abc035befc1ead3f048ede",
+      "nonce": 3,
+      "feeGrains": 1000000,
+      "freeAfterGrains": 16000000,
+      "alphaAfterGrains": 1234,
+      "planAfter": null
+    }
+  ]
+}

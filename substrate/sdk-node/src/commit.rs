@@ -181,7 +181,7 @@ mod tests {
             Default::default(),
         )
         .unwrap();
-        let v = ImportVerifier::new(Arc::new(client), None).unwrap();
+        let v = ImportVerifier::new(Arc::new(client), backend.clone(), None).unwrap();
         (dir, backend, v)
     }
 
@@ -220,6 +220,50 @@ mod tests {
         assert_eq!(v.client.info().best_hash, b3);
         assert_eq!(v.client.info().finalized_hash, b2);
         assert_eq!(v.client.hash(3).unwrap(), Some(b3));
+    }
+
+    #[test]
+    fn ancestor_lookup_stays_on_its_requested_branch_while_the_best_head_changes() {
+        let (_dir, _backend, v) = test_client();
+        let genesis = v.client.info().genesis_hash;
+        let append = |parent, number, tag, state| {
+            let header = Header::new(
+                number,
+                H256::repeat_byte(tag),
+                H256::zero(),
+                parent,
+                Default::default(),
+            );
+            let hash = header.hash();
+            v.client
+                .lock_import_and_run(|op| {
+                    op.op
+                        .set_block_data(header, Some(vec![]), None, state, true)
+                })
+                .unwrap();
+            hash
+        };
+        let a = append(genesis, 1, 1, NewBlockState::Best);
+        let a2 = append(a, 2, 2, NewBlockState::Best);
+        let b = append(genesis, 1, 3, NewBlockState::Normal);
+        let b2 = append(b, 2, 4, NewBlockState::Normal);
+        let start = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                start.wait();
+                for head in [b2, a2].into_iter().cycle().take(32) {
+                    v.client
+                        .lock_import_and_run(|op| op.op.mark_head(head))
+                        .unwrap();
+                }
+            });
+            start.wait();
+            for _ in 0..64 {
+                assert_eq!(v.ancestor(a2, 1).unwrap(), a);
+                assert_eq!(v.ancestor(b2, 1).unwrap(), b);
+            }
+        });
+        assert_eq!(v.client.info().best_hash, a2);
     }
 
     #[test]

@@ -5,6 +5,7 @@ import hashlib
 import ipaddress
 import json
 import secrets
+import subprocess
 import tempfile
 import time
 from contextlib import ExitStack
@@ -89,6 +90,22 @@ def rehearse_market_depth(trader, observer):
             "depth observer returned different checkpoints")
     depth["evidence"]["observer"] = {"peerId": observer.id, **verified}
     depth["evidence"]["sourceSha256"] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    return depth
+
+
+def rehearse_market_capacity(all_nodes, cold, count):
+    source = ROOT / "substrate/localnet/sdk_market_capacity.py"
+    target = DATA + "/sdk_market_capacity.py"
+    for peer in (all_nodes[0], cold):
+        docker("cp", source, f"{peer.name}:{target}")
+    command = ("env", f"PYTHONPATH={CLIENTS}", "python3", target, "--genesis", all_nodes[0].genesis, "--rpc", RPC)
+    depth = json.loads(all_nodes[0].inside(*command, "--maker-key", SEED, "--count", str(count), timeout=1500))
+    wait("observer finalized expanded book", lambda: cold.final() >= depth["height"], 300)
+    depth["observer"] = json.loads(cold.inside(*command, "--verify", stdin=json.dumps(depth)))
+    require(common_hash(all_nodes, depth["height"]) == depth["block"], "expanded market checkpoint differs")
+    depth["wallet"] = json.loads(subprocess.check_output(
+        ["node", ROOT / "substrate/localnet/sdk_wallet_book.mjs"], input=json.dumps(depth), text=True))
+    del depth["observer"]["walletResponses"]
     return depth
 
 
@@ -357,7 +374,13 @@ def run(args, tmp, report):
     run_id = "silt-sdk-" + secrets.token_hex(5)
     label = "org.silt.localnet.run=" + run_id
     raw = tmp / "raw.json"
-    parameters = json.loads(args.parameters.read_bytes())
+    parameter_file = args.parameters
+    genesis_wasm = "/usr/local/share/silt/runtime.wasm"
+    if getattr(args, "quorum_upgrade_only", False):
+        import sdk_quorum_upgrade as quorum_upgrade
+        parameter_file, upgrade_hashes = quorum_upgrade.prepare(image, parameter_file, tmp)
+        genesis_wasm = quorum_upgrade.SOURCE
+    parameters = json.loads(parameter_file.read_bytes())
     require(
         all(
             parameters.get(k) == v
@@ -380,19 +403,19 @@ def run(args, tmp, report):
         "--network",
         "none",
         "--mount",
-        f"type=bind,source={args.parameters.resolve()},target=/parameters.json,readonly",
+        f"type=bind,source={parameter_file.resolve()},target=/parameters.json,readonly",
         image,
         "silt-sdk-node",
         "build-spec",
         "--parameters",
         "/parameters.json",
         "--runtime-wasm",
-        "/usr/local/share/silt/runtime.wasm",
+        genesis_wasm,
         timeout=150,
     )
     raw.write_text(spec + "\n")
     report["parameters_sha256"] = hashlib.sha256(
-        args.parameters.read_bytes()
+        parameter_file.read_bytes()
     ).hexdigest()
     report["raw_spec_sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
     report["image_binaries"] = docker(
@@ -598,6 +621,40 @@ def run(args, tmp, report):
             "Partition recovered, fourth validator restarted and cold observer independently verified block 33.",
             flush=True,
         )
+        if getattr(args, "quorum_upgrade_only", False):
+            case = quorum_upgrade.run_case(nodes, cold, upgrade_hashes, docker, STOP, wait)
+            report["quorum_upgrade"] = case
+            report["final"] = case["postTransferFinalized"]
+            return report
+        if getattr(args, "paged_market_only", False):
+            for peer in (nodes[0], cold):
+                for script in ("sdk_paged_market.py", "sdk_market_capacity.py", "wallet_paged_capture.py"):
+                    docker("cp", ROOT / "substrate/localnet" / script, f"{peer.name}:{DATA}/{script}")
+            command = ("env", f"PYTHONPATH={CLIENTS}", "python3", DATA + "/sdk_paged_market.py",
+                       "--genesis", nodes[0].genesis, "--rpc", RPC)
+            case = json.loads(nodes[0].inside(*command, "--maker-key", SEED, timeout=1800))
+            last = case["cancel"]
+            wait("paged market checkpoint", lambda: all(n.final() >= last["height"] for n in all_nodes), 300)
+            require(common_hash(all_nodes, last["height"]) == last["block"], "paged market forks differ")
+            observation = json.loads(cold.inside(*command, stdin=json.dumps(case)))
+            case["observer"] = observation["verified"]
+            case["wallet"] = json.loads(subprocess.check_output(
+                ["node", ROOT / "substrate/localnet/sdk_wallet_paged_book.mjs"],
+                input=json.dumps(observation["wallet"]), text=True))
+            require(case["observer"] == case["verified"], "independent market views disagree")
+            case["custody"] = cold.custody(last["height"])
+            report["paged_market"] = case
+            report["final"] = {"height": last["height"], "hash": last["block"], "nodes": len(all_nodes),
+                               "stateRoot": cold.rpc("chain_getHeader", last["block"])["stateRoot"]}
+            return report
+        if getattr(args, "market_saturation_only", False):
+            report["market_capacity"] = rehearse_market_capacity(all_nodes, cold, 1024)
+            end = report["market_capacity"]["reusedSlot"]
+            wait("all peers finalized replacement", lambda: all(n.final() >= end["height"] for n in all_nodes), 300)
+            require(common_hash(all_nodes, end["height"]) == end["block"], "replacement hashes differ")
+            report["final"] = {"height": end["height"], "hash": end["block"], "nodes": len(all_nodes),
+                               "stateRoot": cold.rpc("chain_getHeader", end["block"])["stateRoot"]}
+            return report
         if args.workload_from_checkout:
             files = [
                 ROOT / "substrate/clients" / name
@@ -671,6 +728,8 @@ def run(args, tmp, report):
         verify_workload_checkpoint(report)
         if getattr(args, "market_depth_output", None):
             report["market_depth"] = rehearse_market_depth(nodes[0], cold)
+        if getattr(args, "market_capacity", False):
+            report["market_capacity"] = rehearse_market_capacity(all_nodes, cold, 257)
         return report
 
 
@@ -695,6 +754,14 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--market-depth-output", type=Path,
                    help="after the standard workload, fund two order books and save a peer-verified GUI snapshot")
+    p.add_argument("--quorum-upgrade-only", action="store_true",
+                   help="upgrade v23 to v24 with one elected validator offline, then verify its recovery")
+    p.add_argument("--paged-market-only", action="store_true",
+                   help="after the handoff, verify priority and custody beyond 1,024 resting bids on v22")
+    p.add_argument("--market-saturation-only", action="store_true",
+                   help="after the handoff test a full 1,024-bid pair, its refusal and slot reuse")
+    p.add_argument("--market-capacity", action="store_true",
+                   help="register a fresh pair, finalize 257 signed resting bids, then verify the book on the observer")
     p.add_argument(
         "--logs", type=Path, help="new directory for per-node public console logs"
     )

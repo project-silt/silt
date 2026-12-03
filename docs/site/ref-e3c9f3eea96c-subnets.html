@@ -1,0 +1,1084 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>subnets.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>subnets.rs</div><article><p class="source-path">Repository source</p><h1>subnets.rs</h1><p><code>substrate/runtime/src/subnets.rs</code></p><pre class="source-code"><code><span id="L1">//! Each subnet issues its own alpha through task settlement or its selected epoch policy.</span>
+<span id="L2">use crate::{Account, Runtime};</span>
+<span id="L3">use alloc::{</span>
+<span id="L4">    string::{String, ToString},</span>
+<span id="L5">    vec::Vec,</span>
+<span id="L6">};</span>
+<span id="L7">use codec::{Decode, DecodeWithMemTracking, Encode};</span>
+<span id="L8">use frame_support::{pallet_prelude::*, storage::transactional::with_transaction_opaque_err};</span>
+<span id="L9">use scale_info::TypeInfo;</span>
+<span id="L10">use serde::{Deserialize, Serialize};</span>
+<span id="L11">use sha2::{Digest, Sha384};</span>
+<span id="L12">use sp_runtime::TransactionOutcome;</span>
+<span id="L13"></span>
+<span id="L14">mod policy;</span>
+<span id="L15">pub use policy::{Assignment, Digest48, Instruction, Output, Policy, Reviewers, RulesText, Split};</span>
+<span id="L16">mod rounds;</span>
+<span id="L17">pub use rounds::{</span>
+<span id="L18">    enable_parallel_work, last_round, parallel_work_enabled, round, Jobs, Round, RoundSettlement,</span>
+<span id="L19">    Scores,</span>
+<span id="L20">};</span>
+<span id="L21"></span>
+<span id="L22">/// The registered ticker identifies a subnet and its alpha, such as VEC or SCI.</span>
+<span id="L23">pub type AssetId = BoundedVec&lt;u8, ConstU32&lt;12&gt;&gt;;</span>
+<span id="L24">pub const GRAIN_UNIT: u64 = 1_000_000_000;</span>
+<span id="L25">const DECAY_BLOCKS: u32 = 9_600;</span>
+<span id="L26"></span>
+<span id="L27">#[derive(</span>
+<span id="L28">    Clone,</span>
+<span id="L29">    Copy,</span>
+<span id="L30">    Debug,</span>
+<span id="L31">    PartialEq,</span>
+<span id="L32">    Eq,</span>
+<span id="L33">    Encode,</span>
+<span id="L34">    Decode,</span>
+<span id="L35">    DecodeWithMemTracking,</span>
+<span id="L36">    TypeInfo,</span>
+<span id="L37">    Serialize,</span>
+<span id="L38">    Deserialize,</span>
+<span id="L39">)]</span>
+<span id="L40">pub enum FeeAsset {</span>
+<span id="L41">    Silt,</span>
+<span id="L42">    Subnet,</span>
+<span id="L43">}</span>
+<span id="L44"></span>
+<span id="L45">#[derive(</span>
+<span id="L46">    Clone,</span>
+<span id="L47">    Debug,</span>
+<span id="L48">    PartialEq,</span>
+<span id="L49">    Eq,</span>
+<span id="L50">    Encode,</span>
+<span id="L51">    Decode,</span>
+<span id="L52">    DecodeWithMemTracking,</span>
+<span id="L53">    TypeInfo,</span>
+<span id="L54">    Serialize,</span>
+<span id="L55">    Deserialize,</span>
+<span id="L56">)]</span>
+<span id="L57">pub enum Admission {</span>
+<span id="L58">    Open,</span>
+<span id="L59">    Fee {</span>
+<span id="L60">        asset: FeeAsset,</span>
+<span id="L61">        amount: u64,</span>
+<span id="L62">        capacity: Option&lt;u32&gt;,</span>
+<span id="L63">    },</span>
+<span id="L64">    Pow {</span>
+<span id="L65">        bits: u8,</span>
+<span id="L66">        capacity: Option&lt;u32&gt;,</span>
+<span id="L67">    },</span>
+<span id="L68">}</span>
+<span id="L69">impl Admission {</span>
+<span id="L70">    fn capacity(&amp;self) -&gt; Option&lt;u32&gt; {</span>
+<span id="L71">        match self {</span>
+<span id="L72">            Self::Open =&gt; None,</span>
+<span id="L73">            Self::Fee { capacity, .. } | Self::Pow { capacity, .. } =&gt; *capacity,</span>
+<span id="L74">        }</span>
+<span id="L75">    }</span>
+<span id="L76">    fn validate(&amp;self, occupied: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L77">        if self.capacity().is_some_and(|n| n == 0 || n &lt; occupied) {</span>
+<span id="L78">            return Err(&quot;insufficient miner capacity&quot;.into());</span>
+<span id="L79">        }</span>
+<span id="L80">        match self {</span>
+<span id="L81">            Self::Fee { amount: 0, .. } =&gt; Err(&quot;miner admission fee must be positive&quot;.into()),</span>
+<span id="L82">            Self::Pow { bits, .. } if !(1..=32).contains(bits) =&gt; {</span>
+<span id="L83">                Err(&quot;invalid admission difficulty&quot;.into())</span>
+<span id="L84">            }</span>
+<span id="L85">            _ =&gt; Ok(()),</span>
+<span id="L86">        }</span>
+<span id="L87">    }</span>
+<span id="L88">}</span>
+<span id="L89"></span>
+<span id="L90">#[derive(</span>
+<span id="L91">    Clone,</span>
+<span id="L92">    Debug,</span>
+<span id="L93">    PartialEq,</span>
+<span id="L94">    Eq,</span>
+<span id="L95">    Encode,</span>
+<span id="L96">    Decode,</span>
+<span id="L97">    DecodeWithMemTracking,</span>
+<span id="L98">    TypeInfo,</span>
+<span id="L99">    Serialize,</span>
+<span id="L100">    Deserialize,</span>
+<span id="L101">)]</span>
+<span id="L102">pub struct Rules {</span>
+<span id="L103">    pub policy: Policy,</span>
+<span id="L104">    pub split: Split,</span>
+<span id="L105">    pub admission: Admission,</span>
+<span id="L106">}</span>
+<span id="L107"></span>
+<span id="L108">#[derive(</span>
+<span id="L109">    Clone,</span>
+<span id="L110">    Debug,</span>
+<span id="L111">    PartialEq,</span>
+<span id="L112">    Eq,</span>
+<span id="L113">    Encode,</span>
+<span id="L114">    Decode,</span>
+<span id="L115">    DecodeWithMemTracking,</span>
+<span id="L116">    TypeInfo,</span>
+<span id="L117">    Serialize,</span>
+<span id="L118">    Deserialize,</span>
+<span id="L119">)]</span>
+<span id="L120">pub struct Task {</span>
+<span id="L121">    pub id: u64,</span>
+<span id="L122">    pub version: u32,</span>
+<span id="L123">    pub worker: Account,</span>
+<span id="L124">    pub deadline: u32,</span>
+<span id="L125">    pub assignment: Assignment,</span>
+<span id="L126">    pub bounty: u64,</span>
+<span id="L127">    pub fee_per_vote: u64,</span>
+<span id="L128">    pub review_escrow: u64,</span>
+<span id="L129">    pub result: Option&lt;Output&gt;,</span>
+<span id="L130">    pub votes: BoundedVec&lt;(Account, bool), ConstU32&lt;31&gt;&gt;,</span>
+<span id="L131">}</span>
+<span id="L132"></span>
+<span id="L133">#[derive(</span>
+<span id="L134">    Clone,</span>
+<span id="L135">    Copy,</span>
+<span id="L136">    Debug,</span>
+<span id="L137">    PartialEq,</span>
+<span id="L138">    Eq,</span>
+<span id="L139">    Encode,</span>
+<span id="L140">    Decode,</span>
+<span id="L141">    DecodeWithMemTracking,</span>
+<span id="L142">    TypeInfo,</span>
+<span id="L143">    Serialize,</span>
+<span id="L144">    Deserialize,</span>
+<span id="L145">)]</span>
+<span id="L146">pub enum Verdict {</span>
+<span id="L147">    Accepted,</span>
+<span id="L148">    Rejected,</span>
+<span id="L149">    Expired,</span>
+<span id="L150">}</span>
+<span id="L151"></span>
+<span id="L152">#[derive(</span>
+<span id="L153">    Clone,</span>
+<span id="L154">    Debug,</span>
+<span id="L155">    PartialEq,</span>
+<span id="L156">    Eq,</span>
+<span id="L157">    Encode,</span>
+<span id="L158">    Decode,</span>
+<span id="L159">    DecodeWithMemTracking,</span>
+<span id="L160">    TypeInfo,</span>
+<span id="L161">    Serialize,</span>
+<span id="L162">    Deserialize,</span>
+<span id="L163">)]</span>
+<span id="L164">pub struct Settlement {</span>
+<span id="L165">    pub id: u64,</span>
+<span id="L166">    pub version: u32,</span>
+<span id="L167">    pub worker: Account,</span>
+<span id="L168">    pub result: Option&lt;Output&gt;,</span>
+<span id="L169">    pub verdict: Verdict,</span>
+<span id="L170">    pub height: u32,</span>
+<span id="L171">    pub minted: u64,</span>
+<span id="L172">    pub bounty: u64,</span>
+<span id="L173">    pub miner_reward: u64,</span>
+<span id="L174">    pub reviewer_reward: u64,</span>
+<span id="L175">    pub owner_reward: u64,</span>
+<span id="L176">    pub ballot_fees: u64,</span>
+<span id="L177">}</span>
+<span id="L178"></span>
+<span id="L179">#[derive(</span>
+<span id="L180">    Clone,</span>
+<span id="L181">    Debug,</span>
+<span id="L182">    PartialEq,</span>
+<span id="L183">    Eq,</span>
+<span id="L184">    Encode,</span>
+<span id="L185">    Decode,</span>
+<span id="L186">    DecodeWithMemTracking,</span>
+<span id="L187">    TypeInfo,</span>
+<span id="L188">    Serialize,</span>
+<span id="L189">    Deserialize,</span>
+<span id="L190">)]</span>
+<span id="L191">pub struct Subnet {</span>
+<span id="L192">    pub owner: Account,</span>
+<span id="L193">    pub born: u32,</span>
+<span id="L194">    pub registration_burn: u64,</span>
+<span id="L195">    pub lot_size: u64,</span>
+<span id="L196">    pub fixed: bool,</span>
+<span id="L197">    pub version: u32,</span>
+<span id="L198">    pub rules: Rules,</span>
+<span id="L199">    pub occupied: u32,</span>
+<span id="L200">    pub issued: u64,</span>
+<span id="L201">    pub sequence: u64,</span>
+<span id="L202">    pub active: Option&lt;Task&gt;,</span>
+<span id="L203">    pub last: Option&lt;Settlement&gt;,</span>
+<span id="L204">}</span>
+<span id="L205"></span>
+<span id="L206">#[derive(</span>
+<span id="L207">    Clone,</span>
+<span id="L208">    Debug,</span>
+<span id="L209">    PartialEq,</span>
+<span id="L210">    Eq,</span>
+<span id="L211">    Encode,</span>
+<span id="L212">    Decode,</span>
+<span id="L213">    DecodeWithMemTracking,</span>
+<span id="L214">    TypeInfo,</span>
+<span id="L215">    Serialize,</span>
+<span id="L216">    Deserialize,</span>
+<span id="L217">)]</span>
+<span id="L218">pub enum SubnetCall {</span>
+<span id="L219">    Register {</span>
+<span id="L220">        id: AssetId,</span>
+<span id="L221">        rules: Rules,</span>
+<span id="L222">        fixed: bool,</span>
+<span id="L223">        lot_size: u64,</span>
+<span id="L224">        max_burn: u64,</span>
+<span id="L225">        bootstrap_miner: Option&lt;Account&gt;,</span>
+<span id="L226">    },</span>
+<span id="L227">    Transfer {</span>
+<span id="L228">        id: AssetId,</span>
+<span id="L229">        to: Account,</span>
+<span id="L230">        amount: u64,</span>
+<span id="L231">    },</span>
+<span id="L232">    Edit {</span>
+<span id="L233">        id: AssetId,</span>
+<span id="L234">        version: u32,</span>
+<span id="L235">        rules: Rules,</span>
+<span id="L236">    },</span>
+<span id="L237">    Freeze {</span>
+<span id="L238">        id: AssetId,</span>
+<span id="L239">        version: u32,</span>
+<span id="L240">    },</span>
+<span id="L241">    Join {</span>
+<span id="L242">        id: AssetId,</span>
+<span id="L243">        version: u32,</span>
+<span id="L244">        proof_nonce: Option&lt;u64&gt;,</span>
+<span id="L245">    },</span>
+<span id="L246">    Leave {</span>
+<span id="L247">        id: AssetId,</span>
+<span id="L248">        version: u32,</span>
+<span id="L249">    },</span>
+<span id="L250">    Open {</span>
+<span id="L251">        id: AssetId,</span>
+<span id="L252">        version: u32,</span>
+<span id="L253">        worker: Account,</span>
+<span id="L254">        deadline: u32,</span>
+<span id="L255">        assignment: Assignment,</span>
+<span id="L256">        bounty: u64,</span>
+<span id="L257">        fee_per_vote: u64,</span>
+<span id="L258">    },</span>
+<span id="L259">    Submit {</span>
+<span id="L260">        id: AssetId,</span>
+<span id="L261">        task: u64,</span>
+<span id="L262">        output: Output,</span>
+<span id="L263">    },</span>
+<span id="L264">    Vote {</span>
+<span id="L265">        id: AssetId,</span>
+<span id="L266">        task: u64,</span>
+<span id="L267">        artifact: Digest48,</span>
+<span id="L268">        approve: bool,</span>
+<span id="L269">    },</span>
+<span id="L270">    Expire {</span>
+<span id="L271">        id: AssetId,</span>
+<span id="L272">        task: u64,</span>
+<span id="L273">    },</span>
+<span id="L274">    OpenRound {</span>
+<span id="L275">        id: AssetId,</span>
+<span id="L276">        version: u32,</span>
+<span id="L277">        submit_until: u32,</span>
+<span id="L278">        review_until: u32,</span>
+<span id="L279">        jobs: Jobs,</span>
+<span id="L280">    },</span>
+<span id="L281">    SubmitRound {</span>
+<span id="L282">        id: AssetId,</span>
+<span id="L283">        version: u32,</span>
+<span id="L284">        round: u64,</span>
+<span id="L285">        terms: Digest48,</span>
+<span id="L286">        output: Output,</span>
+<span id="L287">    },</span>
+<span id="L288">    VoteRound {</span>
+<span id="L289">        id: AssetId,</span>
+<span id="L290">        version: u32,</span>
+<span id="L291">        round: u64,</span>
+<span id="L292">        terms: Digest48,</span>
+<span id="L293">        scores: Scores,</span>
+<span id="L294">    },</span>
+<span id="L295">    CloseRound {</span>
+<span id="L296">        id: AssetId,</span>
+<span id="L297">        version: u32,</span>
+<span id="L298">        round: u64,</span>
+<span id="L299">        terms: Digest48,</span>
+<span id="L300">    },</span>
+<span id="L301">    #[codec(index = 32)]</span>
+<span id="L302">    RegisterUid { id: AssetId, version: u32, proof_nonce: Option&lt;u64&gt;, coldkey: Option&lt;Account&gt;, max_admission: u64 },</span>
+<span id="L303">}</span>
+<span id="L304"></span>
+<span id="L305">impl SubnetCall {</span>
+<span id="L306">    pub fn requires_parallel_work(&amp;self) -&gt; bool {</span>
+<span id="L307">        matches!(</span>
+<span id="L308">            self,</span>
+<span id="L309">            Self::OpenRound { .. }</span>
+<span id="L310">                | Self::SubmitRound { .. }</span>
+<span id="L311">                | Self::VoteRound { .. }</span>
+<span id="L312">                | Self::CloseRound { .. }</span>
+<span id="L313">        )</span>
+<span id="L314">    }</span>
+<span id="L315">}</span>
+<span id="L316"></span>
+<span id="L317">#[frame_support::storage_alias]</span>
+<span id="L318">type Networks = StorageMap&lt;SiltSubnets, Blake2_128Concat, AssetId, Subnet&gt;;</span>
+<span id="L319">#[frame_support::storage_alias]</span>
+<span id="L320">pub(crate) type Netuids = StorageMap&lt;SiltSubnets, Blake2_128Concat, AssetId, u64&gt;;</span>
+<span id="L321">#[frame_support::storage_alias]</span>
+<span id="L322">pub(crate) type Symbols = StorageMap&lt;SiltSubnets, Twox64Concat, u64, AssetId&gt;;</span>
+<span id="L323">#[frame_support::storage_alias]</span>
+<span id="L324">type LastNetuid = StorageValue&lt;SiltSubnets, u64, ValueQuery&gt;;</span>
+<span id="L325">#[frame_support::storage_alias]</span>
+<span id="L326">type IndexCursor = StorageValue&lt;SiltSubnets, AssetId&gt;;</span>
+<span id="L327">#[frame_support::storage_alias]</span>
+<span id="L328">type Indexed = StorageValue&lt;SiltSubnets, ()&gt;;</span>
+<span id="L329">#[frame_support::storage_alias]</span>
+<span id="L330">pub(crate) type Burned = StorageMap&lt;SiltSubnets, Blake2_128Concat, AssetId, u64, ValueQuery&gt;;</span>
+<span id="L331">#[frame_support::storage_alias]</span>
+<span id="L332">type Holdings = StorageDoubleMap&lt;</span>
+<span id="L333">    SiltSubnets,</span>
+<span id="L334">    Blake2_128Concat,</span>
+<span id="L335">    AssetId,</span>
+<span id="L336">    Blake2_128Concat,</span>
+<span id="L337">    Account,</span>
+<span id="L338">    u64,</span>
+<span id="L339">    ValueQuery,</span>
+<span id="L340">&gt;;</span>
+<span id="L341">#[frame_support::storage_alias]</span>
+<span id="L342">type Miners =</span>
+<span id="L343">    StorageDoubleMap&lt;SiltSubnets, Blake2_128Concat, AssetId, Blake2_128Concat, Account, ()&gt;;</span>
+<span id="L344">#[frame_support::storage_alias]</span>
+<span id="L345">type LastRegistration = StorageValue&lt;SiltSubnets, (u32, u64)&gt;;</span>
+<span id="L346"></span>
+<span id="L347">pub fn get(id: &amp;AssetId) -&gt; Option&lt;Subnet&gt; {</span>
+<span id="L348">    Networks::get(id)</span>
+<span id="L349">}</span>
+<span id="L350"></span>
+<span id="L351">fn assign_netuid(id: &amp;AssetId) {</span>
+<span id="L352">    // Even all possible twelve-character tickers combined fit in u64.</span>
+<span id="L353">    let netuid = LastNetuid::get() + 1;</span>
+<span id="L354">    LastNetuid::put(netuid);</span>
+<span id="L355">    Netuids::insert(id, netuid);</span>
+<span id="L356">    Symbols::insert(netuid, id);</span>
+<span id="L357">}</span>
+<span id="L358"></span>
+<span id="L359">/// On upgraded chains, index one previously registered ticker per staking block.</span>
+<span id="L360">/// Fresh registrations receive their permanent ID in their own transaction.</span>
+<span id="L361">pub(crate) fn index_pending() -&gt; bool {</span>
+<span id="L362">    !Indexed::exists()</span>
+<span id="L363">}</span>
+<span id="L364"></span>
+<span id="L365">pub(crate) fn index_existing() {</span>
+<span id="L366">    if !index_pending() {</span>
+<span id="L367">        return;</span>
+<span id="L368">    }</span>
+<span id="L369">    let mut remaining = match IndexCursor::get() {</span>
+<span id="L370">        Some(id) =&gt; Networks::iter_keys_from_key(id),</span>
+<span id="L371">        None =&gt; Networks::iter_keys(),</span>
+<span id="L372">    };</span>
+<span id="L373">    if let Some(id) = remaining.next() {</span>
+<span id="L374">        if !Netuids::contains_key(&amp;id) {</span>
+<span id="L375">            assign_netuid(&amp;id);</span>
+<span id="L376">        }</span>
+<span id="L377">        IndexCursor::put(id);</span>
+<span id="L378">    } else {</span>
+<span id="L379">        IndexCursor::kill();</span>
+<span id="L380">        Indexed::put(());</span>
+<span id="L381">    }</span>
+<span id="L382">}</span>
+<span id="L383"></span>
+<span id="L384">pub(crate) fn role_entitlements(split: Split, amount: u64) -&gt; [u64; 3] {</span>
+<span id="L385">    policy::entitlements(split, amount)</span>
+<span id="L386">}</span>
+<span id="L387"></span>
+<span id="L388">pub(crate) fn record_epoch_issuance(id: &amp;AssetId, amount: u64, burned: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L389">    Networks::try_mutate(id, |entry| {</span>
+<span id="L390">        let net = entry.as_mut().ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L391">        if !matches!(net.rules.policy, Policy::Epoch { .. }) {</span>
+<span id="L392">            return Err(&quot;epoch issuance requires an epoch policy&quot;.into());</span>
+<span id="L393">        }</span>
+<span id="L394">        net.issued = net</span>
+<span id="L395">            .issued</span>
+<span id="L396">            .checked_add(amount)</span>
+<span id="L397">            .filter(|n| *n &lt;= silt_election::MAX_ISSUED_GRAINS)</span>
+<span id="L398">            .ok_or(&quot;subnet issuance cap&quot;)?;</span>
+<span id="L399">        if burned &gt; 0 {</span>
+<span id="L400">            Burned::try_mutate(id, |total| {</span>
+<span id="L401">                *total = total</span>
+<span id="L402">                    .checked_add(burned)</span>
+<span id="L403">                    .filter(|n| *n &lt;= net.issued &amp;&amp; burned &lt;= amount)</span>
+<span id="L404">                    .ok_or(&quot;subnet burn exceeds issuance&quot;)?;</span>
+<span id="L405">                Ok::&lt;_, String&gt;(())</span>
+<span id="L406">            })?;</span>
+<span id="L407">        }</span>
+<span id="L408">        Ok(())</span>
+<span id="L409">    })</span>
+<span id="L410">}</span>
+<span id="L411"></span>
+<span id="L412">pub(crate) fn apply_epoch_config(</span>
+<span id="L413">    id: &amp;AssetId,</span>
+<span id="L414">    expected: u32,</span>
+<span id="L415">    config: crate::epochs::Config,</span>
+<span id="L416">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L417">    Networks::try_mutate(id, |entry| {</span>
+<span id="L418">        let net = entry.as_mut().ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L419">        if net.fixed || net.version != expected || !matches!(net.rules.policy, Policy::Epoch { .. })</span>
+<span id="L420">        {</span>
+<span id="L421">            return Err(&quot;epoch configuration no longer authorized&quot;.into());</span>
+<span id="L422">        }</span>
+<span id="L423">        net.version = expected</span>
+<span id="L424">            .checked_add(1)</span>
+<span id="L425">            .ok_or(&quot;subnet policy version exhausted&quot;)?;</span>
+<span id="L426">        net.rules.policy = Policy::Epoch { config };</span>
+<span id="L427">        Ok(())</span>
+<span id="L428">    })</span>
+<span id="L429">}</span>
+<span id="L430">/// Off-chain enumeration. Block execution only touches the addressed subnet.</span>
+<span id="L431">pub fn entries() -&gt; impl Iterator&lt;Item = (AssetId, Subnet)&gt; {</span>
+<span id="L432">    Networks::iter()</span>
+<span id="L433">}</span>
+<span id="L434">#[derive(Serialize)]</span>
+<span id="L435">pub struct AssetPage {</span>
+<span id="L436">    pub ids: Vec&lt;AssetId&gt;,</span>
+<span id="L437">    pub next_after: Option&lt;AssetId&gt;,</span>
+<span id="L438">}</span>
+<span id="L439"></span>
+<span id="L440">/// Storage-key order is stable at a fixed finalized state. The cursor identifies</span>
+<span id="L441">/// the last returned ticker and the next page starts strictly after that key.</span>
+<span id="L442">pub fn page(after: Option&lt;&amp;AssetId&gt;, limit: u32) -&gt; Result&lt;AssetPage, String&gt; {</span>
+<span id="L443">    if !(1..=64).contains(&amp;limit) {</span>
+<span id="L444">        return Err(&quot;subnet page size must be between 1 and 64&quot;.into());</span>
+<span id="L445">    }</span>
+<span id="L446">    let mut keys = match after {</span>
+<span id="L447">        Some(previous) if Networks::contains_key(previous) =&gt; {</span>
+<span id="L448">            Networks::iter_keys_from_key(previous)</span>
+<span id="L449">        }</span>
+<span id="L450">        Some(_) =&gt; return Err(&quot;unknown subnet cursor&quot;.into()),</span>
+<span id="L451">        None =&gt; Networks::iter_keys(),</span>
+<span id="L452">    };</span>
+<span id="L453">    let ids: Vec&lt;_&gt; = keys.by_ref().take(limit as usize).collect();</span>
+<span id="L454">    let next_after = keys.next().and_then(|_| ids.last().cloned());</span>
+<span id="L455">    Ok(AssetPage { ids, next_after })</span>
+<span id="L456">}</span>
+<span id="L457"></span>
+<span id="L458">pub fn balances(id: &amp;AssetId) -&gt; Vec&lt;(Account, u64)&gt; {</span>
+<span id="L459">    Holdings::iter_prefix(id).collect()</span>
+<span id="L460">}</span>
+<span id="L461">pub fn exists(id: &amp;AssetId) -&gt; bool {</span>
+<span id="L462">    Networks::contains_key(id)</span>
+<span id="L463">}</span>
+<span id="L464">pub fn lot_size(id: &amp;AssetId) -&gt; Result&lt;u64, String&gt; {</span>
+<span id="L465">    Ok(get(id).ok_or(&quot;unknown subnet&quot;)?.lot_size)</span>
+<span id="L466">}</span>
+<span id="L467">pub fn balance(id: &amp;AssetId, owner: &amp;Account) -&gt; u64 {</span>
+<span id="L468">    Holdings::get(id, owner)</span>
+<span id="L469">}</span>
+<span id="L470">pub fn admitted(id: &amp;AssetId, miner: &amp;Account) -&gt; bool {</span>
+<span id="L471">    Miners::contains_key(id, miner)</span>
+<span id="L472">}</span>
+<span id="L473">/// Gate memberships carry no token principal. UID eviction releases its work key&#x27;s gate</span>
+<span id="L474">/// only after checking that no separately assigned job still needs it.</span>
+<span id="L475">pub(crate) fn release_epoch_gate(id: &amp;AssetId, key: &amp;Account) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L476">    if !admitted(id, key) { return Ok(()); }</span>
+<span id="L477">    Networks::try_mutate(id, |entry| {</span>
+<span id="L478">        let net = entry.as_mut().ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L479">        if net.active.as_ref().is_some_and(|t| t.worker == *key) || rounds::assigned(id, key) {</span>
+<span id="L480">            return Err(&quot;participant is assigned to an open task&quot;.into());</span>
+<span id="L481">        }</span>
+<span id="L482">        net.occupied = net.occupied.checked_sub(1).ok_or(&quot;miner membership mismatch&quot;)?;</span>
+<span id="L483">        Miners::remove(id, key);</span>
+<span id="L484">        Ok(())</span>
+<span id="L485">    })</span>
+<span id="L486">}</span>
+<span id="L487"></span>
+<span id="L488">pub fn debit(id: &amp;AssetId, owner: &amp;Account, amount: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L489">    if !exists(id) {</span>
+<span id="L490">        return Err(&quot;unknown subnet asset&quot;.into());</span>
+<span id="L491">    }</span>
+<span id="L492">    if amount == 0 {</span>
+<span id="L493">        return Ok(());</span>
+<span id="L494">    }</span>
+<span id="L495">    let next = balance(id, owner)</span>
+<span id="L496">        .checked_sub(amount)</span>
+<span id="L497">        .ok_or(&quot;insufficient subnet balance&quot;)?;</span>
+<span id="L498">    if next == 0 {</span>
+<span id="L499">        Holdings::remove(id, owner);</span>
+<span id="L500">    } else {</span>
+<span id="L501">        Holdings::insert(id, owner, next);</span>
+<span id="L502">    }</span>
+<span id="L503">    Ok(())</span>
+<span id="L504">}</span>
+<span id="L505">pub fn credit(id: &amp;AssetId, owner: &amp;Account, amount: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L506">    if !exists(id) {</span>
+<span id="L507">        return Err(&quot;unknown subnet asset&quot;.into());</span>
+<span id="L508">    }</span>
+<span id="L509">    if amount == 0 {</span>
+<span id="L510">        return Ok(());</span>
+<span id="L511">    }</span>
+<span id="L512">    let next = balance(id, owner)</span>
+<span id="L513">        .checked_add(amount)</span>
+<span id="L514">        .ok_or(&quot;subnet balance overflow&quot;)?;</span>
+<span id="L515">    Holdings::insert(id, owner, next);</span>
+<span id="L516">    Ok(())</span>
+<span id="L517">}</span>
+<span id="L518"></span>
+<span id="L519">/// Independent, per-market accounting for replay or audit tools. External escrow</span>
+<span id="L520">/// includes tokens held by the exchange, service orders or any other custodian.</span>
+<span id="L521">pub fn audit(id: &amp;AssetId, external_escrow: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L522">    let subnet = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L523">    let task_escrow = subnet</span>
+<span id="L524">        .active</span>
+<span id="L525">        .as_ref()</span>
+<span id="L526">        .map_or(0, |t| u128::from(t.bounty) + u128::from(t.review_escrow));</span>
+<span id="L527">    let liquid: u128 = Holdings::iter_prefix_values(id).map(u128::from).sum();</span>
+<span id="L528">    crate::delegation::audit(id)?;</span>
+<span id="L529">    let staked = crate::delegation::token_escrow(id);</span>
+<span id="L530">    if liquid</span>
+<span id="L531">        + task_escrow</span>
+<span id="L532">        + u128::from(external_escrow)</span>
+<span id="L533">        + u128::from(staked)</span>
+<span id="L534">        + u128::from(Burned::get(id))</span>
+<span id="L535">        != u128::from(subnet.issued)</span>
+<span id="L536">    {</span>
+<span id="L537">        return Err(&quot;subnet holdings disagree with issuance&quot;.into());</span>
+<span id="L538">    }</span>
+<span id="L539">    Ok(())</span>
+<span id="L540">}</span>
+<span id="L541"></span>
+<span id="L542">pub fn registration_price(height: u32) -&gt; Result&lt;u64, String&gt; {</span>
+<span id="L543">    let Some((last, paid)) = LastRegistration::get() else {</span>
+<span id="L544">        return Ok(GRAIN_UNIT);</span>
+<span id="L545">    };</span>
+<span id="L546">    let elapsed = height</span>
+<span id="L547">        .checked_sub(last)</span>
+<span id="L548">        .ok_or(&quot;registration height went backward&quot;)?;</span>
+<span id="L549">    let decay = u128::from(paid) * u128::from(elapsed) / u128::from(DECAY_BLOCKS);</span>
+<span id="L550">    let price = (u128::from(paid) * 2)</span>
+<span id="L551">        .saturating_sub(decay)</span>
+<span id="L552">        .max(u128::from(GRAIN_UNIT));</span>
+<span id="L553">    price</span>
+<span id="L554">        .try_into()</span>
+<span id="L555">        .map_err(|_| &quot;registration price overflow&quot;.into())</span>
+<span id="L556">}</span>
+<span id="L557"></span>
+<span id="L558">fn valid_ticker(id: &amp;AssetId) -&gt; bool {</span>
+<span id="L559">    id.len() &gt;= 2</span>
+<span id="L560">        &amp;&amp; id[0].is_ascii_uppercase()</span>
+<span id="L561">        &amp;&amp; id.as_slice() != b&quot;SILT&quot;</span>
+<span id="L562">        &amp;&amp; id</span>
+<span id="L563">            .iter()</span>
+<span id="L564">            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())</span>
+<span id="L565">}</span>
+<span id="L566"></span>
+<span id="L567">pub fn admission_hash(</span>
+<span id="L568">    genesis: &amp;[u8; 32],</span>
+<span id="L569">    id: &amp;AssetId,</span>
+<span id="L570">    who: &amp;Account,</span>
+<span id="L571">    version: u32,</span>
+<span id="L572">    account_nonce: u64,</span>
+<span id="L573">    proof_nonce: u64,</span>
+<span id="L574">) -&gt; [u8; 48] {</span>
+<span id="L575">    Sha384::new()</span>
+<span id="L576">        .chain_update(b&quot;silt-native/miner-admission/v1\0&quot;)</span>
+<span id="L577">        .chain_update((genesis, id, who, version, account_nonce, proof_nonce).encode())</span>
+<span id="L578">        .finalize()</span>
+<span id="L579">        .into()</span>
+<span id="L580">}</span>
+<span id="L581"></span>
+<span id="L582">fn can_freeze(id: &amp;AssetId, net: &amp;Subnet) -&gt; bool {</span>
+<span id="L583">    if net.issued != 0</span>
+<span id="L584">        || !matches!(</span>
+<span id="L585">            net.rules.admission,</span>
+<span id="L586">            Admission::Fee {</span>
+<span id="L587">                asset: FeeAsset::Subnet,</span>
+<span id="L588">                ..</span>
+<span id="L589">            }</span>
+<span id="L590">        )</span>
+<span id="L591">    {</span>
+<span id="L592">        return true;</span>
+<span id="L593">    }</span>
+<span id="L594">    let reviewers = net</span>
+<span id="L595">        .rules</span>
+<span id="L596">        .policy</span>
+<span id="L597">        .voters()</span>
+<span id="L598">        .iter()</span>
+<span id="L599">        .filter(|who| admitted(id, who))</span>
+<span id="L600">        .count() as u32;</span>
+<span id="L601">    net.occupied &gt; reviewers</span>
+<span id="L602">}</span>
+<span id="L603"></span>
+<span id="L604">struct WorkContext&lt;&#x27;a&gt; {</span>
+<span id="L605">    actor: &amp;&#x27;a Account,</span>
+<span id="L606">    genesis: &amp;&#x27;a [u8; 32],</span>
+<span id="L607">    height: u32,</span>
+<span id="L608">}</span>
+<span id="L609"></span>
+<span id="L610">pub fn dispatch(</span>
+<span id="L611">    actor: &amp;Account,</span>
+<span id="L612">    genesis: &amp;[u8; 32],</span>
+<span id="L613">    height: u32,</span>
+<span id="L614">    call: &amp;SubnetCall,</span>
+<span id="L615">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L616">    // Every storage effect of a failed business call rolls back, independently</span>
+<span id="L617">    // of the enclosing transaction&#x27;s nonce and already secured execution fee.</span>
+<span id="L618">    with_transaction_opaque_err(|| {</span>
+<span id="L619">        let result = apply(</span>
+<span id="L620">            &amp;WorkContext {</span>
+<span id="L621">                actor,</span>
+<span id="L622">                genesis,</span>
+<span id="L623">                height,</span>
+<span id="L624">            },</span>
+<span id="L625">            call,</span>
+<span id="L626">        );</span>
+<span id="L627">        if result.is_ok() {</span>
+<span id="L628">            TransactionOutcome::Commit(result)</span>
+<span id="L629">        } else {</span>
+<span id="L630">            TransactionOutcome::Rollback(result)</span>
+<span id="L631">        }</span>
+<span id="L632">    })</span>
+<span id="L633">    .map_err(|_| &quot;subnet storage transaction unavailable&quot;.to_string())?</span>
+<span id="L634">}</span>
+<span id="L635"></span>
+<span id="L636">fn apply(ctx: &amp;WorkContext&lt;&#x27;_&gt;, call: &amp;SubnetCall) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L637">    use SubnetCall::*;</span>
+<span id="L638">    let actor = ctx.actor;</span>
+<span id="L639">    let height = ctx.height;</span>
+<span id="L640">    match call {</span>
+<span id="L641">        Register {</span>
+<span id="L642">            id,</span>
+<span id="L643">            rules,</span>
+<span id="L644">            fixed,</span>
+<span id="L645">            lot_size,</span>
+<span id="L646">            max_burn,</span>
+<span id="L647">            bootstrap_miner,</span>
+<span id="L648">        } =&gt; {</span>
+<span id="L649">            if !valid_ticker(id) || exists(id) {</span>
+<span id="L650">                return Err(&quot;invalid or registered subnet ticker&quot;.into());</span>
+<span id="L651">            }</span>
+<span id="L652">            if *lot_size == 0 || GRAIN_UNIT % lot_size != 0 {</span>
+<span id="L653">                return Err(&quot;lot size must divide one token&quot;.into());</span>
+<span id="L654">            }</span>
+<span id="L655">            rules.policy.validate(rules.split)?;</span>
+<span id="L656">            rules</span>
+<span id="L657">                .admission</span>
+<span id="L658">                .validate(u32::from(bootstrap_miner.is_some()))?;</span>
+<span id="L659">            if let Some(miner) = bootstrap_miner {</span>
+<span id="L660">                if !matches!(</span>
+<span id="L661">                    rules.admission,</span>
+<span id="L662">                    Admission::Fee {</span>
+<span id="L663">                        asset: FeeAsset::Subnet,</span>
+<span id="L664">                        ..</span>
+<span id="L665">                    }</span>
+<span id="L666">                ) {</span>
+<span id="L667">                    return Err(</span>
+<span id="L668">                        &quot;bootstrap miner requires admission payable in this subnet token&quot;.into(),</span>
+<span id="L669">                    );</span>
+<span id="L670">                }</span>
+<span id="L671">                Miners::insert(id, miner, ());</span>
+<span id="L672">            }</span>
+<span id="L673">            let price = registration_price(height)?;</span>
+<span id="L674">            if price &gt; *max_burn {</span>
+<span id="L675">                return Err(&quot;registration exceeds signed maximum burn&quot;.into());</span>
+<span id="L676">            }</span>
+<span id="L677">            let net = Subnet {</span>
+<span id="L678">                owner: *actor,</span>
+<span id="L679">                born: height,</span>
+<span id="L680">                registration_burn: price,</span>
+<span id="L681">                lot_size: *lot_size,</span>
+<span id="L682">                fixed: *fixed,</span>
+<span id="L683">                version: 1,</span>
+<span id="L684">                rules: rules.clone(),</span>
+<span id="L685">                occupied: u32::from(bootstrap_miner.is_some()),</span>
+<span id="L686">                issued: 0,</span>
+<span id="L687">                sequence: 0,</span>
+<span id="L688">                active: None,</span>
+<span id="L689">                last: None,</span>
+<span id="L690">            };</span>
+<span id="L691">            if *fixed &amp;&amp; !can_freeze(id, &amp;net) {</span>
+<span id="L692">                return Err(</span>
+<span id="L693">                    &quot;unissued own-token admission requires an eligible bootstrap miner&quot;.into(),</span>
+<span id="L694">                );</span>
+<span id="L695">            }</span>
+<span id="L696">            crate::burn_free(actor, price)?;</span>
+<span id="L697">            LastRegistration::put((height, price));</span>
+<span id="L698">            Networks::insert(id, net);</span>
+<span id="L699">            assign_netuid(id);</span>
+<span id="L700">            if let Policy::Epoch { config } = &amp;rules.policy {</span>
+<span id="L701">                crate::epochs::activate(id, height, config)?;</span>
+<span id="L702">            }</span>
+<span id="L703">            Ok(())</span>
+<span id="L704">        }</span>
+<span id="L705">        Transfer { id, to, amount } =&gt; {</span>
+<span id="L706">            if *amount == 0 {</span>
+<span id="L707">                return Err(&quot;zero subnet transfer&quot;.into());</span>
+<span id="L708">            }</span>
+<span id="L709">            debit(id, actor, *amount)?;</span>
+<span id="L710">            credit(id, to, *amount)</span>
+<span id="L711">        }</span>
+<span id="L712">        Edit { id, version, .. } | Freeze { id, version } =&gt; {</span>
+<span id="L713">            let mut net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L714">            if net.version != *version</span>
+<span id="L715">                || net.fixed</span>
+<span id="L716">                || net.owner != *actor</span>
+<span id="L717">                || net.active.is_some()</span>
+<span id="L718">                || rounds::is_open(id)</span>
+<span id="L719">                || crate::epochs::pending(id).is_some()</span>
+<span id="L720">                || crate::epochs::weights_change_pending(id)</span>
+<span id="L721">            {</span>
+<span id="L722">                return Err(</span>
+<span id="L723">                    &quot;policy change requires the current version of an idle, owner-editable subnet&quot;</span>
+<span id="L724">                        .into(),</span>
+<span id="L725">                );</span>
+<span id="L726">            }</span>
+<span id="L727">            if let Edit { rules, .. } = call {</span>
+<span id="L728">                rules.policy.validate(rules.split)?;</span>
+<span id="L729">                rules.admission.validate(net.occupied)?;</span>
+<span id="L730">                match (&amp;net.rules.policy, &amp;rules.policy) {</span>
+<span id="L731">                    (Policy::Epoch { .. }, Policy::Epoch { config }) =&gt; {</span>
+<span id="L732">                        crate::epochs::reconfigure(id, height, config)?</span>
+<span id="L733">                    }</span>
+<span id="L734">                    (Policy::Epoch { .. }, _) =&gt; crate::epochs::deactivate(id, height)?,</span>
+<span id="L735">                    (_, Policy::Epoch { config }) =&gt; crate::epochs::activate(id, height, config)?,</span>
+<span id="L736">                    _ =&gt; {}</span>
+<span id="L737">                }</span>
+<span id="L738">                net.rules = rules.clone();</span>
+<span id="L739">            } else {</span>
+<span id="L740">                if !can_freeze(id, &amp;net) {</span>
+<span id="L741">                    return Err(&quot;unissued own-token admission requires an eligible miner&quot;.into());</span>
+<span id="L742">                }</span>
+<span id="L743">                net.fixed = true;</span>
+<span id="L744">            }</span>
+<span id="L745">            net.version = net</span>
+<span id="L746">                .version</span>
+<span id="L747">                .checked_add(1)</span>
+<span id="L748">                .ok_or(&quot;subnet policy version exhausted&quot;)?;</span>
+<span id="L749">            Networks::insert(id, net);</span>
+<span id="L750">            Ok(())</span>
+<span id="L751">        }</span>
+<span id="L752">        RegisterUid { id, version, proof_nonce, coldkey, max_admission } =&gt; {</span>
+<span id="L753">            let net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L754">            if net.version != *version || !matches!(net.rules.policy, Policy::Epoch { .. }) {</span>
+<span id="L755">                return Err(&quot;current epoch subnet version required&quot;.into());</span>
+<span id="L756">            }</span>
+<span id="L757">            crate::epochs::ensure_current(id, height)?;</span>
+<span id="L758">            if coldkey.is_none() &amp;&amp; crate::epochs::enrolled(id, actor) {</span>
+<span id="L759">                return Err(&quot;epoch account already enrolled&quot;.into());</span>
+<span id="L760">            }</span>
+<span id="L761">            if !matches!(net.rules.admission, Admission::Open) &amp;&amp; !admitted(id, actor) {</span>
+<span id="L762">                if matches!(net.rules.admission, Admission::Fee {amount, ..} if amount &gt; *max_admission) {</span>
+<span id="L763">                    return Err(&quot;admission fee exceeds the signed maximum&quot;.into());</span>
+<span id="L764">                }</span>
+<span id="L765">                if let Some(previous) = coldkey.and_then(|cold| crate::epochs::rotating_from(id, &amp;cold, actor)) {</span>
+<span id="L766">                    // Rotation reuses this UID&#x27;s own gate and never displaces a different miner.</span>
+<span id="L767">                    release_epoch_gate(id, &amp;previous)?;</span>
+<span id="L768">                } else if net.rules.admission.capacity().is_some_and(|n| net.occupied &gt;= n) {</span>
+<span id="L769">                    crate::epochs::roster::make_gate_room(id, height, &amp;net.owner)?;</span>
+<span id="L770">                }</span>
+<span id="L771">                apply(ctx, &amp;Join { id: id.clone(), version: *version, proof_nonce: *proof_nonce })?;</span>
+<span id="L772">            } else if proof_nonce.is_some() {</span>
+<span id="L773">                return Err(&quot;unexpected admission proof&quot;.into());</span>
+<span id="L774">            }</span>
+<span id="L775">            let enrollment = match coldkey {</span>
+<span id="L776">                Some(coldkey) =&gt; crate::epochs::EpochCall::AcceptHotkey { asset: id.clone(), coldkey: *coldkey },</span>
+<span id="L777">                None =&gt; crate::epochs::EpochCall::Enroll { asset: id.clone() },</span>
+<span id="L778">            };</span>
+<span id="L779">            crate::epochs::dispatch(actor, height, &amp;enrollment)</span>
+<span id="L780">        }</span>
+<span id="L781">        Join {</span>
+<span id="L782">            id,</span>
+<span id="L783">            version,</span>
+<span id="L784">            proof_nonce,</span>
+<span id="L785">        } =&gt; {</span>
+<span id="L786">            let mut net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L787">            if net.version != *version</span>
+<span id="L788">                || admitted(id, actor)</span>
+<span id="L789">                || net</span>
+<span id="L790">                    .rules</span>
+<span id="L791">                    .admission</span>
+<span id="L792">                    .capacity()</span>
+<span id="L793">                    .is_some_and(|n| net.occupied &gt;= n)</span>
+<span id="L794">            {</span>
+<span id="L795">                return Err(&quot;stale admission, occupied slot or full subnet&quot;.into());</span>
+<span id="L796">            }</span>
+<span id="L797">            match &amp;net.rules.admission {</span>
+<span id="L798">                Admission::Open =&gt; return Err(&quot;open admission requires no registration&quot;.into()),</span>
+<span id="L799">                Admission::Fee { asset, amount, .. } if proof_nonce.is_none() =&gt; match asset {</span>
+<span id="L800">                    FeeAsset::Silt =&gt; {</span>
+<span id="L801">                        crate::debit_free(actor, *amount)?;</span>
+<span id="L802">                        crate::add_balance(&amp;net.owner, *amount)?;</span>
+<span id="L803">                    }</span>
+<span id="L804">                    FeeAsset::Subnet =&gt; {</span>
+<span id="L805">                        debit(id, actor, *amount)?;</span>
+<span id="L806">                        credit(id, &amp;net.owner, *amount)?;</span>
+<span id="L807">                    }</span>
+<span id="L808">                },</span>
+<span id="L809">                Admission::Pow { bits, .. } =&gt; {</span>
+<span id="L810">                    let nonce = proof_nonce.ok_or(&quot;missing proof nonce&quot;)?;</span>
+<span id="L811">                    let digest = admission_hash(</span>
+<span id="L812">                        ctx.genesis,</span>
+<span id="L813">                        id,</span>
+<span id="L814">                        actor,</span>
+<span id="L815">                        *version,</span>
+<span id="L816">                        crate::NextNonce::&lt;Runtime&gt;::get(actor),</span>
+<span id="L817">                        nonce,</span>
+<span id="L818">                    );</span>
+<span id="L819">                    let prefix =</span>
+<span id="L820">                        u32::from_be_bytes(digest[..4].try_into().expect(&quot;four digest bytes&quot;));</span>
+<span id="L821">                    if prefix.leading_zeros() &lt; u32::from(*bits) {</span>
+<span id="L822">                        return Err(&quot;insufficient admission work&quot;.into());</span>
+<span id="L823">                    }</span>
+<span id="L824">                }</span>
+<span id="L825">                _ =&gt; return Err(&quot;unexpected admission proof&quot;.into()),</span>
+<span id="L826">            }</span>
+<span id="L827">            net.occupied = net.occupied.checked_add(1).ok_or(&quot;miner slots exhausted&quot;)?;</span>
+<span id="L828">            Miners::insert(id, actor, ());</span>
+<span id="L829">            Networks::insert(id, net);</span>
+<span id="L830">            Ok(())</span>
+<span id="L831">        }</span>
+<span id="L832">        Leave { id, version } =&gt; {</span>
+<span id="L833">            let mut net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L834">            if net.version != *version</span>
+<span id="L835">                || !admitted(id, actor)</span>
+<span id="L836">                || net.active.as_ref().is_some_and(|t| t.worker == *actor)</span>
+<span id="L837">                || rounds::assigned(id, actor)</span>
+<span id="L838">                || crate::epochs::enrolled(id, actor)</span>
+<span id="L839">            {</span>
+<span id="L840">                return Err(&quot;cannot leave this miner slot&quot;.into());</span>
+<span id="L841">            }</span>
+<span id="L842">            net.occupied = net</span>
+<span id="L843">                .occupied</span>
+<span id="L844">                .checked_sub(1)</span>
+<span id="L845">                .ok_or(&quot;miner membership mismatch&quot;)?;</span>
+<span id="L846">            Miners::remove(id, actor);</span>
+<span id="L847">            // A fixed gate payable only in this never-issued asset has no</span>
+<span id="L848">            // other way to admit its first worker. No funds are bonded here.</span>
+<span id="L849">            if net.fixed &amp;&amp; !can_freeze(id, &amp;net) {</span>
+<span id="L850">                return Err(&quot;the last bootstrap slot must remain until first issuance&quot;.into());</span>
+<span id="L851">            }</span>
+<span id="L852">            Networks::insert(id, net);</span>
+<span id="L853">            Ok(())</span>
+<span id="L854">        }</span>
+<span id="L855">        Open {</span>
+<span id="L856">            id,</span>
+<span id="L857">            version,</span>
+<span id="L858">            worker,</span>
+<span id="L859">            deadline,</span>
+<span id="L860">            assignment,</span>
+<span id="L861">            bounty,</span>
+<span id="L862">            fee_per_vote,</span>
+<span id="L863">        } =&gt; {</span>
+<span id="L864">            let mut net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L865">            if matches!(net.rules.policy, Policy::Epoch { .. })</span>
+<span id="L866">                || net.owner != *actor</span>
+<span id="L867">                || net.version != *version</span>
+<span id="L868">                || net.active.is_some()</span>
+<span id="L869">                || rounds::is_open(id)</span>
+<span id="L870">                || rounds::paid_at(id, height)</span>
+<span id="L871">                || *deadline &lt;= height</span>
+<span id="L872">                || *deadline - height &gt; 4096</span>
+<span id="L873">                || net</span>
+<span id="L874">                    .last</span>
+<span id="L875">                    .as_ref()</span>
+<span id="L876">                    .is_some_and(|s| s.verdict == Verdict::Accepted &amp;&amp; s.height == height)</span>
+<span id="L877">            {</span>
+<span id="L878">                return Err(&quot;unavailable task, wrong owner, deadline or policy version&quot;.into());</span>
+<span id="L879">            }</span>
+<span id="L880">            if !matches!(net.rules.admission, Admission::Open) &amp;&amp; !admitted(id, worker) {</span>
+<span id="L881">                return Err(&quot;worker requires miner admission&quot;.into());</span>
+<span id="L882">            }</span>
+<span id="L883">            let expected = net.rules.policy.expected(assignment)?;</span>
+<span id="L884">            let reviewers = net.rules.policy.voters();</span>
+<span id="L885">            if reviewers.contains(worker) || (expected.is_some() &amp;&amp; *fee_per_vote != 0) {</span>
+<span id="L886">                return Err(&quot;invalid reviewer or fee on objective task&quot;.into());</span>
+<span id="L887">            }</span>
+<span id="L888">            let review_escrow = (*fee_per_vote)</span>
+<span id="L889">                .checked_mul(reviewers.len() as u64)</span>
+<span id="L890">                .ok_or(&quot;review escrow overflow&quot;)?;</span>
+<span id="L891">            debit(</span>
+<span id="L892">                id,</span>
+<span id="L893">                actor,</span>
+<span id="L894">                (*bounty)</span>
+<span id="L895">                    .checked_add(review_escrow)</span>
+<span id="L896">                    .ok_or(&quot;task escrow overflow&quot;)?,</span>
+<span id="L897">            )?;</span>
+<span id="L898">            net.sequence = net</span>
+<span id="L899">                .sequence</span>
+<span id="L900">                .checked_add(1)</span>
+<span id="L901">                .ok_or(&quot;task sequence exhausted&quot;)?;</span>
+<span id="L902">            net.active = Some(Task {</span>
+<span id="L903">                id: net.sequence,</span>
+<span id="L904">                version: *version,</span>
+<span id="L905">                worker: *worker,</span>
+<span id="L906">                deadline: *deadline,</span>
+<span id="L907">                assignment: assignment.clone(),</span>
+<span id="L908">                bounty: *bounty,</span>
+<span id="L909">                fee_per_vote: *fee_per_vote,</span>
+<span id="L910">                review_escrow,</span>
+<span id="L911">                result: None,</span>
+<span id="L912">                votes: Default::default(),</span>
+<span id="L913">            });</span>
+<span id="L914">            Networks::insert(id, net);</span>
+<span id="L915">            Ok(())</span>
+<span id="L916">        }</span>
+<span id="L917">        Submit { id, task, .. } | Vote { id, task, .. } | Expire { id, task } =&gt; {</span>
+<span id="L918">            let mut net = get(id).ok_or(&quot;unknown subnet&quot;)?;</span>
+<span id="L919">            let mut work = net</span>
+<span id="L920">                .active</span>
+<span id="L921">                .take()</span>
+<span id="L922">                .filter(|t| t.id == *task)</span>
+<span id="L923">                .ok_or(&quot;unknown active task&quot;)?;</span>
+<span id="L924">            let verdict = match call {</span>
+<span id="L925">                Expire { .. } if height &gt; work.deadline =&gt; Some(Verdict::Expired),</span>
+<span id="L926">                Expire { .. } =&gt; return Err(&quot;task is still open&quot;.into()),</span>
+<span id="L927">                _ if height &gt; work.deadline =&gt; return Err(&quot;task deadline passed&quot;.into()),</span>
+<span id="L928">                Submit { output, .. } =&gt; {</span>
+<span id="L929">                    if work.worker != *actor || work.result.is_some() {</span>
+<span id="L930">                        return Err(&quot;worker or submission unavailable&quot;.into());</span>
+<span id="L931">                    }</span>
+<span id="L932">                    let accepted = match (net.rules.policy.expected(&amp;work.assignment)?, output) {</span>
+<span id="L933">                        (Some(expected), Output::Integer(value)) if expected == *value =&gt; {</span>
+<span id="L934">                            Some(Verdict::Accepted)</span>
+<span id="L935">                        }</span>
+<span id="L936">                        (None, Output::Artifact(digest)) if digest.len() == 48 =&gt; None,</span>
+<span id="L937">                        _ =&gt; return Err(&quot;incorrect work result&quot;.into()),</span>
+<span id="L938">                    };</span>
+<span id="L939">                    work.result = Some(output.clone());</span>
+<span id="L940">                    accepted</span>
+<span id="L941">                }</span>
+<span id="L942">                Vote {</span>
+<span id="L943">                    artifact, approve, ..</span>
+<span id="L944">                } =&gt; {</span>
+<span id="L945">                    let Policy::Review {</span>
+<span id="L946">                        reviewers,</span>
+<span id="L947">                        threshold,</span>
+<span id="L948">                        ..</span>
+<span id="L949">                    } = &amp;net.rules.policy</span>
+<span id="L950">                    else {</span>
+<span id="L951">                        return Err(&quot;expected review policy&quot;.into());</span>
+<span id="L952">                    };</span>
+<span id="L953">                    if !reviewers.contains(actor)</span>
+<span id="L954">                        || work.result.as_ref() != Some(&amp;Output::Artifact(artifact.clone()))</span>
+<span id="L955">                        || work.votes.iter().any(|(who, _)| who == actor)</span>
+<span id="L956">                    {</span>
+<span id="L957">                        return Err(&quot;ineligible, duplicate, or unbound ballot&quot;.into());</span>
+<span id="L958">                    }</span>
+<span id="L959">                    work.votes</span>
+<span id="L960">                        .try_push((*actor, *approve))</span>
+<span id="L961">                        .map_err(|_| &quot;too many votes&quot;)?;</span>
+<span id="L962">                    work.review_escrow = work</span>
+<span id="L963">                        .review_escrow</span>
+<span id="L964">                        .checked_sub(work.fee_per_vote)</span>
+<span id="L965">                        .ok_or(&quot;review escrow mismatch&quot;)?;</span>
+<span id="L966">                    credit(id, actor, work.fee_per_vote)?;</span>
+<span id="L967">                    let approvals = work.votes.iter().filter(|(_, yes)| *yes).count();</span>
+<span id="L968">                    let required = usize::from(*threshold);</span>
+<span id="L969">                    if approvals &gt;= required {</span>
+<span id="L970">                        Some(Verdict::Accepted)</span>
+<span id="L971">                    } else if work.votes.len() - approvals &gt; reviewers.len() - required {</span>
+<span id="L972">                        Some(Verdict::Rejected)</span>
+<span id="L973">                    } else {</span>
+<span id="L974">                        None</span>
+<span id="L975">                    }</span>
+<span id="L976">                }</span>
+<span id="L977">                _ =&gt; unreachable!(&quot;dispatch matched an active-task action&quot;),</span>
+<span id="L978">            };</span>
+<span id="L979">            if let Some(verdict) = verdict {</span>
+<span id="L980">                settle(id, &amp;mut net, work, height, verdict)?;</span>
+<span id="L981">            } else {</span>
+<span id="L982">                net.active = Some(work);</span>
+<span id="L983">            }</span>
+<span id="L984">            Networks::insert(id, net);</span>
+<span id="L985">            Ok(())</span>
+<span id="L986">        }</span>
+<span id="L987">        OpenRound { .. } | SubmitRound { .. } | VoteRound { .. } | CloseRound { .. } =&gt; {</span>
+<span id="L988">            rounds::apply(ctx, call)</span>
+<span id="L989">        }</span>
+<span id="L990">    }</span>
+<span id="L991">}</span>
+<span id="L992"></span>
+<span id="L993">fn claim_budget(id: &amp;AssetId, net: &amp;mut Subnet, height: u32) -&gt; Result&lt;[u64; 3], String&gt; {</span>
+<span id="L994">    if matches!(net.rules.policy, Policy::Epoch { .. }) || crate::epochs::closed_at(id, height) {</span>
+<span id="L995">        return Err(&quot;subnet allowance belongs to an epoch&quot;.into());</span>
+<span id="L996">    }</span>
+<span id="L997">    if net</span>
+<span id="L998">        .last</span>
+<span id="L999">        .as_ref()</span>
+<span id="L1000">        .is_some_and(|s| s.verdict == Verdict::Accepted &amp;&amp; s.height == height)</span>
+<span id="L1001">        || rounds::paid_at(id, height)</span>
+<span id="L1002">    {</span>
+<span id="L1003">        return Err(&quot;subnet height allowance already claimed&quot;.into());</span>
+<span id="L1004">    }</span>
+<span id="L1005">    let age = height</span>
+<span id="L1006">        .checked_sub(net.born)</span>
+<span id="L1007">        .and_then(|d| d.checked_add(1))</span>
+<span id="L1008">        .ok_or(&quot;invalid subnet age&quot;)?;</span>
+<span id="L1009">    let reward = crate::subsidy(age);</span>
+<span id="L1010">    let after = net</span>
+<span id="L1011">        .issued</span>
+<span id="L1012">        .checked_add(reward)</span>
+<span id="L1013">        .filter(|v| *v &lt;= silt_election::MAX_ISSUED_GRAINS)</span>
+<span id="L1014">        .ok_or(&quot;subnet issuance cap&quot;)?;</span>
+<span id="L1015">    let old = policy::entitlements(net.rules.split, net.issued);</span>
+<span id="L1016">    let new = policy::entitlements(net.rules.split, after);</span>
+<span id="L1017">    net.issued = after;</span>
+<span id="L1018">    Ok([new[0] - old[0], new[1] - old[1], new[2] - old[2]])</span>
+<span id="L1019">}</span>
+<span id="L1020"></span>
+<span id="L1021">fn settle(</span>
+<span id="L1022">    id: &amp;AssetId,</span>
+<span id="L1023">    net: &amp;mut Subnet,</span>
+<span id="L1024">    mut work: Task,</span>
+<span id="L1025">    height: u32,</span>
+<span id="L1026">    verdict: Verdict,</span>
+<span id="L1027">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1028">    let accepted = verdict == Verdict::Accepted;</span>
+<span id="L1029">    let old = policy::entitlements(net.rules.split, net.issued);</span>
+<span id="L1030">    let [miner, owner, reviewers] = if accepted {</span>
+<span id="L1031">        claim_budget(id, net, height)?</span>
+<span id="L1032">    } else {</span>
+<span id="L1033">        [0; 3]</span>
+<span id="L1034">    };</span>
+<span id="L1035">    credit(id, &amp;work.worker, miner)?;</span>
+<span id="L1036">    credit(id, &amp;net.owner, owner)?;</span>
+<span id="L1037">    if reviewers &gt; 0 {</span>
+<span id="L1038">        let count = work.votes.len() as u64;</span>
+<span id="L1039">        if count == 0 {</span>
+<span id="L1040">            return Err(&quot;reviewer rewards require a ballot&quot;.into());</span>
+<span id="L1041">        }</span>
+<span id="L1042">        work.votes.as_mut().sort_unstable_by_key(|(who, _)| *who);</span>
+<span id="L1043">        for offset in 0..count {</span>
+<span id="L1044">            let position = ((old[2] % count + offset) % count) as usize;</span>
+<span id="L1045">            credit(</span>
+<span id="L1046">                id,</span>
+<span id="L1047">                &amp;work.votes[position].0,</span>
+<span id="L1048">                reviewers / count + u64::from(offset &lt; reviewers % count),</span>
+<span id="L1049">            )?;</span>
+<span id="L1050">        }</span>
+<span id="L1051">    }</span>
+<span id="L1052">    credit(</span>
+<span id="L1053">        id,</span>
+<span id="L1054">        if accepted { &amp;work.worker } else { &amp;net.owner },</span>
+<span id="L1055">        work.bounty,</span>
+<span id="L1056">    )?;</span>
+<span id="L1057">    credit(id, &amp;net.owner, work.review_escrow)?;</span>
+<span id="L1058">    net.last = Some(Settlement {</span>
+<span id="L1059">        id: work.id,</span>
+<span id="L1060">        worker: work.worker,</span>
+<span id="L1061">        version: work.version,</span>
+<span id="L1062">        result: work.result,</span>
+<span id="L1063">        verdict,</span>
+<span id="L1064">        height,</span>
+<span id="L1065">        minted: miner + owner + reviewers,</span>
+<span id="L1066">        bounty: work.bounty,</span>
+<span id="L1067">        miner_reward: miner,</span>
+<span id="L1068">        owner_reward: owner,</span>
+<span id="L1069">        reviewer_reward: reviewers,</span>
+<span id="L1070">        ballot_fees: work</span>
+<span id="L1071">            .fee_per_vote</span>
+<span id="L1072">            .checked_mul(work.votes.len() as u64)</span>
+<span id="L1073">            .ok_or(&quot;review fee overflow&quot;)?,</span>
+<span id="L1074">    });</span>
+<span id="L1075">    Ok(())</span>
+<span id="L1076">}</span>
+<span id="L1077"></span>
+<span id="L1078">#[cfg(test)]</span>
+<span id="L1079">mod tests;</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

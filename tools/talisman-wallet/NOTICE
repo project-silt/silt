@@ -1,0 +1,11 @@
+Silt Wallet — Talisman edition
+Copyright 2026 Silt contributors. Based on Talisman Wallet v3.7.1
+by the Talisman contributors, commit 125ff52b45a3be8d57707cf7980b4ac8f08866f5.
+https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5
+
+This Silt wallet fork is licensed under GPL-3.0-or-later. On December 1,
+2026 Silt contributors adapted the popup, dashboard, navigation, receiving
+screen and account catalog for Silt's accounts and transaction protocol.
+The bundled Silt wallet modules retain their Apache-2.0 notices and license.
+See LICENSE, Apache-2.0.txt, Silt-NOTICE.txt, THIRD-PARTY-LICENSES.txt,
+React-LICENSES.txt and QR-LICENSE.txt.

@@ -1,0 +1,91 @@
+{
+  "scope": "Unpacked Markets popup in a fresh Brave profile on an isolated single-validator SDK v11 localnet. The account previewed as watch-only and then imported its disposable practice key. Browser refreshed after first submission before receipt. Independent SDK wallet queries checked each finalized block.",
+  "runtime": 11,
+  "asset": "GAMMA",
+  "genesis": "0x54c1610ca94450857e09118a6c0bff5b6f32d7f1707d75188ad2000a51465947",
+  "buyer": "5HPYsN5y7DJ9aHNxoPXXoE1XyLrQmFtvZtmouaD8j6iXysu4",
+  "lotGrains": 1000,
+  "wasmSha256": "a5786a009295855b1b848b95ded9235f98b19f9fa3ab38f5d81033cc176c4590",
+  "originalAsks": [
+    {
+      "quantity": "0.10",
+      "priceSiltPerGamma": "0.10"
+    },
+    {
+      "quantity": "0.20",
+      "priceSiltPerGamma": "0.11"
+    }
+  ],
+  "actions": [
+    {
+      "operation": "buy",
+      "terms": "Quantity\n0.15 GAMMA\nMaximum price per GAMMA\n0.11 SILT\nQuoted cost\n0.0155 SILT\nNetwork fee\n0.001 SILT\nMaximum SILT incl. fee\n0.0175 SILT\nAccount\n5HPYsN5y7DJ9aHNxoPXXoE1XyLrQmFtvZtmouaD8j6iXysu4\nNetwork\nSilt Personal Localnet\nQuoted at block\n52",
+      "tx": "5ee6f00ea3e0aafdb9250463d6b6011a044d80c9b7c0d81257903c58f51b568e",
+      "height": 53,
+      "block": "0x9b87341e869742e8b7c1162ab06a928bbaf1bfa8bc7738756740bb12501085a9",
+      "fee": "1000000",
+      "walletGrains": {
+        "freeSilt": 983500000,
+        "freeGamma": 150000000,
+        "reservedSilt": 0,
+        "reservedGamma": 0
+      }
+    },
+    {
+      "operation": "bid",
+      "terms": "Quantity\n0.04 GAMMA\nLimit price per GAMMA\n0.08 SILT\nSILT for the bid\n0.0032 SILT\nNetwork fee\n0.001 SILT\nMaximum SILT incl. fee\n0.0042 SILT\nAccount\n5HPYsN5y7DJ9aHNxoPXXoE1XyLrQmFtvZtmouaD8j6iXysu4\nNetwork\nSilt Personal Localnet\nQuoted at block\n54",
+      "tx": "71825d99926696ba1bd9a6e19221d9acc44ff4df2798c8a4c13c3e2e05fd10fc",
+      "height": 56,
+      "block": "0xdfe62b1f90d0b7e10ff86dd422692f0f11875035aea445ec0ef8c4833d1c93f1",
+      "fee": "1000000",
+      "walletGrains": {
+        "freeSilt": 979300000,
+        "freeGamma": 150000000,
+        "reservedSilt": 3200000,
+        "reservedGamma": 0
+      }
+    },
+    {
+      "operation": "ask",
+      "terms": "Quantity\n0.03 GAMMA\nLimit price per GAMMA\n0.12 SILT\nValue at limit price\n0.0036 SILT\nNetwork fee\n0.001 SILT\nAccount\n5HPYsN5y7DJ9aHNxoPXXoE1XyLrQmFtvZtmouaD8j6iXysu4\nNetwork\nSilt Personal Localnet\nQuoted at block\n56",
+      "tx": "d16ac42c9ebb5b9f9695afc6b09107886f3ecc669020ddc5d22378b7304dd74c",
+      "height": 57,
+      "block": "0x67da93bda5071fb2a938aa0cd55cc6223c285d145312b612725b5befccc23253",
+      "fee": "1000000",
+      "walletGrains": {
+        "freeSilt": 978300000,
+        "freeGamma": 120000000,
+        "reservedSilt": 3200000,
+        "reservedGamma": 30000000
+      }
+    },
+    {
+      "operation": "cancelOrder",
+      "terms": "Quantity\n0.04 GAMMA\nOrder\nBid #3\nCurrently reserved\n0.0032 SILT\nNetwork fee\n0.001 SILT\nAccount\n5HPYsN5y7DJ9aHNxoPXXoE1XyLrQmFtvZtmouaD8j6iXysu4\nNetwork\nSilt Personal Localnet\nQuoted at block\n58",
+      "tx": "b494c5fef1a418f05be7ceee710e342ed6e0d7208c7ecc4eed9707b25d7a80b4",
+      "height": 59,
+      "block": "0x3054957ee1d29cd13d427eda3d953aff058e5a26fe9ad057ae283579119f386a",
+      "fee": "1000000",
+      "walletGrains": {
+        "freeSilt": 980500000,
+        "freeGamma": 120000000,
+        "reservedSilt": 0,
+        "reservedGamma": 30000000
+      }
+    },
+    {
+      "operation": "cancelOrder",
+      "terms": "Quantity\n0.03 GAMMA\nOrder\nAsk #4\nCurrently reserved\n0.03 GAMMA\nNetwork fee\n0.001 SILT\nAccount\n5HPYsN5y7DJ9aHNxoPXXoE1XyLrQmFtvZtmouaD8j6iXysu4\nNetwork\nSilt Personal Localnet\nQuoted at block\n60",
+      "tx": "8846613e8b3714d0e3155ee7a4d5db87c67ff1ca17657842ff948c1a32269fb1",
+      "height": 61,
+      "block": "0x46239a1616e47385864dc067ea01627967fbf2a2033ff66698b391a2b162cd9d",
+      "fee": "1000000",
+      "walletGrains": {
+        "freeSilt": 979500000,
+        "freeGamma": 150000000,
+        "reservedSilt": 0,
+        "reservedGamma": 0
+      }
+    }
+  ]
+}

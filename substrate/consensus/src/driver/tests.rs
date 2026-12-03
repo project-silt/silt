@@ -198,7 +198,8 @@ fn coordinator_rotates_and_each_replica_checks_the_block_before_releasing_a_vote
         &mut peers,
     ));
     assert!(rejected.is_err());
-    peers.run(0, peers.candidate(6)).unwrap();
+    let (cert, _) = peers.run(0, peers.candidate(6)).unwrap();
+    assert_eq!(cert.commits.len(), 4, "all four distinct commit replies count, despite duplicate deliveries and a three-vote quorum");
 }
 
 #[test]

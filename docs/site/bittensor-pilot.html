@@ -1,0 +1,205 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pilot a Bittensor subnet on Silt · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Pilot a Bittensor subnet on Silt</div><article><h1 id="pilot-a-bittensor-subnet-on-silt">Pilot a Bittensor subnet on Silt</h1>
+<p>Start with one task that the existing subnet already knows how to serve and score. An owner, one miner and one grading validator can run the pilot. Once the miner has earned alpha, its custody account can also act as a backer. A separate holder can participate if funded. The team's Finney subnet can continue operating during the trial. The Silt subnet receives a new numeric ID, a new roster and a new alpha balance for each participant. TAO, alpha, UIDs and stake on Finney stay on Finney.</p>
+<p>The example uses an unused ticker, PILOT, a ten-block Yuma scoring period and a 41% miner, 41% validator, 18% owner split. It needs a finalized Silt NPoS network with subnet registration open. A local practice network or an operator-provided invitation network is sufficient. Subnet operators can share an existing Silt node.</p>
+<h2 id="start-here-with-your-own-subnet">Start here with your own subnet</h2>
+<table>
+<thead>
+<tr>
+<th>Who you are</th>
+<th>Your first action</th>
+<th>How you know it worked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner</td>
+<td><a href="#1-connect-and-fund-the-pilot">Connect and fund</a>, then <a href="#2-owner-registers-the-subnet">register a subnet</a>. Publish its Silt genesis hash, netuid, ticker, worker release and scoring rules.</td>
+<td>The finalized directory shows your subnet. The registration receipt and account balance show the SILT burn.</td>
+</tr>
+<tr>
+<td>Miner</td>
+<td><a href="#3-miner-and-validator-enroll-their-keys">Enroll your work key</a>, advertise its endpoint and <a href="#4-serve-one-real-task-and-score-it">serve one job</a>.</td>
+<td>The validator verifies your signed answer and finds the same hotkey and UID in the Silt metagraph.</td>
+</tr>
+<tr>
+<td>Subnet validator</td>
+<td>Enroll, check your grading permit, run your existing scorer and submit its weight through the Silt adapter.</td>
+<td>The weight transaction finalizes. At the following settled grading period you can reconcile the miner's alpha and the validator's dividend.</td>
+</tr>
+<tr>
+<td>Staker</td>
+<td>Read the validator's commission, then <a href="#5-verify-a-payout-and-back-the-grader">stake and withdraw alpha</a> using your custody key.</td>
+<td>After a dividend, your redeemable position grows. A full withdrawal delivers the subnet's alpha to your spendable balance even with an empty book.</td>
+</tr>
+</tbody>
+</table>
+<p>Before scheduling a cutover, list the calls your miner, validator and monitoring service use on Finney. Check each against the adapter matrix below and the linked coverage table. Custom pallet reads, on-chain audit commitments, coldkey succession or a v11 query outside the five implemented reads can require code changes. Give the two deployments separate configs and data directories, including the validator's score database. This keeps each receipt tied to the right genesis, netuid and worker identity. Run the pilot alongside Finney until a real job, grade, payout and withdrawal reconcile, then publish the Silt configuration for participants who choose to join. <a href="ref-92d1e4e8f802-SUBTENSOR-COMPAT.html#what-a-migrating-operator-should-check">Call coverage and remaining gaps</a></p>
+<h2 id="choose-the-integration-that-fits-the-worker">Choose the integration that fits the worker</h2>
+<table>
+<thead>
+<tr>
+<th>Existing software</th>
+<th>What to connect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bittensor v9/v10 Axon, Dendrite and Synapse</td>
+<td>Retain the worker endpoint, work messages and scorer. Replace the chain client with <code>SiltSubtensor</code> or <code>AsyncSiltSubtensor</code> for registration, metagraph discovery, endpoint publication, grading and alpha stake. The recorded wire test used real Bittensor 10.3.0 miner and grader processes.</td>
+</tr>
+<tr>
+<td>Bittensor v11 or a custom HTTP protocol</td>
+<td>Keep the project's own server, client, request schema and hotkey authentication. V11 removed the old Axon/Dendrite/Synapse classes. Port each chain read and signed action individually. Silt's five v11-style named reads cover a subset of the SDK. The Stocktensor rehearsal below exercises a real v11 signed HTTP service and grading pipeline.</td>
+</tr>
+<tr>
+<td>Plugins, indexers and custom scripts</td>
+<td>Inventory every chain call. Match it to a supported Silt operation, fee route and signer. Pay special attention to fee conversions, commit/reveal delivery, coldkey recovery and tools that expect Finney pallet metadata.</td>
+</tr>
+</tbody>
+</table>
+<p>The localnet controller used Bittensor 9.12.2 and bittensor-wallet 4.0.1 for practice account management. Stocktensor ran Bittensor 11.1.0 in its own worker environment. Keep legacy dependencies in a separate environment if the team's usual stack is v11. <a href="https://www.bittensor.com/docs/migration">Bittensor SDK migration guide</a> · <a href="ref-92d1e4e8f802-SUBTENSOR-COMPAT.html">Silt adapter coverage and known gaps</a> · <a href="developers.html">RPC and extrinsics</a></p>
+<h2 id="a-working-v11-example-with-stocktensor">A working v11 example with Stocktensor</h2>
+<p>Stocktensor is an independently authored, MIT-licensed Bittensor subnet implementation. Its miners forecast a price range, a point price and the probability of an increase. Its validators compare each signed forecast to later price observations. At the revision used here, its authors described the project as awaiting a Bittensor netuid. <a href="https://github.com/stocktensor/stocktensor-subnet/tree/0bd6b6913620322c631a12f8c22701c486b299c2">Upstream project and status</a> · <a href="https://github.com/stocktensor/stocktensor-subnet/blob/0bd6b6913620322c631a12f8c22701c486b299c2/pyproject.toml">Worker entry points and v11 dependency</a></p>
+<table>
+<thead>
+<tr>
+<th>Part of the subnet</th>
+<th>How it ran on Silt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Miner</td>
+<td>The upstream reference model and HTTP handler processed three authenticated requests at one-hour, one-day and one-week horizons. The miner signed its forecasts with its own sr25519 hotkey.</td>
+</tr>
+<tr>
+<td>Validator</td>
+<td>The upstream validator discovered the miner through a snapshot of the finalized Silt roster. It received the signed forecasts over HTTP, stored the tasks in SQLite, scored them with the original rules and signed its epoch audit bundle. A deterministic local price feed and an advanced clock made all three horizons reproducible.</td>
+</tr>
+<tr>
+<td>Chain operations</td>
+<td>A Silt-specific adapter advertised the miner endpoint, mapped the hotkey back to the miner's UID, and submitted the validator's weight to Silt. The validator received success after Silt finalized that specific transaction. The rehearsal invoked the workers' own Python classes for one complete round. Operators running continuous service also need persistent storage, live data and a chain client for each recurring operation.</td>
+</tr>
+<tr>
+<td>Public audit</td>
+<td>Stocktensor normally publishes a short text commitment to its audit bundle. On Silt v22 the validator signed a receipt linking that commitment to the finalized Silt grade. Other people can verify the bundle offline. A team that needs to discover the commitment through a public chain query must add a publication mechanism before migrating.</td>
+</tr>
+</tbody>
+</table>
+<p>The validator gave the single eligible miner the full weight. That is a test of authenticated work, grading and payment. A competitive forecasting comparison requires several miners and independent price observations. To compare the two worker styles, see the <a href="#recorded-pilot-result">legacy Axon rehearsal</a> and the <a href="https://github.com/stocktensor/stocktensor-subnet/blob/0bd6b6913620322c631a12f8c22701c486b299c2/docs/SCORING.md">upstream v11 scoring rules</a>.</p>
+<h3 id="what-the-participants-earned">What the participants earned</h3>
+<p>On the v22 localnet a separate holder deposited <strong>0.02 STOCK</strong> with the grading validator at block 62. The validator's grade finalized at block 64. The ten-block Yuma period settled at block 70, issuing <strong>2.5 STOCK</strong> at the first-era rate of 0.25 STOCK per block. Comparing each account at block 69 with the same account at block 70 gives the following distribution.</p>
+<table>
+<thead>
+<tr>
+<th>Recipient</th>
+<th style="text-align:right">Increase at settlement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Miner who served the forecasts</td>
+<td style="text-align:right">1.025 STOCK</td>
+</tr>
+<tr>
+<td>Validator's own staking position</td>
+<td style="text-align:right">1.014207002 STOCK</td>
+</tr>
+<tr>
+<td>Independent staker's position with the validator</td>
+<td style="text-align:right">0.010792998 STOCK</td>
+</tr>
+<tr>
+<td>Subnet owner</td>
+<td style="text-align:right">0.45 STOCK</td>
+</tr>
+</tbody>
+</table>
+<p>The two staking rows split the validator's gross dividend of 1.025 STOCK. Together the four rows account for all 2.5 STOCK. The staker withdrew <strong>0.030792997 STOCK</strong> at block 71, with an empty order book. When the original deposit bought staking shares, the redeemable value rounded down by one grain to 0.019999999 STOCK. That explains the one-grain difference between growth during the payout and earnings over the original deposit. <a href="ref-8d4148281a02-verified-sdk-v22-stocktensor.html">Finalized payout and public work receipt</a> · <a href="ref-84ddc3d5a89f-verified-sdk-v21-stocktensor.html">Earlier v21 run</a></p>
+<p>The same upstream miner and validator repeated the workflow on a fresh v25 Docker chain using the compact subnet staking layout. The validator graded three signed forecasts. Its grade finalized at block 65, the four roles received the same amounts at block 70, and the independent staker redeemed 0.030792997 STOCK at 71. This covers one real worker implementation and one graded period with a deterministic price feed. Teams can use its signed receipts to compare their own port. <a href="ref-fb748360ca1e-verified-sdk-v25-stocktensor.html">V25 worker, stake and payout receipt</a></p>
+<h3 id="reproduce-the-stocktensor-run">Reproduce the Stocktensor run</h3>
+<p>Use Docker, the Rust toolchain for Silt, and a separate host Python environment with Bittensor 9.12.2, bittensor-wallet 4.0.1 and NumPy. The helper builds the miner and validator from the pinned upstream revision and its lockfile. Both workers use Bittensor 11.1.0. Their Docker network is local. The helper creates a new chain and temporary accounts on every run.</p>
+<pre><code class="language-sh">demo_dir=$(mktemp -d)
+substrate/localnet/build_stocktensor_worker.sh --test-upstream
+docker build --target default-operator -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:subnet-pilot .
+cargo build --locked --release --bins --manifest-path substrate/clients/wallet/Cargo.toml --target-dir &quot;$demo_dir/tools&quot;
+python3 substrate/localnet/sdk_stocktensor.py --image silt-sdk:subnet-pilot \
+  --wallet &quot;$demo_dir/tools/release/silt-wallet&quot; --output &quot;$demo_dir/result.json&quot;
+python3 substrate/localnet/sdk_stocktensor.py --verify-receipt &quot;$demo_dir/result.json&quot;
+</code></pre>
+<p>The node build uses the runtime included in your checkout. The result records the actual runtime version, image and Wasm digest. To check the published v22 result without starting a chain, use the same host Python environment and pinned worker image and run <code>python3 substrate/localnet/sdk_stocktensor.py --verify-receipt substrate/localnet/verified-sdk-v22-stocktensor.json</code>. This replays the signed work, verifies the validator's signed link to the Silt grade and checks payout arithmetic. The live rehearsal additionally reads finalized blocks and audits holdings on the running chain. <a href="ref-59fbf44e23a0-stocktensor_v11.html">Worker adapter</a> · <a href="ref-b9649a2fa23b-sdk_stocktensor.html">On-chain verification</a></p>
+<h2 id="1-connect-and-fund-the-pilot">1. Connect and fund the pilot</h2>
+<p>From the Silt checkout, use the matching <code>silt-wallet</code> binary and Python client. Operators using linked Bittensor keys also need <code>bittensor-wallet</code> in the CLI's Python environment. Create or link practice accounts in a separate wallet directory on each participant's own machine. No one needs another operator's private key. <a href="siltcli.html">CLI installation and account setup</a></p>
+<p>When using the host CLI, select the native codec built from the same Silt checkout as the node. An older binary can reject a valid Bittensor address. Before funding a linked account, set <code>BT_HOT_ADDRESS</code> to its <strong>public</strong> work address and check that the codec reports both its Bittensor identity and its Silt receiving address. The commands below build into the crate's target directory and work from the project root.</p>
+<pre><code class="language-sh">cargo build --locked --release --bins --manifest-path substrate/clients/wallet/Cargo.toml --target-dir substrate/clients/wallet/target
+export SILT_WALLET_BIN=&quot;$PWD/substrate/clients/wallet/target/release/silt-wallet&quot;
+&quot;$SILT_WALLET_BIN&quot; decode-address &quot;bittensor:$BT_HOT_ADDRESS&quot;
+</code></pre>
+<p>For the single-host five-node profile the observer normally serves <code>http://127.0.0.1:19945</code>. The network operator can check its status and genesis with <code>./silt-testnet status</code>. An operator choosing to start this private practice network uses <code>./silt-testnet up</code>. A separate host needs a reachable RPC endpoint and the expected genesis hash obtained from its operator. Loopback refers to the machine running the client. Set <code>SILT_RPC</code> and <code>SILT_GENESIS</code> to those values before signing. <a href="ref-562c009e2fb5-PRIVATE-NETWORK.html">Private network setup</a> · <a href="launch.html">Network launch</a></p>
+<pre><code class="language-sh">export SILTCLI_HOME=&quot;$HOME/.silt-pilot-wallets&quot;
+export PYTHONPATH=&quot;$PWD/substrate/clients${PYTHONPATH:+:$PYTHONPATH}&quot;
+./siltcli --account pilot-owner wallet create
+./siltcli --account pilot-owner wallet show
+./siltcli subnets list
+</code></pre>
+<p>The owner needs spendable SILT for the current registration burn and a network fee. Each participant's coldkey and hotkey that will sign a transaction needs a fee route. For a fresh subnet with no bids, give those accounts practice SILT. Fund the <strong>Silt receiving addresses</strong> displayed by <code>wallet show</code>. On the five-node local network its operator can transfer practice SILT from a funded wallet, for example <code>./silt-testnet cli --node v1 -- transfer 3 --to &quot;$OWNER_ADDRESS&quot;</code> after setting <code>OWNER_ADDRESS</code> and checking v1's spendable balance. Miners and validators can use the same transfer form for their smaller fee budgets. An address or public work identity can be shared safely.</p>
+<h2 id="2-owner-registers-the-subnet">2. Owner registers the subnet</h2>
+<p>Choose an unused ticker in the listing. This example caps the burn at 2 SILT and leaves the rules editable. Read <code>Supply.next_registration</code> and <code>Supply.fee</code> at the same finalized block for the current quote and fee. If the quote exceeds the cap, wait for decay or explicitly choose a different budget. <a href="developers.html#read-a-finalized-snapshot">Finalized supply query</a></p>
+<pre><code class="language-sh">./siltcli --account pilot-owner subnet create PILOT --mode Yuma --tempo 10 --permits 2 --miner-percent 41 --owner-percent 18 --lot-grains 1000 --max-burn 2
+./siltcli subnets list
+./siltcli subnet epoch PILOT
+</code></pre>
+<p>Copy PILOT's assigned numeric ID to <code>NETUID</code> on every worker. Publish the endpoint and genesis, ticker, netuid, worker release, how a miner gets a job, expected request and response, scoring rule, tempo and validator commission. The example is open enrollment. Choose an admission policy appropriate for a wider launch before inviting strangers. The Alpha Market now has a PILOT/SILT pair. Its book starts empty. Miner rewards and alpha delegation do not require a funded order.</p>
+<h2 id="3-miner-and-validator-enroll-their-keys">3. Miner and validator enroll their keys</h2>
+<p>Each participant runs this on their own machine using their own Bittensor test wallet. Set <code>BT_WALLET</code> to its wallet name, <code>BT_HOTKEY_NAME</code> to its hotkey name, and <code>BT_COLD_ADDRESS</code> and <code>BT_HOT_ADDRESS</code> to the two original public Bittensor addresses. The local aliases below can be the same on separate machines. On a single machine use distinct aliases or separate wallet directories for each participant.</p>
+<pre><code class="language-sh">./siltcli --account custody wallet link-bittensor --wallet.name &quot;$BT_WALLET&quot; --expect-address &quot;$BT_COLD_ADDRESS&quot;
+./siltcli --account work wallet link-bittensor --wallet.name &quot;$BT_WALLET&quot; --wallet.hotkey &quot;$BT_HOTKEY_NAME&quot; --expect-address &quot;$BT_HOT_ADDRESS&quot;
+./siltcli --account custody wallet show
+./siltcli --account work wallet show
+</code></pre>
+<p>After both receiving addresses have fee funds, the custody key authorizes the work key and the work key claims an open slot. The following pair targets the open-admission SDK v20 pilot. For a paid or proof-of-work gate, pass the appropriate admission limit or proof to <code>claim-uid</code>.</p>
+<pre><code class="language-sh">./siltcli --account custody subnet prepare-hotkey --netuid &quot;$NETUID&quot; &quot;bittensor:$BT_HOT_ADDRESS&quot;
+./siltcli --account work subnet claim-uid --netuid &quot;$NETUID&quot; --coldkey &quot;bittensor:$BT_COLD_ADDRESS&quot;
+./siltcli --json subnets metagraph --netuid &quot;$NETUID&quot;
+</code></pre>
+<p>Check the returned rows for the expected coldkey, hotkey, assigned UID and stable <code>staking_address</code>. A conventional Axon signs peer messages with an sr25519 work key. A new ML-DSA Silt coldkey can also authorize an sr25519 work key. In that case use the coldkey's ordinary Silt address in the claim. Routine serving and grading use the hotkey. The coldkey controls custody.</p>
+<p>The grading validator can publish its commission with its <strong>custody</strong> alias, for example <code>./siltcli --account custody subnet hotkey-commission PILOT &quot;$GRADER_STAKE&quot; 10</code> after assigning the stable staking address from its row. This sets a 10% take. Check the active epoch rate with <code>./siltcli subnet validators PILOT</code> before delegating.</p>
+<p>A newly created Yuma subnet starts with no alpha stake. Its first populated zero-stake period can distribute the participant budget equally across admitted UIDs. Inspect the finalized metagraph until the grader has positive effective stake and a validator permit. That initial payout establishes backing before regular stake-weighted grading. It is a poor measure of whether the work protocol is paying correctly. <a href="subnet-guide.html#grade-work-and-read-the-payout">Bootstrap, permits and scoring</a></p>
+<h2 id="4-serve-one-real-task-and-score-it">4. Serve one real task and score it</h2>
+<p>On the miner, start the team's existing worker with an address and port the grader can reach. For a legacy Axon, keep its real request handler and publish the running endpoint through the Silt adapter. In both Python processes, initialize the chain client from the pilot configuration. The codec binary must be on PATH or set <code>SILT_WALLET_BIN</code> to its executable path.</p>
+<pre><code class="language-python">import os
+from silt_subtensor import SiltSubtensor
+
+chain = SiltSubtensor(os.environ[&quot;SILT_RPC&quot;], os.environ[&quot;SILT_GENESIS&quot;],
+                      os.environ.get(&quot;SILT_WALLET_BIN&quot;, &quot;silt-wallet&quot;))
+netuid = int(os.environ[&quot;NETUID&quot;])
+</code></pre>
+<p>In the legacy miner process, call <code>chain.serve_axon(netuid, axon)</code> with the running worker's Axon object. On the grader, read <code>graph = chain.metagraph(netuid)</code> and use <code>graph.axons[miner_uid]</code> with the existing Dendrite. Send a real job, check the responding miner's hotkey, verify its output, and record the input, result and score. Keep the owner’s task-specific code here. The node can verify weights and settle rewards, while the grader determines whether an answer satisfies the published rule. <a href="ref-1448b93d4eed-compat_axon.html">Working signed arithmetic example</a></p>
+<p>Re-read the metagraph before signing and confirm the graded hotkey still occupies that UID. For this single-miner, public-weight pilot, set <code>MINER_UID</code> to the verified UID. If the submitted answer passed the scoring rule and deserves the whole row, the <strong>validator</strong> submits the score:</p>
+<pre><code class="language-sh">./siltcli --account work subnet weights PILOT &quot;${MINER_UID}=100&quot;
+./siltcli subnet epoch PILOT
+</code></pre>
+<p>For several scored miners, use their actual grades with <code>graph.prepare_weights(..., on_empty=&quot;clear&quot;)</code> and <code>chain.set_weights(...)</code>. Confirm receipt and epoch settlement at a finalized block. Finishing a signed weight update and settling its scoring period are different events. Stop to diagnose a missing permit, failed job, stale UID, rejected row or pending payout before judging the economics. A subnet using Null, manual commit/reveal or timed grades has different scoring or delivery rules. <a href="subnet-guide.html#grade-work-and-read-the-payout">Consensus modes</a> · <a href="ref-46c5af4bb67a-TIMED-GRADES.html">Timed grade delivery</a></p>
+<h2 id="5-verify-a-payout-and-back-the-grader">5. Verify a payout and back the grader</h2>
+<p>Inspect the first <strong>settled, graded</strong> period after the update. In a complete ten-block first-era period, the allowance is 2.5 PILOT. The example split assigns 1.025 PILOT to the miner budget, 1.025 to gross validator dividends and 0.45 to the owner. Individual credits depend on stake, grades and commission. Miner rewards normally compound at the miner's staking destination. Check the custody account's position and the epoch breakdown alongside its spendable balance.</p>
+<p>The miner can test backing using a small portion of its own earned alpha. Set <code>MINER_STAKE</code> and <code>GRADER_STAKE</code> to the stable staking addresses from the respective metagraph rows. Run these commands from the <strong>miner's custody account</strong> once its own redeemable position exceeds 0.01 PILOT.</p>
+<pre><code class="language-sh">./siltcli subnet validators PILOT
+./siltcli --account custody subnet position PILOT &quot;$MINER_STAKE&quot;
+./siltcli --account custody subnet withdraw PILOT &quot;$MINER_STAKE&quot; 0.01
+./siltcli --account custody subnet stake PILOT &quot;$GRADER_STAKE&quot; 0.01
+./siltcli --account custody subnet position PILOT &quot;$GRADER_STAKE&quot;
+</code></pre>
+<p>Record the redeemable balance after deposit and after a graded epoch that credits the validator. With no other deposits, their difference measures the holder's net dividend in alpha, subject to integer rounding. A separate backer can use spendable PILOT received by transfer or purchased from funded asks. That holder uses its own account in the stake and position commands. A full exit uses <code>./siltcli --account custody subnet withdraw PILOT &quot;$GRADER_STAKE&quot; all</code>. The book may be empty throughout if the signer has SILT for transaction fees.</p>
+<p><strong>Pilot acceptance.</strong> The owner should be able to show a finalized registration burn, a signed request and response checked by the grader, a finalized weight receipt tied to the correct miner, the following graded epoch's miner/validator/owner credits, and a backer withdrawing its updated alpha position. Keep the finalized heights and hashes with the task evidence.</p>
+<h3 id="recorded-pilot-result">Recorded pilot result</h3>
+<p>On the disposable SDK v20 network, the owner registered VECTOR at block 39. Bittensor 10.3.0 workers exchanged a signed arithmetic task, the grader submitted its score and the chain finalized the graded payout at block 69. The miner earned <strong>1.025 VECTOR</strong>, the validator earned <strong>1.025 VECTOR</strong> in gross dividends, and the owner received <strong>0.45 VECTOR</strong>. The miner then used its custody account as a backer, delegated <strong>0.01 VECTOR</strong> to the validator and withdrew <strong>0.011488277 VECTOR</strong> after dividends. A finalized read at block 89 showed zero bids and zero asks in VECTOR/SILT. The accounts paid transaction fees in practice SILT.</p>
+<p>The archived receipt includes both work signatures, the graded payout, the commitment and reveal, and the backing and withdrawal. A team can replay the signature checks offline from the repository root with the compatible Python worker dependencies installed.</p>
+<pre><code class="language-sh">python3 substrate/localnet/compat_axon.py --verify-receipt substrate/localnet/verified-sdk-v20-worker.json
+</code></pre>
+<p>A third-party subnet should repeat this acceptance with its own worker, authentication, grading rules and software versions. <a href="ref-5b2d866088f6-verified-sdk-v20-worker.html">SDK v20 worker receipt</a> · <a href="ref-6da9e985754d-GRADED_WORK.html#run-an-existing-bittensor-worker-on-silt">Disposable worker rehearsal</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#start-here-with-your-own-subnet">Start here with your own subnet</a><a href="#choose-the-integration-that-fits-the-worker">Choose the integration that fits the worker</a><a href="#a-working-v11-example-with-stocktensor">A working v11 example with Stocktensor</a><a href="#1-connect-and-fund-the-pilot">1. Connect and fund the pilot</a><a href="#2-owner-registers-the-subnet">2. Owner registers the subnet</a><a href="#3-miner-and-validator-enroll-their-keys">3. Miner and validator enroll their keys</a><a href="#4-serve-one-real-task-and-score-it">4. Serve one real task and score it</a><a href="#5-verify-a-payout-and-back-the-grader">5. Verify a payout and back the grader</a></aside></div></body></html>

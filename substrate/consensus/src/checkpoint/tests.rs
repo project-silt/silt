@@ -651,6 +651,53 @@ fn full_committee_retry_shares_certificates_and_authenticates_every_promise() {
     assert!(required_value(&f.i, 2, &compact, &committee).is_err());
 }
 
+#[cfg(unix)]
+#[test]
+fn checkpoint_restart_publishes_wishes_and_promises_from_fresh_staging_files() {
+    use std::io::Read;
+    use std::os::unix::fs::PermissionsExt;
+
+    let f = Fixture::new();
+    let key = &f.keys[0];
+    let directory = &f.directory;
+    key.checkpoint_wish(directory, &f.i, FIRST_LOGICAL_VIEW)
+        .unwrap();
+    f.promise(0, 1);
+
+    for (extension, staging_ext) in [
+        ("wish", "wish-pending"),
+        ("checkpoint", "checkpoint-pending"),
+    ] {
+        let record = fs::read_dir(directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| path.extension().is_some_and(|ext| ext == extension))
+            .unwrap();
+        let staging = record.with_extension(staging_ext);
+        fs::write(&staging, b"unfinished write").unwrap();
+        let mut interrupted = fs::File::open(&staging).unwrap();
+        if extension == "wish" {
+            key.checkpoint_wish(directory, &f.i, FIRST_LOGICAL_VIEW + 1)
+                .unwrap();
+        } else {
+            f.promise(0, 2);
+        }
+        let mut prior = Vec::new();
+        interrupted.read_to_end(&mut prior).unwrap();
+        assert_eq!(prior, b"unfinished write");
+        assert!(!staging.exists());
+        assert_eq!(
+            fs::metadata(&record).unwrap().permissions().mode() & 0o077,
+            0
+        );
+    }
+    assert_eq!(
+        key.wished_view(directory, &f.i).unwrap(),
+        FIRST_LOGICAL_VIEW + 1
+    );
+    assert_eq!(key.promised_view(directory, &f.i).unwrap(), Some(2));
+}
+
 #[test]
 fn ordinary_vote_recovers_from_interrupted_staging_without_overwriting_history() {
     let f = Fixture::new();

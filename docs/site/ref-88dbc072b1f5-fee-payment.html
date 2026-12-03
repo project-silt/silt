@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>fee-payment.js · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>fee-payment.js</div><article><p class="source-path">Repository source</p><h1>fee-payment.js</h1><p><code>tools/silt-wallet/apps/extension/src/ui/domains/Silt/chain/fee-payment.js</code></p><pre class="source-code"><code><span id="L1">import {formatUnits, fromHex, query, tickerBytes} from &quot;./network.js&quot;;</span>
+<span id="L2">import {quoteBookFee} from &quot;./fee-rpc.js&quot;;</span>
+<span id="L3"></span>
+<span id="L4">// A reviewed book quote pins its original source and limits through preflight.</span>
+<span id="L5">export async function reviewFee(s, {account, free, fee, choice, previous, nativeSpend = 0n, withdrawal}) {</span>
+<span id="L6">  const mode = previous ? previous.source : choice?.mode || &quot;native&quot;;</span>
+<span id="L7">  const native = mode === &quot;native&quot; || (mode === &quot;auto&quot; &amp;&amp; BigInt(free) &gt;= fee + nativeSpend);</span>
+<span id="L8">  if (native) {</span>
+<span id="L9">    if (BigInt(free) &lt; fee) throw new Error(&quot;Keep enough spendable SILT for the transaction fee, or choose a subnet token for the network fee.&quot;);</span>
+<span id="L10">    return null;</span>
+<span id="L11">  }</span>
+<span id="L12">  if (![&quot;auto&quot;,&quot;token&quot;,&quot;withdrawal&quot;].includes(mode)) throw new Error(&quot;Unknown fee source.&quot;);</span>
+<span id="L13">  const ticker = previous?.ticker || choice?.ticker;</span>
+<span id="L14">  if (typeof ticker !== &quot;string&quot; || !/^[A-Z][A-Z0-9]{1,11}$/.test(ticker) || ticker === &quot;SILT&quot;)</span>
+<span id="L15">    throw new Error(&quot;Choose a subnet token to sell for the network fee.&quot;);</span>
+<span id="L16">  const quote = await quoteBookFee(s,account,ticker,fee,previous?.limits);</span>
+<span id="L17">  if (previous &amp;&amp; quote.lotSize !== previous.lotSize) throw new Error(&quot;The fee token&#x27;s market lot changed. Review again.&quot;);</span>
+<span id="L18">  let source = mode === &quot;withdrawal&quot; ? &quot;withdrawal&quot; : &quot;token&quot;;</span>
+<span id="L19">  if (source === &quot;token&quot;) {</span>
+<span id="L20">    const h = await query(s,2,[...tickerBytes(ticker),...fromHex(&quot;0x&quot;+account)]);</span>
+<span id="L21">    const balance = h.u64(); h.flag(); h.done();</span>
+<span id="L22">    if (balance &lt; BigInt(quote.tokensSold)) {</span>
+<span id="L23">      if (mode === &quot;auto&quot; &amp;&amp; withdrawal?.ticker === ticker) source = &quot;withdrawal&quot;;</span>
+<span id="L24">      else throw new Error(&quot;The fee sale requires &quot; + formatUnits(quote.tokensSold) + &quot; spendable &quot; + ticker + &quot;.&quot;);</span>
+<span id="L25">    }</span>
+<span id="L26">  }</span>
+<span id="L27">  if (source === &quot;withdrawal&quot; &amp;&amp; (withdrawal?.ticker !== ticker || !withdrawal.validator ||</span>
+<span id="L28">      (previous &amp;&amp; previous.validator !== withdrawal.validator)))</span>
+<span id="L29">    throw new Error(&quot;The fee must come from the selected validator’s withdrawal.&quot;);</span>
+<span id="L30">  return {...quote,source,...(source === &quot;withdrawal&quot; ? {validator:withdrawal.validator} : {})};</span>
+<span id="L31">}</span>
+<span id="L32"></span>
+<span id="L33">export function feeInstruction(quote) {</span>
+<span id="L34">  return quote ? {fee:{...quote.limits,...(quote.source === &quot;withdrawal&quot; ? {validator:quote.validator} : {})}} : {};</span>
+<span id="L35">}</span>
+<span id="L36"></span>
+<span id="L37">export function feeRows(review) {</span>
+<span id="L38">  const rows = [[&quot;Network fee&quot;,formatUnits(review.fee) + &quot; SILT&quot;]];</span>
+<span id="L39">  const q = review.feeQuote;</span>
+<span id="L40">  if (!q) return rows;</span>
+<span id="L41">  const minimumPrice = BigInt(q.limits.minPrice) * (1_000_000_000n / BigInt(q.lotSize));</span>
+<span id="L42">  rows.push([q.source === &quot;withdrawal&quot; ? &quot;Sell from withdrawal&quot; : &quot;Sell for fee&quot;, formatUnits(q.limits.maxTokens) + &quot; &quot; + q.ticker + &quot; maximum&quot;],</span>
+<span id="L43">    [&quot;Minimum price per &quot; + q.ticker,formatUnits(minimumPrice) + &quot; SILT&quot;],</span>
+<span id="L44">    [&quot;SILT change at quote&quot;,formatUnits(q.nativeChange) + &quot; SILT&quot;],</span>
+<span id="L45">    [&quot;Fee quote valid through&quot;,&quot;Block &quot; + q.limits.validUntil.toLocaleString(&quot;en-US&quot;)]);</span>
+<span id="L46">  return rows;</span>
+<span id="L47">}</span>
+<span id="L48"></span>
+<span id="L49">export function receiptFeeText(receipt) {</span>
+<span id="L50">  if (receipt.fee == null) return &quot;&quot;;</span>
+<span id="L51">  const text = &quot; · Fee &quot; + formatUnits(receipt.fee) + &quot; SILT&quot;;</span>
+<span id="L52">  return receipt.feeTicker ? text + &quot; · Sold &quot; + formatUnits(receipt.assetSold) + &quot; &quot; + receipt.feeTicker +</span>
+<span id="L53">    (BigInt(receipt.nativeChange) ? &quot; · Change &quot; + formatUnits(receipt.nativeChange) + &quot; SILT&quot; : &quot;&quot;) : text;</span>
+<span id="L54">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

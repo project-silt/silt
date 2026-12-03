@@ -1,6 +1,6 @@
 use crate::{service::Client, Block};
 use codec::{DecodeAll, Encode};
-use sc_client_api::AuxStore;
+use sc_client_api::{backend::Backend, AuxStore};
 use sc_consensus::{
     import_queue::Verifier, BlockImportParams, ForkChoiceStrategy, JustificationImport, StateAction,
 };
@@ -24,6 +24,12 @@ use std::{
 
 pub const ENGINE: [u8; 4] = *b"SILT";
 const ANCHOR_KEY: &[u8] = b"silt-sdk/first-election/v1";
+// A staking block may carry the digest that FRAME independently regenerates
+// when executing its authorized code update. Mining seals remain distinct.
+pub(crate) fn staking_digest(logs: &[DigestItem]) -> bool {
+    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated])
+}
+
 const MAX_CERTIFICATE_BYTES: usize = 1_048_576;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, codec::Encode, codec::Decode)]
@@ -135,11 +141,16 @@ pub struct Ballot {
 #[derive(Clone)]
 pub struct ImportVerifier {
     pub client: Arc<Client>,
+    backend: Arc<sc_service::TFullBackend<Block>>,
     anchor: Option<LaunchAnchor>,
 }
 
 impl ImportVerifier {
-    pub fn new(client: Arc<Client>, requested: Option<LaunchAnchor>) -> Result<Self, String> {
+    pub fn new(
+        client: Arc<Client>,
+        backend: Arc<sc_service::TFullBackend<Block>>,
+        requested: Option<LaunchAnchor>,
+    ) -> Result<Self, String> {
         let old = client
             .get_aux(ANCHOR_KEY)
             .map_err(|e| e.to_string())?
@@ -159,6 +170,7 @@ impl ImportVerifier {
         }
         let verifier = Self {
             client,
+            backend,
             anchor: old.or(requested),
         };
         verifier.resume_finality()?;
@@ -185,17 +197,22 @@ impl ImportVerifier {
             if *header.number() < height {
                 return Err("ancestor is above the branch".into());
             }
-            if self
-                .client
-                .hash(*header.number())
-                .map_err(|e| e.to_string())?
-                == Some(hash)
             {
-                return self
+                // Both canonical-height lookups must see the same chain.
+                // Release the read guard before walking another side-branch header.
+                let _import_guard = self.backend.get_import_lock().read();
+                if self
                     .client
-                    .hash(height)
+                    .hash(*header.number())
                     .map_err(|e| e.to_string())?
-                    .ok_or("missing canonical ancestor".into());
+                    == Some(hash)
+                {
+                    return self
+                        .client
+                        .hash(height)
+                        .map_err(|e| e.to_string())?
+                        .ok_or("missing canonical ancestor".into());
+                }
             }
             hash = *header.parent_hash();
         }
@@ -293,6 +310,51 @@ impl ImportVerifier {
     /// Terminal height and election are derived from funded state; they may move together.
     pub fn ballot_context(&self, branch: H256) -> Result<Ballot, String> {
         let state = self.state(branch)?;
+        let info = self.client.info();
+        if info.finalized_number != 0
+            && self.ancestor(branch, info.finalized_number)? != info.finalized_hash
+        {
+            return Err("branch does not extend finalized history".into());
+        }
+        self.ballot_after(branch, state, info.finalized_number)
+    }
+
+    /// Recreate the electorate that signed an already certified reward parent.
+    /// At handoff the preceding finalized checkpoint is the mining snapshot.
+    /// At session turnover the just-installed electorate signs the *next* height.
+    pub fn reward_parent_ballot(&self, value: &Proposal) -> Result<Ballot, String> {
+        let branch = H256(value.parent);
+        let state = self.state(branch)?;
+        let terminal = state.terminal_height.ok_or("missing terminal height")?;
+        let height = u32::try_from(value.height).map_err(|e| e.to_string())?;
+        if height < terminal {
+            return Err("checkpoint precedes the terminal mining block".into());
+        }
+        let preceding = if height == terminal {
+            let offset = state
+                .first_election
+                .and_then(|h| h.checked_sub(state.bootstrap_height))
+                .ok_or("invalid first election")?;
+            state
+                .snapshot_height
+                .checked_add(offset)
+                .ok_or("snapshot height overflow")?
+        } else {
+            height - 1
+        };
+        let ballot = self.ballot_after(branch, state, preceding)?;
+        if ballot.instance.height != value.height || ballot.instance.genesis != value.genesis {
+            return Err("wrong historical reward ballot".into());
+        }
+        Ok(ballot)
+    }
+
+    fn ballot_after(
+        &self,
+        branch: H256,
+        state: ConsensusState,
+        finalized: u32,
+    ) -> Result<Ballot, String> {
         let first = state
             .first_election
             .ok_or("waiting for a funded election")?;
@@ -300,16 +362,10 @@ impl ImportVerifier {
             .anchor
             .ok_or("waiting for the verified launch election")?;
         let info = self.client.info();
-        let finalized = info.finalized_number;
         if first != manifest.height
             || (finalized < first && self.ancestor(branch, first)? != manifest.hash)
         {
             return Err("branch does not contain the verified funded election".into());
-        }
-        // After the network finalizes the first checkpoint, every candidate must
-        // extend current finality, including when the local best mining tip moves.
-        if finalized != 0 && self.ancestor(branch, finalized)? != info.finalized_hash {
-            return Err("branch does not extend finalized history".into());
         }
         let offset = first
             .checked_sub(state.bootstrap_height)
@@ -436,7 +492,7 @@ impl ImportVerifier {
             if preferred && self.client.hash(h).map_err(|e| e.to_string())? != Some(sealed.hash()) {
                 return Err("waiting for the preferred mined checkpoint".into());
             }
-        } else if !sealed.digest().logs.is_empty() || parent != self.client.info().finalized_hash {
+        } else if !staking_digest(&sealed.digest().logs) || parent != self.client.info().finalized_hash {
             return Err("staking proposal must extend the finalized tip".into());
         }
         // This executes every signed action, the one stage reward and both trie
@@ -537,7 +593,7 @@ impl Verifier<Block> for ImportVerifier {
             block.post_digests.push(seal);
             Some(difficulty)
         } else {
-            if !sealed.digest().logs.is_empty() {
+            if !staking_digest(&sealed.digest().logs) {
                 return Err("unexpected staking header digest".into());
             }
             None

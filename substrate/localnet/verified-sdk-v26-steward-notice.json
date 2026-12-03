@@ -1,0 +1,22 @@
+{
+  "image": "sha256:adfe0ee5241e7360ebaa347b9c938da35a56ef3f8a4b9d231e92c4600acf4ef2",
+  "wasmSha256": "5cfdc155ce54d4f6dfdb45d1a9d267041ae35cd09eb844eccb3f23f09db3a4d4",
+  "cases": [
+    {
+      "noticeBlocks": 6,
+      "accepted": false
+    },
+    {
+      "noticeBlocks": 57599,
+      "accepted": false
+    },
+    {
+      "noticeBlocks": 57600,
+      "accepted": true
+    },
+    {
+      "noticeBlocks": 57601,
+      "accepted": true
+    }
+  ]
+}

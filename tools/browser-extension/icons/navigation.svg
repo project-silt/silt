@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="wallet" viewBox="0 0 24 24"><path d="M4 7V5.5A1.5 1.5 0 0 1 5.5 4h12v3M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM20 11h-5v5h5"/></symbol>
+  <symbol id="markets" viewBox="0 0 24 24"><path d="M6 3v3m0 8v6M12 7v3m0 6v5m6-18v3m0 5v7"/><rect x="4" y="6" width="4" height="8" rx="1"/><rect x="10" y="10" width="4" height="6" rx="1"/><rect x="16" y="6" width="4" height="5" rx="1"/></symbol>
+  <symbol id="staking" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5Zm0 4.5 9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="miners" viewBox="0 0 24 24"><path d="m4 19 9-10 2.5 2.5-9 10Zm3-14c4-2 11 0 14 8-3-3-5-5-9-5l-2-2Z"/></symbol>
+  <symbol id="plans" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M4 12V9a2 2 0 0 1 2-2h14m-12 14-4-4 4-4m12-1v3a2 2 0 0 1-2 2H4"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-9 9m-2-9H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></symbol>
+</svg>

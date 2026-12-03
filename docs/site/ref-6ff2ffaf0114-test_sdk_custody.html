@@ -1,0 +1,195 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>test_sdk_custody.py · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>test_sdk_custody.py</div><article><p class="source-path">Repository source</p><h1>test_sdk_custody.py</h1><p><code>test/test_sdk_custody.py</code></p><pre class="source-code"><code><span id="L1">import sys</span>
+<span id="L2">import unittest</span>
+<span id="L3">from collections import defaultdict</span>
+<span id="L4">from pathlib import Path</span>
+<span id="L5">from unittest.mock import patch</span>
+<span id="L6"></span>
+<span id="L7">sys.path.insert(0, str(Path(__file__).resolve().parents[1] / &quot;substrate&quot; / &quot;clients&quot;))</span>
+<span id="L8">from sdk_custody import finalized_ancestor, issuance, reconcile</span>
+<span id="L9"></span>
+<span id="L10"></span>
+<span id="L11">class CustodyTests(unittest.TestCase):</span>
+<span id="L12">    def setUp(self):</span>
+<span id="L13">        # A finalized state with a registration burn and all major escrow types.</span>
+<span id="L14">        self.rows = defaultdict(list, {</span>
+<span id="L15">            &quot;Silt.PowIssued&quot;: [2_000_000_000], &quot;Silt.PosIssued&quot;: [500_000_000],</span>
+<span id="L16">            &quot;Silt.NativeBurned&quot;: [1_000_000_000], &quot;Silt.Bonds&quot;: [500_000_000],</span>
+<span id="L17">            &quot;Silt.Nominees&quot;: [125_000_000], &quot;SiltStake.Unlocking&quot;: [[1, 9]],</span>
+<span id="L18">            &quot;SiltStake.UnlockTotal&quot;: [10], &quot;SiltMarket.NativeEscrow&quot;: [6],</span>
+<span id="L19">            &quot;SiltSubnets.Networks&quot;: [[&quot;SCI&quot;, 10, 35, 10, 2, 3]],</span>
+<span id="L20">            &quot;SiltMarket.Books&quot;: [[&quot;SCI&quot;, [[20, 3]], [10]]],</span>
+<span id="L21">            &quot;SiltSubnets.Holdings&quot;: [[&quot;SCI&quot;, 19]], &quot;SiltServices.Purchases&quot;: [[&quot;SCI&quot;, 1, 1_000_000]],</span>
+<span id="L22">            &quot;SiltServices.Offers&quot;: [2_000_000], &quot;SiltServices.Sponsors&quot;: [3_000_000],</span>
+<span id="L23">            &quot;SiltServices.Escrow&quot;: [[&quot;SCI&quot;, 1]], &quot;SiltEconomy.Grants&quot;: [1],</span>
+<span id="L24">            &quot;SiltEconomy.GrantEscrow&quot;: [1_000_000],</span>
+<span id="L25">        })</span>
+<span id="L26">        free = 1_500_000_000 - 625_000_000 - 16 - 4_000_000</span>
+<span id="L27">        self.rows[&quot;Silt.Free&quot;] = [free]</span>
+<span id="L28">        self.rows[&quot;SiltTransactions.NativeTotals&quot;] = [[free, 500_000_000, 125_000_000, 0]]</span>
+<span id="L29"></span>
+<span id="L30">    def test_grain_exact_snapshot(self):</span>
+<span id="L31">        report = reconcile(10, 8, self.rows.__getitem__)</span>
+<span id="L32">        self.assertEqual(report[&quot;existing&quot;], 1_500_000_000)</span>
+<span id="L33">        self.assertEqual(report[&quot;subnets&quot;][&quot;SCI&quot;][&quot;services&quot;], 1)</span>
+<span id="L34">        self.assertEqual(issuance(42_000_001) - issuance(42_000_000), 125_000_000)</span>
+<span id="L35">        self.assertEqual(issuance(2**32-1), 20_999_999_454_000_000)</span>
+<span id="L36"></span>
+<span id="L37">    def test_escrow_counters_cannot_mask_missing_underlying_custody(self):</span>
+<span id="L38">        for store in [&quot;SiltMarket.Books&quot;,&quot;SiltServices.Purchases&quot;,&quot;SiltEconomy.Grants&quot;,</span>
+<span id="L39">                      &quot;SiltStake.Unlocking&quot;,&quot;SiltSubnets.Holdings&quot;,&quot;Silt.Free&quot;]:</span>
+<span id="L40">            with self.subTest(store=store):</span>
+<span id="L41">                def scan(name):</span>
+<span id="L42">                    return [] if name == store else self.rows[name]</span>
+<span id="L43">                with self.assertRaises(ValueError):</span>
+<span id="L44">                    reconcile(10, 8, scan)</span>
+<span id="L45"></span>
+<span id="L46">    def test_correct_gross_total_still_requires_correct_phase(self):</span>
+<span id="L47">        self.rows[&quot;Silt.PowIssued&quot;][0] += 1</span>
+<span id="L48">        self.rows[&quot;Silt.PosIssued&quot;][0] -= 1</span>
+<span id="L49">        with self.assertRaisesRegex(ValueError, &quot;phase issuance&quot;):</span>
+<span id="L50">            reconcile(10, 8, self.rows.__getitem__)</span>
+<span id="L51"></span>
+<span id="L52">    def seed_v11(self):</span>
+<span id="L53">        # Two same-price passive orders can stand on opposite sides.</span>
+<span id="L54">        self.rows[&quot;SiltMarket.Books&quot;] = [[&quot;SCI&quot;, 2, [[20, 3, 1]], [[10, 3, 2]]]]</span>
+<span id="L55">        self.rows[&quot;SiltSubnets.Holdings&quot;][0][1] -= 7</span>
+<span id="L56">        shares = 7 &lt;&lt; 64</span>
+<span id="L57">        self.rows[&quot;SiltDelegation.Pools&quot;] = [[&quot;SCI&quot;, &quot;validator&quot;, 7, str(shares)]]</span>
+<span id="L58">        self.rows[&quot;SiltDelegation.TotalStaked&quot;] = [[&quot;SCI&quot;, 7]]</span>
+<span id="L59">        self.rows[&quot;SiltDelegation.Members&quot;] = [[&quot;SCI&quot;, &quot;validator&quot;, &quot;alice&quot;, str(2 &lt;&lt; 64)],</span>
+<span id="L60">                                               [&quot;SCI&quot;, &quot;validator&quot;, &quot;bob&quot;, str(5 &lt;&lt; 64)]]</span>
+<span id="L61">        self.rows[&quot;Silt.Free&quot;][0] -= 4</span>
+<span id="L62">        self.rows[&quot;SiltTransactions.NativeTotals&quot;][0][0] -= 4</span>
+<span id="L63">        self.rows[&quot;SiltRewardBuy.Escrow&quot;] = [4]</span>
+<span id="L64">        self.rows[&quot;SiltRewardBuy.Plans&quot;] = [[&quot;alice&quot;, &quot;SCI&quot;, 1000, 3, 20, 4, 1, 28810]]</span>
+<span id="L65">        self.rows[&quot;SiltRewardBuy.Queue&quot;] = [[&quot;alice&quot;, None, None]]</span>
+<span id="L66">        self.rows[&quot;SiltRewardBuy.Head&quot;] = self.rows[&quot;SiltRewardBuy.Tail&quot;] = [&quot;alice&quot;]</span>
+<span id="L67"></span>
+<span id="L68">    def test_v11_reconciles_stake_shares_escrow_and_passive_book(self):</span>
+<span id="L69">        self.seed_v11()</span>
+<span id="L70">        result = reconcile(10, 8, self.rows.__getitem__, 11)</span>
+<span id="L71">        self.assertEqual(result[&quot;custody&quot;][&quot;reward_purchases&quot;], 4)</span>
+<span id="L72">        self.assertEqual(result[&quot;subnets&quot;][&quot;SCI&quot;][&quot;staked&quot;], 7)</span>
+<span id="L73">        self.assertEqual(result[&quot;existing&quot;], 1_500_000_000)</span>
+<span id="L74">        for store in (&quot;SiltDelegation.Pools&quot;, &quot;SiltDelegation.TotalStaked&quot;, &quot;SiltDelegation.Members&quot;,</span>
+<span id="L75">                      &quot;SiltRewardBuy.Plans&quot;, &quot;SiltRewardBuy.Escrow&quot;, &quot;SiltRewardBuy.Queue&quot;,</span>
+<span id="L76">                      &quot;SiltRewardBuy.Head&quot;, &quot;SiltRewardBuy.Tail&quot;):</span>
+<span id="L77">            with self.subTest(store=store):</span>
+<span id="L78">                with self.assertRaises(ValueError):</span>
+<span id="L79">                    reconcile(10, 8, lambda name: [] if name == store else self.rows[name], 11)</span>
+<span id="L80"></span>
+<span id="L81">    def test_v19_exit_principal_already_in_liquid_custody(self):</span>
+<span id="L82">        self.seed_v11()</span>
+<span id="L83">        advance = 2</span>
+<span id="L84">        self.rows[&quot;SiltSubnets.Holdings&quot;][0][1] += advance</span>
+<span id="L85">        self.rows[&quot;SiltDelegation.TotalStaked&quot;][0][1] -= advance</span>
+<span id="L86">        units = str(2 &lt;&lt; 64)</span>
+<span id="L87">        self.rows[&quot;SiltDelegation.Exits&quot;] = [[&quot;SCI&quot;, 0, 10, &quot;validator&quot;, &quot;alice&quot;, units, 2, 2]]</span>
+<span id="L88">        self.rows[&quot;SiltDelegation.ExitBounds&quot;] = [[&quot;SCI&quot;, 0, 1]]</span>
+<span id="L89">        self.rows[&quot;SiltDelegation.ExitShares&quot;] = [[&quot;SCI&quot;, &quot;validator&quot;, &quot;alice&quot;, units]]</span>
+<span id="L90">        self.rows[&quot;SiltDelegation.ValidatorExitShares&quot;] = [[&quot;SCI&quot;, &quot;validator&quot;, units]]</span>
+<span id="L91">        store = &quot;SiltDelegation.ExitAdvances&quot;</span>
+<span id="L92">        self.rows[store] = [[&quot;SCI&quot;, advance]]</span>
+<span id="L93">        result = reconcile(10, 8, self.rows.__getitem__, 19)</span>
+<span id="L94">        self.assertEqual(result[&quot;subnets&quot;][&quot;SCI&quot;][&quot;staked&quot;], 5)</span>
+<span id="L95">        for invalid in ([], [[&quot;SCI&quot;, 3]], [[&quot;SCI&quot;, 8]], [[&quot;OTHER&quot;, 2]],</span>
+<span id="L96">                        [[&quot;SCI&quot;, 1], [&quot;SCI&quot;, 1]]):</span>
+<span id="L97">            with self.subTest(invalid=invalid):</span>
+<span id="L98">                self.rows[store] = invalid</span>
+<span id="L99">                with self.assertRaises(ValueError):</span>
+<span id="L100">                    reconcile(10, 8, self.rows.__getitem__, 19)</span>
+<span id="L101">        self.rows[store] = [[&quot;SCI&quot;, advance]]</span>
+<span id="L102">        self.rows[&quot;SiltDelegation.ExitBounds&quot;] = [[&quot;SCI&quot;, 0, 2]]</span>
+<span id="L103">        with self.assertRaisesRegex(ValueError, &quot;incomplete&quot;):</span>
+<span id="L104">            reconcile(10, 8, self.rows.__getitem__, 19)</span>
+<span id="L105"></span>
+<span id="L106">    def test_v25_reads_stake_in_either_layout_and_rejects_duplicate_owners(self):</span>
+<span id="L107">        self.seed_v11()</span>
+<span id="L108">        legacy = self.rows[&quot;SiltDelegation.Members&quot;]</span>
+<span id="L109">        compact = self.rows[&quot;SiltDelegation.MemberSharesV2&quot;]</span>
+<span id="L110">        for _ in range(len(legacy)):</span>
+<span id="L111">            compact.append(legacy.pop())</span>
+<span id="L112">            self.assertEqual(reconcile(10, 8, self.rows.__getitem__, 25)[&quot;subnets&quot;][&quot;SCI&quot;][&quot;staked&quot;], 7)</span>
+<span id="L113">        # A duplicated zero-share position would pass an aggregate-only check.</span>
+<span id="L114">        zero = [&quot;SCI&quot;, &quot;validator&quot;, &quot;exited&quot;, &quot;0&quot;]</span>
+<span id="L115">        legacy.append(zero)</span>
+<span id="L116">        compact.append(zero)</span>
+<span id="L117">        with self.assertRaisesRegex(ValueError, &quot;duplicate subnet stake position&quot;):</span>
+<span id="L118">            reconcile(10, 8, self.rows.__getitem__, 25)</span>
+<span id="L119"></span>
+<span id="L120">    def test_v22_reconciles_legacy_asks_with_paged_bids_and_both_indices(self):</span>
+<span id="L121">        self.seed_v11()</span>
+<span id="L122">        self.rows[&quot;SiltMarket.Books&quot;] = [[&quot;SCI&quot;, 2, [], [[10, 3, 2]]]]</span>
+<span id="L123">        self.rows[&quot;SiltMarket.BookState&quot;] = [[&quot;SCI&quot;, 3, 1, 1, 10]]</span>
+<span id="L124">        self.rows[&quot;SiltMarket.OrderPages&quot;] = [[&quot;SCI&quot;, &quot;Buy&quot;, 3, 0, [[3, &quot;alice&quot;, 3, 20]]]]</span>
+<span id="L125">        self.rows[&quot;SiltMarket.ById&quot;] = [[&quot;SCI&quot;, 3, &quot;Buy&quot;, 3]]</span>
+<span id="L126">        self.rows[&quot;SiltMarket.ByOwner&quot;] = [[&quot;SCI&quot;, &quot;alice&quot;, 3, &quot;Buy&quot;, 3]]</span>
+<span id="L127">        self.assertEqual(reconcile(10, 8, self.rows.__getitem__, 22)[&quot;subnets&quot;][&quot;SCI&quot;][&quot;asks&quot;], 10)</span>
+<span id="L128">        for store in (&quot;BookState&quot;, &quot;OrderPages&quot;, &quot;ById&quot;, &quot;ByOwner&quot;):</span>
+<span id="L129">            with self.subTest(store=store):</span>
+<span id="L130">                with self.assertRaises(ValueError):</span>
+<span id="L131">                    reconcile(10, 8, lambda name: [] if name == &quot;SiltMarket.&quot; + store else self.rows[name], 22)</span>
+<span id="L132">        self.rows[&quot;SiltMarket.ByOwner&quot;][0][1] = &quot;bob&quot;</span>
+<span id="L133">        with self.assertRaisesRegex(ValueError, &quot;owner index&quot;):</span>
+<span id="L134">            reconcile(10, 8, self.rows.__getitem__, 22)</span>
+<span id="L135"></span>
+<span id="L136">    def test_v15_burns_reconcile_to_gross_issuance_without_entering_custody(self):</span>
+<span id="L137">        self.seed_v11()</span>
+<span id="L138">        self.rows[&quot;SiltSubnets.Networks&quot;][0][2] += 9</span>
+<span id="L139">        self.rows[&quot;SiltSubnets.Burned&quot;] = [[&quot;SCI&quot;, 9]]</span>
+<span id="L140">        snapshot = reconcile(10, 8, self.rows.__getitem__, 15)[&quot;subnets&quot;][&quot;SCI&quot;]</span>
+<span id="L141">        self.assertEqual((snapshot[&quot;issued&quot;], snapshot[&quot;circulating&quot;], snapshot[&quot;burned&quot;]), (44, 35, 9))</span>
+<span id="L142">        for invalid in ([], [[&quot;SCI&quot;, 8]], [[&quot;SCI&quot;, 9], [&quot;SCI&quot;, 9]], [[&quot;UNKNOWN&quot;, 9]]):</span>
+<span id="L143">            with self.subTest(invalid=invalid):</span>
+<span id="L144">                self.rows[&quot;SiltSubnets.Burned&quot;] = invalid</span>
+<span id="L145">                with self.assertRaises(ValueError):</span>
+<span id="L146">                    reconcile(10, 8, self.rows.__getitem__, 15)</span>
+<span id="L147"></span>
+<span id="L148">    def test_v11_checks_fifo_members_and_book_priority(self):</span>
+<span id="L149">        self.seed_v11()</span>
+<span id="L150">        self.rows[&quot;SiltRewardBuy.Queue&quot;][0][2] = &quot;alice&quot;</span>
+<span id="L151">        with self.assertRaisesRegex(ValueError, &quot;execution queue&quot;):</span>
+<span id="L152">            reconcile(10, 8, self.rows.__getitem__, 11)</span>
+<span id="L153">        self.rows[&quot;SiltRewardBuy.Queue&quot;][0][2] = None</span>
+<span id="L154">        self.rows[&quot;SiltMarket.Books&quot;][0][2][0][1] = 4</span>
+<span id="L155">        with self.assertRaisesRegex(ValueError, &quot;crossed orderbook&quot;):</span>
+<span id="L156">            reconcile(10, 8, self.rows.__getitem__, 11)</span>
+<span id="L157"></span>
+<span id="L158">    def test_position_counts_do_not_count_empty_rows_or_accept_wrong_weights_input(self):</span>
+<span id="L159">        self.rows[&quot;Silt.Bonds&quot;].append(0)</span>
+<span id="L160">        totals = {&quot;candidates&quot;: 1, &quot;nominators&quot;: 1, &quot;amounts&quot;: self.rows[&quot;SiltTransactions.NativeTotals&quot;][0]}</span>
+<span id="L161">        self.rows[&quot;SiltTransactions.NativeTotals&quot;] = [totals]</span>
+<span id="L162">        report = reconcile(10, 8, self.rows.__getitem__)</span>
+<span id="L163">        self.assertEqual(report[&quot;funded_positions&quot;], {&quot;candidates&quot;: 1, &quot;nominators&quot;: 1})</span>
+<span id="L164">        totals[&quot;candidates&quot;] = 2</span>
+<span id="L165">        with self.assertRaisesRegex(ValueError, &quot;funded position count&quot;):</span>
+<span id="L166">            reconcile(10, 8, self.rows.__getitem__)</span>
+<span id="L167"></span>
+<span id="L168">    def test_requested_state_must_belong_to_actual_finalized_history(self):</span>
+<span id="L169">        parent, tip, other = [&quot;0x&quot; + sym * 64 for sym in (&quot;a&quot;, &quot;b&quot;, &quot;c&quot;)]</span>
+<span id="L170">        headers = {tip: {&quot;number&quot;: &quot;0x20&quot;, &quot;parentHash&quot;: parent}, parent: {&quot;number&quot;: &quot;0x1f&quot;}}</span>
+<span id="L171">        canonical = {31: parent, 32: tip}</span>
+<span id="L172">        def rpc(_endpoint, method, args):</span>
+<span id="L173">            if method == &quot;chain_getFinalizedHead&quot;:</span>
+<span id="L174">                return tip</span>
+<span id="L175">            if method == &quot;chain_getHeader&quot;:</span>
+<span id="L176">                return headers.get(args[0])</span>
+<span id="L177">            self.assertEqual(method, &quot;chain_getBlockHash&quot;)</span>
+<span id="L178">            return canonical.get(args[0])</span>
+<span id="L179">        with patch(&quot;sdk_custody.rpc&quot;, rpc):</span>
+<span id="L180">            self.assertEqual(finalized_ancestor(&quot;&quot;, 31), (31, parent, headers[parent]))</span>
+<span id="L181">            canonical[32] = None</span>
+<span id="L182">            with self.assertRaisesRegex(ValueError, &quot;canonical index&quot;):</span>
+<span id="L183">                finalized_ancestor(&quot;&quot;, 31)</span>
+<span id="L184">            canonical.update({31: other, 32: tip})</span>
+<span id="L185">            with self.assertRaisesRegex(ValueError, &quot;disagrees with finalized ancestry&quot;):</span>
+<span id="L186">                finalized_ancestor(&quot;&quot;, 31)</span>
+<span id="L187"></span>
+<span id="L188"></span>
+<span id="L189">if __name__ == &quot;__main__&quot;:</span>
+<span id="L190">    unittest.main()</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

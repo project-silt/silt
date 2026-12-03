@@ -1,12 +1,39 @@
+<img src="assets/brand/silt-logo.png" width="64" height="64" alt="">
+
 # Silt
 
-**[Read the Silt litepaper — what it is and why it was built](OVERVIEW.md)**
+**[Read the Silt litepaper — what it is and why it was built](OVERVIEW.md)** · [Pilot a Bittensor subnet on Silt](docs/bittensor-pilot.md)
 
-Silt is a universal incentive network. Early participants mine **SILT**, then holders nominate the validators that secure the chain. An individual subnet issues its own token, identified by a ticker such as VEC or EDIT. Its participants can use that token to pay for services and trade it against SILT on a funded order book.
+[**Silt documentation**](https://project-silt.github.io/docs/) covers [SILT tokenomics](docs/tokenomics.md), [nodes and mainnet launch](docs/launch.md), the CLI, browser wallet, [Alpha Market](docs/alpha-markets.md) and subnet rewards. The handbook includes a searchable website you can open offline.
+
+[Project website](https://project-silt.github.io/) · [Documentation source](docs/README.md) · [Silt Wallet](https://github.com/project-silt/wallet)
+
+### Get the source
+
+```sh
+git clone --recurse-submodules https://github.com/project-silt/silt.git
+cd silt
+```
+
+The chain, CLI and handbook live here. The pinned wallet source at `tools/silt-wallet` supplies the wallet compatibility tests and documentation references. In an existing clone, run `git submodule update --init --recursive` after pulling changes.
+
+[Mine and stake with siltcli](substrate/clients/MINE-AND-STAKE.md) · [Explore blocks with Polkadot.js Apps](substrate/clients/EXPLORER.md) · [Current audit and launch readiness](docs/review.md)
+
+SDK v20 reserves block capacity for subnet rewards alongside chain staking. A full 512-UID subnet paid three consecutive rounds with 1,024 SILT staking reward recipients on the same chain. You can also unstake alpha while a round is waiting and receive the dividend you earned once it pays. [Testnet capacity and limits](substrate/localnet/SUBNET_SCHEDULING.md#sdk-v20-testnet-capacity) · [Alpha withdrawals](substrate/localnet/READINESS-V18.md#alpha-withdrawals-at-a-round-boundary)
+
+Silt is a universal incentive network. Early participants mine **SILT**, then holders nominate the validators that secure the chain. Each subnet issues its own token, called **alpha**. VEC and EDIT, for example, are alpha tokens issued by different subnets. Participants can use their subnet’s alpha to pay for services and trade it against SILT on a funded order book.
+
+**Run Silt on your own computer.** Use a single personal node to mine the first eight blocks yourself, or run a persistent four-validator testnet with a separate wallet endpoint and a GAMMA practice market. [Personal localnet](packages/silt-testnet/PERSONAL-LOCALNET.md) · [Five-node testnet](packages/silt-testnet/PRIVATE-NETWORK.md)
+
+The full Talisman-based Silt Wallet is available for local testing in Brave and Chrome. Set a wallet password, create a quantum-resistant account, or restore an existing account. The toolbar popup and full-page dashboard share the same keyring. Load the unpacked extension from `apps/extension/dist/chrome-mv3` inside the wallet checkout. [Install the Talisman-based Silt Wallet](https://github.com/project-silt/wallet/blob/main/SILT.md)
 
 [Try the local order-book GUI](tools/market-ui/README.md) to trade with demo funds, inspect a recorded localnet book, or view finalized orders from your own Silt node.
 
 Use `siltcli` to create a wallet, mine, or check whether your validator signed a finalized block. Holders can also list elected validators, nominate one, check earnings and withdraw mature stake. [Operator and nominator guide](substrate/clients/SILTCLI.md)
+
+SDK v11 introduced alpha staking with subnet validators, Yuma and Null scoring, and one-way purchases funded by chain staking earnings. A holder can withdraw that alpha even with an empty order book. Currency conversion requires a funded order. [Watch VECTOR grade work, burn miner rewards during maintenance, and resume payouts](substrate/localnet/GRADED_WORK.md) · [Subnet wallet commands](substrate/clients/SILTCLI.md#subnet-tokens-and-epoch-scoring) · [Five-node results and compatibility](AUDIT.md#subnet-staking-scoring-and-market-audit-30-november-2026)
+
+SDK v18 supports 256 registered participants on a single-mechanism Yuma subnet and 512 on Null. Miners and validators share those slots. Owners can configure admission to a full roster, run several grading mechanisms within one reward budget, and allow parent and child hotkeys to share scoring stake. Use `siltcli subnets uid-limits` to inspect the connected runtime. [Subnet audit and localnet results](AUDIT.md#subnet-admission-payouts-and-operator-compatibility-in-sdk-v18)
 
 **Testnet release candidate 1** passed two five-node Linux ARM64 Docker rehearsals on one machine. In each run, all five nodes agreed on a chain and the first staking block paid once. This repository contains the source and the records of those tests. You can build the node and generate the raw genesis from source. [SDK build instructions](packages/silt-testnet/SDK-OPERATORS.md) · [Release audit](dist/sdk-testnet-rc1-review/README.md) · [Frozen RC1 source](dist/sdk-testnet-rc1/silt-sdk-testnet-source.tar.gz)
 
@@ -20,8 +47,8 @@ Every token on a new Silt chain has nine decimal places. A **grain** is the smal
 | --- | --- | --- |
 | Bootstrap miner (PoW) | Finds a valid block seal and names its payout address | SILT subsidy and transaction fees |
 | Chain validator (PoS) | Bonds SILT, verifies blocks and signs finality votes | SILT from block issuance and transaction fees, shared with its delegators |
-| Subnet validator (reviewer) | Grades miners’ submissions when a subnet’s policy calls for review | That subnet’s token under its published reward split or funded per-ballot fee |
-| Subnet miner | Performs the subnet’s assigned work | That subnet’s token under its reward split or bounty |
+| Subnet validator (reviewer) | Grades miners’ submissions when a subnet’s policy calls for review | That subnet’s alpha under its published reward split or funded per-ballot fee |
+| Subnet miner | Performs the subnet’s assigned work | That subnet’s alpha under its reward split or bounty |
 
 One operator can perform either validator role or both. Each role has its own eligibility and payment rules. A subnet can use an objective checker and pay 100% to miners.
 
@@ -60,7 +87,9 @@ The native echo-service example runs a provider and buyer as separate programs. 
 
 ### Staking payouts on the native chain
 
-An elected validator and its nominators earn SILT in proportion to their elected backing. The block subsidy and fees share the same distribution. A validator can miss a block signature and still earn its share. This keeps balances identical when peers collect different valid certificates for the same block. Each owner receives a whole number of grains. After rounding down, the remaining grains go in descending order of fractional remainder, with account ID breaking ties. The committee that certifies a session boundary earns the payout on that block. The successor takes responsibility for its child. [Payout calculation](substrate/runtime/src/lib.rs) · [Certificate test](substrate/node/src/chain/tests/transaction_tests.rs)
+SDK v14 distributes the full staking subsidy and fees to the validators whose signatures appear in the block’s payment proof and the nominators backing them. Each grain is allocated in proportion to the included backing. When a validator goes offline, the remaining signers and their backers share the full amount. The offline validator and its backers keep their principal. [Runtime payout rule](substrate/runtime/src/sdk/participation.rs) · [Operator guide](packages/silt-testnet/SDK-OPERATORS.md)
+
+The next producer can retrieve a signature the original coordinator missed. A signature that stays unreachable through finalization can still miss payment, which increases the share paid to the other signers and their backers. SDK v13 burned unpaid shares. SDK v12 used the full-distribution rule before vote recovery was introduced. SDK v11 paid all elected backing. [SDK v14 payout test](substrate/localnet/verified-sdk-active-signing-v14.json) · [SDK v13 comparison](substrate/localnet/verified-sdk-fair-signing-v13.json) · [SDK v12 comparison](substrate/localnet/verified-sdk-signer-rewards.json)
 
 ### Rehearse the runtime upgrade
 
@@ -217,7 +246,7 @@ Bitcoin halves its subsidy every 210,000 blocks with a ten-minute mining target.
 
 Each subnet has its own age in base-chain blocks. Its registration block is age one. Accepted work can claim one subsidy for that height. Idle heights age the subnet and their payouts lapse. This gives each subnet the same lifetime ceiling, even when two subnets launch at different heights.
 
-For PoS the ledger apportions the subsidy and fees across parent stake with the D’Hondt method, then pays each signer's entitlement to that validator and its delegators. The shares attributable to absent validators burn. A registration permanently burns its SILT charge. Over an interval, existing supply falls if total burns exceed gross issuance. The accounting identities are `gross block issuance = PoW issuance + PoS issuance` and `existing supply = genesis + gross block issuance − all burns`. Existing supply includes locked and immature balances. Registering a subnet cannot reopen the issuance cap or delay a halving.
+In the historical JavaScript v9 reference, the ledger apportions the PoS subsidy and fees across parent stake with the D’Hondt method, then pays each signer's entitlement to that validator and its delegators. The shares attributable to absent validators burn. A registration permanently burns its SILT charge. Over an interval, existing supply falls if total burns exceed gross issuance. The accounting identities are `gross block issuance = PoW issuance + PoS issuance` and `existing supply = genesis + gross block issuance − all burns`. Existing supply includes locked and immature balances. Registering a subnet cannot reopen the issuance cap or delay a halving.
 
 ## Subnet registration and work
 
@@ -241,7 +270,7 @@ Miner admission is a subnet rule. The default `{kind: 'open'}` lets the owner as
 
 A fixed subnet charging in its own token starts with zero issuance and needs an eligible public `bootstrapMiner` at launch to earn the first units. An editable subnet can instead change admission later. Admitted miners keep their slots through policy changes and can leave when their assignment finishes or expires. The owner still assigns the work. These are supported rule types in the prototype. More general subnet execution would require a bounded runtime. [Miner admission](src/admission.mjs)
 
-Each subnet has one live assigned task. Its deadline is inclusive and at most 4,096 blocks from opening. Acceptance distributes that height’s allowance, at most once per subnet per block. Role-level grain rounding uses the difference between cumulative entitlements before and after the payout under the current split. Rejected or expired assignments refund the bounty. An owner holding subnet tokens can escrow a fixed fee per ballot in subnet grains (`reviewFeeSubnet`). A timely ballot earns this fee for either verdict. Unused tokens go back to the owner. A new subnet can begin with emission shares alone.
+Each subnet has one live assigned task. Its deadline is inclusive and at most 4,096 blocks from opening. Acceptance distributes that height’s allowance, at most once per subnet per block. Role-level grain rounding uses the difference between cumulative entitlements before and after the payout under the current split. Rejected or expired assignments refund the bounty. An owner holding the subnet’s alpha can escrow a fixed fee per ballot in alpha grains (`reviewFeeSubnet`). A timely ballot earns this fee for either verdict. Unused tokens go back to the owner. A new subnet can begin with emission shares alone.
 
 An owner can choose one reviewer and run its own scoring process or name a committee. Any externally evaluated AI or human task can use that route. Participants can inspect the published policy and decide whether they trust its operators. The chain can enforce a vote, payment or bounded program, while the quality of an external task and demand for its token depend on its participants.
 
@@ -259,7 +288,7 @@ const ballot = reviewArtifact(chain, reviewer.privateKey, 'EDIT', {
 
 ## Native exchange
 
-Each subnet token has one book quoted in SILT. An order's `quantity` is a number of subnet grains and its `price` is a number of SILT grains **per lot**. The default lot is 1,000 subnet grains, or 0.000001 token. At registration the owner can choose an immutable `lotSize` in subnet grains that divides 1,000,000,000 exactly. Orders and fills must be exact multiples of the lot. A bid locks `(quantity / lotSize) × price` SILT grains, and an ask locks `quantity` subnet grains.
+Each subnet’s alpha has its own book quoted in SILT. An order's `quantity` is a number of grains of that alpha and its `price` is a number of SILT grains **per lot**. The default lot is 1,000 subnet grains, or 0.000001 token. At registration the owner can choose an immutable `lotSize` in subnet grains that divides 1,000,000,000 exactly. Orders and fills must be exact multiples of the lot. A bid locks `(quantity / lotSize) × price` SILT grains, and an ask locks `quantity` subnet grains.
 
 Lot size controls both the smallest trade and the available prices. With a 1,000-grain lot, a one-grain price tick is 0.001 SILT per whole token. With a 1,000,000-grain lot the smallest trade is 0.001 token, and a tick is 0.000001 SILT per whole token. Wallets can read the market’s `lotSize` from its book or fee quote. Transfers and services can always use one grain of the specified asset.
 
@@ -291,14 +320,14 @@ The local ledger can use a reward earned in the same transaction because its ent
 
 ## Pay for a service in its own token
 
-A provider publishes an immutable offer in its subnet. It includes a service locator, terms, unit price in **grains of that subnet token**, delivery deadline and settlement mode. A buyer signs the exact offer hash and a bounded set of request hashes. The minimum service price is one subnet grain. A VEC offer with `unitPrice: '1000'` charges 0.000001 VEC per call. Two requests escrow 0.000002 VEC even with an empty VEC/SILT book. The provider receives VEC and may publish new prices for future orders. The chain fee is a separate payment.
+A provider publishes an immutable offer in its subnet. It includes a service locator, terms, unit price in **grains of that subnet’s alpha**, delivery deadline and settlement mode. A buyer signs the exact offer hash and a bounded set of request hashes. The minimum service price is one subnet grain. A VEC offer with `unitPrice: '1000'` charges 0.000001 VEC per call. Two requests escrow 0.000002 VEC even with an empty VEC/SILT book. The provider receives VEC and may publish new prices for future orders. The chain fee is a separate payment.
 
 - In **buyer-receipt** mode, the provider shares preview output privately. The customer checks the bytes and signs an acceptance for that order and those results. The provider includes the acceptance in its settlement transaction. A provider who sends valuable work before obtaining acceptance bears the risk of a customer declining to sign.
 - In **provider** mode, the buyer opts in to payment when the specified provider posts the expected count of result hashes on time. Delivery and quality depend on that provider. The hashes let the buyer check the bytes it receives.
-- An unfulfilled order can be refunded after its deadline by any account. A provider can optionally prefund native fees for purchase and expiry. A customer holding only the subnet token can complete either path. The signed sponsorship choice sets a hard limit on the customer's fee exposure. Unused reserved SILT returns to the provider on successful fulfillment.
+- An unfulfilled order can be refunded after its deadline by any account. A provider can optionally prefund native fees for purchase and expiry. A customer holding only that subnet’s alpha can complete either path. The signed sponsorship choice sets a hard limit on the customer's fee exposure. Unused reserved SILT returns to the provider on successful fulfillment.
 - A local reference service authenticates downloads with a fresh challenge signed by the buyer. The challenge binds the chain, order, buyer and offer. Each session can be consumed once. A new authenticated session can retrieve the same paid response. Endpoints on the ledger are discovery metadata. Providers operate the actual service and are responsible for off-chain availability and privacy. [Service settlement and client code](src/services.mjs)
 
-Gamma’s proposed V487 design burns alpha to create dollar-denominated, subnet-specific service credits with no redemption right. V495’s proposed changes include Null subnet capacity and Gamma emission deposits. Silt borrows service discovery, spending limits and authenticated access. It leaves dollar price risk with parties who choose to quote or hold a subnet token. [V487](https://www.bittensor.com/releases/v487-upgrade) · [V495](https://www.bittensor.com/releases/v495-upgrade) · [Bittensor service discovery](https://www.bittensor.com/docs/guides/services)
+Gamma’s proposed V487 design burns alpha to create dollar-denominated, subnet-specific service credits with no redemption right. V495’s proposed changes include Null subnet capacity and Gamma emission deposits. Silt borrows service discovery, spending limits and authenticated access. It leaves dollar price risk with parties who choose to quote or hold a subnet’s alpha. [V487](https://www.bittensor.com/releases/v487-upgrade) · [V495](https://www.bittensor.com/releases/v495-upgrade) · [Bittensor service discovery](https://www.bittensor.com/docs/guides/services)
 
 ## Code and reference material
 
@@ -313,3 +342,5 @@ I chose a standalone implementation because this design supplies native currency
 ## License
 
 Silt’s original code is available under the Apache License, Version 2.0. You can fork it, modify it, run your own chain, and distribute it commercially. The license includes a contributor patent grant. Keep the license and applicable notices with redistributions and identify files you change. Dependencies retain their upstream terms. [License](LICENSE) · [Notices](NOTICE)
+
+The Talisman-based wallet uses GPL-3.0-or-later. Its source tree records the upstream revision, Silt adaptations and component notices. [Wallet license and attribution](https://github.com/project-silt/wallet/blob/main/SILT-NOTICE)

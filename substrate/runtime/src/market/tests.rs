@@ -2,6 +2,7 @@ use super::*;
 use crate::subnets::{Admission, Assignment, Output, Policy, Rules, Split, SubnetCall, GRAIN_UNIT};
 use crate::{Free, Runtime};
 
+mod capacity;
 mod signed;
 
 const OWNER: Account = [250; 32];
@@ -11,7 +12,7 @@ const SELLER: Account = [3; 32];
 const OTHER: Account = [4; 32];
 
 // Real registrations and accepted tasks seed each fixture's supply.
-fn earned_asset(name: &[u8], lot_size: u64, worker: Account) -> AssetId {
+pub(super) fn earned_asset(name: &[u8], lot_size: u64, worker: Account) -> AssetId {
     let id = AssetId::try_from(name.to_vec()).unwrap();
     add_balance(&OWNER, 3 * GRAIN_UNIT).unwrap();
     let rules = Rules {
@@ -138,23 +139,32 @@ fn three_makers_match_by_price_time_and_return_taker_price_improvement() {
 }
 
 #[test]
-fn self_cross_releases_the_resting_order_without_trading_and_full_book_rolls_back() {
+fn self_cross_releases_the_resting_order_and_a_better_bid_preserves_all_resting_bids() {
     sp_io::TestExternalities::default().execute_with(|| {
         let vec = earned_asset(b"VEC", 1, WORKER);
-        add_balance(&WORKER, 300).unwrap();
+        let capacity = u64::from(MAX_RESTING_ORDERS);
+        add_balance(&WORKER, capacity + 44).unwrap();
         let tokens = subnets::balance(&vec, &WORKER);
         place_order(&WORKER, &vec, Side::Sell, 2, 1).unwrap();
-        for _ in 0..256 {
+        for _ in 0..capacity {
             place_order(&WORKER, &vec, Side::Buy, 1, 1).unwrap();
         }
         assert!(book(&vec).unwrap().asks.is_empty());
         assert_eq!(subnets::balance(&vec, &WORKER), tokens);
-        assert_eq!(native_escrow(), 256);
-        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);
-        assert!(place_order(&WORKER, &vec, Side::Buy, 1, 1).is_err());
-        assert_eq!(before, sp_io::storage::root(sp_runtime::StateVersion::V1));
+        assert_eq!(native_escrow(), capacity);
+        place_order(&WORKER, &vec, Side::Buy, 1, 2).unwrap();
+        let best = page(&vec, Side::Buy, None, 2).unwrap();
+        assert_eq!(best.total, capacity + 1);
+        assert_eq!((best.orders[0].price, best.orders[0].id), (2, capacity + 2));
+        assert_eq!((best.orders[1].price, best.orders[1].id), (1, 2));
+        assert!(book(&vec).is_err());
+        let snapshot = crate::economy::snapshot().unwrap().subnets.remove(0);
+        assert_eq!(snapshot.book.bids.len(), capacity as usize);
+        let depth = snapshot.partial_book.unwrap();
+        assert_eq!((depth.total_bids, depth.total_asks), (capacity+1, 0));
         cancel_order(&WORKER, &vec, 2).unwrap();
-        assert_eq!((native_escrow(), Free::<Runtime>::get(WORKER)), (255, 45));
+        assert_eq!((native_escrow(), Free::<Runtime>::get(WORKER)), (capacity + 1, 43));
+        assert_eq!(book(&vec).unwrap().bids.len(), capacity as usize);
         audit_markets(&[&vec]);
     })
 }
@@ -391,4 +401,139 @@ fn successful_fee_and_payment_match_reference_vectors() {
             audit_markets(&[&id, &edit]);
         })
     }
+}
+
+#[test]
+fn passive_replacement_and_immediate_orders_preserve_price_time_and_custody() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let asset = earned_asset(b"OFF", 1, SELLER);
+        add_balance(&BIDDER, 120).unwrap();
+        place_order(&BIDDER, &asset, Side::Buy, 10, 3).unwrap();
+        dispatch(
+            &SELLER,
+            5,
+            &MarketCall::PassiveSell {
+                asset: asset.clone(),
+                quantity: 10,
+                price: 3,
+            },
+        )
+        .unwrap();
+        let resting = book(&asset).unwrap();
+        assert_eq!((resting.bids.len(), resting.asks.len()), (1, 1));
+        audit_markets(&[&asset]);
+        let ask = resting.asks[0].id;
+        assert!(dispatch(
+            &SELLER,
+            6,
+            &MarketCall::Replace {
+                asset: asset.clone(),
+                id: ask,
+                side: Side::Sell,
+                quantity: u64::MAX,
+                price: 3
+            }
+        )
+        .is_err());
+        assert_eq!(book(&asset).unwrap(), resting);
+        dispatch(
+            &SELLER,
+            6,
+            &MarketCall::Replace {
+                asset: asset.clone(),
+                id: ask,
+                side: Side::Sell,
+                quantity: 9,
+                price: 4,
+            },
+        )
+        .unwrap();
+        assert!(book(&asset).unwrap().asks[0].id > ask);
+        let before = book(&asset).unwrap();
+        let ioc = |min_fill| MarketCall::Immediate {
+            asset: asset.clone(),
+            side: Side::Buy,
+            quantity: 12,
+            price: 5,
+            min_fill,
+        };
+        assert!(dispatch(&BIDDER, 7, &ioc(10)).is_err());
+        assert_eq!(book(&asset).unwrap(), before);
+        dispatch(&BIDDER, 7, &ioc(9)).unwrap();
+        assert_eq!(subnets::balance(&asset, &BIDDER), 9);
+        assert_eq!(Free::<Runtime>::get(BIDDER), 120 - 30 - 36);
+        let end = book(&asset).unwrap();
+        assert!(end.asks.is_empty());
+        assert_eq!(end.bids, before.bids);
+        audit_markets(&[&asset]);
+    });
+}
+
+#[test]
+fn passive_buy_skips_equal_ask_and_immediate_order_can_expire_unfilled() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let asset = earned_asset(b"PB", 2, SELLER);
+        add_balance(&BIDDER, 100).unwrap();
+        place_order(&SELLER, &asset, Side::Sell, 4, 2).unwrap();
+        place_order(&SELLER, &asset, Side::Sell, 6, 3).unwrap();
+        dispatch(
+            &BIDDER,
+            7,
+            &MarketCall::PassiveBuy {
+                asset: asset.clone(),
+                quantity: 8,
+                price: 3,
+            },
+        )
+        .unwrap();
+        let before = book(&asset).unwrap();
+        assert_eq!((before.asks[0].remaining, before.bids[0].remaining), (6, 4));
+        assert_eq!(subnets::balance(&asset, &BIDDER), 4);
+        assert_eq!(Free::<Runtime>::get(BIDDER), 90);
+        assert_eq!(Free::<Runtime>::get(SELLER), 4);
+        let unfilled = MarketCall::Immediate {
+            asset: asset.clone(),
+            side: Side::Buy,
+            quantity: 4,
+            price: 1,
+            min_fill: 0,
+        };
+        dispatch(&BIDDER, 8, &unfilled).unwrap();
+        assert_eq!(book(&asset).unwrap(), before);
+        assert_eq!(Free::<Runtime>::get(BIDDER), 90);
+        audit_markets(&[&asset]);
+    });
+}
+
+#[test]
+fn exact_send_funds_both_legs_returns_only_lot_dust_and_rolls_back_bounds() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let src = earned_asset(b"SRC", 2, WORKER);
+        let dst = earned_asset(b"DST", 10, SELLER);
+        add_balance(&BIDDER, 100).unwrap();
+        place_order(&BIDDER, &src, Side::Buy, 20, 7).unwrap();
+        place_order(&SELLER, &dst, Side::Sell, 20, 6).unwrap();
+        place_order(&SELLER, &dst, Side::Sell, 30, 8).unwrap();
+        let route = |min_output| MarketCall::PathSend {
+            sell: src.clone(),
+            buy: dst.clone(),
+            recipient: OTHER,
+            input: 8,
+            min_output,
+            valid_until: 10,
+        };
+        let before = book(&src).unwrap();
+        let q = quote_send(&WORKER, &src, &dst, 8).unwrap();
+        assert_eq!((q.input, q.output, q.native_change), (8, 40, 0));
+        assert!(dispatch(&WORKER, 11, &route(1)).is_err());
+        assert!(dispatch(&WORKER, 8, &route(41)).is_err());
+        assert_eq!(book(&src).unwrap(), before);
+        dispatch(&WORKER, 8, &route(40)).unwrap();
+        assert_eq!(subnets::balance(&dst, &OTHER), 40);
+        // The remaining six SILT grains cannot purchase the next lot.
+        place_order(&SELLER, &dst, Side::Sell, 20, 11).unwrap();
+        assert_eq!(quote_send(&WORKER, &src, &dst, 4).unwrap().native_change, 6);
+        assert!(quote_send(&WORKER, &src, &dst, 9).is_err());
+        audit_markets(&[&src, &dst]);
+    });
 }

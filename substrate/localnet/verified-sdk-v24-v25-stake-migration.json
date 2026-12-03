@@ -1,0 +1,405 @@
+{
+  "scope": "Local Docker; one archive validator and a restarted 256-block pruning observer; both full sync.",
+  "genesis": "0x5369fb95d2a971651bc4484f3a43b16a93e57838aa204aa2ad21457c1891cc9a",
+  "image": "sha256:861608121241ef59224873f9aab8210e9d185586cdd44d02507db36af6300ef8",
+  "activation": {
+    "genesis": "0x5369fb95d2a971651bc4484f3a43b16a93e57838aa204aa2ad21457c1891cc9a",
+    "releaseImage": "sha256:861608121241ef59224873f9aab8210e9d185586cdd44d02507db36af6300ef8",
+    "submittedAfterHeight": 87,
+    "activationHeight": 88,
+    "readOnlyValidityBefore": "Valid",
+    "readOnlyValidityAfter": "InvalidTransaction::Call",
+    "extrinsic": "0xd2132f3b627a9be47375a86c32cc47e326d53c5aa7dedbb21d8047cb80bd2875",
+    "encodedBytes": 2843920,
+    "checkpoints": [
+      {
+        "height": 87,
+        "block": "0xe2f05877679a43fd25cc7d9a0f50094a8af60107acde6b0fc3099220167fdb01",
+        "stateRoot": "0x07932d4a7756435b3d7e215c4784dbdbe0e1f20fa4f6b8701732502d659dc147",
+        "version": 24,
+        "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777",
+        "matchingExtrinsics": 0,
+        "status": {
+          "version": 24,
+          "plan": {
+            "codeHash": "0xabdccec17e11e4963479e3ed970998a74a1312ff334144c7459a402927a3639c",
+            "version": 25,
+            "earliestHeight": 36
+          },
+          "applied": null
+        }
+      },
+      {
+        "height": 88,
+        "block": "0x07ff60929fadac1defb93826737136c0ef08a3053686059ddef88ab91c3301a2",
+        "stateRoot": "0xca2786fe4fb8295eb1d59d1812aec09b1bbda75b568f93041d1f1a4c37ae5e71",
+        "version": 25,
+        "wasmSha256": "50bbc931f08b6080f97b25b47100f39ac579d188989e1390daef107350431037",
+        "matchingExtrinsics": 1,
+        "status": {
+          "version": 25,
+          "plan": null,
+          "applied": {
+            "height": 88,
+            "oldVersion": 24,
+            "newVersion": 25,
+            "codeHash": "0xabdccec17e11e4963479e3ed970998a74a1312ff334144c7459a402927a3639c"
+          }
+        }
+      },
+      {
+        "height": 89,
+        "block": "0x963296ef4b095bddb589fd17654dc51ee0e6ff9b78f9716346a0fd9c079388f0",
+        "stateRoot": "0x56644bfa6e79f00a77491e595a7de550f7f589a0140f1d24280977302a9c0cda",
+        "version": 25,
+        "wasmSha256": "50bbc931f08b6080f97b25b47100f39ac579d188989e1390daef107350431037",
+        "matchingExtrinsics": 0,
+        "status": {
+          "version": 25,
+          "plan": null,
+          "applied": {
+            "height": 88,
+            "oldVersion": 24,
+            "newVersion": 25,
+            "codeHash": "0xabdccec17e11e4963479e3ed970998a74a1312ff334144c7459a402927a3639c"
+          }
+        }
+      }
+    ]
+  },
+  "fundedOrdersPerSide": 64,
+  "receiptsBeforeUpgrade": {
+    "fund-makers": 16,
+    "nominate-register": 2,
+    "assign": 1,
+    "earn-publish-commission": 2,
+    "distribute-alpha": 16,
+    "alpha-stake": 2,
+    "additional-subnet-stake": 14,
+    "prior-partial-withdrawal": 1,
+    "place": 128,
+    "replace": 32,
+    "cancel": 32,
+    "take": 32,
+    "replenish": 64,
+    "witness-ask": 1,
+    "withdraw-during-migration": 1
+  },
+  "custody": {
+    "checkpoints": [
+      {
+        "height": 87,
+        "block": "0xe2f05877679a43fd25cc7d9a0f50094a8af60107acde6b0fc3099220167fdb01",
+        "stateRoot": "0x07932d4a7756435b3d7e215c4784dbdbe0e1f20fa4f6b8701732502d659dc147",
+        "runtime": 24,
+        "legacyRows": 16,
+        "compactRows": 0,
+        "legacyValueBytes": 768,
+        "compactValueBytes": 0,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "7936c3802e879e554c07dbefde7fef611d39301162b270abb43bda4220599dfc"
+      },
+      {
+        "height": 88,
+        "block": "0x07ff60929fadac1defb93826737136c0ef08a3053686059ddef88ab91c3301a2",
+        "stateRoot": "0xca2786fe4fb8295eb1d59d1812aec09b1bbda75b568f93041d1f1a4c37ae5e71",
+        "runtime": 25,
+        "legacyRows": 16,
+        "compactRows": 0,
+        "legacyValueBytes": 768,
+        "compactValueBytes": 0,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "7936c3802e879e554c07dbefde7fef611d39301162b270abb43bda4220599dfc"
+      },
+      {
+        "height": 89,
+        "block": "0x963296ef4b095bddb589fd17654dc51ee0e6ff9b78f9716346a0fd9c079388f0",
+        "stateRoot": "0x56644bfa6e79f00a77491e595a7de550f7f589a0140f1d24280977302a9c0cda",
+        "runtime": 25,
+        "legacyRows": 15,
+        "compactRows": 1,
+        "legacyValueBytes": 720,
+        "compactValueBytes": 17,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "7936c3802e879e554c07dbefde7fef611d39301162b270abb43bda4220599dfc"
+      },
+      {
+        "height": 90,
+        "block": "0xa86d904e0807be60bea9603604566db9d07c0aa44fa9af14dbd62b715404416c",
+        "stateRoot": "0x8668fed6b018d823f3ab88c2d6b5314f220123f21bdc67d68f9d2ce21bc725dd",
+        "runtime": 25,
+        "legacyRows": 13,
+        "compactRows": 3,
+        "legacyValueBytes": 624,
+        "compactValueBytes": 43,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 91,
+        "block": "0xbdf1a2467e53cf6a8632371d1343a71d1ee587575dcbe06119235edf314edeff",
+        "stateRoot": "0x5a3ffbefe5e4b0c6a3eac3173130d1cade85505e9e2a956dd9cbb20aef24bf08",
+        "runtime": 25,
+        "legacyRows": 12,
+        "compactRows": 4,
+        "legacyValueBytes": 576,
+        "compactValueBytes": 60,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 92,
+        "block": "0x724955a5455f621a28559f314b09dba03e6dd06858c57fde434e2ee36e330fe4",
+        "stateRoot": "0x2e0ffd8032cf257e356155f353e353ef30ebc3b510c0fdef82d38b0c45fd3a18",
+        "runtime": 25,
+        "legacyRows": 11,
+        "compactRows": 5,
+        "legacyValueBytes": 528,
+        "compactValueBytes": 77,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 93,
+        "block": "0x4804570bc60f8d1ceacb895719e45d025a3cfe6f519019c22320e5b89f2cf369",
+        "stateRoot": "0xf6a2adbb5652fc5f969758c90f04461dca9b949ca46f7a3a9c8a773a1f673898",
+        "runtime": 25,
+        "legacyRows": 10,
+        "compactRows": 6,
+        "legacyValueBytes": 480,
+        "compactValueBytes": 94,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 94,
+        "block": "0x2f0e68b35fc8d2ddeb35f10ab241df3faa3bd9d465b0aee675473b251e6421f5",
+        "stateRoot": "0x52f6af15b0da1a480a0fbb7c3c5304c27d52de877908277f819196d8df6807dd",
+        "runtime": 25,
+        "legacyRows": 9,
+        "compactRows": 7,
+        "legacyValueBytes": 432,
+        "compactValueBytes": 111,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 95,
+        "block": "0xc68197f8d0d990405b75df2a287f0974b132c7587f7d0dc507fad2ba67eba0ef",
+        "stateRoot": "0xbdf435b94afc74c1768c4c676b847d50d7e40d1dfd8611d9caccb1637d609eab",
+        "runtime": 25,
+        "legacyRows": 8,
+        "compactRows": 8,
+        "legacyValueBytes": 384,
+        "compactValueBytes": 128,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 96,
+        "block": "0x779cb5908625454cce151d577bd98c8f0645811ee524c95153053b341a40ddc6",
+        "stateRoot": "0x1cd0985d1c085c552bcbc49f42a36c557cd44bcc298a1a98bf8d7df837c1a01a",
+        "runtime": 25,
+        "legacyRows": 7,
+        "compactRows": 9,
+        "legacyValueBytes": 336,
+        "compactValueBytes": 145,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 97,
+        "block": "0x6a661faf3df0fc82ec9b550d0734362f85c27020819f45b3deb7b14baeb9937f",
+        "stateRoot": "0x6d4699828e712e00b379940023ca4640460b9c6d50648cad4cd53f5d6beb770c",
+        "runtime": 25,
+        "legacyRows": 6,
+        "compactRows": 10,
+        "legacyValueBytes": 288,
+        "compactValueBytes": 162,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 98,
+        "block": "0x2b7682ad2f0fec1f148962f4335456ae7ac6aa9d368b29bcaaf610a788194a09",
+        "stateRoot": "0x70ff7f472071bed49d1c9ae712a308dae64d347e838f45d246e668b01f2279fa",
+        "runtime": 25,
+        "legacyRows": 5,
+        "compactRows": 11,
+        "legacyValueBytes": 240,
+        "compactValueBytes": 179,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 99,
+        "block": "0x96863df892ab69871de7d40ec410c56a3c01a84f9827765edb18e970a7f26495",
+        "stateRoot": "0xe69c0f4cc29211ced9530af8cc0b4e772dddef9678bb3eb5a519da0dfea7baaf",
+        "runtime": 25,
+        "legacyRows": 4,
+        "compactRows": 12,
+        "legacyValueBytes": 192,
+        "compactValueBytes": 196,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 100,
+        "block": "0x299b89a54d541fdfe74490aa99bc93535423f566faf07c86fd433e8c31080661",
+        "stateRoot": "0x491c9ee1a9deead75dc322d580bec4708a6594a1d18591b3ea7cda20924e7597",
+        "runtime": 25,
+        "legacyRows": 3,
+        "compactRows": 13,
+        "legacyValueBytes": 144,
+        "compactValueBytes": 213,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 101,
+        "block": "0x153faac29f01b589204229ac43a6d6da8f3f93c399c3ddfec9b07da8a01c8d4a",
+        "stateRoot": "0x7111670566ec4b3c3860ed35f0a7df7e0bb51b551366633b23a7a03471ae77ea",
+        "runtime": 25,
+        "legacyRows": 2,
+        "compactRows": 14,
+        "legacyValueBytes": 96,
+        "compactValueBytes": 230,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 102,
+        "block": "0x55bb2a595328590fb7e3fc946ac9a3662b689c99339f2d57f912abddcb233177",
+        "stateRoot": "0xf8237c4161a766f0fa92bdcf2dbbc3bd83a1fd63c4195314b5f320f44afa4bf8",
+        "runtime": 25,
+        "legacyRows": 1,
+        "compactRows": 15,
+        "legacyValueBytes": 48,
+        "compactValueBytes": 247,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 103,
+        "block": "0xc8e0f00e8ac11a6effb54594253a07923c7fd2ba5c59a45331bd75def389c486",
+        "stateRoot": "0xc236ba6bef1ee410d14affd69a5831d2fab129e0f9bf0b630364969e04d7bd55",
+        "runtime": 25,
+        "legacyRows": 0,
+        "compactRows": 16,
+        "legacyValueBytes": 0,
+        "compactValueBytes": 264,
+        "migrationComplete": false,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      },
+      {
+        "height": 104,
+        "block": "0x268becf6736fc58bc2c06e28225a57997312a632db10944dd5c2ca1ad976b7b6",
+        "stateRoot": "0x04db999564444b1f19bef9bacb3da0d8c7366a87f24e3ca70fbe5b476dc98a95",
+        "runtime": 25,
+        "legacyRows": 0,
+        "compactRows": 16,
+        "legacyValueBytes": 0,
+        "compactValueBytes": 264,
+        "migrationComplete": true,
+        "normalizedPositionsSha256": "34af8a811a75af7752918a504b101e9d3d81e3a30717ebabbb44ab110cff4888"
+      }
+    ],
+    "ordersSha256": "1925290298a2f8e84e9b31882e9dde7fc0930f93ad452ec6c8c3276094e5176b",
+    "stakeBeforeGrains": 5000100,
+    "escrowAfterMigration": {
+      "liquid": 24839971456,
+      "bonded": 150000000,
+      "nominated": 10000000,
+      "immature": 0,
+      "unbonding": 0,
+      "bids": 28544,
+      "service_reserves": 0,
+      "fee_grants": 0,
+      "reward_purchases": 0
+    },
+    "inFlightWithdrawal": {
+      "height": 90,
+      "holder": "076b286c40d19b57b4b5bd82e884598dcf209f0bf4c3c6aec5331f1f8d5ebc94",
+      "alphaReceivedGrains": 299987,
+      "feeGrains": 1000000
+    },
+    "openOrdersPerSide": {
+      "Buy": 64,
+      "Sell": 64
+    },
+    "preservedNonzeroWithdrawalHistory": true,
+    "unchangedStores": {
+      "Silt.Bonds": "fc5fabe26dd20df666f02ccf1137330aa8e514d56bfefbbc8b30e22f745374c7",
+      "Silt.Immature": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "Silt.NativeBurned": "8debe3aa07acb40904a50374b486885788a2e1fee8c9a717e9c37995cece135f",
+      "Silt.Nominees": "1ca35e86ba1579353ce436af054fa5e4f1f2226a0a819a385fce30ea79d5ff53",
+      "Silt.PowIssued": "a9856cd1fb837e593dc3c31051109e9afac70f6548ec690e1c0c47fd76170e79",
+      "Silt.TerminalPow": "580a132de306e9c126bff946be816cfb165f500ea3529d906446a47564a3d12e",
+      "SiltDelegation.ExitAdvances": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltDelegation.ExitBounds": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltDelegation.ExitShares": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltDelegation.Exits": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltDelegation.ValidatorExitShares": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltEconomy.GrantEscrow": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltEconomy.Grants": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltMarket.BookState": "83d8ce80bd9cb3560bd883665d3421fabcc7add6a0199d3443e8880bce199306",
+      "SiltMarket.Books": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltMarket.ById": "f00e04393610b97d236d41b867be59109943fbcb35d534059aedaef7fa7ba52f",
+      "SiltMarket.ByOwner": "7b80db07025263216d065e61c4a19e09176ea42ad99c667f183ca2d19ac7538b",
+      "SiltMarket.NativeEscrow": "4cd2e3825a3f00194cfb14d6b0376bf1acb35818266dd2248b34ac521c1c06b9",
+      "SiltMarket.OrderPages": "349b56ef994c138c84aa5ee4d6a9b7f2b269b9d0b5889d33bbe92bc944f266a3",
+      "SiltRewardBuy.Escrow": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltRewardBuy.Head": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltRewardBuy.Plans": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltRewardBuy.Queue": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltRewardBuy.Tail": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltServices.Escrow": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltServices.Offers": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltServices.Purchases": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltServices.Sponsors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltStake.UnlockTotal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltStake.Unlocking": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltSubnets.Burned": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SiltSubnets.Networks": "dcc7ff402fbfe7ac8a4b680694b09fc7174aee3ddc1109d8d4c267b92496f5ff"
+    }
+  },
+  "signerRestartDuringMigration": {
+    "finalizedBeforeStop": 90,
+    "block": "0xa86d904e0807be60bea9603604566db9d07c0aa44fa9af14dbd62b715404416c",
+    "legacyRows": 13,
+    "compactRows": 3,
+    "finalizedAfterRestart": 91
+  },
+  "post": {
+    "genesis": "0x5369fb95d2a971651bc4484f3a43b16a93e57838aa204aa2ad21457c1891cc9a",
+    "runtime": 25,
+    "preUpgradeBlock": "0xe2f05877679a43fd25cc7d9a0f50094a8af60107acde6b0fc3099220167fdb01",
+    "fill": {
+      "block": "0x02505db42b220d4c7b2f38ae582995ae83f795c0cb40f4c164730fd265279279",
+      "height": 107,
+      "id": "69f0ff4aa8678da045b550fc8befddeefe14b53c3b708197d0d03b4191f5bd45",
+      "fee": 1000000,
+      "oldId": 225,
+      "alphaReceived": 4000,
+      "makerSiltReceived": 1000
+    },
+    "cancel": {
+      "height": 106,
+      "block": "0x7f4214acb62a3431b1fe7e4eaddb9993a7fcb68d89e865d7163f137e76ed6931",
+      "fee": 1000000,
+      "id": "3b240cf7fdfa192a94169b0bed752f970620bb87eb13a4597716f8d3c09408f8",
+      "extrinsicHash": "0x59fa1c1afff533e2ffd922aefb313ad35561c065ad47a87af53f9eedcddac7f3",
+      "signedAtHeight": 87,
+      "oldId": 223,
+      "siltReleased": 416
+    },
+    "alphaExit": {
+      "block": "0x54a7defb6fc6d9aac17396461b66230969981cdd30a01063dce4a223d2fad2c7",
+      "height": 108,
+      "id": "eda3b822da8e8503cefda95399b253b0ab21db989df13d5febdf60d1da70ecc1",
+      "fee": 1000000,
+      "alphaReceived": 400000
+    }
+  },
+  "identicalPeerAuditSha256": "b644162f635954379bbb31f204e53eb650ea3dd7c07d379be693a8da5c412ebe"
+}

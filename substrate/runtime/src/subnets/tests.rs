@@ -933,3 +933,32 @@ fn signed_fee_grants_cover_only_the_bound_parallel_job_and_nonce() {
         audit(&asset, 0).unwrap();
     });
 }
+
+#[test]
+fn indexes_preexisting_subnets_incrementally_without_changing_the_asset() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let mut symbols = Vec::new();
+        crate::add_balance(&OWNER, 100*GRAIN_UNIT).unwrap();
+        for name in ["VEC", "SCI", "LAB"] {
+            call(OWNER, 1, register(name, objective(), false, None, 100*GRAIN_UNIT)).unwrap();
+            symbols.push(AssetId::try_from(name.as_bytes().to_vec()).unwrap());
+        }
+        // Old state has intact network records, no numeric indices.
+        for id in &symbols {
+            Symbols::remove(Netuids::take(id).unwrap());
+        }
+        LastNetuid::kill();
+        let before: Vec<_> = symbols.iter().map(get).collect();
+        index_existing();
+        assert_eq!(Netuids::iter().count(), 1);
+        call(OWNER, 2, register("NEW", objective(), false, None, 100*GRAIN_UNIT)).unwrap();
+        let new: AssetId = b"NEW".to_vec().try_into().unwrap();
+        let assigned = Netuids::get(&new);
+        for _ in 0..6 { index_existing(); }
+        assert!(Indexed::exists());
+        assert_eq!(Netuids::get(new), assigned);
+        assert_eq!(Netuids::iter().count(), 4);
+        assert_eq!(before, symbols.iter().map(get).collect::<Vec<_>>());
+        for id in &symbols { assert_eq!(Symbols::get(Netuids::get(id).unwrap()).as_ref(), Some(id)); }
+    });
+}

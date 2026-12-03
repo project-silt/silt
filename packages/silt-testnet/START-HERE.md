@@ -1,5 +1,7 @@
 # Silt operator guides
 
+For the invitation rehearsal, see the [reviewed Linux ARM64 release](V20-REVIEWED.md) and the [separate-host setup](SEPARATE-HOSTS.md). The operator toolbox and minimal peer have distinct image IDs in the kit.
+
 For the current standalone SDK release, use the operator guide linked from the [project overview](../../README.md). It covers the release image, raw genesis, ordinary Substrate RPC, ML-DSA wallet and election checkpoint.
 
 ## Historical v8 testnet

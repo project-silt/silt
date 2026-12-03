@@ -1,0 +1,95 @@
+{
+  "scope": "Compiled runtime epoch scheduler and storage proof on synthetic funded state; excludes chain staking, other extrinsics, networking and disk I/O.",
+  "platform": "arm64",
+  "system": "Darwin",
+  "osVersion": "27.2.1",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "linkedFullCommissionAndQueueCleanup": true,
+  "nullHistoricalEdgeLimit": null,
+  "hostProfile": "development",
+  "guestProfile": "release",
+  "epochSourceSha256": "a1a1d6183502b9a99c573d3c7e314e6b8533a687880e5b4f785f0ab14d802a86",
+  "guestSha256": "524355a3426d963ffa5b684ae7afe6b16bae40f4d70060c9a09245029a7161e7",
+  "exploreLimits": null,
+  "cases": {
+    "liquid_256_256_257": {
+      "encoded_bytes": 818341,
+      "compact_bytes": 700518,
+      "samples": 12,
+      "median_ns": 209137709,
+      "p95_ns": 365021750,
+      "max_ns": 365021750,
+      "state_root": "0ab54279bbb0f84e91b311a261670946a69873fd35b501d864c85b694d603adf"
+    },
+    "null_512_1_513": {
+      "encoded_bytes": 1601471,
+      "compact_bytes": 1417403,
+      "samples": 12,
+      "median_ns": 329703792,
+      "p95_ns": 774067458,
+      "max_ns": 774067458,
+      "state_root": "f3a67cbf307b6c57f03618c857bc01c9492bd871e589bb1d953874c0d2d1355f"
+    },
+    "yuma_256_256_257": {
+      "encoded_bytes": 818327,
+      "compact_bytes": 700504,
+      "samples": 12,
+      "median_ns": 180576250,
+      "p95_ns": 503880375,
+      "max_ns": 503880375,
+      "state_root": "ca16e8f4c2a22268e3fed3ebfb3cb705ea00a4c2c272e20fbd663546ac48e8e7"
+    }
+  },
+  "machine": "Apple M5, 10 CPU cores, 32 GiB RAM",
+  "completeBlockScope": "Unmodified release Wasm; signed one-seat NPoS parent, one holder transfer, synthetically populated funded subnet, in-memory trie, same state on every repetition. Excludes node disk commit, network propagation, and reaching distributed finality.",
+  "completeBlockImports": [
+    {
+      "block": 26,
+      "case": "liquid_256_256_257",
+      "committeeSize": 1,
+      "compactProofBytes": 703497,
+      "extrinsics": 2,
+      "finalStateRoot": "0x324fcab0ff04386ec862fb583dcd753b912a83aa0564349efd26b665c0047547",
+      "maxNs": 453307375,
+      "medianNs": 260503750,
+      "paidGrains": 1000000000,
+      "productionWasmSha256": "541ee3f158c2df173721556fb73cf4bc4803b5386ee246559f84fea0d8aff5f3",
+      "proofBytes": 822863,
+      "samples": 12,
+      "uids": 256,
+      "wireBytes": 10697
+    },
+    {
+      "block": 26,
+      "case": "null_512_1_513",
+      "committeeSize": 1,
+      "compactProofBytes": 1463365,
+      "extrinsics": 2,
+      "finalStateRoot": "0xe1dc83d2394ed19f575f04348617d979b379081055506843b0044d9207ce6222",
+      "maxNs": 359148167,
+      "medianNs": 354392458,
+      "paidGrains": 1000000000,
+      "productionWasmSha256": "541ee3f158c2df173721556fb73cf4bc4803b5386ee246559f84fea0d8aff5f3",
+      "proofBytes": 1671996,
+      "samples": 12,
+      "uids": 512,
+      "wireBytes": 10697
+    },
+    {
+      "block": 26,
+      "case": "yuma_256_256_257",
+      "committeeSize": 1,
+      "compactProofBytes": 703483,
+      "extrinsics": 2,
+      "finalStateRoot": "0x9cfaffd07f6f8477d06cfb3d1500bc23905ecb7eeae2da250dbff552f81a0e85",
+      "maxNs": 209413458,
+      "medianNs": 193810167,
+      "paidGrains": 1000000000,
+      "productionWasmSha256": "541ee3f158c2df173721556fb73cf4bc4803b5386ee246559f84fea0d8aff5f3",
+      "proofBytes": 822849,
+      "samples": 12,
+      "uids": 256,
+      "wireBytes": 10697
+    }
+  ]
+}
