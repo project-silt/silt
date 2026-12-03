@@ -106,9 +106,8 @@ siltcli nominate 0.05 VALIDATOR_STAKING_ADDRESS
 siltcli stake
 siltcli rewards
 siltcli rewards --all
-siltcli unbond 0.05
+siltcli unstake 0.05
 siltcli stake
-siltcli withdraw
 ```
 
 Copy the validator’s **staking address** from `validators`. A validator can rotate its signing key while retaining that address. The validator list shows the elected set at the displayed finalized block. During early mining the finalized head can still be genesis.
@@ -117,7 +116,9 @@ Copy the validator’s **staking address** from `validators`. A validator can ro
 
 `rewards` reports gross SILT credited from subsidies and transaction fees. The default window covers the latest 24 finalized blocks. Use `--all` for the total since launch, or `--from-block 48 --to-block 64` for an inclusive range. Longer reports read historical states for every staking block in the range and can require an archive RPC. On SDK v12 through v15 the CLI reads the gross credit recorded in each block, including any amount routed into an automatic alpha purchase. Older chains use their original elected-stake payout rule. If your wallet also validates, the total includes both roles. You can read `stake` and `rewards` for another wallet with `--address ADDRESS`.
 
-`unbond` moves the amount you choose from your nomination into an unlocking queue. Use `stake` to see the exact maturity height. In the current runtime the delay is 32 blocks. Your old allocation can continue earning until the next committee takes over. If that election is delayed, the portion still backing the committee stays locked even after maturity. Once `stake` shows a withdrawable amount, run `withdraw` to move it to your spendable balance. Wallets with both roles share one withdrawal queue. Keep enough spendable SILT for the withdrawal fee.
+On an activated SDK v29 chain, `unstake 0.05` returns 0.05 nominated SILT to the spendable balance on inclusion. The fee is accounted for separately. Use `unstake AMOUNT --self-bond` for a validator. The network can reject a validator exit that would leave insufficient self-bonded backing. Previously queued SILT can be collected in one `withdraw` after activation. A wallet can spend returned principal even while the old committee finishes its signing duties. A previously elected allocation can earn its final signing rewards before the new allocation takes effect.
+
+On v28 and earlier, `unbond` moves the amount you choose from your nomination into an unlocking queue. Use `stake` to see the exact maturity height. The delay on those versions is 32 blocks. Your old allocation can continue earning until the next committee takes over. If that election is delayed, the portion still backing the committee stays locked even after maturity. Once `stake` shows a withdrawable amount, run `withdraw` to move it to your spendable balance. Wallets with both roles share one withdrawal queue. Keep enough spendable SILT for the withdrawal fee.
 
 To repeat this flow on five local nodes, build the image above and run this command with a fresh output path.
 

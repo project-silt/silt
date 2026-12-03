@@ -229,101 +229,110 @@
 <span id="L208">    if (validator) rows.push([&quot;Validator&quot;, encodeAddress(&quot;0x&quot; + validator, 42)])</span>
 <span id="L209">    if (review.commission != null)</span>
 <span id="L210">      rows.push([&quot;Validator commission&quot;, ((review.commission * 100) / 65535).toFixed(2) + &quot;%&quot;])</span>
-<span id="L211">    if (review.selfExit)</span>
-<span id="L212">      rows.push([&quot;Remaining self-bond&quot;, formatUnits(review.selfExit.remaining) + &quot; SILT&quot;])</span>
-<span id="L213">    if (review.currentCommission != null &amp;&amp; review.currentCommission !== review.commission)</span>
-<span id="L214">      rows.push([</span>
-<span id="L215">        &quot;Current epoch commission&quot;,</span>
-<span id="L216">        ((review.currentCommission * 100) / 65535).toFixed(2) + &quot;%&quot;,</span>
-<span id="L217">      ])</span>
-<span id="L218">    if (review.selfExit?.elected)</span>
-<span id="L219">      rows.push([</span>
-<span id="L220">        &quot;Signing duties&quot;,</span>
-<span id="L221">        review.selfExit.sole</span>
-<span id="L222">          ? &quot;You are the only elected validator. Keep signing until a replacement is elected. Stopping can halt finality and delay your withdrawal.&quot;</span>
-<span id="L223">          : &quot;Keep signing while you are elected.&quot;,</span>
-<span id="L224">      ])</span>
-<span id="L225">  } else if (kind === &quot;plan&quot;) {</span>
-<span id="L226">    review = await reviewPlan(snap.call, base)</span>
-<span id="L227">    request = {</span>
-<span id="L228">      operation,</span>
-<span id="L229">      genesis: review.genesis,</span>
-<span id="L230">      nonce: review.nonce,</span>
-<span id="L231">      ...feeInstruction(review.feeQuote),</span>
-<span id="L232">    }</span>
-<span id="L233">    if (operation === &quot;configure&quot;) {</span>
-<span id="L234">      const terms = buyTerms(percent, limit, cap, review.lotSize)</span>
-<span id="L235">      Object.assign(request, {</span>
-<span id="L236">        ticker,</span>
-<span id="L237">        bps: terms.bps,</span>
-<span id="L238">        maxPrice: terms.maxPrice,</span>
-<span id="L239">        maxSpend: terms.maxSpend,</span>
-<span id="L240">      })</span>
-<span id="L241">      rows = [</span>
-<span id="L242">        [&quot;Buy&quot;, ticker],</span>
-<span id="L243">        [&quot;Share of SILT staking rewards&quot;, String(terms.bps / 100) + &quot;%&quot;],</span>
-<span id="L244">        [&quot;Price ceiling&quot;, formatUnits(terms.perWhole) + &quot; SILT&quot;],</span>
-<span id="L245">        [&quot;Purchase cap&quot;, formatUnits(terms.maxSpend) + &quot; SILT&quot;],</span>
-<span id="L246">      ]</span>
-<span id="L247">    } else rows = [[&quot;Cancel purchases of&quot;, review.plan.ticker]]</span>
-<span id="L248">  } else throw new Error(&quot;Unsupported Silt transaction.&quot;)</span>
-<span id="L249">  return {</span>
-<span id="L250">    kind,</span>
-<span id="L251">    address,</span>
-<span id="L252">    endpoint: view.endpoint,</span>
-<span id="L253">    review,</span>
-<span id="L254">    request: request || review.request,</span>
-<span id="L255">    rows: [</span>
-<span id="L256">      [&quot;From&quot;, address],</span>
-<span id="L257">      [&quot;Network&quot;, snap.name],</span>
-<span id="L258">      ...rows,</span>
-<span id="L259">      ...feeRows(review),</span>
-<span id="L260">      [&quot;Finalized block&quot;, String(review.height)],</span>
-<span id="L261">    ],</span>
-<span id="L262">  }</span>
-<span id="L263">}</span>
-<span id="L264"></span>
-<span id="L265">const submitters = {</span>
-<span id="L266">  transfer: submitTransfer,</span>
-<span id="L267">  trade: submitTrade,</span>
-<span id="L268">  stake: submitStake,</span>
-<span id="L269">  plan: submitPlan,</span>
-<span id="L270">}</span>
-<span id="L271">export async function submit(prepared, password, sign, stillSelected) {</span>
-<span id="L272">  const { review, kind, request, address, endpoint } = prepared</span>
-<span id="L273">  const key = pendingKey(review.genesis, review.account)</span>
-<span id="L274">  await navigator.locks.request(key, { ifAvailable: true }, async (lock) =&gt; {</span>
-<span id="L275">    if (!lock || (await db.get(key))[key])</span>
-<span id="L276">      throw new Error(&quot;This account already has a pending transaction.&quot;)</span>
-<span id="L277">    async function checkSelection() {</span>
-<span id="L278">      const config = (await db.get(networkKey))[networkKey]</span>
-<span id="L279">      if (!stillSelected() || config?.genesis !== review.genesis || config.endpoint !== endpoint)</span>
-<span id="L280">        throw new Error(&quot;Account or network changed. Review the transaction again.&quot;)</span>
-<span id="L281">    }</span>
-<span id="L282">    await checkSelection()</span>
-<span id="L283">    const signed = await sign(address, password, kind, request)</span>
-<span id="L284">    if (signed.account !== review.account)</span>
-<span id="L285">      throw new Error(&quot;The signer returned a different account.&quot;)</span>
-<span id="L286">    await checkSelection()</span>
-<span id="L287">    const snap = await snapshot(endpointConfig(endpoint, review.genesis))</span>
-<span id="L288">    const pending = {</span>
-<span id="L289">      kind,</span>
-<span id="L290">      account: review.account,</span>
-<span id="L291">      genesis: review.genesis,</span>
-<span id="L292">      height: review.height,</span>
-<span id="L293">      block: review.block,</span>
-<span id="L294">      nonce: review.nonce,</span>
-<span id="L295">      fee: review.fee,</span>
-<span id="L296">      ...(review.feeQuote ? { feeQuote: review.feeQuote } : {}),</span>
-<span id="L297">      ...signed,</span>
-<span id="L298">    }</span>
-<span id="L299">    await checkSelection()</span>
-<span id="L300">    await db.set({ [key]: pending })</span>
-<span id="L301">    try {</span>
-<span id="L302">      await submitters[kind](snap.call, review, signed)</span>
-<span id="L303">    } catch (error) {</span>
-<span id="L304">      if (error.mayHaveBeenSubmitted === false) await db.remove(key)</span>
-<span id="L305">      throw error</span>
-<span id="L306">    }</span>
-<span id="L307">  })</span>
-<span id="L308">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L211">    if (operation === &quot;unbond&quot; || operation === &quot;unbondSelf&quot;) {</span>
+<span id="L212">      rows.push([&quot;Spendable SILT&quot;, review.instantExit</span>
+<span id="L213">        ? &quot;Returned in this transaction.&quot;</span>
+<span id="L214">        : &quot;Collect after 32 blocks and release by the election.&quot;])</span>
+<span id="L215">      if (review.instantExit &amp;&amp; review.selfExit)</span>
+<span id="L216">        rows.push([&quot;Network requirement&quot;, &quot;Enough validator self-bonds must remain for the next committee. A rejected request can incur the network fee.&quot;])</span>
+<span id="L217">    } else if (operation === &quot;undelegate&quot;) {</span>
+<span id="L218">      rows.push([&quot;Destination&quot;, &quot;Spendable &quot; + ticker + &quot; in this account.&quot;])</span>
+<span id="L219">    }</span>
+<span id="L220">    if (review.selfExit)</span>
+<span id="L221">      rows.push([&quot;Remaining self-bond&quot;, formatUnits(review.selfExit.remaining) + &quot; SILT&quot;])</span>
+<span id="L222">    if (review.currentCommission != null &amp;&amp; review.currentCommission !== review.commission)</span>
+<span id="L223">      rows.push([</span>
+<span id="L224">        &quot;Current epoch commission&quot;,</span>
+<span id="L225">        ((review.currentCommission * 100) / 65535).toFixed(2) + &quot;%&quot;,</span>
+<span id="L226">      ])</span>
+<span id="L227">    if (review.selfExit?.elected)</span>
+<span id="L228">      rows.push([</span>
+<span id="L229">        &quot;Signing duties&quot;,</span>
+<span id="L230">        review.selfExit.sole &amp;&amp; !review.instantExit</span>
+<span id="L231">          ? &quot;You are the only elected validator. Keep signing until a replacement is elected. Stopping can halt finality and delay your withdrawal.&quot;</span>
+<span id="L232">          : &quot;Keep signing while you are elected.&quot;,</span>
+<span id="L233">      ])</span>
+<span id="L234">  } else if (kind === &quot;plan&quot;) {</span>
+<span id="L235">    review = await reviewPlan(snap.call, base)</span>
+<span id="L236">    request = {</span>
+<span id="L237">      operation,</span>
+<span id="L238">      genesis: review.genesis,</span>
+<span id="L239">      nonce: review.nonce,</span>
+<span id="L240">      ...feeInstruction(review.feeQuote),</span>
+<span id="L241">    }</span>
+<span id="L242">    if (operation === &quot;configure&quot;) {</span>
+<span id="L243">      const terms = buyTerms(percent, limit, cap, review.lotSize)</span>
+<span id="L244">      Object.assign(request, {</span>
+<span id="L245">        ticker,</span>
+<span id="L246">        bps: terms.bps,</span>
+<span id="L247">        maxPrice: terms.maxPrice,</span>
+<span id="L248">        maxSpend: terms.maxSpend,</span>
+<span id="L249">      })</span>
+<span id="L250">      rows = [</span>
+<span id="L251">        [&quot;Buy&quot;, ticker],</span>
+<span id="L252">        [&quot;Share of SILT staking rewards&quot;, String(terms.bps / 100) + &quot;%&quot;],</span>
+<span id="L253">        [&quot;Price ceiling&quot;, formatUnits(terms.perWhole) + &quot; SILT&quot;],</span>
+<span id="L254">        [&quot;Purchase cap&quot;, formatUnits(terms.maxSpend) + &quot; SILT&quot;],</span>
+<span id="L255">      ]</span>
+<span id="L256">    } else rows = [[&quot;Cancel purchases of&quot;, review.plan.ticker]]</span>
+<span id="L257">  } else throw new Error(&quot;Unsupported Silt transaction.&quot;)</span>
+<span id="L258">  return {</span>
+<span id="L259">    kind,</span>
+<span id="L260">    address,</span>
+<span id="L261">    endpoint: view.endpoint,</span>
+<span id="L262">    review,</span>
+<span id="L263">    request: request || review.request,</span>
+<span id="L264">    rows: [</span>
+<span id="L265">      [&quot;From&quot;, address],</span>
+<span id="L266">      [&quot;Network&quot;, snap.name],</span>
+<span id="L267">      ...rows,</span>
+<span id="L268">      ...feeRows(review),</span>
+<span id="L269">      [&quot;Finalized block&quot;, String(review.height)],</span>
+<span id="L270">    ],</span>
+<span id="L271">  }</span>
+<span id="L272">}</span>
+<span id="L273"></span>
+<span id="L274">const submitters = {</span>
+<span id="L275">  transfer: submitTransfer,</span>
+<span id="L276">  trade: submitTrade,</span>
+<span id="L277">  stake: submitStake,</span>
+<span id="L278">  plan: submitPlan,</span>
+<span id="L279">}</span>
+<span id="L280">export async function submit(prepared, password, sign, stillSelected) {</span>
+<span id="L281">  const { review, kind, request, address, endpoint } = prepared</span>
+<span id="L282">  const key = pendingKey(review.genesis, review.account)</span>
+<span id="L283">  await navigator.locks.request(key, { ifAvailable: true }, async (lock) =&gt; {</span>
+<span id="L284">    if (!lock || (await db.get(key))[key])</span>
+<span id="L285">      throw new Error(&quot;This account already has a pending transaction.&quot;)</span>
+<span id="L286">    async function checkSelection() {</span>
+<span id="L287">      const config = (await db.get(networkKey))[networkKey]</span>
+<span id="L288">      if (!stillSelected() || config?.genesis !== review.genesis || config.endpoint !== endpoint)</span>
+<span id="L289">        throw new Error(&quot;Account or network changed. Review the transaction again.&quot;)</span>
+<span id="L290">    }</span>
+<span id="L291">    await checkSelection()</span>
+<span id="L292">    const signed = await sign(address, password, kind, request)</span>
+<span id="L293">    if (signed.account !== review.account)</span>
+<span id="L294">      throw new Error(&quot;The signer returned a different account.&quot;)</span>
+<span id="L295">    await checkSelection()</span>
+<span id="L296">    const snap = await snapshot(endpointConfig(endpoint, review.genesis))</span>
+<span id="L297">    const pending = {</span>
+<span id="L298">      kind,</span>
+<span id="L299">      account: review.account,</span>
+<span id="L300">      genesis: review.genesis,</span>
+<span id="L301">      height: review.height,</span>
+<span id="L302">      block: review.block,</span>
+<span id="L303">      nonce: review.nonce,</span>
+<span id="L304">      fee: review.fee,</span>
+<span id="L305">      ...(review.feeQuote ? { feeQuote: review.feeQuote } : {}),</span>
+<span id="L306">      ...signed,</span>
+<span id="L307">    }</span>
+<span id="L308">    await checkSelection()</span>
+<span id="L309">    await db.set({ [key]: pending })</span>
+<span id="L310">    try {</span>
+<span id="L311">      await submitters[kind](snap.call, review, signed)</span>
+<span id="L312">    } catch (error) {</span>
+<span id="L313">      if (error.mayHaveBeenSubmitted === false) await db.remove(key)</span>
+<span id="L314">      throw error</span>
+<span id="L315">    }</span>
+<span id="L316">  })</span>
+<span id="L317">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

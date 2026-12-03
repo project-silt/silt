@@ -32,11 +32,17 @@ def elected_exposures(chain, block):
 
 
 def _snapshot(chain):
-    height, block = chain.head(finalized=True)
+    final_height, final_block = chain.head(finalized=True)
+    best_height, best_block = chain.head(finalized=False)
+    height, block = final_height, final_block
+    if best_height > final_height and not consensus(chain, final_block)["pos"]:
+        if not consensus(chain, best_block)["pos"]:
+            height, block = best_height, best_block
     version = chain.call("state_getRuntimeVersion", block)
     require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
-            "staking reads require Silt SDK runtime v10 through v28")
-    return {"genesis": chain.genesis, "height": height, "block": block}
+            "unsupported Silt runtime for staking reads")
+    return {"genesis": chain.genesis, "height": height, "block": block, "finalized": block == final_block,
+            "specVersion": version["specVersion"]}
 
 
 def _funds(chain, account, block):
@@ -66,10 +72,20 @@ def validators(chain):
     return {**report, "phase": "PoS" if state["pos"] else "PoW", "validators": rows}
 
 
-def withdrawable_grains(position, height):
-    """Mirror staking::withdraw, including mature funds still securing the active committee."""
+def instant_exits(chain, block, version):
+    if version < 29:
+        return False
+    flag = chain.call("state_call", "SiltStakeExitApi_active", "0x", block)
+    require(flag in ("0x00", "0x01"), "invalid native SILT unstaking status from node")
+    return flag == "0x01"
+
+
+def withdrawable_grains(position, height, immediate=False):
+    """Amount of already queued principal that one collection can release."""
     queue = position["unlocking"]
     total = sum(amount for _, amount in queue)
+    if immediate:
+        return total
     nominated = position["nomination"][0] if position["nomination"] else 0
     protected = max(0, position["active_exposure"] - position["bonded"] - nominated)
     require(total >= protected, "unbacked active election")
@@ -81,6 +97,7 @@ def nomination_position(chain, account_hex):
     report = _snapshot(chain)
     account = normalize_hash(account_hex)[2:]
     height, block = report["height"], report["block"]
+    immediate = instant_exits(chain, block, report["specVersion"])
     funds = _funds(chain, account, block)
     stake = funds["stake"]
     nominated, targets = stake["nomination"] or (0, [])
@@ -96,12 +113,13 @@ def nomination_position(chain, account_hex):
             "nominatedGrains": nominated, "targets": [_address(chain, bytes(t).hex()) for t in targets],
             "activeBackingGrains": stake["active_exposure"], "allocations": allocated,
             "unlocking": [{"height": h, "grains": g} for h, g in stake["unlocking"]],
-            "withdrawableGrains": withdrawable_grains(stake, height)}
+            "instantExitActive": immediate, "withdrawableGrains": withdrawable_grains(stake, height, immediate)}
 
 
 def format_validators(report):
     rows = report["validators"]
-    lines = [f"Elected validators at finalized block {report['height']} ({report['phase']})"]
+    status = "finalized" if report["finalized"] else "provisional PoW"
+    lines = [f"Elected validators at {status} block {report['height']} ({report['phase']})"]
     if not rows:
         lines.append("No elected validators at this block.")
     for row in rows:
@@ -113,17 +131,23 @@ def format_validators(report):
 
 
 def format_position(report):
-    lines = [f"Stake for {report['address']} at finalized block {report['height']}",
+    status = "finalized" if report["finalized"] else "provisional PoW"
+    lines = [f"Stake for {report['address']} at {status} block {report['height']}",
              f"Spendable        {silt_amount(report['freeGrains'])}",
              f"Self-bonded      {silt_amount(report['selfBondGrains'])}",
              f"Nominated        {silt_amount(report['nominatedGrains'])}"]
     for target in report["targets"]:
         lines.append(f"  Selected validator  {target}")
-    lines.append(f"Active backing   {silt_amount(report['activeBackingGrains'])}")
+    lines.append(f"Election backing {silt_amount(report['activeBackingGrains'])}")
     for row in report["allocations"]:
         lines.append(f"  {row['address']}  {silt_amount(row['backingGrains'])}")
     if report["nominatedGrains"] and not report["activeBackingGrains"]:
         lines.append("Your nomination can start earning when an election assigns it to a validator.")
+    if report["instantExitActive"]:
+        lines.append("Unstaked nominations return to your spendable balance in the same transaction.")
+        if report["unlocking"]:
+            lines.append(f"Previously queued SILT available to collect  {silt_amount(report['withdrawableGrains'])}")
+        return "\n".join(lines)
     for row in report["unlocking"]:
         lines.append(f"Unlocking        {silt_amount(row['grains'])}  (matures at block {row['height']})")
     lines.append(f"Withdrawable     {silt_amount(report['withdrawableGrains'])}")

@@ -22,10 +22,10 @@ export function nativeExit(position, requestMore = false) {
   const ready = BigInt(position.withdrawable);
   let mature = 0n, nextHeight = null;
   for (const {height, amount} of position.unlocking) {
-    if (height <= position.height) mature += BigInt(amount);
+    if (position.instantExit || height <= position.height) mature += BigInt(amount);
     else if (nextHeight === null || height < nextHeight) nextHeight = height;
   }
-  const canRequest = (hasAmount(position.nominated) || hasAmount(position.bonded)) && position.unlocking.length < 64;
+  const canRequest = (hasAmount(position.nominated) || hasAmount(position.bonded)) && (position.instantExit || position.unlocking.length < 64);
   const hasQueue = position.unlocking.length > 0;
   const requesting = canRequest && (requestMore || !hasQueue);
   const step = requesting ? "request" : ready > 0n ? "collect" : hasQueue ? "wait" : "empty";
@@ -157,8 +157,8 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     let msg = "", route = "";
     if (!s) { msg = "Connect to your Silt node to see staking."; route = "Network settings"; }
     else if (!profile) { msg = "Choose a wallet account to see its stake."; route = "Manage accounts"; }
-    else if (!s.pos || s.provisional) msg = "Staking opens after the chain finalizes its first NPoS block.";
-    else if (!supportsRuntime(s.version)) msg = "The staking view supports Silt SDK versions 11 through 28.";
+    else if (!s.pos || s.provisional) msg = "This wallet opens staking after the first finalized NPoS block. Use siltcli for staking operations during mining.";
+    else if (!supportsRuntime(s.version)) msg = "The staking view supports Silt SDK versions 11 through 29.";
     else if (!profile.vault) { msg = "Watch only. You can view stake and preview transactions."; route = "Manage accounts"; }
     notice("stake-notice", msg); notice("stake-route", route); show("stake-account-note", !!msg);
     return !!s?.pos && !s.provisional && !!profile && supportsRuntime(s.version);
@@ -252,7 +252,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     show("stake-full-bond",selfBond && exit?.step === "request");
     show("stake-exit", !!exit && !review);
     if (exit) {
-      const titles = {request:"Request unstake", collect:"Ready to collect", wait:"Unstaking in progress", empty:"No staked SILT"};
+      const titles = {request:data.instantExit ? "Unstake SILT" : "Request unstake", collect:"Ready to collect", wait:"Unstaking in progress", empty:"No staked SILT"};
       write("stake-exit-title",titles[exit.step]);
       const details = [];
       if (exit.step === "request") {
@@ -279,8 +279,8 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     $("stake-amount").required = !isWithdrawal && !fullExit;
     const helpText = {
       nominate: "The next funded election can assign your nomination to a chain validator.",
-      unbond: "Sign to start the " + data.unbondDelay + "-block wait. Once the election releases your SILT, return here to sign for collection. Each signature submits a transaction with its own fee.",
-      unbondSelf: (data.elected ? "Your current election duties continue after this request. " : "") +
+      unbond: data.instantExit ? "The amount returns to your spendable SILT balance in this transaction." : "Sign to start the " + data.unbondDelay + "-block wait. Once the election releases your SILT, return here to sign for collection. Each signature submits a transaction with its own fee.",
+      unbondSelf: data.instantExit ? "SILT returns in this transaction if enough validator self-bonds remain. Keep signing while elected." : (data.elected ? "Your current election duties continue after this request. " : "") +
         "After " + data.unbondDelay + " blocks and election release, return here to sign for collection. Each transaction has its own fee.",
       withdraw: "Sign once to collect all eligible SILT. The collection has its own network fee.",
       delegate: "Stake with the selected validator. Dividends are credited in " + unit + ".",
@@ -455,9 +455,12 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
         const {remaining,minimum,elected,sole} = review.selfExit;
         terms.push(["Remaining validator bond",tokenAmount(remaining,"SILT")],["Minimum validator bond",tokenAmount(minimum,"SILT")]);
         if (!hasAmount(remaining)) terms.push(["Validator candidacy","A full exit ends your candidacy for future elections."]);
-        if (elected) terms.push(["Current duties",sole ? "You are the only elected validator. Keep signing until a replacement is elected. Stopping now can halt finality and keep your bond locked." : "Keep signing while you are elected."]);
+        if (elected) terms.push(["Current duties",sole && !data.instantExit ? "You are the only elected validator. Keep signing until a replacement is elected. Stopping now can halt finality and keep your bond locked." : "Keep signing while you are elected."]);
       }
-      terms.push(["Maturity",data.unbondDelay + " blocks after inclusion"],["Collection","Return to Unstake after election release and sign a second transaction with its own fee."]);
+      if (data.instantExit) {
+        terms.push(["Spendable","When this unstake is included."]);
+        if (review.selfExit) terms.push(["Network requirement","Enough validator self-bonds must remain for the next committee. A rejected request can incur the network fee."]);
+      } else terms.push(["Maturity",data.unbondDelay + " blocks after inclusion"],["Collection","Return to Unstake after election release and sign a second transaction with its own fee."]);
     }
     terms.push(...feeRows(review));
     if (review.feeQuote?.source === "withdrawal") {

@@ -14,7 +14,7 @@ from urllib.error import URLError
 
 from sdk_wallet import Chain, local, normalize_hash, require, rpc
 from silt_cli_status import consensus, format_status, launch_params, silt_amount, status
-from silt_nominations import (format_position, format_validators, nomination_position,
+from silt_nominations import (format_position, format_validators, instant_exits, nomination_position,
                               validators, withdrawable_grains)
 from silt_rewards import format_rewards, staking_rewards
 
@@ -300,23 +300,47 @@ def withdrawn_principal(chain, result):
 
 def exit_stake(args, identity):
     chain = chain_for(args, signing=True)
-    require(consensus(chain, chain.head()[1])["pos"], "unbond and withdraw open after the first finalized staking block")
+    use_final = consensus(chain, chain.head()[1])["pos"]
     key = signing_key(args, identity)
-    unbonding = args.command == "unbond"
-    call = {"UnbondNomination": {"amount": args.amount}} if unbonding else "Withdraw"
-    action = {"Paid": {"fee": "Native", "call": {"Stake": call}}}
-    preview, account, fee = transaction_preflight(chain, key, identity, action, True)
-    stake = account["stake"]
+    unbonding = args.command in ("unstake", "unbond")
+    self_bond = unbonding and args.self_bond
     if unbonding:
-        nomination = stake["nomination"]
-        require(nomination and nomination[0] >= args.amount, "amount exceeds your nominated SILT")
-        require(len(stake["unlocking"]) < 64, "withdraw mature stake before queuing another unbonding height")
+        call = {"UnbondSelf" if self_bond else "UnbondNomination": {"amount": args.amount}}
     else:
-        require(withdrawable_grains(stake, preview["height"] + 1) > 0,
-                "nothing withdrawable at the next block; use siltcli stake to see unlock heights and active backing")
-    result = submit_transaction(chain, key, preview, action, True, True, identity["address"], fee)
+        call = "Withdraw"
+    action = {"Paid": {"fee": "Native", "call": {"Stake": call}}}
+    preview, account, fee = transaction_preflight(chain, key, identity, action, use_final)
+    stake = account["stake"]
+    immediate = instant_exits(chain, preview["block"], preview["spec_version"])
+    require(use_final or (unbonding and immediate), "this staking operation opens after the first finalized NPoS block")
+    require(args.command != "unstake" or immediate,
+            "instant SILT unstaking is not active on this chain. Its legacy exit uses unbond followed by withdraw.")
     if unbonding:
-        return {**result, "amount_grains": args.amount}
+        if self_bond:
+            remaining = stake["bonded"] - args.amount
+            require(remaining >= 0, "amount exceeds your validator self-bond")
+            require(remaining == 0 or remaining >= launch_params(chain, preview["block"])["minimumBondGrains"],
+                    "leave the minimum validator self-bond or unstake the full self-bond")
+        else:
+            nomination = stake["nomination"]
+            require(nomination and nomination[0] >= args.amount, "amount exceeds your nominated SILT")
+        if not immediate:
+            require(len(stake["unlocking"]) < 64, "withdraw mature stake before queuing another unbonding height")
+    else:
+        require(withdrawable_grains(stake, preview["height"] + 1, immediate) > 0,
+                "nothing withdrawable at the next block; use siltcli stake to inspect the position")
+    result = submit_transaction(chain, key, preview, action, use_final, True, identity["address"], fee)
+    if unbonding:
+        # On an upgrade boundary the runtime in the inclusion block's parent
+        # determines which rules actually executed the signed call.
+        if not immediate and result["height"] > preview["height"] + 1:
+            try:
+                header = chain.call("chain_getHeader", result["block"])
+                actual = chain.call("state_getRuntimeVersion", header["parentHash"])
+                immediate = instant_exits(chain, header["parentHash"], actual["specVersion"])
+            except (ValueError, TypeError, KeyError, OSError, subprocess.TimeoutExpired):
+                immediate = None
+        return {**result, "amount_grains": args.amount, "self_bond": self_bond, "immediate": immediate}
     return {**result, "withdrawn_grains": withdrawn_principal(chain, result)}
 
 
@@ -351,9 +375,12 @@ def parse_args():
     nom.add_argument("amount", type=amount_grains, help="additional SILT to stake, e.g. 0.25")
     nom.add_argument("targets", nargs="+", help="one to 16 validator staking addresses")
     nom.add_argument("--replace-targets", action="store_true", help="also reassign your existing nomination to these targets")
-    unbond = sub.add_parser("unbond", help="move nominated SILT into the unbonding queue")
-    unbond.add_argument("amount", type=amount_grains, help="amount of your nomination to unbond, in SILT")
-    wd = sub.add_parser("withdraw", help="return all mature stake free of active backing to your spendable balance")
+    unstake = sub.add_parser("unstake", help="return SILT to your spendable balance in one transaction on an instant-exit network")
+    unbond = sub.add_parser("unbond", help="unstake SILT using the connected chain's rules, including legacy queued exits")
+    for exit_command in (unstake, unbond):
+        exit_command.add_argument("amount", type=amount_grains, help="SILT to unstake")
+        exit_command.add_argument("--self-bond", action="store_true", help="unstake from your validator self-bond")
+    wd = sub.add_parser("withdraw", help="collect previously queued SILT")
     wallet = sub.add_parser("wallet", help="create, import or inspect a named wallet")
     w = wallet.add_subparsers(dest="wallet_action", required=True)
     create = w.add_parser("create", help="create a new ML-DSA-65 wallet offline")
@@ -385,7 +412,7 @@ def parse_args():
     b.add_argument("amount", type=amount_grains, help="amount in SILT, e.g. 0.15")
     b.add_argument("--mined", action="store_true", help="use the provisional tip (automatic during bootstrap)")
     b.add_argument("--submit-only", action="store_true", help="return after pool submission, before inclusion")
-    for command in (st, el, vals, position, rewards, nom, unbond, wd, create, imported, linked, show, wallets, b, send):
+    for command in (st, el, vals, position, rewards, nom, unstake, unbond, wd, create, imported, linked, show, wallets, b, send):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     actions = position.add_subparsers(dest="stake_action")
     listing = actions.add_parser("list", help="show this wallet's chain staking position")
@@ -393,7 +420,7 @@ def parse_args():
     listing.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     for alias, target, original, description in (
             ("add", "nominate", nom, "nominate chain validators with SILT"),
-            ("remove", "unbond", unbond, "start unlocking nominated SILT"),
+            ("remove", "unbond", unbond, "unstake nominated SILT or a validator self-bond"),
             ("withdraw", "withdraw", wd, "withdraw mature, released stake"),
             ("rewards", "rewards", rewards, "show finalized staking earnings")):
         action = actions.add_parser(alias, parents=[original], add_help=False, help=description)
@@ -468,7 +495,7 @@ def main():
             message += "\nThe private key stays in your Bittensor wallet."
         elif created:
             message += f"\nBack up the private key file offline: {wallet_dir(args) / 'wallet.key'}"
-    elif args.command in ("transfer", "bond", "nominate", "unbond", "withdraw"):
+    elif args.command in ("transfer", "bond", "nominate", "unstake", "unbond", "withdraw"):
         identity = public_wallet(args)
         if args.command == "transfer":
             result = transfer(args, identity)
@@ -479,9 +506,10 @@ def main():
         elif args.command == "nominate":
             result = nominate(args, identity)
             description = "Nomination  " + silt_amount(result["amount_grains"])
-        elif args.command == "unbond":
+        elif args.command in ("unstake", "unbond"):
             result = exit_stake(args, identity)
-            description = "Queued for unbonding  " + silt_amount(result["amount_grains"])
+            description = {True: "Returned to spendable balance", False: "Queued for unbonding",
+                           None: "Unstake confirmed"}[result["immediate"]] + "  " + silt_amount(result["amount_grains"])
         else:
             result = exit_stake(args, identity)
             amount = result["withdrawn_grains"]
@@ -493,7 +521,7 @@ def main():
                    f"{fee_label}   {silt_amount(result['fee_grains'])}\nTransaction  {result['extrinsic_hash']}")
         if args.command == "nominate":
             message += "\nRun siltcli stake to see when an election assigns your backing."
-        if args.command == "unbond":
+        if args.command == "unbond" and result["immediate"] is False:
             message += "\nRun siltcli stake to see the unlock height and withdrawable amount."
     else:
         start_node(args, public_wallet(args))

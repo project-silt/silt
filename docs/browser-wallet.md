@@ -41,7 +41,7 @@ Review the amount to send, maximum alpha that can be sold for the fee, minimum s
 | --- | --- |
 | **Assets** | See spendable, bonded, nominated, unbonding and pending mining SILT, plus a selected subnet token balance. |
 | **Markets** | Select an alpha/SILT trading pair to see its funded bids and asks. **Buy now** reviews the available asks within your price limit. **Place bid** and **Place ask** let you post at a chosen price. **Cancel order** releases the unfilled funds after finalization. |
-| **Staking** | Select SILT to nominate a chain validator, start unbonding, or collect unlocked SILT. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or withdraw the alpha into your wallet. |
+| **Staking** | Select SILT to nominate a chain validator or unstake. The review shows whether this network returns SILT in the transaction or requires later collection. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
 | **Rewards** | Review miner emissions and task bounties in the selected subnet's token for the finalized block range shown. **Lower bound** means the wallet could confirm only part of the range. The figures apply to that range. |
 | **Plans** | Choose an alpha token and **Set purchase plan**. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. **Cancel purchase plan** ends future buys. |
 

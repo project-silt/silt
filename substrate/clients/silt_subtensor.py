@@ -56,7 +56,7 @@ def subnet_graph(chain, ref, height, block, *, include_metrics=False, mechid=0):
     require(directory is not None, "subnet directory unavailable")
     last = epoch["last"]
     require(version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion"), 16),
-            "metagraph reads require SDK v16 through v28")
+            "unsupported Silt runtime for metagraph reads")
     limits = uid_limits(chain, asset, block, version["specVersion"])["current"]
     count, emissions = mechanism_split(chain, asset, block, version["specVersion"])
     per_mechanism = count > 1 or mechid != 0

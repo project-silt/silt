@@ -104,6 +104,14 @@ fn registration(asset: &subnets::AssetId, gated: bool) -> Weight {
     roster.saturating_add(extra).saturating_add(retirement(asset))
 }
 
+// An exit which exhausts the cached self-backed reserve can scan all funded
+// candidate bonds and their penalty records. Nomination exits never perform it.
+#[cfg(feature = "instant-exit-v29")]
+fn self_funding_work(candidates: u64, seats: u16) -> Weight {
+    let reads = candidates.saturating_add(u64::from(seats) * 2);
+    Weight::from_parts(2 * MILLISECOND + reads * 120_000_000, 8192 + reads * 2048)
+}
+
 pub(super) fn transaction(tx: &SignedTx) -> Weight {
     let mut time = 5 * MILLISECOND;
     let mut books = 0u64;
@@ -179,6 +187,18 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
     } else {
         base
     };
+    #[cfg(feature = "instant-exit-v29")]
+    let base = if matches!(tx.action, Action::Paid { call: EconomicCall::Stake(staking::StakeCall::UnbondSelf { .. }), .. }) && staking::instant::mining() {
+        // At most two founding rosters, with 128 total (stash, bond) entries.
+        base.saturating_add(Weight::from_parts(2 * MILLISECOND, 16 * 1024))
+    } else if matches!(tx.action, Action::Paid { call: EconomicCall::Stake(staking::StakeCall::UnbondSelf { .. }), .. }) {
+        // The slow path also reads one bounded signing-history ring. Each row
+        // has up to 64 (stash, key) pairs plus its trie and header.
+        let history = u64::from(staking::EVIDENCE_WINDOW);
+        base.saturating_add(self_funding_work(transactions::NativeTotals::<Runtime>::get().candidates,
+            Params::<Runtime>::get().seats))
+            .saturating_add(Weight::from_parts(history * MILLISECOND, history * 6144))
+    } else { base };
     base.saturating_add(epoch_cost)
 }
 
@@ -237,7 +257,13 @@ fn base(stage: Stage, height: u32) -> Weight {
         // map key and trie branches. Size for distinct nomination rows.
         proof = proof.saturating_add(max_positions.saturating_mul(2_048));
     }
-    Weight::from_parts(time, proof)
+    let weight = Weight::from_parts(time, proof);
+    #[cfg(feature = "instant-exit-v29")]
+    if election_possible || (matches!(stage, Stage::Pos) && staking::session().is_none()) {
+        // New candidates in this same block can enter a reserve scan.
+        return weight.saturating_add(self_funding_work(candidates.saturating_add(MAX_BLOCK_TRANSACTIONS as u64), spec.seats));
+    }
+    weight
 }
 
 fn maintenance(exits: bool, index: bool, purchases: bool) -> Weight {
@@ -255,7 +281,7 @@ fn maintenance(exits: bool, index: bool, purchases: bool) -> Weight {
     work
 }
 
-fn available(base: Weight, purchase_due: bool) -> Weight {
+fn available(base: Weight, purchase_due: bool, _height: u32) -> Weight {
     // Leave room for ordinary transactions, the deadline index probes and the
     // configured committee's largest certificate. The same choice is available
     // to the pool at the parent head before next-block votes are known.
@@ -269,19 +295,32 @@ fn available(base: Weight, purchase_due: bool) -> Weight {
         // Leave space for both that wire certificate and its verification.
         (ordinary_ms + 10 * signers) * MILLISECOND, (128 + 12 * signers) * 1024,
     );
+    #[cfg(feature = "instant-exit-v29")]
+    let reserved = if staking::session().is_some_and(|s|
+        _height.checked_sub(s.first_pos).is_some_and(|h| h % staking::SESSION_LENGTH == staking::SESSION_LENGTH / 2)
+    ) {
+        // Leave an inclusion opportunity even when old reward exposures, the
+        // new candidate population and subnet work all peak together. Other
+        // ordinary blocks retain full capacity for an indivisible subnet job.
+        let candidates = transactions::NativeTotals::<Runtime>::get().candidates
+            .saturating_add(MAX_BLOCK_TRANSACTIONS as u64);
+        let history = u64::from(staking::EVIDENCE_WINDOW);
+        reserved.saturating_add(self_funding_work(candidates, signers as u16))
+            .saturating_add(Weight::from_parts(history * MILLISECOND, history * 6144))
+    } else { reserved };
     let budget = BLOCK_LIMIT.saturating_sub(base).saturating_sub(reserved);
     budget.min(epochs::scheduler::MAX_BUDGET)
 }
 
 pub(crate) fn epoch_plan(height: u32) -> epochs::scheduler::Plan {
-    epochs::scheduler::plan(height, available(base(Stage::Pos, height), reward_buy::due(height)))
+    epochs::scheduler::plan(height, available(base(Stage::Pos, height), reward_buy::due(height), height))
 }
 
 pub(super) fn stage(stage: Stage) -> Weight {
     let height = System::block_number();
     let core = base(stage, height);
     if stage == Stage::Pos {
-        return core.saturating_add(epochs::scheduler::plan(height, available(core, reward_buy::due(height))).weight);
+        return core.saturating_add(epochs::scheduler::plan(height, available(core, reward_buy::due(height), height)).weight);
     }
     core
 }
@@ -305,6 +344,8 @@ fn busiest_ordinary_staking_block_reserves_the_whole_epoch_budget() {
             ..Default::default()
         });
         transactions::RewardAccounts::<Runtime>::put(funded);
+        // Model an established staking session with no founding gate due.
+        staking::turnover(&Params::<Runtime>::get(), 1).unwrap();
         // This empty fixture already charges the initial index scan in base().
         // Add precisely the other two jobs that a busy production block can owe.
         assert!(subnets::index_pending());
@@ -314,7 +355,7 @@ fn busiest_ordinary_staking_block_reserves_the_whole_epoch_budget() {
         let busy = busy.saturating_add(delegation::member_layout::access_weight(
             delegation::deferred::RELEASES_PER_BLOCK as u64,
         ));
-        let epoch = available(busy,true);
+        let epoch = available(busy,true,1);
         assert_eq!(epoch, epochs::scheduler::MAX_BUDGET);
         let signer=silt_consensus::Signer::from_seed(&[8;32]);
         let signed_weight=|action| {
@@ -335,5 +376,45 @@ fn busiest_ordinary_staking_block_reserves_the_whole_epoch_budget() {
         let overhead=limits.base_block + limits.get(DispatchClass::Mandatory).base_extrinsic
                      + limits.get(DispatchClass::Normal).base_extrinsic.saturating_mul(2);
         assert!((busy+epoch+certificate+overhead+transfer+withdraw).all_lte(BLOCK_LIMIT));
+    });
+}
+
+#[cfg(all(test, feature = "instant-exit-v29"))]
+#[test]
+fn ordinary_block_can_include_a_self_exit_with_maximum_pending_subnet_work() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let spec = Genesis { seats: MAX_SEATS, ..Genesis::default() };
+        Params::<Runtime>::put(&spec);
+        staking::turnover(&spec, 1).unwrap();
+        let signer = silt_consensus::Signer::from_seed(&[4; 32]);
+        let action = Action::Paid {
+            fee: FeePayment::Native,
+            call: EconomicCall::Stake(staking::StakeCall::UnbondSelf { amount: 1 })
+        };
+        let auth = signer.sign_action(&[3; 32], &(0u64,&action).encode());
+        let tx = SignedTx { nonce: 0, action, auth };
+        let funded = crate::accounting::MAX_FUNDED_POSITIONS;
+        let seats = u64::from(MAX_SEATS);
+        use frame_support::dispatch::DispatchClass;
+        let limits = SdkBlockWeights::get();
+        let overhead = limits.base_block + limits.get(DispatchClass::Mandatory).base_extrinsic
+            + limits.get(DispatchClass::Normal).base_extrinsic;
+        let certificate = Weight::from_parts(10 * seats * MILLISECOND, (12 * seats + 1) * 1024);
+        for candidates in [seats, funded/2, funded] {
+            transactions::NativeTotals::<Runtime>::put(NativeHoldings {
+                candidates, nominators: funded - candidates, ..Default::default()
+            });
+            // The outgoing epoch can still contain the maximum number of
+            // owners while a different mix has funded the next election.
+            transactions::RewardAccounts::<Runtime>::put(funded);
+            let height = 1 + staking::SESSION_LENGTH / 2;
+            let busy = base(Stage::Pos, height) + maintenance(true, false, true)
+                + delegation::member_layout::access_weight(delegation::deferred::RELEASES_PER_BLOCK as u64);
+            let epoch = available(busy, true, height);
+            assert_eq!(available(busy, true, height + 1), epochs::scheduler::MAX_BUDGET);
+            let exit = transaction(&tx).saturating_add_proof_size(transaction_extrinsic(tx.clone()).encode().len() as u64);
+            assert!((busy + epoch + certificate + overhead + exit).all_lte(BLOCK_LIMIT),
+                "v29 self exit at {candidates} candidates: busy={busy:?} epoch={epoch:?} exit={exit:?}");
+        }
     });
 }

@@ -1,0 +1,142 @@
+{
+  "scope": "Disposable local Docker chain, four initial validators and one archive observer.",
+  "runtimeVersion": 29,
+  "image": "sha256:e4767cd07f2db90047d23f8636419768eb13b19d96386a22517265871c9ec905",
+  "runtimeWasmSha256": "210751a627edd6858ad8cd223edbbd3cd5a0bbb3698c46c153e0420173ae4e0b",
+  "cliSha256": "b9d65279f42493b9420d891824c4b4213f26ff8f9275ef1e8449e4e55fcaa835",
+  "launch": {
+    "genesis": "0x4f95b8972f8a945d58898d4a55726dd263f22f1766f8dff24d2d94b89c1467d5",
+    "rawSpecSha256": "39ab9b2ff27653b8bcee285eab193c410b71c2144383b3f080fbf1152dd3710e",
+    "minimumLaunchValidators": 4,
+    "minimumSigners": 3,
+    "electionHeight": 44,
+    "electionHash": "0x3d76ad208be5e1e31ac933aeb946555a7ff4f84cd366318549febd3524079e21",
+    "electedStakeGrains": {
+      "b7c955e71ae477f70e00799215d95e85b03ab0624d3085a6176e2e7c80c81994": 150000000,
+      "0a3b6ef0c252aa6f27998bb8978b12689674a8ab81c21572f05378fc4114095d": 150000000,
+      "bd12fa06f35c414bf5f81b98a903197b0a3085efe4ef951f4481f3400b0eb84f": 150000000,
+      "ff021fb9fa225ac3b66ae8fd79ab0e5653304e4f5c19f9bc631fa989343866ae": 150000000
+    },
+    "finalMiningHeight": 56,
+    "firstStakingHeight": 57,
+    "firstStakingHash": "0xa973494c51a1d173a62e5c9e98abb6c8e8a90b3b9ed23e16b7897192ab4838b8",
+    "agreeingNodes": 5
+  },
+  "mining": {
+    "nominate": {
+      "height": 24,
+      "block": "0x6f12bbfbb7bfd9d47b3d2e5d98ed7f9c1ec96a9e702b636a29b735133d016f71",
+      "parent": "0xd21d80c29889c60bc1a8a1d50e1a0b579064a4542cb490ce51aa641fa8242ee2",
+      "state": "mined",
+      "txId": "e8b70edd5e4e14826e5446ac5a771bb50deacbecf02a57ff9b214c7b90f95d4c",
+      "account": "0a3b6ef0c252aa6f27998bb8978b12689674a8ab81c21572f05378fc4114095d",
+      "beforeFreeGrains": 599000000,
+      "afterFreeGrains": 548000000,
+      "principalGrains": 50000000,
+      "feeGrains": 1000000,
+      "observedStakeAt": "0xe8fd370c771bea132a406bbad5ae9204c7eeb501036c1bce513b3223297d389d",
+      "nominatedGrains": 50000000
+    },
+    "unstake": {
+      "height": 31,
+      "block": "0x8add3b19bc324963111aede51defe1daac51ab864944aa9f09b31f807c1cdad7",
+      "parent": "0xe8fd370c771bea132a406bbad5ae9204c7eeb501036c1bce513b3223297d389d",
+      "state": "mined",
+      "txId": "4cf89d80c09249dcb804ac30b4b8847cf8530ef19105b740bb647a5e33ac01cd",
+      "account": "0a3b6ef0c252aa6f27998bb8978b12689674a8ab81c21572f05378fc4114095d",
+      "beforeFreeGrains": 548000000,
+      "afterFreeGrains": 597000000,
+      "principalGrains": 50000000,
+      "feeGrains": 1000000,
+      "observedStakeAt": "0xe5f7ff4b5c361d6989085282cba722e51e8f6bf97269cf4dd318fa906a766d84",
+      "nominatedGrains": 0
+    },
+    "foundingValidatorGuard": {
+      "height": 45,
+      "block": "0xd286440432fbb078c7949a79a69a22b701f1928a39bced85ef1c39974c136f25",
+      "reason": "this self bond is committed to the PoW handoff until the first NPoS block",
+      "account": "bd12fa06f35c414bf5f81b98a903197b0a3085efe4ef951f4481f3400b0eb84f",
+      "bondedGrains": 150000000
+    }
+  },
+  "nomination": {
+    "height": 59,
+    "block": "0xdcc39ccd56f75feec332f92e83e04a32acb315290c77d31974f45c461bd10d19",
+    "txId": "2dc7c4192bec6cbd5822b43d89118dab7d665317af467fe0f66099b3b74be7ae",
+    "extrinsicHash": "0x64d1da753ababd81fe76727595d74448991d0dc2b5c9c924083b23d934b1145d",
+    "feeGrains": 1000000,
+    "nonce": 0
+  },
+  "activeNominationAt": "0x329c8169b621df36dfa9800ce47698dfe70d62eb884a0b9bb9f655ce2f49805b",
+  "holderExit": {
+    "height": 73,
+    "block": "0x747f4fe655a28f84dd91f0a31587ee3560540eca2f03ff532ea001d8d7ac9338",
+    "txId": "007fb437df65e6ef65e0ea485335f2cb264107abaf6cdf7c8cc87d074ab10964",
+    "extrinsicHash": "0x0e0d259c5cb1fd228636d783acffef4d1944969773acb81a71c91bcc3e973d12",
+    "feeGrains": 1000000,
+    "nonce": 1,
+    "parent": "0x329c8169b621df36dfa9800ce47698dfe70d62eb884a0b9bb9f655ce2f49805b",
+    "account": "079635a9d076faa53f645fb58661f02bb8eea67a97fdfc6d880ffd5abf0df276",
+    "source": "nomination",
+    "principalGrains": 1500000000,
+    "stakeBeforeGrains": 1500000000,
+    "stakeAfterGrains": 0,
+    "unlocking": [],
+    "beforeFreeGrains": 499000000,
+    "afterFreeGrains": 1998000000,
+    "signingCreditGrains": 0
+  },
+  "transfer": {
+    "height": 74,
+    "block": "0xc2ccb7df0b082c3e6ce7278d75b3a1c3ff3e7f5a38c1e34dc7728e1eeaaaddd4",
+    "txId": "987cb4c13013cb7c281dbb856a2f262cc1b8c22d5e67f35e24952fa79f3d484f",
+    "extrinsicHash": "0x7e8c28ed6617ad2840bc9c980c512938c66e94beae57d96b9ac0750521440c25",
+    "feeGrains": 1000000,
+    "nonce": 2,
+    "receiver": "e10cb6fd4f1cc99409e6f450ea2884b02c716afa0c9eea3fb6f86fdc4835bf8c",
+    "beforeFreeGrains": 0,
+    "afterFreeGrains": 1500000000
+  },
+  "validatorExit": {
+    "height": 75,
+    "block": "0xcd57770229e159ffa373db8bf53649bb885b3ebc48254a08a576ad5b3d4afb6b",
+    "txId": "46346dc40e5e3633ddce285029457ed71b9cedccab529db1ffa6e77275e49442",
+    "extrinsicHash": "0x93907cd8e3845b73e164573b0c0e1405d027d8946ada1e42fd83d18aeafa7052",
+    "feeGrains": 1000000,
+    "nonce": 1,
+    "parent": "0xc2ccb7df0b082c3e6ce7278d75b3a1c3ff3e7f5a38c1e34dc7728e1eeaaaddd4",
+    "account": "ff021fb9fa225ac3b66ae8fd79ab0e5653304e4f5c19f9bc631fa989343866ae",
+    "source": "bonded",
+    "principalGrains": 150000000,
+    "stakeBeforeGrains": 150000000,
+    "stakeAfterGrains": 0,
+    "unlocking": [],
+    "beforeFreeGrains": 1659095237,
+    "afterFreeGrains": 1826023808,
+    "signingCreditGrains": 17928571
+  },
+  "protectedExit": {
+    "account": "bd12fa06f35c414bf5f81b98a903197b0a3085efe4ef951f4481f3400b0eb84f",
+    "block": "0x0f1ce1242d437076d24973da340e25bb8e9a33a23458ba47c54fea8bb052f9ce",
+    "height": 76,
+    "reason": "validator exit would leave too few independently funded validators or insufficient self-bonded SILT for a signing quorum",
+    "beforeBondedGrains": 150000000,
+    "afterBondedGrains": 150000000,
+    "chargedFeeGrains": 1000000,
+    "beforeFreeGrains": 1593023808,
+    "afterFreeGrains": 1592023808,
+    "beforeUnlocking": [],
+    "afterUnlocking": []
+  },
+  "successor": {
+    "validators": [
+      "0a3b6ef0c252aa6f27998bb8978b12689674a8ab81c21572f05378fc4114095d",
+      "b7c955e71ae477f70e00799215d95e85b03ab0624d3085a6176e2e7c80c81994",
+      "bd12fa06f35c414bf5f81b98a903197b0a3085efe4ef951f4481f3400b0eb84f"
+    ],
+    "observedAt": 88,
+    "finalizedThrough": 90,
+    "block": "0x0543428cb854b3d1d55a318daf57ceeb2eef3cb368ca851514163654cfaa38d4",
+    "agreeingNodes": 5
+  }
+}

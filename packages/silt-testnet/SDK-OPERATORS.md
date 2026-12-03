@@ -73,6 +73,15 @@ BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMI
 
 ## Rehearse the mainnet handoff rules
 
+For a fresh network with immediate SILT unstaking, build the v29 operator. The live rehearsal starts four chain validators and an observer with disposable identities. It checks immediate spending by a nominator and the validator self-bond protection. Set `demo_dir` and build the native wallet tools as in the [Stocktensor rehearsal](../../docs/bittensor-pilot.md#reproduce-the-stocktensor-run).
+
+```sh
+docker build --target default-operator --build-arg SILT_BUILD_LAUNCH_QUORUM=true --build-arg SILT_BUILD_INSTANT_EXIT=true -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:instant-exit-v29 .
+python3 substrate/localnet/sdk_instant_exit.py --image silt-sdk:instant-exit-v29 --wallet "$demo_dir/tools/release/silt-wallet" --output "$demo_dir/instant-exit.json"
+```
+
+Fresh personal localnets use this image by default. For a fresh five-node private network, set `SILT_TESTNET_IMAGE=silt-sdk:instant-exit-v29` before the first `./silt-testnet up`. Existing installations use their recorded image and genesis. An upgrade of a running network goes through its own release authorization. [Native staking and withdrawals](../../docs/siltcli.md#nominate-and-withdraw-silt)
+
 The v28 runtime accepts a separate founding validator count. The [mainnet candidate parameters](../../substrate/sdk-node/chain-specs/mainnet-candidate.json) fix the earliest last mining block at 400,000, with four elected validators required to schedule the handoff and a minimum of three signers per certificate. Operators supply the remaining genesis inputs when building a candidate with `silt-sdk-node build-spec --mainnet-candidate --parameters <genesis-inputs.json> --runtime-wasm <runtime.wasm>`.
 
 To test the same quorum rules on a shorter clock, run the following from the project root with Docker running:

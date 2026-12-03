@@ -133,7 +133,8 @@ def initialize():
     port = int(os.environ.get("SILT_TESTNET_PORT", 19945))
     if not 1 <= port <= 65535 or port == 9944:
         raise ValueError("Choose a distinct available observer port between 1 and 65535.")
-    image = docker("image", "inspect", "--format", "{{.Id}}", "silt-sdk:subnet-v20")
+    tag = os.environ.get("SILT_TESTNET_IMAGE", "silt-sdk:subnet-v20")
+    image = docker("image", "inspect", "--format", "{{.Id}}", tag)
     params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     params["mining_start_ms"] = int(time.time() * 1000)
     write_json(PARAMS, params)

@@ -158,7 +158,7 @@ def status(chain, account_hex=None):
     best_height, best_block = chain.head(finalized=False)
     version = chain.call("state_getRuntimeVersion", final_block)
     require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
-            "siltcli status requires Silt SDK runtime v10 through v28")
+            "unsupported Silt runtime for status")
     state = consensus(chain, final_block)
     # Show provisional PoW rewards and bonds before checkpoints. Regular PoS reads finalized state.
     height, block = final_height, final_block

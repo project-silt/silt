@@ -89,10 +89,14 @@
 ./siltcli localnet --account backer rewards
 </code></pre>
 <p><code>stake</code> shows the nomination, the part currently backing the elected committee, and amounts unlocking. <code>rewards</code> reads credits over finalized blocks. New backing can take an election to activate. A missed signature can reduce the reward while the principal stays bonded.</p>
-<pre><code class="language-sh">./siltcli localnet --account backer unbond 0.05
+<p>Use <code>unstake</code> on a network where instant native exits are active. One signed transaction returns the nominated amount to your spendable SILT balance. You can then transfer it, use it for fees, or stake again. Leave enough spendable SILT for the transaction fee. A network that has paused needs to resume finalizing before the unstake can complete.</p>
+<pre><code class="language-sh">./siltcli localnet --account backer unstake 0.05
 ./siltcli localnet --account backer stake
 </code></pre>
-<p>Wait until <strong>Withdrawable</strong> shows the amount you want. <code>unbond</code> requests an exit. In this practice runtime, 32 produced blocks must pass after inclusion and an election must release any backing still in use. Then collect the mature amount with <code>./siltcli localnet --account backer withdraw</code>. Keep spendable SILT for both fees. If a transaction times out, inspect its receipt and your stake before signing another transaction.</p>
+<p>Fresh personal localnets use the v29 runtime. Existing networks keep the runtime pinned to their state. On v28, <code>unbond 0.05</code> starts a 32-block wait (about 96 seconds at the three-second target). Once the election releases the backing and <code>stake</code> shows it as withdrawable, <code>withdraw</code> moves it to the wallet. That can take longer if the committee is retained. On an upgraded chain the CLI checks whether instant exits have actually activated. Once active, an amount already in the old queue can be collected in one <code>withdraw</code> transaction.</p>
+<p>During mining, a v29 nominator can request the same exit. Its inclusion is provisional until the chain finalizes that mining history. A founding validator must keep the self-bond already committed to the handoff.</p>
+<p>A validator can use <code>unstake AMOUNT --self-bond</code>. The chain releases an accepted exit in the same transaction. If the exit would leave too few sufficiently self-funded validators to secure the next committee, the validator keeps its bond and can try again once replacement backing is ready. A rejected transaction can still incur a fee. A validator that is still elected should keep signing through the handoff to its successor. Ordinary nominators can exit without providing a replacement. An existing signing allocation can still earn its last checkpoint reward after the principal is spendable.</p>
+<p>On a four-validator localnet, a nominator reclaimed 1.50 SILT at block 73 and transferred it at block 74. One validator then reclaimed its self-bond. The next validator’s exit would have left only two funded validators, so its bond stayed in place. The remaining three finalized through block 90. <a href="ref-7c9d2b6e62f1-verified-sdk-v29-instant-exit.html">Localnet unstaking and balance checks</a></p>
 <h2 id="use-subnet-alpha">Use subnet alpha</h2>
 <p>Choose a registered subnet ticker from <code>subnet list</code> and its validator's Silt staking address from <code>subnet validators</code>. The example uses a subnet named GAMMA and a funded account named <code>backer</code> on the personal practice network.</p>
 <pre><code class="language-sh">./siltcli localnet subnet list
@@ -100,7 +104,7 @@
 ALPHA_VALIDATOR='paste the subnet validator address here'
 ./siltcli localnet --account backer subnet stake GAMMA &quot;$ALPHA_VALIDATOR&quot; 1
 ./siltcli localnet --account backer subnet position GAMMA &quot;$ALPHA_VALIDATOR&quot;
-./siltcli localnet --account backer subnet withdraw GAMMA &quot;$ALPHA_VALIDATOR&quot; all
+./siltcli localnet --account backer subnet unstake GAMMA &quot;$ALPHA_VALIDATOR&quot; all
 </code></pre>
 <p>Staking GAMMA requires spendable GAMMA. Subnet validator dividends accrue in GAMMA, subject to commission. A direct alpha withdrawal returns the subnet token. If the fee is paid in SILT, the withdrawal can work with an empty order book. An alpha-funded fee requires sufficient bids in the fee token's pair. Inspect <code>./siltcli subnet withdraw --help</code> for the fee limits and <code>--fee-from-stake</code> option. <a href="alpha-markets.html">Alpha Market</a> · <a href="subnet-guide.html">Subnet guide</a></p>
 <p>For a purchase plan, <code>./siltcli subnet set-buy-plan --help</code> shows the percentage, price ceiling and spending cap. The CLI ceiling is in <strong>SILT grains per lot</strong> of the selected pair. The browser wallet displays prices per whole alpha. Read the pair’s lot size before entering a number. Use <code>subnet buy-plan</code> to inspect the current plan and <code>subnet cancel-buy-plan</code> to end it. <a href="browser-wallet.html">Browser wallet</a></p>

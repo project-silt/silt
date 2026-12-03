@@ -247,7 +247,7 @@ def arguments(parser, amount):
         "commission": "register or set your subnet validator commission",
         "stake": "delegate a subnet's spendable alpha",
         "switch": "move subnet stake between validators",
-        "withdraw": "withdraw spendable alpha from a validator",
+        "withdraw": "unstake alpha from a subnet validator into your spendable alpha balance",
         "withdraw-sell": "withdraw an exact quantity and sell it into funded bids at your price limit",
         "buy-stake": "buy an exact quantity and stake it in one transaction",
         "destination": "show the staking destination of epoch miner rewards",
@@ -281,7 +281,7 @@ def arguments(parser, amount):
         "set-buy-plan": "use a percentage of future SILT staking earnings to buy one subnet's alpha",
         "cancel-buy-plan": "stop automatic purchases and return unused SILT",
     }.items():
-        aliases = {"enroll": ["register"], "weights": ["set-weights"], "metagraph": ["show"]}
+        aliases = {"enroll": ["register"], "weights": ["set-weights"], "metagraph": ["show"], "withdraw": ["unstake"]}
         p = group.add_parser(name, aliases=aliases.get(name, []), help=help_text)
         p.set_defaults(op=name)
         if name not in ("uid-limits", "list", "buy-plan", "cancel-buy-plan", "create", "set-buy-plan"):

@@ -363,4 +363,163 @@
 <span id="L342">            }</span>
 <span id="L343">        });</span>
 <span id="L344">    }</span>
-<span id="L345">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L345">}</span>
+<span id="L346"></span>
+<span id="L347">#[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L348">#[test]</span>
+<span id="L349">fn liquid_nomination_and_self_exit_preserve_one_funded_successor_and_legacy_custody() {</span>
+<span id="L350">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L351">        let s = spec(2);</span>
+<span id="L352">        start(&amp;[(A, 80), (B, 80)]);</span>
+<span id="L353">        Nominees::&lt;Runtime&gt;::insert(N, (100, vec![A]));</span>
+<span id="L354">        let founders = crate::elect_funded_stake(2).unwrap();</span>
+<span id="L355">        Elected::&lt;Runtime&gt;::put(&amp;founders);</span>
+<span id="L356"></span>
+<span id="L357">        // Construct actual v28-style queued principal against the current</span>
+<span id="L358">        // snapshot. A protected successor activates payouts without scanning</span>
+<span id="L359">        // every historic account or mutating its queue in the upgrade block.</span>
+<span id="L360">        act(&amp;s, &amp;N, 35, StakeCall::UnbondNomination { amount: 25 }).unwrap();</span>
+<span id="L361">        assert!(!instant::active());</span>
+<span id="L362">        assert_eq!(position(&amp;N).unlocking, [(67, 25)]);</span>
+<span id="L363">        assert!(act(&amp;s, &amp;N, 36, StakeCall::Withdraw).is_err());</span>
+<span id="L364">        instant::activate_founders(&amp;s, [A, B]).unwrap();</span>
+<span id="L365">        act(&amp;s, &amp;N, 36, StakeCall::Withdraw).unwrap();</span>
+<span id="L366">        assert!(act(&amp;s, &amp;N, 36, StakeCall::Withdraw).is_err());</span>
+<span id="L367">        act(&amp;s, &amp;N, 36, StakeCall::UnbondNomination { amount: 75 }).unwrap();</span>
+<span id="L368">        assert_eq!(Free::&lt;Runtime&gt;::get(N), 100);</span>
+<span id="L369">        assert_eq!(unbonding_total(), 0);</span>
+<span id="L370">        assert!(position(&amp;N).unlocking.is_empty());</span>
+<span id="L371">        assert_eq!(Elected::&lt;Runtime&gt;::get(), founders);</span>
+<span id="L372">        crate::basic_action(&amp;s, &amp;N, &amp;crate::Action::Transfer { to: C, amount: 100 }).unwrap();</span>
+<span id="L373">        assert_eq!(Free::&lt;Runtime&gt;::get(C), 100);</span>
+<span id="L374">        let state = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L375">        assert!(act(&amp;s, &amp;A, 36, StakeCall::UnbondSelf { amount: 80 }).is_err());</span>
+<span id="L376">        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), state);</span>
+<span id="L377">        crate::basic_action(&amp;s, &amp;C, &amp;crate::Action::Bond { amount: 100 }).unwrap();</span>
+<span id="L378">        act(&amp;s, &amp;A, 36, StakeCall::UnbondSelf { amount: 80 }).unwrap();</span>
+<span id="L379">        assert_eq!(Free::&lt;Runtime&gt;::get(A), 80);</span>
+<span id="L380">        assert_eq!(Elected::&lt;Runtime&gt;::get(), founders);</span>
+<span id="L381">        assert!(instant::currently_signs(&amp;A));</span>
+<span id="L382">        let next = instant::successor(&amp;s, crate::elect_funded_stake(2).unwrap()).unwrap();</span>
+<span id="L383">        assert_eq!(next, [(B, [(B, 80)].into()), (C, [(C, 100)].into())].into());</span>
+<span id="L384">        assert!(!instant::currently_signs(&amp;A));</span>
+<span id="L385">        assert_eq!(next.values().flat_map(|row| row.values()).sum::&lt;u64&gt;(), 180);</span>
+<span id="L386">    });</span>
+<span id="L387">}</span>
+<span id="L388"></span>
+<span id="L389">#[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L390">#[test]</span>
+<span id="L391">fn nominations_never_satisfy_the_self_funding_floor_and_suspension_fallback_drops_old_rewards() {</span>
+<span id="L392">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L393">        let mut s = spec(2);</span>
+<span id="L394">        s.min_signing_stake = 95;</span>
+<span id="L395">        start(&amp;[(A, 50), (B, 40)]);</span>
+<span id="L396">        Nominees::&lt;Runtime&gt;::insert(N, (200, vec![B]));</span>
+<span id="L397">        let old = crate::elect_funded_stake(2).unwrap();</span>
+<span id="L398">        Elected::&lt;Runtime&gt;::put(&amp;old);</span>
+<span id="L399">        instant::activate_founders(&amp;s, [A, B]).unwrap();</span>
+<span id="L400">        assert!(!instant::active());</span>
+<span id="L401">        assert_eq!(instant::successor(&amp;s, old.clone()).unwrap(), old);</span>
+<span id="L402">        assert!(!instant::active());</span>
+<span id="L403">        Bonds::&lt;Runtime&gt;::insert(A, 55);</span>
+<span id="L404">        let ordinary = crate::elect_funded_stake(2).unwrap();</span>
+<span id="L405">        assert_eq!(instant::successor(&amp;s, ordinary.clone()).unwrap(), ordinary);</span>
+<span id="L406">        assert!(instant::active());</span>
+<span id="L407">        let at_floor = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L408">        assert!(act(&amp;s, &amp;B, 36, StakeCall::UnbondSelf { amount: 1 }).is_err());</span>
+<span id="L409">        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), at_floor);</span>
+<span id="L410">        act(&amp;s, &amp;N, 36, StakeCall::UnbondNomination { amount: 200 }).unwrap();</span>
+<span id="L411">        Penalties::insert(A, (4, 35));</span>
+<span id="L412">        let fallback = instant::successor(&amp;s, crate::elect_funded_stake(2).unwrap()).unwrap();</span>
+<span id="L413">        assert_eq!(</span>
+<span id="L414">            fallback,</span>
+<span id="L415">            [(A, [(A, 55)].into()), (B, [(B, 40)].into())].into()</span>
+<span id="L416">        );</span>
+<span id="L417">        Elected::&lt;Runtime&gt;::put(fallback);</span>
+<span id="L418">        crate::pay_elected(95, 49).unwrap();</span>
+<span id="L419">        assert_eq!(Free::&lt;Runtime&gt;::get(N), 200);</span>
+<span id="L420">        assert_eq!((Free::&lt;Runtime&gt;::get(A), Free::&lt;Runtime&gt;::get(B)), (55, 40));</span>
+<span id="L421">    });</span>
+<span id="L422">}</span>
+<span id="L423"></span>
+<span id="L424">#[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L425">#[test]</span>
+<span id="L426">fn retained_committee_does_not_advance_suspension_clock_or_admit_a_suspended_standby() {</span>
+<span id="L427">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L428">        let s = spec(2);</span>
+<span id="L429">        start(&amp;[(A, 100), (B, 100)]);</span>
+<span id="L430">        crate::sdk::transactions::Enabled::&lt;Runtime&gt;::put(true);</span>
+<span id="L431">        crate::sdk::transactions::NativeTotals::&lt;Runtime&gt;::put(</span>
+<span id="L432">            crate::NativeHoldings::from_records().unwrap(),</span>
+<span id="L433">        );</span>
+<span id="L434">        turnover(&amp;s, 33).unwrap();</span>
+<span id="L435">        assert!(instant::active());</span>
+<span id="L436">        // C signed recently and the proof window is still open. It cannot</span>
+<span id="L437">        // guarantee an instant exit as the sole replacement in that window.</span>
+<span id="L438">        Bonds::&lt;Runtime&gt;::insert(C, 150);</span>
+<span id="L439">        crate::sdk::transactions::NativeTotals::&lt;Runtime&gt;::put(</span>
+<span id="L440">            crate::NativeHoldings::from_records().unwrap(),</span>
+<span id="L441">        );</span>
+<span id="L442">        let recently: Voters = alloc::vec![(C, C)].try_into().unwrap();</span>
+<span id="L443">        VotingHistory::insert(23, (23, [0; 32], recently));</span>
+<span id="L444">        assert!(act(&amp;s, &amp;A, 34, StakeCall::UnbondSelf { amount: 100 }).is_err());</span>
+<span id="L445">        assert_eq!(Bonds::&lt;Runtime&gt;::get(A), 100);</span>
+<span id="L446">        Penalties::insert(C, (4, 23));</span>
+<span id="L447">        Penalties::insert(A, (4, 33));</span>
+<span id="L448">        // Only B is eligible. A keeps signing in the incumbent fallback; C</span>
+<span id="L449">        // cannot enter it. The pending key also remains pending.</span>
+<span id="L450">        let rotate = Signer::from_seed(&amp;[87; 32]);</span>
+<span id="L451">        let key = rotate.account();</span>
+<span id="L452">        let proof = rotate.sign_action(&amp;GENESIS, &amp;rotation_payload(&amp;B, &amp;key, 0));</span>
+<span id="L453">        act(&amp;s, &amp;B, 34, StakeCall::Rotate { key, proof }).unwrap();</span>
+<span id="L454">        heights(&amp;s, 34, 96);</span>
+<span id="L455">        assert_eq!(session().unwrap().installed, 0);</span>
+<span id="L456">        assert_eq!(crate::committee(), [(A, 100), (B, 100)]);</span>
+<span id="L457">        assert_eq!(position(&amp;B).next_key, Some(key));</span>
+<span id="L458">        assert!(!eligible(&amp;A) &amp;&amp; !eligible(&amp;C));</span>
+<span id="L459">        assert!(instant::retaining_committee());</span>
+<span id="L460">        Bonds::&lt;Runtime&gt;::insert(N, 120);</span>
+<span id="L461">        heights(&amp;s, 97, 112);</span>
+<span id="L462">        assert_eq!(session().unwrap().installed, 1);</span>
+<span id="L463">        assert_eq!(signing_key(B), key);</span>
+<span id="L464">        assert!(instant::currently_signs(&amp;N));</span>
+<span id="L465">        assert!(!instant::retaining_committee());</span>
+<span id="L466">        assert!(!eligible(&amp;A) &amp;&amp; !eligible(&amp;C));</span>
+<span id="L467">    });</span>
+<span id="L468">}</span>
+<span id="L469"></span>
+<span id="L470">#[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L471">#[test]</span>
+<span id="L472">fn launch_funding_requires_self_bonds_and_can_choose_a_self_funded_alternative() {</span>
+<span id="L473">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L474">        let mut s = spec(2);</span>
+<span id="L475">        s.min_signing_stake = 100;</span>
+<span id="L476">        start(&amp;[(A, 10), (B, 10)]);</span>
+<span id="L477">        Nominees::&lt;Runtime&gt;::insert(N, (1_000, vec![A]));</span>
+<span id="L478">        let ordinary = crate::elect_funded_stake(2).unwrap();</span>
+<span id="L479">        assert!(crate::funded(&amp;ordinary, 2, 100));</span>
+<span id="L480">        assert!(!crate::funded(</span>
+<span id="L481">            &amp;instant::founding_candidates(&amp;s, 2, ordinary),</span>
+<span id="L482">            2,</span>
+<span id="L483">            100</span>
+<span id="L484">        ));</span>
+<span id="L485">        Bonds::&lt;Runtime&gt;::insert(C, 90);</span>
+<span id="L486">        let next = instant::founding_candidates(&amp;s, 2, crate::elect_funded_stake(2).unwrap());</span>
+<span id="L487">        assert!(instant::independently_funded(&amp;s, 2, next.keys().copied()));</span>
+<span id="L488">        assert!(next.contains_key(&amp;C));</span>
+<span id="L489">    });</span>
+<span id="L490">}</span>
+<span id="L491"></span>
+<span id="L492">#[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L493">#[test]</span>
+<span id="L494">fn four_full_electorates_fit_one_fallback_suspension_bucket() {</span>
+<span id="L495">    let old: BoundedVec&lt;Account,ConstU32&lt;192&gt;&gt; = (0u16..192).map(|i| {</span>
+<span id="L496">        let mut key = [0;32]; key[..2].copy_from_slice(&amp;i.to_le_bytes()); key</span>
+<span id="L497">    }).collect::&lt;Vec&lt;_&gt;&gt;().try_into().unwrap();</span>
+<span id="L498">    let mut bucket: BoundedVec&lt;Account,ExpiryLimit&gt; = Decode::decode(&amp;mut old.encode().as_slice()).unwrap();</span>
+<span id="L499">    for i in 192u16..256 {</span>
+<span id="L500">        let mut key = [0;32]; key[..2].copy_from_slice(&amp;i.to_le_bytes());</span>
+<span id="L501">        bucket.try_push(key).unwrap();</span>
+<span id="L502">    }</span>
+<span id="L503">    assert!(bucket.try_push([255;32]).is_err());</span>
+<span id="L504">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

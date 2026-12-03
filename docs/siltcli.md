@@ -78,12 +78,20 @@ VALIDATOR='paste the elected staking address here'
 
 `stake` shows the nomination, the part currently backing the elected committee, and amounts unlocking. `rewards` reads credits over finalized blocks. New backing can take an election to activate. A missed signature can reduce the reward while the principal stays bonded.
 
+Use `unstake` on a network where instant native exits are active. One signed transaction returns the nominated amount to your spendable SILT balance. You can then transfer it, use it for fees, or stake again. Leave enough spendable SILT for the transaction fee. A network that has paused needs to resume finalizing before the unstake can complete.
+
 ```sh
-./siltcli localnet --account backer unbond 0.05
+./siltcli localnet --account backer unstake 0.05
 ./siltcli localnet --account backer stake
 ```
 
-Wait until **Withdrawable** shows the amount you want. `unbond` requests an exit. In this practice runtime, 32 produced blocks must pass after inclusion and an election must release any backing still in use. Then collect the mature amount with `./siltcli localnet --account backer withdraw`. Keep spendable SILT for both fees. If a transaction times out, inspect its receipt and your stake before signing another transaction.
+Fresh personal localnets use the v29 runtime. Existing networks keep the runtime pinned to their state. On v28, `unbond 0.05` starts a 32-block wait (about 96 seconds at the three-second target). Once the election releases the backing and `stake` shows it as withdrawable, `withdraw` moves it to the wallet. That can take longer if the committee is retained. On an upgraded chain the CLI checks whether instant exits have actually activated. Once active, an amount already in the old queue can be collected in one `withdraw` transaction.
+
+During mining, a v29 nominator can request the same exit. Its inclusion is provisional until the chain finalizes that mining history. A founding validator must keep the self-bond already committed to the handoff.
+
+A validator can use `unstake AMOUNT --self-bond`. The chain releases an accepted exit in the same transaction. If the exit would leave too few sufficiently self-funded validators to secure the next committee, the validator keeps its bond and can try again once replacement backing is ready. A rejected transaction can still incur a fee. A validator that is still elected should keep signing through the handoff to its successor. Ordinary nominators can exit without providing a replacement. An existing signing allocation can still earn its last checkpoint reward after the principal is spendable.
+
+On a four-validator localnet, a nominator reclaimed 1.50 SILT at block 73 and transferred it at block 74. One validator then reclaimed its self-bond. The next validator’s exit would have left only two funded validators, so its bond stayed in place. The remaining three finalized through block 90. [Localnet unstaking and balance checks](../substrate/localnet/verified-sdk-v29-instant-exit.json)
 
 ## Use subnet alpha
 
@@ -95,7 +103,7 @@ Choose a registered subnet ticker from `subnet list` and its validator's Silt st
 ALPHA_VALIDATOR='paste the subnet validator address here'
 ./siltcli localnet --account backer subnet stake GAMMA "$ALPHA_VALIDATOR" 1
 ./siltcli localnet --account backer subnet position GAMMA "$ALPHA_VALIDATOR"
-./siltcli localnet --account backer subnet withdraw GAMMA "$ALPHA_VALIDATOR" all
+./siltcli localnet --account backer subnet unstake GAMMA "$ALPHA_VALIDATOR" all
 ```
 
 Staking GAMMA requires spendable GAMMA. Subnet validator dividends accrue in GAMMA, subject to commission. A direct alpha withdrawal returns the subnet token. If the fee is paid in SILT, the withdrawal can work with an empty order book. An alpha-funded fee requires sufficient bids in the fee token's pair. Inspect `./siltcli subnet withdraw --help` for the fee limits and `--fee-from-stake` option. [Alpha Market](alpha-markets.md) · [Subnet guide](subnet-guide.md)

@@ -22,7 +22,7 @@ MODE = "org.silt.personal.mode"
 META = DATA / "localnet.json"
 RAW = DATA / "chain.json"
 STAGED_RAW = DATA / ".initial-chain.json"
-DEFAULT_IMAGE = "silt-sdk:subnet-v20"
+DEFAULT_IMAGE = "silt-sdk:instant-exit-v29"
 
 
 def docker(*args, capture=True):
@@ -91,7 +91,9 @@ def initialize():
     tag = os.environ.get("SILT_LOCALNET_IMAGE", DEFAULT_IMAGE)
     if tag == DEFAULT_IMAGE and subprocess.run(["docker", "image", "inspect", tag],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
-        docker("build", "-f", ROOT / "packages/silt-testnet/docker/SDK.Dockerfile", "-t", tag, ROOT, capture=False)
+        docker("build", "--target", "default-operator", "--build-arg", "SILT_BUILD_LAUNCH_QUORUM=true",
+               "--build-arg", "SILT_BUILD_INSTANT_EXIT=true", "-f", ROOT / "packages/silt-testnet/docker/SDK.Dockerfile",
+               "-t", tag, ROOT, capture=False)
     image = docker("image", "inspect", "--format", "{{.Id}}", tag)
     params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     params.update(seats=1, min_signers=1, min_signing_stake=params["min_self_bond"],
@@ -161,18 +163,21 @@ def wallet_cli(meta, args, account, offline=False, capture=False):
     # Keep captured queries machine-readable and scripted public reads noninteractive.
     terminal = ["--interactive", "--tty"] if not capture and sys.stdin.isatty() and sys.stdout.isatty() else []
     command = ["run", "--rm", *terminal, "--network", network, *identity_args(), *mount(DATA / "wallets", "/wallets")]
-    # Homes pin the signer and node image. These newer wallet commands can
-    # run with the packaged SDK even when the saved image predates the CLI.
-    if ("transfer" in args or "stake" in args[:2] or "market" in args[:2]
-            or ("wallet" in args[:2] and "list" in args[1:3])):
-        for filename in ("siltcli", "silt_market_pages.py"):
-            command.extend(mount(ROOT / "substrate/clients" / filename, "/opt/silt/substrate/clients/" + filename, True))
+    # Keep the node and native signer pinned to the original image. Load the
+    # matching Python command and modules together, including on older homes.
+    clients = ROOT / "substrate/clients"
+    for client in (clients / "siltcli", *sorted(clients.glob("*.py"))):
+        command.extend(mount(client, "/opt/silt/substrate/clients/" + client.name, True))
     command.extend([meta["image"], "siltcli", "--home", "/wallets", "--account", account])
     if not offline:
         if not meta["genesis"]:
             raise ValueError("Start the node with ./silt-localnet up before using RPC")
         command.extend(["--rpc", endpoint(meta), "--genesis", meta["genesis"]])
-    return docker(*command, *args, capture=capture)
+    try:
+        return docker(*command, *args, capture=capture)
+    except subprocess.CalledProcessError as error:
+        # siltcli or Docker has already printed the reason to the terminal.
+        raise SystemExit(error.returncode) from error
 
 
 def ensure_node(meta):
@@ -244,8 +249,9 @@ def main():
         "nominate": "stake SILT with a chain validator",
         "stake": "show active, unlocking and withdrawable stake",
         "rewards": "show the wallet's finalized staking earnings",
-        "unbond": "start unlocking a nomination",
-        "withdraw": "withdraw mature stake",
+        "unstake": "return SILT to your spendable balance on an instant-exit network",
+        "unbond": "unstake on the saved chain, including its legacy queue when applicable",
+        "withdraw": "collect previously queued SILT",
         "market": "read bids, asks and an account's open orders",
         "subnet": "manage subnet staking, scoring and alpha purchase plans",
         "cli": "pass a command through to the packaged wallet CLI",
@@ -260,6 +266,8 @@ def main():
         return
     if args.command in wallet_commands:
         meta = load()
+        if args.command == "cli" and tail[:1] == ["--"]:
+            tail = tail[1:]
         cmd = tail if args.command == "cli" else [args.command, *tail]
         if args.command == "wallet" and tail == ["create"]:
             result = wallet_cli(meta, cmd, args.account, offline=True, capture=True)

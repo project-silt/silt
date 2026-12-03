@@ -599,6 +599,16 @@ fn launch_minimum(spec: &Genesis) -> u32 {
     spec.min_signers
 }
 
+fn launch_candidates(spec: &Genesis, required: u32) -> Result<Exposures, String> {
+    let elected = elect_funded_stake(spec.seats)?;
+    #[cfg(feature = "instant-exit-v29")]
+    if sdk_economy() {
+        return Ok(staking::instant::founding_candidates(spec, required, elected));
+    }
+    let _ = required;
+    Ok(elected)
+}
+
 // At the successor checkpoint the existing funded set continues for the first
 // staking session if the new election cannot meet the genesis requirements.
 fn update_launch_election(
@@ -609,8 +619,11 @@ fn update_launch_election(
 ) -> Result<(), String> {
     if let Some(first) = FirstElection::<Runtime>::get() {
         if height == first + (spec.snapshot_height - minimum) {
-            let successor = elect_funded_stake(spec.seats)?;
-            if funded(&successor, launch_minimum(spec), spec.min_signing_stake) {
+            let required = launch_minimum(spec);
+            let successor = launch_candidates(spec, required)?;
+            if funded(&successor, required, spec.min_signing_stake) {
+                #[cfg(feature = "instant-exit-v29")]
+                staking::instant::record_founding(&successor)?;
                 install_election(successor);
             }
         }
@@ -630,12 +643,14 @@ fn update_launch_election(
                 return Ok(());
             }
         }
-        let first = elect_funded_stake(spec.seats)?;
+        let first = launch_candidates(spec, required)?;
         if funded(&first, required, spec.min_signing_stake) {
             height
                 .checked_add(spec.pow_blocks - minimum)
                 .and_then(|h| h.checked_add(1))
                 .ok_or("insufficient remaining block numbers for launch")?;
+            #[cfg(feature = "instant-exit-v29")]
+            staking::instant::record_founding(&first)?;
             install_election(first);
             FirstElection::<Runtime>::put(height);
         }

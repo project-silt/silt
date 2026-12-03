@@ -70,6 +70,11 @@ sp_api::decl_runtime_apis! {
     }
 }
 
+#[cfg(feature = "instant-exit-v29")]
+sp_api::decl_runtime_apis! {
+    pub trait SiltStakeExitApi { fn active() -> bool; }
+}
+
 macro_rules! sdk_version {
     ($version:tt) => {
 #[sp_version::runtime_version]
@@ -95,8 +100,10 @@ sdk_version!(25);
 sdk_version!(26);
 #[cfg(all(feature = "release-stewards-v27", not(feature = "launch-quorum-v28")))]
 sdk_version!(27);
-#[cfg(feature = "launch-quorum-v28")]
+#[cfg(all(feature = "launch-quorum-v28", not(feature = "instant-exit-v29")))]
 sdk_version!(28);
+#[cfg(feature = "instant-exit-v29")]
+sdk_version!(29);
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 
@@ -258,6 +265,8 @@ fn configuration(spec: &Genesis) -> Result<RuntimeGenesisConfig, String> {
 }
 
 fn write_genesis(spec: &Genesis) {
+    #[cfg(feature = "instant-exit-v29")]
+    staking::instant::initialize_genesis();
     transactions::Enabled::<Runtime>::put(true);
     Params::<Runtime>::put(spec);
     BootstrapHeight::<Runtime>::put(spec.bootstrap_height);
@@ -417,6 +426,8 @@ fn include_tx(tx: &SignedTx) -> Result<(), String> {
     pending.changed_stake |= matches!(pending.stage, Stage::Pow(_))
         && succeeded
         && matches!(tx.action, Action::Bond { .. } | Action::Nominate { .. });
+    #[cfg(feature = "instant-exit-v29")]
+    { pending.changed_stake |= matches!(pending.stage, Stage::Pow(_)) && succeeded && staking::instant::mining_call(&tx.action); }
     pending.transactions = count;
     pending.bytes = bytes as u32;
     transactions::Current::<Runtime>::put(pending);
@@ -759,6 +770,10 @@ sp_api::impl_runtime_apis! {
         fn decode_session_keys(encoded: Vec<u8>) -> Option<Vec<(Vec<u8>,sp_core::crypto::KeyTypeId)>> {
             (encoded.len() == 1952).then(|| vec![(encoded, sp_core::crypto::KeyTypeId(*b"silt"))])
         }
+    }
+    #[cfg(feature = "instant-exit-v29")]
+    impl self::SiltStakeExitApi<Block> for Runtime {
+        fn active() -> bool { staking::instant::active() }
     }
     impl self::SiltApi<Block> for Runtime {
         fn consensus_state() -> ConsensusState { consensus_state() }

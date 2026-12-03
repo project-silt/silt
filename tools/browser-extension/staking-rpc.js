@@ -23,7 +23,14 @@ function decimal(text) {
   return n;
 }
 
-async function accountState(s, account) {
+async function instantExitActive(s) {
+  if (s.version < 29) return false;
+  const value = await s.call("state_call","SiltStakeExitApi_active","0x",s.at);
+  check(value === "0x00" || value === "0x01", "Invalid native unstaking rules at the selected block.");
+  return value === "0x01";
+}
+
+async function accountState(s, account, instantExit) {
   const r = await query(s, 1, idBytes(account));
   const free = r.u64(), nonce = r.u64(), bonded = r.u64();
   const [nominated, targets] = r.opt(() => [r.u64(), Array.from({length:r.count(16)}, () => readId(r))]) ?? [0n, []];
@@ -34,15 +41,16 @@ async function accountState(s, account) {
   r.done();
   const total = unlocking.reduce((sum,x) => sum + BigInt(x.amount), 0n);
   const mature = unlocking.reduce((sum,x) => x.height <= s.height ? sum + BigInt(x.amount) : sum, 0n);
-  const protectedStake = active > nominated + bonded ? active - nominated - bonded : 0n;
+  const protectedStake = !instantExit && active > nominated + bonded ? active - nominated - bonded : 0n;
   check(protectedStake <= total, "Elected backing exceeds this account's locked stake.");
   const available = total - protectedStake;
   return {free:String(free), nonce:String(nonce), bonded:String(bonded), nominated:String(nominated),
-    active:String(active), targets, unlocking, signing, suspended, withdrawable:String(mature < available ? mature : available)};
+    active:String(active), targets, unlocking, signing, suspended, withdrawable:String(instantExit ? total : mature < available ? mature : available)};
 }
 
 async function nativeStake(s, account, after) {
-  const [state, wire, params] = await Promise.all([accountState(s, account),
+  const instantExit = await instantExitActive(s);
+  const [state, wire, params] = await Promise.all([accountState(s, account, instantExit),
     s.call("state_getStorage", ELECTED, s.at),readBondParameters(s)]);
   const r = new Reader(wire ?? "0x00"), rows = [];
   let ownBacking = 0n;
@@ -66,10 +74,10 @@ async function nativeStake(s, account, after) {
   check(after == null || start > 0, "Elected validator page changed. Return to the first page.");
   const validators = rows.slice(start,start + PAGE);
   await Promise.all(validators.map(async v => {
-    const candidate = v.account === account ? state : await accountState(s,v.account);
+    const candidate = v.account === account ? state : await accountState(s,v.account,instantExit);
     v.eligible = BigInt(candidate.bonded) > 0n && candidate.suspended === null;
   }));
-  return {...state, height:s.height, unbondDelay:32, minimumBond:String(params.minimum),
+  return {...state, height:s.height, instantExit, unbondDelay:instantExit ? 0 : 32, minimumBond:String(params.minimum),
     elected:rows.some(v => v.account === account), committeeSize:rows.length,
     validators, next: start + PAGE < rows.length ? validators.at(-1).account : null};
 }
@@ -115,7 +123,7 @@ async function alphaStake(s, account, ticker, after) {
 }
 
 export async function readStake(s, account, ticker = "SILT", after = null) {
-  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a finalized NPoS network on SDK v11 through v28.");
+  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a finalized NPoS network on SDK v11 through v29.");
   return ticker === "SILT" ? nativeStake(s,account,after) : alphaStake(s,account,ticker,after);
 }
 
@@ -131,7 +139,7 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
   const snapshot = {...s, pos:consensus.flag(), version:version.specVersion};
   const position = await readStake(snapshot,account,ticker,after);
   supply.take(56); supply.opt(() => supply.u64()); const fee = supply.u64(); supply.done();
-  const payer = native ? position : await accountState(s,account);
+  const payer = native ? position : await accountState(snapshot,account,await instantExitActive(snapshot));
   if (operation === "nominate") {
     check(!feeQuote && (!feeChoice || ["auto","native"].includes(feeChoice.mode)), "The native nomination call requires a SILT fee.");
   }
@@ -158,7 +166,7 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
         "This wallet already has different nomination targets. Use siltcli to change them explicitly.");
       check(BigInt(payer.free) >= amount + fee, "Insufficient SILT for both the nomination and network fee.");
     } else if (operation === "unbond" || operation === "unbondSelf") {
-      check(position.unlocking.length < 64, "Withdraw mature SILT before adding to the unlocking queue.");
+      check(position.instantExit || position.unlocking.length < 64, "Withdraw mature SILT before adding to the unlocking queue.");
       if (operation === "unbondSelf") {
         const remaining = BigInt(position.bonded) - amount;
         check(remaining >= 0n, "Amount exceeds your validator self-bond.");
@@ -185,7 +193,7 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
     }
   }
   return {genesis,account,ticker,operation,validator,amountInput,after,request,amount:String(amount),all,fee:String(fee),
-    free:position.free,nonce:payer.nonce,height:s.height,block:s.at,commission:row?.commission ?? null,currentCommission:row?.currentCommission ?? null,
+    instantExit:position.instantExit,free:position.free,nonce:payer.nonce,height:s.height,block:s.at,commission:row?.commission ?? null,currentCommission:row?.currentCommission ?? null,
     ...(selfExit ? {selfExit} : {}), ...(payment ? {feeQuote:payment} : {})};
 }
 
@@ -195,7 +203,7 @@ export async function submitStake(call,review,signed) {
     check(fresh.height >= review.height && (await call("chain_getBlockHash",review.height))?.toLowerCase() === review.block,
       "Your node no longer confirms the reviewed checkpoint.");
     check(signed.account === review.account && fresh.nonce === review.nonce && fresh.fee === review.fee &&
-      fresh.commission === review.commission && fresh.currentCommission === review.currentCommission &&
+      fresh.instantExit === review.instantExit && fresh.commission === review.commission && fresh.currentCommission === review.currentCommission &&
       (!review.selfExit || (fresh.selfExit.remaining === review.selfExit.remaining && fresh.selfExit.minimum === review.selfExit.minimum &&
         fresh.selfExit.elected === review.selfExit.elected && fresh.selfExit.sole === review.selfExit.sole)) &&
       (fresh.amount === review.amount || review.all && BigInt(fresh.amount) >= BigInt(review.amount)),

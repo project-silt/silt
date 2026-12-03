@@ -39,6 +39,16 @@ If block 400,000 arrives before any election has qualified, miners keep earning 
 
 Once NPoS begins, each checkpoint needs at least three elected signatures. Together those signers must have **strictly more than two-thirds of total elected backing** and meet the configured minimum signing stake. Three of four equally backed validators hold 75%. If an offline validator holds one-third or more, the remaining three cannot finalize. The network counts elected keys. Independent operators verify that their nodes run on separate infrastructure.
 
+## Getting staked SILT back
+
+On the v29 candidate, a nominator can return SILT to their spendable balance in the transaction that unstakes it. The transaction still needs a fee and a block. During mining that block is provisional. After NPoS takes over, wait for the block to finalize before treating it as settled.
+
+Validators secure the next committee with their own bonds. An accepted self-bond exit also pays out in the same transaction. If that bond is still needed for the agreed mining handoff or for a sufficiently funded successor, the validator keeps the bond and can try again once the network is ready. The current committee finishes the checkpoints it was elected to sign. A holder can see a final signing reward from that election after the principal is already spendable. During a fallback that uses only validator self-bonds, nominations can be idle until the next eligible election.
+
+On v28, a native SILT exit requires at least 32 produced blocks before collection. An upgrade to v29 on an existing network needs enough eligible validator self-bonds before instant exits activate. Subnet alpha uses a separate mechanism. Unstaking alpha moves the subnet token directly into its holder’s free balance. [CLI guide](siltcli.md#nominate-and-withdraw-silt) · [Worked alpha example](bittensor-pilot.md#what-the-participants-earned)
+
+A five-node upgrade rehearsal installed v29 at block 55. Only two validators still had sufficient self-bonds, so the old committee continued signing. After a third validator restored its bond, instant exits opened at block 80. A holder collected an earlier 0.4 SILT request at block 81 and unstaked the remaining 0.2 SILT at block 82. All five nodes agreed through block 84. [Upgrade and balance receipt](../substrate/localnet/verified-sdk-v28-v29-instant-exit-upgrade.json)
+
 ## Worked testnet transition heights
 
 | Milestone | Four-validator rehearsal | Invitation preview |

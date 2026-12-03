@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 
 MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_EXTRINSIC_BYTES = 1024 * 1024
+MAX_SDK_VERSION = 29
 # A finalized block may also contain the dedicated 3 MiB runtime-upgrade
 # call, with its compact code length, call and extrinsic envelope.
 MAX_BLOCK_ITEM_BYTES = 3 * 1024 * 1024 + 16
@@ -26,7 +27,7 @@ def require(ok, message):
 
 
 def supports_sdk(version, minimum=10):
-    return type(version) is int and minimum <= version <= 28
+    return type(version) is int and minimum <= version <= MAX_SDK_VERSION
 
 
 def uid_limits(chain, asset, block, version):
@@ -195,6 +196,7 @@ class Chain:
         quote = {
             "height": height,
             "block": block,
+            "spec_version": version["specVersion"],
             "account": actor,
             "nonce": funds["nonce"],
             "action": action,

@@ -400,7 +400,7 @@ fn tracked_custody_matches_all_native_records_across_fees_burn_escrow_and_unbond
                 assert!(receipts[0].error.is_some());
                 assert_eq!(totals.bonds, 95_000_000);
                 assert_eq!(totals.nominations, 33_000_000);
-                assert_eq!(staking::unbonding_total(), 12_000_000);
+                assert_eq!(staking::unbonding_total(), if cfg!(feature = "instant-exit-v29") { 0 } else { 12_000_000 });
             }
             if height == 13 {
                 assert!(economy::receipts().iter().all(|r| r.error.is_none()));
@@ -946,4 +946,61 @@ fn proof_decoding_caps_signatures_and_committee_size() {
     oversized.signature.push(0);
     assert!(CommitVotes::decode_all(&mut &vec![oversized].encode()[..]).is_err());
     assert!(CommitVotes::decode_all(&mut &vec![max; 65].encode()[..]).is_err());
+}
+
+#[cfg(feature = "instant-exit-v29")]
+#[test]
+fn pow_exits_return_principal_charge_the_miner_fee_and_preserve_both_founding_snapshots() {
+    let (mut ext, genesis) = chain();
+    let signer = Signer::from_seed(&[29;32]);
+    let owner = signer.account();
+    ext.execute_with(|| {
+        let unbond = |amount| Action::Paid{ fee: FeePayment::Native, call: EconomicCall::Stake(staking::StakeCall::UnbondSelf{amount}) };
+        let unstake = |amount| Action::Paid{ fee: FeePayment::Native, call: EconomicCall::Stake(staking::StakeCall::UnbondNomination{amount}) };
+        let mut parent = genesis;
+        let mut handoff = None;
+        for h in 1..=10 {
+            assert!(call::<_,bool>("SiltStakeExitApi_active",&()));
+            let actions = match h {
+                2 => vec![Action::Bond {amount:80_000_000},unbond(80_000_000),
+                    Action::Bond {amount:80_000_000},Action::Nominate{amount:50_000_000,targets:vec![owner]},unstake(50_000_000)],
+                4 => vec![Action::Bond {amount:10_000_000},unbond(10_000_000),unbond(1),
+                    Action::Nominate{amount:20_000_000,targets:vec![owner]},unstake(20_000_000)],
+                7 => vec![unbond(1)],
+                _ => vec![],
+            };
+            let nonce = NextNonce::<Runtime>::get(owner);
+            let signed = |nonce:u64, action:Action| SignedTx { nonce, auth:signer.sign_action(&genesis.0,&(nonce,&action).encode()),action };
+            if h == 5 {
+                for action in [
+                    Action::Paid{fee:FeePayment::Native,call:EconomicCall::Transfer{to:[14;32],amount:1}},
+                    Action::Paid{fee:FeePayment::Grant{sponsor:owner},call:EconomicCall::Stake(staking::StakeCall::UnbondSelf{amount:1})},
+                    Action::Paid{fee:FeePayment::Native,call:EconomicCall::Stake(staking::StakeCall::Withdraw)},
+                ] {
+                    assert!(apply_tx(&genesis.0,&config(),h,&signed(nonce,action)).is_err());
+                    assert_eq!(NextNonce::<Runtime>::get(owner),nonce);
+                }
+            }
+            let fees = actions.len() as u64 * BASE_FEE;
+            let txs = actions.into_iter().enumerate().map(|(idx,action)| signed(nonce+idx as u64,action));
+            parent = build(parent,h,if h<=9 {Stage::Pow(owner)} else {Stage::Pos},&signer,txs).header.hash();
+            if h<=9 {
+                assert_eq!(Immature::<Runtime>::get(h+1),Some((owner,subsidy(h)+fees)));
+                assert_eq!(PowIssued::<Runtime>::get(),issued_through(h));
+            }
+            if [2,4,7].contains(&h) {
+                let errors: Vec<_>=economy::receipts().iter().filter_map(|r| r.error.as_ref().map(|err|err.to_vec())).collect();
+                assert_eq!(errors.len(),usize::from(h!=2));
+                if h!=2 {assert!(errors[0].starts_with(b"this self bond is committed"));}
+                assert_eq!(Bonds::<Runtime>::get(owner),80_000_000);
+                assert!(!Nominees::<Runtime>::contains_key(owner));
+                assert_eq!(staking::unbonding_total(),0);
+            }
+            if h==3 {handoff=Some(Elected::<Runtime>::get());}
+            if h>=3 {assert_eq!(Elected::<Runtime>::get(),*handoff.as_ref().unwrap());}
+        }
+        assert_eq!(PosIssued::<Runtime>::get(),subsidy(10));
+        assert!(!staking::instant::mining());
+        assert!(call::<_,bool>("SiltStakeExitApi_active",&()));
+    });
 }

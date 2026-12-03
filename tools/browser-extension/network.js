@@ -11,7 +11,7 @@ function check(ok, message) {
 }
 
 export function supportsRuntime(version, minimum = 11) {
-  return Number.isInteger(version) && version >= minimum && version <= 28;
+  return Number.isInteger(version) && version >= minimum && version <= 29;
 }
 
 export function endpointConfig(input, genesis = "") {
@@ -130,7 +130,7 @@ export async function identify(network, request = rpc) {
   const genesis = hash(await call("chain_getBlockHash", 0));
   check(!network.genesis || network.genesis === genesis, "Genesis mismatch. Check the node and its published hash in Settings.");
   const [name, version] = await Promise.all([call("system_chain"), call("state_getRuntimeVersion", genesis)]);
-  check(version?.specName === "silt-sdk" && supportsRuntime(version.specVersion, 10), "This wallet supports Silt SDK v10 through v28.");
+  check(version?.specName === "silt-sdk" && supportsRuntime(version.specVersion, 10), "This wallet supports Silt SDK v10 through v29.");
   return {genesis, name: String(name).slice(0, 100)};
 }
 

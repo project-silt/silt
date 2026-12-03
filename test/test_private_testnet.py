@@ -26,6 +26,23 @@ launcher = load_tool("private_launcher", ROOT / "silt-testnet")
 personal = load_tool("personal_launcher", ROOT / "silt-localnet")
 
 
+class PersonalWalletCommands(unittest.TestCase):
+    def test_top_level_and_passthrough_unstake_forward_the_same_args(self):
+        meta = {"port": 9944, "genesis": "0x" + "01"*32, "image": "historical-node-id"}
+        for tail in (["unstake", "0.05", "--self-bond"], ["cli", "--", "unstake", "0.05", "--self-bond"]):
+            args = ["silt-localnet", "--account", "backer", *tail]
+            with self.subTest(tail=tail), patch.object(sys, "argv", args), \
+                 patch.object(personal, "load", return_value=meta), patch.object(personal, "docker") as docker:
+                personal.main()
+                call = docker.call_args.args
+                expected = (meta["image"], "siltcli", "--home", "/wallets", "--account", "backer",
+                            "--rpc", personal.endpoint(meta), "--genesis", meta["genesis"], "unstake", "0.05", "--self-bond")
+                self.assertEqual(call[-len(expected):], expected)
+                for module in ("siltcli", "silt_nominations.py", "sdk_wallet.py"):
+                    self.assertTrue(any("dst=/opt/silt/substrate/clients/" + module + ",readonly" in part
+                                        for part in call))
+
+
 class RecoveryStop(unittest.TestCase):
     def test_personal_stops_owned_node_when_chain_files_are_missing(self):
         with tempfile.TemporaryDirectory() as tmp:

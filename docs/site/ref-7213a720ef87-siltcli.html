@@ -35,7 +35,7 @@
 <span id="L14"></span>
 <span id="L15">from sdk_wallet import Chain, local, normalize_hash, require, rpc</span>
 <span id="L16">from silt_cli_status import consensus, format_status, launch_params, silt_amount, status</span>
-<span id="L17">from silt_nominations import (format_position, format_validators, nomination_position,</span>
+<span id="L17">from silt_nominations import (format_position, format_validators, instant_exits, nomination_position,</span>
 <span id="L18">                              validators, withdrawable_grains)</span>
 <span id="L19">from silt_rewards import format_rewards, staking_rewards</span>
 <span id="L20"></span>
@@ -321,213 +321,241 @@
 <span id="L300"></span>
 <span id="L301">def exit_stake(args, identity):</span>
 <span id="L302">    chain = chain_for(args, signing=True)</span>
-<span id="L303">    require(consensus(chain, chain.head()[1])[&quot;pos&quot;], &quot;unbond and withdraw open after the first finalized staking block&quot;)</span>
+<span id="L303">    use_final = consensus(chain, chain.head()[1])[&quot;pos&quot;]</span>
 <span id="L304">    key = signing_key(args, identity)</span>
-<span id="L305">    unbonding = args.command == &quot;unbond&quot;</span>
-<span id="L306">    call = {&quot;UnbondNomination&quot;: {&quot;amount&quot;: args.amount}} if unbonding else &quot;Withdraw&quot;</span>
-<span id="L307">    action = {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: {&quot;Stake&quot;: call}}}</span>
-<span id="L308">    preview, account, fee = transaction_preflight(chain, key, identity, action, True)</span>
-<span id="L309">    stake = account[&quot;stake&quot;]</span>
-<span id="L310">    if unbonding:</span>
-<span id="L311">        nomination = stake[&quot;nomination&quot;]</span>
-<span id="L312">        require(nomination and nomination[0] &gt;= args.amount, &quot;amount exceeds your nominated SILT&quot;)</span>
-<span id="L313">        require(len(stake[&quot;unlocking&quot;]) &lt; 64, &quot;withdraw mature stake before queuing another unbonding height&quot;)</span>
-<span id="L314">    else:</span>
-<span id="L315">        require(withdrawable_grains(stake, preview[&quot;height&quot;] + 1) &gt; 0,</span>
-<span id="L316">                &quot;nothing withdrawable at the next block; use siltcli stake to see unlock heights and active backing&quot;)</span>
-<span id="L317">    result = submit_transaction(chain, key, preview, action, True, True, identity[&quot;address&quot;], fee)</span>
+<span id="L305">    unbonding = args.command in (&quot;unstake&quot;, &quot;unbond&quot;)</span>
+<span id="L306">    self_bond = unbonding and args.self_bond</span>
+<span id="L307">    if unbonding:</span>
+<span id="L308">        call = {&quot;UnbondSelf&quot; if self_bond else &quot;UnbondNomination&quot;: {&quot;amount&quot;: args.amount}}</span>
+<span id="L309">    else:</span>
+<span id="L310">        call = &quot;Withdraw&quot;</span>
+<span id="L311">    action = {&quot;Paid&quot;: {&quot;fee&quot;: &quot;Native&quot;, &quot;call&quot;: {&quot;Stake&quot;: call}}}</span>
+<span id="L312">    preview, account, fee = transaction_preflight(chain, key, identity, action, use_final)</span>
+<span id="L313">    stake = account[&quot;stake&quot;]</span>
+<span id="L314">    immediate = instant_exits(chain, preview[&quot;block&quot;], preview[&quot;spec_version&quot;])</span>
+<span id="L315">    require(use_final or (unbonding and immediate), &quot;this staking operation opens after the first finalized NPoS block&quot;)</span>
+<span id="L316">    require(args.command != &quot;unstake&quot; or immediate,</span>
+<span id="L317">            &quot;instant SILT unstaking is not active on this chain. Its legacy exit uses unbond followed by withdraw.&quot;)</span>
 <span id="L318">    if unbonding:</span>
-<span id="L319">        return {**result, &quot;amount_grains&quot;: args.amount}</span>
-<span id="L320">    return {**result, &quot;withdrawn_grains&quot;: withdrawn_principal(chain, result)}</span>
-<span id="L321"></span>
-<span id="L322"></span>
-<span id="L323">def parse_args():</span>
-<span id="L324">    p = argparse.ArgumentParser(description=__doc__)</span>
-<span id="L325">    p.add_argument(&quot;--home&quot;, type=Path, default=Path(os.getenv(&quot;SILTCLI_HOME&quot;, &quot;~/.siltcli&quot;)),</span>
-<span id="L326">                   help=&quot;directory for named wallets (default ~/.siltcli)&quot;)</span>
-<span id="L327">    p.add_argument(&quot;--account&quot;, type=account_name, default=os.getenv(&quot;SILT_ACCOUNT&quot;, &quot;operator&quot;))</span>
-<span id="L328">    p.add_argument(&quot;--rpc&quot;, default=os.getenv(&quot;SILT_RPC&quot;, &quot;http://127.0.0.1:9944&quot;))</span>
-<span id="L329">    p.add_argument(&quot;--genesis&quot;, default=os.getenv(&quot;SILT_GENESIS&quot;), help=&quot;expected genesis hash; required for signing transactions&quot;)</span>
-<span id="L330">    p.add_argument(&quot;--wallet-bin&quot;, default=os.getenv(&quot;SILT_WALLET_BIN&quot;, &quot;silt-wallet&quot;))</span>
-<span id="L331">    p.add_argument(&quot;--node-bin&quot;, default=os.getenv(&quot;SILT_NODE_BIN&quot;, &quot;silt-sdk-node&quot;))</span>
-<span id="L332">    p.add_argument(&quot;--timeout&quot;, type=int, default=180, help=&quot;seconds to wait for a transaction receipt&quot;)</span>
-<span id="L333">    p.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, help=&quot;machine-readable output&quot;)</span>
-<span id="L334">    sub = p.add_subparsers(dest=&quot;command&quot;, required=True)</span>
-<span id="L335">    silt_market_pages.arguments(sub)</span>
-<span id="L336">    silt_subnet.arguments(sub, amount_grains)</span>
-<span id="L337">    st = sub.add_parser(&quot;status&quot;, help=&quot;network, balance, election and observed signing at the connected node&quot;)</span>
-<span id="L338">    st.add_argument(&quot;--address&quot;, help=&quot;inspect a public address without opening a wallet&quot;)</span>
-<span id="L339">    el = sub.add_parser(&quot;election&quot;, help=&quot;show the first funded election for comparison with other operators&quot;)</span>
-<span id="L340">    vals = sub.add_parser(&quot;validators&quot;, help=&quot;list currently elected chain validators and their staking addresses&quot;)</span>
-<span id="L341">    position = sub.add_parser(&quot;stake&quot;, help=&quot;show nominations, elected backing, unlocking SILT and what you can withdraw&quot;)</span>
-<span id="L342">    rewards = sub.add_parser(&quot;rewards&quot;, help=&quot;show staking earnings already credited over finalized blocks&quot;)</span>
-<span id="L343">    for report in (position, rewards):</span>
-<span id="L344">        report.add_argument(&quot;--address&quot;, help=&quot;read a public staking address without opening a wallet&quot;)</span>
-<span id="L345">    window = rewards.add_mutually_exclusive_group()</span>
-<span id="L346">    window.add_argument(&quot;--from-block&quot;, type=int, help=&quot;inclusive first block (default: latest 24 blocks through the endpoint)&quot;)</span>
-<span id="L347">    window.add_argument(&quot;--all&quot;, dest=&quot;from_block&quot;, action=&quot;store_const&quot;, const=0,</span>
-<span id="L348">                        help=&quot;count all staking earnings since launch; requires the node to retain that history&quot;)</span>
-<span id="L349">    rewards.add_argument(&quot;--to-block&quot;, type=int, help=&quot;inclusive last block (default: latest finalized)&quot;)</span>
-<span id="L350">    nom = sub.add_parser(&quot;nominate&quot;, help=&quot;stake additional SILT with one or more validator staking addresses&quot;)</span>
-<span id="L351">    nom.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;additional SILT to stake, e.g. 0.25&quot;)</span>
-<span id="L352">    nom.add_argument(&quot;targets&quot;, nargs=&quot;+&quot;, help=&quot;one to 16 validator staking addresses&quot;)</span>
-<span id="L353">    nom.add_argument(&quot;--replace-targets&quot;, action=&quot;store_true&quot;, help=&quot;also reassign your existing nomination to these targets&quot;)</span>
-<span id="L354">    unbond = sub.add_parser(&quot;unbond&quot;, help=&quot;move nominated SILT into the unbonding queue&quot;)</span>
-<span id="L355">    unbond.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;amount of your nomination to unbond, in SILT&quot;)</span>
-<span id="L356">    wd = sub.add_parser(&quot;withdraw&quot;, help=&quot;return all mature stake free of active backing to your spendable balance&quot;)</span>
-<span id="L357">    wallet = sub.add_parser(&quot;wallet&quot;, help=&quot;create, import or inspect a named wallet&quot;)</span>
-<span id="L358">    w = wallet.add_subparsers(dest=&quot;wallet_action&quot;, required=True)</span>
-<span id="L359">    create = w.add_parser(&quot;create&quot;, help=&quot;create a new ML-DSA-65 wallet offline&quot;)</span>
-<span id="L360">    imported = w.add_parser(&quot;import-bittensor&quot;, help=&quot;import an existing sr25519 mnemonic or secret URI offline&quot;)</span>
-<span id="L361">    imported.add_argument(&quot;--expect-address&quot;, help=&quot;check the derived Bittensor SS58 address before saving&quot;)</span>
-<span id="L362">    linked = w.add_parser(&quot;link-bittensor&quot;, help=&quot;sign with an existing Bittensor wallet directory&quot;)</span>
-<span id="L363">    linked.add_argument(&quot;--wallet.name&quot;, &quot;--wallet-name&quot;, dest=&quot;bittensor_name&quot;, required=True,</span>
-<span id="L364">                        help=&quot;name of the Bittensor wallet&quot;)</span>
-<span id="L365">    linked.add_argument(&quot;--wallet.hotkey&quot;, &quot;--wallet-hotkey&quot;, dest=&quot;bittensor_hotkey&quot;,</span>
-<span id="L366">                        help=&quot;use this operational key (default: wallet coldkey)&quot;)</span>
-<span id="L367">    linked.add_argument(&quot;--wallet.path&quot;, &quot;--wallet-path&quot;, dest=&quot;bittensor_path&quot;, help=&quot;parent directory of Bittensor wallets&quot;)</span>
-<span id="L368">    linked.add_argument(&quot;--expect-address&quot;, help=&quot;check the selected Bittensor SS58 address before linking&quot;)</span>
-<span id="L369">    show = w.add_parser(&quot;show&quot;, help=&quot;display the saved public address&quot;)</span>
-<span id="L370">    wallets = w.add_parser(&quot;list&quot;, help=&quot;list local wallet names and public receiving addresses offline&quot;)</span>
-<span id="L371">    send = sub.add_parser(&quot;transfer&quot;, help=&quot;send spendable SILT to an address or a named local wallet&quot;)</span>
-<span id="L372">    send.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;amount in SILT, excluding the transfer fee&quot;)</span>
-<span id="L373">    recipient = send.add_mutually_exclusive_group(required=True)</span>
-<span id="L374">    recipient.add_argument(&quot;--to&quot;, metavar=&quot;ADDRESS&quot;, help=&quot;Silt receiving address, bittensor:IDENTITY, or silt:ADDRESS for an explicit native recipient&quot;)</span>
-<span id="L375">    recipient.add_argument(&quot;--to-account&quot;, type=account_name, metavar=&quot;NAME&quot;, help=&quot;recipient in this wallet directory&quot;)</span>
-<span id="L376">    for name, help_text in ((&quot;mine&quot;, &quot;mine to the named wallet&quot;), (&quot;validate&quot;, &quot;run a signing node for the named account&quot;)):</span>
-<span id="L377">        node = sub.add_parser(name, help=help_text)</span>
-<span id="L378">        node.add_argument(&quot;--chain&quot;, type=Path, required=True, help=&quot;shared SDK raw chain specification&quot;)</span>
-<span id="L379">        node.add_argument(&quot;--base-path&quot;, type=Path, required=True, help=&quot;persistent data directory for this node&quot;)</span>
-<span id="L380">        if name == &quot;mine&quot;:</span>
-<span id="L381">            node.add_argument(&quot;--as-validator&quot;, action=&quot;store_true&quot;, help=&quot;also vote when this account is elected&quot;)</span>
-<span id="L382">        node.add_argument(&quot;--election-anchor&quot;, help=&quot;independently checked first election HEIGHT:0xHASH&quot;)</span>
-<span id="L383">        node.add_argument(&quot;node_args&quot;, nargs=argparse.REMAINDER, help=&quot;supply extra SDK node options after --&quot;)</span>
-<span id="L384">    b = sub.add_parser(&quot;bond&quot;, help=&quot;bond a SILT amount from the named account&quot;)</span>
-<span id="L385">    b.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;amount in SILT, e.g. 0.15&quot;)</span>
-<span id="L386">    b.add_argument(&quot;--mined&quot;, action=&quot;store_true&quot;, help=&quot;use the provisional tip (automatic during bootstrap)&quot;)</span>
-<span id="L387">    b.add_argument(&quot;--submit-only&quot;, action=&quot;store_true&quot;, help=&quot;return after pool submission, before inclusion&quot;)</span>
-<span id="L388">    for command in (st, el, vals, position, rewards, nom, unbond, wd, create, imported, linked, show, wallets, b, send):</span>
-<span id="L389">        command.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, default=argparse.SUPPRESS, help=argparse.SUPPRESS)</span>
-<span id="L390">    actions = position.add_subparsers(dest=&quot;stake_action&quot;)</span>
-<span id="L391">    listing = actions.add_parser(&quot;list&quot;, help=&quot;show this wallet&#x27;s chain staking position&quot;)</span>
-<span id="L392">    listing.add_argument(&quot;--address&quot;, default=argparse.SUPPRESS)</span>
-<span id="L393">    listing.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, default=argparse.SUPPRESS, help=argparse.SUPPRESS)</span>
-<span id="L394">    for alias, target, original, description in (</span>
-<span id="L395">            (&quot;add&quot;, &quot;nominate&quot;, nom, &quot;nominate chain validators with SILT&quot;),</span>
-<span id="L396">            (&quot;remove&quot;, &quot;unbond&quot;, unbond, &quot;start unlocking nominated SILT&quot;),</span>
-<span id="L397">            (&quot;withdraw&quot;, &quot;withdraw&quot;, wd, &quot;withdraw mature, released stake&quot;),</span>
-<span id="L398">            (&quot;rewards&quot;, &quot;rewards&quot;, rewards, &quot;show finalized staking earnings&quot;)):</span>
-<span id="L399">        action = actions.add_parser(alias, parents=[original], add_help=False, help=description)</span>
-<span id="L400">        action.set_defaults(command=target)</span>
-<span id="L401">    return p.parse_args()</span>
-<span id="L402"></span>
-<span id="L403"></span>
-<span id="L404">def main():</span>
-<span id="L405">    args = parse_args()</span>
-<span id="L406">    require(args.timeout &gt; 0, &quot;timeout must be positive&quot;)</span>
-<span id="L407">    if args.command == &quot;status&quot;:</span>
-<span id="L408">        chain = chain_for(args)</span>
-<span id="L409">        identity = None</span>
-<span id="L410">        if args.address:</span>
-<span id="L411">            identity = local(args.wallet_bin, &quot;decode-address&quot;, args.address)</span>
-<span id="L412">        elif wallet_dir(args).exists():</span>
-<span id="L413">            identity = public_wallet(args)</span>
-<span id="L414">        result = status(chain, identity[&quot;account&quot;] if identity else None)</span>
-<span id="L415">        if identity:</span>
-<span id="L416">            result[&quot;address&quot;] = identity[&quot;address&quot;]</span>
-<span id="L417">            if &quot;name&quot; in identity:</span>
-<span id="L418">                result[&quot;walletName&quot;] = identity[&quot;name&quot;]</span>
-<span id="L419">        message = None if args.json else format_status(result)</span>
-<span id="L420">    elif args.command == &quot;market&quot;:</span>
-<span id="L421">        chain = chain_for(args)</span>
-<span id="L422">        owner = None</span>
-<span id="L423">        if args.market_view == &quot;orders&quot;:</span>
-<span id="L424">            owner = chain.account(args.address) if args.address else list(bytes.fromhex(public_wallet(args)[&quot;account&quot;]))</span>
-<span id="L425">        result = silt_market_pages.read_page(chain, args, owner)</span>
-<span id="L426">        message = None if args.json else silt_market_pages.format_page(result)</span>
-<span id="L427">    elif args.command == &quot;subnet&quot;:</span>
-<span id="L428">        signing = args.op not in silt_subnet.READS</span>
-<span id="L429">        needs_identity = signing or (args.op in (&quot;position&quot;, &quot;destination&quot;, &quot;buy-plan&quot;) and not args.address)</span>
-<span id="L430">        identity = public_wallet(args) if needs_identity else None</span>
-<span id="L431">        result = silt_subnet.run(args, chain_for(args, signing=signing),</span>
-<span id="L432">                                 identity[&quot;account&quot;] if identity else None,</span>
-<span id="L433">                                 signing_key(args, identity) if signing else None)</span>
-<span id="L434">        message = None if args.json else silt_subnet.format_result(args, result)</span>
-<span id="L435">    elif args.command == &quot;election&quot;:</span>
-<span id="L436">        result = election(chain_for(args))</span>
-<span id="L437">        message = &quot;Waiting for the first funded election.&quot;</span>
-<span id="L438">        if result[&quot;anchor&quot;]:</span>
-<span id="L439">            message = (f&quot;Genesis   {result[&#x27;genesis&#x27;]}\nElection  {result[&#x27;anchor&#x27;]}\n&quot;</span>
-<span id="L440">                       &quot;Compare the full manifest (siltcli election --json) with other operators before anchoring.&quot;)</span>
-<span id="L441">    elif args.command == &quot;validators&quot;:</span>
-<span id="L442">        result = validators(chain_for(args))</span>
-<span id="L443">        message = None if args.json else format_validators(result)</span>
-<span id="L444">    elif args.command in (&quot;stake&quot;, &quot;rewards&quot;):</span>
-<span id="L445">        identity = local(args.wallet_bin, &quot;decode-address&quot;, args.address) if args.address else public_wallet(args)</span>
-<span id="L446">        chain = chain_for(args)</span>
-<span id="L447">        if args.command == &quot;stake&quot;:</span>
-<span id="L448">            result = nomination_position(chain, identity[&quot;account&quot;])</span>
-<span id="L449">            message = None if args.json else format_position(result)</span>
-<span id="L450">        else:</span>
-<span id="L451">            result = staking_rewards(chain, identity[&quot;account&quot;], args.from_block, args.to_block)</span>
-<span id="L452">            result[&quot;address&quot;] = identity[&quot;address&quot;]</span>
-<span id="L453">            message = None if args.json else format_rewards(result)</span>
-<span id="L454">    elif args.command == &quot;wallet&quot; and args.wallet_action == &quot;list&quot;:</span>
-<span id="L455">        result = list_wallets(args)</span>
-<span id="L456">        message = &quot;\n&quot;.join(f&quot;{w[&#x27;name&#x27;]}  {w[&#x27;address&#x27;]}&quot; for w in result) or &quot;No local wallets.&quot;</span>
-<span id="L457">    elif args.command == &quot;wallet&quot;:</span>
-<span id="L458">        created = args.wallet_action != &quot;show&quot;</span>
-<span id="L459">        result = create_wallet(args, args.wallet_action == &quot;import-bittensor&quot;,</span>
-<span id="L460">                               args.wallet_action == &quot;link-bittensor&quot;) if created else public_wallet(args)</span>
-<span id="L461">        if result[&quot;scheme&quot;] == BITTENSOR_SCHEME:</span>
-<span id="L462">            message = (f&quot;{result[&#x27;name&#x27;]}  ·  Bittensor key (sr25519)\n&quot;</span>
-<span id="L463">                       f&quot;Silt receiving address  {result[&#x27;address&#x27;]}\nBittensor address       {result[&#x27;bittensor_address&#x27;]}\n&quot;</span>
-<span id="L464">                       f&quot;Silt CLI recipient      bittensor:{result[&#x27;bittensor_address&#x27;]}&quot;)</span>
-<span id="L465">        else:</span>
-<span id="L466">            message = f&quot;{result[&#x27;name&#x27;]}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result[&#x27;address&#x27;]}&quot;</span>
-<span id="L467">        if args.wallet_action == &quot;link-bittensor&quot;:</span>
-<span id="L468">            message += &quot;\nThe private key stays in your Bittensor wallet.&quot;</span>
-<span id="L469">        elif created:</span>
-<span id="L470">            message += f&quot;\nBack up the private key file offline: {wallet_dir(args) / &#x27;wallet.key&#x27;}&quot;</span>
-<span id="L471">    elif args.command in (&quot;transfer&quot;, &quot;bond&quot;, &quot;nominate&quot;, &quot;unbond&quot;, &quot;withdraw&quot;):</span>
-<span id="L472">        identity = public_wallet(args)</span>
-<span id="L473">        if args.command == &quot;transfer&quot;:</span>
-<span id="L474">            result = transfer(args, identity)</span>
-<span id="L475">            description = f&quot;Transfer  {silt_amount(result[&#x27;amount_grains&#x27;])} to {result[&#x27;recipient&#x27;]}&quot;</span>
-<span id="L476">        elif args.command == &quot;bond&quot;:</span>
-<span id="L477">            result = bond(args, identity)</span>
-<span id="L478">            description = &quot;Bond  &quot; + silt_amount(result[&quot;bond_grains&quot;])</span>
-<span id="L479">        elif args.command == &quot;nominate&quot;:</span>
-<span id="L480">            result = nominate(args, identity)</span>
-<span id="L481">            description = &quot;Nomination  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
-<span id="L482">        elif args.command == &quot;unbond&quot;:</span>
-<span id="L483">            result = exit_stake(args, identity)</span>
-<span id="L484">            description = &quot;Queued for unbonding  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
-<span id="L485">        else:</span>
-<span id="L486">            result = exit_stake(args, identity)</span>
-<span id="L487">            amount = result[&quot;withdrawn_grains&quot;]</span>
-<span id="L488">            description = &quot;Withdrawal  &quot; + (silt_amount(amount) if amount is not None else &quot;amount unavailable&quot;)</span>
-<span id="L489">        label = {&quot;mined&quot;: &quot;Included (provisional)&quot;, &quot;finalized&quot;: &quot;Finalized&quot;, &quot;submitted&quot;: &quot;Submitted to the pool&quot;}</span>
-<span id="L490">        height = f&quot; at block {result[&#x27;height&#x27;]}&quot; if &quot;height&quot; in result else &quot;&quot;</span>
-<span id="L491">        fee_label = &quot;Quoted fee&quot; if result[&quot;state&quot;] == &quot;submitted&quot; else &quot;Fee&quot;</span>
-<span id="L492">        message = (f&quot;{description} · {label[result[&#x27;state&#x27;]]}{height}\n&quot;</span>
-<span id="L493">                   f&quot;{fee_label}   {silt_amount(result[&#x27;fee_grains&#x27;])}\nTransaction  {result[&#x27;extrinsic_hash&#x27;]}&quot;)</span>
-<span id="L494">        if args.command == &quot;nominate&quot;:</span>
-<span id="L495">            message += &quot;\nRun siltcli stake to see when an election assigns your backing.&quot;</span>
-<span id="L496">        if args.command == &quot;unbond&quot;:</span>
-<span id="L497">            message += &quot;\nRun siltcli stake to see the unlock height and withdrawable amount.&quot;</span>
-<span id="L498">    else:</span>
-<span id="L499">        start_node(args, public_wallet(args))</span>
-<span id="L500">        return</span>
-<span id="L501">    print(json.dumps(result, indent=2) if args.json else message)</span>
-<span id="L502"></span>
-<span id="L503"></span>
-<span id="L504">if __name__ == &quot;__main__&quot;:</span>
-<span id="L505">    try:</span>
-<span id="L506">        main()</span>
-<span id="L507">    except URLError as error:</span>
-<span id="L508">        sys.exit(f&quot;siltcli: RPC connection failed ({error.reason}). Check that the node is running and --rpc is correct.&quot;)</span>
-<span id="L509">    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:</span>
-<span id="L510">        sys.exit(f&quot;siltcli: {error}&quot;)</span>
-<span id="L511">    except KeyboardInterrupt:</span>
-<span id="L512">        sys.exit(130)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L319">        if self_bond:</span>
+<span id="L320">            remaining = stake[&quot;bonded&quot;] - args.amount</span>
+<span id="L321">            require(remaining &gt;= 0, &quot;amount exceeds your validator self-bond&quot;)</span>
+<span id="L322">            require(remaining == 0 or remaining &gt;= launch_params(chain, preview[&quot;block&quot;])[&quot;minimumBondGrains&quot;],</span>
+<span id="L323">                    &quot;leave the minimum validator self-bond or unstake the full self-bond&quot;)</span>
+<span id="L324">        else:</span>
+<span id="L325">            nomination = stake[&quot;nomination&quot;]</span>
+<span id="L326">            require(nomination and nomination[0] &gt;= args.amount, &quot;amount exceeds your nominated SILT&quot;)</span>
+<span id="L327">        if not immediate:</span>
+<span id="L328">            require(len(stake[&quot;unlocking&quot;]) &lt; 64, &quot;withdraw mature stake before queuing another unbonding height&quot;)</span>
+<span id="L329">    else:</span>
+<span id="L330">        require(withdrawable_grains(stake, preview[&quot;height&quot;] + 1, immediate) &gt; 0,</span>
+<span id="L331">                &quot;nothing withdrawable at the next block; use siltcli stake to inspect the position&quot;)</span>
+<span id="L332">    result = submit_transaction(chain, key, preview, action, use_final, True, identity[&quot;address&quot;], fee)</span>
+<span id="L333">    if unbonding:</span>
+<span id="L334">        # On an upgrade boundary the runtime in the inclusion block&#x27;s parent</span>
+<span id="L335">        # determines which rules actually executed the signed call.</span>
+<span id="L336">        if not immediate and result[&quot;height&quot;] &gt; preview[&quot;height&quot;] + 1:</span>
+<span id="L337">            try:</span>
+<span id="L338">                header = chain.call(&quot;chain_getHeader&quot;, result[&quot;block&quot;])</span>
+<span id="L339">                actual = chain.call(&quot;state_getRuntimeVersion&quot;, header[&quot;parentHash&quot;])</span>
+<span id="L340">                immediate = instant_exits(chain, header[&quot;parentHash&quot;], actual[&quot;specVersion&quot;])</span>
+<span id="L341">            except (ValueError, TypeError, KeyError, OSError, subprocess.TimeoutExpired):</span>
+<span id="L342">                immediate = None</span>
+<span id="L343">        return {**result, &quot;amount_grains&quot;: args.amount, &quot;self_bond&quot;: self_bond, &quot;immediate&quot;: immediate}</span>
+<span id="L344">    return {**result, &quot;withdrawn_grains&quot;: withdrawn_principal(chain, result)}</span>
+<span id="L345"></span>
+<span id="L346"></span>
+<span id="L347">def parse_args():</span>
+<span id="L348">    p = argparse.ArgumentParser(description=__doc__)</span>
+<span id="L349">    p.add_argument(&quot;--home&quot;, type=Path, default=Path(os.getenv(&quot;SILTCLI_HOME&quot;, &quot;~/.siltcli&quot;)),</span>
+<span id="L350">                   help=&quot;directory for named wallets (default ~/.siltcli)&quot;)</span>
+<span id="L351">    p.add_argument(&quot;--account&quot;, type=account_name, default=os.getenv(&quot;SILT_ACCOUNT&quot;, &quot;operator&quot;))</span>
+<span id="L352">    p.add_argument(&quot;--rpc&quot;, default=os.getenv(&quot;SILT_RPC&quot;, &quot;http://127.0.0.1:9944&quot;))</span>
+<span id="L353">    p.add_argument(&quot;--genesis&quot;, default=os.getenv(&quot;SILT_GENESIS&quot;), help=&quot;expected genesis hash; required for signing transactions&quot;)</span>
+<span id="L354">    p.add_argument(&quot;--wallet-bin&quot;, default=os.getenv(&quot;SILT_WALLET_BIN&quot;, &quot;silt-wallet&quot;))</span>
+<span id="L355">    p.add_argument(&quot;--node-bin&quot;, default=os.getenv(&quot;SILT_NODE_BIN&quot;, &quot;silt-sdk-node&quot;))</span>
+<span id="L356">    p.add_argument(&quot;--timeout&quot;, type=int, default=180, help=&quot;seconds to wait for a transaction receipt&quot;)</span>
+<span id="L357">    p.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, help=&quot;machine-readable output&quot;)</span>
+<span id="L358">    sub = p.add_subparsers(dest=&quot;command&quot;, required=True)</span>
+<span id="L359">    silt_market_pages.arguments(sub)</span>
+<span id="L360">    silt_subnet.arguments(sub, amount_grains)</span>
+<span id="L361">    st = sub.add_parser(&quot;status&quot;, help=&quot;network, balance, election and observed signing at the connected node&quot;)</span>
+<span id="L362">    st.add_argument(&quot;--address&quot;, help=&quot;inspect a public address without opening a wallet&quot;)</span>
+<span id="L363">    el = sub.add_parser(&quot;election&quot;, help=&quot;show the first funded election for comparison with other operators&quot;)</span>
+<span id="L364">    vals = sub.add_parser(&quot;validators&quot;, help=&quot;list currently elected chain validators and their staking addresses&quot;)</span>
+<span id="L365">    position = sub.add_parser(&quot;stake&quot;, help=&quot;show nominations, elected backing, unlocking SILT and what you can withdraw&quot;)</span>
+<span id="L366">    rewards = sub.add_parser(&quot;rewards&quot;, help=&quot;show staking earnings already credited over finalized blocks&quot;)</span>
+<span id="L367">    for report in (position, rewards):</span>
+<span id="L368">        report.add_argument(&quot;--address&quot;, help=&quot;read a public staking address without opening a wallet&quot;)</span>
+<span id="L369">    window = rewards.add_mutually_exclusive_group()</span>
+<span id="L370">    window.add_argument(&quot;--from-block&quot;, type=int, help=&quot;inclusive first block (default: latest 24 blocks through the endpoint)&quot;)</span>
+<span id="L371">    window.add_argument(&quot;--all&quot;, dest=&quot;from_block&quot;, action=&quot;store_const&quot;, const=0,</span>
+<span id="L372">                        help=&quot;count all staking earnings since launch; requires the node to retain that history&quot;)</span>
+<span id="L373">    rewards.add_argument(&quot;--to-block&quot;, type=int, help=&quot;inclusive last block (default: latest finalized)&quot;)</span>
+<span id="L374">    nom = sub.add_parser(&quot;nominate&quot;, help=&quot;stake additional SILT with one or more validator staking addresses&quot;)</span>
+<span id="L375">    nom.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;additional SILT to stake, e.g. 0.25&quot;)</span>
+<span id="L376">    nom.add_argument(&quot;targets&quot;, nargs=&quot;+&quot;, help=&quot;one to 16 validator staking addresses&quot;)</span>
+<span id="L377">    nom.add_argument(&quot;--replace-targets&quot;, action=&quot;store_true&quot;, help=&quot;also reassign your existing nomination to these targets&quot;)</span>
+<span id="L378">    unstake = sub.add_parser(&quot;unstake&quot;, help=&quot;return SILT to your spendable balance in one transaction on an instant-exit network&quot;)</span>
+<span id="L379">    unbond = sub.add_parser(&quot;unbond&quot;, help=&quot;unstake SILT using the connected chain&#x27;s rules, including legacy queued exits&quot;)</span>
+<span id="L380">    for exit_command in (unstake, unbond):</span>
+<span id="L381">        exit_command.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;SILT to unstake&quot;)</span>
+<span id="L382">        exit_command.add_argument(&quot;--self-bond&quot;, action=&quot;store_true&quot;, help=&quot;unstake from your validator self-bond&quot;)</span>
+<span id="L383">    wd = sub.add_parser(&quot;withdraw&quot;, help=&quot;collect previously queued SILT&quot;)</span>
+<span id="L384">    wallet = sub.add_parser(&quot;wallet&quot;, help=&quot;create, import or inspect a named wallet&quot;)</span>
+<span id="L385">    w = wallet.add_subparsers(dest=&quot;wallet_action&quot;, required=True)</span>
+<span id="L386">    create = w.add_parser(&quot;create&quot;, help=&quot;create a new ML-DSA-65 wallet offline&quot;)</span>
+<span id="L387">    imported = w.add_parser(&quot;import-bittensor&quot;, help=&quot;import an existing sr25519 mnemonic or secret URI offline&quot;)</span>
+<span id="L388">    imported.add_argument(&quot;--expect-address&quot;, help=&quot;check the derived Bittensor SS58 address before saving&quot;)</span>
+<span id="L389">    linked = w.add_parser(&quot;link-bittensor&quot;, help=&quot;sign with an existing Bittensor wallet directory&quot;)</span>
+<span id="L390">    linked.add_argument(&quot;--wallet.name&quot;, &quot;--wallet-name&quot;, dest=&quot;bittensor_name&quot;, required=True,</span>
+<span id="L391">                        help=&quot;name of the Bittensor wallet&quot;)</span>
+<span id="L392">    linked.add_argument(&quot;--wallet.hotkey&quot;, &quot;--wallet-hotkey&quot;, dest=&quot;bittensor_hotkey&quot;,</span>
+<span id="L393">                        help=&quot;use this operational key (default: wallet coldkey)&quot;)</span>
+<span id="L394">    linked.add_argument(&quot;--wallet.path&quot;, &quot;--wallet-path&quot;, dest=&quot;bittensor_path&quot;, help=&quot;parent directory of Bittensor wallets&quot;)</span>
+<span id="L395">    linked.add_argument(&quot;--expect-address&quot;, help=&quot;check the selected Bittensor SS58 address before linking&quot;)</span>
+<span id="L396">    show = w.add_parser(&quot;show&quot;, help=&quot;display the saved public address&quot;)</span>
+<span id="L397">    wallets = w.add_parser(&quot;list&quot;, help=&quot;list local wallet names and public receiving addresses offline&quot;)</span>
+<span id="L398">    send = sub.add_parser(&quot;transfer&quot;, help=&quot;send spendable SILT to an address or a named local wallet&quot;)</span>
+<span id="L399">    send.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;amount in SILT, excluding the transfer fee&quot;)</span>
+<span id="L400">    recipient = send.add_mutually_exclusive_group(required=True)</span>
+<span id="L401">    recipient.add_argument(&quot;--to&quot;, metavar=&quot;ADDRESS&quot;, help=&quot;Silt receiving address, bittensor:IDENTITY, or silt:ADDRESS for an explicit native recipient&quot;)</span>
+<span id="L402">    recipient.add_argument(&quot;--to-account&quot;, type=account_name, metavar=&quot;NAME&quot;, help=&quot;recipient in this wallet directory&quot;)</span>
+<span id="L403">    for name, help_text in ((&quot;mine&quot;, &quot;mine to the named wallet&quot;), (&quot;validate&quot;, &quot;run a signing node for the named account&quot;)):</span>
+<span id="L404">        node = sub.add_parser(name, help=help_text)</span>
+<span id="L405">        node.add_argument(&quot;--chain&quot;, type=Path, required=True, help=&quot;shared SDK raw chain specification&quot;)</span>
+<span id="L406">        node.add_argument(&quot;--base-path&quot;, type=Path, required=True, help=&quot;persistent data directory for this node&quot;)</span>
+<span id="L407">        if name == &quot;mine&quot;:</span>
+<span id="L408">            node.add_argument(&quot;--as-validator&quot;, action=&quot;store_true&quot;, help=&quot;also vote when this account is elected&quot;)</span>
+<span id="L409">        node.add_argument(&quot;--election-anchor&quot;, help=&quot;independently checked first election HEIGHT:0xHASH&quot;)</span>
+<span id="L410">        node.add_argument(&quot;node_args&quot;, nargs=argparse.REMAINDER, help=&quot;supply extra SDK node options after --&quot;)</span>
+<span id="L411">    b = sub.add_parser(&quot;bond&quot;, help=&quot;bond a SILT amount from the named account&quot;)</span>
+<span id="L412">    b.add_argument(&quot;amount&quot;, type=amount_grains, help=&quot;amount in SILT, e.g. 0.15&quot;)</span>
+<span id="L413">    b.add_argument(&quot;--mined&quot;, action=&quot;store_true&quot;, help=&quot;use the provisional tip (automatic during bootstrap)&quot;)</span>
+<span id="L414">    b.add_argument(&quot;--submit-only&quot;, action=&quot;store_true&quot;, help=&quot;return after pool submission, before inclusion&quot;)</span>
+<span id="L415">    for command in (st, el, vals, position, rewards, nom, unstake, unbond, wd, create, imported, linked, show, wallets, b, send):</span>
+<span id="L416">        command.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, default=argparse.SUPPRESS, help=argparse.SUPPRESS)</span>
+<span id="L417">    actions = position.add_subparsers(dest=&quot;stake_action&quot;)</span>
+<span id="L418">    listing = actions.add_parser(&quot;list&quot;, help=&quot;show this wallet&#x27;s chain staking position&quot;)</span>
+<span id="L419">    listing.add_argument(&quot;--address&quot;, default=argparse.SUPPRESS)</span>
+<span id="L420">    listing.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, default=argparse.SUPPRESS, help=argparse.SUPPRESS)</span>
+<span id="L421">    for alias, target, original, description in (</span>
+<span id="L422">            (&quot;add&quot;, &quot;nominate&quot;, nom, &quot;nominate chain validators with SILT&quot;),</span>
+<span id="L423">            (&quot;remove&quot;, &quot;unbond&quot;, unbond, &quot;unstake nominated SILT or a validator self-bond&quot;),</span>
+<span id="L424">            (&quot;withdraw&quot;, &quot;withdraw&quot;, wd, &quot;withdraw mature, released stake&quot;),</span>
+<span id="L425">            (&quot;rewards&quot;, &quot;rewards&quot;, rewards, &quot;show finalized staking earnings&quot;)):</span>
+<span id="L426">        action = actions.add_parser(alias, parents=[original], add_help=False, help=description)</span>
+<span id="L427">        action.set_defaults(command=target)</span>
+<span id="L428">    return p.parse_args()</span>
+<span id="L429"></span>
+<span id="L430"></span>
+<span id="L431">def main():</span>
+<span id="L432">    args = parse_args()</span>
+<span id="L433">    require(args.timeout &gt; 0, &quot;timeout must be positive&quot;)</span>
+<span id="L434">    if args.command == &quot;status&quot;:</span>
+<span id="L435">        chain = chain_for(args)</span>
+<span id="L436">        identity = None</span>
+<span id="L437">        if args.address:</span>
+<span id="L438">            identity = local(args.wallet_bin, &quot;decode-address&quot;, args.address)</span>
+<span id="L439">        elif wallet_dir(args).exists():</span>
+<span id="L440">            identity = public_wallet(args)</span>
+<span id="L441">        result = status(chain, identity[&quot;account&quot;] if identity else None)</span>
+<span id="L442">        if identity:</span>
+<span id="L443">            result[&quot;address&quot;] = identity[&quot;address&quot;]</span>
+<span id="L444">            if &quot;name&quot; in identity:</span>
+<span id="L445">                result[&quot;walletName&quot;] = identity[&quot;name&quot;]</span>
+<span id="L446">        message = None if args.json else format_status(result)</span>
+<span id="L447">    elif args.command == &quot;market&quot;:</span>
+<span id="L448">        chain = chain_for(args)</span>
+<span id="L449">        owner = None</span>
+<span id="L450">        if args.market_view == &quot;orders&quot;:</span>
+<span id="L451">            owner = chain.account(args.address) if args.address else list(bytes.fromhex(public_wallet(args)[&quot;account&quot;]))</span>
+<span id="L452">        result = silt_market_pages.read_page(chain, args, owner)</span>
+<span id="L453">        message = None if args.json else silt_market_pages.format_page(result)</span>
+<span id="L454">    elif args.command == &quot;subnet&quot;:</span>
+<span id="L455">        signing = args.op not in silt_subnet.READS</span>
+<span id="L456">        needs_identity = signing or (args.op in (&quot;position&quot;, &quot;destination&quot;, &quot;buy-plan&quot;) and not args.address)</span>
+<span id="L457">        identity = public_wallet(args) if needs_identity else None</span>
+<span id="L458">        result = silt_subnet.run(args, chain_for(args, signing=signing),</span>
+<span id="L459">                                 identity[&quot;account&quot;] if identity else None,</span>
+<span id="L460">                                 signing_key(args, identity) if signing else None)</span>
+<span id="L461">        message = None if args.json else silt_subnet.format_result(args, result)</span>
+<span id="L462">    elif args.command == &quot;election&quot;:</span>
+<span id="L463">        result = election(chain_for(args))</span>
+<span id="L464">        message = &quot;Waiting for the first funded election.&quot;</span>
+<span id="L465">        if result[&quot;anchor&quot;]:</span>
+<span id="L466">            message = (f&quot;Genesis   {result[&#x27;genesis&#x27;]}\nElection  {result[&#x27;anchor&#x27;]}\n&quot;</span>
+<span id="L467">                       &quot;Compare the full manifest (siltcli election --json) with other operators before anchoring.&quot;)</span>
+<span id="L468">    elif args.command == &quot;validators&quot;:</span>
+<span id="L469">        result = validators(chain_for(args))</span>
+<span id="L470">        message = None if args.json else format_validators(result)</span>
+<span id="L471">    elif args.command in (&quot;stake&quot;, &quot;rewards&quot;):</span>
+<span id="L472">        identity = local(args.wallet_bin, &quot;decode-address&quot;, args.address) if args.address else public_wallet(args)</span>
+<span id="L473">        chain = chain_for(args)</span>
+<span id="L474">        if args.command == &quot;stake&quot;:</span>
+<span id="L475">            result = nomination_position(chain, identity[&quot;account&quot;])</span>
+<span id="L476">            message = None if args.json else format_position(result)</span>
+<span id="L477">        else:</span>
+<span id="L478">            result = staking_rewards(chain, identity[&quot;account&quot;], args.from_block, args.to_block)</span>
+<span id="L479">            result[&quot;address&quot;] = identity[&quot;address&quot;]</span>
+<span id="L480">            message = None if args.json else format_rewards(result)</span>
+<span id="L481">    elif args.command == &quot;wallet&quot; and args.wallet_action == &quot;list&quot;:</span>
+<span id="L482">        result = list_wallets(args)</span>
+<span id="L483">        message = &quot;\n&quot;.join(f&quot;{w[&#x27;name&#x27;]}  {w[&#x27;address&#x27;]}&quot; for w in result) or &quot;No local wallets.&quot;</span>
+<span id="L484">    elif args.command == &quot;wallet&quot;:</span>
+<span id="L485">        created = args.wallet_action != &quot;show&quot;</span>
+<span id="L486">        result = create_wallet(args, args.wallet_action == &quot;import-bittensor&quot;,</span>
+<span id="L487">                               args.wallet_action == &quot;link-bittensor&quot;) if created else public_wallet(args)</span>
+<span id="L488">        if result[&quot;scheme&quot;] == BITTENSOR_SCHEME:</span>
+<span id="L489">            message = (f&quot;{result[&#x27;name&#x27;]}  ·  Bittensor key (sr25519)\n&quot;</span>
+<span id="L490">                       f&quot;Silt receiving address  {result[&#x27;address&#x27;]}\nBittensor address       {result[&#x27;bittensor_address&#x27;]}\n&quot;</span>
+<span id="L491">                       f&quot;Silt CLI recipient      bittensor:{result[&#x27;bittensor_address&#x27;]}&quot;)</span>
+<span id="L492">        else:</span>
+<span id="L493">            message = f&quot;{result[&#x27;name&#x27;]}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result[&#x27;address&#x27;]}&quot;</span>
+<span id="L494">        if args.wallet_action == &quot;link-bittensor&quot;:</span>
+<span id="L495">            message += &quot;\nThe private key stays in your Bittensor wallet.&quot;</span>
+<span id="L496">        elif created:</span>
+<span id="L497">            message += f&quot;\nBack up the private key file offline: {wallet_dir(args) / &#x27;wallet.key&#x27;}&quot;</span>
+<span id="L498">    elif args.command in (&quot;transfer&quot;, &quot;bond&quot;, &quot;nominate&quot;, &quot;unstake&quot;, &quot;unbond&quot;, &quot;withdraw&quot;):</span>
+<span id="L499">        identity = public_wallet(args)</span>
+<span id="L500">        if args.command == &quot;transfer&quot;:</span>
+<span id="L501">            result = transfer(args, identity)</span>
+<span id="L502">            description = f&quot;Transfer  {silt_amount(result[&#x27;amount_grains&#x27;])} to {result[&#x27;recipient&#x27;]}&quot;</span>
+<span id="L503">        elif args.command == &quot;bond&quot;:</span>
+<span id="L504">            result = bond(args, identity)</span>
+<span id="L505">            description = &quot;Bond  &quot; + silt_amount(result[&quot;bond_grains&quot;])</span>
+<span id="L506">        elif args.command == &quot;nominate&quot;:</span>
+<span id="L507">            result = nominate(args, identity)</span>
+<span id="L508">            description = &quot;Nomination  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
+<span id="L509">        elif args.command in (&quot;unstake&quot;, &quot;unbond&quot;):</span>
+<span id="L510">            result = exit_stake(args, identity)</span>
+<span id="L511">            description = {True: &quot;Returned to spendable balance&quot;, False: &quot;Queued for unbonding&quot;,</span>
+<span id="L512">                           None: &quot;Unstake confirmed&quot;}[result[&quot;immediate&quot;]] + &quot;  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
+<span id="L513">        else:</span>
+<span id="L514">            result = exit_stake(args, identity)</span>
+<span id="L515">            amount = result[&quot;withdrawn_grains&quot;]</span>
+<span id="L516">            description = &quot;Withdrawal  &quot; + (silt_amount(amount) if amount is not None else &quot;amount unavailable&quot;)</span>
+<span id="L517">        label = {&quot;mined&quot;: &quot;Included (provisional)&quot;, &quot;finalized&quot;: &quot;Finalized&quot;, &quot;submitted&quot;: &quot;Submitted to the pool&quot;}</span>
+<span id="L518">        height = f&quot; at block {result[&#x27;height&#x27;]}&quot; if &quot;height&quot; in result else &quot;&quot;</span>
+<span id="L519">        fee_label = &quot;Quoted fee&quot; if result[&quot;state&quot;] == &quot;submitted&quot; else &quot;Fee&quot;</span>
+<span id="L520">        message = (f&quot;{description} · {label[result[&#x27;state&#x27;]]}{height}\n&quot;</span>
+<span id="L521">                   f&quot;{fee_label}   {silt_amount(result[&#x27;fee_grains&#x27;])}\nTransaction  {result[&#x27;extrinsic_hash&#x27;]}&quot;)</span>
+<span id="L522">        if args.command == &quot;nominate&quot;:</span>
+<span id="L523">            message += &quot;\nRun siltcli stake to see when an election assigns your backing.&quot;</span>
+<span id="L524">        if args.command == &quot;unbond&quot; and result[&quot;immediate&quot;] is False:</span>
+<span id="L525">            message += &quot;\nRun siltcli stake to see the unlock height and withdrawable amount.&quot;</span>
+<span id="L526">    else:</span>
+<span id="L527">        start_node(args, public_wallet(args))</span>
+<span id="L528">        return</span>
+<span id="L529">    print(json.dumps(result, indent=2) if args.json else message)</span>
+<span id="L530"></span>
+<span id="L531"></span>
+<span id="L532">if __name__ == &quot;__main__&quot;:</span>
+<span id="L533">    try:</span>
+<span id="L534">        main()</span>
+<span id="L535">    except URLError as error:</span>
+<span id="L536">        sys.exit(f&quot;siltcli: RPC connection failed ({error.reason}). Check that the node is running and --rpc is correct.&quot;)</span>
+<span id="L537">    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:</span>
+<span id="L538">        sys.exit(f&quot;siltcli: {error}&quot;)</span>
+<span id="L539">    except KeyboardInterrupt:</span>
+<span id="L540">        sys.exit(130)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

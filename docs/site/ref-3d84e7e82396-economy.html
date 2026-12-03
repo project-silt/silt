@@ -284,138 +284,142 @@
 <span id="L263">    }</span>
 <span id="L264">    let result = match &amp;tx.action {</span>
 <span id="L265">        Action::Paid { fee, call } =&gt; {</span>
-<span id="L266">            if !TerminalPow::&lt;Runtime&gt;::exists() {</span>
-<span id="L267">                return Err(&quot;subnet economy opens after the first finalized PoS block&quot;.into());</span>
-<span id="L268">            }</span>
-<span id="L269">            match fee {</span>
-<span id="L270">                FeePayment::StakedBook { validator, limits } =&gt; {</span>
-<span id="L271">                    let EconomicCall::Delegation(withdrawal) = call else {</span>
-<span id="L272">                        return Err(&quot;staked book fees require a subnet stake withdrawal&quot;.into());</span>
-<span id="L273">                    };</span>
-<span id="L274">                    let quote = atomic(|| {</span>
-<span id="L275">                        crate::delegation::withdraw_with_staked_fee(</span>
-<span id="L276">                            actor, height, withdrawal, validator, limits, BASE_FEE,</span>
-<span id="L277">                        )</span>
-<span id="L278">                    })?;</span>
-<span id="L279">                    sold = quote.tokens_sold;</span>
-<span id="L280">                    change = quote.native_change;</span>
-<span id="L281">                    Ok(())</span>
-<span id="L282">                }</span>
-<span id="L283">                FeePayment::Service =&gt; {</span>
-<span id="L284">                    if !matches!(</span>
-<span id="L285">                        call,</span>
-<span id="L286">                        EconomicCall::Service(</span>
-<span id="L287">                            services::ServiceCall::Buy { .. }</span>
-<span id="L288">                                | services::ServiceCall::Refund { .. }</span>
-<span id="L289">                        )</span>
-<span id="L290">                    ) {</span>
-<span id="L291">                        return Err(&quot;service sponsorship unavailable for this call&quot;.into());</span>
-<span id="L292">                    }</span>
-<span id="L293">                    // Never spend a provider&#x27;s budget on an invalid order or refund.</span>
-<span id="L294">                    atomic(|| dispatch(genesis, spec, height, actor, call, true))?;</span>
-<span id="L295">                    Ok(())</span>
-<span id="L296">                }</span>
-<span id="L297">                _ =&gt; {</span>
-<span id="L298">                    match fee {</span>
-<span id="L299">                        FeePayment::Native =&gt; debit_free(actor, BASE_FEE)?,</span>
-<span id="L300">                        FeePayment::Book(limits) =&gt; {</span>
-<span id="L301">                            let q = market::charge_book_fee(actor, height, limits, BASE_FEE)?;</span>
-<span id="L302">                            sold = q.tokens_sold;</span>
-<span id="L303">                            change = q.native_change;</span>
-<span id="L304">                        }</span>
-<span id="L305">                        FeePayment::Grant { sponsor } =&gt; {</span>
-<span id="L306">                            grant_deadline(sponsor, actor, tx.nonce, call, height)?;</span>
-<span id="L307">                            consume_grant(sponsor, actor, tx.nonce)?;</span>
+<span id="L266">            #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L267">            let early_exit = crate::staking::instant::mining() &amp;&amp; crate::staking::instant::mining_call(&amp;tx.action);</span>
+<span id="L268">            #[cfg(not(feature = &quot;instant-exit-v29&quot;))]</span>
+<span id="L269">            let early_exit = false;</span>
+<span id="L270">            if !TerminalPow::&lt;Runtime&gt;::exists() &amp;&amp; !early_exit {</span>
+<span id="L271">                return Err(&quot;subnet economy opens after the first finalized PoS block&quot;.into());</span>
+<span id="L272">            }</span>
+<span id="L273">            match fee {</span>
+<span id="L274">                FeePayment::StakedBook { validator, limits } =&gt; {</span>
+<span id="L275">                    let EconomicCall::Delegation(withdrawal) = call else {</span>
+<span id="L276">                        return Err(&quot;staked book fees require a subnet stake withdrawal&quot;.into());</span>
+<span id="L277">                    };</span>
+<span id="L278">                    let quote = atomic(|| {</span>
+<span id="L279">                        crate::delegation::withdraw_with_staked_fee(</span>
+<span id="L280">                            actor, height, withdrawal, validator, limits, BASE_FEE,</span>
+<span id="L281">                        )</span>
+<span id="L282">                    })?;</span>
+<span id="L283">                    sold = quote.tokens_sold;</span>
+<span id="L284">                    change = quote.native_change;</span>
+<span id="L285">                    Ok(())</span>
+<span id="L286">                }</span>
+<span id="L287">                FeePayment::Service =&gt; {</span>
+<span id="L288">                    if !matches!(</span>
+<span id="L289">                        call,</span>
+<span id="L290">                        EconomicCall::Service(</span>
+<span id="L291">                            services::ServiceCall::Buy { .. }</span>
+<span id="L292">                                | services::ServiceCall::Refund { .. }</span>
+<span id="L293">                        )</span>
+<span id="L294">                    ) {</span>
+<span id="L295">                        return Err(&quot;service sponsorship unavailable for this call&quot;.into());</span>
+<span id="L296">                    }</span>
+<span id="L297">                    // Never spend a provider&#x27;s budget on an invalid order or refund.</span>
+<span id="L298">                    atomic(|| dispatch(genesis, spec, height, actor, call, true))?;</span>
+<span id="L299">                    Ok(())</span>
+<span id="L300">                }</span>
+<span id="L301">                _ =&gt; {</span>
+<span id="L302">                    match fee {</span>
+<span id="L303">                        FeePayment::Native =&gt; debit_free(actor, BASE_FEE)?,</span>
+<span id="L304">                        FeePayment::Book(limits) =&gt; {</span>
+<span id="L305">                            let q = market::charge_book_fee(actor, height, limits, BASE_FEE)?;</span>
+<span id="L306">                            sold = q.tokens_sold;</span>
+<span id="L307">                            change = q.native_change;</span>
 <span id="L308">                        }</span>
-<span id="L309">                        FeePayment::Service | FeePayment::StakedBook { .. } =&gt; unreachable!(),</span>
-<span id="L310">                    }</span>
-<span id="L311">                    atomic(|| dispatch(genesis, spec, height, actor, call, false))</span>
-<span id="L312">                }</span>
-<span id="L313">            }</span>
-<span id="L314">        }</span>
-<span id="L315">        simple =&gt; {</span>
-<span id="L316">            debit_free(actor, BASE_FEE)?;</span>
-<span id="L317">            atomic(|| basic_action(spec, actor, simple))</span>
+<span id="L309">                        FeePayment::Grant { sponsor } =&gt; {</span>
+<span id="L310">                            grant_deadline(sponsor, actor, tx.nonce, call, height)?;</span>
+<span id="L311">                            consume_grant(sponsor, actor, tx.nonce)?;</span>
+<span id="L312">                        }</span>
+<span id="L313">                        FeePayment::Service | FeePayment::StakedBook { .. } =&gt; unreachable!(),</span>
+<span id="L314">                    }</span>
+<span id="L315">                    atomic(|| dispatch(genesis, spec, height, actor, call, false))</span>
+<span id="L316">                }</span>
+<span id="L317">            }</span>
 <span id="L318">        }</span>
-<span id="L319">    };</span>
-<span id="L320">    let succeeded = result.is_ok();</span>
-<span id="L321">    let failure = result</span>
-<span id="L322">        .err()</span>
-<span id="L323">        .map(|e| BoundedVec::truncate_from(e.into_bytes()));</span>
-<span id="L324">    let receipt = Receipt {</span>
-<span id="L325">        tx: tx_id(tx),</span>
-<span id="L326">        account: *actor,</span>
-<span id="L327">        nonce: tx.nonce,</span>
-<span id="L328">        fee: BASE_FEE,</span>
-<span id="L329">        asset_sold: sold,</span>
-<span id="L330">        native_change: change,</span>
-<span id="L331">        error: failure,</span>
-<span id="L332">    };</span>
-<span id="L333">    #[cfg(feature = &quot;sdk&quot;)]</span>
-<span id="L334">    if crate::sdk::transactions::Enabled::&lt;Runtime&gt;::get() {</span>
-<span id="L335">        crate::sdk::transactions::Pallet::&lt;Runtime&gt;::deposit_event(</span>
-<span id="L336">            crate::sdk::transactions::Event::TransactionSettled {</span>
-<span id="L337">                receipt: receipt.clone(),</span>
-<span id="L338">            },</span>
-<span id="L339">        );</span>
-<span id="L340">    }</span>
-<span id="L341">    Recent::try_mutate(|rows| {</span>
-<span id="L342">        rows.try_push(receipt)</span>
-<span id="L343">            .map_err(|_| &quot;too many transaction receipts&quot;)</span>
-<span id="L344">    })?;</span>
-<span id="L345">    Ok((BASE_FEE, succeeded))</span>
-<span id="L346">}</span>
-<span id="L347"></span>
-<span id="L348">#[derive(Serialize)]</span>
-<span id="L349">pub struct SubnetView {</span>
-<span id="L350">    pub id: subnets::AssetId,</span>
-<span id="L351">    pub subnet: subnets::Subnet,</span>
-<span id="L352">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
-<span id="L353">    pub round: Option&lt;subnets::Round&gt;,</span>
-<span id="L354">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
-<span id="L355">    pub last_round: Option&lt;subnets::RoundSettlement&gt;,</span>
-<span id="L356">    pub balances: Vec&lt;(Account, u64)&gt;,</span>
-<span id="L357">    pub book: market::Book,</span>
+<span id="L319">        simple =&gt; {</span>
+<span id="L320">            debit_free(actor, BASE_FEE)?;</span>
+<span id="L321">            atomic(|| basic_action(spec, actor, simple))</span>
+<span id="L322">        }</span>
+<span id="L323">    };</span>
+<span id="L324">    let succeeded = result.is_ok();</span>
+<span id="L325">    let failure = result</span>
+<span id="L326">        .err()</span>
+<span id="L327">        .map(|e| BoundedVec::truncate_from(e.into_bytes()));</span>
+<span id="L328">    let receipt = Receipt {</span>
+<span id="L329">        tx: tx_id(tx),</span>
+<span id="L330">        account: *actor,</span>
+<span id="L331">        nonce: tx.nonce,</span>
+<span id="L332">        fee: BASE_FEE,</span>
+<span id="L333">        asset_sold: sold,</span>
+<span id="L334">        native_change: change,</span>
+<span id="L335">        error: failure,</span>
+<span id="L336">    };</span>
+<span id="L337">    #[cfg(feature = &quot;sdk&quot;)]</span>
+<span id="L338">    if crate::sdk::transactions::Enabled::&lt;Runtime&gt;::get() {</span>
+<span id="L339">        crate::sdk::transactions::Pallet::&lt;Runtime&gt;::deposit_event(</span>
+<span id="L340">            crate::sdk::transactions::Event::TransactionSettled {</span>
+<span id="L341">                receipt: receipt.clone(),</span>
+<span id="L342">            },</span>
+<span id="L343">        );</span>
+<span id="L344">    }</span>
+<span id="L345">    Recent::try_mutate(|rows| {</span>
+<span id="L346">        rows.try_push(receipt)</span>
+<span id="L347">            .map_err(|_| &quot;too many transaction receipts&quot;)</span>
+<span id="L348">    })?;</span>
+<span id="L349">    Ok((BASE_FEE, succeeded))</span>
+<span id="L350">}</span>
+<span id="L351"></span>
+<span id="L352">#[derive(Serialize)]</span>
+<span id="L353">pub struct SubnetView {</span>
+<span id="L354">    pub id: subnets::AssetId,</span>
+<span id="L355">    pub subnet: subnets::Subnet,</span>
+<span id="L356">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
+<span id="L357">    pub round: Option&lt;subnets::Round&gt;,</span>
 <span id="L358">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
-<span id="L359">    pub partial_book: Option&lt;market::BookDepth&gt;,</span>
-<span id="L360">    pub service_escrow: u64,</span>
-<span id="L361">}</span>
-<span id="L362">#[derive(Serialize)]</span>
-<span id="L363">pub struct Snapshot {</span>
-<span id="L364">    pub height: u32,</span>
-<span id="L365">    pub next_registration: Option&lt;u64&gt;,</span>
-<span id="L366">    pub fee: u64,</span>
-<span id="L367">    pub subnets: Vec&lt;SubnetView&gt;,</span>
-<span id="L368">    pub offers: Vec&lt;(services::Id, services::Offer)&gt;,</span>
-<span id="L369">    pub purchases: Vec&lt;(services::Id, services::Purchase)&gt;,</span>
-<span id="L370">    pub receipts: Vec&lt;Receipt&gt;,</span>
-<span id="L371">}</span>
-<span id="L372">pub fn snapshot() -&gt; Result&lt;Snapshot, String&gt; {</span>
-<span id="L373">    let height = crate::System::block_number();</span>
-<span id="L374">    let subnets = subnets::entries()</span>
-<span id="L375">        .map(|(id, subnet)| {</span>
-<span id="L376">            let (book, partial_book) = market::snapshot_book(&amp;id)?;</span>
-<span id="L377">            Ok(SubnetView {</span>
-<span id="L378">                round: subnets::round(&amp;id),</span>
-<span id="L379">                last_round: subnets::last_round(&amp;id),</span>
-<span id="L380">                book,</span>
-<span id="L381">                partial_book,</span>
-<span id="L382">                balances: subnets::balances(&amp;id),</span>
-<span id="L383">                service_escrow: services::token_escrow(&amp;id),</span>
-<span id="L384">                id,</span>
-<span id="L385">                subnet,</span>
-<span id="L386">            })</span>
-<span id="L387">        })</span>
-<span id="L388">        .collect::&lt;Result&lt;Vec&lt;_&gt;, String&gt;&gt;()?;</span>
-<span id="L389">    Ok(Snapshot {</span>
-<span id="L390">        height,</span>
-<span id="L391">        next_registration: height</span>
-<span id="L392">            .checked_add(1)</span>
-<span id="L393">            .and_then(|h| subnets::registration_price(h).ok()),</span>
-<span id="L394">        fee: BASE_FEE,</span>
-<span id="L395">        subnets,</span>
-<span id="L396">        offers: services::offers(),</span>
-<span id="L397">        purchases: services::orders(),</span>
-<span id="L398">        receipts: receipts(),</span>
-<span id="L399">    })</span>
-<span id="L400">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L359">    pub last_round: Option&lt;subnets::RoundSettlement&gt;,</span>
+<span id="L360">    pub balances: Vec&lt;(Account, u64)&gt;,</span>
+<span id="L361">    pub book: market::Book,</span>
+<span id="L362">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
+<span id="L363">    pub partial_book: Option&lt;market::BookDepth&gt;,</span>
+<span id="L364">    pub service_escrow: u64,</span>
+<span id="L365">}</span>
+<span id="L366">#[derive(Serialize)]</span>
+<span id="L367">pub struct Snapshot {</span>
+<span id="L368">    pub height: u32,</span>
+<span id="L369">    pub next_registration: Option&lt;u64&gt;,</span>
+<span id="L370">    pub fee: u64,</span>
+<span id="L371">    pub subnets: Vec&lt;SubnetView&gt;,</span>
+<span id="L372">    pub offers: Vec&lt;(services::Id, services::Offer)&gt;,</span>
+<span id="L373">    pub purchases: Vec&lt;(services::Id, services::Purchase)&gt;,</span>
+<span id="L374">    pub receipts: Vec&lt;Receipt&gt;,</span>
+<span id="L375">}</span>
+<span id="L376">pub fn snapshot() -&gt; Result&lt;Snapshot, String&gt; {</span>
+<span id="L377">    let height = crate::System::block_number();</span>
+<span id="L378">    let subnets = subnets::entries()</span>
+<span id="L379">        .map(|(id, subnet)| {</span>
+<span id="L380">            let (book, partial_book) = market::snapshot_book(&amp;id)?;</span>
+<span id="L381">            Ok(SubnetView {</span>
+<span id="L382">                round: subnets::round(&amp;id),</span>
+<span id="L383">                last_round: subnets::last_round(&amp;id),</span>
+<span id="L384">                book,</span>
+<span id="L385">                partial_book,</span>
+<span id="L386">                balances: subnets::balances(&amp;id),</span>
+<span id="L387">                service_escrow: services::token_escrow(&amp;id),</span>
+<span id="L388">                id,</span>
+<span id="L389">                subnet,</span>
+<span id="L390">            })</span>
+<span id="L391">        })</span>
+<span id="L392">        .collect::&lt;Result&lt;Vec&lt;_&gt;, String&gt;&gt;()?;</span>
+<span id="L393">    Ok(Snapshot {</span>
+<span id="L394">        height,</span>
+<span id="L395">        next_registration: height</span>
+<span id="L396">            .checked_add(1)</span>
+<span id="L397">            .and_then(|h| subnets::registration_price(h).ok()),</span>
+<span id="L398">        fee: BASE_FEE,</span>
+<span id="L399">        subnets,</span>
+<span id="L400">        offers: services::offers(),</span>
+<span id="L401">        purchases: services::orders(),</span>
+<span id="L402">        receipts: receipts(),</span>
+<span id="L403">    })</span>
+<span id="L404">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

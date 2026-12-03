@@ -140,8 +140,8 @@ class RewardTests(unittest.TestCase):
         self.node.history.pop(33)
         with self.assertRaisesRegex(ValueError, "no backing"):
             rewards.staking_rewards(self.node, A)
-        self.node.upgrades[33] = 29
-        with self.assertRaisesRegex(ValueError, "v10"):
+        self.node.upgrades[33] = 30
+        with self.assertRaisesRegex(ValueError, "unsupported Silt runtime"):
             rewards.staking_rewards(self.node, A)
 
     def test_signer_rewards_count_recorded_credits_and_reject_malformed_data(self):

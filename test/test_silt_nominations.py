@@ -37,16 +37,20 @@ class Node:
         self.accounts = {}
         self.wire = None
         self.reads = []
+        self.version = 10
+        self.immediate = False
 
     def head(self, finalized):
-        assert finalized is True
         return 51, BLOCK
 
     def call(self, method, *args):
         self.reads.append(args[-1])
         assert args[-1] == BLOCK
         if method == "state_getRuntimeVersion":
-            return {"specName": "silt-sdk", "specVersion": 10}
+            return {"specName": "silt-sdk", "specVersion": self.version}
+        if method == "state_call":
+            assert args == ("SiltStakeExitApi_active", "0x", BLOCK)
+            return "0x01" if self.immediate else "0x00"
         assert method == "state_getStorage"
         assert args[0] == nominations.ELECTED_KEY
         return self.wire
@@ -115,6 +119,28 @@ class NominationsTests(unittest.TestCase):
         stake["active_exposure"] = 19
         with self.assertRaisesRegex(ValueError, "unbacked active election"):
             nominations.withdrawable_grains(stake, 52)
+
+    def test_activated_exit_reports_collectible_legacy_queue_and_snapshot_backing(self):
+        self.chain.version, self.chain.immediate = 29, True
+        self.chain.wire = encode_exposures([(STASH, [(OWNER, 10)])])
+        self.chain.accounts[OWNER] = position(unlocking=[(90, 2)], active=10)
+        report = nominations.nomination_position(self.chain, OWNER.hex())
+        self.assertEqual((report["nominatedGrains"], report["activeBackingGrains"], report["withdrawableGrains"]),
+                         (0, 10, 2))
+        display = nominations.format_position(report)
+        self.assertIn("Previously queued SILT available to collect", display)
+        self.assertNotIn("matures at", display)
+
+    def test_pow_reads_use_the_provisional_tip_and_do_not_cross_unfinalized_handoff(self):
+        pow_tip = "0x" + "bb"*32
+        for candidate_pos, expected in ((False, pow_tip), (True, BLOCK)):
+            with self.subTest(candidate_pos=candidate_pos), patch.object(
+                    self.chain,"head",side_effect=lambda finalized: (51,BLOCK) if finalized else (53,pow_tip)), \
+                    patch.object(nominations,"consensus",side_effect=lambda _, h: {"pos":h == pow_tip and candidate_pos}), \
+                    patch.object(self.chain,"call",return_value={"specName":"silt-sdk", "specVersion":29}) as call:
+                snap = nominations._snapshot(self.chain)
+                self.assertEqual((snap["block"], snap["finalized"]), (expected, expected == BLOCK))
+                call.assert_called_once_with("state_getRuntimeVersion", expected)
 
     def test_missing_election_preserves_pending_nomination(self):
         self.chain.accounts[OWNER] = position(nomination=(10, [list(STASH)]))

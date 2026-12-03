@@ -17,7 +17,7 @@ function fixture() {
     if(method==="chain_getBlockHash")return hash(args[0]);
     if(method==="chain_getFinalizedHead")return hash(state.height);
     if(method==="chain_getHeader")return {number:"0x"+state.height.toString(16)};
-    if(method==="state_getRuntimeVersion")return {specName:"silt-sdk",specVersion:14,transactionVersion:1};
+    if(method==="state_getRuntimeVersion")return {specName:"silt-sdk",specVersion:state.version ?? 14,transactionVersion:1};
     if(method==="author_submitExtrinsic") { state.signed.push(args[0]); return hash(4); }
     if(method==="state_getStorage") {
       if(args[0]==="0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f")
@@ -25,6 +25,7 @@ function fixture() {
       return wire(4,id(state.selfElected ? who : val),8,id(val),le(20000000),id(who),le(state.active));
     }
     assert.equal(method,"state_call"); assert.equal(args[2],hash(state.height));
+    if(args[0]==="SiltStakeExitApi_active")return state.exitMode;
     if(args[0]==="SiltApi_consensus_state")return wire(0,0,1);
     const data=Buffer.from(args[1].slice(2),"hex"), kind=data[0];
     if(kind===0)return wire(0,le(0,56),0,le(state.fee));
@@ -44,8 +45,33 @@ function fixture() {
     assert.equal(kind,14);
     return wire(15,le(state.position),le(10000000,16),le(19000000,16),le(0,16),le(1000000,16),le(state.position-2));
   };
-  return {state,call,snapshot:()=>({call,at:hash(state.height),height:state.height,version:14,pos:true,provisional:false})};
+  return {state,call,snapshot:()=>({call,at:hash(state.height),height:state.height,version:state.version ?? 14,pos:true,provisional:false})};
 }
+test("activated exits reconcile frozen voting exposure and release the full older queue",async()=>{
+  const {state,call,snapshot}=fixture();
+  state.version=29;
+  state.exitMode="0x00";
+  const previous=await readStake(snapshot(),who);
+  assert.equal(previous.withdrawable,"8000000");
+  assert.equal(previous.unbondDelay,32);
+  const oldReview=await reviewStake(call,{...opts,operation:"unbond",amountInput:"0.01"});
+  state.exitMode="0x01";
+  const active=await readStake(snapshot(),who);
+  assert.equal(active.withdrawable,"23000000");
+  assert.equal(active.unbondDelay,0);
+  assert.equal(nativeExit(active).held,0n);
+  await assert.rejects(submitStake(call,oldReview,{account:who}),/Review the transaction again/);
+  state.queue=[];
+  state.active=25000000;
+  // The earlier election legitimately contains more backing than is currently locked.
+  const exit=await reviewStake(call,{...opts,operation:"unbond",amountInput:"0.01"});
+  assert.equal(exit.instantExit,true);
+  assert.equal(exit.request.amount,"10000000");
+  state.exitMode="0xff";
+  await assert.rejects(readStake(snapshot(),who),/unstaking rules/);
+  assert.deepEqual(state.signed,[]);
+});
+
 test("native nominations distinguish measured active exposure, queue maturity and protected principal",async()=>{
   const {call,state,snapshot}=fixture();
   const s=await readStake(snapshot(),who);

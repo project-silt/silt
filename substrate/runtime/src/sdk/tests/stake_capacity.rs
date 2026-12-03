@@ -18,6 +18,9 @@ fn top_up(actor: &Account, action: Action) -> Result<(), String> {
 fn funded_position_limit_preserves_election_seats_and_legacy_exits() {
     let (mut ext, _) = chain();
     ext.execute_with(|| {
+        // Rehearse a legacy NPoS state before v29 has installed a self-funded
+        // successor. Its already queued withdrawals retain the old semantics.
+        TerminalPow::<Runtime>::put([0; 32]);
         let mut spec = config();
         spec.seats = 16;
         Params::<Runtime>::put(&spec);
@@ -331,6 +334,7 @@ fn founding_and_rotation_weights_reserve_the_full_candidate_scan() {
         assert!(founding.ref_time() >= 600_000_000_000);
         assert!(founding.proof_size() >= 1_024 * 2_048);
         FirstElection::<Runtime>::put(3);
+        staking::turnover(&spec, 10).unwrap();
         let rotation = measured_allowance(Stage::Pos, 24, 25);
         assert_eq!(rotation, founding);
         // The founding set's required inputs are the same for an election with
@@ -339,6 +343,12 @@ fn founding_and_rotation_weights_reserve_the_full_candidate_scan() {
             h.candidates = 1_024;
             h.nominators = 0;
         });
-        assert_eq!(measured_allowance(Stage::Pos, 24, 25), rotation);
+        let dense = measured_allowance(Stage::Pos, 24, 25);
+        if cfg!(feature = "instant-exit-v29") {
+            // The fallback inspects candidate self-bonds independently of nominations.
+            assert!(dense.ref_time() > rotation.ref_time() && dense.proof_size() > rotation.proof_size());
+        } else {
+            assert_eq!(dense, rotation);
+        }
     });
 }

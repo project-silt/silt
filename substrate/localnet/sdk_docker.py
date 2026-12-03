@@ -335,14 +335,14 @@ def boot_network(stack, run, label, *, publish_observer=False):
     return names, nets
 
 
-def submit_bonds(nodes, amount):
+def submit_bonds(nodes, amount, before_election=None, *, election_height=20):
     signed = parallel(nodes, lambda n: n.sign({"Bond": {"amount": amount}}, 0))
     for ack in signed:
         actual = nodes[1].rpc("author_submitExtrinsic", ack["extrinsic"])
         require(actual == ack["extrinsic_hash"], "SDK returned wrong extrinsic hash")
     # The miner is restarted to raise its local ceiling. Its peers retain each
     # signed bond; reaching a common election requires all four in canonical blocks.
-    nodes[0].restart(20)
+    nodes[0].restart(22 if before_election else election_height)
     for ack in signed:
         try:
             nodes[0].rpc("author_submitExtrinsic", ack["extrinsic"])
@@ -352,13 +352,17 @@ def submit_bonds(nodes, amount):
                 for word in ("already", "stale", "outdated", "duplicate")
             ):
                 raise
-    wait("shared block 20", lambda: common_hash(nodes, 20), 240)
+    if before_election:
+        wait("shared pre-election mining block 22", lambda: common_hash(nodes, 22), 240)
+        before_election()
+        nodes[0].restart(election_height)
+    wait("all nodes mined the first election height", lambda: common_hash(nodes, election_height), 240)
     manifests = parallel(nodes, lambda n: n.rpc("silt_electionManifest"))
     m = manifests[0]
     require(
         m
         and all(x == m for x in manifests)
-        and m["height"] == 20
+        and m["height"] == election_height
         and m["genesis"] == nodes[0].genesis,
         "operators obtained different or delayed first elections",
     )

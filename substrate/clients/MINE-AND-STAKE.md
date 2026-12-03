@@ -9,15 +9,15 @@ If your existing personal localnet already shows **PoS** and you want to try nom
 You need Docker running, Python 3.9 or later, and a terminal in the Silt repository root. Run `./siltcli localnet --help` there to check the launcher. Docker supplies both the wallet and the node for this exercise. Select a fresh practice directory and a free local port. If the directory below already contains `localnet.json`, choose another name to start from block zero. In a new terminal, select the intended home again before running any wallet commands. Without that setting the launcher uses `~/.silt/localnet`.
 
 ```sh
-export SILT_LOCALNET_HOME="$HOME/.silt/mining-practice-v20"
+export SILT_LOCALNET_HOME="$HOME/.silt/mining-practice-v29"
 export SILT_LOCALNET_PORT=19944
-export SILT_LOCALNET_IMAGE=silt-sdk:subnet-v20
+export SILT_LOCALNET_IMAGE=silt-sdk:instant-exit-v29
 ./siltcli localnet up
 ./siltcli localnet wallet create
 ./siltcli localnet status
 ```
 
-`up` uses the local v20 image or builds it from this checkout if missing. It prints the RPC endpoint and genesis hash, the fingerprint of this chain. New wallets default to quantum-resistant ML-DSA-65. Save a private offline backup of the key file at the path printed by `wallet create`. The newly generated key file is unencrypted. Use `wallet show` when returning to an existing wallet.
+`up` uses the local v29 image or builds it from this checkout if missing. It prints the RPC endpoint and genesis hash, the fingerprint of this chain. New wallets default to quantum-resistant ML-DSA-65. Save a private offline backup of the key file at the path printed by `wallet create`. The newly generated key file is unencrypted. Use `wallet show` when returning to an existing wallet.
 
 ## Mine eight blocks
 
@@ -76,21 +76,16 @@ With one signer, a 0.15 SILT self-bond and 0.05 SILT in active backing from this
 
 SDK v20 has capacity for 1,024 funded SILT staking positions on the test network. One validator bond uses one position. One nomination uses one position even when it backs several validators. Someone doing both uses two. The chain reserves room for its configured validator seats as nominations arrive. If all positions for your role are occupied, you can try again after someone fully unbonds. Existing participants can add stake, change nomination targets and leave. This limit bounds the work of each chain election and SILT payout. Subnet alpha staking has its own accounting.
 
-### Get the nominated SILT back
+### Unstake your nomination
+
+On an activated v29 personal localnet, one transaction makes the nominated SILT spendable. Leave enough SILT in the wallet for its fee.
 
 ```sh
-./siltcli localnet --account backer unbond 0.05
+./siltcli localnet --account backer unstake 0.05
 ./siltcli localnet --account backer stake
 ```
 
-`unbond` starts the exit for a nomination. The wallet displays the maturity height, 32 blocks after inclusion in this runtime. Any portion still securing the elected committee also has to be released by an election. When **Withdrawable** shows 0.05 SILT, sign the withdrawal.
-
-```sh
-./siltcli localnet --account backer withdraw
-./siltcli localnet --account backer stake
-```
-
-The full mature principal returns to spendable balance. Each signed exit command costs 0.001 SILT here. Leave the operator running until withdrawal finalizes. On this one-seat chain, stopping that signer pauses finality for everyone.
+On an earlier network, use `unbond 0.05`, check `stake`, then run `withdraw` once the principal is eligible. The v20 example below took 32 blocks plus the collection transaction. Keep the one-seat practice validator signing for transactions to finalize. Its own self-bond secures the only seat, so the nominator can take back the full 0.05 SILT while the validator continues to run.
 
 ## Stop and resume
 

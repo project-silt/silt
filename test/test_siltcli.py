@@ -25,7 +25,7 @@ class CliTests(unittest.TestCase):
                                       base_path=Path(temp.name) / "db", election_anchor=None,
                                       node_args=[], command="mine", as_validator=False, timeout=1,
                                       rpc="http://127.0.0.1:9944", genesis=None, amount=150_000_000,
-                                      submit_only=False, mined=True)
+                                      submit_only=False, mined=True, self_bond=False)
         self.args.chain.touch()
         self.identity = {"address": "public-ss58", "account": "ab" * 32}
 
@@ -211,7 +211,7 @@ class CliTests(unittest.TestCase):
         candidate = {"stake": {"bonded": 150_000_000, "suspended_until_generation": None}}
         chain.account.side_effect = lambda target: [2] * 32 if target == "second" else first
         chain.head.return_value = (50, "final")
-        chain.prepare.return_value = {"account": owner, "block": "final", "height": 50}
+        chain.prepare.return_value = {"account": owner, "block": "final", "height": 50, "spec_version": 28}
         chain.query.side_effect = lambda q, h: ({"fee": 1_000_000} if q == "Supply" else
                                                 state if q["Account"]["account"] == owner else candidate)
         chain.send_prepared.return_value = {"preflight": {}, "height": 52, "block": "included",
@@ -284,6 +284,73 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result["state"], "finalized")
         self.assertIsNone(result["withdrawn_grains"])
 
+    def test_unstake_requires_active_instant_exits_and_never_creates_a_legacy_queue(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.command = "unstake"
+        funds["stake"]["nomination"] = [self.args.amount, [[1]*32]]
+        for version in (28, 29):
+            chain.prepare.return_value["spec_version"] = version
+            chain.call.return_value = "0x00"
+            with self.assertRaisesRegex(ValueError, "instant SILT unstaking is not active"):
+                cli.exit_stake(self.args, self.identity)
+        chain.send_prepared.assert_not_called()
+        chain.call.return_value = "0x01"
+        funds["stake"]["unlocking"] = [[i, 1] for i in range(64)]
+        self.assertTrue(cli.exit_stake(self.args, self.identity)["immediate"])
+        self.assertEqual(chain.send_prepared.call_args.args[1]["Paid"]["call"]["Stake"],
+                         {"UnbondNomination": {"amount": self.args.amount}})
+
+    def test_full_self_bond_exit_is_explicit_and_partial_exit_leaves_minimum(self):
+        chain, funds, _ = self.nominator_chain()
+        chain.prepare.return_value["spec_version"] = 29
+        chain.call.return_value = "0x01"
+        self.args.command, self.args.self_bond = "unstake", True
+        funds["stake"]["bonded"] = self.args.amount + 1
+        with patch.object(cli, "launch_params", return_value={"minimumBondGrains": 150_000_000}):
+            with self.assertRaisesRegex(ValueError, "minimum validator self-bond"):
+                cli.exit_stake(self.args, self.identity)
+            chain.send_prepared.assert_not_called()
+            funds["stake"]["bonded"] = self.args.amount
+            result = cli.exit_stake(self.args, self.identity)
+        self.assertTrue(result["immediate"] and result["self_bond"])
+        self.assertEqual(chain.send_prepared.call_args.args[1]["Paid"]["call"]["Stake"],
+                         {"UnbondSelf": {"amount": self.args.amount}})
+
+    def test_unbond_receipt_uses_activation_in_execution_parent(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.command = "unbond"
+        funds["stake"]["nomination"] = [self.args.amount, [[1]*32]]
+        # Preview at 50 under v28. Activated during 51. Included at 52.
+        chain.call.side_effect = [{"parentHash": "parent"}, {"specVersion": 29}, "0x01"]
+        self.assertTrue(cli.exit_stake(self.args, self.identity)["immediate"])
+        self.assertEqual(chain.call.call_args.args, ("state_call", "SiltStakeExitApi_active", "0x", "parent"))
+
+    def test_only_activated_native_unstake_uses_provisional_mining_tip(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.command = "unstake"
+        funds["stake"]["nomination"] = [self.args.amount, [[1]*32]]
+        with patch.object(cli, "consensus", return_value={"pos": False}):
+            with self.assertRaisesRegex(ValueError, "first finalized NPoS block"):
+                cli.exit_stake(self.args, self.identity)
+            chain.send_prepared.assert_not_called()
+            chain.prepare.return_value["spec_version"] = 29
+            chain.call.return_value = "0x01"
+            chain.send_prepared.return_value["finalized"] = False
+            result = cli.exit_stake(self.args, self.identity)
+        self.assertEqual(result["state"], "mined")
+        self.assertTrue(result["immediate"])
+        self.assertFalse(chain.prepare.call_args.kwargs["finalized"])
+        self.assertFalse(chain.send_prepared.call_args.args[3])
+
+    def test_activated_withdraw_recovers_legacy_queue_before_its_old_maturity(self):
+        chain, funds, _ = self.nominator_chain()
+        self.args.command = "withdraw"
+        chain.prepare.return_value["spec_version"] = 29
+        chain.call.side_effect = ["0x01", None]  # Parent balances may have been pruned.
+        funds["stake"].update(unlocking=[[100, 5]], active_exposure=50)
+        self.assertEqual(cli.exit_stake(self.args, self.identity)["state"], "finalized")
+        self.assertEqual(chain.send_prepared.call_args.args[1]["Paid"]["call"]["Stake"], "Withdraw")
+
     def test_receipt_amount_excludes_rewards_and_declines_to_guess_for_shared_blocks(self):
         chain = Mock()
         chain.call.return_value = {"parentHash": "parent"}
@@ -304,6 +371,7 @@ class CliTests(unittest.TestCase):
     def test_grouped_staking_commands_dispatch_to_the_existing_wallet_operations(self):
         for grouped, original in ((["add", "0.05", "VALIDATOR"], ["nominate", "0.05", "VALIDATOR"]),
                                   (["remove", "0.05"], ["unbond", "0.05"]),
+                                  (["remove", "0.05", "--self-bond"], ["unbond", "0.05", "--self-bond"]),
                                   (["list", "--address", "PUBLIC"], ["stake", "--address", "PUBLIC"]),
                                   (["rewards", "--to-block", "50"], ["rewards", "--to-block", "50"]),
                                   (["withdraw"], ["withdraw"])):
@@ -316,6 +384,13 @@ class CliTests(unittest.TestCase):
                         args.pop("address", None)
                     return args
                 self.assertEqual(parsed(["stake", *grouped]), parsed(original))
+
+    def test_subnet_unstake_alias_redeems_alpha_without_a_sale(self):
+        with patch.object(sys, "argv", ["siltcli", "subnet", "unstake", "STOCK", "VALIDATOR", "all"]):
+            args = cli.parse_args()
+        self.assertEqual(args.op, "withdraw")
+        self.assertIsNone(args.amount)
+        self.assertIsNone(args.fee_book)
 
     def test_transfer_requires_one_destination_and_a_positive_exact_amount(self):
         for options in (["0.1"], ["0.1", "--to", "address", "--to-account", "holder"],

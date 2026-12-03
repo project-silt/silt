@@ -11,6 +11,9 @@ use silt_consensus::{
     verify_action, Proposal, Vote,
 };
 
+#[cfg(feature = "instant-exit-v29")]
+pub(crate) mod instant;
+
 pub const SESSION_LENGTH: u32 = 16;
 pub const UNBOND_DELAY: u32 = 32;
 pub const EVIDENCE_WINDOW: u32 = 32;
@@ -109,9 +112,15 @@ type Claims = StorageMap<SiltStake, Blake2_128Concat, Account, Account>;
 /// not advance that generation. The height prevents replay of old evidence.
 #[frame_support::storage_alias(verbatim)]
 type Penalties = StorageMap<SiltStake, Blake2_128Concat, Account, (u64, u32)>;
+// A v29 generation can retain one independently funded replacement reserve
+// in addition to the three electorates that can enter the evidence window.
+#[cfg(feature = "instant-exit-v29")]
+type ExpiryLimit = ConstU32<256>;
+#[cfg(not(feature = "instant-exit-v29"))]
+type ExpiryLimit = ConstU32<192>;
 #[frame_support::storage_alias(verbatim)]
 type Expirations =
-    StorageMap<SiltStake, Twox64Concat, u64, BoundedVec<Account, ConstU32<192>>, ValueQuery>;
+    StorageMap<SiltStake, Twox64Concat, u64, BoundedVec<Account, ExpiryLimit>, ValueQuery>;
 #[frame_support::storage_alias(verbatim)]
 type VotingHistory = StorageMap<SiltStake, Twox64Concat, u32, (u32, [u8; 32], Voters)>;
 
@@ -212,7 +221,11 @@ fn unbond(
             .ok_or("insufficient validator bond")?;
         if remaining == 0 {
             Bonds::<Runtime>::remove(stash);
-            if !Elected::<Runtime>::get().contains_key(stash) {
+            #[cfg(feature = "instant-exit-v29")]
+            let signing = if instant::active() { instant::currently_signs(stash) } else { Elected::<Runtime>::get().contains_key(stash) };
+            #[cfg(not(feature = "instant-exit-v29"))]
+            let signing = Elected::<Runtime>::get().contains_key(stash);
+            if !signing {
                 release_retired_keys(stash);
             }
         } else if remaining < spec.min_self_bond {
@@ -231,11 +244,30 @@ fn unbond(
         }
         crate::accounting::replace(crate::accounting::Bucket::Nominations, old, remaining)?;
     }
+    #[cfg(feature = "instant-exit-v29")]
+    if instant::active() {
+        if self_bond {
+            instant::protect_exit(spec, height, stash)?;
+        }
+        return crate::add_balance(stash, amount);
+    }
     queue(stash, height, amount)
 }
 fn withdraw(stash: &Account, height: u32) -> Result<()> {
     let mut queue = Unlocking::get(stash);
     let total: u64 = queue.iter().map(|v| v.1).sum();
+    #[cfg(feature = "instant-exit-v29")]
+    if instant::active() {
+        if total == 0 {
+            return Err("no queued SILT to claim".into());
+        }
+        Unlocking::remove(stash);
+        UnlockTotal::try_mutate(|n| {
+            *n = n.checked_sub(total).ok_or("unlock custody mismatch")?;
+            Ok::<_, String>(())
+        })?;
+        return crate::add_balance(stash, total);
+    }
     let bonded = Bonds::<Runtime>::get(stash)
         .checked_add(Nominees::<Runtime>::get(stash).map_or(0, |v| v.0))
         .ok_or("bond overflow")?;
@@ -446,11 +478,17 @@ pub fn turnover(spec: &Genesis, height: u32) -> Result<()> {
         .map_err(|_| "too many elected keys")?;
     let parent: [u8; 32] = crate::System::parent_hash().into();
     VotingHistory::insert(height % EVIDENCE_WINDOW, (height, parent, &voters));
+    #[cfg(feature = "instant-exit-v29")]
+    if crate::sdk_economy() && session.first_pos == height {
+        instant::activate_founders(spec, voters.iter().map(|(stash, _)| *stash))?;
+    }
     let offset = height
         .checked_sub(session.first_pos)
         .ok_or("session height precedes first PoS block")?;
     if offset % SESSION_LENGTH == SESSION_LENGTH - 1 {
         let next = crate::elect_funded_stake(spec.seats)?;
+        #[cfg(feature = "instant-exit-v29")]
+        let next = if crate::sdk_economy() { instant::successor(spec, next)? } else { next };
         if crate::funded(&next, spec.min_signers, spec.min_signing_stake) {
             #[cfg(feature = "sdk")]
             if crate::sdk_economy() {
@@ -461,19 +499,25 @@ pub fn turnover(spec: &Genesis, height: u32) -> Result<()> {
                     release_retired_keys(outgoing);
                 }
             }
-            for stash in next.keys() {
-                install_key(stash);
+            #[cfg(feature = "instant-exit-v29")]
+            let retaining = instant::retaining_committee();
+            #[cfg(not(feature = "instant-exit-v29"))]
+            let retaining = false;
+            if !retaining {
+                for stash in next.keys() {
+                    install_key(stash);
+                }
             }
             crate::install_election(next);
-            session.installed = session
-                .installed
-                .checked_add(1)
-                .ok_or("session counter overflow")?;
-            // Even the fastest possible four replacements take longer than
-            // the proof window. The expired report no longer needs a replay key.
-            for stash in Expirations::take(session.installed) {
-                if Penalties::get(stash).is_some_and(|(until, _)| until == session.installed) {
-                    Penalties::remove(stash);
+            if !retaining {
+                session.installed = session
+                    .installed
+                    .checked_add(1)
+                    .ok_or("session counter overflow")?;
+                for stash in Expirations::take(session.installed) {
+                    if Penalties::get(stash).is_some_and(|(until, _)| until == session.installed) {
+                        Penalties::remove(stash);
+                    }
                 }
             }
         }

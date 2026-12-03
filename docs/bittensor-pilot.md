@@ -57,7 +57,7 @@ The pilot exercises one graded period with one miner, a deterministic price feed
 
 ### Reproduce the Stocktensor run
 
-Start in a clone of the [Project Silt chain repository](https://github.com/project-silt/silt). Run the following commands from its root. You need Git, Docker, a native Rust toolchain (tested with 1.100.0) and Python with `venv` (tested with 3.9). The node build uses a separate checkout of the published v28 source. The rehearsal script runs from your original checkout. Allow disk space for a Rust release build and the Docker images.
+Start in a clone of the [Project Silt chain repository](https://github.com/project-silt/silt). Run the following commands from its root. You need Git, Docker, a native Rust toolchain (tested with 1.100.0) and Python with `venv` (tested with 3.9). The node build uses a separate checkout of the published v28 source. The rehearsal script runs from your original checkout. Allow disk space for a Rust release build and the Docker images. The original rehearsal scripts and guide are also available at the [recorded v28 pilot revision](https://github.com/project-silt/silt/tree/00ddc4518dd30aa320fd6fa54bd832ef7cc303bb).
 
 ```sh
 demo_dir=$(mktemp -d)
@@ -177,12 +177,12 @@ The miner can test backing using a small portion of its own earned alpha. Set `M
 ```sh
 ./siltcli subnet validators PILOT
 ./siltcli --account custody subnet position PILOT "$MINER_STAKE"
-./siltcli --account custody subnet withdraw PILOT "$MINER_STAKE" 0.01
+./siltcli --account custody subnet unstake PILOT "$MINER_STAKE" 0.01
 ./siltcli --account custody subnet stake PILOT "$GRADER_STAKE" 0.01
 ./siltcli --account custody subnet position PILOT "$GRADER_STAKE"
 ```
 
-Record the redeemable balance after deposit and after a graded epoch that credits the validator. With no other deposits, their difference measures the holder's net dividend in alpha, subject to integer rounding. A separate backer can use spendable PILOT received by transfer or purchased from funded asks. That holder uses its own account in the stake and position commands. A full exit uses `./siltcli --account custody subnet withdraw PILOT "$GRADER_STAKE" all`. Here the CLI uses the word `withdraw` for unstaking alpha. The tokens move from the validator position to the holder’s free balance. They can stay there indefinitely, be transferred, spent on subnet services or staked again. Selling for SILT is a separate trade and needs a funded bid. The pilot pays the transaction fee in SILT, so it can unstake with an empty book.
+Record the redeemable balance after deposit and after a graded epoch that credits the validator. With no other deposits, their difference measures the holder's net dividend in alpha, subject to integer rounding. A separate backer can use spendable PILOT received by transfer or purchased from funded asks. That holder uses its own account in the stake and position commands. A full exit uses `./siltcli --account custody subnet unstake PILOT "$GRADER_STAKE" all`. Older CLI versions spell this action `subnet withdraw`. Both commands unstake alpha. The tokens move from the validator position to the holder’s free balance. They can stay there indefinitely, be transferred, spent on subnet services or staked again. Selling for SILT is a separate trade and needs a funded bid. The pilot pays the transaction fee in SILT, so it can unstake with an empty book.
 
 **Pilot acceptance.** The owner should be able to show a finalized registration burn, a signed request and response checked by the grader, a finalized weight receipt tied to the correct miner, the following graded epoch's miner/validator/owner credits, and a backer unstaking the earned alpha into its free balance. Keep the finalized heights and hashes with the task evidence.
 

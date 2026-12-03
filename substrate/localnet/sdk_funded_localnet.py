@@ -14,11 +14,18 @@ from silt_cli_status import consensus, status
 
 
 @contextmanager
-def launch_funded_localnet(home, image, wallet, *, expected_version):
+def launch_funded_localnet(home, image, wallet, *, expected_version, before_election=None, after_election=None,
+                          scheduled_upgrade=None):
     home.mkdir(mode=0o700, parents=True)
     image = docker("image", "inspect", "--format", "{{.Id}}", image)
     parameters = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     parameters.update(difficulty=600_000, min_launch_validators=4)
+    if before_election:
+        # Leave enough mined blocks for separate signed transactions to
+        # propagate before the first committee can be fixed.
+        parameters.update(difficulty=3_000_000, bootstrap_height=44, snapshot_height=48, pow_blocks=56)
+    if scheduled_upgrade is not None:
+        parameters["scheduled_upgrade"] = scheduled_upgrade
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -48,13 +55,17 @@ def launch_funded_localnet(home, image, wallet, *, expected_version):
         for i, node in enumerate(operators, 1):
             node.restart(i * 3)
             wait("operator mined spendable SILT", lambda: common_hash(nodes, i * 3))
-        election = submit_bonds(operators, parameters["min_self_bond"])
+        preview = (lambda: before_election(chain, nodes)) if before_election else None
+        election = submit_bonds(operators, parameters["min_self_bond"], preview,
+                                election_height=parameters["bootstrap_height"])
         first = election["height"]
         require(common_hash(nodes, first) == election["hash"], "observer did not see the elected committee")
         state = consensus(chain, election["hash"])
         terminal = state["terminalMiningHeight"]
         require(first == parameters["bootstrap_height"] and terminal == parameters["pow_blocks"],
                 "unexpected handoff schedule on the short localnet")
+        if after_election:
+            after_election(chain, nodes)
         for node in nodes:
             node.anchor = f"{first}:{election['hash']}"
         parallel(nodes, lambda n: n.restart(terminal if n is operators[0] else None))

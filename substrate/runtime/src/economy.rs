@@ -263,7 +263,11 @@ pub(super) fn execute_signed(
     }
     let result = match &tx.action {
         Action::Paid { fee, call } => {
-            if !TerminalPow::<Runtime>::exists() {
+            #[cfg(feature = "instant-exit-v29")]
+            let early_exit = crate::staking::instant::mining() && crate::staking::instant::mining_call(&tx.action);
+            #[cfg(not(feature = "instant-exit-v29"))]
+            let early_exit = false;
+            if !TerminalPow::<Runtime>::exists() && !early_exit {
                 return Err("subnet economy opens after the first finalized PoS block".into());
             }
             match fee {
