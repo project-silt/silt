@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Measuring a missed proposer turn · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Measuring a missed proposer turn</div><article><p class="source-path">Repository guide · <code>substrate/localnet/cadence_rehearsal/MISSED-TURN.md</code></p><h1 id="measuring-a-missed-proposer-turn">Measuring a missed proposer turn</h1>
+<p>This rehearsal compares the stock v32 timing rule with a separate experimental genesis. Each run launches four funded validators and one archive observer on a single Docker host. After six ordinary block intervals, the runner stops the validator scheduled two heights ahead. It leaves the validator offline until the other three validators and the observer have finalized the recovery block and two successors. It then restarts the same validator and checks that it signs again and that all five nodes agree.</p>
+<h2 id="what-happened">What happened</h2>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Six ordinary finalized intervals (median, range)</th>
+<th>Interval with proposer offline</th>
+<th>Finalized recovery height</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="ref-da9817875154-verified-v32-stock-missed-turn.html">Stock v32</a></td>
+<td>3.396 s (3.150–3.438 s)</td>
+<td>6.622 s</td>
+<td>42</td>
+</tr>
+<tr>
+<td><a href="ref-446a76d7ff84-verified-v32-shared-slots-missed-turn.html">Shared-slot candidate</a></td>
+<td>3.025 s (2.819–3.135 s)</td>
+<td>6.346 s</td>
+<td>42</td>
+</tr>
+</tbody>
+</table>
+<p>The shared-slot observer saw block 41 in slot 598778129 and block 42 in slot 598778131. The intervening slot was empty. The other three validators certified block 42 in the first recovery round. They continued through block 44 while the scheduled proposer was offline. The returning validator signed block 45. All four validators and the observer agreed on block 49.</p>
+<p>Each run checked heights 35 through 49. Each of the 15 heights issued exactly 0.25 SILT. In the trial, the three validators who signed block 42 received its signer credits in block 43. No subsidy accrued during the empty slot.</p>
+<h2 id="reproduce">Reproduce</h2>
+<p>Use the v32 Docker control image, the matching host tools <code>silt-wallet</code> and <code>silt-custody</code> in the same directory, and the experimental image built by <a href="repository.html#ref-24e5793d8beb">the slot fixture</a>. Run one network at a time. Each command makes and removes its own Docker network and containers. Set <code>SILT_WALLET_BIN</code> to the installed path to the host wallet binary.</p>
+<pre><code class="language-sh">python3 substrate/localnet/cadence_rehearsal/missed_turn.py \
+  --control --image silt-sdk:quantum-accounts-v32 \
+  --wallet &quot;$SILT_WALLET_BIN&quot; --output stock-missed-turn.json
+
+sh substrate/localnet/cadence_rehearsal/shared_slots/build.sh
+python3 substrate/localnet/cadence_rehearsal/missed_turn.py \
+  --image silt-sdk:shared-slots-v32 \
+  --wallet &quot;$SILT_WALLET_BIN&quot; --output shared-slots-missed-turn.json
+</code></pre>
+<h2 id="reading-the-results">Reading the results</h2>
+<p><code>elapsedMs</code> measures when the observer first saw successive finalized block hashes using its monotonic clock. The observer polls every 50 milliseconds and fails the run if it misses a height. In the experimental chain, each signed block header records its numbered three-second slot. Adjacent block heights can have nonadjacent slots. <code>emptySlotsSinceParent</code> gives the number of opportunities between those two headers that passed without a block.</p>
+<p>For each height, the runner checks the parent hash, the prepare and commit votes in the accepted certificate, all four accounts’ staking credits, and cumulative native issuance. A block pays for its parent’s signatures. The first child after the missed turn therefore shows who earned for signing the recovery block. The stopped validator must receive zero for the parents it missed. After the validator restarts, a new certificate must include its signature.</p>
+<p>These runs use four elected accounts on one host. A build shared that host during part of the trial. The measurements describe observer finality during this scenario. Clock differences between independent operators, network delay, busier blocks and longer outages can change the timing.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#what-happened">What happened</a><a href="#reproduce">Reproduce</a><a href="#reading-the-results">Reading the results</a></aside></div></body></html>

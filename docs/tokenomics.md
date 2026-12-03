@@ -57,7 +57,7 @@ A five-node upgrade rehearsal installed v29 at block 55. Only two validators sti
 
 ## Worked testnet transition heights
 
-| Milestone | Four-validator rehearsal | Invitation preview |
+| Milestone | Short four-validator rehearsal | Historical invitation preview (v20) |
 | --- | ---: | ---: |
 | Earliest funded election | 20 | 26,400 |
 | First checkpoint vote | 22 | 26,402 |
@@ -66,7 +66,7 @@ A five-node upgrade rehearsal installed v29 at block 55. Only two validators sti
 | First NPoS block | 33 | 28,801 |
 | SILT issued by mining through that cutoff | 8 | 7,200 |
 
-These heights assume funding arrives at the earliest election. Both profiles allow four seats, require at least three elected signing keys, set a 0.15 SILT minimum self-bond per candidate and require at least 0.45 SILT of signing stake. With four equal 0.15 SILT bonds, any three can finalize a block. Under the stake-weighted rule, unequal backing can change which three qualify. With exactly three elected validators, all three must sign under either rule.
+These heights assume funding arrives at the earliest election. Both profiles allow four seats, require at least three elected signing keys, set a 0.15 SILT minimum self-bond per candidate and require at least 0.45 SILT of signing stake. The fresh v32 five-node launcher requires four elected validators to start the handoff. Once elected, any three of the four can finalize. The historical invitation preview could start with three. On that stake-weighted profile, uneven backing could prevent three out of four from finalizing.
 
 In the invitation preview the last mining block is **2,400 blocks after the actual funded election**. If that election occurs at 27,000 instead of 26,400, the last PoW block becomes 29,400 and the first NPoS block becomes 29,401. The 28,800 figure describes the earliest case, roughly one day at target. The short profile has been exercised on a partitioned local network. The day-long profile is a configuration example. [Rehearsal parameters](../packages/silt-testnet/sdk-testnet-spec.json) · [Invitation parameters](../packages/silt-testnet/sdk-invite-preview.json) · [Handoff results](../substrate/localnet/verified-sdk-v20-dec02-audit.json)
 

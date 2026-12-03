@@ -1,0 +1,20 @@
+ARG TOOLCHAIN=silt-sdk-toolchain:snapshot-20261123
+ARG CONTROL=silt-sdk:quantum-accounts-v32
+FROM ${TOOLCHAIN} AS trial-build
+WORKDIR /src
+ARG TARGETARCH
+ARG CARGO_BUILD_JOBS=2
+ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=true OPENSSL_NO_VENDOR=1 OPENSSL_STATIC=0
+COPY substrate ./substrate
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-default,target=/target,sharing=locked \
+    find substrate -type f -exec touch {} + \
+    && rustc --test substrate/runtime/src/sdk/shared_slots.rs -o /tmp/slot-tests && /tmp/slot-tests \
+    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire \
+    && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
+       --manifest-path substrate/runtime/Cargo.toml --no-default-features --features quantum-accounts-v32 --crate-type cdylib \
+       -- -C link-arg=--export=__heap_base \
+    && install -Dm755 /target/release/silt-sdk-node /out/bin/silt-sdk-node \
+    && install -Dm644 /target/wasm32v1-none/release/silt_runtime.wasm /out/share/silt/runtime.wasm
+FROM ${CONTROL}
+COPY --from=trial-build /out/ /usr/local/

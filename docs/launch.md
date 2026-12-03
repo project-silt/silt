@@ -62,7 +62,9 @@ In a separate five-node test of the four-validator launch rule, mining continued
 
 During NPoS, a validator proposes the next block and the others check and sign it. A wallet shows the block as **final** once its node has verified enough signatures. If a proposal starts at 12:00:03 and enough signatures reach your node at 12:00:04, your payment becomes final there at 12:00:04. Actual network delays vary.
 
-The current node waits roughly three seconds before proposing. A proposed change would give validators a common schedule, with an opportunity every three seconds. Network delays and missed opportunities can still make confirmations take longer. A missed opportunity earns zero SILT. An experimental timer averaged 3.06 seconds between finalized blocks in a four-validator Docker test. [Measured timings and proposed schedule](../substrate/localnet/cadence_rehearsal/README.md)
+The stock v32 node starts a local timer when it sees the next height. A separate localnet experiment gave all four validators the same clock, with a turn available every three seconds. With everyone online, the observer saw six finalized-block intervals with a median of **3.03 seconds**, compared with **3.40 seconds** on stock v32. When the validator due to propose block 42 was offline, one slot went unused. The other three finalized block 42 after **6.35 seconds** and kept going. The returning validator signed again at block 45. All five nodes agreed at block 49. Block 42 earned one 0.25 SILT subsidy. The unused slot earned zero.
+
+Three seconds is the spacing between opportunities in the experiment. A payment becomes final when enough signatures arrive. These timings came from one Docker host and a lightly loaded chain. The shared clock is experimental. [Missed-turn comparison, reproduction steps and per-block results](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md)
 
 ## Publishing and approving upgrades
 

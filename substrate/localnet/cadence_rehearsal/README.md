@@ -17,7 +17,9 @@ python3 substrate/localnet/cadence_rehearsal/check_finney_slot.py
 python3 substrate/localnet/cadence_rehearsal/check_finney_slot.py --online
 ```
 
-## Proposed three-second NPoS slots
+## Experimental three-second NPoS slots
+
+The [shared-slot fixture](shared_slots/README.md) implements this approach on a disposable v32 chain. The [missed-proposer rehearsal](MISSED-TURN.md) compares it with the stock v32 node.
 
 Give every validator the same numbered three-second windows for proposing a child of the latest certified parent. Record the slot in the proposal that validators sign. A fresh proposal must advance its parent's slot. At handoff, establish the first staking slot against the certified terminal PoW block. The network's existing checkpoint and quorum rules still apply.
 

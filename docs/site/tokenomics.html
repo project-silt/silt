@@ -107,8 +107,8 @@
 <thead>
 <tr>
 <th>Milestone</th>
-<th style="text-align:right">Four-validator rehearsal</th>
-<th style="text-align:right">Invitation preview</th>
+<th style="text-align:right">Short four-validator rehearsal</th>
+<th style="text-align:right">Historical invitation preview (v20)</th>
 </tr>
 </thead>
 <tbody>
@@ -144,7 +144,7 @@
 </tr>
 </tbody>
 </table>
-<p>These heights assume funding arrives at the earliest election. Both profiles allow four seats, require at least three elected signing keys, set a 0.15 SILT minimum self-bond per candidate and require at least 0.45 SILT of signing stake. With four equal 0.15 SILT bonds, any three can finalize a block. Under the stake-weighted rule, unequal backing can change which three qualify. With exactly three elected validators, all three must sign under either rule.</p>
+<p>These heights assume funding arrives at the earliest election. Both profiles allow four seats, require at least three elected signing keys, set a 0.15 SILT minimum self-bond per candidate and require at least 0.45 SILT of signing stake. The fresh v32 five-node launcher requires four elected validators to start the handoff. Once elected, any three of the four can finalize. The historical invitation preview could start with three. On that stake-weighted profile, uneven backing could prevent three out of four from finalizing.</p>
 <p>In the invitation preview the last mining block is <strong>2,400 blocks after the actual funded election</strong>. If that election occurs at 27,000 instead of 26,400, the last PoW block becomes 29,400 and the first NPoS block becomes 29,401. The 28,800 figure describes the earliest case, roughly one day at target. The short profile has been exercised on a partitioned local network. The day-long profile is a configuration example. <a href="ref-31bb6a98cf90-sdk-testnet-spec.html">Rehearsal parameters</a> · <a href="ref-a14a51205ea4-sdk-invite-preview.html">Invitation parameters</a> · <a href="ref-3b78a5758a74-verified-sdk-v20-dec02-audit.html">Handoff results</a></p>
 <p>An earlier JavaScript reference model used 400,000 mining blocks, an earliest staking block of 400,001, a 10 SILT self-bond and readiness thresholds of four keys and 25,000 SILT of backing. At the initial rate, those mining blocks represent 100,000 SILT and about 13.9 days at target. The native node uses the height and election rules above. The mainnet candidate fixes the earliest cutoff by block height and extends mining when the founding election is late. <a href="ref-020c78bf7a78-chain.html">Historical reference defaults</a> · <a href="launch.html">Network launch guide</a></p>
 <h2 id="issued-supply-existing-supply-and-alpha">Issued supply, existing supply and alpha</h2>
