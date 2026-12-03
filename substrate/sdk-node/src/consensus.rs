@@ -9,7 +9,7 @@ use silt_consensus::{
     Proposal,
 };
 use silt_runtime::{
-    sdk::{ConsensusState, SiltApi, SiltFinalityApi},
+    sdk::{slots, ConsensusState, SiltApi, SiltFinalityApi, SiltSlotApi},
     Account, Header,
 };
 use sp_api::{Core, ProvideRuntimeApi};
@@ -27,7 +27,16 @@ const ANCHOR_KEY: &[u8] = b"silt-sdk/first-election/v1";
 // A staking block may carry the digest that FRAME independently regenerates
 // when executing its authorized code update. Mining seals remain distinct.
 pub(crate) fn staking_digest(logs: &[DigestItem]) -> bool {
-    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated])
+    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated]) || staking_slot(logs).is_some()
+}
+
+pub(crate) fn staking_slot(logs: &[DigestItem]) -> Option<u64> {
+    let data = match logs {
+        [DigestItem::PreRuntime(slots::ENGINE, data)]
+        | [DigestItem::PreRuntime(slots::ENGINE, data), DigestItem::RuntimeEnvironmentUpdated] => data,
+        _ => return None,
+    };
+    u64::decode_all(&mut &data[..]).ok()
 }
 
 const MAX_CERTIFICATE_BYTES: usize = 1_048_576;
@@ -52,8 +61,11 @@ impl FromStr for LaunchAnchor {
 }
 
 pub(crate) fn now_millis() -> Result<u64, String> {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+    unix_millis(SystemTime::now())
+}
+
+pub(crate) fn unix_millis(at: SystemTime) -> Result<u64, String> {
+    at.duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_millis()
         .try_into()
@@ -147,6 +159,29 @@ pub struct ImportVerifier {
 }
 
 impl ImportVerifier {
+    pub(crate) fn slot_floor(&self, parent: H256) -> Result<Option<u64>, String> {
+        let api = self.client.runtime_api();
+        let version = api.version(parent).map_err(|e| e.to_string())?;
+        if version.spec_version < 33 || version.spec_name.as_ref() != "silt-pq" {
+            return Ok(None);
+        }
+        api.staking_slot_floor(parent)
+            .map_err(|e| e.to_string())?
+            .map_err(|_| "missing staking schedule in parent state".into())
+    }
+
+    fn check_staking_header(&self, parent: H256, header: &Header) -> Result<(), String> {
+        let logs = header.digest().logs.as_slice();
+        match self.slot_floor(parent)? {
+            Some(floor) => {
+                let slot = staking_slot(logs).ok_or("invalid shared-slot staking header")?;
+                slots::check_child(floor, slot).map_err(str::to_owned)
+            }
+            None if matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated]) => Ok(()),
+            None => Err("unexpected staking header digest".into()),
+        }
+    }
+
     pub fn new(
         client: Arc<Client>,
         backend: Arc<sc_service::TFullBackend<Block>>,
@@ -502,8 +537,11 @@ impl ImportVerifier {
             if preferred && self.client.hash(h).map_err(|e| e.to_string())? != Some(sealed.hash()) {
                 return Err("waiting for the preferred mined checkpoint".into());
             }
-        } else if !staking_digest(&sealed.digest().logs) || parent != self.client.info().finalized_hash {
-            return Err("staking proposal must extend the finalized tip".into());
+        } else {
+            self.check_staking_header(parent, &sealed)?;
+            if parent != self.client.info().finalized_hash {
+                return Err("staking proposal must extend the finalized tip".into());
+            }
         }
         // This executes every signed action, the one stage reward and both trie
         // root checks in the actual parent Wasm. Dropping this API drops its overlay.
@@ -603,9 +641,7 @@ impl Verifier<Block> for ImportVerifier {
             block.post_digests.push(seal);
             Some(difficulty)
         } else {
-            if !staking_digest(&sealed.digest().logs) {
-                return Err("unexpected staking header digest".into());
-            }
+            self.check_staking_header(parent, &sealed)?;
             None
         };
         let mut wins = select_by_work(&mut block, difficulty, hash, info.best_hash, |h| {

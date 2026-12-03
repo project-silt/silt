@@ -45,6 +45,8 @@ equal-votes-v30 = ["instant-exit-v29", "finality-wire"]
 key-migration-wire = ["sdk"]
 key-migration-v31 = ["equal-votes-v30", "key-migration-wire"]
 quantum-accounts-v32 = ["key-migration-v31"]
+slot-wire = ["sdk"]
+aligned-slots-v33 = ["quantum-accounts-v32", "slot-wire"]
 # Use a shorter genesis notice only in the disposable build.
 localnet-steward-notice = ["release-stewards-v26"]
 # Compiles the separate Wasm used by the accelerated orderbook purchase rehearsal.

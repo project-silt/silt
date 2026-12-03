@@ -234,6 +234,12 @@ fn base(stage: Stage, height: u32) -> Weight {
             }
         },
         Stage::Pos => {
+            #[cfg(feature = "aligned-slots-v33")]
+            {
+                // Schedule state read/write plus the terminal timestamp read at handoff.
+                time += MILLISECOND;
+                proof += 2 * 4096;
+            }
             let work = maintenance(delegation::deferred::has_ready(), subnets::index_pending(),
                                    reward_buy::due(height));
             #[cfg(feature = "stake-layout-v25")]

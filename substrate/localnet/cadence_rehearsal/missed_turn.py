@@ -100,9 +100,9 @@ def summarize(values):
     return dict(count=len(values), median=statistics.median(values), minimum=min(values), maximum=max(values))
 
 
-def run(home, image, wallet, control):
+def run(home, image, wallet, control, runtime_version=32):
     binaries = image_facts(image)
-    with launch_funded_localnet(home, image, wallet, expected_version=32) as (chain, _, meta):
+    with launch_funded_localnet(home, image, wallet, expected_version=runtime_version) as (chain, _, meta):
         elected = sorted(meta["validators"], key=lambda n: n.account)
         accounts = [n.account for n in elected]
         all_nodes = [*elected, meta["observer"]]
@@ -171,7 +171,7 @@ def run(home, image, wallet, control):
         require(all(r["round"] == 0 for r in blocks if r["height"] <= start + 6),
                 "all-online baseline included a missed turn")
         return dict(scope="One Docker host, four independent validator accounts and an archive observer.",
-                    mode="stock v32 control" if control else "shared-slot candidate", binaries=binaries,
+                    mode="stock control" if control else "shared-slot candidate", runtimeVersion=runtime_version, binaries=binaries,
                     launch=meta["launch"], targetHeight=target, stoppedValidator=absent.account,
                     finalizedHeightAfterStop=stopped, finalizedHeightBeforeRestart=restart_at,
                     baselineIntervalsMs=summarize([r["elapsedMs"] for r in blocks[:6]]),
@@ -186,9 +186,10 @@ def main():
     parser.add_argument("--wallet", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--control", action="store_true")
+    parser.add_argument("--runtime-version", type=int, default=32)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="silt-slots-") as tmp:
-        report = run(Path(tmp) / "network", args.image, args.wallet.absolute(), args.control)
+        report = run(Path(tmp) / "network", args.image, args.wallet.absolute(), args.control, args.runtime_version)
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({k: report[k] for k in ("baselineIntervalsMs", "missedTurnIntervalMs", "rejoinedAgreement")}))
 

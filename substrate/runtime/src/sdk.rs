@@ -2,6 +2,7 @@
 //! The import queue validates the SHA-384 seal or elected quorum certificate.
 //! The runtime independently enforces phase, target, accounts and payouts.
 pub(super) mod participation;
+pub mod slots;
 pub mod upgrade;
 #[cfg(feature = "steward-wire")]
 pub mod stewards;
@@ -75,6 +76,13 @@ sp_api::decl_runtime_apis! {
     pub trait SiltStakeExitApi { fn active() -> bool; }
 }
 
+#[cfg(feature = "slot-wire")]
+sp_api::decl_runtime_apis! {
+    pub trait SiltSlotApi {
+        fn staking_slot_floor() -> Result<Option<u64>, ()>;
+    }
+}
+
 #[cfg(feature = "finality-wire")]
 sp_api::decl_runtime_apis! {
     pub trait SiltFinalityApi {
@@ -118,8 +126,10 @@ sdk_version!(30);
 #[cfg(all(feature = "key-migration-v31", not(feature = "quantum-accounts-v32")))]
 sdk_version!(31);
 // A distinct spec name prevents an ordinary v31 code upgrade from locking legacy funds.
-#[cfg(feature = "quantum-accounts-v32")]
+#[cfg(all(feature = "quantum-accounts-v32", not(feature = "aligned-slots-v33")))]
 sdk_version!(32, "silt-pq");
+#[cfg(feature = "aligned-slots-v33")]
+sdk_version!(33, "silt-pq");
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 
@@ -187,6 +197,9 @@ pub mod transactions {
     pub type Difficulty<T> = StorageValue<_, u32>;
     #[pallet::storage]
     pub type MiningTimestamps<T> = StorageMap<_, Twox64Concat, u32, u64>;
+    #[cfg(feature = "slot-wire")]
+    #[pallet::storage]
+    pub type StakingSlot<T> = StorageValue<_, slots::Phase>;
     #[pallet::storage]
     pub type ScheduledUpgrade<T> = StorageValue<_, upgrade::Plan>;
     #[pallet::storage]
@@ -299,6 +312,10 @@ fn write_genesis(spec: &Genesis) {
     ProfileId::<Runtime>::put(profile_id(stored_profile().0));
     transactions::MiningTimestamps::<Runtime>::insert(0, spec.mining_start_ms);
     subnets::enable_parallel_work();
+    // Only genesis selects shared slots. Installing the same Wasm on an older
+    // network preserves its original header format and pacing.
+    #[cfg(feature = "aligned-slots-v33")]
+    transactions::StakingSlot::<Runtime>::put(slots::Phase::WaitingForHandoff);
     #[cfg(feature = "stake-layout-v25")]
     delegation::member_layout::initialize_genesis();
     frame_system::LastRuntimeUpgrade::<Runtime>::put(frame_system::LastRuntimeUpgradeInfo::from(
@@ -398,13 +415,23 @@ fn start_stage(stage: Stage, proof: Option<(u64, CommitVotes)>) -> Result<(), &'
                 transactions::MiningTimestamps::<Runtime>::remove(height - WINDOW - 3);
             }
         }
-        Stage::Pos if must_stake && digest.logs.is_empty() => {
+        Stage::Pos if must_stake => {
+            #[cfg(feature = "aligned-slots-v33")]
+            let next_slot = validate_staking_digest(height.saturating_sub(1), &digest.logs)?;
+            #[cfg(not(feature = "aligned-slots-v33"))]
+            if !digest.logs.is_empty() {
+                return Err("unexpected staking header digest");
+            }
             let (view, commits) = proof.ok_or("missing parent commit evidence")?;
             signed = participation::verify(height, view, commits, &spec)?;
             epochs::on_height(height).map_err(|_| "invalid subnet epoch settlement")?;
             // Run after the epoch planner uses the parent migration status for its reservations.
             #[cfg(feature = "stake-layout-v25")]
             delegation::member_layout::step()?;
+            #[cfg(feature = "aligned-slots-v33")]
+            if let Some(slot) = next_slot {
+                transactions::StakingSlot::<Runtime>::put(slots::Phase::Active(slot));
+            }
         }
         _ => return Err("stage disagrees with funded handoff or header"),
     }
@@ -678,6 +705,30 @@ fn epoch_affects_pool_admission(action: &Action, height: u32) -> bool {
     !relevant.is_empty() && weights::epoch_plan(height).assets.iter().any(|a| relevant.contains(a))
 }
 
+#[cfg(feature = "aligned-slots-v33")]
+fn validate_staking_digest(parent: u32, logs: &[DigestItem]) -> Result<Option<u64>, &'static str> {
+    match (staking_slot_floor(parent)?, logs) {
+        (Some(floor), [DigestItem::PreRuntime(slots::ENGINE, bytes)]) => {
+            let slot = u64::decode_all(&mut &bytes[..]).map_err(|_| "invalid staking slot")?;
+            slots::check_child(floor, slot)?;
+            Ok(Some(slot))
+        }
+        (None, []) => Ok(None),
+        _ => Err("staking header disagrees with the genesis schedule"),
+    }
+}
+
+#[cfg(feature = "slot-wire")]
+fn staking_slot_floor(parent_height: u32) -> Result<Option<u64>, &'static str> {
+    match transactions::StakingSlot::<Runtime>::get() {
+        None => Ok(None),
+        Some(slots::Phase::Active(slot)) => Ok(Some(slot)),
+        Some(slots::Phase::WaitingForHandoff) => transactions::MiningTimestamps::<Runtime>::get(parent_height)
+            .map(|timestamp| Some(slots::slot_at(timestamp)))
+            .ok_or("missing terminal mining timestamp"),
+    }
+}
+
 sp_api::impl_runtime_apis! {
     #[cfg(not(feature = "pre-upgrade-v23"))]
     impl upgrade::SiltUpgradeAuditApi<Block> for Runtime {
@@ -802,6 +853,12 @@ sp_api::impl_runtime_apis! {
     #[cfg(feature = "finality-wire")]
     impl self::SiltFinalityApi<Block> for Runtime {
         fn equal_votes() -> bool { participation::equal_at(System::block_number()) }
+    }
+    #[cfg(feature = "slot-wire")]
+    impl self::SiltSlotApi<Block> for Runtime {
+        fn staking_slot_floor() -> Result<Option<u64>, ()> {
+            staking_slot_floor(System::block_number()).map_err(|_| ())
+        }
     }
     impl self::SiltApi<Block> for Runtime {
         fn consensus_state() -> ConsensusState { consensus_state() }

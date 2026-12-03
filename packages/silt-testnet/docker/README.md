@@ -2,7 +2,27 @@
 
 One person can reproduce these tests on Docker Desktop or a Linux Docker engine. The four validator containers use different keys, store their voting journals on separate volumes and communicate over internal bridge networks. The wallet clients sign inside their own containers. The commands create disposable test resources and leave the release image available for later runs.
 
+## Build a fresh shared-schedule operator
+
+From the repository root, build the SDK node with the aligned-slot runtime. All participating nodes use the same raw genesis and compatible node binaries. The schedule is selected by the Wasm at genesis.
+
+```sh
+docker build --target default-operator --build-arg SILT_BUILD_ALIGNED_SLOTS=true \
+  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:aligned-slots-v33 .
+```
+
+For a repeat run on a prepared offline development host, use the same build stage with its previously verified toolchain image, matching operator userspace, and populated Cargo cache. The image tags below identify the local rehearsal inputs. Check the image and binary hashes against the rehearsal record. Keep an existing network’s pinned images available. Offline compilation requires the dependency cache for the native and Wasm targets.
+
+```sh
+docker build --network=none --target cached-operator \
+  --build-arg SILT_TOOLCHAIN_BASE=silt-sdk-toolchain:snapshot-20261123 \
+  --build-arg SILT_CACHED_OPERATOR_BASE=silt-sdk:quantum-accounts-v32 \
+  --build-arg CARGO_NET_OFFLINE=true --build-arg SILT_BUILD_ALIGNED_SLOTS=true \
+  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:aligned-slots-v33 .
+```
+
 ## Build the released node
+
 
 From the project root, with Docker running and Python 3 available on the host, build the image from the v8 source archive. The Dockerfile checks the archive SHA-256 and each packaged file before compiling. The initial build requires registry access. Run the timed mining test on a native CPU architecture.
 

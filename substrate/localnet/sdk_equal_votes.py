@@ -74,7 +74,7 @@ def positions(chain, accounts, block):
     return dict(zip(accounts, parallel(accounts, one)))
 
 
-def payout_block(chain, height, previous, accounts):
+def payout_block(chain, height, previous, accounts, fees=0):
     block = confirmed(chain, height)
     body = chain.call("chain_getBlock", block)["block"]
     require(body["header"]["parentHash"] == previous and int(body["header"]["number"], 16) == height,
@@ -85,8 +85,9 @@ def payout_block(chain, height, previous, accounts):
     eligible = elected_exposures(chain, electorate)
     signing_exposure = {key: eligible[key] for key in signers}
     actual = {a: credit(chain, a, block) for a in accounts}
-    require(sum(actual.values()) == REWARD and
-            all(actual[a] == staking_share(a, signing_exposure, REWARD) for a in accounts),
+    payout = REWARD + fees
+    require(sum(actual.values()) == payout and
+            all(actual[a] == staking_share(a, signing_exposure, payout) for a in accounts),
             f"staking payments differ from the verified signers and their backing at {height}")
     return dict(height=height, block=block, parent=previous, electorate=electorate, signers=signers,
                 paidGrains=actual, session=session(chain, block)["installedGeneration"])

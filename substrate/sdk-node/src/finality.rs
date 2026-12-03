@@ -29,14 +29,15 @@ use silt_runtime::sdk::{signed_stage_extrinsic, stage_extrinsic, Extrinsic, Stag
 use sp_api::{Core, ProvideRuntimeApi};
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
-use sp_runtime::{generic::Digest, traits::Header as _, Justifications};
+use silt_runtime::sdk::slots;
+use sp_runtime::{generic::{Digest, DigestItem}, traits::Header as _, Justifications};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     os::unix::fs::{DirBuilderExt, PermissionsExt},
     path::Path,
     sync::{Arc, Mutex},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 type Result<T> = std::result::Result<T, String>;
 
@@ -468,7 +469,7 @@ impl Host {
             .ballot_context(self.verifier.client.info().best_hash)
     }
 
-    async fn candidate(&self, b: &Ballot) -> Result<Candidate> {
+    async fn candidate(&self, b: &Ballot, slot_floor: Option<u64>) -> Result<Candidate> {
         let client = &self.verifier.client;
         let h = u32::try_from(b.instance.height).map_err(|e| e.to_string())?;
         let block = if b.mined {
@@ -481,12 +482,25 @@ impl Host {
             )?
         } else {
             let parent = H256(b.instance.anchor);
+            let inherent = self.staking_inherent(parent).await?;
+            let (digest, transaction_deadline) = match slot_floor {
+                Some(floor) => {
+                    let started = Instant::now();
+                    let slot = slots::author_slot(floor, crate::consensus::now_millis()?)?;
+                    let digest = Digest { logs: vec![DigestItem::PreRuntime(slots::ENGINE, slot.encode())] };
+                    // Leave time for peer delivery and signatures. A transaction already
+                    // executing can finish after this soft authoring limit.
+                    (digest, Some(started + Duration::from_millis(250)))
+                }
+                None => (Digest::default(), None),
+            };
             mining::candidate(
                 client,
                 &*self.pool,
                 parent,
-                self.staking_inherent(parent).await?,
-                Digest::default(),
+                inherent,
+                digest,
+                transaction_deadline,
             )?
         };
         Ok(candidate_for(client, block))
@@ -508,15 +522,28 @@ impl Host {
     }
 
     fn ballot_reply(&self, request: &Request) -> Result<Reply> {
+        // Capture the wall clock before membership, proof or Wasm execution.
+        // A slow local validation must not change when the prepare was received.
+        let received_at = SystemTime::now();
         let voter = self.voter.as_ref().ok_or("observer")?;
         let ballot = self.current()?;
-        voter.due(&ballot)?;
+        let shared = !ballot.mined && self.verifier.slot_floor(H256(ballot.instance.anchor))?.is_some();
+        if !shared {
+            voter.due(&ballot)?;
+        }
         let ctx = context(&ballot);
         let reply = voter.guarded(&self.verifier.client, &ctx, |replica| {
             replica.respond(&ctx, request, |candidate, prefer| {
                 let block = self
                     .verifier
                     .validate_candidate(candidate, &ballot, prefer)?;
+                if shared {
+                    if let Request::Prepare { proof, .. } = request {
+                        let slot = crate::consensus::staking_slot(&block.header.digest().logs)
+                            .ok_or("missing staking slot")?;
+                        check_received_prepare(slot, received_at, proof.carries_lock())?;
+                    }
+                }
                 // Only the first prepare uses local preferences. Imports, commits
                 // and every lock-carrying retry still apply identical validity rules.
                 if prefer && !ballot.mined {
@@ -781,6 +808,24 @@ fn verified_member(ctx: &Context, request: &Request, reply: &Reply) -> Option<[u
     }
 }
 
+fn check_received_prepare(slot: u64, received_at: SystemTime, locked: bool) -> Result<()> {
+    let arrival = crate::consensus::unix_millis(received_at)?;
+    Ok(slots::check_prepare(slot, arrival, locked)?)
+}
+
+#[cfg(test)]
+#[test]
+fn prepare_can_finish_validation_across_a_slot_boundary() {
+    use std::time::UNIX_EPOCH;
+    let received = UNIX_EPOCH + Duration::from_millis(32_990);
+    let finished = received + Duration::from_millis(500);
+    assert_eq!(slots::slot_at(crate::consensus::unix_millis(finished).unwrap()), 11);
+    assert!(check_received_prepare(10, received, false).is_ok());
+    assert!(check_received_prepare(11, received, false).is_err());
+    assert!(check_received_prepare(10, finished, false).is_err());
+    assert!(check_received_prepare(10, finished, true).is_ok());
+}
+
 struct Round<'a>(&'a Host);
 impl PeerRound for Round<'_> {
     async fn exchange(&mut self, r: Request) -> Result<Vec<Reply>> {
@@ -855,7 +900,12 @@ async fn step(host: &Host) -> Result<()> {
     let b = host.current()?;
     let ctx = context(&b);
     let v = host.voter.as_ref().ok_or("observer")?;
-    v.due(&b)?;
+    let slot_floor = if b.mined { None } else { host.verifier.slot_floor(H256(b.instance.anchor))? };
+    if let Some(floor) = slot_floor {
+        slots::check_child(floor, slots::slot_at(crate::consensus::now_millis()?))?;
+    } else {
+        v.due(&b)?;
+    }
     let (view, wish) = v.guarded(&host.verifier.client, &ctx, |r| r.tick(&ctx))?;
     if let Some(wish) = wish {
         for (_, reply) in host
@@ -868,7 +918,7 @@ async fn step(host: &Host) -> Result<()> {
         }
     }
     if ctx.leader(view)? == v.leader.account() {
-        let proposal = host.candidate(&b).await?;
+        let proposal = host.candidate(&b, slot_floor).await?;
         let (cert, c) = driver::certify(&ctx, view, &v.leader, proposal, &mut Round(host)).await?;
         host.accept(c.clone(), cert.clone(), host.network.local_peer_id())?;
         host.broadcast(Message::Publish(c, cert)).await?;

@@ -100,8 +100,8 @@ def launch_funded_localnet(home, image, wallet, *, expected_version, before_elec
 
         indices = itertools.count(len(nodes))
 
-        def start_archive_observer():
-            peer = Node(next(indices), run, image, stack, networks, subnets, raw, label)
+        def start_archive_observer(peer_image=None):
+            peer = Node(next(indices), run, peer_image or image, stack, networks, subnets, raw, label)
             peer.genesis, peer.anchor, peer.peers = genesis, observer.anchor, nodes
             return peer.start()
 

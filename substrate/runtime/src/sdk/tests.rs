@@ -56,6 +56,13 @@ fn skeleton(parent: H256, number: u32, stage: Stage, difficulty: u32) -> Header 
             (1_000 + u64::from(number) * 3_000, difficulty).encode(),
         )]
     } else {
+        #[cfg(feature = "aligned-slots-v33")]
+        if transactions::StakingSlot::<Runtime>::exists() {
+            vec![DigestItem::PreRuntime(slots::ENGINE, u64::from(number).encode())]
+        } else {
+            vec![]
+        }
+        #[cfg(not(feature = "aligned-slots-v33"))]
         vec![]
     };
     Header::new(number, H256::zero(), H256::zero(), parent, Digest { logs })
@@ -1037,5 +1044,32 @@ fn equal_votes_activate_at_the_electorate_and_do_not_reinterpret_previous_certif
         assert!(!participation::parent_equal_votes(10, &spec).unwrap()); // terminal 9
         assert!(!participation::parent_equal_votes(11, &spec).unwrap()); // first PoS 10
         assert!(participation::parent_equal_votes(12, &spec).unwrap());
+    });
+}
+
+
+#[cfg(feature = "aligned-slots-v33")]
+#[test]
+fn shared_slots_enforce_handoff_and_keep_an_upgraded_legacy_chain_unslotted() {
+    let (mut state, _) = chain();
+    state.execute_with(|| {
+        let stamped = |slot: u64| vec![DigestItem::PreRuntime(slots::ENGINE, slot.encode())];
+        assert!(matches!(transactions::StakingSlot::<Runtime>::get(), Some(slots::Phase::WaitingForHandoff)));
+        assert!(validate_staking_digest(9, &stamped(10)).is_err());
+        transactions::MiningTimestamps::<Runtime>::insert(9, 28_000);
+        assert!(validate_staking_digest(9, &[]).is_err());
+        assert!(validate_staking_digest(9, &stamped(9)).is_err());
+        assert_eq!(validate_staking_digest(9, &stamped(10)), Ok(Some(10)));
+        transactions::StakingSlot::<Runtime>::put(slots::Phase::Active(10));
+        assert!(validate_staking_digest(10, &stamped(10)).is_err());
+        assert_eq!(validate_staking_digest(10, &stamped(12)), Ok(Some(12)));
+        let mut duplicate = stamped(12);
+        duplicate.extend(stamped(13));
+        assert!(validate_staking_digest(10, &duplicate).is_err());
+        assert!(validate_staking_digest(10, &[DigestItem::PreRuntime(slots::ENGINE, vec![0; 9])]).is_err());
+        // This is the layout inherited on a running chain that installs the new Wasm.
+        transactions::StakingSlot::<Runtime>::kill();
+        assert_eq!(validate_staking_digest(10, &[]), Ok(None));
+        assert!(validate_staking_digest(10, &stamped(12)).is_err());
     });
 }

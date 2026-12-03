@@ -10,7 +10,7 @@ SILT is the native currency used to secure the Silt chain. Genesis starts with z
 | --- | --- |
 | Smallest unit | 1 grain = 0.000000001 SILT |
 | Initial subsidy | 0.25 SILT per produced block, starting at block 1 |
-| Target block interval | 3 seconds in both phases, averaging 28,800 blocks and 7,200 new SILT per day in the first era at target |
+| Target block interval | PoW targets a three-second average. Fresh testnets schedule NPoS turns every three seconds. At target, 28,800 produced blocks issue 7,200 SILT per day in the first era. |
 | Halving interval | Every 42,000,000 produced blocks, about 4 years at target |
 | Lifetime ceiling | 21,000,000 SILT |
 | Scheduled lifetime issuance | 20,999,999.454 SILT if all paying heights are reached |

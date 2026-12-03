@@ -14,11 +14,11 @@ For a distributed release, verify the node, wallet, runtime and genesis against 
 
 Use Docker Buildx 0.10 or newer. The build records `SILT_REVISION` in the image and keeps the checkout’s Git location out of automatic attestations and image labels. [Docker build variables](https://docs.docker.com/build/building/variables/#buildx_git_info)
 
-Run from the release source root with Docker running.
+Run from the release source root with Docker running. The aligned-schedule build embeds the shared staking clock in a fresh genesis. Existing nodes use the runtime and genesis already selected by their operators.
 
 ```sh
 SILT_REVISION=$(cat SOURCE_COMMIT 2>/dev/null || git rev-parse HEAD)
-BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:rc .
+BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" --build-arg SILT_BUILD_ALIGNED_SLOTS=true -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:rc .
 docker run --rm --network none --mount "type=bind,src=$PWD/packages/silt-testnet,dst=/params,readonly" \
   silt-sdk:rc silt-sdk-node build-spec --parameters /params/sdk-testnet-spec.json \
   --runtime-wasm /usr/local/share/silt/runtime.wasm > silt-raw.json
@@ -69,6 +69,7 @@ For a compiler-cache-independent check, build the exported sources with the same
 
 ```sh
 BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMIT="$SILT_REVISION" \
+  --build-arg SILT_BUILD_ALIGNED_SLOTS=true \
   --build-arg SILT_CACHE_INSTANCE="rebuild-$(date +%s)" --build-arg CARGO_NET_OFFLINE=true \
   -t silt-sdk:rebuild -f packages/silt-testnet/docker/SDK.Dockerfile .
 ```

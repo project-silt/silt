@@ -1,4 +1,6 @@
 # Build with the Git checkout as the context. All participants run the same Wasm.
+ARG SILT_TOOLCHAIN_BASE=toolchain
+ARG SILT_CACHED_OPERATOR_BASE=scratch
 FROM rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94 AS toolchain
 RUN sed -i \
         -e 's|^URIs: http://deb.debian.org/debian$|URIs: https://snapshot.debian.org/archive/debian/20261123T000000Z|' \
@@ -9,7 +11,7 @@ RUN sed -i \
     && rm -rf /var/lib/apt/lists/* && rustup target add wasm32v1-none
 WORKDIR /src
 
-FROM toolchain AS build
+FROM ${SILT_TOOLCHAIN_BASE} AS build
 ARG TARGETARCH
 ARG CARGO_BUILD_JOBS=2
 ARG SILT_CACHE_INSTANCE=default
@@ -20,6 +22,7 @@ ARG SILT_BUILD_LAUNCH_QUORUM=current
 ARG SILT_BUILD_INSTANT_EXIT=false
 ARG SILT_BUILD_EQUAL_VOTES=false
 ARG SILT_BUILD_KEY_MIGRATION=false
+ARG SILT_BUILD_ALIGNED_SLOTS=false
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
 ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
@@ -51,9 +54,13 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
         false/*) ;; true/true) runtime_features=key-migration-v31 ;; \
         *) echo "key migration requires the equal-vote build" >&2; exit 1 ;; \
     esac; \
+    case "$SILT_BUILD_ALIGNED_SLOTS/$runtime_features" in \
+        false/*) ;; true/quantum-accounts-v32) runtime_features=aligned-slots-v33 ;; \
+        *) echo "shared slots require the current quantum account profile" >&2; exit 1 ;; \
+    esac; \
     find substrate -type f -exec touch {} + \
     && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
-    && if [ "$runtime_features" = quantum-accounts-v32 ]; then set --; else set -- --features historical-sr25519; fi \
+    && case "$runtime_features" in quantum-accounts-v32|aligned-slots-v33) set -- ;; *) set -- --features historical-sr25519 ;; esac \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml "$@" \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
         --manifest-path substrate/runtime/Cargo.toml --no-default-features --features "$runtime_features" --crate-type cdylib \
@@ -197,6 +204,14 @@ COPY --from=steward-runtimes /out/steward-node /usr/local/bin/silt-sdk-node
 COPY --from=steward-runtimes /out/production-notice-v26.wasm /usr/local/share/silt/production-notice-v26.wasm
 COPY --from=steward-runtimes /out/steward-v26.wasm /usr/local/share/silt/pre-upgrade.wasm
 COPY --from=steward-runtimes /out/steward-v27.wasm /usr/local/share/silt/runtime.wasm
+
+# Offline rehearsals reuse the verified userspace of an existing operator. The
+# normal build stage supplies the node, wallet, custody helper and runtime.
+FROM ${SILT_CACHED_OPERATOR_BASE} AS cached-operator
+COPY --from=build /out/ /usr/local/
+COPY substrate/clients/*.py /opt/silt/substrate/clients/
+COPY --chmod=755 substrate/clients/siltcli /opt/silt/substrate/clients/siltcli
+COPY substrate/localnet/sdk_subnet_workload.py /opt/silt/substrate/localnet/
 
 # Ordinary builds continue to ship the default runtime.
 FROM operator AS default-operator

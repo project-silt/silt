@@ -30,7 +30,7 @@
 <span id="L9">    Proposal,</span>
 <span id="L10">};</span>
 <span id="L11">use silt_runtime::{</span>
-<span id="L12">    sdk::{ConsensusState, SiltApi, SiltFinalityApi},</span>
+<span id="L12">    sdk::{slots, ConsensusState, SiltApi, SiltFinalityApi, SiltSlotApi},</span>
 <span id="L13">    Account, Header,</span>
 <span id="L14">};</span>
 <span id="L15">use sp_api::{Core, ProvideRuntimeApi};</span>
@@ -48,638 +48,674 @@
 <span id="L27">// A staking block may carry the digest that FRAME independently regenerates</span>
 <span id="L28">// when executing its authorized code update. Mining seals remain distinct.</span>
 <span id="L29">pub(crate) fn staking_digest(logs: &amp;[DigestItem]) -&gt; bool {</span>
-<span id="L30">    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated])</span>
+<span id="L30">    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated]) || staking_slot(logs).is_some()</span>
 <span id="L31">}</span>
 <span id="L32"></span>
-<span id="L33">const MAX_CERTIFICATE_BYTES: usize = 1_048_576;</span>
-<span id="L34"></span>
-<span id="L35">#[derive(Clone, Copy, Debug, PartialEq, Eq, codec::Encode, codec::Decode)]</span>
-<span id="L36">pub struct LaunchAnchor {</span>
-<span id="L37">    pub height: u32,</span>
-<span id="L38">    pub hash: H256,</span>
-<span id="L39">}</span>
-<span id="L40"></span>
-<span id="L41">impl FromStr for LaunchAnchor {</span>
-<span id="L42">    type Err = String;</span>
-<span id="L43">    fn from_str(s: &amp;str) -&gt; Result&lt;Self, String&gt; {</span>
-<span id="L44">        let (height, hash) = s.split_once(&#x27;:&#x27;).ok_or(&quot;expected HEIGHT:0xHASH&quot;)?;</span>
-<span id="L45">        let height = height.parse().map_err(|_| &quot;invalid election height&quot;)?;</span>
-<span id="L46">        if height == 0 {</span>
-<span id="L47">            return Err(&quot;the funded election must follow genesis&quot;.into());</span>
-<span id="L48">        }</span>
-<span id="L49">        let hash = hash.parse().map_err(|_| &quot;invalid election block hash&quot;)?;</span>
-<span id="L50">        Ok(Self { height, hash })</span>
-<span id="L51">    }</span>
-<span id="L52">}</span>
-<span id="L53"></span>
-<span id="L54">pub(crate) fn now_millis() -&gt; Result&lt;u64, String&gt; {</span>
-<span id="L55">    SystemTime::now()</span>
-<span id="L56">        .duration_since(UNIX_EPOCH)</span>
-<span id="L57">        .map_err(|e| e.to_string())?</span>
-<span id="L58">        .as_millis()</span>
-<span id="L59">        .try_into()</span>
-<span id="L60">        .map_err(|_| &quot;clock exceeds u64&quot;.into())</span>
+<span id="L33">pub(crate) fn staking_slot(logs: &amp;[DigestItem]) -&gt; Option&lt;u64&gt; {</span>
+<span id="L34">    let data = match logs {</span>
+<span id="L35">        [DigestItem::PreRuntime(slots::ENGINE, data)]</span>
+<span id="L36">        | [DigestItem::PreRuntime(slots::ENGINE, data), DigestItem::RuntimeEnvironmentUpdated] =&gt; data,</span>
+<span id="L37">        _ =&gt; return None,</span>
+<span id="L38">    };</span>
+<span id="L39">    u64::decode_all(&amp;mut &amp;data[..]).ok()</span>
+<span id="L40">}</span>
+<span id="L41"></span>
+<span id="L42">const MAX_CERTIFICATE_BYTES: usize = 1_048_576;</span>
+<span id="L43"></span>
+<span id="L44">#[derive(Clone, Copy, Debug, PartialEq, Eq, codec::Encode, codec::Decode)]</span>
+<span id="L45">pub struct LaunchAnchor {</span>
+<span id="L46">    pub height: u32,</span>
+<span id="L47">    pub hash: H256,</span>
+<span id="L48">}</span>
+<span id="L49"></span>
+<span id="L50">impl FromStr for LaunchAnchor {</span>
+<span id="L51">    type Err = String;</span>
+<span id="L52">    fn from_str(s: &amp;str) -&gt; Result&lt;Self, String&gt; {</span>
+<span id="L53">        let (height, hash) = s.split_once(&#x27;:&#x27;).ok_or(&quot;expected HEIGHT:0xHASH&quot;)?;</span>
+<span id="L54">        let height = height.parse().map_err(|_| &quot;invalid election height&quot;)?;</span>
+<span id="L55">        if height == 0 {</span>
+<span id="L56">            return Err(&quot;the funded election must follow genesis&quot;.into());</span>
+<span id="L57">        }</span>
+<span id="L58">        let hash = hash.parse().map_err(|_| &quot;invalid election block hash&quot;)?;</span>
+<span id="L59">        Ok(Self { height, hash })</span>
+<span id="L60">    }</span>
 <span id="L61">}</span>
 <span id="L62"></span>
-<span id="L63">pub(crate) fn work_key(hash: H256) -&gt; Vec&lt;u8&gt; {</span>
-<span id="L64">    (b&quot;silt-sdk/work/v1&quot;, hash).encode()</span>
+<span id="L63">pub(crate) fn now_millis() -&gt; Result&lt;u64, String&gt; {</span>
+<span id="L64">    unix_millis(SystemTime::now())</span>
 <span id="L65">}</span>
 <span id="L66"></span>
-<span id="L67">fn target_work(difficulty: u32) -&gt; Result&lt;u128, String&gt; {</span>
-<span id="L68">    if difficulty == 0 {</span>
-<span id="L69">        return Err(&quot;zero mining difficulty&quot;.into());</span>
-<span id="L70">    }</span>
-<span id="L71">    let outcomes = 1u128 &lt;&lt; 64;</span>
-<span id="L72">    Ok(outcomes / (outcomes / u128::from(difficulty)))</span>
+<span id="L67">pub(crate) fn unix_millis(at: SystemTime) -&gt; Result&lt;u64, String&gt; {</span>
+<span id="L68">    at.duration_since(UNIX_EPOCH)</span>
+<span id="L69">        .map_err(|e| e.to_string())?</span>
+<span id="L70">        .as_millis()</span>
+<span id="L71">        .try_into()</span>
+<span id="L72">        .map_err(|_| &quot;clock exceeds u64&quot;.into())</span>
 <span id="L73">}</span>
 <span id="L74"></span>
-<span id="L75">fn preferred_work(hash: H256, work: u128, best: H256, best_work: u128) -&gt; bool {</span>
-<span id="L76">    work &gt; best_work || (work == best_work &amp;&amp; hash &lt; best)</span>
+<span id="L75">pub(crate) fn work_key(hash: H256) -&gt; Vec&lt;u8&gt; {</span>
+<span id="L76">    (b&quot;silt-sdk/work/v1&quot;, hash).encode()</span>
 <span id="L77">}</span>
 <span id="L78"></span>
-<span id="L79">fn select_by_work(</span>
-<span id="L80">    block: &amp;mut BlockImportParams&lt;Block&gt;,</span>
-<span id="L81">    difficulty: Option&lt;u32&gt;,</span>
-<span id="L82">    hash: H256,</span>
-<span id="L83">    best: H256,</span>
-<span id="L84">    read_work: impl Fn(H256) -&gt; Result&lt;u128, String&gt;,</span>
-<span id="L85">) -&gt; Result&lt;bool, String&gt; {</span>
-<span id="L86">    let Some(difficulty) = difficulty else {</span>
-<span id="L87">        return Ok(block.finalized);</span>
-<span id="L88">    };</span>
-<span id="L89">    let work = read_work(*block.header.parent_hash())?</span>
-<span id="L90">        .checked_add(target_work(difficulty)?)</span>
-<span id="L91">        .ok_or(&quot;work overflow&quot;)?;</span>
-<span id="L92">    block.auxiliary.push((work_key(hash), Some(work.encode())));</span>
-<span id="L93">    if block.finalized {</span>
-<span id="L94">        return Ok(true);</span>
-<span id="L95">    }</span>
-<span id="L96">    let best_work = read_work(best)?;</span>
-<span id="L97">    Ok(preferred_work(hash, work, best, best_work))</span>
-<span id="L98">}</span>
-<span id="L99"></span>
-<span id="L100">#[cfg(test)]</span>
-<span id="L101">mod work_tests {</span>
-<span id="L102">    use super::*;</span>
-<span id="L103">    use sp_consensus::BlockOrigin;</span>
-<span id="L104"></span>
-<span id="L105">    #[test]</span>
-<span id="L106">    fn staking_never_reads_or_records_mining_work() {</span>
-<span id="L107">        let parent = H256::repeat_byte(1);</span>
-<span id="L108">        let hash = H256::repeat_byte(2);</span>
-<span id="L109">        let best = H256::repeat_byte(3);</span>
-<span id="L110">        let header = Header::new(33, H256::zero(), H256::zero(), parent, Default::default());</span>
-<span id="L111">        let mut block = BlockImportParams::&lt;Block&gt;::new(BlockOrigin::Own, header);</span>
-<span id="L112">        block.finalized = true;</span>
-<span id="L113">        assert!(</span>
-<span id="L114">            select_by_work(&amp;mut block, None, hash, best, |_| panic!(&quot;PoS work lookup&quot;)).unwrap()</span>
-<span id="L115">        );</span>
-<span id="L116">        assert!(block.auxiliary.is_empty());</span>
-<span id="L117"></span>
-<span id="L118">        // A certified mining block still persists work for mining descendants.</span>
-<span id="L119">        assert!(select_by_work(&amp;mut block, Some(2), hash, best, |h| {</span>
-<span id="L120">            assert_eq!(h, parent);</span>
-<span id="L121">            Ok(5)</span>
-<span id="L122">        })</span>
-<span id="L123">        .unwrap());</span>
-<span id="L124">        assert_eq!(</span>
-<span id="L125">            block.auxiliary,</span>
-<span id="L126">            vec![(work_key(hash), Some(7u128.encode()))]</span>
+<span id="L79">fn target_work(difficulty: u32) -&gt; Result&lt;u128, String&gt; {</span>
+<span id="L80">    if difficulty == 0 {</span>
+<span id="L81">        return Err(&quot;zero mining difficulty&quot;.into());</span>
+<span id="L82">    }</span>
+<span id="L83">    let outcomes = 1u128 &lt;&lt; 64;</span>
+<span id="L84">    Ok(outcomes / (outcomes / u128::from(difficulty)))</span>
+<span id="L85">}</span>
+<span id="L86"></span>
+<span id="L87">fn preferred_work(hash: H256, work: u128, best: H256, best_work: u128) -&gt; bool {</span>
+<span id="L88">    work &gt; best_work || (work == best_work &amp;&amp; hash &lt; best)</span>
+<span id="L89">}</span>
+<span id="L90"></span>
+<span id="L91">fn select_by_work(</span>
+<span id="L92">    block: &amp;mut BlockImportParams&lt;Block&gt;,</span>
+<span id="L93">    difficulty: Option&lt;u32&gt;,</span>
+<span id="L94">    hash: H256,</span>
+<span id="L95">    best: H256,</span>
+<span id="L96">    read_work: impl Fn(H256) -&gt; Result&lt;u128, String&gt;,</span>
+<span id="L97">) -&gt; Result&lt;bool, String&gt; {</span>
+<span id="L98">    let Some(difficulty) = difficulty else {</span>
+<span id="L99">        return Ok(block.finalized);</span>
+<span id="L100">    };</span>
+<span id="L101">    let work = read_work(*block.header.parent_hash())?</span>
+<span id="L102">        .checked_add(target_work(difficulty)?)</span>
+<span id="L103">        .ok_or(&quot;work overflow&quot;)?;</span>
+<span id="L104">    block.auxiliary.push((work_key(hash), Some(work.encode())));</span>
+<span id="L105">    if block.finalized {</span>
+<span id="L106">        return Ok(true);</span>
+<span id="L107">    }</span>
+<span id="L108">    let best_work = read_work(best)?;</span>
+<span id="L109">    Ok(preferred_work(hash, work, best, best_work))</span>
+<span id="L110">}</span>
+<span id="L111"></span>
+<span id="L112">#[cfg(test)]</span>
+<span id="L113">mod work_tests {</span>
+<span id="L114">    use super::*;</span>
+<span id="L115">    use sp_consensus::BlockOrigin;</span>
+<span id="L116"></span>
+<span id="L117">    #[test]</span>
+<span id="L118">    fn staking_never_reads_or_records_mining_work() {</span>
+<span id="L119">        let parent = H256::repeat_byte(1);</span>
+<span id="L120">        let hash = H256::repeat_byte(2);</span>
+<span id="L121">        let best = H256::repeat_byte(3);</span>
+<span id="L122">        let header = Header::new(33, H256::zero(), H256::zero(), parent, Default::default());</span>
+<span id="L123">        let mut block = BlockImportParams::&lt;Block&gt;::new(BlockOrigin::Own, header);</span>
+<span id="L124">        block.finalized = true;</span>
+<span id="L125">        assert!(</span>
+<span id="L126">            select_by_work(&amp;mut block, None, hash, best, |_| panic!(&quot;PoS work lookup&quot;)).unwrap()</span>
 <span id="L127">        );</span>
-<span id="L128">    }</span>
-<span id="L129">}</span>
-<span id="L130"></span>
-<span id="L131">/// The same fork-specific anchor and signing electorate are used for local signing</span>
-<span id="L132">/// and verification of peer certificates. Only a certificate may advance finality.</span>
-<span id="L133">pub struct Ballot {</span>
-<span id="L134">    pub equal_votes: bool,</span>
-<span id="L135">    pub instance: Instance,</span>
-<span id="L136">    pub members: Vec&lt;(Account, u64)&gt;,</span>
-<span id="L137">    pub min_signers: u32,</span>
-<span id="L138">    pub min_stake: u64,</span>
-<span id="L139">    pub mined: bool,</span>
-<span id="L140">}</span>
-<span id="L141"></span>
-<span id="L142">#[derive(Clone)]</span>
-<span id="L143">pub struct ImportVerifier {</span>
-<span id="L144">    pub client: Arc&lt;Client&gt;,</span>
-<span id="L145">    backend: Arc&lt;sc_service::TFullBackend&lt;Block&gt;&gt;,</span>
-<span id="L146">    anchor: Option&lt;LaunchAnchor&gt;,</span>
-<span id="L147">}</span>
-<span id="L148"></span>
-<span id="L149">impl ImportVerifier {</span>
-<span id="L150">    pub fn new(</span>
-<span id="L151">        client: Arc&lt;Client&gt;,</span>
-<span id="L152">        backend: Arc&lt;sc_service::TFullBackend&lt;Block&gt;&gt;,</span>
-<span id="L153">        requested: Option&lt;LaunchAnchor&gt;,</span>
-<span id="L154">    ) -&gt; Result&lt;Self, String&gt; {</span>
-<span id="L155">        let old = client</span>
-<span id="L156">            .get_aux(ANCHOR_KEY)</span>
-<span id="L157">            .map_err(|e| e.to_string())?</span>
-<span id="L158">            .map(|v| LaunchAnchor::decode_all(&amp;mut &amp;v[..]).map_err(|e| e.to_string()))</span>
-<span id="L159">            .transpose()?;</span>
-<span id="L160">        if let (Some(a), Some(b)) = (old, requested) {</span>
-<span id="L161">            if a != b {</span>
-<span id="L162">                return Err(&quot;installed election conflicts with the supplied manifest&quot;.into());</span>
-<span id="L163">            }</span>
-<span id="L164">        }</span>
-<span id="L165">        if old.is_none() {</span>
-<span id="L166">            if let Some(anchor) = requested {</span>
-<span id="L167">                client</span>
-<span id="L168">                    .insert_aux(&amp;[(ANCHOR_KEY, anchor.encode().as_slice())], &amp;[])</span>
-<span id="L169">                    .map_err(|e| e.to_string())?;</span>
-<span id="L170">            }</span>
-<span id="L171">        }</span>
-<span id="L172">        let verifier = Self {</span>
-<span id="L173">            client,</span>
-<span id="L174">            backend,</span>
-<span id="L175">            anchor: old.or(requested),</span>
-<span id="L176">        };</span>
-<span id="L177">        verifier.resume_finality()?;</span>
-<span id="L178">        Ok(verifier)</span>
-<span id="L179">    }</span>
-<span id="L180"></span>
-<span id="L181">    pub fn state(&amp;self, hash: H256) -&gt; Result&lt;ConsensusState, String&gt; {</span>
-<span id="L182">        self.client</span>
-<span id="L183">            .runtime_api()</span>
-<span id="L184">            .consensus_state(hash)</span>
-<span id="L185">            .map_err(|e| e.to_string())</span>
-<span id="L186">    }</span>
-<span id="L187"></span>
-<span id="L188">    pub(crate) fn ancestor(&amp;self, mut hash: H256, height: u32) -&gt; Result&lt;H256, String&gt; {</span>
-<span id="L189">        loop {</span>
-<span id="L190">            let header = self</span>
-<span id="L191">                .client</span>
-<span id="L192">                .header(hash)</span>
-<span id="L193">                .map_err(|e| e.to_string())?</span>
-<span id="L194">                .ok_or(&quot;missing branch ancestor&quot;)?;</span>
-<span id="L195">            if *header.number() == height {</span>
-<span id="L196">                return Ok(hash);</span>
-<span id="L197">            }</span>
-<span id="L198">            if *header.number() &lt; height {</span>
-<span id="L199">                return Err(&quot;ancestor is above the branch&quot;.into());</span>
-<span id="L200">            }</span>
-<span id="L201">            {</span>
-<span id="L202">                // Both canonical-height lookups must see the same chain.</span>
-<span id="L203">                // Release the read guard before walking another side-branch header.</span>
-<span id="L204">                let _import_guard = self.backend.get_import_lock().read();</span>
-<span id="L205">                if self</span>
-<span id="L206">                    .client</span>
-<span id="L207">                    .hash(*header.number())</span>
-<span id="L208">                    .map_err(|e| e.to_string())?</span>
-<span id="L209">                    == Some(hash)</span>
-<span id="L210">                {</span>
-<span id="L211">                    return self</span>
-<span id="L212">                        .client</span>
-<span id="L213">                        .hash(height)</span>
-<span id="L214">                        .map_err(|e| e.to_string())?</span>
-<span id="L215">                        .ok_or(&quot;missing canonical ancestor&quot;.into());</span>
-<span id="L216">                }</span>
-<span id="L217">            }</span>
-<span id="L218">            hash = *header.parent_hash();</span>
-<span id="L219">        }</span>
-<span id="L220">    }</span>
-<span id="L221"></span>
-<span id="L222">    fn imported_work(&amp;self, hash: H256) -&gt; sp_blockchain::Result&lt;Option&lt;u128&gt;&gt; {</span>
-<span id="L223">        if hash == self.client.info().genesis_hash {</span>
-<span id="L224">            return Ok(Some(0));</span>
-<span id="L225">        }</span>
-<span id="L226">        self.client</span>
-<span id="L227">            .get_aux(&amp;work_key(hash))?</span>
-<span id="L228">            .map(|bytes| {</span>
-<span id="L229">                u128::decode_all(&amp;mut &amp;bytes[..])</span>
-<span id="L230">                    .map_err(|e| sp_blockchain::Error::Backend(e.to_string()))</span>
-<span id="L231">            })</span>
-<span id="L232">            .transpose()</span>
-<span id="L233">    }</span>
-<span id="L234"></span>
-<span id="L235">    fn work(&amp;self, hash: H256) -&gt; Result&lt;u128, String&gt; {</span>
-<span id="L236">        self.imported_work(hash)</span>
-<span id="L237">            .map_err(|e| e.to_string())?</span>
-<span id="L238">            .ok_or_else(|| &quot;missing cumulative work for imported block&quot;.into())</span>
-<span id="L239">    }</span>
-<span id="L240"></span>
-<span id="L241">    /// SDK duplicate block imports do not rerun fork choice. A peer may</span>
-<span id="L242">    /// advertise a verified mining suffix we already have on a side branch.</span>
-<span id="L243">    /// After certification rewinds best, re-evaluate that suffix using only</span>
-<span id="L244">    /// local executed state, stored work and the current finalized ancestry.</span>
-<span id="L245">    pub(crate) fn reconsider_mined_tip(&amp;self, hash: H256) -&gt; sp_blockchain::Result&lt;()&gt; {</span>
-<span id="L246">        use sc_client_api::backend::{</span>
-<span id="L247">            BlockImportOperation, ImportNotificationAction, ImportSummary, LockImportRun,</span>
-<span id="L248">        };</span>
-<span id="L249">        let client = &amp;*self.client;</span>
-<span id="L250">        let info = client.info();</span>
-<span id="L251">        if info.finalized_number == 0 || hash == info.best_hash {</span>
-<span id="L252">            return Ok(());</span>
-<span id="L253">        }</span>
-<span id="L254">        let Some(header) = client.header(hash)? else {</span>
-<span id="L255">            return Ok(());</span>
-<span id="L256">        };</span>
-<span id="L257">        if *header.number() &lt;= info.finalized_number</span>
-<span id="L258">            || !matches!(</span>
-<span id="L259">                header.digest().logs.last(),</span>
-<span id="L260">                Some(DigestItem::Seal(ENGINE, _))</span>
-<span id="L261">            )</span>
-<span id="L262">        {</span>
-<span id="L263">            return Ok(());</span>
-<span id="L264">        }</span>
-<span id="L265">        let (Some(work), Some(best_work)) = (</span>
-<span id="L266">            self.imported_work(hash)?,</span>
-<span id="L267">            self.imported_work(info.best_hash)?,</span>
-<span id="L268">        ) else {</span>
-<span id="L269">            return Ok(());</span>
-<span id="L270">        };</span>
-<span id="L271">        if !preferred_work(hash, work, info.best_hash, best_work)</span>
-<span id="L272">            || sp_blockchain::lowest_common_ancestor(client, hash, info.finalized_hash)?.hash</span>
-<span id="L273">                != info.finalized_hash</span>
-<span id="L274">        {</span>
-<span id="L275">            return Ok(());</span>
-<span id="L276">        }</span>
-<span id="L277">        // Compute ancestry before the database write lock. A change in either</span>
-<span id="L278">        // head invalidates the comparison; the next peer poll retries it.</span>
-<span id="L279">        let route = if *header.parent_hash() == info.best_hash {</span>
-<span id="L280">            None</span>
-<span id="L281">        } else {</span>
-<span id="L282">            Some(sp_blockchain::tree_route(</span>
-<span id="L283">                client,</span>
-<span id="L284">                info.best_hash,</span>
-<span id="L285">                *header.parent_hash(),</span>
-<span id="L286">            )?)</span>
-<span id="L287">        };</span>
-<span id="L288">        client.lock_import_and_run(|op| {</span>
-<span id="L289">            let now = client.info();</span>
-<span id="L290">            if (now.finalized_hash, now.best_hash) != (info.finalized_hash, info.best_hash)</span>
-<span id="L291">                || client.block_status(hash)? != sp_consensus::BlockStatus::InChainWithState</span>
-<span id="L292">            {</span>
-<span id="L293">                return Ok(());</span>
-<span id="L294">            }</span>
-<span id="L295">            op.op.mark_head(hash)?;</span>
-<span id="L296">            // Pool, new-head subscriptions and network announcements must see</span>
-<span id="L297">            // the same route as a normal SDK import that switches the best tip.</span>
-<span id="L298">            op.notify_imported = Some(ImportSummary {</span>
-<span id="L299">                hash,</span>
-<span id="L300">                origin: sp_consensus::BlockOrigin::NetworkBroadcast,</span>
-<span id="L301">                header,</span>
-<span id="L302">                is_new_best: true,</span>
-<span id="L303">                storage_changes: None,</span>
-<span id="L304">                tree_route: route,</span>
-<span id="L305">                import_notification_action: ImportNotificationAction::RecentBlock,</span>
-<span id="L306">            });</span>
-<span id="L307">            Ok(())</span>
-<span id="L308">        })</span>
-<span id="L309">    }</span>
-<span id="L310"></span>
-<span id="L311">    /// Terminal height and election are derived from funded state; they may move together.</span>
-<span id="L312">    pub fn ballot_context(&amp;self, branch: H256) -&gt; Result&lt;Ballot, String&gt; {</span>
-<span id="L313">        let state = self.state(branch)?;</span>
-<span id="L314">        let info = self.client.info();</span>
-<span id="L315">        if info.finalized_number != 0</span>
-<span id="L316">            &amp;&amp; self.ancestor(branch, info.finalized_number)? != info.finalized_hash</span>
-<span id="L317">        {</span>
-<span id="L318">            return Err(&quot;branch does not extend finalized history&quot;.into());</span>
-<span id="L319">        }</span>
-<span id="L320">        self.ballot_after(branch, state, info.finalized_number)</span>
-<span id="L321">    }</span>
-<span id="L322"></span>
-<span id="L323">    /// Recreate the electorate that signed an already certified reward parent.</span>
-<span id="L324">    /// At handoff the preceding finalized checkpoint is the mining snapshot.</span>
-<span id="L325">    /// At session turnover the just-installed electorate signs the *next* height.</span>
-<span id="L326">    pub fn reward_parent_ballot(&amp;self, value: &amp;Proposal) -&gt; Result&lt;Ballot, String&gt; {</span>
-<span id="L327">        let branch = H256(value.parent);</span>
-<span id="L328">        let state = self.state(branch)?;</span>
-<span id="L329">        let terminal = state.terminal_height.ok_or(&quot;missing terminal height&quot;)?;</span>
-<span id="L330">        let height = u32::try_from(value.height).map_err(|e| e.to_string())?;</span>
-<span id="L331">        if height &lt; terminal {</span>
-<span id="L332">            return Err(&quot;checkpoint precedes the terminal mining block&quot;.into());</span>
-<span id="L333">        }</span>
-<span id="L334">        let preceding = if height == terminal {</span>
-<span id="L335">            let offset = state</span>
-<span id="L336">                .first_election</span>
-<span id="L337">                .and_then(|h| h.checked_sub(state.bootstrap_height))</span>
-<span id="L338">                .ok_or(&quot;invalid first election&quot;)?;</span>
-<span id="L339">            state</span>
-<span id="L340">                .snapshot_height</span>
-<span id="L341">                .checked_add(offset)</span>
-<span id="L342">                .ok_or(&quot;snapshot height overflow&quot;)?</span>
-<span id="L343">        } else {</span>
-<span id="L344">            height - 1</span>
-<span id="L345">        };</span>
-<span id="L346">        let ballot = self.ballot_after(branch, state, preceding)?;</span>
-<span id="L347">        if ballot.instance.height != value.height || ballot.instance.genesis != value.genesis {</span>
-<span id="L348">            return Err(&quot;wrong historical reward ballot&quot;.into());</span>
-<span id="L349">        }</span>
-<span id="L350">        Ok(ballot)</span>
-<span id="L351">    }</span>
-<span id="L352"></span>
-<span id="L353">    fn ballot_after(</span>
-<span id="L354">        &amp;self,</span>
-<span id="L355">        branch: H256,</span>
-<span id="L356">        state: ConsensusState,</span>
-<span id="L357">        finalized: u32,</span>
-<span id="L358">    ) -&gt; Result&lt;Ballot, String&gt; {</span>
-<span id="L359">        let first = state</span>
-<span id="L360">            .first_election</span>
-<span id="L361">            .ok_or(&quot;waiting for a funded election&quot;)?;</span>
-<span id="L362">        let manifest = self</span>
-<span id="L363">            .anchor</span>
-<span id="L364">            .ok_or(&quot;waiting for the verified launch election&quot;)?;</span>
-<span id="L365">        let info = self.client.info();</span>
-<span id="L366">        if first != manifest.height</span>
-<span id="L367">            || (finalized &lt; first &amp;&amp; self.ancestor(branch, first)? != manifest.hash)</span>
-<span id="L368">        {</span>
-<span id="L369">            return Err(&quot;branch does not contain the verified funded election&quot;.into());</span>
-<span id="L370">        }</span>
-<span id="L371">        let offset = first</span>
-<span id="L372">            .checked_sub(state.bootstrap_height)</span>
-<span id="L373">            .ok_or(&quot;invalid first election&quot;)?;</span>
-<span id="L374">        let first_vote = first.checked_add(2).ok_or(&quot;checkpoint height overflow&quot;)?;</span>
-<span id="L375">        let snapshot = state</span>
-<span id="L376">            .snapshot_height</span>
-<span id="L377">            .checked_add(offset)</span>
-<span id="L378">            .ok_or(&quot;election height overflow&quot;)?;</span>
-<span id="L379">        let terminal = state</span>
-<span id="L380">            .pow_blocks</span>
-<span id="L381">            .checked_add(offset)</span>
-<span id="L382">            .ok_or(&quot;terminal height overflow&quot;)?;</span>
-<span id="L383">        let (height, anchor, electorate, mined) = if finalized &lt; first_vote {</span>
-<span id="L384">            (first_vote, first, first, true)</span>
-<span id="L385">        } else if finalized &lt; snapshot {</span>
-<span id="L386">            (snapshot, first_vote, first, true)</span>
-<span id="L387">        } else if finalized &lt; terminal {</span>
-<span id="L388">            (terminal, snapshot, snapshot, true)</span>
-<span id="L389">        } else if finalized == terminal {</span>
-<span id="L390">            (</span>
-<span id="L391">                terminal.checked_add(1).ok_or(&quot;height overflow&quot;)?,</span>
-<span id="L392">                terminal,</span>
-<span id="L393">                snapshot,</span>
-<span id="L394">                false,</span>
-<span id="L395">            )</span>
-<span id="L396">        } else {</span>
-<span id="L397">            (</span>
-<span id="L398">                finalized.checked_add(1).ok_or(&quot;height overflow&quot;)?,</span>
-<span id="L399">                finalized,</span>
-<span id="L400">                finalized,</span>
-<span id="L401">                false,</span>
-<span id="L402">            )</span>
-<span id="L403">        };</span>
-<span id="L404">        let anchor_hash = self.ancestor(branch, anchor)?;</span>
-<span id="L405">        let electorate_hash = if anchor == electorate {</span>
-<span id="L406">            anchor_hash</span>
-<span id="L407">        } else {</span>
-<span id="L408">            self.ancestor(branch, electorate)?</span>
-<span id="L409">        };</span>
-<span id="L410">        let voting = self.state(electorate_hash)?;</span>
-<span id="L411">        // Both current and replayed ballots use the rules of their electorate&#x27;s state.</span>
-<span id="L412">        // When upgrading, this can differ from the version on the chain tip.</span>
-<span id="L413">        let api = self.client.runtime_api();</span>
-<span id="L414">        let version = api.version(electorate_hash).map_err(|e| e.to_string())?;</span>
-<span id="L415">        let equal_votes = version.spec_version &gt;= 30</span>
-<span id="L416">            &amp;&amp; api.equal_votes(electorate_hash).map_err(|e| e.to_string())?;</span>
-<span id="L417">        Ok(Ballot {</span>
-<span id="L418">            equal_votes,</span>
-<span id="L419">            instance: Instance {</span>
-<span id="L420">                genesis: info.genesis_hash.0,</span>
-<span id="L421">                anchor: anchor_hash.0,</span>
-<span id="L422">                height: u64::from(height),</span>
-<span id="L423">            },</span>
-<span id="L424">            members: voting.committee,</span>
-<span id="L425">            min_stake: voting.min_signing_stake,</span>
-<span id="L426">            min_signers: voting.min_signers,</span>
-<span id="L427">            mined,</span>
-<span id="L428">        })</span>
-<span id="L429">    }</span>
-<span id="L430"></span>
-<span id="L431">    pub(crate) fn verify_certificate(</span>
-<span id="L432">        &amp;self,</span>
-<span id="L433">        header: &amp;Header,</span>
-<span id="L434">        bytes: &amp;[u8],</span>
-<span id="L435">        mined: bool,</span>
-<span id="L436">    ) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L437">        if bytes.len() &gt; MAX_CERTIFICATE_BYTES {</span>
-<span id="L438">            return Err(&quot;oversized Silt justification&quot;.into());</span>
-<span id="L439">        }</span>
-<span id="L440">        let cert = Certificate::decode_all(&amp;mut &amp;bytes[..]).map_err(|e| e.to_string())?;</span>
-<span id="L441">        let ballot = self.ballot_context(*header.parent_hash())?;</span>
-<span id="L442">        let proposal = Proposal {</span>
-<span id="L443">            genesis: self.client.info().genesis_hash.0,</span>
-<span id="L444">            parent: header.parent_hash().0,</span>
-<span id="L445">            height: u64::from(*header.number()),</span>
-<span id="L446">            hash: header.hash().0,</span>
-<span id="L447">        };</span>
-<span id="L448">        if ballot.mined != mined</span>
-<span id="L449">            || ballot.instance.height != proposal.height</span>
-<span id="L450">            || cert.prepared.value != proposal</span>
-<span id="L451">        {</span>
-<span id="L452">            return Err(&quot;certificate does not identify the expected checkpoint&quot;.into());</span>
-<span id="L453">        }</span>
-<span id="L454">        checkpoint::check_commit(</span>
-<span id="L455">            &amp;ballot.instance,</span>
-<span id="L456">            &amp;cert,</span>
-<span id="L457">            &amp;Committee {</span>
-<span id="L458">                equal_votes: ballot.equal_votes,</span>
-<span id="L459">                members: &amp;ballot.members,</span>
-<span id="L460">                min_signers: ballot.min_signers,</span>
-<span id="L461">                min_stake: ballot.min_stake,</span>
-<span id="L462">            },</span>
-<span id="L463">        )</span>
-<span id="L464">        .map_err(str::to_owned)?;</span>
-<span id="L465">        Ok(())</span>
-<span id="L466">    }</span>
-<span id="L467"></span>
-<span id="L468">    pub(crate) fn validate_candidate(</span>
-<span id="L469">        &amp;self,</span>
-<span id="L470">        candidate: &amp;silt_consensus::driver::Candidate,</span>
-<span id="L471">        ballot: &amp;Ballot,</span>
-<span id="L472">        preferred: bool,</span>
-<span id="L473">    ) -&gt; Result&lt;Block, String&gt; {</span>
-<span id="L474">        let mut block: Block = silt_consensus::driver::decode_wire(&amp;candidate.body)?;</span>
-<span id="L475">        let sealed = block.header.clone();</span>
-<span id="L476">        let parent = *sealed.parent_hash();</span>
-<span id="L477">        let h = *sealed.number();</span>
-<span id="L478">        let actual = self.ballot_context(parent)?;</span>
-<span id="L479">        if actual.instance != ballot.instance</span>
-<span id="L480">            || actual.members != ballot.members</span>
-<span id="L481">            || actual.equal_votes != ballot.equal_votes</span>
-<span id="L482">            || actual.mined != ballot.mined</span>
-<span id="L483">            || candidate.value</span>
-<span id="L484">                != (Proposal {</span>
-<span id="L485">                    genesis: self.client.info().genesis_hash.0,</span>
-<span id="L486">                    height: u64::from(h),</span>
-<span id="L487">                    parent: parent.0,</span>
-<span id="L488">                    hash: sealed.hash().0,</span>
-<span id="L489">                })</span>
-<span id="L490">            || candidate.value.height != ballot.instance.height</span>
-<span id="L491">            || self</span>
-<span id="L492">                .client</span>
-<span id="L493">                .number(parent)</span>
-<span id="L494">                .map_err(|e| e.to_string())?</span>
-<span id="L495">                .and_then(|n| n.checked_add(1))</span>
-<span id="L496">                != Some(h)</span>
-<span id="L497">        {</span>
-<span id="L498">            return Err(&quot;proposal does not extend the expected election and signing slot&quot;.into());</span>
-<span id="L499">        }</span>
-<span id="L500">        if ballot.mined {</span>
-<span id="L501">            self.verify_pow(&amp;mut block.header, &amp;self.state(parent)?)?;</span>
-<span id="L502">            if preferred &amp;&amp; self.client.hash(h).map_err(|e| e.to_string())? != Some(sealed.hash()) {</span>
-<span id="L503">                return Err(&quot;waiting for the preferred mined checkpoint&quot;.into());</span>
-<span id="L504">            }</span>
-<span id="L505">        } else if !staking_digest(&amp;sealed.digest().logs) || parent != self.client.info().finalized_hash {</span>
-<span id="L506">            return Err(&quot;staking proposal must extend the finalized tip&quot;.into());</span>
-<span id="L507">        }</span>
-<span id="L508">        // This executes every signed action, the one stage reward and both trie</span>
-<span id="L509">        // root checks in the actual parent Wasm. Dropping this API drops its overlay.</span>
-<span id="L510">        self.client</span>
-<span id="L511">            .runtime_api()</span>
-<span id="L512">            .execute_block(parent, block.clone().into())</span>
-<span id="L513">            .map_err(|e| e.to_string())?;</span>
-<span id="L514">        block.header = sealed;</span>
-<span id="L515">        Ok(block)</span>
-<span id="L516">    }</span>
-<span id="L517"></span>
-<span id="L518">    fn verify_pow(</span>
-<span id="L519">        &amp;self,</span>
-<span id="L520">        header: &amp;mut Header,</span>
-<span id="L521">        state: &amp;ConsensusState,</span>
-<span id="L522">    ) -&gt; Result&lt;(DigestItem, u32), String&gt; {</span>
-<span id="L523">        let seal = header.digest_mut().pop().ok_or(&quot;missing mining seal&quot;)?;</span>
-<span id="L524">        let DigestItem::Seal(ENGINE, bytes) = &amp;seal else {</span>
-<span id="L525">            return Err(&quot;invalid mining seal&quot;.into());</span>
-<span id="L526">        };</span>
-<span id="L527">        let nonce = u64::decode_all(&amp;mut &amp;bytes[..]).map_err(|e| e.to_string())?;</span>
-<span id="L528">        let [DigestItem::PreRuntime(ENGINE, data)] = header.digest().logs.as_slice() else {</span>
-<span id="L529">            return Err(&quot;expected one timed mining digest&quot;.into());</span>
-<span id="L530">        };</span>
-<span id="L531">        let (timestamp, difficulty) =</span>
-<span id="L532">            &lt;(u64, u32)&gt;::decode_all(&amp;mut &amp;data[..]).map_err(|e| e.to_string())?;</span>
-<span id="L533">        if difficulty != state.next_difficulty</span>
-<span id="L534">            || timestamp &lt;= state.last_timestamp</span>
-<span id="L535">            || timestamp &gt; now_millis()?.saturating_add(6_000)</span>
-<span id="L536">        {</span>
-<span id="L537">            return Err(&quot;incorrect mining difficulty or timestamp&quot;.into());</span>
-<span id="L538">        }</span>
-<span id="L539">        silt_consensus::check_work(</span>
-<span id="L540">            &amp;self.client.info().genesis_hash.0,</span>
-<span id="L541">            &amp;header.parent_hash().0,</span>
-<span id="L542">            u64::from(*header.number()),</span>
-<span id="L543">            &amp;header.hash().0,</span>
-<span id="L544">            difficulty,</span>
-<span id="L545">            nonce,</span>
-<span id="L546">        )</span>
-<span id="L547">        .map_err(str::to_owned)?;</span>
-<span id="L548">        Ok((seal, difficulty))</span>
-<span id="L549">    }</span>
-<span id="L550">}</span>
-<span id="L551"></span>
-<span id="L552">#[async_trait::async_trait]</span>
-<span id="L553">impl Verifier&lt;Block&gt; for ImportVerifier {</span>
-<span id="L554">    async fn verify(</span>
-<span id="L555">        &amp;self,</span>
-<span id="L556">        mut block: BlockImportParams&lt;Block&gt;,</span>
-<span id="L557">    ) -&gt; Result&lt;BlockImportParams&lt;Block&gt;, String&gt; {</span>
-<span id="L558">        // A complete body, executed against its verified parent, is mandatory for this chain.</span>
-<span id="L559">        if block.body.is_none()</span>
-<span id="L560">            || !matches!(</span>
-<span id="L561">                block.state_action,</span>
-<span id="L562">                StateAction::Execute | StateAction::ExecuteIfPossible</span>
-<span id="L563">            )</span>
-<span id="L564">        {</span>
-<span id="L565">            return Err(&quot;Silt requires full block execution&quot;.into());</span>
-<span id="L566">        }</span>
-<span id="L567">        block.state_action = StateAction::Execute;</span>
-<span id="L568">        block.create_gap = false;</span>
-<span id="L569">        let sealed = block.header.clone();</span>
-<span id="L570">        let hash = sealed.hash();</span>
-<span id="L571">        if block.post_hash.is_some_and(|claimed| claimed != hash) {</span>
-<span id="L572">            return Err(&quot;block hash mismatch&quot;.into());</span>
-<span id="L573">        }</span>
-<span id="L574">        let parent = *sealed.parent_hash();</span>
-<span id="L575">        let height = *sealed.number();</span>
-<span id="L576">        let info = self.client.info();</span>
-<span id="L577">        if info.finalized_number &gt; 0</span>
-<span id="L578">            &amp;&amp; (height &lt;= info.finalized_number</span>
-<span id="L579">                || self.ancestor(parent, info.finalized_number)? != info.finalized_hash)</span>
-<span id="L580">        {</span>
-<span id="L581">            return Err(&quot;new block does not extend finalized history&quot;.into());</span>
-<span id="L582">        }</span>
-<span id="L583">        let state = self.state(parent)?;</span>
-<span id="L584">        let mined = !state.pos_active &amp;&amp; state.terminal_height.is_none_or(|last| height &lt;= last);</span>
-<span id="L585">        let proof = block</span>
-<span id="L586">            .justifications</span>
-<span id="L587">            .as_ref()</span>
-<span id="L588">            .map(|j| {</span>
-<span id="L589">                if j.iter().count() != 1 {</span>
-<span id="L590">                    return Err(&quot;expected one Silt justification&quot;);</span>
-<span id="L591">                }</span>
-<span id="L592">                j.get(ENGINE).ok_or(&quot;unknown justification engine&quot;)</span>
-<span id="L593">            })</span>
-<span id="L594">            .transpose()?;</span>
-<span id="L595">        if let Some(proof) = proof {</span>
-<span id="L596">            self.verify_certificate(&amp;sealed, proof, mined)?;</span>
-<span id="L597">        } else if !mined {</span>
-<span id="L598">            return Err(&quot;missing staking certificate&quot;.into());</span>
-<span id="L599">        }</span>
-<span id="L600">        block.finalized = proof.is_some();</span>
-<span id="L601">        let difficulty = if mined {</span>
-<span id="L602">            let (seal, difficulty) = self.verify_pow(&amp;mut block.header, &amp;state)?;</span>
-<span id="L603">            block.post_digests.push(seal);</span>
-<span id="L604">            Some(difficulty)</span>
-<span id="L605">        } else {</span>
-<span id="L606">            if !staking_digest(&amp;sealed.digest().logs) {</span>
-<span id="L607">                return Err(&quot;unexpected staking header digest&quot;.into());</span>
-<span id="L608">            }</span>
-<span id="L609">            None</span>
-<span id="L610">        };</span>
-<span id="L611">        let mut wins = select_by_work(&amp;mut block, difficulty, hash, info.best_hash, |h| {</span>
-<span id="L612">            self.work(h)</span>
-<span id="L613">        })?;</span>
-<span id="L614">        if let Some(pin) = self</span>
-<span id="L615">            .anchor</span>
-<span id="L616">            .filter(|pin| info.finalized_number &lt; pin.height &amp;&amp; height &gt;= pin.height)</span>
-<span id="L617">        {</span>
-<span id="L618">            let election = if height == pin.height {</span>
-<span id="L619">                hash</span>
-<span id="L620">            } else {</span>
-<span id="L621">                self.ancestor(parent, pin.height)?</span>
-<span id="L622">            };</span>
-<span id="L623">            if election != pin.hash {</span>
-<span id="L624">                return Err(&quot;conflicting launch election&quot;.into());</span>
-<span id="L625">            }</span>
-<span id="L626">            if info.best_number &lt; pin.height</span>
-<span id="L627">                || self.ancestor(info.best_hash, pin.height)? != pin.hash</span>
-<span id="L628">            {</span>
-<span id="L629">                wins = true;</span>
-<span id="L630">            }</span>
-<span id="L631">        }</span>
-<span id="L632">        block.fork_choice = Some(ForkChoiceStrategy::Custom(wins));</span>
-<span id="L633">        Ok(block)</span>
-<span id="L634">    }</span>
-<span id="L635">}</span>
-<span id="L636"></span>
-<span id="L637">#[async_trait::async_trait]</span>
-<span id="L638">impl JustificationImport&lt;Block&gt; for ImportVerifier {</span>
-<span id="L639">    type Error = sp_consensus::Error;</span>
-<span id="L640">    async fn on_start(&amp;mut self) -&gt; Vec&lt;(H256, u32)&gt; {</span>
-<span id="L641">        Vec::new()</span>
-<span id="L642">    }</span>
-<span id="L643">    async fn import_justification(</span>
-<span id="L644">        &amp;mut self,</span>
-<span id="L645">        hash: H256,</span>
-<span id="L646">        number: u32,</span>
-<span id="L647">        proof: Justification,</span>
-<span id="L648">    ) -&gt; Result&lt;(), Self::Error&gt; {</span>
-<span id="L649">        let bad = |msg: &amp;str| sp_consensus::Error::ClientImport(msg.to_owned());</span>
-<span id="L650">        if proof.0 != ENGINE {</span>
-<span id="L651">            return Err(bad(&quot;unknown justification engine&quot;));</span>
-<span id="L652">        }</span>
-<span id="L653">        let header = self</span>
-<span id="L654">            .client</span>
-<span id="L655">            .header(hash)</span>
-<span id="L656">            .map_err(|e| bad(&amp;e.to_string()))?</span>
-<span id="L657">            .ok_or_else(|| bad(&quot;unknown checkpoint&quot;))?;</span>
-<span id="L658">        if *header.number() != number {</span>
-<span id="L659">            return Err(bad(&quot;wrong checkpoint height&quot;));</span>
-<span id="L660">        }</span>
-<span id="L661">        self.commit_proof(hash, proof, false)</span>
-<span id="L662">            .map_err(sp_consensus::Error::ClientImport)</span>
-<span id="L663">    }</span>
-<span id="L664">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L128">        assert!(block.auxiliary.is_empty());</span>
+<span id="L129"></span>
+<span id="L130">        // A certified mining block still persists work for mining descendants.</span>
+<span id="L131">        assert!(select_by_work(&amp;mut block, Some(2), hash, best, |h| {</span>
+<span id="L132">            assert_eq!(h, parent);</span>
+<span id="L133">            Ok(5)</span>
+<span id="L134">        })</span>
+<span id="L135">        .unwrap());</span>
+<span id="L136">        assert_eq!(</span>
+<span id="L137">            block.auxiliary,</span>
+<span id="L138">            vec![(work_key(hash), Some(7u128.encode()))]</span>
+<span id="L139">        );</span>
+<span id="L140">    }</span>
+<span id="L141">}</span>
+<span id="L142"></span>
+<span id="L143">/// The same fork-specific anchor and signing electorate are used for local signing</span>
+<span id="L144">/// and verification of peer certificates. Only a certificate may advance finality.</span>
+<span id="L145">pub struct Ballot {</span>
+<span id="L146">    pub equal_votes: bool,</span>
+<span id="L147">    pub instance: Instance,</span>
+<span id="L148">    pub members: Vec&lt;(Account, u64)&gt;,</span>
+<span id="L149">    pub min_signers: u32,</span>
+<span id="L150">    pub min_stake: u64,</span>
+<span id="L151">    pub mined: bool,</span>
+<span id="L152">}</span>
+<span id="L153"></span>
+<span id="L154">#[derive(Clone)]</span>
+<span id="L155">pub struct ImportVerifier {</span>
+<span id="L156">    pub client: Arc&lt;Client&gt;,</span>
+<span id="L157">    backend: Arc&lt;sc_service::TFullBackend&lt;Block&gt;&gt;,</span>
+<span id="L158">    anchor: Option&lt;LaunchAnchor&gt;,</span>
+<span id="L159">}</span>
+<span id="L160"></span>
+<span id="L161">impl ImportVerifier {</span>
+<span id="L162">    pub(crate) fn slot_floor(&amp;self, parent: H256) -&gt; Result&lt;Option&lt;u64&gt;, String&gt; {</span>
+<span id="L163">        let api = self.client.runtime_api();</span>
+<span id="L164">        let version = api.version(parent).map_err(|e| e.to_string())?;</span>
+<span id="L165">        if version.spec_version &lt; 33 || version.spec_name.as_ref() != &quot;silt-pq&quot; {</span>
+<span id="L166">            return Ok(None);</span>
+<span id="L167">        }</span>
+<span id="L168">        api.staking_slot_floor(parent)</span>
+<span id="L169">            .map_err(|e| e.to_string())?</span>
+<span id="L170">            .map_err(|_| &quot;missing staking schedule in parent state&quot;.into())</span>
+<span id="L171">    }</span>
+<span id="L172"></span>
+<span id="L173">    fn check_staking_header(&amp;self, parent: H256, header: &amp;Header) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L174">        let logs = header.digest().logs.as_slice();</span>
+<span id="L175">        match self.slot_floor(parent)? {</span>
+<span id="L176">            Some(floor) =&gt; {</span>
+<span id="L177">                let slot = staking_slot(logs).ok_or(&quot;invalid shared-slot staking header&quot;)?;</span>
+<span id="L178">                slots::check_child(floor, slot).map_err(str::to_owned)</span>
+<span id="L179">            }</span>
+<span id="L180">            None if matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated]) =&gt; Ok(()),</span>
+<span id="L181">            None =&gt; Err(&quot;unexpected staking header digest&quot;.into()),</span>
+<span id="L182">        }</span>
+<span id="L183">    }</span>
+<span id="L184"></span>
+<span id="L185">    pub fn new(</span>
+<span id="L186">        client: Arc&lt;Client&gt;,</span>
+<span id="L187">        backend: Arc&lt;sc_service::TFullBackend&lt;Block&gt;&gt;,</span>
+<span id="L188">        requested: Option&lt;LaunchAnchor&gt;,</span>
+<span id="L189">    ) -&gt; Result&lt;Self, String&gt; {</span>
+<span id="L190">        let old = client</span>
+<span id="L191">            .get_aux(ANCHOR_KEY)</span>
+<span id="L192">            .map_err(|e| e.to_string())?</span>
+<span id="L193">            .map(|v| LaunchAnchor::decode_all(&amp;mut &amp;v[..]).map_err(|e| e.to_string()))</span>
+<span id="L194">            .transpose()?;</span>
+<span id="L195">        if let (Some(a), Some(b)) = (old, requested) {</span>
+<span id="L196">            if a != b {</span>
+<span id="L197">                return Err(&quot;installed election conflicts with the supplied manifest&quot;.into());</span>
+<span id="L198">            }</span>
+<span id="L199">        }</span>
+<span id="L200">        if old.is_none() {</span>
+<span id="L201">            if let Some(anchor) = requested {</span>
+<span id="L202">                client</span>
+<span id="L203">                    .insert_aux(&amp;[(ANCHOR_KEY, anchor.encode().as_slice())], &amp;[])</span>
+<span id="L204">                    .map_err(|e| e.to_string())?;</span>
+<span id="L205">            }</span>
+<span id="L206">        }</span>
+<span id="L207">        let verifier = Self {</span>
+<span id="L208">            client,</span>
+<span id="L209">            backend,</span>
+<span id="L210">            anchor: old.or(requested),</span>
+<span id="L211">        };</span>
+<span id="L212">        verifier.resume_finality()?;</span>
+<span id="L213">        Ok(verifier)</span>
+<span id="L214">    }</span>
+<span id="L215"></span>
+<span id="L216">    pub fn state(&amp;self, hash: H256) -&gt; Result&lt;ConsensusState, String&gt; {</span>
+<span id="L217">        self.client</span>
+<span id="L218">            .runtime_api()</span>
+<span id="L219">            .consensus_state(hash)</span>
+<span id="L220">            .map_err(|e| e.to_string())</span>
+<span id="L221">    }</span>
+<span id="L222"></span>
+<span id="L223">    pub(crate) fn ancestor(&amp;self, mut hash: H256, height: u32) -&gt; Result&lt;H256, String&gt; {</span>
+<span id="L224">        loop {</span>
+<span id="L225">            let header = self</span>
+<span id="L226">                .client</span>
+<span id="L227">                .header(hash)</span>
+<span id="L228">                .map_err(|e| e.to_string())?</span>
+<span id="L229">                .ok_or(&quot;missing branch ancestor&quot;)?;</span>
+<span id="L230">            if *header.number() == height {</span>
+<span id="L231">                return Ok(hash);</span>
+<span id="L232">            }</span>
+<span id="L233">            if *header.number() &lt; height {</span>
+<span id="L234">                return Err(&quot;ancestor is above the branch&quot;.into());</span>
+<span id="L235">            }</span>
+<span id="L236">            {</span>
+<span id="L237">                // Both canonical-height lookups must see the same chain.</span>
+<span id="L238">                // Release the read guard before walking another side-branch header.</span>
+<span id="L239">                let _import_guard = self.backend.get_import_lock().read();</span>
+<span id="L240">                if self</span>
+<span id="L241">                    .client</span>
+<span id="L242">                    .hash(*header.number())</span>
+<span id="L243">                    .map_err(|e| e.to_string())?</span>
+<span id="L244">                    == Some(hash)</span>
+<span id="L245">                {</span>
+<span id="L246">                    return self</span>
+<span id="L247">                        .client</span>
+<span id="L248">                        .hash(height)</span>
+<span id="L249">                        .map_err(|e| e.to_string())?</span>
+<span id="L250">                        .ok_or(&quot;missing canonical ancestor&quot;.into());</span>
+<span id="L251">                }</span>
+<span id="L252">            }</span>
+<span id="L253">            hash = *header.parent_hash();</span>
+<span id="L254">        }</span>
+<span id="L255">    }</span>
+<span id="L256"></span>
+<span id="L257">    fn imported_work(&amp;self, hash: H256) -&gt; sp_blockchain::Result&lt;Option&lt;u128&gt;&gt; {</span>
+<span id="L258">        if hash == self.client.info().genesis_hash {</span>
+<span id="L259">            return Ok(Some(0));</span>
+<span id="L260">        }</span>
+<span id="L261">        self.client</span>
+<span id="L262">            .get_aux(&amp;work_key(hash))?</span>
+<span id="L263">            .map(|bytes| {</span>
+<span id="L264">                u128::decode_all(&amp;mut &amp;bytes[..])</span>
+<span id="L265">                    .map_err(|e| sp_blockchain::Error::Backend(e.to_string()))</span>
+<span id="L266">            })</span>
+<span id="L267">            .transpose()</span>
+<span id="L268">    }</span>
+<span id="L269"></span>
+<span id="L270">    fn work(&amp;self, hash: H256) -&gt; Result&lt;u128, String&gt; {</span>
+<span id="L271">        self.imported_work(hash)</span>
+<span id="L272">            .map_err(|e| e.to_string())?</span>
+<span id="L273">            .ok_or_else(|| &quot;missing cumulative work for imported block&quot;.into())</span>
+<span id="L274">    }</span>
+<span id="L275"></span>
+<span id="L276">    /// SDK duplicate block imports do not rerun fork choice. A peer may</span>
+<span id="L277">    /// advertise a verified mining suffix we already have on a side branch.</span>
+<span id="L278">    /// After certification rewinds best, re-evaluate that suffix using only</span>
+<span id="L279">    /// local executed state, stored work and the current finalized ancestry.</span>
+<span id="L280">    pub(crate) fn reconsider_mined_tip(&amp;self, hash: H256) -&gt; sp_blockchain::Result&lt;()&gt; {</span>
+<span id="L281">        use sc_client_api::backend::{</span>
+<span id="L282">            BlockImportOperation, ImportNotificationAction, ImportSummary, LockImportRun,</span>
+<span id="L283">        };</span>
+<span id="L284">        let client = &amp;*self.client;</span>
+<span id="L285">        let info = client.info();</span>
+<span id="L286">        if info.finalized_number == 0 || hash == info.best_hash {</span>
+<span id="L287">            return Ok(());</span>
+<span id="L288">        }</span>
+<span id="L289">        let Some(header) = client.header(hash)? else {</span>
+<span id="L290">            return Ok(());</span>
+<span id="L291">        };</span>
+<span id="L292">        if *header.number() &lt;= info.finalized_number</span>
+<span id="L293">            || !matches!(</span>
+<span id="L294">                header.digest().logs.last(),</span>
+<span id="L295">                Some(DigestItem::Seal(ENGINE, _))</span>
+<span id="L296">            )</span>
+<span id="L297">        {</span>
+<span id="L298">            return Ok(());</span>
+<span id="L299">        }</span>
+<span id="L300">        let (Some(work), Some(best_work)) = (</span>
+<span id="L301">            self.imported_work(hash)?,</span>
+<span id="L302">            self.imported_work(info.best_hash)?,</span>
+<span id="L303">        ) else {</span>
+<span id="L304">            return Ok(());</span>
+<span id="L305">        };</span>
+<span id="L306">        if !preferred_work(hash, work, info.best_hash, best_work)</span>
+<span id="L307">            || sp_blockchain::lowest_common_ancestor(client, hash, info.finalized_hash)?.hash</span>
+<span id="L308">                != info.finalized_hash</span>
+<span id="L309">        {</span>
+<span id="L310">            return Ok(());</span>
+<span id="L311">        }</span>
+<span id="L312">        // Compute ancestry before the database write lock. A change in either</span>
+<span id="L313">        // head invalidates the comparison; the next peer poll retries it.</span>
+<span id="L314">        let route = if *header.parent_hash() == info.best_hash {</span>
+<span id="L315">            None</span>
+<span id="L316">        } else {</span>
+<span id="L317">            Some(sp_blockchain::tree_route(</span>
+<span id="L318">                client,</span>
+<span id="L319">                info.best_hash,</span>
+<span id="L320">                *header.parent_hash(),</span>
+<span id="L321">            )?)</span>
+<span id="L322">        };</span>
+<span id="L323">        client.lock_import_and_run(|op| {</span>
+<span id="L324">            let now = client.info();</span>
+<span id="L325">            if (now.finalized_hash, now.best_hash) != (info.finalized_hash, info.best_hash)</span>
+<span id="L326">                || client.block_status(hash)? != sp_consensus::BlockStatus::InChainWithState</span>
+<span id="L327">            {</span>
+<span id="L328">                return Ok(());</span>
+<span id="L329">            }</span>
+<span id="L330">            op.op.mark_head(hash)?;</span>
+<span id="L331">            // Pool, new-head subscriptions and network announcements must see</span>
+<span id="L332">            // the same route as a normal SDK import that switches the best tip.</span>
+<span id="L333">            op.notify_imported = Some(ImportSummary {</span>
+<span id="L334">                hash,</span>
+<span id="L335">                origin: sp_consensus::BlockOrigin::NetworkBroadcast,</span>
+<span id="L336">                header,</span>
+<span id="L337">                is_new_best: true,</span>
+<span id="L338">                storage_changes: None,</span>
+<span id="L339">                tree_route: route,</span>
+<span id="L340">                import_notification_action: ImportNotificationAction::RecentBlock,</span>
+<span id="L341">            });</span>
+<span id="L342">            Ok(())</span>
+<span id="L343">        })</span>
+<span id="L344">    }</span>
+<span id="L345"></span>
+<span id="L346">    /// Terminal height and election are derived from funded state; they may move together.</span>
+<span id="L347">    pub fn ballot_context(&amp;self, branch: H256) -&gt; Result&lt;Ballot, String&gt; {</span>
+<span id="L348">        let state = self.state(branch)?;</span>
+<span id="L349">        let info = self.client.info();</span>
+<span id="L350">        if info.finalized_number != 0</span>
+<span id="L351">            &amp;&amp; self.ancestor(branch, info.finalized_number)? != info.finalized_hash</span>
+<span id="L352">        {</span>
+<span id="L353">            return Err(&quot;branch does not extend finalized history&quot;.into());</span>
+<span id="L354">        }</span>
+<span id="L355">        self.ballot_after(branch, state, info.finalized_number)</span>
+<span id="L356">    }</span>
+<span id="L357"></span>
+<span id="L358">    /// Recreate the electorate that signed an already certified reward parent.</span>
+<span id="L359">    /// At handoff the preceding finalized checkpoint is the mining snapshot.</span>
+<span id="L360">    /// At session turnover the just-installed electorate signs the *next* height.</span>
+<span id="L361">    pub fn reward_parent_ballot(&amp;self, value: &amp;Proposal) -&gt; Result&lt;Ballot, String&gt; {</span>
+<span id="L362">        let branch = H256(value.parent);</span>
+<span id="L363">        let state = self.state(branch)?;</span>
+<span id="L364">        let terminal = state.terminal_height.ok_or(&quot;missing terminal height&quot;)?;</span>
+<span id="L365">        let height = u32::try_from(value.height).map_err(|e| e.to_string())?;</span>
+<span id="L366">        if height &lt; terminal {</span>
+<span id="L367">            return Err(&quot;checkpoint precedes the terminal mining block&quot;.into());</span>
+<span id="L368">        }</span>
+<span id="L369">        let preceding = if height == terminal {</span>
+<span id="L370">            let offset = state</span>
+<span id="L371">                .first_election</span>
+<span id="L372">                .and_then(|h| h.checked_sub(state.bootstrap_height))</span>
+<span id="L373">                .ok_or(&quot;invalid first election&quot;)?;</span>
+<span id="L374">            state</span>
+<span id="L375">                .snapshot_height</span>
+<span id="L376">                .checked_add(offset)</span>
+<span id="L377">                .ok_or(&quot;snapshot height overflow&quot;)?</span>
+<span id="L378">        } else {</span>
+<span id="L379">            height - 1</span>
+<span id="L380">        };</span>
+<span id="L381">        let ballot = self.ballot_after(branch, state, preceding)?;</span>
+<span id="L382">        if ballot.instance.height != value.height || ballot.instance.genesis != value.genesis {</span>
+<span id="L383">            return Err(&quot;wrong historical reward ballot&quot;.into());</span>
+<span id="L384">        }</span>
+<span id="L385">        Ok(ballot)</span>
+<span id="L386">    }</span>
+<span id="L387"></span>
+<span id="L388">    fn ballot_after(</span>
+<span id="L389">        &amp;self,</span>
+<span id="L390">        branch: H256,</span>
+<span id="L391">        state: ConsensusState,</span>
+<span id="L392">        finalized: u32,</span>
+<span id="L393">    ) -&gt; Result&lt;Ballot, String&gt; {</span>
+<span id="L394">        let first = state</span>
+<span id="L395">            .first_election</span>
+<span id="L396">            .ok_or(&quot;waiting for a funded election&quot;)?;</span>
+<span id="L397">        let manifest = self</span>
+<span id="L398">            .anchor</span>
+<span id="L399">            .ok_or(&quot;waiting for the verified launch election&quot;)?;</span>
+<span id="L400">        let info = self.client.info();</span>
+<span id="L401">        if first != manifest.height</span>
+<span id="L402">            || (finalized &lt; first &amp;&amp; self.ancestor(branch, first)? != manifest.hash)</span>
+<span id="L403">        {</span>
+<span id="L404">            return Err(&quot;branch does not contain the verified funded election&quot;.into());</span>
+<span id="L405">        }</span>
+<span id="L406">        let offset = first</span>
+<span id="L407">            .checked_sub(state.bootstrap_height)</span>
+<span id="L408">            .ok_or(&quot;invalid first election&quot;)?;</span>
+<span id="L409">        let first_vote = first.checked_add(2).ok_or(&quot;checkpoint height overflow&quot;)?;</span>
+<span id="L410">        let snapshot = state</span>
+<span id="L411">            .snapshot_height</span>
+<span id="L412">            .checked_add(offset)</span>
+<span id="L413">            .ok_or(&quot;election height overflow&quot;)?;</span>
+<span id="L414">        let terminal = state</span>
+<span id="L415">            .pow_blocks</span>
+<span id="L416">            .checked_add(offset)</span>
+<span id="L417">            .ok_or(&quot;terminal height overflow&quot;)?;</span>
+<span id="L418">        let (height, anchor, electorate, mined) = if finalized &lt; first_vote {</span>
+<span id="L419">            (first_vote, first, first, true)</span>
+<span id="L420">        } else if finalized &lt; snapshot {</span>
+<span id="L421">            (snapshot, first_vote, first, true)</span>
+<span id="L422">        } else if finalized &lt; terminal {</span>
+<span id="L423">            (terminal, snapshot, snapshot, true)</span>
+<span id="L424">        } else if finalized == terminal {</span>
+<span id="L425">            (</span>
+<span id="L426">                terminal.checked_add(1).ok_or(&quot;height overflow&quot;)?,</span>
+<span id="L427">                terminal,</span>
+<span id="L428">                snapshot,</span>
+<span id="L429">                false,</span>
+<span id="L430">            )</span>
+<span id="L431">        } else {</span>
+<span id="L432">            (</span>
+<span id="L433">                finalized.checked_add(1).ok_or(&quot;height overflow&quot;)?,</span>
+<span id="L434">                finalized,</span>
+<span id="L435">                finalized,</span>
+<span id="L436">                false,</span>
+<span id="L437">            )</span>
+<span id="L438">        };</span>
+<span id="L439">        let anchor_hash = self.ancestor(branch, anchor)?;</span>
+<span id="L440">        let electorate_hash = if anchor == electorate {</span>
+<span id="L441">            anchor_hash</span>
+<span id="L442">        } else {</span>
+<span id="L443">            self.ancestor(branch, electorate)?</span>
+<span id="L444">        };</span>
+<span id="L445">        let voting = self.state(electorate_hash)?;</span>
+<span id="L446">        // Both current and replayed ballots use the rules of their electorate&#x27;s state.</span>
+<span id="L447">        // When upgrading, this can differ from the version on the chain tip.</span>
+<span id="L448">        let api = self.client.runtime_api();</span>
+<span id="L449">        let version = api.version(electorate_hash).map_err(|e| e.to_string())?;</span>
+<span id="L450">        let equal_votes = version.spec_version &gt;= 30</span>
+<span id="L451">            &amp;&amp; api.equal_votes(electorate_hash).map_err(|e| e.to_string())?;</span>
+<span id="L452">        Ok(Ballot {</span>
+<span id="L453">            equal_votes,</span>
+<span id="L454">            instance: Instance {</span>
+<span id="L455">                genesis: info.genesis_hash.0,</span>
+<span id="L456">                anchor: anchor_hash.0,</span>
+<span id="L457">                height: u64::from(height),</span>
+<span id="L458">            },</span>
+<span id="L459">            members: voting.committee,</span>
+<span id="L460">            min_stake: voting.min_signing_stake,</span>
+<span id="L461">            min_signers: voting.min_signers,</span>
+<span id="L462">            mined,</span>
+<span id="L463">        })</span>
+<span id="L464">    }</span>
+<span id="L465"></span>
+<span id="L466">    pub(crate) fn verify_certificate(</span>
+<span id="L467">        &amp;self,</span>
+<span id="L468">        header: &amp;Header,</span>
+<span id="L469">        bytes: &amp;[u8],</span>
+<span id="L470">        mined: bool,</span>
+<span id="L471">    ) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L472">        if bytes.len() &gt; MAX_CERTIFICATE_BYTES {</span>
+<span id="L473">            return Err(&quot;oversized Silt justification&quot;.into());</span>
+<span id="L474">        }</span>
+<span id="L475">        let cert = Certificate::decode_all(&amp;mut &amp;bytes[..]).map_err(|e| e.to_string())?;</span>
+<span id="L476">        let ballot = self.ballot_context(*header.parent_hash())?;</span>
+<span id="L477">        let proposal = Proposal {</span>
+<span id="L478">            genesis: self.client.info().genesis_hash.0,</span>
+<span id="L479">            parent: header.parent_hash().0,</span>
+<span id="L480">            height: u64::from(*header.number()),</span>
+<span id="L481">            hash: header.hash().0,</span>
+<span id="L482">        };</span>
+<span id="L483">        if ballot.mined != mined</span>
+<span id="L484">            || ballot.instance.height != proposal.height</span>
+<span id="L485">            || cert.prepared.value != proposal</span>
+<span id="L486">        {</span>
+<span id="L487">            return Err(&quot;certificate does not identify the expected checkpoint&quot;.into());</span>
+<span id="L488">        }</span>
+<span id="L489">        checkpoint::check_commit(</span>
+<span id="L490">            &amp;ballot.instance,</span>
+<span id="L491">            &amp;cert,</span>
+<span id="L492">            &amp;Committee {</span>
+<span id="L493">                equal_votes: ballot.equal_votes,</span>
+<span id="L494">                members: &amp;ballot.members,</span>
+<span id="L495">                min_signers: ballot.min_signers,</span>
+<span id="L496">                min_stake: ballot.min_stake,</span>
+<span id="L497">            },</span>
+<span id="L498">        )</span>
+<span id="L499">        .map_err(str::to_owned)?;</span>
+<span id="L500">        Ok(())</span>
+<span id="L501">    }</span>
+<span id="L502"></span>
+<span id="L503">    pub(crate) fn validate_candidate(</span>
+<span id="L504">        &amp;self,</span>
+<span id="L505">        candidate: &amp;silt_consensus::driver::Candidate,</span>
+<span id="L506">        ballot: &amp;Ballot,</span>
+<span id="L507">        preferred: bool,</span>
+<span id="L508">    ) -&gt; Result&lt;Block, String&gt; {</span>
+<span id="L509">        let mut block: Block = silt_consensus::driver::decode_wire(&amp;candidate.body)?;</span>
+<span id="L510">        let sealed = block.header.clone();</span>
+<span id="L511">        let parent = *sealed.parent_hash();</span>
+<span id="L512">        let h = *sealed.number();</span>
+<span id="L513">        let actual = self.ballot_context(parent)?;</span>
+<span id="L514">        if actual.instance != ballot.instance</span>
+<span id="L515">            || actual.members != ballot.members</span>
+<span id="L516">            || actual.equal_votes != ballot.equal_votes</span>
+<span id="L517">            || actual.mined != ballot.mined</span>
+<span id="L518">            || candidate.value</span>
+<span id="L519">                != (Proposal {</span>
+<span id="L520">                    genesis: self.client.info().genesis_hash.0,</span>
+<span id="L521">                    height: u64::from(h),</span>
+<span id="L522">                    parent: parent.0,</span>
+<span id="L523">                    hash: sealed.hash().0,</span>
+<span id="L524">                })</span>
+<span id="L525">            || candidate.value.height != ballot.instance.height</span>
+<span id="L526">            || self</span>
+<span id="L527">                .client</span>
+<span id="L528">                .number(parent)</span>
+<span id="L529">                .map_err(|e| e.to_string())?</span>
+<span id="L530">                .and_then(|n| n.checked_add(1))</span>
+<span id="L531">                != Some(h)</span>
+<span id="L532">        {</span>
+<span id="L533">            return Err(&quot;proposal does not extend the expected election and signing slot&quot;.into());</span>
+<span id="L534">        }</span>
+<span id="L535">        if ballot.mined {</span>
+<span id="L536">            self.verify_pow(&amp;mut block.header, &amp;self.state(parent)?)?;</span>
+<span id="L537">            if preferred &amp;&amp; self.client.hash(h).map_err(|e| e.to_string())? != Some(sealed.hash()) {</span>
+<span id="L538">                return Err(&quot;waiting for the preferred mined checkpoint&quot;.into());</span>
+<span id="L539">            }</span>
+<span id="L540">        } else {</span>
+<span id="L541">            self.check_staking_header(parent, &amp;sealed)?;</span>
+<span id="L542">            if parent != self.client.info().finalized_hash {</span>
+<span id="L543">                return Err(&quot;staking proposal must extend the finalized tip&quot;.into());</span>
+<span id="L544">            }</span>
+<span id="L545">        }</span>
+<span id="L546">        // This executes every signed action, the one stage reward and both trie</span>
+<span id="L547">        // root checks in the actual parent Wasm. Dropping this API drops its overlay.</span>
+<span id="L548">        self.client</span>
+<span id="L549">            .runtime_api()</span>
+<span id="L550">            .execute_block(parent, block.clone().into())</span>
+<span id="L551">            .map_err(|e| e.to_string())?;</span>
+<span id="L552">        block.header = sealed;</span>
+<span id="L553">        Ok(block)</span>
+<span id="L554">    }</span>
+<span id="L555"></span>
+<span id="L556">    fn verify_pow(</span>
+<span id="L557">        &amp;self,</span>
+<span id="L558">        header: &amp;mut Header,</span>
+<span id="L559">        state: &amp;ConsensusState,</span>
+<span id="L560">    ) -&gt; Result&lt;(DigestItem, u32), String&gt; {</span>
+<span id="L561">        let seal = header.digest_mut().pop().ok_or(&quot;missing mining seal&quot;)?;</span>
+<span id="L562">        let DigestItem::Seal(ENGINE, bytes) = &amp;seal else {</span>
+<span id="L563">            return Err(&quot;invalid mining seal&quot;.into());</span>
+<span id="L564">        };</span>
+<span id="L565">        let nonce = u64::decode_all(&amp;mut &amp;bytes[..]).map_err(|e| e.to_string())?;</span>
+<span id="L566">        let [DigestItem::PreRuntime(ENGINE, data)] = header.digest().logs.as_slice() else {</span>
+<span id="L567">            return Err(&quot;expected one timed mining digest&quot;.into());</span>
+<span id="L568">        };</span>
+<span id="L569">        let (timestamp, difficulty) =</span>
+<span id="L570">            &lt;(u64, u32)&gt;::decode_all(&amp;mut &amp;data[..]).map_err(|e| e.to_string())?;</span>
+<span id="L571">        if difficulty != state.next_difficulty</span>
+<span id="L572">            || timestamp &lt;= state.last_timestamp</span>
+<span id="L573">            || timestamp &gt; now_millis()?.saturating_add(6_000)</span>
+<span id="L574">        {</span>
+<span id="L575">            return Err(&quot;incorrect mining difficulty or timestamp&quot;.into());</span>
+<span id="L576">        }</span>
+<span id="L577">        silt_consensus::check_work(</span>
+<span id="L578">            &amp;self.client.info().genesis_hash.0,</span>
+<span id="L579">            &amp;header.parent_hash().0,</span>
+<span id="L580">            u64::from(*header.number()),</span>
+<span id="L581">            &amp;header.hash().0,</span>
+<span id="L582">            difficulty,</span>
+<span id="L583">            nonce,</span>
+<span id="L584">        )</span>
+<span id="L585">        .map_err(str::to_owned)?;</span>
+<span id="L586">        Ok((seal, difficulty))</span>
+<span id="L587">    }</span>
+<span id="L588">}</span>
+<span id="L589"></span>
+<span id="L590">#[async_trait::async_trait]</span>
+<span id="L591">impl Verifier&lt;Block&gt; for ImportVerifier {</span>
+<span id="L592">    async fn verify(</span>
+<span id="L593">        &amp;self,</span>
+<span id="L594">        mut block: BlockImportParams&lt;Block&gt;,</span>
+<span id="L595">    ) -&gt; Result&lt;BlockImportParams&lt;Block&gt;, String&gt; {</span>
+<span id="L596">        // A complete body, executed against its verified parent, is mandatory for this chain.</span>
+<span id="L597">        if block.body.is_none()</span>
+<span id="L598">            || !matches!(</span>
+<span id="L599">                block.state_action,</span>
+<span id="L600">                StateAction::Execute | StateAction::ExecuteIfPossible</span>
+<span id="L601">            )</span>
+<span id="L602">        {</span>
+<span id="L603">            return Err(&quot;Silt requires full block execution&quot;.into());</span>
+<span id="L604">        }</span>
+<span id="L605">        block.state_action = StateAction::Execute;</span>
+<span id="L606">        block.create_gap = false;</span>
+<span id="L607">        let sealed = block.header.clone();</span>
+<span id="L608">        let hash = sealed.hash();</span>
+<span id="L609">        if block.post_hash.is_some_and(|claimed| claimed != hash) {</span>
+<span id="L610">            return Err(&quot;block hash mismatch&quot;.into());</span>
+<span id="L611">        }</span>
+<span id="L612">        let parent = *sealed.parent_hash();</span>
+<span id="L613">        let height = *sealed.number();</span>
+<span id="L614">        let info = self.client.info();</span>
+<span id="L615">        if info.finalized_number &gt; 0</span>
+<span id="L616">            &amp;&amp; (height &lt;= info.finalized_number</span>
+<span id="L617">                || self.ancestor(parent, info.finalized_number)? != info.finalized_hash)</span>
+<span id="L618">        {</span>
+<span id="L619">            return Err(&quot;new block does not extend finalized history&quot;.into());</span>
+<span id="L620">        }</span>
+<span id="L621">        let state = self.state(parent)?;</span>
+<span id="L622">        let mined = !state.pos_active &amp;&amp; state.terminal_height.is_none_or(|last| height &lt;= last);</span>
+<span id="L623">        let proof = block</span>
+<span id="L624">            .justifications</span>
+<span id="L625">            .as_ref()</span>
+<span id="L626">            .map(|j| {</span>
+<span id="L627">                if j.iter().count() != 1 {</span>
+<span id="L628">                    return Err(&quot;expected one Silt justification&quot;);</span>
+<span id="L629">                }</span>
+<span id="L630">                j.get(ENGINE).ok_or(&quot;unknown justification engine&quot;)</span>
+<span id="L631">            })</span>
+<span id="L632">            .transpose()?;</span>
+<span id="L633">        if let Some(proof) = proof {</span>
+<span id="L634">            self.verify_certificate(&amp;sealed, proof, mined)?;</span>
+<span id="L635">        } else if !mined {</span>
+<span id="L636">            return Err(&quot;missing staking certificate&quot;.into());</span>
+<span id="L637">        }</span>
+<span id="L638">        block.finalized = proof.is_some();</span>
+<span id="L639">        let difficulty = if mined {</span>
+<span id="L640">            let (seal, difficulty) = self.verify_pow(&amp;mut block.header, &amp;state)?;</span>
+<span id="L641">            block.post_digests.push(seal);</span>
+<span id="L642">            Some(difficulty)</span>
+<span id="L643">        } else {</span>
+<span id="L644">            self.check_staking_header(parent, &amp;sealed)?;</span>
+<span id="L645">            None</span>
+<span id="L646">        };</span>
+<span id="L647">        let mut wins = select_by_work(&amp;mut block, difficulty, hash, info.best_hash, |h| {</span>
+<span id="L648">            self.work(h)</span>
+<span id="L649">        })?;</span>
+<span id="L650">        if let Some(pin) = self</span>
+<span id="L651">            .anchor</span>
+<span id="L652">            .filter(|pin| info.finalized_number &lt; pin.height &amp;&amp; height &gt;= pin.height)</span>
+<span id="L653">        {</span>
+<span id="L654">            let election = if height == pin.height {</span>
+<span id="L655">                hash</span>
+<span id="L656">            } else {</span>
+<span id="L657">                self.ancestor(parent, pin.height)?</span>
+<span id="L658">            };</span>
+<span id="L659">            if election != pin.hash {</span>
+<span id="L660">                return Err(&quot;conflicting launch election&quot;.into());</span>
+<span id="L661">            }</span>
+<span id="L662">            if info.best_number &lt; pin.height</span>
+<span id="L663">                || self.ancestor(info.best_hash, pin.height)? != pin.hash</span>
+<span id="L664">            {</span>
+<span id="L665">                wins = true;</span>
+<span id="L666">            }</span>
+<span id="L667">        }</span>
+<span id="L668">        block.fork_choice = Some(ForkChoiceStrategy::Custom(wins));</span>
+<span id="L669">        Ok(block)</span>
+<span id="L670">    }</span>
+<span id="L671">}</span>
+<span id="L672"></span>
+<span id="L673">#[async_trait::async_trait]</span>
+<span id="L674">impl JustificationImport&lt;Block&gt; for ImportVerifier {</span>
+<span id="L675">    type Error = sp_consensus::Error;</span>
+<span id="L676">    async fn on_start(&amp;mut self) -&gt; Vec&lt;(H256, u32)&gt; {</span>
+<span id="L677">        Vec::new()</span>
+<span id="L678">    }</span>
+<span id="L679">    async fn import_justification(</span>
+<span id="L680">        &amp;mut self,</span>
+<span id="L681">        hash: H256,</span>
+<span id="L682">        number: u32,</span>
+<span id="L683">        proof: Justification,</span>
+<span id="L684">    ) -&gt; Result&lt;(), Self::Error&gt; {</span>
+<span id="L685">        let bad = |msg: &amp;str| sp_consensus::Error::ClientImport(msg.to_owned());</span>
+<span id="L686">        if proof.0 != ENGINE {</span>
+<span id="L687">            return Err(bad(&quot;unknown justification engine&quot;));</span>
+<span id="L688">        }</span>
+<span id="L689">        let header = self</span>
+<span id="L690">            .client</span>
+<span id="L691">            .header(hash)</span>
+<span id="L692">            .map_err(|e| bad(&amp;e.to_string()))?</span>
+<span id="L693">            .ok_or_else(|| bad(&quot;unknown checkpoint&quot;))?;</span>
+<span id="L694">        if *header.number() != number {</span>
+<span id="L695">            return Err(bad(&quot;wrong checkpoint height&quot;));</span>
+<span id="L696">        }</span>
+<span id="L697">        self.commit_proof(hash, proof, false)</span>
+<span id="L698">            .map_err(sp_consensus::Error::ClientImport)</span>
+<span id="L699">    }</span>
+<span id="L700">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

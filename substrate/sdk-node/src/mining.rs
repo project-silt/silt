@@ -27,6 +27,7 @@ pub(crate) fn candidate(
     parent: H256,
     inherent: Extrinsic,
     digest: Digest,
+    transaction_deadline: Option<Instant>,
 ) -> Result<Block, String> {
     let mut builder = BlockBuilderBuilder::new(client)
         .on_parent_block(parent)
@@ -35,6 +36,10 @@ pub(crate) fn candidate(
         .map_err(|e| e.to_string())?;
     builder.push(inherent.into()).map_err(|e| e.to_string())?;
     for tx in pool.ready().take(silt_runtime::MAX_BLOCK_TRANSACTIONS) {
+        if transaction_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            // Stopping iteration leaves the remaining transactions in the pool.
+            break;
+        }
         // The pool is shared across forks. Validate every item on this exact parent.
         let _ = builder.push(tx.data().as_ref().clone());
     }
@@ -140,6 +145,7 @@ async fn mine(
         parent,
         stage_extrinsic(Stage::Pow(account)),
         digest,
+        None,
     )?;
     let hash = block.header.hash();
     let nonce = tokio::task::spawn_blocking(move || {

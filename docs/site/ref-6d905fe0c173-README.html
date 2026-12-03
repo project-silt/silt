@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Install the Silt CLI from a wheel · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Install the Silt CLI from a wheel</div><article><p class="source-path">Repository guide · <code>packages/silt-cli/README.md</code></p><h1 id="install-the-silt-cli-from-a-wheel">Install the Silt CLI from a wheel</h1>
+<p>A wheel installs the <code>siltcli</code> command without a source checkout. The Apple Silicon candidate bundles Silt’s native wallet and custody tools. Account creation and backup verification work offline. Commands that read balances or submit transactions need a running Silt node. Standalone mining and validating also require a matching node binary. The Docker network-management commands run from the source checkout. The wheel exposes the CLI. Python subnet applications currently use the client modules in the checkout.</p>
+<h2 id="try-the-local-candidate">Try the local candidate</h2>
+<p>Use Python 3.9 or later on an Apple Silicon Mac. The local build writes <code>dist/siltcli/project_silt_cli-0.1.0rc1-py3-none-macosx_11_0_arm64.whl</code>. The path below assumes you copied that file into the current directory. It also works with its full path.</p>
+<pre><code class="language-sh">python3 -m venv silt-env
+silt-env/bin/python -m pip install --no-index --no-deps ./project_silt_cli-0.1.0rc1-py3-none-macosx_11_0_arm64.whl
+silt-env/bin/siltcli --help
+silt-env/bin/siltcli --account learner wallet create
+silt-env/bin/siltcli --account learner wallet show
+</code></pre>
+<p>Account creation prompts for a password. Back up the encrypted wallet file and keep the password separately. To read the network, set <code>SILT_RPC</code> to the operator’s endpoint and <code>SILT_GENESIS</code> to the network hash you independently confirmed. Run <code>silt-env/bin/siltcli status</code>. <a href="siltcli.html">CLI guide</a></p>
+<h2 id="build-and-verify-the-candidate">Build and verify the candidate</h2>
+<p>Use a reviewed checkout, native Apple Silicon Rust toolchain, Xcode command line tools, and Python with <code>wheel</code> installed. Build in a neutral staging directory so dependency builds do not embed personal checkout paths. From the staged checkout root run:</p>
+<pre><code class="language-sh">cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml --target-dir build/native
+python3 packages/silt-cli/build_macos_wheel.py --version 0.1.0rc1 --native-bin-dir build/native/release --output dist/siltcli
+python3 packages/silt-cli/verify_install.py dist/siltcli/project_silt_cli-0.1.0rc1-py3-none-macosx_11_0_arm64.whl
+</code></pre>
+<p>The builder checks both helpers’ architecture, minimum macOS deployment target and dynamic libraries. It copies an explicit list of runtime modules. The install test creates an empty environment and temporary account outside the checkout, removes native tools from its path, installs without a package index, and exercises the bundled executables. Add <code>--rpc URL --genesis HASH</code> to test the installed client against a live node as well. <a href="repository.html#ref-4c8adab23bd7">Local installation record</a></p>
+<h2 id="publish-on-pypi">Publish on PyPI</h2>
+<p>The candidate has only been distributed locally. The proposed Python distribution name is <code>project-silt-cli</code>, and the command is <code>siltcli</code>. No public name has been claimed by this rehearsal. GitHub can host the source and a reviewed release workflow. PyPI would serve the uploaded wheels to users of supported platforms. Bittensor now delivers its <code>btcli</code> command in the main <code>bittensor</code> package. <a href="https://pypi.org/project/bittensor-cli/">Bittensor’s package notice</a></p>
+<p>Complete the dependency and license review for each native distribution, verify the source and binary provenance, and include the final wheels in the signed release inventory. Build and test separate wheels for any other supported platforms. Rehearse an installation from TestPyPI, then authorize the release workflow as a PyPI Trusted Publisher. Users will be able to install by project name once the production release is available. <a href="ref-4b7572cafebf-RELEASE-MANIFEST.html#where-people-get-the-software">Release procedure</a> · <a href="https://docs.pypi.org/trusted-publishers/">PyPI Trusted Publishing</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#try-the-local-candidate">Try the local candidate</a><a href="#build-and-verify-the-candidate">Build and verify the candidate</a><a href="#publish-on-pypi">Publish on PyPI</a></aside></div></body></html>

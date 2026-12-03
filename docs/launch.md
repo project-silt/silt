@@ -58,9 +58,9 @@ On a five-node practice network, mining continued past the short profile’s nom
 
 During NPoS, a validator proposes the next block and the others check and sign it. A wallet shows the block as **final** once its node has verified enough signatures. If a proposal starts at 12:00:03 and enough signatures reach your node at 12:00:04, your payment becomes final there at 12:00:04. Actual network delays vary.
 
-The standard node starts a local timer when it sees the next height. An experimental schedule gives validators a shared turn every three seconds. If a proposer misses its turn, the others can finish that height later. An empty turn issues no SILT.
+Fresh personal and private testnets use the same three-second clock once staking starts. Every validator sees the same numbered turns. The proposer starts 0.8 to 1.55 seconds into its turn so that a small difference between clocks is less likely to make peers reject an early proposal. Each new block must use a later turn than its parent. A turn can pass empty if the proposer is offline or too few signatures arrive. The next producer can then finish the pending height. Each produced height earns one subsidy.
 
-In an eight-minute local test, validators communicated over a roughly 200 ms round trip. One validator’s clock ran 350 ms fast, then 350 ms slow. All five nodes agreed on 160 consecutive blocks and each block paid once. The typical gap between finalizations was about three seconds in both phases. The longest was 5.63 seconds. The shared schedule is still experimental. [Clock and network-delay test](../substrate/localnet/cadence_rehearsal/SHARED-SLOT-SOAK.md) · [Missed proposer test](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md)
+For example, the scheduled turns can begin at 12:00:00, 12:00:03 and 12:00:06. A wallet may receive the corresponding finalized blocks at slightly different intervals as the signatures travel. A saved network keeps the schedule selected at its genesis. [Timing measurements and missed proposer rehearsal](../substrate/localnet/cadence_rehearsal/ALIGNED-SCHEDULE.md)
 
 ## Publishing and approving upgrades
 

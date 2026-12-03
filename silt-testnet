@@ -25,6 +25,7 @@ PARAMS = HOME_DIR / "parameters.json"
 RAW = HOME_DIR / "chain.json"
 NET = "silt-private-net"
 LABEL = "org.silt.private.instance"
+DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33"
 ROLES = ("v1", "v2", "v3", "v4", "observer")
 KEY = "/silt/cli/accounts/operator/wallet.key"
 MESH_ARGS = [
@@ -133,14 +134,14 @@ def initialize():
     port = int(os.environ.get("SILT_TESTNET_PORT", 19945))
     if not 1 <= port <= 65535 or port == 9944:
         raise ValueError("Choose a distinct available observer port between 1 and 65535.")
-    tag = os.environ.get("SILT_TESTNET_IMAGE", "silt-sdk:quantum-accounts-v32")
-    if tag == "silt-sdk:quantum-accounts-v32" and inspect("image", tag) is None:
-        docker("build", "--target", "default-operator", "-f", str(ROOT / "packages/silt-testnet/docker/SDK.Dockerfile"),
+    tag = os.environ.get("SILT_TESTNET_IMAGE", DEFAULT_IMAGE)
+    if tag == DEFAULT_IMAGE and inspect("image", tag) is None:
+        docker("build", "--target", "default-operator", "--build-arg", "SILT_BUILD_ALIGNED_SLOTS=true", "-f", str(ROOT / "packages/silt-testnet/docker/SDK.Dockerfile"),
                "-t", tag, str(ROOT), timeout=3600)
     image = docker("image", "inspect", "--format", "{{.Id}}", tag)
     params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     params["mining_start_ms"] = int(time.time() * 1000)
-    if tag == "silt-sdk:quantum-accounts-v32":
+    if tag in (DEFAULT_IMAGE, "silt-sdk:quantum-accounts-v32"):
         params["min_launch_validators"] = 4
     write_json(PARAMS, params)
     raw = json.loads(

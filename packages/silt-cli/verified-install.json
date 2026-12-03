@@ -17,8 +17,8 @@
     "chain": "Silt Testnet",
     "genesis": "0x80a5e34d0218ad799cff09a951217d75e5655d93aa57ddb1ded364ce32db3ac0",
     "finalized": {
-      "height": 46,
-      "hash": "0x2a55f5bd2f529b4020d9acb32898fb2381cb7d0493441a5094fdba3e148873de"
+      "height": 63,
+      "hash": "0xcc4141dc78bcafa9eaf0532c470b0b9a699ee5c66da082810d334a126098d0f6"
     },
     "phase": "PoS",
     "specVersion": 33,

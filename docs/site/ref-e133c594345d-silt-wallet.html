@@ -295,9 +295,9 @@
 <span id="L274">  if (process.env.SILT_WALLET_BIN) {</span>
 <span id="L275">    fixture = await startFixture(process.env.SILT_WALLET_BIN)</span>
 <span id="L276">    const { genesis, recipient, specVersion, specName } = fixture.config</span>
-<span id="L277">    if (!process.env.SILT_WALLET_TEST_IMAGE || specVersion === 32) {</span>
+<span id="L277">    if (!process.env.SILT_WALLET_TEST_IMAGE || specVersion &gt;= 32) {</span>
 <span id="L278">      assert.equal(specName, &quot;silt-pq&quot;)</span>
-<span id="L279">      assert.equal(specVersion, 32)</span>
+<span id="L279">      assert.ok([32, 33].includes(specVersion), &quot;unrecognized quantum-account runtime&quot;)</span>
 <span id="L280">    }</span>
 <span id="L281">    result.runtime = { specName, specVersion }</span>
 <span id="L282">    page = await connect(first, fixture.config)</span>

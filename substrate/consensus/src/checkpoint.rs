@@ -68,6 +68,11 @@ pub struct CompactNewView {
 }
 
 impl CompactNewView {
+    /// Meaningful only after required_value authenticated the compact proof.
+    pub fn carries_lock(&self) -> bool {
+        !self.locks.is_empty()
+    }
+
     pub fn from_promises(new_view: NewView) -> Checked<Self> {
         if new_view.promises.len() > MAX_VALIDATORS {
             return Err("too many checkpoint promises");
