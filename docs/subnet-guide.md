@@ -31,7 +31,9 @@ The burn replay shows what happens when the subnet pauses its task. Both validat
 
 ## Start an epoch subnet
 
-In this example, a practice network has reached NPoS and opened subnet registration. Set `SILT_RPC` and `SILT_GENESIS` to its endpoint and genesis hash. Use funded signing accounts in the same wallet directory. The example assumes the ticker VECTOR is available. On an existing network, choose an unused ticker and check the registration quote before signing. [Account and network setup](siltcli.md)
+During proof-of-work mining you can prepare your task and grading rules. To register the subnet, wait until the chain finalizes its first nominated proof-of-stake (NPoS) block. [Network launch](launch.md)
+
+For this example, set `SILT_RPC` and `SILT_GENESIS` to the endpoint and genesis hash of a practice network that has passed that milestone. Use funded signing accounts in the same wallet directory. The example assumes the ticker VECTOR is available. On an existing network, choose an unused ticker and check the registration quote before signing. [Account and network setup](siltcli.md)
 
 ```sh
 ./siltcli subnets list

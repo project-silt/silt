@@ -2,6 +2,8 @@
 
 A Silt network starts with a shared first block and zero SILT. Miners earn the first coins. Once enough stake is bonded, the chain elects validators. They confirm the last mining block and secure the next block through nominated proof of stake (NPoS). Accounts, balances and transaction history carry across the switch.
 
+During proof-of-work mining, participants can earn SILT, bond it or nominate a validator. **Subnet registration opens after the first NPoS block is finalized.** From then on, anyone can register a subnet by paying the registration burn. Each registered subnet gets its own alpha/SILT order book. [Starting a subnet](subnet-guide.md)
+
 The chain configurations supplied with the node are for test networks. A mainnet release still needs its own genesis, mining window, validator and stake requirements, and public join information. [SILT tokenomics and handoff parameters](tokenomics.md)
 
 ## What a node does

@@ -22,7 +22,7 @@ Research is a good example of why that freedom matters. Suppose a group wants to
 
 A group like that could build its own blockchain. Then it would have to recruit validators, distribute a currency, and keep a network running before anyone could earn a reward for the first experiment. On Silt, the group runs the parts specific to its work. The shared chain already handles accounts, transfers, trades, and final settlement.
 
-Once registration opens after the mining-to-staking transition, anyone can register an available subnet. There is no fixed number of slots and no waiting period between registrations. Instead, registration burns SILT. The price starts at 1 SILT, rises when someone registers, and decays toward the 1 SILT floor as blocks pass. Starting at the floor, three registrations in the same block cost 1, 2, and 4 SILT. Someone who can wait can let the price come back down.
+Subnet registration opens after the elected chain validators finalize the first staking block. From then on, anyone can register a subnet under an unused ticker. There is no fixed number of slots and no waiting period between registrations. Instead, registration burns SILT. The price starts at 1 SILT, rises when someone registers, and decays toward the 1 SILT floor as blocks pass. Starting at the floor, three registrations in the same block cost 1, 2, and 4 SILT. Someone who can wait can let the price come back down.
 
 Once registered, the subnet keeps its place. A research group can spend six months on an experiment and return with a result. A quiet order book during those six months affects what contributors can sell. It leaves them free to carry on with the work.
 

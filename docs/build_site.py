@@ -172,10 +172,12 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="silt.svg" type="image/svg+xml"><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js"></script><link rel="stylesheet" href="docs.css"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
-<a class="paper" href="litepaper.html">Litepaper</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<label class="appearance" title="Appearance"><span>Appearance</span><select id="appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
 <div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>{escape(title)}</div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
@@ -220,6 +222,7 @@ def check_site(expected):
 def main():
     SITE.mkdir(exist_ok=True)
     copyfile(ROOT / "assets/brand/silt-logo.svg", SITE / "silt.svg")
+    copyfile(DOCS / "theme.js", SITE / "theme.js")
     docs, files, checkout, parsed = collect()
     notice_files = {p: name for p, (name, _) in NOTICES.items()}
     links = {**docs, **files, **notice_files, SITE / "index.html": "index.html"}
@@ -266,7 +269,7 @@ def main():
     home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt is a universal incentive layer for any kind of task. SILT pays for securing the shared chain. Each subnet rewards its contributors in its own alpha token.</p><a class="cta" href="network.html">How Silt works</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
-    expected = set(links.values()) | set(sources.values()) | {"notices.html","repository.html","silt.svg","docs.js","docs.css","search-index.js","index.html"}
+    expected = set(links.values()) | set(sources.values()) | {"notices.html","repository.html","silt.svg","docs.js","docs.css","theme.js","search-index.js","index.html"}
     for f in SITE.iterdir():
         if f.name not in expected and f.is_file() and f.name.startswith("ref-"): f.unlink()
     count = check_site(expected)

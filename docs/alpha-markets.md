@@ -4,9 +4,11 @@ The Alpha Market is Silt's on-chain exchange. Each subnet token has one trading 
 
 Participants supply the bids and asks. There are no liquidity pools or protocol deposits. New SILT pays for chain security. When a pair has no funded orders on the opposite side, a trader can post an offer and wait for a counterparty.
 
+Subnet registration opens after the chain finalizes its first nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. [Network launch](launch.md)
+
 ## Make your first trade
 
-1. Open **Markets** in the Silt extension after the network has entered NPoS. Choose a signing account, then select a subnet ticker to open its alpha/SILT pair. Both sides quote prices in SILT per whole token.
+1. Open **Markets** in the Silt extension. Choose a signing account, then select a subnet ticker to open its alpha/SILT pair. Both sides quote prices in SILT per whole token.
 2. Choose **Buy now** and enter how much alpha you want. The wallet checks funded asks from other accounts, starting with the cheapest. Review the estimated cost, maximum price and network fee. This action requires enough depth for the entire quantity.
 3. To name your own price, choose **Place bid** or **Place ask**. Enter the alpha quantity and the price per whole alpha. The wallet accepts a bid at or below the current best ask and an ask at or above the current best bid. An equal-priced passive order can wait on the book.
 4. Review the fee source, sign and check the finalized receipt. An open order reserves the unfilled quantity or its SILT value. Use **Cancel order** to release the remaining funds. A signed cancellation can race another person's fill.
