@@ -5,14 +5,15 @@ New Silt accounts and validator checkpoint keys use ML-DSA-65. A signed transfer
 | Connection | What an operator can verify |
 | --- | --- |
 | Native node discovery and peering | The SDK uses an Ed25519 peer identity and the libp2p Noise handshake. These are classical. A peer key identifies a node. It gives its holder no right to spend from a wallet or finalize blocks. |
+| Public bootstrap through a designated gateway | A new node can dial a published bootnode with a hybrid key exchange and an ML-DSA-65 server identity. The launcher pins the bootnode trust material. Native peer discovery remains classical. [Public bootstrap setup and limits](PUBLIC-BOOTSTRAP.md) |
 | Private connection between enrolled peers | The tested gateway requires TLS 1.3 with hybrid X25519 + ML-KEM-768 key exchange and ML-DSA-65 authentication at both ends. The nodes still verify peer IDs, blocks and checkpoints. |
-| Wallet to HTTPS RPC | An operator can test that the server offers hybrid key exchange, validates its certificate and reports the expected genesis. The certificate can still use a classical signature. The optional strict check also requires ML-DSA-65 authentication. Browser support and the certificate accepted by the user's browser must be tested on the actual deployed endpoint. |
+| Wallet to HTTPS RPC | The gateway can require hybrid X25519 + ML-KEM-768. The browser still verifies the server's certificate. The Silt Wallet public profile pins an HTTPS endpoint and genesis at build time. A disposable Linux Chromium installation verified the full connection using a private test CA. |
 
 ## Before a public launch
 
 The chain publishes balances, transactions and order books. Data intended to stay confidential belongs off-chain. A signature authenticates a transaction or a block. Encryption protects the connection carrying it.
 
-- Authenticate the genesis, node binary, runtime and wallet download independently of the download server. The release kit currently provides checksums. Verify a signed manifest against a release key obtained independently, and rehearse recovery of that signing key. On-chain steward approvals cover runtime upgrades after launch.
+- Authenticate the genesis, node binary, runtime and wallet download independently of the download server. Check the release manifest against a signing-key fingerprint obtained independently, then verify the files before running them. Rehearse recovery of the signing key. On-chain steward approvals cover runtime upgrades after launch. [Signed release manifest](RELEASE-MANIFEST.md)
 - Test the actual wallet-to-RPC endpoint and each deployed browser. Check both the negotiated key exchange and the certificate trust chain. For validator links, the private enrolled-peer gateway has a local rehearsal. Open peer discovery still depends on libp2p's classical identity and handshake.
 - Subnet operators own their worker authentication and private job channels. The optional timed-grade mode encrypts unpublished scores to a drand beacon using classical pairing-based cryptography. For grades that must stay private until publication, validators can use Silt's salted manual commit/reveal and keep the salt and scores private until reveal. [Grade delivery](../../substrate/clients/TIMED-GRADES.md)
 
@@ -25,6 +26,31 @@ node packages/silt-testnet/check_rpc_transport.mjs --endpoint "$SILT_RPC_HTTPS" 
 ```
 
 For a private deployment with an ML-DSA-65 root and server certificate, add `--ca "$SILT_PUBLIC_CA_PEM" --require-pq-authentication`. Supply only the public CA certificate. A local test exercised both authentication modes against a real Silt node and rejected a classical-only key exchange, a classical certificate in strict mode, an untrusted CA and a different genesis. [RPC test results](../../substrate/localnet/verified-sdk-v30-rpc-transport.json) · [Node TLS options](https://nodejs.org/api/tls.html)
+
+### Serve and check the actual browser wallet
+
+Run the gateway in the observer's network namespace and bind its RPC listener to loopback with `--rpc-methods safe`. Give the wallet its operator-approved origin in the node’s CORS configuration. In the HAProxy template set `@LISTEN@` to the listener IP and `@RPC_HOST@` to the public DNS name. Supply the hostname's certificate chain and private key to HAProxy as `/link/identity.pem`. The template accepts the configured HTTP host and forwards it to the loopback RPC. TLS 1.3 and the single allowed X25519MLKEM768 group ensure a classical-only client fails the handshake. Use an HAProxy/OpenSSL build supporting this group and validate the filled config with `haproxy -c -f CONFIG` before serving traffic. [Gateway template](wallet-rpc-tls.cfg.in)
+
+Set `SILT_TESTNET_RPC` and `SILT_TESTNET_GENESIS` to the endpoint and authenticated genesis when building the public wallet profile. The ordinary localnet extension has loopback permissions only. From the chain checkout, run the following with the wallet dependencies installed. Set `SILT_CHROMIUM` to the Chrome or Brave executable and `SILT_EXTENSION` to the compiled public profile directory. Use a browser build that supports unpacked extensions. [Wallet build](../../tools/silt-wallet/SILT.md)
+
+```sh
+node packages/silt-testnet/check_browser_rpc.mjs --browser "$SILT_CHROMIUM" \
+  --endpoint "$SILT_TESTNET_RPC" --genesis "$SILT_TESTNET_GENESIS" --extension "$SILT_EXTENSION"
+```
+
+This opens a new temporary browser profile, creates an unfunded wallet, selects the compiled **Public testnet** preset, and checks the endpoint and genesis saved by the dashboard. It verifies the manifest's host permissions and `connect-src` policy. It reads the negotiated TLS group from Chromium’s network diagnostics. The browser uses its normal certificate verification throughout. Omit `--extension` to test only the current wallet network module, or use `--wallet-root DIR` when the wallet checkout lives elsewhere. [Browser probe](check_browser_rpc.mjs)
+
+On the local v32 rehearsal, the installed extension selected the pinned genesis. All observed wallet responses negotiated TLS 1.3 with X25519MLKEM768. The temporary server certificate was ECDSA. Its authentication therefore remains classical, while the session has hybrid key exchange. The tests also rejected an untrusted CA, a wrong hostname, a mismatched genesis, a classical-only endpoint under the operator's acceptance check, and a classical-only client at the hybrid listener. Repeat the installed-wallet check against the actual public certificate, DNS and deployed build. [Chromium and gateway receipt](../../substrate/localnet/verified-sdk-v32-browser-rpc-transport.json)
+
+### Repeat the isolated browser rehearsal
+
+The following commands assume the local v32 operator image and wallet checkout with its dependencies installed. The first run obtains the disposable genesis from the real node. To repeat the installed-wallet test, build the wallet in a separate checkout with `SILT_TESTNET_RPC=https://rpc.silt.test` and `SILT_TESTNET_GENESIS` equal to the first result's `accepted.genesis`, then rerun the Python command with `--extension PATH_TO_THAT_BUILD`. The private CA is trusted only inside the disposable browser container. DNS and the observer stay inside the internal Docker network.
+
+```sh
+docker build -t silt-test:browser-rpc-v32 -f packages/silt-testnet/docker/BrowserTransportLab.Dockerfile packages/silt-testnet/docker
+docker build -t silt-test:transport -f packages/silt-testnet/docker/TransportLab.Dockerfile packages/silt-testnet/docker
+python3 substrate/localnet/sdk_browser_rpc_transport.py --output /tmp/silt-browser-rpc.json
+```
 
 ## Connect two enrolled peers privately
 

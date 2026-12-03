@@ -1,0 +1,19 @@
+{
+  "scope": "One host, isolated Docker bridges, PoW sync, no internet-facing listener",
+  "runtime": 32,
+  "genesis": "0xccfa041ba6db705576b024b343bed4dc56c8d53d42f6877d940dab20f937d3b6",
+  "operatorImage": "sha256:eea063d756403cb94b09560a58b82593db83b1987de0d02098f7143edd4921ab",
+  "gatewayImage": "sha256:ecff0ce60aaed4505a272e7c487d0eecfd025d3af9ae7b6f339ad9be915d2233",
+  "bootnodePeerId": "12D3KooWBG2SmH4YUogb9bJJfQhjw8VbnH3wZMyy3mE81pebJMY7",
+  "bootstrapClientCertificate": false,
+  "serverAuthentication": "ML-DSA-65",
+  "negotiatedGroup": "X25519MLKEM768",
+  "tlsVersion": "1.3",
+  "untrustedCARejected": true,
+  "wrongHostnameRejected": true,
+  "classicalOnlyKeyExchangeRejected": true,
+  "directNativePortReachable": false,
+  "disconnectedHeight": 4,
+  "restoredHeight": 8,
+  "restoredHash": "0x0ffd5a2a342a0d71e6f901bf47aa533b9c042af97485831c29ab6a8da9571026"
+}
