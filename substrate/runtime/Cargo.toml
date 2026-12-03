@@ -42,6 +42,8 @@ launch-quorum-v28 = ["release-stewards-v27"]
 instant-exit-v29 = ["launch-quorum-v28"]
 finality-wire = ["sdk"]
 equal-votes-v30 = ["instant-exit-v29", "finality-wire"]
+key-migration-wire = ["sdk"]
+key-migration-v31 = ["equal-votes-v30", "key-migration-wire"]
 # Use a shorter genesis notice only in the disposable build.
 localnet-steward-notice = ["release-stewards-v26"]
 # Compiles the separate Wasm used by the accelerated orderbook purchase rehearsal.

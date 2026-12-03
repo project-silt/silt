@@ -43,7 +43,7 @@ def run(home, image):
         cli("up")
         genesis = status()
         assert genesis["best"]["height"] == 0 and genesis["phase"] == "PoW"
-        wallet = json.loads(cli("wallet", "create", "--json"))
+        wallet = json.loads(cli("wallet", "create", "--unencrypted", "--json"))
         # Mine to an explicit receiving address first, then use the wallet default.
         cli("mine", "--to", wallet["address"], "--until", "2")
         wait_for(status, lambda s: s["best"]["height"] == 2, "two blocks")

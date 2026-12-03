@@ -74,9 +74,37 @@ pub(crate) fn verify(
     silt_consensus::verify_action(genesis, payload, auth)
 }
 
+pub fn requires_native_account(action: &Action) -> bool {
+    #[cfg(feature = "key-migration-wire")]
+    if matches!(
+        action,
+        Action::Paid {
+            call: crate::economy::EconomicCall::Stake(
+                crate::staking::StakeCall::BondWithSigner { .. }
+            ),
+            ..
+        }
+    ) {
+        return true;
+    }
+    matches!(action, Action::Bond { .. })
+}
+
 pub(crate) fn authenticate_tx(genesis: &[u8; 32], tx: &SignedTx) -> Result<Account, &'static str> {
-    if tx.auth.public_key.len() == 32 && matches!(tx.action, Action::Bond { .. }) {
+    if tx.auth.public_key.len() == 32 && requires_native_account(&tx.action) {
         return Err("chain validator bonds require an ML-DSA account");
+    }
+    #[cfg(feature = "key-migration-wire")]
+    if tx.auth.public_key.len() == 32
+        && matches!(
+            tx.action,
+            Action::Paid {
+                call: crate::economy::EconomicCall::Custody(crate::migration::Call::Accept { .. }),
+                ..
+            }
+        )
+    {
+        return Err("custody handover must be accepted by an ML-DSA account");
     }
     verify(genesis, &(tx.nonce, &tx.action).encode(), &tx.auth)
 }

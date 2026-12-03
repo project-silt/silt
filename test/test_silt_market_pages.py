@@ -57,7 +57,7 @@ class MarketPages(unittest.TestCase):
         chain = Mock()
         chain.head.return_value = (31, self.block)
         args = Namespace(ticker="ALPHA", market_view="book", side="bid", after=None, limit=1, at=None)
-        chain.call.return_value = {"specName":"silt-sdk", "specVersion":31}
+        chain.call.return_value = {"specName":"silt-sdk", "specVersion":32}
         with self.assertRaisesRegex(ValueError, "runtime"):
             read_page(chain, args)
         chain.query.assert_not_called()

@@ -158,7 +158,7 @@ def exercise(home, image, wallet):
                     "stakeBeforeGrains": stake, "stakeAfterGrains": remaining, "unlocking": after["stake"]["unlocking"],
                     "beforeFreeGrains": before["free"], "afterFreeGrains": after["free"], "signingCreditGrains": credit}
 
-        receiver = run("--account", "receiver", "wallet", "create")
+        receiver = run("--account", "receiver", "wallet", "create", "--unencrypted")
         principal = 1_500_000_000
         nomination = observed_receipt(observer, run("nominate", "1.5", validators[0].address), holder["account"])
         position = wait("the holder has elected backing",

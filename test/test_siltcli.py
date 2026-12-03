@@ -25,7 +25,7 @@ class CliTests(unittest.TestCase):
                                       base_path=Path(temp.name) / "db", election_anchor=None,
                                       node_args=[], command="mine", as_validator=False, timeout=1,
                                       rpc="http://127.0.0.1:9944", genesis=None, amount=150_000_000,
-                                      submit_only=False, mined=True, self_bond=False)
+                                      submit_only=False, mined=True, self_bond=False, unencrypted=True)
         self.args.chain.touch()
         self.identity = {"address": "public-ss58", "account": "ab" * 32}
 
@@ -72,6 +72,51 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(cli.transfer_recipient(self.args)["account"], expected["account"])
             self.args.to_account = "work"
             self.assertEqual(cli.transfer_recipient(self.args)["account"], owner["account"])
+
+    def test_active_key_resolution_and_session_file_permissions(self):
+        directory = cli.wallet_dir(self.args)
+        keys = directory / "sessions"
+        keys.mkdir(parents=True)
+        owner = self.identity["account"]
+        active = "09" * 32
+        rotated = keys / (active + ".key")
+        old = directory / "validator-session.key"
+        for name in (old, rotated):
+            name.write_bytes(b"x"*32)
+            name.chmod(0o600)
+        self.args.genesis = "01"*32
+        chain = Mock()
+        chain.head.return_value=(40, "02"*32)
+        chain.query.return_value = {"stake":{"bonded":15,"signing_key":list(bytes.fromhex(active))}}
+        def address(_bin,_cmd,key):
+            return {"account": active if key == rotated else owner}
+        with patch.object(cli, "chain_for", return_value=chain), patch.object(cli, "consensus", return_value={"pos":True}), patch.object(cli,"local",side_effect=address):
+            self.assertEqual(cli.active_session_file(self.args,self.identity),rotated)
+            self.args.session_key = old
+            with self.assertRaisesRegex(ValueError,"differs from active"):
+                cli.active_session_file(self.args,self.identity)
+            self.args.session_key = rotated
+            rotated.chmod(0o644)
+            with self.assertRaisesRegex(ValueError,"owner-only"):
+                cli.active_session_file(self.args,self.identity)
+            with self.assertRaisesRegex(ValueError,"owner-only"):
+                cli.session_proof(self.args,chain,self.identity,old,rotated,0)
+            rotated.chmod(0o600)
+            self.assertEqual(cli.active_session_file(self.args,self.identity),rotated)
+        with patch.object(cli, "chain_for", side_effect=OSError):
+            self.args.session_key=None
+            with self.assertRaisesRegex(ValueError,"multiple validator key generations"):
+                cli.active_session_file(self.args,self.identity)
+
+    def test_default_create_requires_password_and_never_falls_back_to_raw(self):
+        self.args.unencrypted = False
+        with patch("sdk_wallet.wallet_password", return_value="fixture") as password, patch.object(cli, "local") as wallet:
+            wallet.side_effect = ValueError("old wallet binary")
+            with self.assertRaisesRegex(ValueError, "old wallet binary"):
+                cli.create_wallet(self.args)
+            password.assert_called_once_with(confirm=True)
+            self.assertEqual([call.args[1] for call in wallet.call_args_list], ["keygen-encrypted"])
+            self.assertFalse(cli.wallet_dir(self.args).exists())
 
     def test_create_preserves_existing_key_and_never_exposes_key_in_public_wallet(self):
         with patch.object(cli, "local", side_effect=self.wallet):

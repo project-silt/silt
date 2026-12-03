@@ -13,6 +13,8 @@ use std::{fs::File, io::Read, path::Path};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
+    #[serde(default)]
+    wallet_password: String,
     genesis: String,
     intent: Intent,
 }
@@ -115,24 +117,30 @@ pub fn inspect(request: Request) -> Result<Value> {
     Ok(Review::from_request(request)?.details())
 }
 
-pub fn sign(path: &str, request: Request) -> Result<Value> {
+pub fn sign(path: &str, mut request: Request) -> Result<Value> {
+    let password = zeroize::Zeroizing::new(core::mem::take(&mut request.wallet_password));
     let reviewed = Review::from_request(request)?;
     let payload = stewards::signing_payload(&reviewed.intent);
-    let (account, proof) = keys::sign_steward(path, &reviewed.genesis, &payload)?;
+    let (account, proof) = keys::sign_ml(path, &password, &reviewed.genesis, &payload)?;
     let mut output = reviewed.details();
     output["account"] = hex::encode(account).into();
     output["proof"] = serde_json::to_value(proof)?;
     Ok(output)
 }
 
-pub fn accept(path: &str, request: Request) -> Result<Value> {
+pub fn accept(path: &str, mut request: Request) -> Result<Value> {
+    let password = zeroize::Zeroizing::new(core::mem::take(&mut request.wallet_password));
     let reviewed = Review::from_request(request)?;
     let Change::Rotate { members, .. } = &reviewed.intent.change else {
         return Err("an incoming steward can accept only a rotation".into());
     };
     let proposal = stewards::proposal_hash(&reviewed.intent);
-    let (account, vote) =
-        keys::sign_steward(path, &reviewed.genesis, &stewards::accept_payload(proposal))?;
+    let (account, vote) = keys::sign_ml(
+        path,
+        &password,
+        &reviewed.genesis,
+        &stewards::accept_payload(proposal),
+    )?;
     if !members.contains(&account) {
         return Err("this account is absent from the proposed committee".into());
     }
@@ -151,6 +159,7 @@ fn add_wire(output: &mut Value, extrinsic: sdk::Extrinsic) {
 
 pub fn assemble(input: Assembly) -> Result<Value> {
     let reviewed = Review::from_request(Request {
+        wallet_password: String::new(),
         genesis: input.genesis,
         intent: input.intent,
     })?;

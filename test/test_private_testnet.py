@@ -27,15 +27,26 @@ personal = load_tool("personal_launcher", ROOT / "silt-localnet")
 
 
 class PersonalWalletCommands(unittest.TestCase):
+    def test_node_image_pin_survives_a_new_wallet_release(self):
+        immutable = "sha256:" + "a1"*32
+        meta = {"image": immutable}
+        with patch.object(personal, "docker") as docker:
+            personal.retain_node_image(meta)
+            personal.retain_node_image(meta)
+            docker.assert_called_once_with("image","tag",immutable,"silt-localnet:node-" + "a1"*32)
+        self.assertEqual(meta["image"],immutable)
+        self.assertNotEqual(meta["image_pin"], personal.DEFAULT_IMAGE)
+
     def test_top_level_and_passthrough_unstake_forward_the_same_args(self):
         meta = {"port": 9944, "genesis": "0x" + "01"*32, "image": "historical-node-id"}
         for tail in (["unstake", "0.05", "--self-bond"], ["cli", "--", "unstake", "0.05", "--self-bond"]):
             args = ["silt-localnet", "--account", "backer", *tail]
             with self.subTest(tail=tail), patch.object(sys, "argv", args), \
-                 patch.object(personal, "load", return_value=meta), patch.object(personal, "docker") as docker:
+                 patch.object(personal, "load", return_value=meta), patch.object(personal, "wallet_image", return_value="current-wallet-id"), \
+                 patch.object(personal, "docker") as docker:
                 personal.main()
                 call = docker.call_args.args
-                expected = (meta["image"], "siltcli", "--home", "/wallets", "--account", "backer",
+                expected = ("current-wallet-id", "siltcli", "--home", "/wallets", "--account", "backer",
                             "--rpc", personal.endpoint(meta), "--genesis", meta["genesis"], "unstake", "0.05", "--self-bond")
                 self.assertEqual(call[-len(expected):], expected)
                 for module in ("siltcli", "silt_nominations.py", "sdk_wallet.py"):

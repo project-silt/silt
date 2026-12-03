@@ -1,0 +1,406 @@
+{
+  "scope": "Separate containers on one local Docker Engine",
+  "nodeImage": "sha256:21921abbe48ea2a4036b28832c927d611b4a481a005b2d4734fa33b4bb014eda",
+  "trialParameters": {
+    "pow_blocks": 32,
+    "snapshot_height": 24,
+    "bootstrap_height": 20,
+    "anchored_launch": true,
+    "economy": true,
+    "sessions": true,
+    "difficulty": 600000,
+    "mining_start_ms": 1795910400000,
+    "seats": 4,
+    "min_signers": 3,
+    "min_self_bond": 150000000,
+    "min_signing_stake": 450000000,
+    "maturity": 1,
+    "min_launch_validators": 4
+  },
+  "phases": [
+    {
+      "genesis": "0xb60c3a65f4656b7fe6dda9c21e344ab84fe7c40d070abbe06d14ee4fe40373fa",
+      "seats": 4,
+      "observerCount": 1,
+      "pollSeconds": 0.1,
+      "intervals": 24,
+      "finalizedArrivalSeconds": {
+        "mean": 3.316,
+        "median": 3.307,
+        "p95": 3.5,
+        "maximum": 3.5005
+      },
+      "certificateBytes": {
+        "mean": 35214,
+        "median": 36969.0,
+        "p95": 36969,
+        "maximum": 36969
+      },
+      "blocks": [
+        {
+          "height": 35,
+          "block": "0x6842cbaf0171ca6464dba119a34f329b27ce8c9a096bc0a53d0870a277350a9c",
+          "intervalSeconds": 3.2947,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 36,
+          "block": "0x491fcc9aeb351e478e4bae77fdf3a753675ad34ef077b59a7095b70ebc57f6fe",
+          "intervalSeconds": 3.2501,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 37,
+          "block": "0x459e70e078dab8d9a6db077e751d39a1ff0aa09c07865367e1cb53f17238f259",
+          "intervalSeconds": 3.1543,
+          "rpcReadSeconds": 0.0021,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 38,
+          "block": "0x5ed5527a6fb3a80af53aa75a8977bab398ab89eee09185b9bdf9a93d400da558",
+          "intervalSeconds": 3.1434,
+          "rpcReadSeconds": 0.0027,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 39,
+          "block": "0x250eb81ec0d7a72007794f03a0e261a0b6b0e9cfce30d772751d659c3e1248c6",
+          "intervalSeconds": 3.308,
+          "rpcReadSeconds": 0.0028,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 40,
+          "block": "0x0418587c5afe8ae3abd78811e1df0cf6a07a6ef0eeeac4184c095d23c11949ef",
+          "intervalSeconds": 3.3156,
+          "rpcReadSeconds": 0.0066,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 41,
+          "block": "0x6a9db11721ad7fcdc59801b28c51ba8f230cd3a4f9059cce474ba985261f9aee",
+          "intervalSeconds": 3.4291,
+          "rpcReadSeconds": 0.0024,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 42,
+          "block": "0x5066ff1a908169cb55cfc11140cc3c8786eaa1614ece1804749887fa80eed2b7",
+          "intervalSeconds": 3.439,
+          "rpcReadSeconds": 0.0027,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 43,
+          "block": "0x3a475079040c533d4694c4dd53ad585ca311e456bfddecca93cc4236affb411b",
+          "intervalSeconds": 3.3069,
+          "rpcReadSeconds": 0.0061,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 44,
+          "block": "0x4962fdf70c8695687aa6d83d70b06f570595616bd1990abdc1c1c02eb90ab189",
+          "intervalSeconds": 3.2433,
+          "rpcReadSeconds": 0.0023,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 45,
+          "block": "0x007cec58d634d31ac2e8bc6949e2d900a41733dd5c582033a130cfa667d7db33",
+          "intervalSeconds": 3.5,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 46,
+          "block": "0x3ece603cb95b9c515b31372057e2322c2647331ee224a0a48678eaccda3cc0f7",
+          "intervalSeconds": 3.3585,
+          "rpcReadSeconds": 0.0017,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 47,
+          "block": "0x78a2a4c7e0eaf6b6540f3edd125f53ef5b14e56a395b16e672cd1ebfe3e04381",
+          "intervalSeconds": 3.3714,
+          "rpcReadSeconds": 0.0022,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 48,
+          "block": "0x07126e658b70899062ff0dc3017d679fa19ba43b0684007d84a641538856ff2d",
+          "intervalSeconds": 3.2249,
+          "rpcReadSeconds": 0.0023,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 49,
+          "block": "0x97166fecb20280f9c6905c12fd5a9a94b7e86649906797024e65a75d73a33c5e",
+          "intervalSeconds": 3.4918,
+          "rpcReadSeconds": 0.0026,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 50,
+          "block": "0x93ef1b5e152e4bff081f01c1cb58ed74c5ea0d23a2e4d456fe1651ea86c8bff8",
+          "intervalSeconds": 3.354,
+          "rpcReadSeconds": 0.0024,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 51,
+          "block": "0x73415ff674072e716c9e5357e0dda01cd0d24e839d59a5fcdfbdcba7eb6b15ad",
+          "intervalSeconds": 3.3524,
+          "rpcReadSeconds": 0.0024,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 52,
+          "block": "0xd83ec52894ba5d17196e57fac0dfbc6d56700583d504316f3aefe1bf93f09282",
+          "intervalSeconds": 3.2172,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 53,
+          "block": "0xdd987a7720c4e84d3b78677df204da100d4e679411100944ba1b7650ee379cd0",
+          "intervalSeconds": 3.5005,
+          "rpcReadSeconds": 0.0023,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 54,
+          "block": "0x414e0b2e55f09c85da265d9796b0d233a4264adf1db03b667499eb1203b4f005",
+          "intervalSeconds": 3.1641,
+          "rpcReadSeconds": 0.002,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 55,
+          "block": "0x4a5cab64f3a565102b1a8c0cc80b8f943fd364530443580d1944262263319145",
+          "intervalSeconds": 3.2611,
+          "rpcReadSeconds": 0.0028,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 56,
+          "block": "0x589ccfbad95a73db15243e6dc9d5cefcfec0ef83e93b45eb5ce10e49a7e29033",
+          "intervalSeconds": 3.4559,
+          "rpcReadSeconds": 0.0024,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 57,
+          "block": "0x13a413f67a42231150fabe0b8bbd35b2ded82f4ee1a520ef262c2568b8ef862f",
+          "intervalSeconds": 3.2774,
+          "rpcReadSeconds": 0.0024,
+          "certificateBytes": 31704
+        },
+        {
+          "height": 58,
+          "block": "0x480a969fde955669692ae2d6c1027b5b8b51531bf64c9a835c0d1731bcbae3ec",
+          "intervalSeconds": 3.171,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 31704
+        }
+      ],
+      "validatorEgressDelayMs": 0,
+      "shapedInterfaceCount": 0,
+      "agreeingNodes": 5
+    },
+    {
+      "genesis": "0xb60c3a65f4656b7fe6dda9c21e344ab84fe7c40d070abbe06d14ee4fe40373fa",
+      "seats": 4,
+      "observerCount": 1,
+      "pollSeconds": 0.1,
+      "intervals": 24,
+      "finalizedArrivalSeconds": {
+        "mean": 3.843,
+        "median": 3.814,
+        "p95": 4.0418,
+        "maximum": 4.1812
+      },
+      "certificateBytes": {
+        "mean": 36969,
+        "median": 36969.0,
+        "p95": 36969,
+        "maximum": 36969
+      },
+      "blocks": [
+        {
+          "height": 60,
+          "block": "0xffcd47fe5f6af0dcac305cfd0930d322507bf3749cbbb3f733e032cf67cc7de1",
+          "intervalSeconds": 3.9054,
+          "rpcReadSeconds": 0.0022,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 61,
+          "block": "0xb1de8c25ad8722d8de625d4b67893ac8f3e3577bd02ec41406f5ba0d44ade421",
+          "intervalSeconds": 3.8093,
+          "rpcReadSeconds": 0.0022,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 62,
+          "block": "0x4d14b09eb8396d155bb10fbc7c116ea198d6d60a9d3d6b36dc20a247018cb98b",
+          "intervalSeconds": 3.9534,
+          "rpcReadSeconds": 0.0316,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 63,
+          "block": "0x87319653e2a14f33a91f78f6cb80385f325f1f34200702032a98784bed03f0c8",
+          "intervalSeconds": 3.6747,
+          "rpcReadSeconds": 0.0021,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 64,
+          "block": "0xee50af508df20a4a4b6aeae7fef2db1977c913689d3795c5bd98e1975391f93a",
+          "intervalSeconds": 3.8275,
+          "rpcReadSeconds": 0.0061,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 65,
+          "block": "0x8d5034b0015de3fce8632339288db6905323efd109f6299eede6e38c76ed28c7",
+          "intervalSeconds": 3.9964,
+          "rpcReadSeconds": 0.0055,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 66,
+          "block": "0x78330160181983aba97daff73092cf269a02fa45321f8e2fe8cc42dde062c079",
+          "intervalSeconds": 4.0166,
+          "rpcReadSeconds": 0.0051,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 67,
+          "block": "0x25cdf3867b0bc19d3083cd2122c62a366af2080980684e382d9fab586b6d1a08",
+          "intervalSeconds": 3.9021,
+          "rpcReadSeconds": 0.0047,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 68,
+          "block": "0x98e242c487763bafb92f375b3bf640708ffcd78f9a65d285480e8d841bf7fc24",
+          "intervalSeconds": 3.7596,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 69,
+          "block": "0x7f92ef0cf0c7eba5381be960d83b809d7d272c4701fe489bf7a2fc47a9db0a36",
+          "intervalSeconds": 3.7713,
+          "rpcReadSeconds": 0.0056,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 70,
+          "block": "0xa95def3bf2e8e655aabe1e4e58f0625bc8f1d6e551818c261438a149ea96056d",
+          "intervalSeconds": 3.8743,
+          "rpcReadSeconds": 0.0061,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 71,
+          "block": "0xcb45acf8cc6c37c97774c3ab5df33786c0db4eb5149d9bca6f0ab68c9df2a1f5",
+          "intervalSeconds": 4.1812,
+          "rpcReadSeconds": 0.0051,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 72,
+          "block": "0xa4ba845692fdc5e9af57c84075fa0cd0658dbb539ddfd51da2e0809b2c61c6c3",
+          "intervalSeconds": 3.818,
+          "rpcReadSeconds": 0.0027,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 73,
+          "block": "0x95384bde66d08c3a0f193f5d11a995dc5a0359274b5c8686c3fe001cbb0f4254",
+          "intervalSeconds": 3.7756,
+          "rpcReadSeconds": 0.0027,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 74,
+          "block": "0x4ca645e3e797e06c579bf70b3e9b24023055d355d92263142434648abfcdac58",
+          "intervalSeconds": 4.0418,
+          "rpcReadSeconds": 0.0383,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 75,
+          "block": "0x406331a7a80e3d3f7e8cd153d976d7e7ac11b725bae864b3efd5bd7b16c91026",
+          "intervalSeconds": 3.597,
+          "rpcReadSeconds": 0.0068,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 76,
+          "block": "0x2448d6e4592e9c1a2f304aa5392dd6a174b2428d2e3ad103bbbcd1ba3d7521e5",
+          "intervalSeconds": 3.7792,
+          "rpcReadSeconds": 0.0036,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 77,
+          "block": "0xbd272086284cdd7ca03468d1a782c46f6c97981a7cc8a2267f876505d03141f7",
+          "intervalSeconds": 3.6775,
+          "rpcReadSeconds": 0.0301,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 78,
+          "block": "0xf59528f8f8fbe67cc11e160660383f1b15d55a89be29dd724b708b365895f5d5",
+          "intervalSeconds": 3.7361,
+          "rpcReadSeconds": 0.0027,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 79,
+          "block": "0x8aa593e69ff88b37e0377775a95a5f8d7d00e437d22f9715dcb2256afb0da4d7",
+          "intervalSeconds": 3.7069,
+          "rpcReadSeconds": 0.0058,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 80,
+          "block": "0x80fd9314b42753ca0703ec46bf31531e0360ee4347bc39d083235e4bcdd59120",
+          "intervalSeconds": 3.9256,
+          "rpcReadSeconds": 0.0101,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 81,
+          "block": "0xcd25afbe05080128757b0852db7aa95a7faf720e4d5e60acf28b6397c112fe5f",
+          "intervalSeconds": 3.7682,
+          "rpcReadSeconds": 0.0024,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 82,
+          "block": "0x73b9c1ce2ef2f4b2223201afad11ca3f21ed312f7dc76430188f94a065874736",
+          "intervalSeconds": 4.024,
+          "rpcReadSeconds": 0.0025,
+          "certificateBytes": 36969
+        },
+        {
+          "height": 83,
+          "block": "0xcb5e03f3dfb6be64ba5f752b527ba5235cdeffd5ae11ffddebd210d21a344ffc",
+          "intervalSeconds": 3.7045,
+          "rpcReadSeconds": 0.0027,
+          "certificateBytes": 36969
+        }
+      ],
+      "validatorEgressDelayMs": 40,
+      "shapedInterfaceCount": 8,
+      "agreeingNodes": 5
+    }
+  ]
+}

@@ -49,7 +49,7 @@ def parse_scores(value):
     return sorted(rows)
 
 
-READS = {"grade-policy", "timed-grade", "mechanisms", "children", "roster-policy", "uid-limits", "weights-version", "weight-commitments", "validators", "position", "epoch", "buy-plan", "destination", "metagraph", "list"}
+READS = {"custody-offer", "grade-policy", "timed-grade", "mechanisms", "children", "roster-policy", "uid-limits", "weights-version", "weight-commitments", "validators", "position", "epoch", "buy-plan", "destination", "metagraph", "list"}
 
 def mechanism_split(value):
     """Percentages with two decimal places; leftover u16 parts go to the first mechanism."""
@@ -81,6 +81,12 @@ def format_result(args, result):
         return format(Decimal(grains) / 10**9, "f")
     def take(raw):
         return f"{Decimal(raw) * 100 / 65535:.4f}%"
+    if args.op == "custody-offer":
+        if result is None:
+            return "No pending key handover."
+        return (f"Current custody account    {address(result['from'])}\n"
+                f"Proposed ML-DSA account    {address(result['to'])}\n"
+                f"Subnet policy version      {result['policy_version']}")
     if args.op == "relay-grades":
         return f"Finalized {len(result['relayed'])} timed grade(s) in this scan."
     if args.op == "grade-policy":
@@ -182,7 +188,15 @@ def format_result(args, result):
     if args.op == "metagraph":
         lines = [f"Subnet {result['netuid']}  {result['symbol']}   Finalized block {result['block']}",
                  "UID  Permit   Alpha stake   Hotkey   Axon"]
+        if getattr(args, "keys", False):
+            lines.pop()
         for row in result["neurons"]:
+            if getattr(args, "keys", False):
+                lines.append(f"UID {row['uid']}\n  Work hotkey ({row['hotkey_type']})   {row['hotkey']}\n"
+                             f"  Custody coldkey ({row['coldkey_type']})   {row['coldkey']}\n"
+                             f"  Silt receiving address   {row['custody_address']}\n"
+                             f"  Stable staking address   {row['staking_address']}")
+                continue
             ep = row["axon"]
             endpoint = "—"
             if ep:
@@ -230,6 +244,11 @@ def arguments(parser, amount):
     commands.set_defaults(command="subnet")
     group = commands.add_subparsers(dest="op", required=True)
     for name, help_text in {
+        "custody-offer": "inspect a pending subnet owner or linked operator handover",
+        "offer-custody": "offer your existing role to a new ML-DSA-65 custody account",
+        "accept-custody": "accept an offered role with the replacement ML-DSA-65 wallet",
+        "cancel-custody": "revoke your pending role offer",
+        "transfer-alpha": "send spendable subnet alpha directly to another account",
         "roster-policy": "show the subnet owner's UID ceiling, replacement and immunity policy",
         "set-roster-policy": "choose a UID ceiling and how new participants join a full subnet",
         "claim-uid": "pay or prove admission and register a UID in one transaction",
@@ -290,6 +309,15 @@ def arguments(parser, amount):
             ref.add_argument("--netuid", type=int, help="numeric subnet ID (SDK v16)")
         elif name in ("create", "set-buy-plan"):
             p.add_argument("ticker", type=ticker, help="subnet alpha ticker, such as VEC or SCI")
+        if name in ("custody-offer", "offer-custody", "accept-custody", "cancel-custody"):
+            p.add_argument("--operator", help="stable staking address of a linked UID; omit for subnet ownership")
+            if name == "offer-custody":
+                p.add_argument("--to", required=True, help="replacement ML-DSA custody account")
+            if name == "accept-custody":
+                p.add_argument("--from", dest="previous", required=True, help="current custody account (use bittensor:5… for sr25519)")
+        if name == "transfer-alpha":
+            p.add_argument("amount", type=amount)
+            p.add_argument("--to", required=True, help="recipient custody address")
         if name == "set-mechanisms":
             p.add_argument("split", type=mechanism_split, help="percentages totaling 100, e.g. 70,30")
         if name in ("children","set-children","child-take"):
@@ -306,6 +334,7 @@ def arguments(parser, amount):
             p.add_argument("--version", type=int, default=0)
             p.add_argument("--protocol", type=int, default=4)
         if name == "metagraph":
+            p.add_argument("--keys", action="store_true", help="show custody, work and stable staking addresses")
             p.add_argument("--block", type=int, help="read at a finalized block height")
         if name == "list":
             p.add_argument("--after", type=ticker)
@@ -440,6 +469,21 @@ def run(args, chain, own=None, key=None):
             asset, _ = resolve(chain, ref, block)
             args.ticker = asset
     base = {"asset": asset}
+    if op == "transfer-alpha":
+        call = {"Transfer": dict(id=asset, to=chain.account(args.to), amount=args.amount)}
+        return chain.send(key, paid_action(args, chain, height, "Subnet", call))
+    if op in ("custody-offer", "offer-custody", "accept-custody", "cancel-custody"):
+        require(version["specVersion"] >= 31, "role handover requires Silt SDK v31")
+        fields = dict(base, role={"Operator": chain.account(args.operator)} if args.operator else "SubnetOwner")
+        if op == "custody-offer":
+            return chain.query({"CustodyOffer": fields}, block)
+        if op == "offer-custody":
+            call = {"Offer": dict(fields, successor=chain.account(args.to))}
+        elif op == "accept-custody":
+            call = {"Accept": dict(fields, previous=chain.account(args.previous))}
+        else:
+            call = {"Cancel": fields}
+        return chain.send(key, paid_action(args, chain, height, "Custody", call))
     mechanism = getattr(args, "mechanism", 0)
     if mechanism:
         require(version["specVersion"] >= 18, "secondary mechanisms require SDK v18")

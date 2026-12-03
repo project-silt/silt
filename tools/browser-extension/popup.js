@@ -141,7 +141,7 @@ function renderProfile() {
   $("toolbar-account").title = p.address;
   $("account-picker").value = p.account;
   put("short-address", short(p.address)); put("full-address", p.address); $("copy-address").title = p.address;
-  put("account-kind", p.vault ? p.vault.scheme === "sr25519" ? "Bittensor sr25519 wallet" : "ML-DSA-65 wallet" : "Watch-only address");
+  put("account-kind", p.vault ? p.vault.scheme === "sr25519" ? "Bittensor sr25519 · classical signing" : "ML-DSA-65 wallet" : "Watch-only address");
   show("receiving-caption",!!p.bittensorAddress); show("bittensor-identity",!!p.bittensorAddress);
   put("linked-address",p.bittensorAddress || "");
   put("export-hint",p.vault?.scheme === "sr25519" ? "The siltcli key file uses your current wallet password." :
@@ -425,7 +425,7 @@ function renderPlan() {
   if (!p) say("Create or watch an account to see its purchase plan.");
   else if (!s) say("Connect a Silt node to read the account’s plan.");
   else if (!s.pos) say("Reward purchases open after the first finalized NPoS block.");
-  else if (!supportsRuntime(s.version)) say("Reward purchases require Silt SDK v11 through v29.");
+  else if (!supportsRuntime(s.version)) say("Reward purchases require Silt SDK v11 through v31.");
   else {
     rows.push(textElement("h2",plan ? plan.ticker + " purchase plan" : "No active purchase plan"));
     if (plan) {

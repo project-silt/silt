@@ -79,7 +79,7 @@ def run_mode(operators, observer, mode):
         def client(*args):
             return json.loads(owner.inside(*owner.cli_args(home="/silt/subnet-fee-holder"), *args, timeout=180))
 
-        fresh = SimpleNamespace(**{k: v for k, v in client("wallet", "create").items() if k in ("account", "address")})
+        fresh = SimpleNamespace(**{k: v for k, v in client("wallet", "create", *owner.disposable_wallet_args(owner.cli_args()[0])).items() if k in ("account", "address")})
         who = account(fresh)
         position = lambda block: query("SubnetPosition", block, holder=who, validator=account(owner))
         native = lambda block: observer.query({"Account": {"account": who}}, block)["free"]

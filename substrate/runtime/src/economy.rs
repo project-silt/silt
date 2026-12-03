@@ -71,6 +71,8 @@ pub enum EconomicCall {
     Delegation(crate::delegation::DelegationCall),
     Epoch(crate::epochs::EpochCall),
     RewardBuy(crate::reward_buy::RewardBuyCall),
+    #[cfg(feature = "key-migration-wire")]
+    Custody(crate::migration::Call),
 }
 
 impl EconomicCall {
@@ -184,6 +186,8 @@ fn dispatch(
     sponsored: bool,
 ) -> Result<(), String> {
     match call {
+        #[cfg(feature = "key-migration-wire")]
+        EconomicCall::Custody(c) => crate::migration::dispatch(actor, height, c),
         EconomicCall::Delegation(c) => crate::delegation::dispatch(actor, height, c),
         EconomicCall::Epoch(c) => crate::epochs::dispatch(actor, height, c),
         EconomicCall::RewardBuy(c) => crate::reward_buy::dispatch(actor, height, c),

@@ -11,6 +11,8 @@ pub mod economy;
 pub mod epochs;
 #[cfg(feature = "sdk")]
 pub mod holder;
+#[cfg(feature = "key-migration-wire")]
+pub mod migration;
 pub mod market;
 pub mod reward_buy;
 #[cfg(feature = "sdk")]

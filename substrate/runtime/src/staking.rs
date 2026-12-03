@@ -78,13 +78,30 @@ pub struct Conflict {
     Deserialize,
 )]
 pub enum StakeCall {
-    Retarget { targets: Targets },
-    UnbondSelf { amount: u64 },
-    UnbondNomination { amount: u64 },
+    Retarget {
+        targets: Targets,
+    },
+    UnbondSelf {
+        amount: u64,
+    },
+    UnbondNomination {
+        amount: u64,
+    },
     Withdraw,
-    Rotate { key: Account, proof: Vote },
+    Rotate {
+        key: Account,
+        proof: Vote,
+    },
     CancelRotation,
-    Report { evidence: Conflict },
+    Report {
+        evidence: Conflict,
+    },
+    #[cfg(feature = "key-migration-wire")]
+    BondWithSigner {
+        amount: u64,
+        key: Account,
+        proof: Vote,
+    },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Encode, Decode, Serialize)]
@@ -222,7 +239,11 @@ fn unbond(
         if remaining == 0 {
             Bonds::<Runtime>::remove(stash);
             #[cfg(feature = "instant-exit-v29")]
-            let signing = if instant::active() { instant::currently_signs(stash) } else { Elected::<Runtime>::get().contains_key(stash) };
+            let signing = if instant::active() {
+                instant::currently_signs(stash)
+            } else {
+                Elected::<Runtime>::get().contains_key(stash)
+            };
             #[cfg(not(feature = "instant-exit-v29"))]
             let signing = Elected::<Runtime>::get().contains_key(stash);
             if !signing {
@@ -351,6 +372,45 @@ fn rotate(genesis: &[u8; 32], stash: &Account, key: &Account, proof: &Vote) -> R
     }
     Ok(())
 }
+/// Install a separate signing key before this stash can enter its first election.
+#[cfg(feature = "key-migration-v31")]
+fn bond_with_signer(
+    genesis: &[u8; 32],
+    spec: &Genesis,
+    stash: &Account,
+    amount: u64,
+    key: &Account,
+    proof: &Vote,
+) -> Result<()> {
+    let elected = Elected::<Runtime>::get();
+    if stash == key
+        || Bonds::<Runtime>::contains_key(stash)
+        || ActiveKeys::contains_key(stash)
+        || QueuedKeys::contains_key(stash)
+        || elected.contains_key(stash)
+        || Bonds::<Runtime>::contains_key(key)
+        || Claims::contains_key(key)
+        || elected.contains_key(key)
+    {
+        return Err(
+            "first bond needs an unused, separate validator signing key and a new stash position"
+                .into(),
+        );
+    }
+    if verify_action(
+        genesis,
+        &rotation_payload(stash, key, NextNonce::<Runtime>::get(stash)),
+        proof,
+    )? != *key
+    {
+        return Err("validator signing key did not authorize this bond".into());
+    }
+    crate::basic_action(spec, stash, &crate::Action::Bond { amount })?;
+    ActiveKeys::insert(stash, key);
+    Claims::insert(key, stash);
+    Ok(())
+}
+
 fn install_key(stash: &Account) {
     if let Some(key) = QueuedKeys::take(stash) {
         release_key(stash, signing_key(*stash));
@@ -453,6 +513,14 @@ pub fn dispatch(
             StakeCall::Withdraw => withdraw(actor, height),
             StakeCall::Rotate { key, proof } => rotate(genesis, actor, key, proof),
             StakeCall::CancelRotation => cancel_rotation(actor),
+            #[cfg(feature = "key-migration-v31")]
+            StakeCall::BondWithSigner { amount, key, proof } => {
+                bond_with_signer(genesis, spec, actor, *amount, key, proof)
+            }
+            #[cfg(all(feature = "key-migration-wire", not(feature = "key-migration-v31")))]
+            StakeCall::BondWithSigner { .. } => {
+                Err("bond with a separate signer requires v31".into())
+            }
             StakeCall::Report { evidence } => report(genesis, height, evidence),
         };
         if result.is_ok() {
@@ -489,7 +557,11 @@ pub fn turnover(spec: &Genesis, height: u32) -> Result<()> {
     if offset % SESSION_LENGTH == SESSION_LENGTH - 1 {
         let next = crate::elect_funded_stake(spec.seats)?;
         #[cfg(feature = "instant-exit-v29")]
-        let next = if crate::sdk_economy() { instant::successor(spec, next)? } else { next };
+        let next = if crate::sdk_economy() {
+            instant::successor(spec, next)?
+        } else {
+            next
+        };
         if crate::funded(&next, spec.min_signers, spec.min_signing_stake) {
             #[cfg(feature = "sdk")]
             if crate::sdk_economy() {

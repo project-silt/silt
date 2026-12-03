@@ -4,6 +4,8 @@ A subnet using the Bittensor v9/v10 worker stack can keep its existing Wallet, A
 
 ## Accounts and registration
 
+For existing Silt assets, v31 adds a signed handover of subnet ownership and linked operator custody to an ML-DSA-65 wallet. The accepting operator keeps the UID and validator staking address, then registers its replacement work key. See the [role and balance migration procedure](../../docs/bittensor-pilot.md#move-an-existing-silt-account-to-ml-dsa-65).
+
 New Silt wallets use ML-DSA-65. An operator who already has an sr25519 Bittensor wallet can leave the keys in its keystore. Link the custody account and work account under separate local names. The second command selects the named Bittensor hotkey. Replace the names, endpoint and genesis with your own.
 
 ```sh

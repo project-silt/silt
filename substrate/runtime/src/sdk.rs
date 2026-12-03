@@ -112,8 +112,10 @@ sdk_version!(27);
 sdk_version!(28);
 #[cfg(all(feature = "instant-exit-v29", not(feature = "equal-votes-v30")))]
 sdk_version!(29);
-#[cfg(feature = "equal-votes-v30")]
+#[cfg(all(feature = "equal-votes-v30", not(feature = "key-migration-v31")))]
 sdk_version!(30);
+#[cfg(feature = "key-migration-v31")]
+sdk_version!(31);
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 

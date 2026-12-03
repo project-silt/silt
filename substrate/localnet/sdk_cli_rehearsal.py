@@ -40,7 +40,7 @@ class Operator(Node):
         if not self.packaged:
             for name in CLIENT_FILES:
                 docker("cp", ROOT / "substrate/clients" / name, f"{self.name}:{CLIENTS}/{name}")
-        ident = self.cli("wallet", "create")
+        ident = self.cli("wallet", "create", *self.disposable_wallet_args(self.cli_args()[0]))
         shown = self.cli("wallet", "show")
         require((ident["address"], ident["account"]) == (shown["address"], shown["account"]),
                 "siltcli wallet show disagrees with the generated wallet")

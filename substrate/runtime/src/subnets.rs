@@ -579,6 +579,21 @@ pub fn admission_hash(
         .into()
 }
 
+#[cfg(feature = "key-migration-wire")]
+pub(crate) fn change_owner(asset: &AssetId, successor: &Account) -> Result<(), String> {
+    Networks::try_mutate(asset, |entry| {
+        let net = entry.as_mut().ok_or("unknown subnet")?;
+        if net.active.is_some() || rounds::is_open(asset) || crate::epochs::pending(asset).is_some()
+            || crate::epochs::weights_change_pending(asset) {
+            return Err("finish open work and pending policy changes before transferring ownership".into());
+        }
+        // The handover gives the successor exactly the same authority, including frozen rules.
+        crate::epochs::transfer_owner_permit(asset, &net.owner, successor)?;
+        net.owner = *successor;
+        Ok(())
+    })
+}
+
 fn can_freeze(id: &AssetId, net: &Subnet) -> bool {
     if net.issued != 0
         || !matches!(

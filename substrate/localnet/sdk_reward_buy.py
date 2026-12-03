@@ -106,7 +106,7 @@ def exercise(operators, observer):
         return json.loads(node.inside(*node.cli_args(home="/silt/reward-buy-holder"), *args, timeout=180))
 
     def prepare_holder(node):
-        ident = holder_cli(node, "wallet", "create")
+        ident = holder_cli(node, "wallet", "create", *node.disposable_wallet_args(node.cli_args()[0]))
         who = ident["account"]
         funding = send(node, {"Transfer": {"to": account(who), "amount": 80_000_000}})
         plan = observed_receipt(observer, holder_cli(node, "subnet", "set-buy-plan", TICKER, "10",

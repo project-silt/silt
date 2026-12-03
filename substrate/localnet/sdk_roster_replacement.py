@@ -26,7 +26,7 @@ def exercise(chain, operator, meta, home):
 
     roles = {"operator": operator}
     for role in ["cold", "hot", "worker", "entrant"]:
-        roles[role] = cli(role, "wallet", "create")
+        roles[role] = cli(role, "wallet", "create", "--unencrypted")
 
     def acct(role):
         return list(bytes.fromhex(roles[role]["account"]))

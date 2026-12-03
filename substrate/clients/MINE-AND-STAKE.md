@@ -17,7 +17,7 @@ export SILT_LOCALNET_IMAGE=silt-sdk:instant-exit-v29
 ./siltcli localnet status
 ```
 
-`up` uses the local v29 image or builds it from this checkout if missing. It prints the RPC endpoint and genesis hash, the fingerprint of this chain. New wallets default to quantum-resistant ML-DSA-65. Save a private offline backup of the key file at the path printed by `wallet create`. The newly generated key file is unencrypted. Use `wallet show` when returning to an existing wallet.
+`up` uses the local v31 candidate image or builds it from this checkout if missing. It prints the RPC endpoint and genesis hash, the fingerprint of this chain. New wallets default to quantum-resistant ML-DSA-65. Save a private offline backup of the key file at the path printed by `wallet create`. Choose a wallet password at the hidden prompt and save it separately. Use `wallet show` when returning to an existing wallet.
 
 ## Mine eight blocks
 
@@ -50,6 +50,8 @@ The earliest funded election here is block 20. If `election` says it is waiting,
 ```
 
 The same node keeps mining while its elected key begins signing checkpoints. With a funded election at 20, the last mining block is **32** and the first staking block is **33**. A later election moves that boundary later. In `status`, look for **PoS**, an advancing **Finalized block**, **Elected** and an observed signature. The operator’s own bond is enough for this seat. A nominator is optional.
+
+The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On the personal v31 localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys. First bonding with a separate signer requires v31.
 
 ## Stake from a second wallet
 

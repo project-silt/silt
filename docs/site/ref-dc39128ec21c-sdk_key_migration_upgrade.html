@@ -1,0 +1,172 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>sdk_key_migration_upgrade.py · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>sdk_key_migration_upgrade.py</div><article><p class="source-path">Repository source</p><h1>sdk_key_migration_upgrade.py</h1><p><code>substrate/localnet/sdk_key_migration_upgrade.py</code></p><pre class="source-code"><code><span id="L1">&quot;&quot;&quot;Upgrade stock v30 to ordinary v31, preserving a funded account and an active nominator.&quot;&quot;&quot;</span>
+<span id="L2">import argparse</span>
+<span id="L3">import hashlib</span>
+<span id="L4">import json</span>
+<span id="L5">import os</span>
+<span id="L6">from pathlib import Path</span>
+<span id="L7">import tempfile</span>
+<span id="L8"></span>
+<span id="L9">import sdk_live_upgrade as release</span>
+<span id="L10">from sdk_docker import REWARD, common_hash, docker, parallel, require, wait</span>
+<span id="L11">from sdk_equal_votes_upgrade import verify_votes</span>
+<span id="L12">from sdk_funded_localnet import launch_funded_localnet</span>
+<span id="L13">from sdk_wallet import MAX_BLOCK_ITEM_BYTES, extrinsic_bytes</span>
+<span id="L14">from silt_cli_status import consensus, certified_phases</span>
+<span id="L15"></span>
+<span id="L16"></span>
+<span id="L17">def exercise(home, source, target, wallet):</span>
+<span id="L18">    source, target = [release.docker(&quot;image&quot;, &quot;inspect&quot;, &quot;--format&quot;, &quot;{{.Id}}&quot;, image) for image in (source, target)]</span>
+<span id="L19">    run = (&quot;run&quot;, &quot;--rm&quot;, &quot;--pull=never&quot;, &quot;--network&quot;, &quot;none&quot;)</span>
+<span id="L20">    wasm = release.docker(*run, target, &quot;cat&quot;, release.RELEASE, binary=True)</span>
+<span id="L21">    code_hash = &quot;0x&quot; + hashlib.blake2b(wasm, digest_size=32).hexdigest()</span>
+<span id="L22">    code_sha = hashlib.sha256(wasm).hexdigest()</span>
+<span id="L23">    old_sha = &quot;fe4388ba35f7158147a44e4eb4e26759e424460946e6325bb5506a6c11886e9b&quot;</span>
+<span id="L24">    wire = release.docker(*run, target, &quot;silt-sdk-node&quot;, &quot;encode-upgrade&quot;, &quot;--runtime-wasm&quot;, release.RELEASE)</span>
+<span id="L25">    upgrade_id = &quot;0x&quot; + hashlib.blake2b(extrinsic_bytes(wire, limit=MAX_BLOCK_ITEM_BYTES), digest_size=32).hexdigest()</span>
+<span id="L26">    schedule = dict(code_hash=code_hash, spec_version=31, earliest_height=48)</span>
+<span id="L27">    keydir = home / &quot;spending&quot;</span>
+<span id="L28">    keydir.mkdir(mode=0o700)</span>
+<span id="L29">    mount = f&quot;type=bind,source={keydir},target=/keys&quot;</span>
+<span id="L30">    user = f&quot;{os.getuid()}:{os.getgid()}&quot;</span>
+<span id="L31">    holder = json.loads(docker(*run, &quot;--user&quot;, user, &quot;--mount&quot;, mount, source, &quot;silt-wallet&quot;, &quot;keygen&quot;, &quot;/keys/holder&quot;))</span>
+<span id="L32"></span>
+<span id="L33">    def sign(image, payload):</span>
+<span id="L34">        return json.loads(docker(*run, &quot;-i&quot;, &quot;--user&quot;, user, &quot;--mount&quot;, mount + &quot;,readonly&quot;, image,</span>
+<span id="L35">                                 &quot;silt-wallet&quot;, &quot;sign&quot;, &quot;/keys/holder&quot;, input_text=json.dumps(payload)))</span>
+<span id="L36"></span>
+<span id="L37">    def account(key):</span>
+<span id="L38">        return list(bytes.fromhex(key))</span>
+<span id="L39"></span>
+<span id="L40">    with launch_funded_localnet(home / &quot;nodes&quot;, target, wallet, expected_version=30, genesis_image=source,</span>
+<span id="L41">                                scheduled_upgrade=schedule) as (chain, nominator, meta):</span>
+<span id="L42">        genesis = chain.genesis</span>
+<span id="L43">        peers = [*meta[&quot;validators&quot;], meta[&quot;observer&quot;]]</span>
+<span id="L44">        vali = peers[0].account</span>
+<span id="L45">        quiet = holder[&quot;account&quot;]</span>
+<span id="L46">        dest = &quot;a4&quot; * 32</span>
+<span id="L47">        key = home / &quot;nodes/wallets/accounts/operator/wallet.key&quot;</span>
+<span id="L48"></span>
+<span id="L49">        def funds(who, block):</span>
+<span id="L50">            return chain.query({&quot;Account&quot;: {&quot;account&quot;: account(who)}}, block)</span>
+<span id="L51"></span>
+<span id="L52">        amount = 400_000_000</span>
+<span id="L53">        require(release.code_sha(chain.endpoint, genesis) == old_sha and old_sha != code_sha, &quot;incorrect v30 Wasm&quot;)</span>
+<span id="L54">        chain.send(key, {&quot;Transfer&quot;: {&quot;to&quot;: account(quiet), &quot;amount&quot;: 100_000_000}})</span>
+<span id="L55">        bond = chain.send(key, {&quot;Nominate&quot;: {&quot;amount&quot;: amount, &quot;targets&quot;: [account(vali)]}})</span>
+<span id="L56"></span>
+<span id="L57">        def vested():</span>
+<span id="L58">            h, block = chain.head()</span>
+<span id="L59">            return (h, block) if funds(nominator[&quot;account&quot;], block)[&quot;stake&quot;][&quot;active_exposure&quot;] == amount else None</span>
+<span id="L60"></span>
+<span id="L61">        early, anchor = wait(&quot;v30 elected exposure includes the nomination&quot;, vested, 220)</span>
+<span id="L62">        committee = consensus(chain, anchor)[&quot;committee&quot;]</span>
+<span id="L63">        positions = {p.account: funds(p.account, anchor)[&quot;stake&quot;][&quot;bonded&quot;] for p in meta[&quot;validators&quot;]}</span>
+<span id="L64">        quiet_before = funds(quiet, anchor)</span>
+<span id="L65">        require(all(v &gt; 0 for v in positions.values()) and quiet_before[&quot;free&quot;] == 100_000_000, &quot;missing initial positions&quot;)</span>
+<span id="L66">        payload = dict(genesis=genesis, nonce=quiet_before[&quot;nonce&quot;],</span>
+<span id="L67">                       action={&quot;Transfer&quot;: {&quot;to&quot;: account(dest), &quot;amount&quot;: 25_000_000}})</span>
+<span id="L68">        legacy = sign(source, payload)</span>
+<span id="L69">        require(chain.call(&quot;state_getRuntimeVersion&quot;, anchor)[&quot;specVersion&quot;] == 30, &quot;transaction signed too late&quot;)</span>
+<span id="L70">        print(f&quot;v30 elected the nominator at {early}. The stock v30 signer prepared an ordinary payment.&quot;, flush=True)</span>
+<span id="L71"></span>
+<span id="L72">        require(chain.call(&quot;author_submitExtrinsic&quot;, wire) == upgrade_id, &quot;different upgrade entered the pool&quot;)</span>
+<span id="L73">        applied = wait(&quot;v31 upgrade finalized&quot;, lambda: release.status(chain.endpoint, chain.head()[1])[&quot;applied&quot;], 240)</span>
+<span id="L74">        h = applied[&quot;height&quot;]</span>
+<span id="L75">        require(applied == dict(height=h, oldVersion=30, newVersion=31, codeHash=code_hash), &quot;incorrect upgrade receipt&quot;)</span>
+<span id="L76">        require(sign(target, payload)[&quot;extrinsic&quot;] == legacy[&quot;extrinsic&quot;], &quot;existing signed action encodes differently&quot;)</span>
+<span id="L77">        start, parent = chain.head()</span>
+<span id="L78">        chain.submit(legacy)</span>
+<span id="L79">        paid = chain.wait(legacy, start, parent=parent)</span>
+<span id="L80">        require(paid[&quot;receipt&quot;] and paid[&quot;receipt&quot;][&quot;error&quot;] is None, &quot;v30-signed transaction failed on v31&quot;)</span>
+<span id="L81">        end = paid[&quot;height&quot;] + 2</span>
+<span id="L82">        wait(&quot;five peers finalizing under v31&quot;, lambda: min(parallel(peers, lambda p: p.final())) &gt;= end, 240)</span>
+<span id="L83">        cold = meta[&quot;startArchiveObserver&quot;]()</span>
+<span id="L84">        wait(&quot;sixth peer replayed v30 and v31&quot;, lambda: cold.final() &gt;= end, 300)</span>
+<span id="L85">        final = common_hash([*peers, cold], end)</span>
+<span id="L86">        require(final, &quot;nodes disagree on the final checkpoint&quot;)</span>
+<span id="L87">        samples = []</span>
+<span id="L88">        seen = dict(upgrade=0, payment=0)</span>
+<span id="L89">        prev = chain.call(&quot;chain_getBlockHash&quot;, early - 1)</span>
+<span id="L90">        for height in range(early, end + 1):</span>
+<span id="L91">            block = cold.rpc(&quot;chain_getBlockHash&quot;, height)</span>
+<span id="L92">            obj = cold.rpc(&quot;chain_getBlock&quot;, block)</span>
+<span id="L93">            body = obj[&quot;block&quot;]</span>
+<span id="L94">            header = body[&quot;header&quot;]</span>
+<span id="L95">            require(header[&quot;parentHash&quot;] == prev and chain.call(&quot;chain_getBlockHash&quot;, height) == block,</span>
+<span id="L96">                    &quot;cold replay disagrees with finalized ancestry&quot;)</span>
+<span id="L97">            txs = body[&quot;extrinsics&quot;]</span>
+<span id="L98">            seen[&quot;upgrade&quot;] += txs.count(wire)</span>
+<span id="L99">            seen[&quot;payment&quot;] += txs.count(legacy[&quot;extrinsic&quot;])</span>
+<span id="L100">            require((wire in txs) == (height == h) and (legacy[&quot;extrinsic&quot;] in txs) == (height == paid[&quot;height&quot;]),</span>
+<span id="L101">                    &quot;unexpected payment or upgrade height&quot;)</span>
+<span id="L102">            version = cold.rpc(&quot;state_getRuntimeVersion&quot;, block)[&quot;specVersion&quot;]</span>
+<span id="L103">            require(version == (31 if height &gt;= h else 30) and</span>
+<span id="L104">                    cold.rpc(&quot;state_call&quot;, &quot;SiltFinalityApi_equal_votes&quot;, &quot;0x&quot;, block) == &quot;0x01&quot;, &quot;wrong runtime or quorum rule&quot;)</span>
+<span id="L105">            state = consensus(chain, prev)</span>
+<span id="L106">            require(consensus(chain, block)[&quot;committee&quot;] == committee and</span>
+<span id="L107">                    header[&quot;stateRoot&quot;] == chain.call(&quot;chain_getHeader&quot;, block)[&quot;stateRoot&quot;], &quot;stake or state root diverged&quot;)</span>
+<span id="L108">            cert, = [proof for eng, proof in obj[&quot;justifications&quot;] if extrinsic_bytes(eng) == b&quot;SILT&quot;]</span>
+<span id="L109">            phases = {who: certified_phases(cert, genesis, prev, height, block, who) for who in state[&quot;committee&quot;]}</span>
+<span id="L110">            for phase in (&quot;prepare&quot;, &quot;commit&quot;):</span>
+<span id="L111">                voters = [who for who, yes in phases.items() if phase in yes]</span>
+<span id="L112">                verify_votes(voters, state[&quot;committee&quot;], True, state[&quot;minSigners&quot;], state[&quot;minSigningStakeGrains&quot;])</span>
+<span id="L113">            supply = chain.query(&quot;Supply&quot;, block)</span>
+<span id="L114">            terminal = meta[&quot;launch&quot;][&quot;finalMiningHeight&quot;]</span>
+<span id="L115">            require(supply[&quot;pow&quot;] == terminal * REWARD and supply[&quot;pos&quot;] == (height-terminal)*REWARD, &quot;incorrect issuance&quot;)</span>
+<span id="L116">            nom = funds(nominator[&quot;account&quot;], block)[&quot;stake&quot;]</span>
+<span id="L117">            holder_now = funds(quiet, block)</span>
+<span id="L118">            settled = height &gt;= paid[&quot;height&quot;]</span>
+<span id="L119">            credited = 25_000_000 if settled else 0</span>
+<span id="L120">            fee = supply[&quot;fee&quot;] if settled else 0</span>
+<span id="L121">            require(nom[&quot;nomination&quot;][0] == amount and nom[&quot;active_exposure&quot;] == amount and</span>
+<span id="L122">                    [funds(who, block)[&quot;stake&quot;][&quot;bonded&quot;] for who in positions] == list(positions.values()),</span>
+<span id="L123">                    &quot;pre-upgrade principal changed&quot;)</span>
+<span id="L124">            require(holder_now[&quot;free&quot;] == 100_000_000 - credited - fee and</span>
+<span id="L125">                    holder_now[&quot;nonce&quot;] == quiet_before[&quot;nonce&quot;] + int(settled) and</span>
+<span id="L126">                    funds(dest, block)[&quot;free&quot;] == credited, &quot;existing free balance, payment, nonce or fee diverged&quot;)</span>
+<span id="L127">            samples.append(dict(height=height, block=block, stateRoot=header[&quot;stateRoot&quot;], specVersion=version,</span>
+<span id="L128">                                ownerFree=holder_now[&quot;free&quot;], recipientFree=credited,</span>
+<span id="L129">                                nonce=holder_now[&quot;nonce&quot;], posIssued=supply[&quot;pos&quot;]))</span>
+<span id="L130">            prev = block</span>
+<span id="L131">        require(seen == dict(upgrade=1, payment=1), &quot;unexpected inclusion counts&quot;)</span>
+<span id="L132">        require(release.code_sha(chain.endpoint, final) == code_sha, &quot;final Wasm digest does not match&quot;)</span>
+<span id="L133">        return dict(scope=&quot;Ordinary release upgrade on one Docker host. Four validators, two observers, pinned first election.&quot;,</span>
+<span id="L134">                    sourceImage=source, targetImage=target, genesis=genesis, sourceWasmSha256=old_sha, targetWasmSha256=code_sha,</span>
+<span id="L135">                    applied=applied, preSignedWhileSpec=30, oldAndNewSignerProducedIdenticalBytes=True,</span>
+<span id="L136">                    existingAccount=quiet, existingNominationGrains=amount, nominationHeight=bond[&quot;height&quot;], selfBonds=positions,</span>
+<span id="L137">                    paidAt=paid[&quot;height&quot;], paymentExtrinsic=legacy[&quot;extrinsic_hash&quot;], checkedInclusions=seen,</span>
+<span id="L138">                    agreeingNodes=6, finalBlock=final, archiveCheckpoints=samples)</span>
+<span id="L139"></span>
+<span id="L140"></span>
+<span id="L141">if __name__ == &quot;__main__&quot;:</span>
+<span id="L142">    parser = argparse.ArgumentParser(description=__doc__)</span>
+<span id="L143">    parser.add_argument(&quot;--source-image&quot;, default=&quot;silt-sdk:equal-votes-v30&quot;)</span>
+<span id="L144">    parser.add_argument(&quot;--target-image&quot;, default=&quot;silt-sdk:key-migration-v31&quot;)</span>
+<span id="L145">    parser.add_argument(&quot;--wallet&quot;, type=Path, required=True)</span>
+<span id="L146">    parser.add_argument(&quot;--output&quot;, type=Path, required=True)</span>
+<span id="L147">    args = parser.parse_args()</span>
+<span id="L148">    with tempfile.TemporaryDirectory(prefix=&quot;silt-stock-v31-&quot;) as tmp:</span>
+<span id="L149">        result = exercise(Path(tmp), args.source_image, args.target_image, args.wallet.resolve())</span>
+<span id="L150">    args.output.write_text(json.dumps(result, indent=2) + &quot;\n&quot;)</span>
+<span id="L151">    print(f&quot;Normal v31 upgrade passed at {result[&#x27;applied&#x27;][&#x27;height&#x27;]}, six nodes agree.&quot;)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

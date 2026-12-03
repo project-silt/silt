@@ -239,8 +239,8 @@ test("stale cancellation or newly crossing passive order are rejected before bro
   await assert.rejects(submitTrade(call,bid,signed),e=>e.mayHaveBeenSubmitted===false);
   s.pos=false;
   await assert.rejects(reviewTrade(call,args),/NPoS/);
-  s.pos=true;s.version=30;
-  await assert.rejects(reviewTrade(call,args),/v11 through v29/);
+  s.pos=true;s.version=32;
+  await assert.rejects(reviewTrade(call,args),/v11 through v31/);
   assert.deepEqual(s.sent,[]);
 });
 

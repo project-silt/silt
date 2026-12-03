@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {accounts, endpointConfig, formatUnits, fromHex, market, Reader, rpc, snapshot, subnetPage, tickerBytes, toHex} from "../tools/browser-extension/network.js";
+import {accounts, endpointConfig, formatUnits, fromHex, market, Reader, rpc, snapshot, subnetPage, supportsRuntime, tickerBytes, toHex} from "../tools/browser-extension/network.js";
 import {buyTerms} from "../tools/browser-extension/plan-input.js";
 
 const account = "ab".repeat(32);
@@ -22,6 +22,11 @@ const snap = (finalHeight,bestHeight,transition) => (endpoint,method,...params) 
     default: assert.fail(method);
   }
 };
+
+test("wallet recognizes the equal-vote and key-migration runtimes", () => {
+  for (const version of [29, 30, 31]) assert.equal(supportsRuntime(version), true);
+  for (const version of [32, "31", 30.5]) assert.equal(supportsRuntime(version), false);
+});
 
 test("only local endpoints permit first-use genesis pinning and HTTP", () => {
   assert.equal(endpointConfig("http://localhost:9944").loopback,true);

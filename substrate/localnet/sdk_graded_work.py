@@ -42,7 +42,7 @@ def practice_node(home, image, wallet, prepare_genesis=None):
         cli("up")
         meta = json.loads((home / "localnet.json").read_text())
         chain = Chain(str(wallet), f"http://127.0.0.1:{port}", meta["genesis"])
-        ident = json.loads(cli("wallet", "create", "--json"))
+        ident = json.loads(cli("wallet", "create", "--unencrypted", "--json"))
         cli("mine")
         wait_for(lambda: chain.head(False)[0], lambda n: n >= 4, "mining funds")
         cli("bond", "0.15")
@@ -115,7 +115,7 @@ def graded_work(chain, operator, meta, home, burn_cycle=False, split_vote=False)
         live_roles += ("backer-b",)
     for role in live_roles[1:]:
         keys[role] = home / "wallets" / "accounts" / role / "wallet.key"
-        identities[role] = cli(role, "wallet", "create")
+        identities[role] = cli(role, "wallet", "create", "--unencrypted")
     roles = {role: {k: ident[k] for k in ("address", "account")} for role, ident in identities.items()}
     require(len({row["account"] for row in roles.values()}) == len(live_roles), "roles must be distinct")
 

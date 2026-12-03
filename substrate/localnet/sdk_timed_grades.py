@@ -65,7 +65,7 @@ def exercise(chain, meta, home):
     wallets = {}
     operator = home / "wallets/accounts/operator/wallet.key"
     for name, amount in [("grader", 1500000000), ("relay", 30000000), ("miner", 10000000)]:
-        ident = run(name, "wallet", "create")
+        ident = run(name, "wallet", "create", "--unencrypted")
         account = list(bytes.fromhex(ident["account"]))
         key = home / name / "accounts" / name / "wallet.key"
         wallets[name] = (account, key)

@@ -1,0 +1,22 @@
+{
+  "scope": "Two isolated Silt nodes and HAProxy gateways on one local Docker Engine; PoW sync",
+  "operatorImage": "sha256:21921abbe48ea2a4036b28832c927d611b4a481a005b2d4734fa33b4bb014eda",
+  "gatewayImage": "sha256:ecff0ce60aaed4505a272e7c487d0eecfd025d3af9ae7b6f339ad9be915d2233",
+  "genesis": "0x5ae7633aec5e52ad468772c65f5215a49aada10dc76c04eac68b15667592b554",
+  "negotiation": {
+    "tls": "1.3",
+    "onlyPermittedGroup": "X25519MLKEM768",
+    "mutualAuthentication": "ML-DSA-65",
+    "nativePeerIdentity": "Ed25519",
+    "nativeHandshake": "Noise/X25519"
+  },
+  "peers": [
+    "12D3KooWPVsWLvNztwKVAurpJt5pmhAkFmc8tS1MMGdS9BTNtJaX",
+    "12D3KooWRopBNvCnVzejKGWuMLyQoMtvgoCp2aT9jefqbLoP668e"
+  ],
+  "nativePortExternallyReachable": false,
+  "missingClientCertRejected": true,
+  "observerHeightWhileGatewayStopped": 4,
+  "commonHeightAfterReconnect": 8,
+  "commonHash": "0x168eeb02600cd9f8a9bd102de43712d15427559c47245496a923755230904cce"
+}

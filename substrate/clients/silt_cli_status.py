@@ -205,6 +205,7 @@ def status(chain, account_hex=None):
                 owner = normalize_hash(claim)[2:]
         elected = key in state["committee"] and owner == account
         result["account"] = {"id": account, "signingKey": key, "freeGrains": funds["free"],
+                             "nextSigningKey": bytes(stake["next_key"]).hex() if stake.get("next_key") else None,
                              "bondedGrains": stake["bonded"],
                              "nominatedGrains": stake["nomination"][0] if stake["nomination"] else 0,
                              "eligible": stake["bonded"] >= params["minimumBondGrains"] and stake["suspended_until_generation"] is None,
@@ -258,6 +259,10 @@ def format_status(report):
     lines.append(f"Validator  {election}")
     if acct["signingFor"]:
         lines.append(f"Signing key for elected validator  {acct['signingFor']}")
+    if acct["signingKey"] != acct["id"] or acct.get("nextSigningKey"):
+        lines.append(f"Active validator key  {acct['signingKey']}")
+    if acct.get("nextSigningKey"):
+        lines.append(f"Queued validator key  {acct['nextSigningKey']}")
     sig = report["signing"]
     if sig["observed"]:
         evidence = f"observed at finalized block {sig['lastObservedHeight']} ({', '.join(sig['phases'])})"

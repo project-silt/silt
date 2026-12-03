@@ -43,7 +43,7 @@ def committee_at(chain, block, version):
     state = consensus(chain, block)
     backing = {key: sum(owners.values()) for key, owners in elected_exposures(chain, block).items()}
     require(state["pos"] and len(backing) == 4 and backing == state["committee"], "unexpected elected backing")
-    equal = version == 30
+    equal = version >= 30
     if equal:
         require(chain.call("state_call", "SiltFinalityApi_equal_votes", "0x", block) == "0x01",
                 "equal votes inactive at this finalized electorate")
@@ -105,7 +105,7 @@ def rehearse(home, image, wallet, version):
 
         deposits = {}
         for name in ("backer-a", "backer-b", "backer-c"):
-            holder = run("--account", name, "wallet", "create")
+            holder = run("--account", name, "wallet", "create", "--unencrypted")
             funding = observed_receipt(observer, run("transfer", "0.55", "--to", holder["address"]), funder["account"])
             staking = observed_receipt(observer, run("--account", name, "nominate", "0.5", target.address), holder["account"])
             deposits[holder["account"]] = dict(funding=funding, nomination=staking)
@@ -121,7 +121,7 @@ def rehearse(home, image, wallet, version):
                 len(online_keys) >= electorate["minimumSigners"] and
                 sum(economic[k] for k in online_keys) >= electorate["minimumSigningStakeGrains"],
                 "outage setup must isolate the relative voting threshold")
-        require((3 * sum(voting[k] for k in online_keys) > 2 * sum(voting.values())) == (version == 30),
+        require((3 * sum(voting[k] for k in online_keys) > 2 * sum(voting.values())) == (version >= 30),
                 "unexpected relative quorum")
         report = dict(scope="Fresh local Docker chain with four elected signers, three nominator wallets and an archive observer.",
                       runtimeVersion=version, image=meta["image"],
@@ -140,6 +140,27 @@ def rehearse(home, image, wallet, version):
         report["cliValidators"] = dict(height=displayed["height"], block=displayed["block"], rule=displayed["signingRule"],
                                        totalVoteWeight=displayed["totalVoteWeight"], voteWeights=cli_votes,
                                        backingGrains=cli_backing)
+        # Wait for one block whose parent had all four signatures and the fully backed slate.
+        # Validate its credits separately so a wrong payout fails at the first eligible block.
+        def all_four():
+            height, block = chain.head()
+            body = chain.call("chain_getBlock", block)["block"]
+            parent = body["header"]["parentHash"]
+            _, signers = commit_signers(body["extrinsics"][0])
+            if set(signers) != set(economic):
+                return None
+            slate = chain.call("chain_getHeader", parent)["parentHash"]
+            exposure = elected_exposures(chain, slate)
+            if any(exposure.get(target.account, {}).get(owner) != NOMINATION for owner in backers):
+                return None
+            return height, parent
+
+        height, parent = wait("four signatures with fully elected backing", all_four)
+        paid = payout_block(chain, height, parent, accounts)
+        group = sum(paid["paidGrains"][owner] for owner in [target.account, *backers])
+        report["allSignedPayout"] = dict(**paid, groupPaidGrains=group,
+                                        groupBackingGrains=economic[target.account],
+                                        totalBackingGrains=sum(economic.values()), subsidyGrains=REWARD)
         target.inside("python3", "-c", STOP)
         docker("stop", "--time", "1", target.name)
         running = lambda: docker("inspect", "--format", "{{.State.Running}}", target.name)
@@ -232,12 +253,12 @@ def rehearse(home, image, wallet, version):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", type=int, choices=(29, 30), default=30, help="v29 runs the weighted negative control")
+    parser.add_argument("--version", type=int, choices=(29, 30, 31), default=30, help="v29 runs the weighted negative control")
     parser.add_argument("--image", help="override the version's default local Docker image")
     parser.add_argument("--wallet", type=Path, required=True, help="path to the native silt-wallet executable")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    image = args.image or {29: "silt-sdk:instant-exit-v29", 30: "silt-sdk:equal-votes-v30"}[args.version]
+    image = args.image or {29: "silt-sdk:instant-exit-v29", 30: "silt-sdk:equal-votes-v30", 31: "silt-sdk:key-migration-v31"}[args.version]
     with tempfile.TemporaryDirectory() as temp:
         receipt = rehearse(Path(temp) / "chain", image, args.wallet.resolve(), args.version)
     args.output.write_text(json.dumps(receipt, indent=2) + "\n")

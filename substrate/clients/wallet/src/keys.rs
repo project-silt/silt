@@ -18,10 +18,12 @@ use std::{
 use zeroize::Zeroizing;
 
 const MAGIC: &[u8; 8] = b"SILTSR16";
+const ML_MAGIC: &[u8; 8] = b"SILTML31";
 const PUBLIC_END: usize = MAGIC.len() + 32;
 const SALT_END: usize = PUBLIC_END + 16;
 const NONCE_END: usize = SALT_END + 12;
 const FILE_LEN: usize = NONCE_END + 64 + 16;
+const ML_FILE_LEN: usize = NONCE_END + 32 + 16;
 
 pub fn sr_identity(public: &[u8; 32]) -> Value {
     let mut id = identity(sr25519_account(public));
@@ -47,7 +49,10 @@ fn read_key(path: &str) -> Result<Zeroizing<Vec<u8>>> {
     fs::File::open(path)?
         .take((FILE_LEN + 1) as u64)
         .read_to_end(&mut data)?;
-    if data.len() != 32 && (data.len() != FILE_LEN || !data.starts_with(MAGIC)) {
+    if data.len() != 32
+        && !(data.len() == FILE_LEN && data.starts_with(MAGIC))
+        && !(data.len() == ML_FILE_LEN && data.starts_with(ML_MAGIC))
+    {
         return Err("unrecognized wallet key file".into());
     }
     Ok(data)
@@ -81,16 +86,35 @@ pub fn import_sr(uri: &str, password: &str, path: &Path) -> Result<Value> {
     }
     let pair = sr25519::Pair::from_string(uri, None)
         .map_err(|_| "invalid sr25519 mnemonic, seed or derivation")?;
+    seal(
+        path,
+        MAGIC,
+        &pair.public().0,
+        Zeroizing::new(pair.to_raw_vec()),
+        password,
+    )?;
+    Ok(sr_identity(&pair.public().0))
+}
+
+fn seal(
+    path: &Path,
+    magic: &[u8; 8],
+    id: &Account,
+    mut secret: Zeroizing<Vec<u8>>,
+    password: &str,
+) -> Result<()> {
+    if password.is_empty() {
+        return Err("a wallet encryption password is required".into());
+    }
     let mut data = vec![0; NONCE_END];
-    data[..MAGIC.len()].copy_from_slice(MAGIC);
-    data[MAGIC.len()..PUBLIC_END].copy_from_slice(&pair.public().0);
+    data[..MAGIC.len()].copy_from_slice(magic);
+    data[MAGIC.len()..PUBLIC_END].copy_from_slice(id);
     SystemRandom::new()
         .fill(&mut data[PUBLIC_END..])
         .map_err(|_| "secure randomness unavailable")?;
     let key = cipher(password, &data[PUBLIC_END..SALT_END])?;
     let nonce = aead::Nonce::try_assume_unique_for_key(&data[SALT_END..NONCE_END])
         .map_err(|_| "invalid wallet nonce")?;
-    let mut secret = Zeroizing::new(pair.to_raw_vec());
     let tag = key
         .seal_in_place_separate_tag(
             nonce,
@@ -100,8 +124,46 @@ pub fn import_sr(uri: &str, password: &str, path: &Path) -> Result<Value> {
         .map_err(|_| "wallet encryption failed")?;
     data.extend_from_slice(&secret);
     data.extend_from_slice(tag.as_ref());
-    write_key(path, &data)?;
-    Ok(sr_identity(&pair.public().0))
+    write_key(path, &data)
+}
+
+pub fn create_encrypted(path: &Path, password: &str) -> Result<Value> {
+    let mut seed = Zeroizing::new(vec![0; 32]);
+    SystemRandom::new()
+        .fill(&mut seed)
+        .map_err(|_| "secure randomness unavailable")?;
+    let account = Signer::from_seed(seed.as_slice().try_into()?).account();
+    seal(path, ML_MAGIC, &account, seed, password)?;
+    Ok(identity(account))
+}
+
+/// Rewrap a historical bearer seed without overwriting the source or an existing destination.
+pub fn protect_raw(source: &str, destination: &Path, password: &str) -> Result<Value> {
+    let raw = read_key(source)?;
+    if raw.len() != 32 {
+        return Err("source must be a historical raw ML-DSA-65 seed".into());
+    }
+    let account = Signer::from_seed(raw.as_slice().try_into()?).account();
+    seal(destination, ML_MAGIC, &account, raw, password)?;
+    verify_backup(
+        destination.to_str().ok_or("invalid backup filename")?,
+        password,
+    )
+}
+
+/// Confirm both decryption and ownership locally. No signature leaves the process.
+pub fn verify_backup(path: &str, password: &str) -> Result<Value> {
+    let mut file = read_key(path)?;
+    if file.len() != ML_FILE_LEN || !file.starts_with(ML_MAGIC) {
+        return Err("verify-backup requires an encrypted native wallet file".into());
+    }
+    let (account, _) = sign_ml_data(
+        &mut file,
+        password,
+        &[0; 32],
+        b"silt/offline-wallet-backup-check/v1",
+    )?;
+    Ok(identity(account))
 }
 
 pub fn inspect(path: &str) -> Result<Value> {
@@ -111,18 +173,58 @@ pub fn inspect(path: &str) -> Result<Value> {
             Signer::from_seed(data.as_slice().try_into()?).account(),
         ));
     }
-    Ok(sr_identity(data[MAGIC.len()..PUBLIC_END].try_into()?))
+    let id: &Account = data[MAGIC.len()..PUBLIC_END].try_into()?;
+    if data.starts_with(ML_MAGIC) {
+        Ok(identity(*id))
+    } else {
+        Ok(sr_identity(id))
+    }
 }
 
-/// Release stewards use dedicated offline ML-DSA keys.
-pub fn sign_steward(path: &str, genesis: &[u8; 32], payload: &[u8]) -> Result<(Account, Vote)> {
-    let seed = read_key(path)?;
-    let raw = seed
-        .as_slice()
-        .try_into()
-        .map_err(|_| "release approval requires an ML-DSA key")?;
-    let signer = Signer::from_seed(raw);
+/// Produce an ML-DSA account proof (session key authorization or release approval).
+pub fn sign_ml(
+    path: &str,
+    password: &str,
+    genesis: &[u8; 32],
+    payload: &[u8],
+) -> Result<(Account, Vote)> {
+    let mut file = read_key(path)?;
+    sign_ml_data(&mut file, password, genesis, payload)
+}
+
+fn sign_ml_data(
+    file: &mut [u8],
+    password: &str,
+    genesis: &[u8; 32],
+    payload: &[u8],
+) -> Result<(Account, Vote)> {
+    let seed = if file.len() == 32 {
+        &file[..]
+    } else if file.starts_with(ML_MAGIC) {
+        let expected: Account = file[MAGIC.len()..PUBLIC_END].try_into()?;
+        let clear = unlock(file, password)?;
+        let signer = Signer::from_seed((&*clear).try_into()?);
+        if signer.account() != expected {
+            return Err("encrypted wallet identity mismatch".into());
+        }
+        return Ok((expected, signer.sign_action(genesis, payload)));
+    } else {
+        return Err("an ML-DSA key is required".into());
+    };
+    let signer = Signer::from_seed(seed.try_into()?);
     Ok((signer.account(), signer.sign_action(genesis, payload)))
+}
+
+fn unlock<'a>(file: &'a mut [u8], password: &str) -> Result<&'a mut [u8]> {
+    if password.is_empty() {
+        return Err("enter the wallet encryption password".into());
+    }
+    let (header, sealed) = file.split_at_mut(NONCE_END);
+    let key = cipher(password, &header[PUBLIC_END..SALT_END])?;
+    let nonce = aead::Nonce::try_assume_unique_for_key(&header[SALT_END..NONCE_END])
+        .map_err(|_| "invalid wallet nonce")?;
+    key.open_in_place(nonce, aead::Aad::from(&header[..PUBLIC_END]), sealed)
+        .map_err(|_| "incorrect wallet password or damaged key file".into())
 }
 
 pub fn sign(
@@ -132,24 +234,15 @@ pub fn sign(
     payload: &[u8],
 ) -> Result<(Account, Vote)> {
     let mut data = read_key(path)?;
-    if data.len() == 32 {
-        let signer = Signer::from_seed(data.as_slice().try_into()?);
-        return Ok((signer.account(), signer.sign_action(genesis, payload)));
+    if data.len() == 32 || data.starts_with(ML_MAGIC) {
+        return sign_ml_data(&mut data, password, genesis, payload);
     }
-    if password.is_empty() {
-        return Err("enter the encryption password for the imported sr25519 wallet".into());
-    }
-    let (header, sealed) = data.split_at_mut(NONCE_END);
-    let key = cipher(password, &header[PUBLIC_END..SALT_END])?;
-    let nonce = aead::Nonce::try_assume_unique_for_key(&header[SALT_END..NONCE_END])
-        .map_err(|_| "invalid wallet nonce")?;
-    let clear = key
-        .open_in_place(nonce, aead::Aad::from(&header[..PUBLIC_END]), sealed)
-        .map_err(|_| "incorrect wallet password or damaged key file")?;
+    let expected: [u8; 32] = data[MAGIC.len()..PUBLIC_END].try_into()?;
+    let clear = unlock(&mut data, password)?;
     let pair =
         sr25519::Pair::from_seed_slice(clear).map_err(|_| "invalid encrypted signing key")?;
     let public = pair.public().0;
-    if public != header[MAGIC.len()..PUBLIC_END] {
+    if public != expected {
         return Err("wallet public key does not match the encrypted signing key".into());
     }
     let signature = pair.sign(&sr25519_action_payload(genesis, payload));
@@ -167,6 +260,62 @@ mod tests {
     use super::*;
     use sp_core::crypto::DEV_PHRASE;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn encrypted_native_key_authenticates_identity_and_keeps_existing_files() {
+        let mut salt = [0; 16];
+        SystemRandom::new().fill(&mut salt).unwrap();
+        let path = std::env::temp_dir().join(format!("silt-ml-wallet-{}", hex::encode(salt)));
+        let name = path.to_str().unwrap();
+        assert!(create_encrypted(&path, "").is_err());
+        assert!(!path.exists());
+        let id = create_encrypted(&path, "fixture password").unwrap();
+        let data = fs::read(&path).unwrap();
+        assert_eq!(data.len(), NONCE_END + 32 + 16);
+        assert!(data.starts_with(ML_MAGIC));
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(inspect(name).unwrap(), id);
+        assert!(create_encrypted(&path, "new password").is_err());
+        assert_eq!(fs::read(&path).unwrap(), data);
+        assert!(sign(name, "", &[1; 32], b"transfer").is_err());
+        assert!(sign(name, "incorrect", &[1; 32], b"transfer").is_err());
+        let (account, proof) = sign(name, "fixture password", &[1; 32], b"transfer").unwrap();
+        assert_eq!(id["account"], hex::encode(account));
+        assert_eq!(
+            silt_consensus::verify_action(&[1; 32], b"transfer", &proof).unwrap(),
+            account
+        );
+        for index in [MAGIC.len(), NONCE_END, data.len() - 1] {
+            let mut bad = data.clone();
+            bad[index] ^= 1;
+            fs::write(&path, bad).unwrap();
+            assert!(sign(name, "fixture password", &[1; 32], b"transfer").is_err());
+        }
+        let legacy = path.with_extension("raw");
+        write_key(&legacy, &[11; 32]).unwrap();
+        let copied = path.with_extension("backup");
+        let original = inspect(legacy.to_str().unwrap()).unwrap();
+        assert!(verify_backup(legacy.to_str().unwrap(), "unused").is_err());
+        let mut raw_prefix = [11; 32];
+        raw_prefix[..ML_MAGIC.len()].copy_from_slice(ML_MAGIC);
+        let prefix_path = path.with_extension("raw-prefix");
+        write_key(&prefix_path, &raw_prefix).unwrap();
+        assert!(verify_backup(prefix_path.to_str().unwrap(), "unused").is_err());
+        fs::remove_file(prefix_path).unwrap();
+        assert_eq!(
+            protect_raw(legacy.to_str().unwrap(), &copied, "recovery").unwrap(),
+            original
+        );
+        assert!(protect_raw(legacy.to_str().unwrap(), &copied, "other").is_err());
+        assert!(verify_backup(copied.to_str().unwrap(), "other").is_err());
+        assert_eq!(fs::read(&legacy).unwrap(), [11; 32]);
+        fs::remove_file(legacy).unwrap();
+        fs::remove_file(copied).unwrap();
+        fs::remove_file(path).unwrap();
+    }
 
     #[test]
     fn imports_standard_alice_and_protects_her_key_and_identity() {

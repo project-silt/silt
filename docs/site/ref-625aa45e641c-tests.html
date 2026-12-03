@@ -678,13 +678,13 @@
 <span id="L657">        }</span>
 <span id="L658">        let mut s = state(&amp;id).unwrap();</span>
 <span id="L659">        s.config.permits = 3;</span>
-<span id="L660">        set_permits(&amp;mut s, &amp;[1, (1 &lt;&lt; 40) + 1, 1 &lt;&lt; 40], &amp;account(99));</span>
+<span id="L660">        set_permits(&amp;id, &amp;mut s, &amp;[1, (1 &lt;&lt; 40) + 1, 1 &lt;&lt; 40], &amp;account(99));</span>
 <span id="L661">        assert!(!s.members[0].as_ref().unwrap().permitted);</span>
 <span id="L662">        s.config.permits = 1;</span>
-<span id="L663">        set_permits(&amp;mut s, &amp;[(1 &lt;&lt; 39) + 1, 1 &lt;&lt; 39, 1 &lt;&lt; 40], &amp;account(99));</span>
+<span id="L663">        set_permits(&amp;id, &amp;mut s, &amp;[(1 &lt;&lt; 39) + 1, 1 &lt;&lt; 39, 1 &lt;&lt; 40], &amp;account(99));</span>
 <span id="L664">        assert!(s.members[2].as_ref().unwrap().permitted);</span>
 <span id="L665">        s.config.mode = Mode::Null;</span>
-<span id="L666">        set_permits(&amp;mut s, &amp;[1, (1 &lt;&lt; 40) + 1, 1 &lt;&lt; 40], &amp;account(99));</span>
+<span id="L666">        set_permits(&amp;id, &amp;mut s, &amp;[1, (1 &lt;&lt; 40) + 1, 1 &lt;&lt; 40], &amp;account(99));</span>
 <span id="L667">        assert!(s.members[1].as_ref().unwrap().permitted);</span>
 <span id="L668">    });</span>
 <span id="L669">}</span>
@@ -862,4 +862,30 @@
 <span id="L841">    }</span>
 <span id="L842">}</span>
 <span id="L843"></span>
-<span id="L844">mod manual_commit;</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L844">mod manual_commit;</span>
+<span id="L845"></span>
+<span id="L846">#[cfg(feature = &quot;key-migration-v31&quot;)]</span>
+<span id="L847">#[test]</span>
+<span id="L848">fn ownership_handover_moves_only_the_owner_derived_permit() {</span>
+<span id="L849">    sp_io::TestExternalities::default().execute_with(|| {</span>
+<span id="L850">        let id = create(b&quot;HOLDER&quot;, Mode::Yuma, 1);</span>
+<span id="L851">        for who in [99, 1, 2] { enroll(&amp;id, who, 2); }</span>
+<span id="L852">        let mut s = state(&amp;id).unwrap();</span>
+<span id="L853">        s.config.permits = 1;</span>
+<span id="L854">        set_permits(&amp;id, &amp;mut s, &amp;[0, 0, 100], &amp;account(99));</span>
+<span id="L855">        save(&amp;id, &amp;s);</span>
+<span id="L856">        let permissions = || state(&amp;id).unwrap().members.iter().flatten().map(|m| m.permitted).collect::&lt;Vec&lt;_&gt;&gt;();</span>
+<span id="L857">        assert_eq!(permissions(), [true, false, true]);</span>
+<span id="L858">        OwnerSeat::remove(&amp;id); // Pre-upgrade ambiguity must not create a new permit.</span>
+<span id="L859">        assert!(transfer_owner_permit(&amp;id, &amp;account(99), &amp;account(1)).is_err());</span>
+<span id="L860">        assert_eq!(permissions(), [true, false, true]);</span>
+<span id="L861">        set_permits(&amp;id, &amp;mut s, &amp;[0, 0, 100], &amp;account(99));</span>
+<span id="L862">        transfer_owner_permit(&amp;id, &amp;account(99), &amp;account(1)).unwrap();</span>
+<span id="L863">        assert_eq!(permissions(), [false, true, true]);</span>
+<span id="L864">        // The third member already earned a permit. It retains it after two transfers.</span>
+<span id="L865">        transfer_owner_permit(&amp;id, &amp;account(1), &amp;account(2)).unwrap();</span>
+<span id="L866">        assert_eq!(permissions(), [false, false, true]);</span>
+<span id="L867">        transfer_owner_permit(&amp;id, &amp;account(2), &amp;account(99)).unwrap();</span>
+<span id="L868">        assert_eq!(permissions(), [true, false, true]);</span>
+<span id="L869">    });</span>
+<span id="L870">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

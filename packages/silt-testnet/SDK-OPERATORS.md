@@ -112,6 +112,8 @@ For a fresh network with four or more seats, the minimum signer count must be sm
 
 In the upgrade rehearsal, all nodes ran the new host binary with the original v29 Wasm. One validator held 75% of the backing. Stopping it held the v29 chain at block 48. It returned before the nodes installed v30 at block 51. Block 53 was the first checkpoint using equal votes. The same validator then went offline again, and the other three finalized through 58. A fresh archive node replayed the change from genesis and agreed with the other five on block 61. [Upgrade and replay results](../../substrate/localnet/verified-sdk-v29-v30-equal-votes-upgrade.json)
 
+To exercise the combined v31 candidate, add `--build-arg SILT_BUILD_KEY_MIGRATION=true` to the v30 Docker build and give the image the tag `silt-sdk:key-migration-v31`. Use `--version 31 --image silt-sdk:key-migration-v31` with the same rehearsal. The JSON field `allSignedPayout` contains the seven individual credits and their total for the heavily backed seat on a block where all four signed.
+
 ## Start an operator
 
 The examples below use the executables from the image. Mount a private data directory writable only by the operator at `/data` and the agreed spec read-only at `/chain/silt-raw.json`. Keep the whole data directory on durable storage. Set up the peer connection with the other operators' reachable multiaddresses. The default RPC port is 9944 and the peer port is 30333. Use the local RPC endpoint for wallet commands.
@@ -191,4 +193,4 @@ The current SDK build compacts the validator’s local vote records automaticall
 
 The agreed raw genesis fixes the runtime Wasm. A node software update that preserves the protocol can reopen that chain's data. This testnet has no on-chain authority to replace the runtime. Changing its rules requires an agreed new testnet genesis or a future upgrade mechanism. The older v7-to-v8 migration drill exercised the historical host. Archive the exact spec, binaries and public election manifest alongside backups.
 
-Silt uses ML-DSA-65 for transactions and checkpoint signatures. Ordinary prefix-42 addresses still require a Silt-compatible signer. The SDK also generates an Ed25519 peer identity for network connections. This transport identity grants no right to spend SILT or certify blocks. Keep the RPC server local to the operator or expose an explicitly secured endpoint.
+Silt uses ML-DSA-65 by default for transactions and for validator checkpoint signatures. An imported Bittensor spending key uses classical sr25519. Ordinary prefix-42 addresses still require a Silt-compatible signer. The SDK also generates an Ed25519 peer identity for network connections. This transport identity grants no right to spend SILT or certify blocks. Keep validator RPC private. A separate HTTPS observer can serve wallets. [Verify wallet RPC and private peer connections](TRANSPORT-SECURITY.md)

@@ -85,7 +85,7 @@ def launch_funded_localnet(home, image, wallet, *, expected_version, before_elec
         print(f"Fresh v{expected_version} genesis {genesis}. Four elected validators and the observer finalized block {terminal + 1}.",
               flush=True)
         owner = json.loads(subprocess.check_output([sys.executable, ROOT / "substrate/clients/siltcli",
-                            "--json", "--home", home / "wallets", "--wallet-bin", wallet, "wallet", "create"],
+                            "--json", "--home", home / "wallets", "--wallet-bin", wallet, "wallet", "create", "--unencrypted"],
                            text=True))
         miner = operators[0]
         transfer = {"Transfer": {"to": list(bytes.fromhex(owner["account"])), "amount": 2_000_000_000}}

@@ -71,8 +71,12 @@ def create_wallet(args, import_bittensor=False, link_bittensor=False):
             require(identity["scheme"] == BITTENSOR_SCHEME, "unexpected imported wallet scheme")
             require(not args.expect_address or identity["bittensor_address"] == args.expect_address,
                     "derived address differs from the expected Bittensor address; check your derivation")
-        else:
+        elif getattr(args, "unencrypted", False):
             identity = local(args.wallet_bin, "keygen", key)
+        else:
+            from sdk_wallet import wallet_password
+            identity = local(args.wallet_bin, "keygen-encrypted", key,
+                             data={"password": wallet_password(confirm=True)})
         data = {"name": args.account, "scheme": SCHEME, **identity}
         with (staged / "account.json").open("x") as out:
             json.dump(data, out)
@@ -151,6 +155,47 @@ def election(chain):
     return {**manifest, "anchor": f"{height}:{block}"}
 
 
+def check_session_file(path):
+    require(path.is_file(), "validator signing key unavailable; select the authorized --session-key FILE")
+    info = path.stat()
+    require(info.st_size == 32 and info.st_mode & 0o077 == 0,
+            "validator key must be a private owner-only 32-byte seed; use chmod 600 on the authorized session file")
+
+def active_session_file(args, identity):
+    directory = wallet_dir(args)
+    expected = None
+    if args.genesis:
+        try:
+            chain = chain_for(args)
+            _, block = chain.head()
+            if not consensus(chain, block)["pos"]:
+                _, block = chain.head(False)
+            funds = chain.query({"Account": {"account": list(bytes.fromhex(identity["account"]))}}, block)
+            if funds["stake"]["bonded"] or funds["stake"]["active_exposure"]:
+                expected = bytes(funds["stake"]["signing_key"]).hex()
+        except OSError:
+            # The operator may be restarting the only node that serves this RPC.
+            pass
+    explicit = getattr(args, "session_key", None)
+    rotated = directory / "sessions"
+    original = directory / "validator-session.key"
+    if explicit is not None:
+        key = explicit
+    elif expected and (rotated / (expected + ".key")).is_file():
+        key = rotated / (expected + ".key")
+    else:
+        require(expected or not rotated.exists(),
+                "multiple validator key generations exist; use a synced RPC and pinned --genesis or pass --session-key FILE for the confirmed active signing key")
+        key = original if original.is_file() else directory / "wallet.key"
+    check_session_file(key)
+    actual = local(args.wallet_bin, "address", key)["account"]
+    if key == directory / "wallet.key":
+        require(actual == identity["account"], "historical signing file differs from the named wallet")
+    if expected:
+        require(actual == expected, f"selected validator key differs from active signing key {expected}; use --session-key FILE for the active key")
+    return key
+
+
 def start_node(args, identity):
     require(args.chain.is_file(), "provide the network's shared raw specification with --chain")
     extra = args.node_args
@@ -168,7 +213,8 @@ def start_node(args, identity):
         argv += ["--mine-to", identity["address"]]
     if args.command == "validate" or args.as_validator:
         require(identity.get("scheme") != BITTENSOR_SCHEME, "chain validators use an ML-DSA-65 signing wallet")
-        argv += ["--validator-key", str(signing_key(args, identity))]
+        session_key = active_session_file(args, identity)
+        argv += ["--validator-key", str(session_key)]
     if args.election_anchor:
         argv += ["--election-anchor", args.election_anchor]
     os.execvp(argv[0], argv + extra)
@@ -237,6 +283,49 @@ def transfer(args, identity):
     return {**result, "amount_grains": args.amount, "recipient": recipient["address"]}
 
 
+def session_proof(args, chain, identity, custody, session_key, nonce):
+    check_session_file(session_key)
+    require(session_key != custody, "choose a separate online validator session key")
+    proof = local(args.wallet_bin, "session-proof", session_key, data={
+        "genesis": chain.genesis, "stash": identity["account"], "nonce": nonce})
+    require(bytes(proof["key"]).hex() != identity["account"], "validator session key must differ from custody")
+    return proof
+
+
+def rotate_session(args, identity):
+    require(identity.get("scheme") != BITTENSOR_SCHEME, "validator session rotation requires an ML-DSA-65 stash")
+    chain = chain_for(args, signing=True)
+    key = signing_key(args, identity)
+    snapshot = chain.head()
+    require(consensus(chain, snapshot[1])["pos"], "rotate a funded validator session after the NPoS handoff")
+    account = chain.query({"Account": {"account": list(bytes.fromhex(identity["account"]))}}, snapshot[1])
+    require(account["stake"]["bonded"] > 0, "session rotation requires a funded validator")
+    require(account["stake"].get("next_key") is None, "a session rotation is already pending")
+    session_key = args.session_key
+    # The directory also records a rotation attempt when its key lives on another device.
+    # On restart without an RPC, require explicit selection of the confirmed active key.
+    sessions = wallet_dir(args) / "sessions"
+    sessions.mkdir(mode=0o700, exist_ok=True)
+    if session_key is None:
+        with tempfile.TemporaryDirectory(prefix=".create-", dir=sessions) as temp:
+            stage = Path(temp) / "session.key"
+            public = local(args.wallet_bin, "keygen-session", stage)
+            session_key = sessions / (public["account"] + ".key")
+            os.link(stage, session_key)
+            sync_directory(sessions)
+    proof = session_proof(args, chain, identity, key, session_key, account["nonce"])
+    require(proof["key"] != account["stake"]["signing_key"], "this session key is already active")
+    action = {"Paid": {"fee": "Native", "call": {"Stake": {"Rotate": proof}}}}
+    preview = chain.prepare(key, action, identity=identity, snapshot=snapshot)
+    fee = chain.query("Supply", snapshot[1])["fee"]
+    require(account["free"] >= fee, "leave enough spendable SILT for the rotation fee")
+    tx = submit_transaction(chain, key, preview, action, True, True, identity["address"], fee)
+    display = session_key
+    if os.environ.get("SILT_WALLET_DISPLAY_HOME") and session_key.is_relative_to(args.home):
+        display = Path(os.environ["SILT_WALLET_DISPLAY_HOME"]) / session_key.relative_to(args.home)
+    return {**tx, "requestedSigningKey": bytes(proof["key"]).hex(), "sessionFile": str(display)}
+
+
 def bond(args, identity):
     require(identity.get("scheme") != BITTENSOR_SCHEME, "a chain validator self-bond requires an ML-DSA-65 wallet; an sr25519 holder can nominate")
     chain = chain_for(args, signing=True)
@@ -251,6 +340,20 @@ def bond(args, identity):
     require(account["free"] >= args.amount + fee,
             f"bond requires {silt_amount(args.amount + fee)} including the {silt_amount(fee)} fee; "
             f"available {silt_amount(account['free'])}")
+    session_key = getattr(args, "session_key", None)
+    encrypted = key.stat().st_size != 32 if isinstance(key, Path) else False
+    if account["stake"]["bonded"] == 0 and (session_key is not None or encrypted):
+        require(preview["spec_version"] >= 31,
+                "a first bond with separate validator keys requires Silt v31; ordinary wallets can nominate on earlier networks")
+        session_key = session_key or wallet_dir(args) / "validator-session.key"
+        if not session_key.exists():
+            local(args.wallet_bin, "keygen-session", session_key)
+        proof = session_proof(args, chain, identity, key, session_key, preview["nonce"])
+        action = {"Paid": {"fee": "Native", "call": {"Stake": {"BondWithSigner": {"amount": args.amount, **proof}}}}}
+        # The possession proof and the custodian both sign this specific snapshot's nonce.
+        preview = chain.prepare(key, action, identity=identity, snapshot=(preview["height"], preview["block"]))
+    elif session_key is not None:
+        raise ValueError("--session-key on bond is for the initial validator bond")
     result = submit_transaction(chain, key, preview, action, use_final, not args.submit_only, identity["address"], fee)
     return {**result, "bond_grains": args.amount}
 
@@ -371,6 +474,8 @@ def parse_args():
     window.add_argument("--all", dest="from_block", action="store_const", const=0,
                         help="count all staking earnings since launch; requires the node to retain that history")
     rewards.add_argument("--to-block", type=int, help="inclusive last block (default: latest finalized)")
+    rotate = sub.add_parser("rotate-session", help="authorize a replacement online validator key for a future election")
+    rotate.add_argument("--session-key", type=Path, help="existing replacement session key; defaults to a fresh key")
     nom = sub.add_parser("nominate", help="stake additional SILT with one or more validator staking addresses")
     nom.add_argument("amount", type=amount_grains, help="additional SILT to stake, e.g. 0.25")
     nom.add_argument("targets", nargs="+", help="one to 16 validator staking addresses")
@@ -384,6 +489,14 @@ def parse_args():
     wallet = sub.add_parser("wallet", help="create, import or inspect a named wallet")
     w = wallet.add_subparsers(dest="wallet_action", required=True)
     create = w.add_parser("create", help="create a new ML-DSA-65 wallet offline")
+    create.add_argument("--unencrypted", action="store_true", help="create a raw seed for disposable tests or a legacy signer")
+    backup = w.add_parser("encrypt-backup", help="make a protected copy of a historical raw ML-DSA wallet")
+    backup.add_argument("--output", type=Path, help="new file; default wallet.encrypted-backup beside wallet.key")
+    verify = w.add_parser("verify-backup", help="authenticate an ML-DSA backup against this account")
+    verify.add_argument("file", type=Path, nargs="?", help="defaults to the named wallet.key")
+    for command, help_text in [("approve-release", "sign a reviewed release proposal offline"),
+                               ("accept-steward", "accept a reviewed incoming steward appointment offline")]:
+        w.add_parser(command, help=help_text).add_argument("request", type=Path, help="reviewed proposal JSON")
     imported = w.add_parser("import-bittensor", help="import an existing sr25519 mnemonic or secret URI offline")
     imported.add_argument("--expect-address", help="check the derived Bittensor SS58 address before saving")
     linked = w.add_parser("link-bittensor", help="sign with an existing Bittensor wallet directory")
@@ -406,13 +519,15 @@ def parse_args():
         node.add_argument("--base-path", type=Path, required=True, help="persistent data directory for this node")
         if name == "mine":
             node.add_argument("--as-validator", action="store_true", help="also vote when this account is elected")
+        node.add_argument("--session-key", type=Path, help="online ML-DSA session seed authorized by the validator stash")
         node.add_argument("--election-anchor", help="independently checked first election HEIGHT:0xHASH")
         node.add_argument("node_args", nargs=argparse.REMAINDER, help="supply extra SDK node options after --")
     b = sub.add_parser("bond", help="bond a SILT amount from the named account")
     b.add_argument("amount", type=amount_grains, help="amount in SILT, e.g. 0.15")
+    b.add_argument("--session-key", type=Path, help="use this separate ML-DSA session key when creating the first bond")
     b.add_argument("--mined", action="store_true", help="use the provisional tip (automatic during bootstrap)")
     b.add_argument("--submit-only", action="store_true", help="return after pool submission, before inclusion")
-    for command in (st, el, vals, position, rewards, nom, unstake, unbond, wd, create, imported, linked, show, wallets, b, send):
+    for command in (st, el, vals, position, rewards, rotate, nom, unstake, unbond, wd, *w.choices.values(), b, send):
         command.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     actions = position.add_subparsers(dest="stake_action")
     listing = actions.add_parser("list", help="show this wallet's chain staking position")
@@ -478,6 +593,32 @@ def main():
             result = staking_rewards(chain, identity["account"], args.from_block, args.to_block)
             result["address"] = identity["address"]
             message = None if args.json else format_rewards(result)
+    elif args.command == "wallet" and args.wallet_action in ("encrypt-backup", "verify-backup", "approve-release", "accept-steward"):
+        from sdk_wallet import wallet_password
+        ident = public_wallet(args)
+        require(ident["scheme"] == SCHEME, "this operation requires a native ML-DSA wallet")
+        key = wallet_dir(args) / "wallet.key"
+        if args.wallet_action == "encrypt-backup":
+            key = signing_key(args, ident)
+            require(key.stat().st_size == 32, "a legacy raw spending seed is required")
+            target = args.output or key.with_name("wallet.encrypted-backup")
+            require(not target.exists(), "choose a new backup path")
+            result = local(args.wallet_bin, "protect-legacy", key, target, data={"password": wallet_password(confirm=True)})
+            message = f"Verified encrypted backup  {target}"
+        elif args.wallet_action == "verify-backup":
+            target = args.file or key
+            with target.open("rb") as backup_file:
+                require(os.fstat(backup_file.fileno()).st_size == 116 and backup_file.read(8) == b"SILTML31",
+                        "verify-backup requires an encrypted native wallet file")
+            result = local(args.wallet_bin, "verify-backup", target, data={"password": wallet_password()})
+            message = f"Verified spending key for  {ident['address']}"
+        else:
+            request = json.loads(args.request.read_text())
+            require(isinstance(request, dict) and set(request) == {"genesis", "intent"}, "expected a reviewed release request")
+            command = "steward-sign" if args.wallet_action == "approve-release" else "steward-accept"
+            result = local(args.wallet_bin, command, signing_key(args, ident), data=request)
+            message = json.dumps(result,indent=2)
+        require(result["account"] == ident["account"], "key differs from the named wallet")
     elif args.command == "wallet" and args.wallet_action == "list":
         result = list_wallets(args)
         message = "\n".join(f"{w['name']}  {w['address']}" for w in result) or "No local wallets."
@@ -494,8 +635,9 @@ def main():
         if args.wallet_action == "link-bittensor":
             message += "\nThe private key stays in your Bittensor wallet."
         elif created:
-            message += f"\nBack up the private key file offline: {wallet_dir(args) / 'wallet.key'}"
-    elif args.command in ("transfer", "bond", "nominate", "unstake", "unbond", "withdraw"):
+            backup = Path(os.environ.get("SILT_WALLET_DISPLAY_HOME", args.home)) / "accounts" / args.account / "wallet.key"
+            message += f"\nBack up the private key file offline: {backup}"
+    elif args.command in ("transfer", "bond", "rotate-session", "nominate", "unstake", "unbond", "withdraw"):
         identity = public_wallet(args)
         if args.command == "transfer":
             result = transfer(args, identity)
@@ -503,6 +645,9 @@ def main():
         elif args.command == "bond":
             result = bond(args, identity)
             description = "Bond  " + silt_amount(result["bond_grains"])
+        elif args.command == "rotate-session":
+            result = rotate_session(args, identity)
+            description = f"Queued session key {result['requestedSigningKey']}"
         elif args.command == "nominate":
             result = nominate(args, identity)
             description = "Nomination  " + silt_amount(result["amount_grains"])
@@ -519,6 +664,8 @@ def main():
         fee_label = "Quoted fee" if result["state"] == "submitted" else "Fee"
         message = (f"{description} · {label[result['state']]}{height}\n"
                    f"{fee_label}   {silt_amount(result['fee_grains'])}\nTransaction  {result['extrinsic_hash']}")
+        if args.command == "rotate-session":
+            message += f"\nSession key file  {result['sessionFile']}\nWait for status to show this key as active before restarting the validator."
         if args.command == "nominate":
             message += "\nRun siltcli stake to see when an election assigns your backing."
         if args.command == "unbond" and result["immediate"] is False:

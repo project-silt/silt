@@ -179,6 +179,9 @@ pub enum Query {
     BookPage {asset: AssetId, side: market::Side, after: Option<(u64,u64)>, limit: u16},
     #[codec(index = 98)]
     OwnOrdersPage {asset: AssetId, account: Account, after: Option<u64>, limit: u16},
+    #[cfg(feature = "key-migration-wire")]
+    #[codec(index = 100)]
+    CustodyOffer { asset: AssetId, role: crate::migration::Role },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
@@ -286,6 +289,9 @@ pub enum Answer {
     BookPage(market::BookPage),
     #[codec(index = 98)]
     OwnOrdersPage(market::OwnOrdersPage),
+    #[cfg(feature = "key-migration-wire")]
+    #[codec(index = 100)]
+    CustodyOffer(Option<crate::migration::Offer>),
 }
 
 fn preview_relay(call: crate::epochs::EpochCall) -> Answer {
@@ -299,6 +305,8 @@ fn preview_relay(call: crate::epochs::EpochCall) -> Answer {
 
 pub fn execute(query: Query) -> Answer {
     match query {
+        #[cfg(feature = "key-migration-wire")]
+        Query::CustodyOffer { asset, role } => Answer::CustodyOffer(crate::migration::offer(&asset, &role)),
         Query::BookPage { asset, side, after, limit } => market::page(&asset,side,after,limit).map(Answer::BookPage).unwrap_or_else(Answer::Error),
         Query::OwnOrdersPage { asset,account,after,limit } => market::owned(&asset,&account,after,limit).map(Answer::OwnOrdersPage).unwrap_or_else(Answer::Error),
         Query::MechanismTerms { asset, mechanism } => {

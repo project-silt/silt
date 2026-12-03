@@ -28,7 +28,7 @@ def transfer(node, observer, account, amount):
 
 
 def new_nominator(node, observer):
-    ident = holder_cli(node, "wallet", "create")
+    ident = holder_cli(node, "wallet", "create", *node.disposable_wallet_args(node.cli_args()[0]))
     funding = transfer(node, observer, ident["account"], 80_000_000)
     return dict(account=ident["account"], address=ident["address"], validator=node.account, funding=funding)
 

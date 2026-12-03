@@ -137,6 +137,16 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
                 | market::MarketCall::Replace { .. },
             ) => books += 2,
             EconomicCall::Market(_) => books += 1,
+            #[cfg(feature = "key-migration-wire")]
+            EconomicCall::Custody(crate::migration::Call::Accept { asset, .. }) => {
+                // The acceptance can inspect the epoch and clear an operator’s work records.
+                epoch_cost = roster_call(asset).saturating_add(retirement(asset));
+            }
+            #[cfg(feature = "key-migration-wire")]
+            EconomicCall::Custody(_) => {
+                // Offering and canceling only address the subnet, its controller and one offer.
+                epoch_cost = Weight::from_parts(32 * MILLISECOND, 128 * 1024);
+            }
             EconomicCall::Delegation(
                 delegation::DelegationCall::BuyAndStake { .. }
                 | delegation::DelegationCall::WithdrawAndSell { .. },
@@ -172,6 +182,11 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
                 | subnets::SubnetCall::VoteRound { .. }
                 | subnets::SubnetCall::CloseRound { .. },
             ) => time += 32 * MILLISECOND,
+            #[cfg(feature = "key-migration-wire")]
+            EconomicCall::Stake(staking::StakeCall::BondWithSigner { .. }) => {
+                // One ML-DSA possession proof plus a read of the bounded elected exposures.
+                epoch_cost += Weight::from_parts(30 * MILLISECOND, 1024 * 1024);
+            }
             EconomicCall::Stake(
                 staking::StakeCall::Report { .. } | staking::StakeCall::Rotate { .. },
             ) => time += 10 * MILLISECOND,

@@ -4,6 +4,14 @@ December 2, 2026 · SDK v20 audit and follow-up through the release-steward rehe
 
 The invitation build completed a Docker handoff and a validator-outage rehearsal. A subsequent review found issues in validator restart behavior, branch lookup, signing clients and packaging. The results below identify what was verified on the corrected build and what remains open for public deployment.
 
+## Upgrading an existing v30 chain
+
+Four validators and an active nominator carried their stake into the ordinary v31 runtime. The upgrade finalized at block 49. A payment signed by the stock v30 wallet before the upgrade finalized once at block 50. A v31 wallet produced identical signed bytes for the same account, nonce and transfer. The recipient received 0.025 SILT and the sender paid the 0.001 SILT fee. All six nodes, including a fresh archive observer, agreed at block 52. Both versions used ML-DSA-65 and equal validator votes. [Upgrade receipt](../substrate/localnet/verified-sdk-v30-v31-key-migration-upgrade.json) · [Rehearsal runner](../substrate/localnet/sdk_key_migration_upgrade.py)
+
+## Rehearsing a future signature change
+
+Silt uses ML-DSA-65 from genesis. On an isolated Docker network, four elected validators rotated to independent ML-DSA-87 keys, another parameter set in the same family. Block 64 carried ML-DSA-65 signatures and block 65 carried ML-DSA-87 signatures. A new archive node replayed the change from genesis using the same first-election anchor. OpenSSL independently verified 41 signatures. A separate offline transcript exercised a hash-based successor, SLH-DSA, for account authorization. Both successor schemes are experimental. [Reproduction guide](../substrate/localnet/signature_rehearsal/README.md) · [Finalized localnet results](../substrate/localnet/signature_rehearsal/verified-localnet.json) · [Offline cross-family transcript](../substrate/localnet/signature_rehearsal/verified-cross-family.json)
+
 ## Changing release signers
 
 An archive validator and a pruning observer started on v26 with three test stewards. The first replacement proposal received both incoming keys' consent and was cancelled before activation. A second proposal stayed pending after the notice elapsed until the last incoming key consented at block 51. The observer then relayed the exact activation that the validator had refused earlier. It finalized at block 52. The two newly appointed stewards approved v27 at 53 without the founding operator's retained key.
@@ -85,3 +93,10 @@ The review found no matches for the checked identifiers or credential patterns a
 A single-machine Docker run can exercise distinct mining histories, quorum rules, signatures and accounting. All those processes still depend on the same machine, power and network. A second independently reachable operator is the next meaningful test. For mainnet, test the production parameters and upgrade process and arrange independent review of the consensus and monetary code. No mainnet release has been qualified by this audit.
 
 [Review of invitation build dependencies](../packages/silt-testnet/V20-REVIEWED.md) · [Previous packaged acceptance](../packages/silt-testnet/V20-OPERATOR-CANDIDATE.md) · [Multi-host runbook](../packages/silt-testnet/SEPARATE-HOSTS.md)
+
+
+## Validator signing, wallets and network connections
+
+The v31 personal localnet finalized the mining handoff with the spending key offline. The encrypted wallet retained the block rewards while a separate session key signed for its elected seat. The operator later rotated that session key. The replacement signed both phases of block 49. The compatibility rehearsal moved an imported Bittensor account’s funds and subnet permissions to ML-DSA-65. [Validator custody](../substrate/localnet/verified-sdk-v31-encrypted-validator.json) · [Subnet migration](../substrate/localnet/verified-sdk-v31-operator-key-migration.json)
+
+The private-peer and RPC tests check different connections. The v30 nodes synchronized through a mutually authenticated gateway. The TLS client reached a real node and refused an untrusted issuer or unexpected genesis. The timing runner also exercised the combined v31 runtime with four elected validators. [Peer test](../substrate/localnet/verified-sdk-v30-private-peer-tls.json) · [RPC test](../substrate/localnet/verified-sdk-v30-rpc-transport.json) · [v31 finality timing](../substrate/localnet/verified-sdk-v31-four-seat-timing.json) · [Operator instructions](../packages/silt-testnet/TRANSPORT-SECURITY.md)

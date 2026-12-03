@@ -46,6 +46,40 @@ fn heights(spec: &Genesis, first: u32, last: u32) {
     }
 }
 
+#[cfg(feature = "key-migration-v31")]
+#[test]
+fn founder_session_proof_binds_chain_stash_and_nonce_before_election() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        SessionsEnabled::<Runtime>::put(true);
+        crate::add_balance(&A, 50).unwrap();
+        crate::add_balance(&B, 50).unwrap();
+        let spec = spec(1);
+        let signer = Signer::from_seed(&[17; 32]);
+        let key = signer.account();
+        let make = |stash, nonce| StakeCall::BondWithSigner {
+            amount: 20,
+            key,
+            proof: signer.sign_action(&GENESIS, &rotation_payload(stash, &key, nonce)),
+        };
+        let initial = sp_io::storage::root(sp_runtime::StateVersion::V1);
+        assert!(act(&spec, &A, 5, make(&B, 0)).is_err());
+        assert!(act(&spec, &A, 5, make(&A, 1)).is_err());
+        assert!(dispatch(&[7; 32], &spec, 5, &A, &make(&A, 0)).is_err());
+        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), initial);
+        act(&spec, &A, 5, make(&A, 0)).unwrap();
+        assert_eq!(signing_key(A), key);
+        assert_eq!(Claims::get(key), Some(A));
+        assert_eq!(Bonds::<Runtime>::get(A), 20);
+        assert_eq!(Free::<Runtime>::get(A), 30);
+        assert_eq!(Free::<Runtime>::get(key), 0);
+        assert!(act(&spec, &A, 5, make(&A, 0)).is_err());
+        assert!(act(&spec, &B, 5, make(&B, 0)).is_err());
+        assert_eq!(Free::<Runtime>::get(B), 50);
+        Elected::<Runtime>::put(crate::elect_funded_stake(1).unwrap());
+        assert_eq!(crate::committee(), vec![(key, 20)]);
+    });
+}
+
 #[test]
 fn fallback_retains_active_principal_through_arbitrarily_many_unlock_heights() {
     sp_io::TestExternalities::default().execute_with(|| {
@@ -493,13 +527,21 @@ fn launch_funding_requires_self_bonds_and_can_choose_a_self_funded_alternative()
 #[cfg(feature = "instant-exit-v29")]
 #[test]
 fn four_full_electorates_fit_one_fallback_suspension_bucket() {
-    let old: BoundedVec<Account,ConstU32<192>> = (0u16..192).map(|i| {
-        let mut key = [0;32]; key[..2].copy_from_slice(&i.to_le_bytes()); key
-    }).collect::<Vec<_>>().try_into().unwrap();
-    let mut bucket: BoundedVec<Account,ExpiryLimit> = Decode::decode(&mut old.encode().as_slice()).unwrap();
+    let old: BoundedVec<Account, ConstU32<192>> = (0u16..192)
+        .map(|i| {
+            let mut key = [0; 32];
+            key[..2].copy_from_slice(&i.to_le_bytes());
+            key
+        })
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let mut bucket: BoundedVec<Account, ExpiryLimit> =
+        Decode::decode(&mut old.encode().as_slice()).unwrap();
     for i in 192u16..256 {
-        let mut key = [0;32]; key[..2].copy_from_slice(&i.to_le_bytes());
+        let mut key = [0; 32];
+        key[..2].copy_from_slice(&i.to_le_bytes());
         bucket.try_push(key).unwrap();
     }
-    assert!(bucket.try_push([255;32]).is_err());
+    assert!(bucket.try_push([255; 32]).is_err());
 }

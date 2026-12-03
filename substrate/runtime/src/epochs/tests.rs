@@ -657,13 +657,13 @@ fn yuma_permits_use_normalized_q32_while_null_elects_by_raw_stake() {
         }
         let mut s = state(&id).unwrap();
         s.config.permits = 3;
-        set_permits(&mut s, &[1, (1 << 40) + 1, 1 << 40], &account(99));
+        set_permits(&id, &mut s, &[1, (1 << 40) + 1, 1 << 40], &account(99));
         assert!(!s.members[0].as_ref().unwrap().permitted);
         s.config.permits = 1;
-        set_permits(&mut s, &[(1 << 39) + 1, 1 << 39, 1 << 40], &account(99));
+        set_permits(&id, &mut s, &[(1 << 39) + 1, 1 << 39, 1 << 40], &account(99));
         assert!(s.members[2].as_ref().unwrap().permitted);
         s.config.mode = Mode::Null;
-        set_permits(&mut s, &[1, (1 << 40) + 1, 1 << 40], &account(99));
+        set_permits(&id, &mut s, &[1, (1 << 40) + 1, 1 << 40], &account(99));
         assert!(s.members[1].as_ref().unwrap().permitted);
     });
 }
@@ -842,3 +842,29 @@ fn metagraph_reports_upstream_emission_separately_from_alpha_custody() {
 }
 
 mod manual_commit;
+
+#[cfg(feature = "key-migration-v31")]
+#[test]
+fn ownership_handover_moves_only_the_owner_derived_permit() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let id = create(b"HOLDER", Mode::Yuma, 1);
+        for who in [99, 1, 2] { enroll(&id, who, 2); }
+        let mut s = state(&id).unwrap();
+        s.config.permits = 1;
+        set_permits(&id, &mut s, &[0, 0, 100], &account(99));
+        save(&id, &s);
+        let permissions = || state(&id).unwrap().members.iter().flatten().map(|m| m.permitted).collect::<Vec<_>>();
+        assert_eq!(permissions(), [true, false, true]);
+        OwnerSeat::remove(&id); // Pre-upgrade ambiguity must not create a new permit.
+        assert!(transfer_owner_permit(&id, &account(99), &account(1)).is_err());
+        assert_eq!(permissions(), [true, false, true]);
+        set_permits(&id, &mut s, &[0, 0, 100], &account(99));
+        transfer_owner_permit(&id, &account(99), &account(1)).unwrap();
+        assert_eq!(permissions(), [false, true, true]);
+        // The third member already earned a permit. It retains it after two transfers.
+        transfer_owner_permit(&id, &account(1), &account(2)).unwrap();
+        assert_eq!(permissions(), [false, false, true]);
+        transfer_owner_permit(&id, &account(2), &account(99)).unwrap();
+        assert_eq!(permissions(), [true, false, true]);
+    });
+}

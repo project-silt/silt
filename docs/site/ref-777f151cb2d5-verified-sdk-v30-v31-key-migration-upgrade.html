@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>verified-sdk-v30-v31-key-migration-upgrade.json · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>verified-sdk-v30-v31-key-migration-upgrade.json</div><article><p class="source-path">Repository source</p><h1>verified-sdk-v30-v31-key-migration-upgrade.json</h1><p><code>substrate/localnet/verified-sdk-v30-v31-key-migration-upgrade.json</code></p><pre class="source-code"><code><span id="L1">{</span>
+<span id="L2">  &quot;scope&quot;: &quot;Ordinary release upgrade on one Docker host. Four validators, two observers, pinned first election.&quot;,</span>
+<span id="L3">  &quot;sourceImage&quot;: &quot;sha256:21921abbe48ea2a4036b28832c927d611b4a481a005b2d4734fa33b4bb014eda&quot;,</span>
+<span id="L4">  &quot;targetImage&quot;: &quot;sha256:a759ca705050adb1d0715c7504c0ffb47feef0bf7484e1cf3224f413e16ebaee&quot;,</span>
+<span id="L5">  &quot;genesis&quot;: &quot;0xcefbf1a29f351f7280b18832d14355861168d9f9dc745c7fd15f2822c820594b&quot;,</span>
+<span id="L6">  &quot;sourceWasmSha256&quot;: &quot;fe4388ba35f7158147a44e4eb4e26759e424460946e6325bb5506a6c11886e9b&quot;,</span>
+<span id="L7">  &quot;targetWasmSha256&quot;: &quot;3b1b5153b8027c8d145068ceb52a472890484c381d846f8ea6ece5bb22d699fe&quot;,</span>
+<span id="L8">  &quot;applied&quot;: {</span>
+<span id="L9">    &quot;height&quot;: 49,</span>
+<span id="L10">    &quot;oldVersion&quot;: 30,</span>
+<span id="L11">    &quot;newVersion&quot;: 31,</span>
+<span id="L12">    &quot;codeHash&quot;: &quot;0xed221d0a52970458ac19aca8fbaf9b33d505e02df2093b61fb68d36df2158e66&quot;</span>
+<span id="L13">  },</span>
+<span id="L14">  &quot;preSignedWhileSpec&quot;: 30,</span>
+<span id="L15">  &quot;oldAndNewSignerProducedIdenticalBytes&quot;: true,</span>
+<span id="L16">  &quot;existingAccount&quot;: &quot;3ba2ba5f6cd3e924cf18d5db36725942b663ea9d898dd7f509996fbd73333ffd&quot;,</span>
+<span id="L17">  &quot;existingNominationGrains&quot;: 400000000,</span>
+<span id="L18">  &quot;nominationHeight&quot;: 36,</span>
+<span id="L19">  &quot;selfBonds&quot;: {</span>
+<span id="L20">    &quot;36e93aa5a8cc431a27be9d0f736af1a84c1111883573f4955c6d35151b530986&quot;: 150000000,</span>
+<span id="L21">    &quot;282976098eb613293c8faed60409c7809435b51fde3c6e8b6ec58b93c544a72d&quot;: 150000000,</span>
+<span id="L22">    &quot;33204a1337022f4ec3876931867b13be20ad31fac6cbc520497dd6871efc7309&quot;: 150000000,</span>
+<span id="L23">    &quot;182eaaa60a61ba366f5fa7181f2f90525a4a4cb6ceed66128c972b0c6e493966&quot;: 150000000</span>
+<span id="L24">  },</span>
+<span id="L25">  &quot;paidAt&quot;: 50,</span>
+<span id="L26">  &quot;paymentExtrinsic&quot;: &quot;0xa6761768d9b45a86f092ca151dd34cfde582300cffd5714c067ca23277933990&quot;,</span>
+<span id="L27">  &quot;checkedInclusions&quot;: {</span>
+<span id="L28">    &quot;upgrade&quot;: 1,</span>
+<span id="L29">    &quot;payment&quot;: 1</span>
+<span id="L30">  },</span>
+<span id="L31">  &quot;agreeingNodes&quot;: 6,</span>
+<span id="L32">  &quot;finalBlock&quot;: &quot;0x17b38de8d87954f610098c9878af67c8d9c6e39530f0be350ba19dff1a67b2e5&quot;,</span>
+<span id="L33">  &quot;archiveCheckpoints&quot;: [</span>
+<span id="L34">    {</span>
+<span id="L35">      &quot;height&quot;: 48,</span>
+<span id="L36">      &quot;block&quot;: &quot;0x7ccaffe9df7a44a4952596a11c4e2cfc7641e7eb859f4c1becff89991213bb9b&quot;,</span>
+<span id="L37">      &quot;stateRoot&quot;: &quot;0x389254b5f946d582df081ee5fd51db5c1be3bf3fc8044edbede5c6a0bba1a06d&quot;,</span>
+<span id="L38">      &quot;specVersion&quot;: 30,</span>
+<span id="L39">      &quot;ownerFree&quot;: 100000000,</span>
+<span id="L40">      &quot;recipientFree&quot;: 0,</span>
+<span id="L41">      &quot;nonce&quot;: 0,</span>
+<span id="L42">      &quot;posIssued&quot;: 4000000000</span>
+<span id="L43">    },</span>
+<span id="L44">    {</span>
+<span id="L45">      &quot;height&quot;: 49,</span>
+<span id="L46">      &quot;block&quot;: &quot;0xe7c921530bb77a5dcef6083e906749ce26e2c42caa335c6c43dab2b559068a1f&quot;,</span>
+<span id="L47">      &quot;stateRoot&quot;: &quot;0x1e1347e2ebd7a80a6e541bbdcbf06b2ca674528d5ddb37a8b0cd72aac4149759&quot;,</span>
+<span id="L48">      &quot;specVersion&quot;: 31,</span>
+<span id="L49">      &quot;ownerFree&quot;: 100000000,</span>
+<span id="L50">      &quot;recipientFree&quot;: 0,</span>
+<span id="L51">      &quot;nonce&quot;: 0,</span>
+<span id="L52">      &quot;posIssued&quot;: 4250000000</span>
+<span id="L53">    },</span>
+<span id="L54">    {</span>
+<span id="L55">      &quot;height&quot;: 50,</span>
+<span id="L56">      &quot;block&quot;: &quot;0xa5aaf0b165df8537d1d2968013ff6be1ae14b0cc39e923608387e027f7ea0c9c&quot;,</span>
+<span id="L57">      &quot;stateRoot&quot;: &quot;0xba7edd02ec2289d47949c1139b30eceb8dd9a9e7212e7197c5386c295db3f547&quot;,</span>
+<span id="L58">      &quot;specVersion&quot;: 31,</span>
+<span id="L59">      &quot;ownerFree&quot;: 74000000,</span>
+<span id="L60">      &quot;recipientFree&quot;: 25000000,</span>
+<span id="L61">      &quot;nonce&quot;: 1,</span>
+<span id="L62">      &quot;posIssued&quot;: 4500000000</span>
+<span id="L63">    },</span>
+<span id="L64">    {</span>
+<span id="L65">      &quot;height&quot;: 51,</span>
+<span id="L66">      &quot;block&quot;: &quot;0x4acd211f476ca76bd249488c3388e772ddca9d754a7d0bd68e12baacf1933984&quot;,</span>
+<span id="L67">      &quot;stateRoot&quot;: &quot;0xcda64547cac95a46096829b4b13fe65c5b8b953e32b4b484cfe38d55d0adc60a&quot;,</span>
+<span id="L68">      &quot;specVersion&quot;: 31,</span>
+<span id="L69">      &quot;ownerFree&quot;: 74000000,</span>
+<span id="L70">      &quot;recipientFree&quot;: 25000000,</span>
+<span id="L71">      &quot;nonce&quot;: 1,</span>
+<span id="L72">      &quot;posIssued&quot;: 4750000000</span>
+<span id="L73">    },</span>
+<span id="L74">    {</span>
+<span id="L75">      &quot;height&quot;: 52,</span>
+<span id="L76">      &quot;block&quot;: &quot;0x17b38de8d87954f610098c9878af67c8d9c6e39530f0be350ba19dff1a67b2e5&quot;,</span>
+<span id="L77">      &quot;stateRoot&quot;: &quot;0xfb4e3aa422901fc11642b469db724675765efea9d62b20cb682652f48f56c512&quot;,</span>
+<span id="L78">      &quot;specVersion&quot;: 31,</span>
+<span id="L79">      &quot;ownerFree&quot;: 74000000,</span>
+<span id="L80">      &quot;recipientFree&quot;: 25000000,</span>
+<span id="L81">      &quot;nonce&quot;: 1,</span>
+<span id="L82">      &quot;posIssued&quot;: 5000000000</span>
+<span id="L83">    }</span>
+<span id="L84">  ]</span>
+<span id="L85">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

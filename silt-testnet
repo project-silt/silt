@@ -255,7 +255,8 @@ class Peer:
 p=pathlib.Path('/silt/cli/accounts/operator/account.json')
 if not p.exists():
     if sys.argv[1]!='new': raise SystemExit('Missing persistent signing account')
-    subprocess.run(['siltcli','--home','/silt/cli','--account','operator','--json','wallet','create'],check=True,stdout=subprocess.DEVNULL)
+    flags=['--unencrypted'] if '--unencrypted' in subprocess.check_output(['siltcli','wallet','create','--help'],text=True) else []
+    subprocess.run(['siltcli','--home','/silt/cli','--account','operator','--json','wallet','create',*flags],check=True,stdout=subprocess.DEVNULL)
 a=json.loads(p.read_text()); k=p.with_name('wallet.key')
 if not k.is_file(): raise SystemExit('Missing persistent signing key')
 pub=json.loads(subprocess.check_output(['silt-wallet','address',str(k)]))
@@ -615,11 +616,18 @@ def main():
             if not p.active() or not meta["genesis"]:
                 raise ValueError("Start this network and the selected node before invoking siltcli.")
             options = args.args[1:] if args.args[:1] == ["--"] else args.args
+            creating = any(options[i:i+2] == ["wallet", "create"] for i in range(len(options)))
+            if creating and "--unencrypted" not in options:
+                supported = p.inside("siltcli", "wallet", "create", "--help")
+                if "--unencrypted" not in supported:
+                    raise ValueError("This saved practice node uses a legacy wallet binary. Use standalone siltcli wallet create for encrypted custody.")
+            terminal = ["-it"] if sys.stdin.isatty() and sys.stdout.isatty() else []
             sys.exit(
                 subprocess.call(
                     [
                         "docker",
                         "exec",
+                        *terminal,
                         p.name,
                         "siltcli",
                         "--home",

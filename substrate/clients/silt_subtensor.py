@@ -126,6 +126,8 @@ def subnet_graph(chain, ref, height, block, *, include_metrics=False, mechid=0):
                 uid=uid,
                 hotkey=hot,
                 coldkey=cold,
+                hotkey_type="Bittensor sr25519" if item.get("hot_public") else "Silt account",
+                coldkey_type="Bittensor sr25519" if item.get("cold_public") else "Silt account",
                 staking_address=address(key),
                 custody_address=address(cold_account),
                 axon=axon,

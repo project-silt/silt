@@ -113,8 +113,9 @@ class Node:
     blocks_pruning = "archive"
     state_pruning = "archive"
 
-    def __init__(self, index, run, image, stack, networks, subnets, raw, label, *, observer_port=None):
-        require(observer_port is None or index == 4, "only the observer may publish RPC")
+    def __init__(self, index, run, image, stack, networks, subnets, raw, label, *, observer_port=None, validator=None):
+        self.validator = index < 4 if validator is None else validator
+        require(observer_port is None or not self.validator, "only an observer may publish RPC")
         self.observer_port = observer_port
         self.endpoint = f"http://127.0.0.1:{observer_port or 9944}"
         self.index = index
@@ -148,7 +149,7 @@ class Node:
         stack.callback(docker, "rm", "-f", self.name)
         self.connect()
         docker("cp", raw, self.name + ":" + RAW)
-        if index < 4:
+        if self.validator:
             ident = self.create_wallet()
             self.account = ident["account"]
             self.address = ident["address"]
@@ -156,6 +157,11 @@ class Node:
 
     def create_wallet(self):
         return json.loads(self.inside("silt-wallet", "keygen", SEED))
+
+    def disposable_wallet_args(self, binary="siltcli"):
+        # Older immutable image fixtures predate encrypted wallet creation.
+        help_text = self.inside(binary, "wallet", "create", "--help")
+        return ["--unencrypted"] if "--unencrypted" in help_text else []
 
     def inside(self, *args, stdin=None, timeout=60):
         return docker(
@@ -235,7 +241,7 @@ class Node:
         args = ["silt-sdk-node", "--chain", RAW, "--base-path", DATA + "/chain", *self.network_options()]
         if self.anchor:
             args += ["--election-anchor", self.anchor]
-        if self.index < 4:
+        if self.validator:
             args += ["--validator-key", SEED]
         if mining_until is not None:
             args += ["--mine-to", self.address, "--mine-until", str(mining_until)]

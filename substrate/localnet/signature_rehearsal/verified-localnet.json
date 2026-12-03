@@ -1,0 +1,164 @@
+{
+  "scope": "Disposable local Docker experiment on the pinned v30 baseline. The alternative suite is confined to the patched test image.",
+  "oldSuite": "FIPS 204 ML-DSA-65",
+  "successorSuite": "FIPS 204 ML-DSA-87",
+  "sourceImage": "sha256:21921abbe48ea2a4036b28832c927d611b4a481a005b2d4734fa33b4bb014eda",
+  "targetImage": "sha256:9dfb65f29a036ab035fe485f2782c695827c5cd4c88de5cf520debcb2747fb82",
+  "sourceWasmSha256": "fe4388ba35f7158147a44e4eb4e26759e424460946e6325bb5506a6c11886e9b",
+  "testWasmSha256": "34637db34507febecef1464d18f6017e3d66029e4e29cb09ae9af29c2c7111e1",
+  "genesis": "0x01501c597ba2c78d1c0e3ab1ad0a8b3daf684329f3bda01ebb0ce49f835d524c",
+  "cutover": {
+    "height": 49,
+    "oldVersion": 30,
+    "newVersion": 30087,
+    "codeHash": "0x282c661ffd1b41f9832c7498f2d9745a8f25bfe0462f8688c17b0a98727f2720"
+  },
+  "rotationReceipts": [
+    {
+      "block": "0x468df7eed02f3b313ae77ab322cc5088e288687b5bdc2c4b497436be3f8b4de3",
+      "height": 52,
+      "txId": "9b26ff736e7a00c037557baa00f9e5dca2284557aec9b8109c84474f25982548"
+    },
+    {
+      "block": "0x468df7eed02f3b313ae77ab322cc5088e288687b5bdc2c4b497436be3f8b4de3",
+      "height": 52,
+      "txId": "9c477630f67c532698b76c2910e1f02aaf6605a8a9f10b7f0ce2cc27359ada1c"
+    },
+    {
+      "block": "0x468df7eed02f3b313ae77ab322cc5088e288687b5bdc2c4b497436be3f8b4de3",
+      "height": 52,
+      "txId": "bcfa9b84e7030341b7ec6792de79942bd4926c014829474fadf2959f31d6b028"
+    },
+    {
+      "block": "0x468df7eed02f3b313ae77ab322cc5088e288687b5bdc2c4b497436be3f8b4de3",
+      "height": 52,
+      "txId": "a5412158713540ea39727cbb25ccf69a7bb8b766fb76afacfe6a2f92fcfb189c"
+    }
+  ],
+  "validatorKeyRotation": {
+    "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": "da1307508bd3a8e916cf3058f1fb88750ed4bb90a73e65e36070b3a5e974750e",
+    "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": "5d050c86a43817854c60f6eedfbac61011f77abfc356e36f5708a02ec19ede7b",
+    "af9331abe7d485c4c4a9a9c5846266cd4c01f8c0d82f2ff50c25050bef546403": "55b277eb9f454114aac01e407f1b2c35c8648ecc8ae7c94635d9b5989f241d53",
+    "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": "e30345178ccbf77c565bb08943d5bc861ff67482cc79fc7fec59a8c46d802390"
+  },
+  "sessionBoundary": 64,
+  "launchPayment": {
+    "block": "0xe93b44eb569fc9dc6543149fb12eba9ca4fa42f1743f49f8d9a395e9f68e7eef",
+    "height": 35,
+    "txId": "a59188f91a9d375efec906bc111f9bf839859a78548179510f71486de97100e5"
+  },
+  "identicalSuccessorPaymentRejectedBeforeUpgrade": true,
+  "successorPayment": {
+    "block": "0xd21ec88e984045a4ac755dc07d56764a11af0c2fec870fc1d3ac2f323baa8a12",
+    "height": 51,
+    "txId": "a47aefb2fd4ea19593ae1be23ea56a6e9fa817e0e1188f615e44c3cc59d98c3e"
+  },
+  "expectedRecipientGrains": 10000000,
+  "checkedInclusions": {
+    "launchTransfer": 1,
+    "successorTransfer": 1,
+    "upgrade": 1
+  },
+  "firstCheckedSubsidy": 35,
+  "lastCheckedSubsidy": 70,
+  "agreeingNodes": 6,
+  "finalizedHash": "0x6831e7a9f4c86454fd774df8b6ffa2fd4175d80cdd44fe7f6d886d335cde30b3",
+  "independentVerifier": "OpenSSL 3.6.3 9 Jun 2026 (Library: OpenSSL 3.6.3 9 Jun 2026)",
+  "coldArchiveCertificates": [
+    {
+      "height": 35,
+      "block": "0xe93b44eb569fc9dc6543149fb12eba9ca4fa42f1743f49f8d9a395e9f68e7eef",
+      "signedParent": "0xc157ea2410f8fce984c7ae5429fc6d9423eb08d5762041e11f96f1fd6ab7a802",
+      "prepare": {
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65,
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65,
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65
+      },
+      "commit": {
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65,
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65,
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65
+      }
+    },
+    {
+      "height": 49,
+      "block": "0xc8c700677c5d0628b47960d97a9e089aa5adee45a2cac4763da3f9d12d6d0289",
+      "signedParent": "0x0b23d1a3988890b946b68ac5e96f60cdee7124302f61b7d1e09657ad71704c79",
+      "prepare": {
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65,
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65,
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65
+      },
+      "commit": {
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65,
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65,
+        "af9331abe7d485c4c4a9a9c5846266cd4c01f8c0d82f2ff50c25050bef546403": 65,
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65
+      }
+    },
+    {
+      "height": 51,
+      "block": "0xd21ec88e984045a4ac755dc07d56764a11af0c2fec870fc1d3ac2f323baa8a12",
+      "signedParent": "0x445c95f19660d58b591ca3a39d9dde0d8c5bd15e100cc6872e90e51600b49b5b",
+      "prepare": {
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65,
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65,
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65
+      },
+      "commit": {
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65,
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65,
+        "af9331abe7d485c4c4a9a9c5846266cd4c01f8c0d82f2ff50c25050bef546403": 65,
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65
+      }
+    },
+    {
+      "height": 64,
+      "block": "0x731503b1dfbfe426b85459b1c8bbb282ed38811de0bc9801a33af3d908471720",
+      "signedParent": "0x758ccd01ed9a2d9d8752c887f649548dd5a6ed2ac3e69d48ec5655187a7b21ef",
+      "prepare": {
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65,
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65,
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65
+      },
+      "commit": {
+        "019076e34e25936b02857a201fe14b17796d6b59caac753a4ffe88426ec29461": 65,
+        "af9331abe7d485c4c4a9a9c5846266cd4c01f8c0d82f2ff50c25050bef546403": 65,
+        "f8a1e7228938b7ce03fc78325da126b4537dd27ed2372215f88db5ded17ff97d": 65,
+        "2910991d3292e4ed7ccd184b19d2071834c02ddfe79b2dbd1e7f3cd96562228f": 65
+      }
+    },
+    {
+      "height": 65,
+      "block": "0x078c44956643499653219d3152f04dd9003c72f47a81fdbf366ca94dfd701818",
+      "signedParent": "0x731503b1dfbfe426b85459b1c8bbb282ed38811de0bc9801a33af3d908471720",
+      "prepare": {
+        "5d050c86a43817854c60f6eedfbac61011f77abfc356e36f5708a02ec19ede7b": 87,
+        "da1307508bd3a8e916cf3058f1fb88750ed4bb90a73e65e36070b3a5e974750e": 87,
+        "e30345178ccbf77c565bb08943d5bc861ff67482cc79fc7fec59a8c46d802390": 87
+      },
+      "commit": {
+        "5d050c86a43817854c60f6eedfbac61011f77abfc356e36f5708a02ec19ede7b": 87,
+        "e30345178ccbf77c565bb08943d5bc861ff67482cc79fc7fec59a8c46d802390": 87,
+        "55b277eb9f454114aac01e407f1b2c35c8648ecc8ae7c94635d9b5989f241d53": 87,
+        "da1307508bd3a8e916cf3058f1fb88750ed4bb90a73e65e36070b3a5e974750e": 87
+      }
+    },
+    {
+      "height": 70,
+      "block": "0x6831e7a9f4c86454fd774df8b6ffa2fd4175d80cdd44fe7f6d886d335cde30b3",
+      "signedParent": "0x659c0e1d15a43b3bc668fb07caa41108166e98b91c8024d88eff594de5b08907",
+      "prepare": {
+        "da1307508bd3a8e916cf3058f1fb88750ed4bb90a73e65e36070b3a5e974750e": 87,
+        "e30345178ccbf77c565bb08943d5bc861ff67482cc79fc7fec59a8c46d802390": 87,
+        "55b277eb9f454114aac01e407f1b2c35c8648ecc8ae7c94635d9b5989f241d53": 87
+      },
+      "commit": {
+        "da1307508bd3a8e916cf3058f1fb88750ed4bb90a73e65e36070b3a5e974750e": 87,
+        "55b277eb9f454114aac01e407f1b2c35c8648ecc8ae7c94635d9b5989f241d53": 87,
+        "5d050c86a43817854c60f6eedfbac61011f77abfc356e36f5708a02ec19ede7b": 87,
+        "e30345178ccbf77c565bb08943d5bc861ff67482cc79fc7fec59a8c46d802390": 87
+      }
+    }
+  ]
+}

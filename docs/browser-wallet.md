@@ -18,10 +18,12 @@ For an unpacked installation, rebuild into the same directory after a source upd
 | --- | --- | --- |
 | New Silt account | **Create a new account** | The 24 Silt recovery words recreate its ML-DSA-65 receiving address. |
 | Existing Silt browser account | **Restore Silt recovery phrase** or **Import encrypted Silt backup** | Restore with the phrase, or supply the encrypted Silt JSON and its backup password. The new vault has its own password. |
-| Existing Bittensor account | Import the Bittensor recovery phrase | Supply its original derivation path and phrase passphrase, if used. The same sr25519 key controls the Silt identity. Copy **Receive on Silt** for deposits. Expand **Linked Bittensor identity** to see the original address. |
-| Wallet created with siltcli | Under **Add Account**, choose **Watch a Silt address** | Paste the public Silt address from `wallet show`. The CLI holds the signing key. A raw CLI `wallet.key` has a different format from the browser's encrypted Silt backup. |
+| Existing Bittensor account | Import the Bittensor recovery phrase | Supply its original derivation path and phrase passphrase, if used. The same classical sr25519 key controls the Silt identity. The wallet identifies the signing scheme on import and on the Receive page. Copy **Receive on Silt** for deposits. Expand **Linked Bittensor identity** to see the original address. |
+| Wallet created with siltcli | Under **Add Account**, choose **Watch a Silt address** | Paste the public Silt address from `wallet show`. The CLI holds the signing key. CLI key files and browser backups use different formats. |
 
 A watch-only account can inspect the ledger and share a receiving address. Its **Send** control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
+
+The installed extension was tested in disposable Brave profiles for new-account creation, recovery, classical Bittensor import and watch-only receiving. [Browser test results](../substrate/localnet/verified-sdk-v31-wallet-labels.json)
 
 ## Connect to a network
 

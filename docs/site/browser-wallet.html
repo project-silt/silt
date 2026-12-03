@@ -53,16 +53,17 @@
 <tr>
 <td>Existing Bittensor account</td>
 <td>Import the Bittensor recovery phrase</td>
-<td>Supply its original derivation path and phrase passphrase, if used. The same sr25519 key controls the Silt identity. Copy <strong>Receive on Silt</strong> for deposits. Expand <strong>Linked Bittensor identity</strong> to see the original address.</td>
+<td>Supply its original derivation path and phrase passphrase, if used. The same classical sr25519 key controls the Silt identity. The wallet identifies the signing scheme on import and on the Receive page. Copy <strong>Receive on Silt</strong> for deposits. Expand <strong>Linked Bittensor identity</strong> to see the original address.</td>
 </tr>
 <tr>
 <td>Wallet created with siltcli</td>
 <td>Under <strong>Add Account</strong>, choose <strong>Watch a Silt address</strong></td>
-<td>Paste the public Silt address from <code>wallet show</code>. The CLI holds the signing key. A raw CLI <code>wallet.key</code> has a different format from the browser's encrypted Silt backup.</td>
+<td>Paste the public Silt address from <code>wallet show</code>. The CLI holds the signing key. CLI key files and browser backups use different formats.</td>
 </tr>
 </tbody>
 </table>
 <p>A watch-only account can inspect the ledger and share a receiving address. Its <strong>Send</strong> control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. <a href="siltcli.html">CLI accounts</a></p>
+<p>The installed extension was tested in disposable Brave profiles for new-account creation, recovery, classical Bittensor import and watch-only receiving. <a href="ref-1a1e8b0e78da-verified-sdk-v31-wallet-labels.html">Browser test results</a></p>
 <h2 id="connect-to-a-network">Connect to a network</h2>
 <p>Open the gear in the Silt portfolio. Choose <strong>Personal localnet</strong> for the usual port 9944, <strong>Private testnet</strong> for the usual port 19945, or <strong>Custom local node</strong> if you started one on another loopback port. Compare <strong>Genesis hash</strong> with the fingerprint printed by your own node or supplied by the network operator. Select <strong>Connect network</strong>. The wallet remembers the accepted hash for each endpoint.</p>
 <p>Check the selected Silt account, network and finalized height before using the balance. A single address has a separate balance on each chain. A stopped node cannot refresh the ledger. During the mining phase the wallet can display provisional observations. Browser transaction forms open after the first finalized NPoS block. <a href="launch.html">Launch guide</a></p>

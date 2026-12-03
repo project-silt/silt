@@ -138,3 +138,34 @@ fn classical_service_proof_is_bound_to_the_order_buyer_and_chain() {
         .is_err());
     });
 }
+
+#[cfg(feature = "key-migration-v31")]
+#[test]
+fn legacy_custody_can_offer_but_only_a_native_key_can_accept() {
+    use crate::migration::{Call, Role};
+    let (mut ext, genesis) = chain();
+    ext.execute_with(|| {
+        let from = SrPair::from_seed(&[131; 32]);
+        let native = Signer::from_seed(&[132; 32]);
+        let old = sr25519_account(&from.public().0);
+        let asset: subnets::AssetId = b"KEY".to_vec().try_into().unwrap();
+        let action = |call| Action::Paid {
+            fee: FeePayment::Native,
+            call: EconomicCall::Custody(call),
+        };
+        let give = action(Call::Offer {
+            asset: asset.clone(),
+            role: Role::SubnetOwner,
+            successor: native.account(),
+        });
+        let claim = action(Call::Accept { asset, role: Role::SubnetOwner, previous: old });
+        assert_eq!(account_auth::authenticate_tx(&genesis.0, &sign(&from, &genesis.0, 0, give)), Ok(old));
+        assert!(account_auth::authenticate_tx(&genesis.0, &sign(&from, &genesis.0, 1, claim.clone())).is_err());
+        let native_claim = SignedTx {
+            auth: native.sign_action(&genesis.0, &(0u64, &claim).encode()),
+            nonce: 0,
+            action: claim,
+        };
+        assert_eq!(account_auth::authenticate_tx(&genesis.0, &native_claim), Ok(native.account()));
+    });
+}

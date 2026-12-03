@@ -37,7 +37,7 @@ export async function reviewTrade(call, {genesis, account, ticker, operation, qu
   const s = await finalizedState(call, genesis);
   const version = await call("state_getRuntimeVersion", s.at);
   check(version.specName === "silt-sdk" && supportsRuntime(version.specVersion) && version.transactionVersion === 1,
-    "Market signing requires Silt SDK v11 through v29 with transaction version 1.");
+    "Market signing requires Silt SDK v11 through v31 with transaction version 1.");
   const [consensusWire, supply, wallet, book] = await Promise.all([
     call("state_call", "SiltApi_consensus_state", "0x", s.at),
     query(s, 0), query(s, 1, fromHex("0x" + account)), market({...s, version: version.specVersion}, ticker, account)

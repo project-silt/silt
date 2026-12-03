@@ -13,11 +13,13 @@ Run these commands from the Silt checkout in a terminal. You need Python 3.9 or 
 ./siltcli wallet list
 ```
 
-`learner` is a local nickname. Choose an unused nickname when creating a wallet. The receiving address can be shared with anyone. The default account uses ML-DSA-65 and a generic Substrate prefix-42 address. Back up the new account's **unencrypted** `wallet.key` file offline. Anyone who obtains the file can spend from the account. The CLI prints its location. Keep the named account directory with the backup so you can restore the key and public account record together.
+`learner` is a local nickname. Choose an unused nickname when creating a wallet. The receiving address can be shared with anyone. The default account uses ML-DSA-65 and a generic Substrate prefix-42 address. Choose a password at the hidden prompt. Keep the named account directory in an offline backup and save the password separately. Both are needed to sign. Reading your balance and mining to your public address require only the public account record.
 
 Standalone accounts default to `~/.siltcli`. To keep practice accounts separate, place `--home PATH` before `--account` on each command. The personal Docker launcher has its own account directory. An account with the same nickname in each directory can have a different address. Compare `wallet show` before funding it.
 
 An existing Bittensor operator may also use `wallet import-bittensor --expect-address ADDRESS` or `wallet link-bittensor --help`. The import prompts for the recovery secret and encryption password. A link keeps the existing wallet as signer. On Silt, transfer to the **Silt receiving address** displayed by the CLI. The linked Bittensor address identifies the original sr25519 key. Chain validator signing currently requires ML-DSA-65. [Account and hotkey guide](../substrate/clients/SUBTENSOR-COMPAT.md)
+
+For a wallet created with an older CLI, run `siltcli wallet encrypt-backup`. This writes and verifies a new encrypted copy of the same account in `wallet.encrypted-backup`. The old bearer seed still works, and anyone with it can spend. Restore the encrypted copy as `wallet.key` beside its matching `account.json` in a separate wallet home, then use `siltcli wallet verify-backup` there. If the old key is also an elected validator signer, complete a session-key rotation before taking it offline.
 
 ## Choose the chain
 
@@ -57,6 +59,10 @@ The bond reserves part of your balance for the validator election. Leave room fo
 
 With the first funded election at block 20, mining ends at block 32 and staking rewards begin at block 33 once the elected signer certifies the handoff. Check the consensus phase, finalized height, election and recent signing certificate. The best height is the tip of the branch the node currently follows. The finalized height shows how far the network has certified that history. These example heights and the 0.15 SILT bond belong to the personal practice profile. [Launch guide](launch.md) · [Supply and handoff parameters](tokenomics.md)
 
+The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On the personal v31 localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys. First bonding with a separate signer requires v31.
+
+After the handoff, run `./siltcli localnet rotate-session` to authorize a new online key with the staking wallet. The current validator keeps signing until `status --json` shows the requested ID under `account.signingKey`. Then run `./siltcli localnet validate` again. It restarts with the active key and the existing chain database. Check for a newly finalized block and an observed signature. The earlier key file and signing history stay on disk. A standalone operator uses `siltcli rotate-session`, then restarts the signer with `--session-key FILE` pointing at the returned `sessionFile` once the replacement activates. This procedure also works for a previously funded validator whose original spending key was its signer. The original spending key keeps control of that account.
+
 ## Nominate and withdraw SILT
 
 Once the practice chain finalizes staking blocks, create a second account and send it some SILT from the funded operator. Run the first two commands once. Repeating the transfer sends more SILT.
@@ -87,7 +93,7 @@ Use `unstake` on a network where instant native exits are active. One signed tra
 ./siltcli localnet --account backer stake
 ```
 
-Fresh personal localnets use the v29 runtime. Existing networks keep the runtime pinned to their state. On v28, `unbond 0.05` starts a 32-block wait (about 96 seconds at the three-second target). Once the election releases the backing and `stake` shows it as withdrawable, `withdraw` moves it to the wallet. That can take longer if the committee is retained. On an upgraded chain the CLI checks whether instant exits have actually activated. Once active, an amount already in the old queue can be collected in one `withdraw` transaction.
+Fresh personal localnets use the v31 candidate runtime. Existing networks keep the runtime pinned to their state. On v28, `unbond 0.05` starts a 32-block wait (about 96 seconds at the three-second target). Once the election releases the backing and `stake` shows it as withdrawable, `withdraw` moves it to the wallet. That can take longer if the committee is retained. On an upgraded chain the CLI checks whether instant exits have actually activated. Once active, an amount already in the old queue can be collected in one `withdraw` transaction.
 
 During mining, a v29 nominator can request the same exit. Its inclusion is provisional until the chain finalizes that mining history. A founding validator must keep the self-bond already committed to the handoff.
 

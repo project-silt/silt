@@ -1,0 +1,24 @@
+{
+  "creation": {
+    "default": "ML-DSA-65",
+    "words": 24,
+    "backupChallenge": true,
+    "passwordConfirmation": true,
+    "address": "5HNy4Xh6tt9QkrL1gQEdbeW2hYXyHuKyifr8K7m4tpPnvR8Z"
+  },
+  "recoveredInSecondProfile": true,
+  "lock": {
+    "wrongPasswordDenied": true,
+    "correctPasswordOpenedPortfolio": true
+  },
+  "bittensorImport": {
+    "linkedDevelopmentAddress": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "siltAddress": "5DBEGYfHit6EMPizf43PPYNZoFCmdCnbQ9VwkeQvcvnVxy81",
+    "classicalSigningLabel": true
+  },
+  "watchOnly": {
+    "receivedAddress": "5HNy4Xh6tt9QkrL1gQEdbeW2hYXyHuKyifr8K7m4tpPnvR8Z"
+  },
+  "manifestSha256": "b20ecf17f7710f7a9a6a17fd73616d0f88eba4fc4e68dace46929e1a12a274f8",
+  "inventorySha256": "4432f1dcd35b8757d94a4012440b0eb72040d1ccb0f24a05bf3b5b515c57129a"
+}

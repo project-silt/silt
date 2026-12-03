@@ -1,0 +1,17 @@
+global
+    maxconn 64
+defaults
+    mode tcp
+    timeout connect 3s
+    timeout client 2m
+    timeout server 2m
+frontend authenticated_peer
+    bind @LISTEN_IP@:30334 ssl crt /link/identity.pem ca-file /link/peer-ca.pem verify required ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768 sigalgs mldsa65 client-sigalgs mldsa65
+    default_backend local_node
+backend local_node
+    server node 127.0.0.1:30333
+frontend local_dial
+    bind 127.0.0.1:30335
+    default_backend private_peer
+backend private_peer
+    server remote @REMOTE_IP@:30334 ssl crt /link/identity.pem ca-file /link/peer-ca.pem verify required verifyhost @REMOTE_CERT_NAME@ ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768 sigalgs mldsa65

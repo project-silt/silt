@@ -41,6 +41,20 @@ struct SrImport {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct PasswordInput {
+    password: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SessionProofInput {
+    genesis: String,
+    stash: String,
+    nonce: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ExternalSignature {
     genesis: String,
     nonce: u64,
@@ -94,7 +108,9 @@ fn input<T: DeserializeOwned>() -> Result<T> {
 }
 fn limited_input<T: DeserializeOwned>(limit: usize) -> Result<T> {
     let mut buf = zeroize::Zeroizing::new(Vec::new());
-    std::io::stdin().take((limit + 1) as u64).read_to_end(&mut buf)?;
+    std::io::stdin()
+        .take((limit + 1) as u64)
+        .read_to_end(&mut buf)?;
     if buf.len() > limit {
         return Err("wallet input exceeds byte limit".into());
     }
@@ -127,7 +143,7 @@ fn sign(path: &str, input: TxInput) -> Result<Value> {
 }
 
 fn ensure_sr_action(action: &Action) -> Result<()> {
-    if matches!(action, Action::Bond { .. }) {
+    if silt_runtime::account_auth::requires_native_account(action) {
         return Err("chain validator bonds require an ML-DSA account".into());
     }
     Ok(())
@@ -177,7 +193,27 @@ fn envelope(account: Account, genesis: [u8; 32], tx: SignedTx) -> Value {
 }
 fn run(args: Vec<String>) -> Result<Value> {
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-        ["keygen", path] => keygen(Path::new(path)),
+        ["keygen", path] | ["keygen-session", path] => keygen(Path::new(path)),
+        ["keygen-encrypted", path] => {
+            let req: PasswordInput = limited_input(32768)?;
+            keys::create_encrypted(Path::new(path), &zeroize::Zeroizing::new(req.password))
+        }
+        ["protect-legacy", source, destination] => {
+            let req: PasswordInput = input()?;
+            keys::protect_raw(source, Path::new(destination), &zeroize::Zeroizing::new(req.password))
+        }
+        ["verify-backup", path] => {
+            let req: PasswordInput = input()?;
+            keys::verify_backup(path, &zeroize::Zeroizing::new(req.password))
+        }
+        ["session-proof", path] => {
+            let req: SessionProofInput = input()?;
+            let genesis = hash(&req.genesis)?;
+            let key = hash(keys::inspect(path)?["account"].as_str().ok_or("missing account")?)?;
+            let payload = silt_runtime::staking::rotation_payload(&hash(&req.stash)?, &key, req.nonce);
+            let (_, proof) = keys::sign_ml(path, "", &genesis, &payload)?;
+            Ok(json!({"key":key, "proof":proof}))
+        }
         ["import-sr25519", path] => {
             let req: SrImport = input().map_err(|_| "expected a JSON object with uri and password on stdin")?;
             keys::import_sr(&zeroize::Zeroizing::new(req.uri), &zeroize::Zeroizing::new(req.password), Path::new(path))
@@ -233,7 +269,7 @@ fn run(args: Vec<String>) -> Result<Value> {
             let purchase = match *kind { "offer" => false, "order" => true, _ => return Err("expected offer or order".into()) };
             Ok(json!(hex::encode(services::object_id(&hash(genesis)?, &raw_account(account)?, nonce.parse()?, purchase))))
         }
-        _ => Err("use keygen FILE, import-sr25519 FILE, address FILE, decode-address ADDRESS, encode-addresses, sign FILE, sr-signing-payload, assemble-sr25519, query-encode, query-decode, hash-call, accept FILE, service-id GENESIS ACCOUNT NONCE offer|order, steward-genesis, steward-inspect, steward-sign FILE, steward-accept FILE, steward-assemble, steward-execute-rotation PROPOSAL_HASH, steward-hash-code WASM, steward-storage or steward-decode-state".into()),
+        _ => Err("use keygen-encrypted FILE, protect-legacy RAW NEW_FILE, verify-backup FILE, keygen-session FILE, session-proof FILE, keygen FILE, import-sr25519 FILE, address FILE, decode-address ADDRESS, encode-addresses, sign FILE, sr-signing-payload, assemble-sr25519, query-encode, query-decode, hash-call, accept FILE, service-id GENESIS ACCOUNT NONCE offer|order, steward-genesis, steward-inspect, steward-sign FILE, steward-accept FILE, steward-assemble, steward-execute-rotation PROPOSAL_HASH, steward-hash-code WASM, steward-storage or steward-decode-state".into()),
     }
 }
 fn main() {

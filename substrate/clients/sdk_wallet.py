@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 
 MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_EXTRINSIC_BYTES = 1024 * 1024
-MAX_SDK_VERSION = 30
+MAX_SDK_VERSION = 31
 # A finalized block may also contain the dedicated 3 MiB runtime-upgrade
 # call, with its compact code length, call and extrinsic envelope.
 MAX_BLOCK_ITEM_BYTES = 3 * 1024 * 1024 + 16
@@ -71,11 +71,11 @@ def extrinsic_bytes(wire, *, limit=MAX_EXTRINSIC_BYTES):
 def local(wallet, *args, data=None):
     if len(args) == 2 and hasattr(args[1], "wallet_command"):
         return args[1].wallet_command(wallet, args[0], data)
-    if args and args[0] in ("sign", "accept") and isinstance(data, dict) and "wallet_password" not in data:
+    if args and args[0] in ("sign", "accept", "steward-sign", "steward-accept") and isinstance(data, dict) and "wallet_password" not in data:
         key = Path(args[1])
         if key.stat().st_size != 32:
             with key.open("rb") as infile:
-                if infile.read(8) == b"SILTSR16":
+                if infile.read(8) in (b"SILTSR16", b"SILTML31"):
                     data = {**data, "wallet_password": wallet_password()}
     proc = subprocess.run(
         [str(wallet), *map(str, args)],
@@ -189,6 +189,8 @@ class Chain:
         )
         wallet_identity = identity if identity is not None else local(self.wallet, "address", key)
         if wallet_identity.get("scheme") == "sr25519":
+            require("Accept" not in action.get("Paid", {}).get("call", {}).get("Custody", {}),
+                    "accept this custody handover with the replacement ML-DSA-65 wallet")
             require(version["specVersion"] >= 16,
                     "Bittensor-key spending requires Silt SDK v16 or newer")
         actor = list(bytes.fromhex(wallet_identity["account"]))

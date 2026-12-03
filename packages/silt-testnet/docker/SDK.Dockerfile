@@ -17,6 +17,7 @@ ARG CARGO_NET_OFFLINE=false
 ARG SILT_BUILD_LAUNCH_QUORUM=false
 ARG SILT_BUILD_INSTANT_EXIT=false
 ARG SILT_BUILD_EQUAL_VOTES=false
+ARG SILT_BUILD_KEY_MIGRATION=false
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
 ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
@@ -42,6 +43,10 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
         false/*) ;; \
         true/true) runtime_features=equal-votes-v30 ;; \
         *) echo "equal finality votes require the instant-exit build" >&2; exit 1 ;; \
+    esac; \
+    case "$SILT_BUILD_KEY_MIGRATION/$SILT_BUILD_EQUAL_VOTES" in \
+        false/*) ;; true/true) runtime_features=key-migration-v31 ;; \
+        *) echo "key migration requires the equal-vote build" >&2; exit 1 ;; \
     esac; \
     find substrate -type f -exec touch {} + \
     && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \

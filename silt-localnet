@@ -22,12 +22,12 @@ MODE = "org.silt.personal.mode"
 META = DATA / "localnet.json"
 RAW = DATA / "chain.json"
 STAGED_RAW = DATA / ".initial-chain.json"
-DEFAULT_IMAGE = "silt-sdk:instant-exit-v29"
+DEFAULT_IMAGE = "silt-sdk:key-migration-v31"
 
 
-def docker(*args, capture=True):
+def docker(*args, capture=True, stdin=None):
     proc = subprocess.run(["docker", *map(str, args)], text=True,
-                          stdout=subprocess.PIPE if capture else None, check=True)
+                          stdout=subprocess.PIPE if capture else None, input=stdin, check=True)
     return proc.stdout.strip() if capture else None
 
 
@@ -74,6 +74,27 @@ def rpc(meta, method, params=()):
     return res["result"]
 
 
+def wallet_image():
+    # A newer local signer can transact on older persisted chains. Pin the node independently.
+    if subprocess.run(["docker", "image", "inspect", DEFAULT_IMAGE],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        docker("build", "--target", "default-operator",
+               "--build-arg", "SILT_BUILD_LAUNCH_QUORUM=true", "--build-arg", "SILT_BUILD_INSTANT_EXIT=true",
+               "--build-arg", "SILT_BUILD_EQUAL_VOTES=true", "--build-arg", "SILT_BUILD_KEY_MIGRATION=true",
+               "-f", ROOT / "packages/silt-testnet/docker/SDK.Dockerfile", "-t", DEFAULT_IMAGE, ROOT, capture=False)
+    return DEFAULT_IMAGE
+
+
+def retain_node_image(meta):
+    # Docker Desktop can drop an untagged manifest when the local candidate tag moves.
+    # Preserve the exact node image for this chain, including when its container is stopped.
+    image = meta["image"]
+    pin = "silt-localnet:node-" + image.removeprefix("sha256:")
+    if meta.get("image_pin") != pin:
+        docker("image", "tag", image, pin)
+        meta["image_pin"] = pin
+
+
 def initialize():
     if META.exists():
         if not RAW.exists() and STAGED_RAW.is_file():
@@ -89,11 +110,8 @@ def initialize():
     if not 1 <= port <= 65535:
         raise ValueError("SILT_LOCALNET_PORT must be 1–65535")
     tag = os.environ.get("SILT_LOCALNET_IMAGE", DEFAULT_IMAGE)
-    if tag == DEFAULT_IMAGE and subprocess.run(["docker", "image", "inspect", tag],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
-        docker("build", "--target", "default-operator", "--build-arg", "SILT_BUILD_LAUNCH_QUORUM=true",
-               "--build-arg", "SILT_BUILD_INSTANT_EXIT=true", "-f", ROOT / "packages/silt-testnet/docker/SDK.Dockerfile",
-               "-t", tag, ROOT, capture=False)
+    if tag == DEFAULT_IMAGE:
+        wallet_image()
     image = docker("image", "inspect", "--format", "{{.Id}}", tag)
     params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     params.update(seats=1, min_signers=1, min_signing_stake=params["min_self_bond"],
@@ -109,6 +127,7 @@ def initialize():
         (DATA / directory).mkdir(mode=0o700, exist_ok=True)
     meta = dict(image=image, port=port, spec_sha256=hashlib.sha256(STAGED_RAW.read_bytes()).hexdigest(),
                 mode="observer", account=None, payout=None, until=None, anchor=None, genesis=None)
+    retain_node_image(meta)
     store(meta)
     STAGED_RAW.replace(RAW)
     return meta
@@ -161,37 +180,60 @@ def wallet_cli(meta, args, account, offline=False, capture=False):
     network = "none" if offline else "container:" + NAME
     # The wallet reads and unlocks imported keys on its local terminal.
     # Keep captured queries machine-readable and scripted public reads noninteractive.
-    terminal = ["--interactive", "--tty"] if not capture and sys.stdin.isatty() and sys.stdout.isatty() else []
-    command = ["run", "--rm", *terminal, "--network", network, *identity_args(), *mount(DATA / "wallets", "/wallets")]
-    # Keep the node and native signer pinned to the original image. Load the
-    # matching Python command and modules together, including on older homes.
+    password_fd = os.environ.get("SILT_WALLET_PASSWORD_FD") if not capture else None
+    terminal = ["--interactive"] if password_fd else (["--interactive", "--tty"]
+                    if not capture and sys.stdin.isatty() and sys.stdout.isatty() else [])
+    command = ["run", "--rm", *terminal, "--network", network, *identity_args(),
+               "--env", f"SILT_WALLET_DISPLAY_HOME={DATA / 'wallets'}", *mount(DATA / "wallets", "/wallets")]
+    # Keep Python command and modules together, including on older node homes.
     clients = ROOT / "substrate/clients"
     for client in (clients / "siltcli", *sorted(clients.glob("*.py"))):
         command.extend(mount(client, "/opt/silt/substrate/clients/" + client.name, True))
-    command.extend([meta["image"], "siltcli", "--home", "/wallets", "--account", account])
+    secret_input = None
+    prefix = []
+    if password_fd:
+        if any(arg == "import-bittensor" for arg in args):
+            raise ValueError("use a terminal for a Bittensor import through Docker, or use standalone siltcli")
+        if not password_fd.isdecimal() or int(password_fd) < 3:
+            raise ValueError("SILT_WALLET_PASSWORD_FD must name an open file descriptor of 3 or greater")
+        with os.fdopen(os.dup(int(password_fd)), encoding="utf8") as secret:
+            secret_input = secret.readline(4097)
+        if not secret_input or len(secret_input) > 4096:
+            raise ValueError("invalid wallet password input")
+        command.extend(["--env", "SILT_WALLET_PASSWORD_FD=3"])
+        prefix = ["sh", "-c", 'exec 3<&0; exec "$@"', "silt-wallet-unlock"]
+    command.extend([wallet_image(), *prefix, "siltcli", "--home", "/wallets", "--account", account])
     if not offline:
         if not meta["genesis"]:
             raise ValueError("Start the node with ./silt-localnet up before using RPC")
         command.extend(["--rpc", endpoint(meta), "--genesis", meta["genesis"]])
     try:
-        return docker(*command, *args, capture=capture)
+        return docker(*command, *args, capture=capture, stdin=secret_input)
     except subprocess.CalledProcessError as error:
         # siltcli or Docker has already printed the reason to the terminal.
         raise SystemExit(error.returncode) from error
 
 
 def ensure_node(meta):
+    retain_node_image(meta)
     mode = {k: meta[k] for k in ("mode", "account", "payout", "until", "anchor", "spec_sha256", "image", "port")}
+    if meta.get("session_account"):
+        mode["session_account"] = meta["session_account"]
     marker = hashlib.sha256(json.dumps(["loopback-v1", mode], sort_keys=True).encode()).hexdigest()
     info = existing()
     key = DATA / "wallets" / "accounts" / (meta["account"] or "") / "wallet.key"
     if meta["mode"] == "validator":
+        if meta.get("session_account"):
+            rotated = key.parent / "sessions" / (meta["session_account"] + ".key")
+            key = rotated if rotated.is_file() else key.with_name("validator-session.key")
         if not key.is_file():
             raise ValueError("The elected wallet's signing file is missing")
         signer = json.loads(docker("run", "--rm", "--network", "none", *identity_args(),
                                    *mount(key, "/wallet.key", True), meta["image"], "silt-wallet",
                                    "address", "/wallet.key"))
-        if signer["address"] != meta["payout"]:
+        matches = (signer["account"] == meta["session_account"] if meta.get("session_account")
+                   else signer["address"] == meta["payout"])
+        if not matches:
             raise ValueError("The signing key differs from the elected wallet. Restore its matching key file.")
     store(meta)
     if info and info["Config"]["Labels"].get(MODE) == marker:
@@ -242,6 +284,7 @@ def main():
     wallet_commands = {
         "wallet": "create or show a named wallet",
         "status": "show the saved node, wallet and signing status",
+        "rotate-session": "queue a replacement validator session key",
         "bond": "bond SILT to become a validator candidate",
         "transfer": "send SILT to an address or a named local wallet",
         "election": "show the funded election",
@@ -269,11 +312,7 @@ def main():
         if args.command == "cli" and tail[:1] == ["--"]:
             tail = tail[1:]
         cmd = tail if args.command == "cli" else [args.command, *tail]
-        if args.command == "wallet" and tail == ["create"]:
-            result = wallet_cli(meta, cmd, args.account, offline=True, capture=True)
-            print(result.replace("/wallets/accounts/", str(DATA / "wallets" / "accounts") + "/"))
-        else:
-            wallet_cli(meta, cmd, args.account, offline="wallet" in cmd[:2])
+        wallet_cli(meta, cmd, args.account, offline="wallet" in cmd[:2])
         return
     with lock():
         if args.command == "stop":
@@ -303,8 +342,11 @@ def main():
                 manifest = json.loads(wallet_cli(meta, ["--json", "election"], args.account, capture=True))
                 if not manifest.get("anchor"):
                     raise ValueError("No funded election yet. Keep mining, bond at least 0.15 SILT, then check ./silt-localnet election")
-                if not any(bytes(row[0]).hex() == ident["account"] for row in manifest["committee"]):
-                    raise ValueError("The selected wallet is not in this local election")
+                account_status = json.loads(wallet_cli(meta, ["--json", "status"], args.account, capture=True))["account"]
+                active = account_status["signingKey"]
+                if not account_status["elected"]:
+                    raise ValueError("The selected wallet has no active elected signing key")
+                meta["session_account"] = active if active != ident["account"] else None
                 if meta["anchor"] and meta["anchor"] != manifest["anchor"]:
                     raise ValueError("Election disagrees with the saved anchor")
                 meta.update(mode="validator", anchor=manifest["anchor"], until=None)

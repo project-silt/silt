@@ -52,6 +52,16 @@ pub(crate) fn active() -> bool {
 }
 
 pub(crate) fn mining_call(action: &crate::Action) -> bool {
+    #[cfg(feature = "key-migration-v31")]
+    if matches!(
+        action,
+        crate::Action::Paid {
+            fee: crate::economy::FeePayment::Native,
+            call: crate::economy::EconomicCall::Stake(StakeCall::BondWithSigner { .. })
+        }
+    ) {
+        return true;
+    }
     matches!(
         action,
         crate::Action::Paid {

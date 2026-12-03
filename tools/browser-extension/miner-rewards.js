@@ -146,7 +146,7 @@ function sameEarnings(a, b) {
 
 export async function minerRewards(snap, ticker, account, end = snap.height) {
   expect(snap.pos && !snap.provisional && snap.finalHeight === snap.height &&
-    supportsRuntime(snap.version), "Miner reward history requires finalized Silt SDK v11–v29.");
+    supportsRuntime(snap.version), "Miner reward history requires finalized Silt SDK v11–v31.");
   expect(typeof account === "string" && /^[0-9a-f]{64}$/.test(account), "Choose a wallet to read its rewards.");
   expect(Number.isSafeInteger(end) && end >= 0 && end <= snap.height, "Invalid reward period.");
   const asset = tickerBytes(ticker), states = new Map(), epochs = new Map(), hashes = new Map([[snap.height,snap.at]]);

@@ -200,169 +200,169 @@
 <span id="L179">    BookPage {asset: AssetId, side: market::Side, after: Option&lt;(u64,u64)&gt;, limit: u16},</span>
 <span id="L180">    #[codec(index = 98)]</span>
 <span id="L181">    OwnOrdersPage {asset: AssetId, account: Account, after: Option&lt;u64&gt;, limit: u16},</span>
-<span id="L182">}</span>
-<span id="L183"></span>
-<span id="L184">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]</span>
-<span id="L185">pub enum Answer {</span>
-<span id="L186">    Supply {</span>
-<span id="L187">        pow: u64,</span>
-<span id="L188">        pos: u64,</span>
-<span id="L189">        burned: u64,</span>
-<span id="L190">        bids: u64,</span>
-<span id="L191">        service_sponsorship: u64,</span>
-<span id="L192">        fee_grants: u64,</span>
-<span id="L193">        unbonding: u64,</span>
-<span id="L194">        next_registration: Option&lt;u64&gt;,</span>
-<span id="L195">        fee: u64,</span>
-<span id="L196">    },</span>
-<span id="L197">    Account {</span>
-<span id="L198">        free: u64,</span>
-<span id="L199">        nonce: u64,</span>
-<span id="L200">        stake: staking::Position,</span>
-<span id="L201">    },</span>
-<span id="L202">    Holding {</span>
-<span id="L203">        balance: u64,</span>
-<span id="L204">        registered_miner: bool,</span>
-<span id="L205">    },</span>
-<span id="L206">    Subnet {</span>
-<span id="L207">        subnet: Box&lt;subnets::Subnet&gt;,</span>
-<span id="L208">        round: Option&lt;subnets::Round&gt;,</span>
-<span id="L209">        last_round: Option&lt;subnets::RoundSettlement&gt;,</span>
-<span id="L210">        asks: u64,</span>
-<span id="L211">        services: u64,</span>
-<span id="L212">    },</span>
-<span id="L213">    Subnets {</span>
-<span id="L214">        ids: Vec&lt;AssetId&gt;,</span>
-<span id="L215">        next_after: Option&lt;AssetId&gt;,</span>
-<span id="L216">    },</span>
-<span id="L217">    Receipt(Option&lt;economy::Receipt&gt;),</span>
-<span id="L218">    Book(market::Book),</span>
-<span id="L219">    FeeQuote(market::FeeQuote),</span>
-<span id="L220">    PathQuote(market::PathQuote),</span>
-<span id="L221">    Grant(Option&lt;([u8; 32], u32)&gt;),</span>
-<span id="L222">    Offer(Option&lt;services::Offer&gt;),</span>
-<span id="L223">    Purchase(Option&lt;services::Purchase&gt;),</span>
-<span id="L224">    Maturity(Option&lt;(Account, u64)&gt;),</span>
-<span id="L225">    Error(String),</span>
-<span id="L226">    SubnetValidators(crate::delegation::ValidatorPage),</span>
-<span id="L227">    SubnetPosition(crate::delegation::Position),</span>
-<span id="L228">    SubnetEpoch(Option&lt;crate::epochs::State&gt;),</span>
-<span id="L229">    RewardBuyPlan(Option&lt;crate::reward_buy::Plan&gt;),</span>
-<span id="L230">    RewardDestination(Account),</span>
-<span id="L231">    SendQuote(market::PathQuote),</span>
-<span id="L232">    StakingCustody {</span>
-<span id="L233">        subnet_staked: u64,</span>
-<span id="L234">        silt_reserved_for_purchases: u64,</span>
-<span id="L235">    },</span>
-<span id="L236">    RewardBuyInterval(u32),</span>
-<span id="L237">    SubnetBurn {</span>
-<span id="L238">        issued: u64,</span>
-<span id="L239">        burned: u64,</span>
-<span id="L240">        circulating: u64,</span>
-<span id="L241">        last_burn: u64,</span>
-<span id="L242">    },</span>
-<span id="L243">    Netuid(Option&lt;u64&gt;),</span>
-<span id="L244">    SubnetSymbol(Option&lt;AssetId&gt;),</span>
-<span id="L245">    Neurons(Option&lt;Vec&lt;crate::epochs::discovery::Neuron&gt;&gt;),</span>
-<span id="L246">    WeightCommitments {</span>
-<span id="L247">        policy: crate::epochs::commit_reveal::PolicyState,</span>
-<span id="L248">        commits: crate::epochs::commit_reveal::Commits,</span>
-<span id="L249">    },</span>
-<span id="L250">    WeightsVersion(crate::epochs::weights_version::VersionPolicy),</span>
-<span id="L251">    NeuronMetrics(Option&lt;crate::epochs::discovery::MetricRows&gt;),</span>
-<span id="L252">    UidLimits {</span>
-<span id="L253">        yuma: crate::epochs::UidLimits,</span>
-<span id="L254">        null: crate::epochs::UidLimits,</span>
-<span id="L255">        current: Option&lt;crate::epochs::UidLimits&gt;,</span>
-<span id="L256">    },</span>
-<span id="L257">    MinerEpochIncome(Option&lt;crate::epochs::miner_income::Income&gt;),</span>
-<span id="L258">    #[codec(index = 83)]</span>
-<span id="L259">    GradePolicy(Option&lt;crate::epochs::grade_policy::GradePolicy&gt;),</span>
-<span id="L260">    #[codec(index = 84)]</span>
-<span id="L261">    TimedGrade(Option&lt;crate::epochs::timed_grades::Envelope&gt;),</span>
-<span id="L262">    #[codec(index = 85)]</span>
-<span id="L263">    CheckTimedGrade(Option&lt;String&gt;),</span>
-<span id="L264">    #[codec(index = 80)]</span>
-<span id="L265">    RosterPolicy(Option&lt;crate::epochs::roster::Policy&gt;),</span>
-<span id="L266">    #[codec(index = 90)]</span>
-<span id="L267">    Mechanisms(crate::epochs::mechanisms::Policy),</span>
-<span id="L268">    #[codec(index = 91)]</span>
-<span id="L269">    MechanismEpoch(Option&lt;crate::epochs::State&gt;),</span>
-<span id="L270">    #[codec(index = 92)]</span>
-<span id="L271">    ChildKeys {</span>
-<span id="L272">        active: crate::epochs::children::Family,</span>
-<span id="L273">        pending: Option&lt;crate::epochs::children::Family&gt;,</span>
-<span id="L274">    },</span>
-<span id="L275">    #[codec(index = 93)]</span>
-<span id="L276">    MechanismCommitments {</span>
-<span id="L277">        policy: crate::epochs::commit_reveal::PolicyState,</span>
-<span id="L278">        commits: crate::epochs::commit_reveal::Commits,</span>
-<span id="L279">        envelope: Option&lt;crate::epochs::timed_grades::Envelope&gt;,</span>
-<span id="L280">    },</span>
-<span id="L281">    #[codec(index = 95)]</span>
-<span id="L282">    ScoringStake(Option&lt;Vec&lt;u64&gt;&gt;),</span>
-<span id="L283">    #[codec(index = 96)]</span>
-<span id="L284">    MechanismTerms(Option&lt;crate::epochs::mechanisms::Terms&gt;),</span>
-<span id="L285">    #[codec(index = 97)]</span>
-<span id="L286">    BookPage(market::BookPage),</span>
-<span id="L287">    #[codec(index = 98)]</span>
-<span id="L288">    OwnOrdersPage(market::OwnOrdersPage),</span>
-<span id="L289">}</span>
-<span id="L290"></span>
-<span id="L291">fn preview_relay(call: crate::epochs::EpochCall) -&gt; Answer {</span>
-<span id="L292">    let result = frame_support::storage::transactional::with_transaction_opaque_err(|| {</span>
-<span id="L293">        let height = frame_system::Pallet::&lt;Runtime&gt;::block_number();</span>
-<span id="L294">        sp_runtime::TransactionOutcome::Rollback(crate::epochs::dispatch(&amp;[0; 32], height, &amp;call))</span>
-<span id="L295">    })</span>
-<span id="L296">    .unwrap_or_else(|_| Err(String::from(&quot;cannot preview timed grade&quot;)));</span>
-<span id="L297">    Answer::CheckTimedGrade(result.err())</span>
-<span id="L298">}</span>
-<span id="L299"></span>
-<span id="L300">pub fn execute(query: Query) -&gt; Answer {</span>
-<span id="L301">    match query {</span>
-<span id="L302">        Query::BookPage { asset, side, after, limit } =&gt; market::page(&amp;asset,side,after,limit).map(Answer::BookPage).unwrap_or_else(Answer::Error),</span>
-<span id="L303">        Query::OwnOrdersPage { asset,account,after,limit } =&gt; market::owned(&amp;asset,&amp;account,after,limit).map(Answer::OwnOrdersPage).unwrap_or_else(Answer::Error),</span>
-<span id="L304">        Query::MechanismTerms { asset, mechanism } =&gt; {</span>
-<span id="L305">            Answer::MechanismTerms(crate::epochs::mechanisms::terms(&amp;asset, mechanism))</span>
-<span id="L306">        }</span>
-<span id="L307">        Query::ScoringStake { asset } =&gt; Answer::ScoringStake(crate::epochs::scoring_stake(&amp;asset)),</span>
-<span id="L308">        Query::MechanismCommitments {</span>
-<span id="L309">            asset,</span>
-<span id="L310">            mechanism,</span>
-<span id="L311">            operator,</span>
-<span id="L312">        } =&gt; {</span>
-<span id="L313">            if mechanism &gt;= crate::epochs::mechanisms::count(&amp;asset) {</span>
-<span id="L314">                return Answer::Error(&quot;inactive mechanism&quot;.into());</span>
-<span id="L315">            }</span>
-<span id="L316">            let key = crate::epochs::lane_grade::queue_id(</span>
-<span id="L317">                &amp;crate::epochs::operator_for(&amp;asset, &amp;operator),</span>
-<span id="L318">                mechanism,</span>
-<span id="L319">            );</span>
-<span id="L320">            Answer::MechanismCommitments {</span>
-<span id="L321">                policy: crate::epochs::commit_reveal::policy(&amp;asset),</span>
-<span id="L322">                commits: crate::epochs::commit_reveal::commits(&amp;asset, &amp;key),</span>
-<span id="L323">                envelope: crate::epochs::timed_grades::current(&amp;asset, &amp;key),</span>
-<span id="L324">            }</span>
-<span id="L325">        }</span>
-<span id="L326">        Query::CheckMechanismRelay {</span>
-<span id="L327">            asset,</span>
-<span id="L328">            mechanism,</span>
-<span id="L329">            operator,</span>
-<span id="L330">            data,</span>
-<span id="L331">        } =&gt; preview_relay(crate::epochs::EpochCall::MechanismGrade {</span>
-<span id="L332">            asset,</span>
-<span id="L333">            mechanism,</span>
-<span id="L334">            grade: crate::epochs::lane_grade::Grade::Relay { operator, data },</span>
-<span id="L335">        }),</span>
-<span id="L336">        Query::CheckTimedGrade {</span>
-<span id="L337">            asset,</span>
-<span id="L338">            operator,</span>
-<span id="L339">            hotkey,</span>
-<span id="L340">            uids,</span>
-<span id="L341">            values,</span>
-<span id="L342">            salt,</span>
-<span id="L343">            version_key,</span>
-<span id="L344">        } =&gt; preview_relay(crate::epochs::EpochCall::RelayTimedWeights {</span>
+<span id="L182">    #[cfg(feature = &quot;key-migration-wire&quot;)]</span>
+<span id="L183">    #[codec(index = 100)]</span>
+<span id="L184">    CustodyOffer { asset: AssetId, role: crate::migration::Role },</span>
+<span id="L185">}</span>
+<span id="L186"></span>
+<span id="L187">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]</span>
+<span id="L188">pub enum Answer {</span>
+<span id="L189">    Supply {</span>
+<span id="L190">        pow: u64,</span>
+<span id="L191">        pos: u64,</span>
+<span id="L192">        burned: u64,</span>
+<span id="L193">        bids: u64,</span>
+<span id="L194">        service_sponsorship: u64,</span>
+<span id="L195">        fee_grants: u64,</span>
+<span id="L196">        unbonding: u64,</span>
+<span id="L197">        next_registration: Option&lt;u64&gt;,</span>
+<span id="L198">        fee: u64,</span>
+<span id="L199">    },</span>
+<span id="L200">    Account {</span>
+<span id="L201">        free: u64,</span>
+<span id="L202">        nonce: u64,</span>
+<span id="L203">        stake: staking::Position,</span>
+<span id="L204">    },</span>
+<span id="L205">    Holding {</span>
+<span id="L206">        balance: u64,</span>
+<span id="L207">        registered_miner: bool,</span>
+<span id="L208">    },</span>
+<span id="L209">    Subnet {</span>
+<span id="L210">        subnet: Box&lt;subnets::Subnet&gt;,</span>
+<span id="L211">        round: Option&lt;subnets::Round&gt;,</span>
+<span id="L212">        last_round: Option&lt;subnets::RoundSettlement&gt;,</span>
+<span id="L213">        asks: u64,</span>
+<span id="L214">        services: u64,</span>
+<span id="L215">    },</span>
+<span id="L216">    Subnets {</span>
+<span id="L217">        ids: Vec&lt;AssetId&gt;,</span>
+<span id="L218">        next_after: Option&lt;AssetId&gt;,</span>
+<span id="L219">    },</span>
+<span id="L220">    Receipt(Option&lt;economy::Receipt&gt;),</span>
+<span id="L221">    Book(market::Book),</span>
+<span id="L222">    FeeQuote(market::FeeQuote),</span>
+<span id="L223">    PathQuote(market::PathQuote),</span>
+<span id="L224">    Grant(Option&lt;([u8; 32], u32)&gt;),</span>
+<span id="L225">    Offer(Option&lt;services::Offer&gt;),</span>
+<span id="L226">    Purchase(Option&lt;services::Purchase&gt;),</span>
+<span id="L227">    Maturity(Option&lt;(Account, u64)&gt;),</span>
+<span id="L228">    Error(String),</span>
+<span id="L229">    SubnetValidators(crate::delegation::ValidatorPage),</span>
+<span id="L230">    SubnetPosition(crate::delegation::Position),</span>
+<span id="L231">    SubnetEpoch(Option&lt;crate::epochs::State&gt;),</span>
+<span id="L232">    RewardBuyPlan(Option&lt;crate::reward_buy::Plan&gt;),</span>
+<span id="L233">    RewardDestination(Account),</span>
+<span id="L234">    SendQuote(market::PathQuote),</span>
+<span id="L235">    StakingCustody {</span>
+<span id="L236">        subnet_staked: u64,</span>
+<span id="L237">        silt_reserved_for_purchases: u64,</span>
+<span id="L238">    },</span>
+<span id="L239">    RewardBuyInterval(u32),</span>
+<span id="L240">    SubnetBurn {</span>
+<span id="L241">        issued: u64,</span>
+<span id="L242">        burned: u64,</span>
+<span id="L243">        circulating: u64,</span>
+<span id="L244">        last_burn: u64,</span>
+<span id="L245">    },</span>
+<span id="L246">    Netuid(Option&lt;u64&gt;),</span>
+<span id="L247">    SubnetSymbol(Option&lt;AssetId&gt;),</span>
+<span id="L248">    Neurons(Option&lt;Vec&lt;crate::epochs::discovery::Neuron&gt;&gt;),</span>
+<span id="L249">    WeightCommitments {</span>
+<span id="L250">        policy: crate::epochs::commit_reveal::PolicyState,</span>
+<span id="L251">        commits: crate::epochs::commit_reveal::Commits,</span>
+<span id="L252">    },</span>
+<span id="L253">    WeightsVersion(crate::epochs::weights_version::VersionPolicy),</span>
+<span id="L254">    NeuronMetrics(Option&lt;crate::epochs::discovery::MetricRows&gt;),</span>
+<span id="L255">    UidLimits {</span>
+<span id="L256">        yuma: crate::epochs::UidLimits,</span>
+<span id="L257">        null: crate::epochs::UidLimits,</span>
+<span id="L258">        current: Option&lt;crate::epochs::UidLimits&gt;,</span>
+<span id="L259">    },</span>
+<span id="L260">    MinerEpochIncome(Option&lt;crate::epochs::miner_income::Income&gt;),</span>
+<span id="L261">    #[codec(index = 83)]</span>
+<span id="L262">    GradePolicy(Option&lt;crate::epochs::grade_policy::GradePolicy&gt;),</span>
+<span id="L263">    #[codec(index = 84)]</span>
+<span id="L264">    TimedGrade(Option&lt;crate::epochs::timed_grades::Envelope&gt;),</span>
+<span id="L265">    #[codec(index = 85)]</span>
+<span id="L266">    CheckTimedGrade(Option&lt;String&gt;),</span>
+<span id="L267">    #[codec(index = 80)]</span>
+<span id="L268">    RosterPolicy(Option&lt;crate::epochs::roster::Policy&gt;),</span>
+<span id="L269">    #[codec(index = 90)]</span>
+<span id="L270">    Mechanisms(crate::epochs::mechanisms::Policy),</span>
+<span id="L271">    #[codec(index = 91)]</span>
+<span id="L272">    MechanismEpoch(Option&lt;crate::epochs::State&gt;),</span>
+<span id="L273">    #[codec(index = 92)]</span>
+<span id="L274">    ChildKeys {</span>
+<span id="L275">        active: crate::epochs::children::Family,</span>
+<span id="L276">        pending: Option&lt;crate::epochs::children::Family&gt;,</span>
+<span id="L277">    },</span>
+<span id="L278">    #[codec(index = 93)]</span>
+<span id="L279">    MechanismCommitments {</span>
+<span id="L280">        policy: crate::epochs::commit_reveal::PolicyState,</span>
+<span id="L281">        commits: crate::epochs::commit_reveal::Commits,</span>
+<span id="L282">        envelope: Option&lt;crate::epochs::timed_grades::Envelope&gt;,</span>
+<span id="L283">    },</span>
+<span id="L284">    #[codec(index = 95)]</span>
+<span id="L285">    ScoringStake(Option&lt;Vec&lt;u64&gt;&gt;),</span>
+<span id="L286">    #[codec(index = 96)]</span>
+<span id="L287">    MechanismTerms(Option&lt;crate::epochs::mechanisms::Terms&gt;),</span>
+<span id="L288">    #[codec(index = 97)]</span>
+<span id="L289">    BookPage(market::BookPage),</span>
+<span id="L290">    #[codec(index = 98)]</span>
+<span id="L291">    OwnOrdersPage(market::OwnOrdersPage),</span>
+<span id="L292">    #[cfg(feature = &quot;key-migration-wire&quot;)]</span>
+<span id="L293">    #[codec(index = 100)]</span>
+<span id="L294">    CustodyOffer(Option&lt;crate::migration::Offer&gt;),</span>
+<span id="L295">}</span>
+<span id="L296"></span>
+<span id="L297">fn preview_relay(call: crate::epochs::EpochCall) -&gt; Answer {</span>
+<span id="L298">    let result = frame_support::storage::transactional::with_transaction_opaque_err(|| {</span>
+<span id="L299">        let height = frame_system::Pallet::&lt;Runtime&gt;::block_number();</span>
+<span id="L300">        sp_runtime::TransactionOutcome::Rollback(crate::epochs::dispatch(&amp;[0; 32], height, &amp;call))</span>
+<span id="L301">    })</span>
+<span id="L302">    .unwrap_or_else(|_| Err(String::from(&quot;cannot preview timed grade&quot;)));</span>
+<span id="L303">    Answer::CheckTimedGrade(result.err())</span>
+<span id="L304">}</span>
+<span id="L305"></span>
+<span id="L306">pub fn execute(query: Query) -&gt; Answer {</span>
+<span id="L307">    match query {</span>
+<span id="L308">        #[cfg(feature = &quot;key-migration-wire&quot;)]</span>
+<span id="L309">        Query::CustodyOffer { asset, role } =&gt; Answer::CustodyOffer(crate::migration::offer(&amp;asset, &amp;role)),</span>
+<span id="L310">        Query::BookPage { asset, side, after, limit } =&gt; market::page(&amp;asset,side,after,limit).map(Answer::BookPage).unwrap_or_else(Answer::Error),</span>
+<span id="L311">        Query::OwnOrdersPage { asset,account,after,limit } =&gt; market::owned(&amp;asset,&amp;account,after,limit).map(Answer::OwnOrdersPage).unwrap_or_else(Answer::Error),</span>
+<span id="L312">        Query::MechanismTerms { asset, mechanism } =&gt; {</span>
+<span id="L313">            Answer::MechanismTerms(crate::epochs::mechanisms::terms(&amp;asset, mechanism))</span>
+<span id="L314">        }</span>
+<span id="L315">        Query::ScoringStake { asset } =&gt; Answer::ScoringStake(crate::epochs::scoring_stake(&amp;asset)),</span>
+<span id="L316">        Query::MechanismCommitments {</span>
+<span id="L317">            asset,</span>
+<span id="L318">            mechanism,</span>
+<span id="L319">            operator,</span>
+<span id="L320">        } =&gt; {</span>
+<span id="L321">            if mechanism &gt;= crate::epochs::mechanisms::count(&amp;asset) {</span>
+<span id="L322">                return Answer::Error(&quot;inactive mechanism&quot;.into());</span>
+<span id="L323">            }</span>
+<span id="L324">            let key = crate::epochs::lane_grade::queue_id(</span>
+<span id="L325">                &amp;crate::epochs::operator_for(&amp;asset, &amp;operator),</span>
+<span id="L326">                mechanism,</span>
+<span id="L327">            );</span>
+<span id="L328">            Answer::MechanismCommitments {</span>
+<span id="L329">                policy: crate::epochs::commit_reveal::policy(&amp;asset),</span>
+<span id="L330">                commits: crate::epochs::commit_reveal::commits(&amp;asset, &amp;key),</span>
+<span id="L331">                envelope: crate::epochs::timed_grades::current(&amp;asset, &amp;key),</span>
+<span id="L332">            }</span>
+<span id="L333">        }</span>
+<span id="L334">        Query::CheckMechanismRelay {</span>
+<span id="L335">            asset,</span>
+<span id="L336">            mechanism,</span>
+<span id="L337">            operator,</span>
+<span id="L338">            data,</span>
+<span id="L339">        } =&gt; preview_relay(crate::epochs::EpochCall::MechanismGrade {</span>
+<span id="L340">            asset,</span>
+<span id="L341">            mechanism,</span>
+<span id="L342">            grade: crate::epochs::lane_grade::Grade::Relay { operator, data },</span>
+<span id="L343">        }),</span>
+<span id="L344">        Query::CheckTimedGrade {</span>
 <span id="L345">            asset,</span>
 <span id="L346">            operator,</span>
 <span id="L347">            hotkey,</span>
@@ -370,209 +370,217 @@
 <span id="L349">            values,</span>
 <span id="L350">            salt,</span>
 <span id="L351">            version_key,</span>
-<span id="L352">        }),</span>
-<span id="L353">        Query::Mechanisms { asset } =&gt; Answer::Mechanisms(crate::epochs::mechanisms::get(&amp;asset)),</span>
-<span id="L354">        Query::MechanismEpoch { asset, mechanism } =&gt; {</span>
-<span id="L355">            Answer::MechanismEpoch(crate::epochs::mechanisms::view(&amp;asset, mechanism))</span>
-<span id="L356">        }</span>
-<span id="L357">        Query::ChildKeys { asset, operator } =&gt; {</span>
-<span id="L358">            let (active, pending) = crate::epochs::children::family(&amp;asset, &amp;operator);</span>
-<span id="L359">            Answer::ChildKeys { active, pending }</span>
-<span id="L360">        }</span>
-<span id="L361">        Query::GradePolicy { asset } =&gt; {</span>
-<span id="L362">            Answer::GradePolicy(crate::epochs::grade_policy::active_subnet(&amp;asset))</span>
-<span id="L363">        }</span>
-<span id="L364">        Query::TimedGrade { asset, operator } =&gt; {</span>
-<span id="L365">            Answer::TimedGrade(crate::epochs::timed_grades::current(&amp;asset, &amp;operator))</span>
-<span id="L366">        }</span>
-<span id="L367">        Query::RosterPolicy { asset } =&gt; Answer::RosterPolicy(</span>
-<span id="L368">            crate::epochs::state(&amp;asset).map(|_| crate::epochs::roster::get(&amp;asset)),</span>
-<span id="L369">        ),</span>
-<span id="L370">        Query::MinerEpochIncome { asset, account } =&gt; {</span>
-<span id="L371">            Answer::MinerEpochIncome(crate::epochs::miner_income::read(&amp;asset, &amp;account))</span>
-<span id="L372">        }</span>
-<span id="L373">        Query::UidLimits { asset } =&gt; Answer::UidLimits {</span>
-<span id="L374">            yuma: crate::epochs::Mode::Yuma.uid_limits(),</span>
-<span id="L375">            null: crate::epochs::Mode::Null.uid_limits(),</span>
-<span id="L376">            current: asset.and_then(|id| {</span>
-<span id="L377">                let s = crate::epochs::state(&amp;id)?;</span>
-<span id="L378">                let roster = crate::epochs::roster::limit(&amp;id, &amp;s);</span>
-<span id="L379">                Some(crate::epochs::UidLimits {</span>
-<span id="L380">                    roster,</span>
-<span id="L381">                    permits: roster,</span>
-<span id="L382">                    weight_targets: roster + 1,</span>
-<span id="L383">                })</span>
-<span id="L384">            }),</span>
-<span id="L385">        },</span>
-<span id="L386">        Query::NeuronMetrics { asset } =&gt; {</span>
-<span id="L387">            Answer::NeuronMetrics(crate::epochs::discovery::metrics(&amp;asset))</span>
-<span id="L388">        }</span>
-<span id="L389">        Query::WeightsVersion { asset } =&gt; {</span>
-<span id="L390">            Answer::WeightsVersion(crate::epochs::weights_version::get(&amp;asset))</span>
-<span id="L391">        }</span>
-<span id="L392">        Query::WeightCommitments { asset, validator } =&gt; Answer::WeightCommitments {</span>
-<span id="L393">            policy: crate::epochs::commit_reveal::policy(&amp;asset),</span>
-<span id="L394">            commits: crate::epochs::commit_reveal::commits(</span>
-<span id="L395">                &amp;asset,</span>
-<span id="L396">                &amp;crate::epochs::operator_for(&amp;asset, &amp;validator),</span>
-<span id="L397">            ),</span>
-<span id="L398">        },</span>
-<span id="L399">        Query::Netuid { asset } =&gt; Answer::Netuid(subnets::Netuids::get(asset)),</span>
-<span id="L400">        Query::SubnetSymbol { netuid } =&gt; Answer::SubnetSymbol(subnets::Symbols::get(netuid)),</span>
-<span id="L401">        Query::Neurons { asset } =&gt; Answer::Neurons(crate::epochs::discovery::neurons(&amp;asset)),</span>
-<span id="L402">        Query::SubnetBurn { asset } =&gt; {</span>
-<span id="L403">            let Some(net) = subnets::get(&amp;asset) else {</span>
-<span id="L404">                return Answer::Error(&quot;unknown subnet&quot;.into());</span>
-<span id="L405">            };</span>
-<span id="L406">            let burned = subnets::Burned::get(&amp;asset);</span>
-<span id="L407">            let Some(circulating) = net.issued.checked_sub(burned) else {</span>
-<span id="L408">                return Answer::Error(&quot;burn exceeds subnet issuance&quot;.into());</span>
-<span id="L409">            };</span>
-<span id="L410">            Answer::SubnetBurn {</span>
-<span id="L411">                issued: net.issued,</span>
-<span id="L412">                burned,</span>
-<span id="L413">                circulating,</span>
-<span id="L414">                last_burn: crate::epochs::LastBurn::get(&amp;asset),</span>
-<span id="L415">            }</span>
-<span id="L416">        }</span>
-<span id="L417">        Query::RewardBuyInterval =&gt; Answer::RewardBuyInterval(crate::reward_buy::INTERVAL_BLOCKS),</span>
-<span id="L418">        Query::StakingCustody { asset } =&gt; {</span>
-<span id="L419">            if !subnets::exists(&amp;asset) {</span>
-<span id="L420">                return Answer::Error(&quot;unknown subnet&quot;.into());</span>
-<span id="L421">            }</span>
-<span id="L422">            Answer::StakingCustody {</span>
-<span id="L423">                subnet_staked: crate::delegation::token_escrow(&amp;asset),</span>
-<span id="L424">                silt_reserved_for_purchases: crate::reward_buy::native_escrow(),</span>
-<span id="L425">            }</span>
-<span id="L426">        }</span>
-<span id="L427">        Query::SubnetValidators {</span>
-<span id="L428">            asset,</span>
-<span id="L429">            after,</span>
-<span id="L430">            limit,</span>
-<span id="L431">        } =&gt; crate::delegation::validators(&amp;asset, after.as_ref(), limit)</span>
-<span id="L432">            .map(Answer::SubnetValidators)</span>
-<span id="L433">            .unwrap_or_else(Answer::Error),</span>
-<span id="L434">        Query::SubnetPosition {</span>
-<span id="L435">            asset,</span>
-<span id="L436">            holder,</span>
-<span id="L437">            validator,</span>
-<span id="L438">        } =&gt; Answer::SubnetPosition(crate::delegation::position(&amp;asset, &amp;holder, &amp;validator)),</span>
-<span id="L439">        Query::SubnetEpoch { asset } =&gt; Answer::SubnetEpoch(crate::epochs::state(&amp;asset)),</span>
-<span id="L440">        Query::RewardBuyPlan { account } =&gt; {</span>
-<span id="L441">            Answer::RewardBuyPlan(crate::reward_buy::plan(&amp;account))</span>
-<span id="L442">        }</span>
-<span id="L443">        Query::RewardDestination { asset, account } =&gt; {</span>
-<span id="L444">            Answer::RewardDestination(crate::delegation::reward_destination(&amp;asset, &amp;account))</span>
-<span id="L445">        }</span>
-<span id="L446">        Query::Supply =&gt; Answer::Supply {</span>
-<span id="L447">            pow: crate::PowIssued::&lt;Runtime&gt;::get(),</span>
-<span id="L448">            pos: crate::PosIssued::&lt;Runtime&gt;::get(),</span>
-<span id="L449">            burned: crate::NativeBurned::&lt;Runtime&gt;::get(),</span>
-<span id="L450">            bids: market::native_escrow(),</span>
-<span id="L451">            service_sponsorship: services::native_escrow(),</span>
-<span id="L452">            fee_grants: economy::sponsor_escrow(),</span>
-<span id="L453">            unbonding: staking::unbonding_total(),</span>
-<span id="L454">            fee: crate::BASE_FEE,</span>
-<span id="L455">            next_registration: crate::System::block_number()</span>
-<span id="L456">                .checked_add(1)</span>
-<span id="L457">                .and_then(|h| subnets::registration_price(h).ok()),</span>
-<span id="L458">        },</span>
-<span id="L459">        Query::Account { account } =&gt; Answer::Account {</span>
-<span id="L460">            free: crate::Free::&lt;Runtime&gt;::get(account),</span>
-<span id="L461">            nonce: crate::NextNonce::&lt;Runtime&gt;::get(account),</span>
-<span id="L462">            stake: staking::position(&amp;account),</span>
-<span id="L463">        },</span>
-<span id="L464">        Query::Holding { asset, account } =&gt; {</span>
-<span id="L465">            if !subnets::exists(&amp;asset) {</span>
-<span id="L466">                return Answer::Error(&quot;unknown subnet&quot;.into());</span>
-<span id="L467">            }</span>
-<span id="L468">            Answer::Holding {</span>
-<span id="L469">                balance: subnets::balance(&amp;asset, &amp;account),</span>
-<span id="L470">                registered_miner: subnets::admitted(&amp;asset, &amp;account)</span>
-<span id="L471">                    || crate::epochs::enrolled(&amp;asset, &amp;account),</span>
-<span id="L472">            }</span>
-<span id="L473">        }</span>
-<span id="L474">        Query::Subnet { asset } =&gt; match subnets::get(&amp;asset) {</span>
-<span id="L475">            Some(net) =&gt; Answer::Subnet {</span>
-<span id="L476">                subnet: Box::new(net),</span>
-<span id="L477">                round: subnets::round(&amp;asset),</span>
-<span id="L478">                last_round: subnets::last_round(&amp;asset),</span>
-<span id="L479">                asks: market::token_escrow(&amp;asset),</span>
-<span id="L480">                services: services::token_escrow(&amp;asset),</span>
-<span id="L481">            },</span>
-<span id="L482">            None =&gt; Answer::Error(&quot;unknown subnet&quot;.into()),</span>
-<span id="L483">        },</span>
-<span id="L484">        Query::Subnets { after, limit } =&gt; match subnets::page(after.as_ref(), limit) {</span>
-<span id="L485">            Ok(p) =&gt; Answer::Subnets {</span>
-<span id="L486">                ids: p.ids,</span>
-<span id="L487">                next_after: p.next_after,</span>
-<span id="L488">            },</span>
-<span id="L489">            Err(e) =&gt; Answer::Error(e),</span>
-<span id="L490">        },</span>
-<span id="L491">        Query::Receipt { tx } =&gt; {</span>
-<span id="L492">            Answer::Receipt(economy::receipts().into_iter().find(|r| r.tx == tx))</span>
-<span id="L493">        }</span>
-<span id="L494">        Query::Book { asset } =&gt; market::book(&amp;asset)</span>
-<span id="L495">            .map(Answer::Book)</span>
-<span id="L496">            .unwrap_or_else(Answer::Error),</span>
-<span id="L497">        Query::FeeQuote {</span>
-<span id="L498">            asset,</span>
-<span id="L499">            payer,</span>
-<span id="L500">            min_price,</span>
-<span id="L501">        } =&gt; market::quote_book_fee(&amp;payer, &amp;asset, min_price, crate::BASE_FEE)</span>
-<span id="L502">            .map(Answer::FeeQuote)</span>
-<span id="L503">            .unwrap_or_else(Answer::Error),</span>
-<span id="L504">        Query::PathQuote { .. } | Query::SendQuote { .. } =&gt; {</span>
-<span id="L505">            let (payer, sell, buy, amount, book_fee, exact_send) = match query {</span>
-<span id="L506">                Query::PathQuote {</span>
-<span id="L507">                    payer,</span>
-<span id="L508">                    sell,</span>
-<span id="L509">                    buy,</span>
-<span id="L510">                    min_output,</span>
-<span id="L511">                    book_fee,</span>
-<span id="L512">                } =&gt; (payer, sell, buy, min_output, book_fee, false),</span>
-<span id="L513">                Query::SendQuote {</span>
-<span id="L514">                    payer,</span>
-<span id="L515">                    sell,</span>
-<span id="L516">                    buy,</span>
-<span id="L517">                    input,</span>
-<span id="L518">                    book_fee,</span>
-<span id="L519">                } =&gt; (payer, sell, buy, input, book_fee, true),</span>
-<span id="L520">                _ =&gt; unreachable!(),</span>
-<span id="L521">            };</span>
-<span id="L522">            // The fee sale may use the same bids as the payment. Quote both legs</span>
-<span id="L523">            // against the same state and discard every speculative storage write.</span>
-<span id="L524">            let quote = || {</span>
-<span id="L525">                if let Some(limits) = book_fee {</span>
-<span id="L526">                    let next = crate::System::block_number()</span>
-<span id="L527">                        .checked_add(1)</span>
-<span id="L528">                        .ok_or(&quot;height exhausted&quot;)?;</span>
-<span id="L529">                    market::charge_book_fee(&amp;payer, next, &amp;limits, crate::BASE_FEE)?;</span>
-<span id="L530">                }</span>
-<span id="L531">                if exact_send {</span>
-<span id="L532">                    market::quote_send(&amp;payer, &amp;sell, &amp;buy, amount)</span>
-<span id="L533">                } else {</span>
-<span id="L534">                    market::quote_path(&amp;payer, &amp;sell, &amp;buy, amount)</span>
-<span id="L535">                }</span>
-<span id="L536">            };</span>
-<span id="L537">            frame_support::storage::transactional::with_transaction_opaque_err(|| {</span>
-<span id="L538">                sp_runtime::TransactionOutcome::Rollback(quote())</span>
-<span id="L539">            })</span>
-<span id="L540">            .unwrap_or_else(|_| Err(&quot;fee quote overlay unavailable&quot;.into()))</span>
-<span id="L541">            .map(if exact_send {</span>
-<span id="L542">                Answer::SendQuote</span>
-<span id="L543">            } else {</span>
-<span id="L544">                Answer::PathQuote</span>
-<span id="L545">            })</span>
-<span id="L546">            .unwrap_or_else(Answer::Error)</span>
-<span id="L547">        }</span>
-<span id="L548">        Query::Grant {</span>
-<span id="L549">            sponsor,</span>
-<span id="L550">            worker,</span>
-<span id="L551">            nonce,</span>
-<span id="L552">        } =&gt; Answer::Grant(economy::grant_terms(sponsor, worker, nonce)),</span>
-<span id="L553">        Query::Offer { id } =&gt; Answer::Offer(services::offer(&amp;id)),</span>
-<span id="L554">        Query::Purchase { id } =&gt; Answer::Purchase(services::purchase(&amp;id)),</span>
-<span id="L555">        Query::Maturity { height } =&gt; Answer::Maturity(crate::Immature::&lt;Runtime&gt;::get(height)),</span>
-<span id="L556">    }</span>
-<span id="L557">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L352">        } =&gt; preview_relay(crate::epochs::EpochCall::RelayTimedWeights {</span>
+<span id="L353">            asset,</span>
+<span id="L354">            operator,</span>
+<span id="L355">            hotkey,</span>
+<span id="L356">            uids,</span>
+<span id="L357">            values,</span>
+<span id="L358">            salt,</span>
+<span id="L359">            version_key,</span>
+<span id="L360">        }),</span>
+<span id="L361">        Query::Mechanisms { asset } =&gt; Answer::Mechanisms(crate::epochs::mechanisms::get(&amp;asset)),</span>
+<span id="L362">        Query::MechanismEpoch { asset, mechanism } =&gt; {</span>
+<span id="L363">            Answer::MechanismEpoch(crate::epochs::mechanisms::view(&amp;asset, mechanism))</span>
+<span id="L364">        }</span>
+<span id="L365">        Query::ChildKeys { asset, operator } =&gt; {</span>
+<span id="L366">            let (active, pending) = crate::epochs::children::family(&amp;asset, &amp;operator);</span>
+<span id="L367">            Answer::ChildKeys { active, pending }</span>
+<span id="L368">        }</span>
+<span id="L369">        Query::GradePolicy { asset } =&gt; {</span>
+<span id="L370">            Answer::GradePolicy(crate::epochs::grade_policy::active_subnet(&amp;asset))</span>
+<span id="L371">        }</span>
+<span id="L372">        Query::TimedGrade { asset, operator } =&gt; {</span>
+<span id="L373">            Answer::TimedGrade(crate::epochs::timed_grades::current(&amp;asset, &amp;operator))</span>
+<span id="L374">        }</span>
+<span id="L375">        Query::RosterPolicy { asset } =&gt; Answer::RosterPolicy(</span>
+<span id="L376">            crate::epochs::state(&amp;asset).map(|_| crate::epochs::roster::get(&amp;asset)),</span>
+<span id="L377">        ),</span>
+<span id="L378">        Query::MinerEpochIncome { asset, account } =&gt; {</span>
+<span id="L379">            Answer::MinerEpochIncome(crate::epochs::miner_income::read(&amp;asset, &amp;account))</span>
+<span id="L380">        }</span>
+<span id="L381">        Query::UidLimits { asset } =&gt; Answer::UidLimits {</span>
+<span id="L382">            yuma: crate::epochs::Mode::Yuma.uid_limits(),</span>
+<span id="L383">            null: crate::epochs::Mode::Null.uid_limits(),</span>
+<span id="L384">            current: asset.and_then(|id| {</span>
+<span id="L385">                let s = crate::epochs::state(&amp;id)?;</span>
+<span id="L386">                let roster = crate::epochs::roster::limit(&amp;id, &amp;s);</span>
+<span id="L387">                Some(crate::epochs::UidLimits {</span>
+<span id="L388">                    roster,</span>
+<span id="L389">                    permits: roster,</span>
+<span id="L390">                    weight_targets: roster + 1,</span>
+<span id="L391">                })</span>
+<span id="L392">            }),</span>
+<span id="L393">        },</span>
+<span id="L394">        Query::NeuronMetrics { asset } =&gt; {</span>
+<span id="L395">            Answer::NeuronMetrics(crate::epochs::discovery::metrics(&amp;asset))</span>
+<span id="L396">        }</span>
+<span id="L397">        Query::WeightsVersion { asset } =&gt; {</span>
+<span id="L398">            Answer::WeightsVersion(crate::epochs::weights_version::get(&amp;asset))</span>
+<span id="L399">        }</span>
+<span id="L400">        Query::WeightCommitments { asset, validator } =&gt; Answer::WeightCommitments {</span>
+<span id="L401">            policy: crate::epochs::commit_reveal::policy(&amp;asset),</span>
+<span id="L402">            commits: crate::epochs::commit_reveal::commits(</span>
+<span id="L403">                &amp;asset,</span>
+<span id="L404">                &amp;crate::epochs::operator_for(&amp;asset, &amp;validator),</span>
+<span id="L405">            ),</span>
+<span id="L406">        },</span>
+<span id="L407">        Query::Netuid { asset } =&gt; Answer::Netuid(subnets::Netuids::get(asset)),</span>
+<span id="L408">        Query::SubnetSymbol { netuid } =&gt; Answer::SubnetSymbol(subnets::Symbols::get(netuid)),</span>
+<span id="L409">        Query::Neurons { asset } =&gt; Answer::Neurons(crate::epochs::discovery::neurons(&amp;asset)),</span>
+<span id="L410">        Query::SubnetBurn { asset } =&gt; {</span>
+<span id="L411">            let Some(net) = subnets::get(&amp;asset) else {</span>
+<span id="L412">                return Answer::Error(&quot;unknown subnet&quot;.into());</span>
+<span id="L413">            };</span>
+<span id="L414">            let burned = subnets::Burned::get(&amp;asset);</span>
+<span id="L415">            let Some(circulating) = net.issued.checked_sub(burned) else {</span>
+<span id="L416">                return Answer::Error(&quot;burn exceeds subnet issuance&quot;.into());</span>
+<span id="L417">            };</span>
+<span id="L418">            Answer::SubnetBurn {</span>
+<span id="L419">                issued: net.issued,</span>
+<span id="L420">                burned,</span>
+<span id="L421">                circulating,</span>
+<span id="L422">                last_burn: crate::epochs::LastBurn::get(&amp;asset),</span>
+<span id="L423">            }</span>
+<span id="L424">        }</span>
+<span id="L425">        Query::RewardBuyInterval =&gt; Answer::RewardBuyInterval(crate::reward_buy::INTERVAL_BLOCKS),</span>
+<span id="L426">        Query::StakingCustody { asset } =&gt; {</span>
+<span id="L427">            if !subnets::exists(&amp;asset) {</span>
+<span id="L428">                return Answer::Error(&quot;unknown subnet&quot;.into());</span>
+<span id="L429">            }</span>
+<span id="L430">            Answer::StakingCustody {</span>
+<span id="L431">                subnet_staked: crate::delegation::token_escrow(&amp;asset),</span>
+<span id="L432">                silt_reserved_for_purchases: crate::reward_buy::native_escrow(),</span>
+<span id="L433">            }</span>
+<span id="L434">        }</span>
+<span id="L435">        Query::SubnetValidators {</span>
+<span id="L436">            asset,</span>
+<span id="L437">            after,</span>
+<span id="L438">            limit,</span>
+<span id="L439">        } =&gt; crate::delegation::validators(&amp;asset, after.as_ref(), limit)</span>
+<span id="L440">            .map(Answer::SubnetValidators)</span>
+<span id="L441">            .unwrap_or_else(Answer::Error),</span>
+<span id="L442">        Query::SubnetPosition {</span>
+<span id="L443">            asset,</span>
+<span id="L444">            holder,</span>
+<span id="L445">            validator,</span>
+<span id="L446">        } =&gt; Answer::SubnetPosition(crate::delegation::position(&amp;asset, &amp;holder, &amp;validator)),</span>
+<span id="L447">        Query::SubnetEpoch { asset } =&gt; Answer::SubnetEpoch(crate::epochs::state(&amp;asset)),</span>
+<span id="L448">        Query::RewardBuyPlan { account } =&gt; {</span>
+<span id="L449">            Answer::RewardBuyPlan(crate::reward_buy::plan(&amp;account))</span>
+<span id="L450">        }</span>
+<span id="L451">        Query::RewardDestination { asset, account } =&gt; {</span>
+<span id="L452">            Answer::RewardDestination(crate::delegation::reward_destination(&amp;asset, &amp;account))</span>
+<span id="L453">        }</span>
+<span id="L454">        Query::Supply =&gt; Answer::Supply {</span>
+<span id="L455">            pow: crate::PowIssued::&lt;Runtime&gt;::get(),</span>
+<span id="L456">            pos: crate::PosIssued::&lt;Runtime&gt;::get(),</span>
+<span id="L457">            burned: crate::NativeBurned::&lt;Runtime&gt;::get(),</span>
+<span id="L458">            bids: market::native_escrow(),</span>
+<span id="L459">            service_sponsorship: services::native_escrow(),</span>
+<span id="L460">            fee_grants: economy::sponsor_escrow(),</span>
+<span id="L461">            unbonding: staking::unbonding_total(),</span>
+<span id="L462">            fee: crate::BASE_FEE,</span>
+<span id="L463">            next_registration: crate::System::block_number()</span>
+<span id="L464">                .checked_add(1)</span>
+<span id="L465">                .and_then(|h| subnets::registration_price(h).ok()),</span>
+<span id="L466">        },</span>
+<span id="L467">        Query::Account { account } =&gt; Answer::Account {</span>
+<span id="L468">            free: crate::Free::&lt;Runtime&gt;::get(account),</span>
+<span id="L469">            nonce: crate::NextNonce::&lt;Runtime&gt;::get(account),</span>
+<span id="L470">            stake: staking::position(&amp;account),</span>
+<span id="L471">        },</span>
+<span id="L472">        Query::Holding { asset, account } =&gt; {</span>
+<span id="L473">            if !subnets::exists(&amp;asset) {</span>
+<span id="L474">                return Answer::Error(&quot;unknown subnet&quot;.into());</span>
+<span id="L475">            }</span>
+<span id="L476">            Answer::Holding {</span>
+<span id="L477">                balance: subnets::balance(&amp;asset, &amp;account),</span>
+<span id="L478">                registered_miner: subnets::admitted(&amp;asset, &amp;account)</span>
+<span id="L479">                    || crate::epochs::enrolled(&amp;asset, &amp;account),</span>
+<span id="L480">            }</span>
+<span id="L481">        }</span>
+<span id="L482">        Query::Subnet { asset } =&gt; match subnets::get(&amp;asset) {</span>
+<span id="L483">            Some(net) =&gt; Answer::Subnet {</span>
+<span id="L484">                subnet: Box::new(net),</span>
+<span id="L485">                round: subnets::round(&amp;asset),</span>
+<span id="L486">                last_round: subnets::last_round(&amp;asset),</span>
+<span id="L487">                asks: market::token_escrow(&amp;asset),</span>
+<span id="L488">                services: services::token_escrow(&amp;asset),</span>
+<span id="L489">            },</span>
+<span id="L490">            None =&gt; Answer::Error(&quot;unknown subnet&quot;.into()),</span>
+<span id="L491">        },</span>
+<span id="L492">        Query::Subnets { after, limit } =&gt; match subnets::page(after.as_ref(), limit) {</span>
+<span id="L493">            Ok(p) =&gt; Answer::Subnets {</span>
+<span id="L494">                ids: p.ids,</span>
+<span id="L495">                next_after: p.next_after,</span>
+<span id="L496">            },</span>
+<span id="L497">            Err(e) =&gt; Answer::Error(e),</span>
+<span id="L498">        },</span>
+<span id="L499">        Query::Receipt { tx } =&gt; {</span>
+<span id="L500">            Answer::Receipt(economy::receipts().into_iter().find(|r| r.tx == tx))</span>
+<span id="L501">        }</span>
+<span id="L502">        Query::Book { asset } =&gt; market::book(&amp;asset)</span>
+<span id="L503">            .map(Answer::Book)</span>
+<span id="L504">            .unwrap_or_else(Answer::Error),</span>
+<span id="L505">        Query::FeeQuote {</span>
+<span id="L506">            asset,</span>
+<span id="L507">            payer,</span>
+<span id="L508">            min_price,</span>
+<span id="L509">        } =&gt; market::quote_book_fee(&amp;payer, &amp;asset, min_price, crate::BASE_FEE)</span>
+<span id="L510">            .map(Answer::FeeQuote)</span>
+<span id="L511">            .unwrap_or_else(Answer::Error),</span>
+<span id="L512">        Query::PathQuote { .. } | Query::SendQuote { .. } =&gt; {</span>
+<span id="L513">            let (payer, sell, buy, amount, book_fee, exact_send) = match query {</span>
+<span id="L514">                Query::PathQuote {</span>
+<span id="L515">                    payer,</span>
+<span id="L516">                    sell,</span>
+<span id="L517">                    buy,</span>
+<span id="L518">                    min_output,</span>
+<span id="L519">                    book_fee,</span>
+<span id="L520">                } =&gt; (payer, sell, buy, min_output, book_fee, false),</span>
+<span id="L521">                Query::SendQuote {</span>
+<span id="L522">                    payer,</span>
+<span id="L523">                    sell,</span>
+<span id="L524">                    buy,</span>
+<span id="L525">                    input,</span>
+<span id="L526">                    book_fee,</span>
+<span id="L527">                } =&gt; (payer, sell, buy, input, book_fee, true),</span>
+<span id="L528">                _ =&gt; unreachable!(),</span>
+<span id="L529">            };</span>
+<span id="L530">            // The fee sale may use the same bids as the payment. Quote both legs</span>
+<span id="L531">            // against the same state and discard every speculative storage write.</span>
+<span id="L532">            let quote = || {</span>
+<span id="L533">                if let Some(limits) = book_fee {</span>
+<span id="L534">                    let next = crate::System::block_number()</span>
+<span id="L535">                        .checked_add(1)</span>
+<span id="L536">                        .ok_or(&quot;height exhausted&quot;)?;</span>
+<span id="L537">                    market::charge_book_fee(&amp;payer, next, &amp;limits, crate::BASE_FEE)?;</span>
+<span id="L538">                }</span>
+<span id="L539">                if exact_send {</span>
+<span id="L540">                    market::quote_send(&amp;payer, &amp;sell, &amp;buy, amount)</span>
+<span id="L541">                } else {</span>
+<span id="L542">                    market::quote_path(&amp;payer, &amp;sell, &amp;buy, amount)</span>
+<span id="L543">                }</span>
+<span id="L544">            };</span>
+<span id="L545">            frame_support::storage::transactional::with_transaction_opaque_err(|| {</span>
+<span id="L546">                sp_runtime::TransactionOutcome::Rollback(quote())</span>
+<span id="L547">            })</span>
+<span id="L548">            .unwrap_or_else(|_| Err(&quot;fee quote overlay unavailable&quot;.into()))</span>
+<span id="L549">            .map(if exact_send {</span>
+<span id="L550">                Answer::SendQuote</span>
+<span id="L551">            } else {</span>
+<span id="L552">                Answer::PathQuote</span>
+<span id="L553">            })</span>
+<span id="L554">            .unwrap_or_else(Answer::Error)</span>
+<span id="L555">        }</span>
+<span id="L556">        Query::Grant {</span>
+<span id="L557">            sponsor,</span>
+<span id="L558">            worker,</span>
+<span id="L559">            nonce,</span>
+<span id="L560">        } =&gt; Answer::Grant(economy::grant_terms(sponsor, worker, nonce)),</span>
+<span id="L561">        Query::Offer { id } =&gt; Answer::Offer(services::offer(&amp;id)),</span>
+<span id="L562">        Query::Purchase { id } =&gt; Answer::Purchase(services::purchase(&amp;id)),</span>
+<span id="L563">        Query::Maturity { height } =&gt; Answer::Maturity(crate::Immature::&lt;Runtime&gt;::get(height)),</span>
+<span id="L564">    }</span>
+<span id="L565">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

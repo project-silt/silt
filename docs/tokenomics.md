@@ -17,6 +17,12 @@ SILT is the native currency used to secure the Silt chain. Genesis starts with z
 
 Block 42,000,000 still earns 0.25 SILT. Block 42,000,001 earns 0.125. Each halving rounds the subsidy down to a whole number of grains. There are 28 paying eras, which explains the 0.546 SILT difference between the ceiling and scheduled issuance. A pause in block production pauses issuance. Mining and staking use the same height counter. A halving occurs when the chain reaches its scheduled height. [Subsidy and cumulative issuance](../substrate/runtime/src/lib.rs)
 
+## How votes and block rewards work
+
+On a chain with equal validator votes enabled, each elected validator casts one vote even if more people nominate it. SILT rewards follow the stake behind the validators whose signatures are included. A validator earns a share for its own bond. Each nominator earns a share for their own elected stake.
+
+In a four-validator localnet, one validator had 1.65 of the 2.10 SILT backing the committee. At block 50 all four signed. Of the 0.25 SILT reward, that validator earned 0.017857143 SILT for its own 0.15 SILT bond. Its three nominators received another 0.178571428 SILT between them. Together they earned 78.57% of the reward and the validator cast one of the four votes. When it went offline, the other three continued finalizing and received the whole reward. [Reward accounting](../substrate/runtime/src/sdk/participation.rs) · [v31 reward and outage test](../substrate/localnet/verified-sdk-v31-stake-rewards.json)
+
 ## What triggers the switch
 
 1. **Miners distribute SILT.** A miner names a receiving account and earns the subsidy and included transaction fees. Its payout becomes spendable after the maturity period set at genesis. Holders can then lock some SILT as a validator's own bond or nominate a candidate with their SILT. Nominators keep ownership of their stake.

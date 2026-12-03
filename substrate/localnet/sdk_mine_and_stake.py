@@ -41,7 +41,7 @@ def run(home, image):
     name = cli("container")
     try:
         cli("up")
-        operator = read("wallet", "create")
+        operator = read("wallet", "create", "--unencrypted")
         initial = read("status")
         spec = rpc("state_getRuntimeVersion")
         assert spec["specVersion"] in (18, 19, 20, 21) and initial["best"]["height"] == 0
@@ -72,7 +72,7 @@ def run(home, image):
         assert len(elected) == 1 and elected[0]["address"] == operator["address"] and elected[0]["canNominate"]
         print("Mined bond, election, handoff and finalized signatures verified.", flush=True)
         backer = ("--account", "backer")
-        second = read(*backer, "wallet", "create")
+        second = read(*backer, "wallet", "create", "--unencrypted")
         assert second["account"] != operator["account"]
         funding = published(read("transfer", "0.10", "--to-account", "backer"))
         nomination = published(read(*backer, "nominate", "0.05", elected[0]["address"]))

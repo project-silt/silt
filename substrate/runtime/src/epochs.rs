@@ -28,6 +28,8 @@ mod scoring;
 pub mod timed_grades;
 pub mod weights_version;
 pub use hotkeys::{operator_for, signing_operator};
+#[cfg(feature = "key-migration-wire")]
+pub(crate) use hotkeys::{change_linked_cold, linked_cold};
 pub(crate) use hotkeys::{roles as operator_roles, rotating_from};
 #[cfg(test)]
 mod tests;
@@ -553,6 +555,8 @@ pub fn deactivate(asset: &AssetId, height: u32) -> Result<()> {
     null_rows::forget(asset);
     Epochs::remove(asset);
     EpochLoads::remove(asset);
+    #[cfg(feature = "key-migration-v31")]
+    OwnerSeat::remove(asset);
     discovery::LastScores::remove(asset);
     discovery::LastMetrics::remove(asset);
     for member in s.members.iter().flatten() {
@@ -582,7 +586,7 @@ pub fn reconfigure(asset: &AssetId, height: u32, config: &Config) -> Result<()> 
     mechanisms::trim_for_mode(asset, &mut s);
     let stakes = children::Allocation::new(asset, &s, backing(asset, &s)).effective;
     set_permits(
-        &mut s,
+        asset, &mut s,
         &stakes,
         &subnets::get(asset).ok_or("unknown subnet")?.owner,
     );
@@ -619,7 +623,39 @@ fn backing(asset: &AssetId, s: &State) -> Vec<u64> {
         })
         .collect()
 }
-fn set_permits(s: &mut State, stakes: &[u64], owner: &Account) {
+#[cfg(feature = "key-migration-wire")]
+#[frame_support::storage_alias]
+type OwnerSeat = StorageMap<SiltEpochs, Blake2_128Concat, AssetId, (Account, bool)>;
+
+#[cfg(feature = "key-migration-wire")]
+pub(crate) fn transfer_owner_permit(asset: &AssetId, previous: &Account, successor: &Account) -> Result<()> {
+    let Some(mut s) = Epochs::get(asset) else { return Ok(()) };
+    if s.config.mode == Mode::Null { return Ok(()) }
+    let mut modifies_roster = false;
+    let mut next_seat = None;
+    for member in s.members.iter_mut().flatten() {
+        if member.account == *previous {
+            // A v30 permit merged these two reasons. Wait for one v31 election
+            // rather than inventing an answer from today's backing.
+            let (_, earned) = OwnerSeat::get(asset).filter(|(a, _)| a == previous)
+                .ok_or("wait for the first v31 subnet permit election before transferring this owner's UID")?;
+            member.permitted = earned;
+            modifies_roster = true;
+        } else if member.account == *successor {
+            next_seat = Some((*successor, member.permitted));
+            member.permitted = true;
+            modifies_roster = true;
+        }
+    }
+    if modifies_roster {
+        // A permit is one fixed-size byte. Encoded roster length and external rows are unchanged.
+        Epochs::insert(asset, s);
+    }
+    OwnerSeat::set(asset, next_seat);
+    Ok(())
+}
+
+fn set_permits(_asset: &AssetId, s: &mut State, stakes: &[u64], owner: &Account) {
     let mut permit = vec![false; s.members.len()];
     if s.config.mode == Mode::Null {
         let eligible: Vec<_> = s.members.iter().map(Option::is_some).collect();
@@ -645,7 +681,12 @@ fn set_permits(s: &mut State, stakes: &[u64], owner: &Account) {
     }
     for (member, yes) in s.members.iter_mut().zip(permit) {
         if let Some(m) = member {
-            m.permitted = yes || (s.config.mode != Mode::Null && &m.account == owner);
+            let owner_seat = s.config.mode != Mode::Null && &m.account == owner;
+            #[cfg(feature = "key-migration-v31")]
+            if owner_seat {
+                OwnerSeat::insert(_asset, (*owner, yes));
+            }
+            m.permitted = yes || owner_seat;
         }
     }
 }
@@ -752,6 +793,8 @@ fn apply(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
                 return Err("epoch account already enrolled or admission required".into());
             }
             let permitted = s.config.mode != Mode::Null && *actor == net.owner;
+            #[cfg(feature = "key-migration-v31")]
+            if permitted { OwnerSeat::insert(asset, (*actor, false)); }
             roster::insert(
                 asset,
                 &mut s,
@@ -1077,7 +1120,7 @@ fn score_track(
             validator_trust: scores.display.validator_trust[uid],
         })
         .collect();
-    set_permits(s, stakes, owner);
+    set_permits(asset, s, stakes, owner);
     for (i, m) in s
         .members
         .iter_mut()
@@ -1352,7 +1395,7 @@ fn settle(asset: &AssetId, height: u32) -> Result<()> {
     }
     if children::advance(asset) {
         let new_stakes = children::Allocation::new(asset, &s, backing(asset, &s)).effective;
-        set_permits(&mut s, &new_stakes, &net.owner);
+        set_permits(asset, &mut s, &new_stakes, &net.owner);
     }
     mechanisms::advance(asset, &mut s)?;
     commit_reveal::advance(asset, &s)?;
@@ -1371,7 +1414,7 @@ fn settle(asset: &AssetId, height: u32) -> Result<()> {
         s.config = change.config;
         mechanisms::trim_for_mode(asset, &mut s);
         let new_stakes = children::Allocation::new(asset, &s, backing(asset, &s)).effective;
-        set_permits(&mut s, &new_stakes, &net.owner);
+        set_permits(asset, &mut s, &new_stakes, &net.owner);
     }
     let next = end.checked_add(s.config.tempo);
     scheduler::reschedule(asset, next);

@@ -23,10 +23,10 @@
 <p>The release committee can authorize new runtime code and replace its own members. Anyone can run a node or relay public signed approvals. An upgrade depends on the authority recorded by the chain. Your spending wallet, validator signing key and GitHub credentials serve separate roles.</p>
 <h2 id="starting-with-one-operator">Starting with one operator</h2>
 <p>The steward-enabled runtime starts with three public ML-DSA account IDs in genesis. Two current keys must sign the same proposal. An operator can initially control all three keys and publish that fact. Keeping them on independent offline devices with separate backups means that loss of one key still leaves two usable approvals. Anyone who obtains two keys can approve a release. Keeping all copies together concentrates both risks in one place.</p>
-<p>Generate each production key on its intended offline device. The example creates <strong>one</strong> new key, writes the secret to a new owner-only file and prints only its public account and prefix-42 address. The ML-DSA file contains a <strong>plaintext seed</strong>. Use encrypted offline storage and test restoring its backup before using the public account at genesis. A later steward generates their own key and shares the public account. The disposable Docker rehearsal generates fresh throwaway keys.</p>
+<p>Generate each production key on its intended offline device. The example creates <strong>one</strong> new key, writes the secret to a new owner-only file and prints only its public account and prefix-42 address. The named ML-DSA wallet encrypts the seed with the password you enter. Keep the password separately and test restoring the backup before using the public account at genesis. A later steward generates their own key and shares the public account. The disposable Docker rehearsal generates fresh throwaway keys.</p>
 <pre><code class="language-sh">umask 077
-silt-wallet keygen steward.key &gt; steward-public.json
-silt-wallet address steward.key
+siltcli --account steward wallet create
+siltcli --account steward wallet show --json | jq '{account,address}' &gt; steward-public.json
 </code></pre>
 <p>Build the offline executable from a reviewed checkout with <code>cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml --bin silt-wallet</code>. Put it on the signing device. The remaining commands use <code>silt-wallet</code> on the executable search path.</p>
 <p>Before confirming a founding account, restore its seed from its independent backup on a clean offline device. Run <code>silt-wallet address restored.key</code> and compare both public fields with the original output. The command derives the ML-DSA public identity from the restored seed. Each founding steward should confirm their identity directly with the others. Genesis checks the three identifiers and their ordering. It cannot verify that anyone retained their seeds.</p>
@@ -47,7 +47,7 @@ release draft-rotation --members &quot;$RETAINED_ADDRESS&quot; &quot;$NEW_FIRST_
 <p>Choose a height that leaves room for both stewards to review and for the proposal to finalize. Production requires at least 57,600 blocks between inclusion and eligibility. At three seconds per block that is about 48 hours. The disposable test build uses a shorter notice. A misaddressed incoming key cannot complete the handoff. The sitting committee can cancel the pending proposal and draft a corrected one.</p>
 <p>On each approving device, take the same <code>rotation.json</code> and inspect it independently. Match its genesis, runtime version, generation and nonce with your finalized state. Verify <strong>all three</strong> public addresses against the intended stewards, confirm the activation height, and compare the proposal hash with the other approver using an independent channel. The manifest can travel between devices. Keep each key file on its own device.</p>
 <pre><code class="language-sh">silt-wallet steward-inspect &lt; rotation.json
-silt-wallet steward-sign steward.key &lt; rotation.json &gt; approval.json
+siltcli --account steward wallet approve-release rotation.json &gt; approval.json
 </code></pre>
 <p>Each of two current stewards returns their public approval as <code>first.json</code> or <code>second.json</code>. On the online machine, combine their signatures and the original request. Assembly verifies both signatures and rejects a duplicated signer.</p>
 <pre><code class="language-sh">jq -n --slurpfile req rotation.json --slurpfile a first.json --slurpfile b second.json \
@@ -64,7 +64,7 @@ release status
 </code></pre>
 <p>After the proposal finalizes, each <strong>new</strong> steward checks the same manifest and pending hash and proves control of their own key on their offline device. Relay each acceptance using the function above. A retained steward already belongs to the current committee.</p>
 <pre><code class="language-sh">silt-wallet steward-inspect &lt; rotation.json
-silt-wallet steward-accept steward.key &lt; rotation.json &gt; acceptance.json
+siltcli --account steward wallet accept-steward rotation.json &gt; acceptance.json
 </code></pre>
 <p>Once all new members have accepted and the notice period has elapsed, anyone can activate the rotation on the online machine. Verify the new generation and all three addresses at a finalized block. The departing keys lose their approval power together when that block takes effect.</p>
 <pre><code class="language-sh">silt-wallet steward-execute-rotation &quot;$(jq -er .proposal_hash first.json)&quot; &gt; activate.json

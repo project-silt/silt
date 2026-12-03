@@ -174,6 +174,26 @@ pub(super) fn accept(
     Ok(())
 }
 
+#[cfg(feature = "key-migration-wire")]
+pub(crate) fn linked_cold(asset: &AssetId, id: &Account) -> Option<Account> {
+    Operators::get(asset, id).map(|operator| operator.cold)
+}
+
+#[cfg(feature = "key-migration-wire")]
+pub(crate) fn change_linked_cold(asset: &AssetId, id: &Account, previous: &Account, successor: &Account) -> Result<()> {
+    let operator = Operators::get(asset, id).ok_or("unknown linked operator")?;
+    if operator.cold != *previous {
+        return Err("current operator coldkey required".into());
+    }
+    if let Some(hot) = operator.active_hot {
+        subnets::release_epoch_gate(asset, &hot)?;
+    }
+    detach(asset, id);
+    discovery::remove(asset, id);
+    Operators::insert(asset, id, Operator { cold: *successor, active_hot: None });
+    Ok(())
+}
+
 pub(super) fn detach(asset: &AssetId, id: &Account) {
     Operators::mutate_exists(asset, id, |o| {
         let Some(o) = o else { return };

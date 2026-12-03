@@ -123,7 +123,7 @@ async function alphaStake(s, account, ticker, after) {
 }
 
 export async function readStake(s, account, ticker = "SILT", after = null) {
-  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a finalized NPoS network on SDK v11 through v29.");
+  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a finalized NPoS network on SDK v11 through v31.");
   return ticker === "SILT" ? nativeStake(s,account,after) : alphaStake(s,account,ticker,after);
 }
 

@@ -30,7 +30,7 @@ def verify_nominator(stack, label, image, operators, observer):
                           "--genesis", peer.genesis, "--rpc", RPC, "--json", *args, timeout=240)
         return json.loads(response)
 
-    wallet = cli("wallet", "create")
+    wallet = cli("wallet", "create", *peer.disposable_wallet_args())
     account = wallet["account"]
     actor = list(bytes.fromhex(account))
     require(account not in {v.account for v in operators}, "holder is already a validator")

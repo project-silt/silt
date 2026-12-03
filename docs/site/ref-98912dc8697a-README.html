@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rehearsing a future signature change · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Rehearsing a future signature change</div><article><p class="source-path">Repository guide · <code>substrate/localnet/signature_rehearsal/README.md</code></p><h1 id="rehearsing-a-future-signature-change">Rehearsing a future signature change</h1>
+<p>Silt starts with ML-DSA-65 for its default wallets and validator signatures. This experiment asks whether a future release could introduce another signature type, rotate the elected validators' keys, and let a new node verify both periods of chain history. The alternative used here is ML-DSA-87, another parameter set in FIPS 204. It uses larger keys and signatures.</p>
+<p>The experiment uses a disposable Docker network. The launch runtime is the frozen v30 Wasm. A separate node binary understands both signature formats, as a node syncing through such an upgrade would need to. The only test Wasm that accepts the new transaction signatures has the deliberately distinct version 30087. Neither the patch nor the upgrade authorization is included in the regular runtime build.</p>
+<p>In the recorded run the Wasm upgrade finalized at block 49. The same signed payment that v30 had rejected transferred 0.01 SILT at block 51. The last sampled block signed with ML-DSA-65 was 64 and the first with ML-DSA-87 was 65. All six nodes agreed at 70. OpenSSL independently verified 41 prepare and commit signatures over six sampled certificates, and the runner checked exact issuance at every height from 35 through 70. <a href="ref-e8e04f25710c-verified-localnet.html">Localnet receipt</a></p>
+<h2 id="what-the-test-checks">What the test checks</h2>
+<ol>
+<li>Four elected validators reach NPoS using their original ML-DSA-65 keys. One funds a separately generated ML-DSA-87 account. The runner submits a transfer signed by that funded account before the upgrade and requires the runtime to reject it.</li>
+<li>A test-only genesis commitment authorizes one exact Wasm hash. After the upgrade, the runner resubmits the identical signed bytes to another peer and checks the recipient's finalized balance. Substrate's transaction pool can temporarily remember a hash it rejected before the upgrade.</li>
+<li>Each original validator authorizes a new independently generated session key and supplies proof of possession. At the next election of those keys the runner restarts the validators with their replacement keys. Their funding accounts stay the same.</li>
+<li>A sixth node starts with an empty archive and the same first-election anchor as the original nodes. It verifies history across the upgrade. The runner checks parent hashes, transaction inclusion counts, PoW and NPoS issuance, and compares sampled state roots. Separately, OpenSSL checks each prepare and commit signature at sampled heights before and after validator rotation, including the transition boundary. The check binds each signature to its phase, chain, parent, block and historically elected key.</li>
+</ol>
+<h2 id="reproduce-locally">Reproduce locally</h2>
+<p>Use Docker, Git, Python 3, Rust, and an OpenSSL binary with ML-DSA and signature-context support on your PATH. The helper below builds two images. Run it from the Silt repository root. Building the native v30 wallet before applying the patch keeps the ordinary localnet client independent of the test-only key format.</p>
+<pre><code class="language-sh">repo=&quot;$PWD&quot;
+lab=&quot;$(mktemp -d)&quot;
+frozen=0a8b0f72cd43d688cbe62e23f54d7598d3ffaf54
+git clone --local &quot;$repo&quot; &quot;$lab/v30&quot;
+git -C &quot;$lab/v30&quot; checkout --detach &quot;$frozen&quot;
+cd &quot;$lab/v30&quot;
+
+build_operator() {
+  docker build -f packages/silt-testnet/docker/SDK.Dockerfile \
+    --target default-operator --build-arg SILT_BUILD_LAUNCH_QUORUM=true \
+    --build-arg SILT_BUILD_INSTANT_EXIT=true --build-arg SILT_BUILD_EQUAL_VOTES=true \
+    -t &quot;$1&quot; .
+}
+
+build_operator silt-sdk:equal-votes-v30
+cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml \
+  --target-dir &quot;$lab/native&quot;
+git apply &quot;$repo/substrate/localnet/signature_rehearsal/suite.patch&quot;
+build_operator silt-sdk:isolated-signature-rehearsal
+
+python3 -B &quot;$repo/substrate/localnet/signature_rehearsal/run.py&quot; \
+  --baseline &quot;$lab/v30&quot; --wallet &quot;$lab/native/release/silt-wallet&quot; \
+  --output &quot;$lab/receipt.json&quot;
+</code></pre>
+<p>The runner removes its containers, disposable key volumes and Docker networks on exit. It keeps the receipt at the output path. The test checks one successor within the ML-DSA family, with a planned host rollout, an authorized runtime and coordinated validator restarts. An actual emergency retirement, a different signature family, an untrusted initial checkpoint and a rollout with operators upgrading at different times each require separate testing.</p>
+<h2 id="cross-family-account-transcript">Cross-family account transcript</h2>
+<p>The companion experiment uses OpenSSL and disposable keys from two different families. A lattice-based ML-DSA-65 key authorizes a replacement hash-based SLH-DSA-SHA2-128s key. The new key proves possession and signs a sample payment instruction referring to a finalized block from the live rehearsal. The old key signs the same instruction as a control. Verification checks that the old signature is genuine and that the successor key rejects it, along with altered block, chain, nonce and purpose. This is an offline test of account authorization. Neither the Silt runtime nor a validator processes the SLH-DSA payment instruction.</p>
+<p>The <a href="ref-34811f5ad3bf-verified-cross-family.html">recorded transcript</a> contains public keys and signatures. To verify it without generating keys or running Docker, execute the following from this directory.</p>
+<pre><code class="language-sh">python3 cross_family.py verify verified-localnet.json verified-cross-family.json
+</code></pre>
+<p>To create another transcript tied to your own run, use the same paths as in the Docker example above.</p>
+<pre><code class="language-sh">python3 &quot;$repo/substrate/localnet/signature_rehearsal/cross_family.py&quot; create \
+  &quot;$lab/receipt.json&quot; &quot;$lab/cross-family.json&quot;
+python3 &quot;$repo/substrate/localnet/signature_rehearsal/cross_family.py&quot; verify \
+  &quot;$lab/receipt.json&quot; &quot;$lab/cross-family.json&quot;
+</code></pre>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#what-the-test-checks">What the test checks</a><a href="#reproduce-locally">Reproduce locally</a><a href="#cross-family-account-transcript">Cross-family account transcript</a></aside></div></body></html>

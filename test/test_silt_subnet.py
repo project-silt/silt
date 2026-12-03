@@ -34,6 +34,22 @@ class SubnetCliTests(unittest.TestCase):
         silt_subnet.run(self.args(text), self.chain, own="holder", key="wallet.key")
         return self.chain.send.call_args.args[1]["Paid"]
 
+    def test_custody_handover_commands_keep_stable_operator_and_distinct_consent(self):
+        self.chain.call.return_value["specVersion"] = 30
+        with self.assertRaisesRegex(ValueError, "v31"):
+            self.command("accept-custody SCI --from old")
+        self.chain.call.return_value["specVersion"] = 31
+        self.chain.account.side_effect = lambda value: {"old": [1]*32, "new": [2]*32, "uid": [3]*32}[value]
+        base = dict(asset=list(b"SCI"), role={"Operator": [3]*32})
+        offer = self.command("offer-custody SCI --to new --operator uid")
+        self.assertEqual(offer["call"], {"Custody": {"Offer": dict(base, successor=[2]*32)}})
+        accept = self.command("accept-custody SCI --from old --operator uid")
+        self.assertEqual(accept["call"], {"Custody": {"Accept": dict(base, previous=[1]*32)}})
+        self.assertEqual(self.command("cancel-custody SCI")["call"],
+                         {"Custody": {"Cancel": dict(asset=list(b"SCI"), role="SubnetOwner")}})
+        self.assertEqual(self.command("transfer-alpha SCI 0.000000001 --to new")["call"],
+                         {"Subnet": {"Transfer": dict(id=list(b"SCI"), amount=1, to=[2]*32)}})
+
     def test_roster_policy_and_atomic_claim_encode_explicit_price_and_permission(self):
         self.chain.call.return_value["specVersion"] = 17
         with self.assertRaisesRegex(ValueError, "v18"):
