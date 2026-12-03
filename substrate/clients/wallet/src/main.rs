@@ -6,7 +6,9 @@ use codec::{DecodeAll, Encode};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 use silt_consensus::{Account, Signer};
-use silt_runtime::account_auth::{sr25519_account, sr25519_action_payload};
+use silt_runtime::account_auth::sr25519_account;
+#[cfg(feature = "historical-sr25519")]
+use silt_runtime::account_auth::sr25519_action_payload;
 use silt_runtime::{economy, holder, sdk, services, Action, SignedTx};
 use sp_core::crypto::{AccountId32, Ss58AddressFormat, Ss58Codec};
 use std::{env, fs, io::Read, path::Path};
@@ -32,6 +34,7 @@ struct ServiceProof {
     wallet_password: String,
 }
 
+#[cfg(feature = "historical-sr25519")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SrImport {
@@ -53,6 +56,7 @@ struct SessionProofInput {
     nonce: u64,
 }
 
+#[cfg(feature = "historical-sr25519")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ExternalSignature {
@@ -128,6 +132,7 @@ fn sign(path: &str, input: TxInput) -> Result<Value> {
     let action: Action = canonical(input.action)?;
     let password = zeroize::Zeroizing::new(input.wallet_password);
     let (account, auth) = keys::sign(path, &password, &genesis, &(input.nonce, &action).encode())?;
+    #[cfg(feature = "historical-sr25519")]
     if auth.public_key.len() == 32 {
         ensure_sr_action(&action)?;
     }
@@ -142,6 +147,7 @@ fn sign(path: &str, input: TxInput) -> Result<Value> {
     ))
 }
 
+#[cfg(feature = "historical-sr25519")]
 fn ensure_sr_action(action: &Action) -> Result<()> {
     if silt_runtime::account_auth::requires_native_account(action) {
         return Err("chain validator bonds require an ML-DSA account".into());
@@ -149,6 +155,7 @@ fn ensure_sr_action(action: &Action) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "historical-sr25519")]
 fn assemble_sr(input: ExternalSignature) -> Result<Value> {
     use sp_core::{sr25519, Pair};
     let genesis = hash(&input.genesis)?;
@@ -214,10 +221,14 @@ fn run(args: Vec<String>) -> Result<Value> {
             let (_, proof) = keys::sign_ml(path, "", &genesis, &payload)?;
             Ok(json!({"key":key, "proof":proof}))
         }
+        #[cfg(feature = "historical-sr25519")]
         ["import-sr25519", path] => {
             let req: SrImport = input().map_err(|_| "expected a JSON object with uri and password on stdin")?;
             keys::import_sr(&zeroize::Zeroizing::new(req.uri), &zeroize::Zeroizing::new(req.password), Path::new(path))
         }
+        #[cfg(not(feature = "historical-sr25519"))]
+        ["import-sr25519", _] | ["assemble-sr25519"] | ["sr-signing-payload"] =>
+            Err("classical signing requires the historical-sr25519 wallet build for silt-sdk v31 or earlier".into()),
         ["address", path] => keys::inspect(path),
         ["decode-address", value] => match value.strip_prefix("bittensor:") {
             Some(address) => Ok(keys::sr_identity(&bittensor_public(address)?)),
@@ -241,6 +252,7 @@ fn run(args: Vec<String>) -> Result<Value> {
         ["steward-hash-code", path] => stewards::code_hash(Path::new(path)),
         ["steward-storage"] => Ok(stewards::storage_keys()),
         ["steward-decode-state"] => stewards::decode_state(limited_input(16_384)?),
+        #[cfg(feature = "historical-sr25519")]
         ["sr-signing-payload"] => {
             let req: TxInput = input()?;
             let action: Action = canonical(req.action)?;
@@ -248,6 +260,7 @@ fn run(args: Vec<String>) -> Result<Value> {
             let payload = sr25519_action_payload(&hash(&req.genesis)?, &(req.nonce, action).encode());
             Ok(json!({"payload":format!("0x{}",hex::encode(payload))}))
         }
+        #[cfg(feature = "historical-sr25519")]
         ["assemble-sr25519"] => assemble_sr(input()?),
         ["query-encode"] => Ok(json!(format!("0x{}",hex::encode(canonical::<holder::Query>(input()?)?.encode())))),
         ["query-decode"] => {
@@ -269,7 +282,7 @@ fn run(args: Vec<String>) -> Result<Value> {
             let purchase = match *kind { "offer" => false, "order" => true, _ => return Err("expected offer or order".into()) };
             Ok(json!(hex::encode(services::object_id(&hash(genesis)?, &raw_account(account)?, nonce.parse()?, purchase))))
         }
-        _ => Err("use keygen-encrypted FILE, protect-legacy RAW NEW_FILE, verify-backup FILE, keygen-session FILE, session-proof FILE, keygen FILE, import-sr25519 FILE, address FILE, decode-address ADDRESS, encode-addresses, sign FILE, sr-signing-payload, assemble-sr25519, query-encode, query-decode, hash-call, accept FILE, service-id GENESIS ACCOUNT NONCE offer|order, steward-genesis, steward-inspect, steward-sign FILE, steward-accept FILE, steward-assemble, steward-execute-rotation PROPOSAL_HASH, steward-hash-code WASM, steward-storage or steward-decode-state".into()),
+        _ => Err("use keygen-encrypted FILE, protect-legacy RAW NEW_FILE, verify-backup FILE, keygen-session FILE, session-proof FILE, keygen FILE, address FILE, decode-address ADDRESS, encode-addresses, sign FILE, query-encode, query-decode, hash-call, accept FILE, service-id GENESIS ACCOUNT NONCE offer|order, steward-genesis, steward-inspect, steward-sign FILE, steward-accept FILE, steward-assemble, steward-execute-rotation PROPOSAL_HASH, steward-hash-code WASM, steward-storage or steward-decode-state".into()),
     }
 }
 fn main() {
@@ -285,8 +298,19 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(feature = "historical-sr25519"))]
+    #[test]
+    fn ordinary_wallet_refuses_classical_commands_before_reading_secret_input() {
+        for args in [vec!["import-sr25519", "unused"], vec!["sr-signing-payload"], vec!["assemble-sr25519"]] {
+            let error = run(args.into_iter().map(str::to_owned).collect()).unwrap_err();
+            assert!(error.to_string().contains("historical-sr25519 wallet build"));
+        }
+    }
+
+    #[cfg(feature = "historical-sr25519")]
     use sp_core::{sr25519, Pair};
 
+    #[cfg(feature = "historical-sr25519")]
     #[test]
     fn external_signer_assembly_binds_genesis_nonce_action_and_public_key() {
         let key = sr25519::Pair::from_seed(&[11; 32]);

@@ -5,6 +5,10 @@ edition = "2021"
 license = "Apache-2.0"
 publish = false
 
+[features]
+# Rebuild archived tools for the original silt-sdk chain explicitly.
+historical-sr25519 = []
+
 [dependencies]
 codec = { package = "parity-scale-codec", version = "3.7.5" }
 hex = "0.4"

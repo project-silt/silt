@@ -15,6 +15,9 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "substrate/clients"))
+from sdk_wallet import require_quantum_recipient
+
 DATA = Path(os.environ.get("SILT_LOCALNET_HOME", "~/.silt/localnet")).expanduser().resolve()
 NAME = "silt-personal-" + hashlib.sha256(os.fsencode(DATA)).hexdigest()[:12]
 OWNER = "org.silt.personal.home"
@@ -22,7 +25,7 @@ MODE = "org.silt.personal.mode"
 META = DATA / "localnet.json"
 RAW = DATA / "chain.json"
 STAGED_RAW = DATA / ".initial-chain.json"
-DEFAULT_IMAGE = "silt-sdk:key-migration-v31"
+DEFAULT_IMAGE = "silt-sdk:quantum-accounts-v32"
 
 
 def docker(*args, capture=True, stdin=None):
@@ -79,8 +82,6 @@ def wallet_image():
     if subprocess.run(["docker", "image", "inspect", DEFAULT_IMAGE],
                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         docker("build", "--target", "default-operator",
-               "--build-arg", "SILT_BUILD_LAUNCH_QUORUM=true", "--build-arg", "SILT_BUILD_INSTANT_EXIT=true",
-               "--build-arg", "SILT_BUILD_EQUAL_VOTES=true", "--build-arg", "SILT_BUILD_KEY_MIGRATION=true",
                "-f", ROOT / "packages/silt-testnet/docker/SDK.Dockerfile", "-t", DEFAULT_IMAGE, ROOT, capture=False)
     return DEFAULT_IMAGE
 
@@ -162,8 +163,9 @@ def wait_ready(meta):
             genesis = rpc(meta, "chain_getBlockHash", [0])
             if not genesis or (meta["genesis"] and genesis != meta["genesis"]):
                 raise ValueError("RPC genesis disagrees with the saved chain")
-            if meta["genesis"] is None:
-                meta["genesis"] = genesis
+            version = rpc(meta, "state_getRuntimeVersion", [genesis])
+            if meta["genesis"] is None or meta.get("spec_name") != version["specName"]:
+                meta.update(genesis=genesis, spec_name=version["specName"])
                 store(meta)
             return
         except (OSError, urllib.error.URLError):
@@ -202,7 +204,14 @@ def wallet_cli(meta, args, account, offline=False, capture=False):
             raise ValueError("invalid wallet password input")
         command.extend(["--env", "SILT_WALLET_PASSWORD_FD=3"])
         prefix = ["sh", "-c", 'exec 3<&0; exec "$@"', "silt-wallet-unlock"]
-    command.extend([wallet_image(), *prefix, "siltcli", "--home", "/wallets", "--account", account])
+    image = os.environ.get("SILT_LOCALNET_HISTORICAL_WALLET_IMAGE")
+    if image:
+        if meta.get("spec_name") != "silt-sdk":
+            raise ValueError("The historical signer requires a pinned silt-sdk network. Run localnet up to verify the genesis.")
+        image = docker("image", "inspect", "--format", "{{.Id}}", image)
+    else:
+        image = wallet_image()
+    command.extend([image, *prefix, "siltcli", "--home", "/wallets", "--account", account])
     if not offline:
         if not meta["genesis"]:
             raise ValueError("Start the node with ./silt-localnet up before using RPC")
@@ -327,13 +336,19 @@ def main():
         if args.command in ("mine", "validate"):
             if args.command == "mine" and meta["anchor"]:
                 raise ValueError("This election is already anchored. Use ./silt-localnet validate to resume the signer through the handoff and beyond.")
+            # Older homes record their runtime identity the next time the RPC is ready.
+            quantum_only = meta.get("spec_name") != "silt-sdk"
             if args.command == "mine" and args.to:
+                if quantum_only and args.to.startswith("bittensor:"):
+                    raise ValueError("Mining payouts on this chain require a Silt ML-DSA-65 wallet")
                 ident = json.loads(docker("run", "--rm", "--network", "none", meta["image"],
                                           "silt-wallet", "decode-address", args.to))
                 account = None
             else:
                 ident = json.loads(wallet_cli(meta, ["--json", "wallet", "show"], args.account, offline=True, capture=True))
                 account = args.account
+            if quantum_only:
+                require_quantum_recipient(ident, DATA / "wallets/accounts")
             if args.command == "mine":
                 if args.until is not None and not 1 <= args.until <= 2**32 - 1:
                     parser.error("--until must be a positive block height within u32")

@@ -1,3 +1,4 @@
+import {canSign, rejectHistoricalTarget} from "./wallet.js";
 import {supportsRuntime, formatUnits, subnetPage} from "./network.js";
 import {readStake, reviewStake, submitStake} from "./staking-rpc.js";
 import {parseAddress, signStake} from "./wallet.js";
@@ -158,8 +159,8 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     if (!s) { msg = "Connect to your Silt node to see staking."; route = "Network settings"; }
     else if (!profile) { msg = "Choose a wallet account to see its stake."; route = "Manage accounts"; }
     else if (!s.pos || s.provisional) msg = "This wallet opens staking after the first finalized NPoS block. Use siltcli for staking operations during mining.";
-    else if (!supportsRuntime(s.version)) msg = "The staking view supports Silt SDK versions 11 through 29.";
-    else if (!profile.vault) { msg = "Watch only. You can view stake and preview transactions."; route = "Manage accounts"; }
+    else if (!supportsRuntime(s.version)) msg = "The staking view supports Silt SDK versions 11 through 32.";
+    else if (!canSign(profile)) { msg = "Watch only. You can view stake and preview transactions."; route = "Manage accounts"; }
     notice("stake-notice", msg); notice("stake-route", route); show("stake-account-note", !!msg);
     return !!s?.pos && !s.provisional && !!profile && supportsRuntime(s.version);
   }
@@ -349,7 +350,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
   function render() {
     const ctx = getContext(), s = ctx.snap, p = ctx.profile;
     if (ctx.view !== "staking" || root.hidden) { request++; readKey = ""; return; }
-    const newIdentity = [s?.genesis || "", p?.account || "", !!p?.vault, ctx.network?.endpoint || ""].join("/");
+    const newIdentity = [s?.genesis || "", p?.account || "", canSign(p), ctx.network?.endpoint || ""].join("/");
     if (identity !== newIdentity) {
       if (s?.genesis && networkGenesis && s.genesis !== networkGenesis) { token = ""; subnetCursors = [null]; }
       if (s?.genesis) networkGenesis = s.genesis;
@@ -433,6 +434,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     if (review || $("stake-form").hidden) return;
     if (!s || !p || !data || ctx.pending) throw new Error("Refresh the staking position before reviewing.");
     const needsTarget = operation === "nominate" || alpha;
+    if (["nominate","delegate"].includes(operation) && validator) await rejectHistoricalTarget(validator, ctx.saved);
     const input = {genesis:s.genesis, account:p.account, operation,ticker:ticker(),validator:needsTarget ? validator : null,
       feeChoice:operation === "nominate" ? null : feePicker.choice(),
       after:valiCursors.at(-1), amountInput:operation === "undelegate" && $("stake-all").checked ? "all" : $("stake-amount").value};
@@ -470,12 +472,12 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     }
     terms.push(["Account",p.address],["Network",s.name],["Finalized block",String(review.height)]);
     ledger($("stake-terms"),terms); showPosition(); show("stake-confirmation",true);
-    show("stake-sign-form",!!p.vault); (p.vault ? $("stake-password") : $("stake-back")).focus();
+    show("stake-sign-form",canSign(p)); (canSign(p) ? $("stake-password") : $("stake-back")).focus();
   });
   bind("stake-back","click",() => { invalidateReview(); if (data) showPosition(); render(); });
   bind("stake-sign-form","submit",async () => {
     const r = review, ctx = getContext();
-    if (!r || !ctx.profile?.vault || ctx.view !== "staking" || r.account !== ctx.profile.account || r.genesis !== ctx.snap?.genesis)
+    if (!r || !canSign(ctx.profile) || ctx.view !== "staking" || r.account !== ctx.profile.account || r.genesis !== ctx.snap?.genesis)
       throw new Error("Choose your signing account and review again.");
     signing = true;
     try {

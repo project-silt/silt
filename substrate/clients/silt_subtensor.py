@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from numbers import Integral
 from pathlib import Path
 
-from sdk_wallet import Chain, check_targets, local, normalize_hash, require, supports_sdk, uid_limits
+from sdk_wallet import PQ_SPEC_NAME, Chain, check_targets, local, normalize_hash, require, supports_runtime, supports_sdk, uid_limits
 
 
 def resolve(chain, ref, block):
@@ -22,6 +22,14 @@ def resolve(chain, ref, block):
         return asset, ref
     asset = list(ref.encode("ascii")) if isinstance(ref, str) else list(ref)
     return asset, chain.query({"Netuid": {"asset": asset}}, block)
+
+
+def stake_accounts(chain, block, coldkey, hotkey):
+    require(all(isinstance(address, str) and address.startswith("5") for address in (coldkey, hotkey)),
+            "expected prefix-42 SS58 custody and work addresses")
+    runtime = chain.call("state_getRuntimeVersion", block)
+    prefix = "" if runtime["specName"] == PQ_SPEC_NAME else "bittensor:"
+    return dict(holder=chain.account(prefix + coldkey), validator=chain.account(prefix + hotkey))
 
 
 def mechanism_state(chain, asset, block, mechid=0, spec_version=None):
@@ -55,7 +63,7 @@ def subnet_graph(chain, ref, height, block, *, include_metrics=False, mechid=0):
     directory = chain.query({"Neurons": base}, block)
     require(directory is not None, "subnet directory unavailable")
     last = epoch["last"]
-    require(version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion"), 16),
+    require(supports_runtime(version, 16),
             "unsupported Silt runtime for metagraph reads")
     limits = uid_limits(chain, asset, block, version["specVersion"])["current"]
     count, emissions = mechanism_split(chain, asset, block, version["specVersion"])
@@ -372,7 +380,7 @@ class SiltSubtensor:
             height, h = block, normalize_hash(self.chain.call("chain_getBlockHash", block))
         v = self.chain.call("state_getRuntimeVersion", h)
         require(
-            v["specName"] == "silt-sdk" and supports_sdk(v["specVersion"], 16),
+            supports_runtime(v, 16),
             "subnet compatibility requires Silt SDK v16",
         )
         self._last_snapshot = (height, h)
@@ -526,7 +534,7 @@ class SiltSubtensor:
         )
 
     def get_stake(self, coldkey_ss58, hotkey_ss58, netuid, block=None):
-        """Return a Bittensor Balance for this pair of external Bittensor keys."""
+        """Return a Bittensor Balance for the custody and validator addresses in this runtime."""
         from bittensor.utils.balance import Balance
 
         _, h = self._snapshot(block)
@@ -535,8 +543,7 @@ class SiltSubtensor:
             {
                 "SubnetPosition": dict(
                     asset=asset,
-                    holder=self.chain.account("bittensor:" + coldkey_ss58),
-                    validator=self.chain.account("bittensor:" + hotkey_ss58),
+                    **stake_accounts(self.chain, h, coldkey_ss58, hotkey_ss58),
                 )
             },
             h,
@@ -644,10 +651,14 @@ class SiltSubtensor:
             return {"capacity": None, "replacement": None}
         return self.chain.query({"RosterPolicy": {"asset": asset}}, h)
 
-    def register(self, wallet, netuid, *, fee="Native", max_admission=0, proof_nonce=None):
+    def register(self, wallet, netuid, *, fee="Native", max_admission=0, proof_nonce=None, custody_address=None):
         """Register a node on an epoch subnet after satisfying its admission policy."""
         height, h = self._snapshot()
-        version = self.chain.call("state_getRuntimeVersion", h)["specVersion"]
+        runtime = self.chain.call("state_getRuntimeVersion", h)
+        version = runtime["specVersion"]
+        key_file = isinstance(wallet, (str, Path))
+        require(key_file or runtime["specName"] != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 work key file")
+        require(custody_address is None or key_file, "use a Silt work key file to accept a custody invitation")
         require(type(max_admission) is int and 0 <= max_admission < 2**64
                 and (proof_nonce is None or type(proof_nonce) is int and 0 <= proof_nonce < 2**64),
                 "invalid maximum admission fee or proof nonce")
@@ -664,8 +675,9 @@ class SiltSubtensor:
                 return self._epoch(wallet, netuid, "Enroll", {}, fee=fee)
             return self._epoch(wallet, netuid, "AcceptHotkey", {"coldkey": coldkey}, fee=fee)
 
-        if isinstance(wallet, (str, Path)):
-            return Result(True, "UID registered", enroll())
+        if key_file:
+            custody = self.chain.account(custody_address) if custody_address is not None else None
+            return Result(True, "UID registered", enroll(custody))
         hot, cold = wallet.hotkey.ss58_address, wallet.coldkeypub.ss58_address
         graph = subnet_graph(self.chain, netuid, height, h)
         existing = next((r for r in graph["neurons"] if r["hotkey"] == hot), None)
@@ -699,6 +711,8 @@ class SiltSubtensor:
         if isinstance(wallet, (str, Path)):
             key = wallet
         else:
+            runtime = self.chain.call("state_getRuntimeVersion", h)
+            require(runtime["specName"] != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 key file for subnet transactions")
             from silt_bittensor_wallet import BittensorSigner
 
             key = BittensorSigner.from_pair(wallet.coldkey if cold else wallet.hotkey)
@@ -817,10 +831,11 @@ class SiltSubtensor:
         from silt_weight_commits import reveal_fields, wallet_hotkey, weight_hash
 
         require(type(mechid) is int and 0 <= mechid < 8, "invalid mechanism")
-        fields = reveal_fields(wallet_hotkey(self.chain.wallet, wallet), uids, weights, salt, version_key)
         _, h = self._snapshot()
+        runtime = self.chain.call("state_getRuntimeVersion", h)
+        fields = reveal_fields(wallet_hotkey(self.chain.wallet, wallet, runtime), uids, weights, salt, version_key)
         asset, number = resolve(self.chain, netuid, h)
-        version = self.chain.call("state_getRuntimeVersion", h)["specVersion"]
+        version = runtime["specVersion"]
         check_targets(fields["uids"], uid_limits(self.chain, asset, h, version)["current"])
         digest = weight_hash(number, fields, mechid)
         receipt = self._epoch(
@@ -851,7 +866,9 @@ class SiltSubtensor:
         from silt_weight_commits import reveal_fields, wallet_hotkey
 
         require(type(mechid) is int and 0 <= mechid < 8, "invalid mechanism")
-        fields = reveal_fields(wallet_hotkey(self.chain.wallet, wallet), uids, weights, salt, version_key)
+        _, h = self._snapshot()
+        runtime = self.chain.call("state_getRuntimeVersion", h)
+        fields = reveal_fields(wallet_hotkey(self.chain.wallet, wallet, runtime), uids, weights, salt, version_key)
         receipt = self._epoch(
             wallet,
             netuid,
@@ -887,11 +904,13 @@ class SiltSubtensor:
                 protocol = getattr(info, "protocol", 4)
         ep = endpoint_data(axon.external_ip, axon.external_port, version, protocol)
         signer = wallet or axon.wallet
+        _, h = self._snapshot()
         if isinstance(signer, (str, Path)) or hasattr(signer, "wallet_command"):
             account = bytes.fromhex(local(self.chain.wallet, "address", signer)["account"])
         else:
+            runtime = self.chain.call("state_getRuntimeVersion", h)
+            require(runtime["specName"] != PQ_SPEC_NAME, "supply the Silt ML-DSA-65 key file as wallet when serving an endpoint")
             account = bytes(self.chain.account("bittensor:" + signer.hotkey.ss58_address))
-        _, h = self._snapshot()
         asset, _ = resolve(self.chain, netuid, h)
         directory = self.chain.query({"Neurons": {"asset": asset}}, h)
         require(directory is not None, "subnet directory unavailable")

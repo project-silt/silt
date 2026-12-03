@@ -13,7 +13,7 @@ npm ci --prefix tools/talisman-wallet/react --ignore-scripts
 python3 tools/talisman-wallet/build.py
 ```
 
-Open the extensions manager in Brave or Chrome, enable Developer mode, choose **Load unpacked**, and select **dist/silt-talisman-wallet**. The preview has its own browser storage. Use **Watch address** to follow an existing localnet account, or **Import wallet file** to restore an encrypted Silt backup. **Create account** makes an ML-DSA-65 wallet. **Use Bittensor account** restores an sr25519 identity. For both schemes, use **Receive** to copy the Silt address. Enter the localnet RPC under **Settings** and verify the genesis hash.
+Open the extensions manager in Brave or Chrome, enable Developer mode, choose **Load unpacked**, and select **dist/silt-talisman-wallet**. The preview has its own browser storage. Use **Watch address** to follow an existing localnet account, or **Import wallet file** to restore an encrypted Silt backup. **Create account** makes an ML-DSA-65 wallet. Use **Receive** to copy your Silt address. Historical sr25519 records are read only and can still be backed up. Enter the localnet RPC under **Settings** and verify the genesis hash.
 
 The npm install step downloads the pinned dashboard build dependencies. Subsequent builds work offline. The runtime uses the same Silt Wasm signing module as the existing wallet. Its [Rust source and build instructions](../../substrate/clients/browser-wallet-crypto/README.md) allow rebuilding it independently.
 

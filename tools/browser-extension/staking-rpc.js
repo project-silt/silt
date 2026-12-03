@@ -1,4 +1,4 @@
-import {supportsRuntime, formatUnits, fromHex, query, readBondParameters, Reader, tickerBytes, toHex} from "./network.js";
+import {supportsSpec, supportsRuntime, formatUnits, fromHex, query, readBondParameters, Reader, tickerBytes, toHex} from "./network.js";
 import {finalizedState} from "./plan-rpc.js";
 import {feeInstruction, reviewFee} from "./fee-payment.js";
 
@@ -123,7 +123,7 @@ async function alphaStake(s, account, ticker, after) {
 }
 
 export async function readStake(s, account, ticker = "SILT", after = null) {
-  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a finalized NPoS network on SDK v11 through v31.");
+  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a finalized NPoS network on SDK v11 through v32.");
   return ticker === "SILT" ? nativeStake(s,account,after) : alphaStake(s,account,ticker,after);
 }
 
@@ -133,7 +133,7 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
   const s = await finalizedState(call,genesis);
   const [version, consensusWire, supply] = await Promise.all([
     call("state_getRuntimeVersion",s.at), call("state_call","SiltApi_consensus_state","0x",s.at),query(s,0)]);
-  check(version.specName === "silt-sdk" && version.transactionVersion === 1,"Unsupported staking transaction version.");
+  check(supportsSpec(version) && version.transactionVersion === 1,"Unsupported staking transaction version.");
   const consensus = new Reader(consensusWire);
   consensus.opt(() => consensus.u32()); consensus.opt(() => consensus.u32());
   const snapshot = {...s, pos:consensus.flag(), version:version.specVersion};

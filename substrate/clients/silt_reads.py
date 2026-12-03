@@ -5,8 +5,8 @@
     amount = client.staking.get(owner, worker, 1)
 
 The optional Bittensor Balance type represents subnet alpha; amount.rao counts
-Silt grains (1,000,000,000 per alpha). The staking read takes the original
-Bittensor coldkey and hotkey addresses. SILT chain nominations are separate.
+Silt grains (1,000,000,000 per alpha). Staking reads take Silt addresses on
+quantum-only networks, or linked Bittensor addresses on historical networks.
 Silt's reveal period counts local subnet epochs. Its value is zero while
 manual commit/reveal is disabled.
 To refresh, construct a new snapshot. Each operation on this instance uses
@@ -47,9 +47,9 @@ class SiltReads:
                 "Silt subnet reads require a positive numeric netuid")
         return self._query("SubnetSymbol", netuid=int(netuid))
 
-    def _address(self, address, linked=False):
+    def _address(self, address):
         require(isinstance(address, str) and address.startswith("5"), "expected a prefix-42 SS58 address")
-        return self._chain.account(("bittensor:" if linked else "") + address)
+        return self._chain.account(address)
 
     def _member_uid(self, asset, public):
         for row in self._query("Neurons", asset=asset) or ():
@@ -83,9 +83,9 @@ class SiltReads:
 
         asset = self._asset(netuid)
         require(asset is not None, "unknown subnet")
-        holder = self._address(coldkey_ss58, linked=True)
-        validator = self._address(hotkey_ss58, linked=True)
-        position = self._query("SubnetPosition", asset=asset, holder=holder, validator=validator)
+        from silt_subtensor import stake_accounts
+        accounts = stake_accounts(self._chain, self.block_hash, coldkey_ss58, hotkey_ss58)
+        position = self._query("SubnetPosition", asset=asset, **accounts)
         return Balance.from_rao(position["stake"], netuid=int(netuid))
 
     def _reveal_period(self, netuid):

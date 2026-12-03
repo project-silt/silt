@@ -2,7 +2,7 @@
 
 `siltcli` runs the native Silt wallet and node. Each wallet has a name and one public address. Wallets created by this version use quantum-resistant ML-DSA-65 signing and generic Substrate prefix 42.
 
-Existing Bittensor operators can opt into sr25519, link their coldkey and hotkey independently, and use their work protocol on a Silt subnet. [Bittensor operator walkthrough](SUBTENSOR-COMPAT.md)
+Bittensor operators create fresh Silt custody and work accounts. Each chain operation on the new network requires an ML-DSA-65 signature. [Bittensor operator walkthrough](SUBTENSOR-COMPAT.md)
 
 In the SDK image, use `siltcli` from any directory. In a source checkout, run `./siltcli` from the project root with Python 3.9 or later and the SDK’s `silt-wallet` and `silt-sdk-node` on your path. The checkout launcher also finds locally installed binaries in `.runs/siltcli/bin/`. To build the binaries yourself, use the locked manifests in `substrate/clients/wallet` and `substrate/sdk-node`. [SDK build instructions](../../packages/silt-testnet/SDK-OPERATORS.md)
 
@@ -70,24 +70,24 @@ After the handoff, run `./siltcli localnet rotate-session` to authorize a new on
 
 ## Use an existing Bittensor key
 
+This section applies only to classical accounts on historical `silt-sdk` networks (v16–v31). Supply the matching historical codec, `SILT_GENESIS` and a reachable `SILT_RPC` for that chain. Fresh `silt-pq` networks require a new ML-DSA-65 wallet.
+
 On SDK v16 you can sign with an existing sr25519 key. If your wallet is installed on this machine, run the host CLI in a Python environment with `bittensor-wallet` and **link** its coldkey or hotkey. The named Silt wallet saves a reference to the selected keystore. The Bittensor wallet signs locally when you submit a transaction. This path takes no seed phrase.
 
 ```sh
-siltcli --account research wallet link-bittensor --wallet.name research
-siltcli --account worker wallet link-bittensor --wallet.name research --wallet.hotkey worker
+siltcli --account research legacy-wallet link-bittensor --wallet.name research
+siltcli --account worker legacy-wallet link-bittensor --wallet.name research --wallet.hotkey worker
 ```
 
 Use `--wallet.path DIR` for a wallet directory outside `~/.bittensor/wallets`. Use `--expect-address ADDRESS` to verify the selected SS58 address. If you only have a mnemonic, **import** the coldkey or hotkey you intend to use, including its original Substrate derivation path if it has one. The importer checks the Bittensor address you supply before saving. Enter the mnemonic or secret URI at the hidden prompt, then choose a local wallet encryption password. Public wallet records contain addresses and public keys. The imported signing key is encrypted in `wallet.key`.
 
 ```sh
-siltcli --account research wallet import-bittensor --expect-address YOUR_BITTENSOR_ADDRESS
+siltcli --account research legacy-wallet import-bittensor --expect-address YOUR_BITTENSOR_ADDRESS
 siltcli --account research wallet show
-siltcli --account operator transfer 0.1 --to-account research
+siltcli --account operator transfer 0.1 --to bittensor:YOUR_BITTENSOR_ADDRESS
 ```
 
-**Silt receiving address** is the address to share for funding on Silt. **Bittensor address** identifies the original key. On a v16 client, `bittensor:YOUR_BITTENSOR_ADDRESS` also resolves to your Silt account for transfers and queries. A plain prefix-42 address always identifies the native Silt ledger account encoded by those bytes. The two addresses distinguish classical spending accounts from quantum-resistant accounts. Importing a key gives access to its Silt holdings. Balances and stake on Bittensor belong to the separate Bittensor ledger.
-
-When using `transfer --to`, paste the wallet's **Silt receiving address** or prefix its external Bittensor identity with `bittensor:`. If you paste the bare external address of an account already linked or imported into this CLI, it stops before signing and prints both ways to fund the linked account. `--to-account NAME` also uses its Silt receiving account. To select the original native ledger ID encoded in that same prefix-42 address, use `--to silt:ADDRESS`.
+On a pinned historical chain, use `--to bittensor:YOUR_BITTENSOR_ADDRESS` to select the original linked ledger account. The current CLI checks known classical addresses when sending or mining and rejects that destination on a new chain. An arbitrary SS58 address does not prove its owner can sign. Confirm the recipient's address from their Silt wallet. Balances and stake on Bittensor belong to its separate ledger.
 
 Transactions prompt locally for the wallet password. You can pay fees, nominate a chain validator, or perform subnet operations. A chain validator self-bond and block signing require a quantum-resistant spending/validator account. For noninteractive host tooling, supply the secret URI as one line on standard input during import and pass an already-open descriptor number (3 or higher) as `SILT_WALLET_PASSWORD_FD`. It supplies one password line per unlock. Secret text stays out of command arguments and environment variables.
 

@@ -106,8 +106,8 @@ VALIDATOR=$(./silt-localnet wallet show --json | python3 -c 'import json,sys; pr
 <pre><code class="language-sh">silt_image=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[&quot;image&quot;])' &quot;${SILT_LOCALNET_HOME:-$HOME/.silt/localnet}/localnet.json&quot;)
 docker image tag &quot;$silt_image&quot; &quot;silt-sdk:keep-${silt_image#sha256:}&quot;
 </code></pre>
-<p>Fresh personal localnets use SDK v20. Chain rewards go to signers and their backers. Subnet validators can assign miner weight to the permanent alpha burn target. Each existing localnet keeps its original genesis and image. To try v20 alongside it, use a fresh directory and a free port in a separate terminal.</p>
-<pre><code class="language-sh">export SILT_LOCALNET_HOME=&quot;$HOME/.silt/localnet-v20&quot; SILT_LOCALNET_PORT=9945
+<p>Fresh personal localnets use the quantum-only v32 runtime. Chain rewards go to signers and their backers. Subnet validators can assign miner weight to the permanent alpha burn target. Each existing localnet keeps its original genesis and image. To try v32 alongside it, use a fresh directory and a free port in a separate terminal.</p>
+<pre><code class="language-sh">export SILT_LOCALNET_HOME=&quot;$HOME/.silt/localnet-v32&quot; SILT_LOCALNET_PORT=9945
 ./silt-localnet up
 </code></pre>
 <p>This creates a new chain with an empty ledger. Its first staking block pays the signers of its final mining checkpoint. Each later staking block pays the signers of the preceding staking checkpoint and the holders backing them.</p>

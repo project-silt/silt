@@ -3,7 +3,7 @@
 Silt Wallet runs as a popup or a full browser tab in Brave and Chrome. Select **Expand** at the top of the popup to open the current view with the same accounts and network. You can stake, trade on funded alpha/SILT order books, configure automatic purchases and check rewards in either view. Use the terminal to run a miner or operate a chain validator. [Personal localnet guide](../../packages/silt-testnet/PERSONAL-LOCALNET.md) · [siltcli guide](../../substrate/clients/SILTCLI.md)
 
 
-This wallet supports Silt SDK v25 and reads miner rewards by the coldkey that owns the alpha. This includes work signed by a rotated hotkey and alpha directed into another validator’s stake. When reviewing an older v16 block it uses that block’s participant directory and marks the verified amount as a lower bound if the directory cannot identify a paid operator.
+This wallet supports the ML-DSA-only Silt v32 chain and historical SDK releases through v31 and reads miner rewards by the coldkey that owns the alpha. This includes work signed by a rotated hotkey and alpha directed into another validator’s stake. When reviewing an older v16 block it uses that block’s participant directory and marks the verified amount as a lower bound if the directory cannot identify a paid operator.
 
 ## Load the extension and connect
 
@@ -30,17 +30,7 @@ An empty book, your own bids alone, or insufficient eligible depth prevents a fe
 - **Import wallet file** accepts either the encrypted JSON backup and its original password or a 32-byte `wallet.key` created by siltcli and a new encryption password.
 - To use an extension-created account from the terminal, unlock it in **Manage accounts**, open **Export key for siltcli** and confirm the password to download the raw key. The exported file grants spending access. Keep it private. If you intend to bond with the personal launcher, create the operator account in the terminal first, then watch or import it in the browser.
 
-**Use Bittensor account** imports an English sr25519 recovery phrase. Enter the same derivation path and phrase passphrase you used in your original wallet. Confirm that the **Linked Bittensor address** in Accounts matches your original. Spending with this key requires Silt SDK v16 through v27. **Create account** continues to create a quantum-resistant ML-DSA-65 key. Wallet files, phrases and passwords stay in the extension. Public account queries go to the selected RPC.
-
-In **Manage accounts**, a linked key has two public addresses.
-
-| When you want to… | Address to use |
-| --- | --- |
-| Receive SILT, alpha or mining rewards | Copy **Silt receiving address** from Wallet. Any Silt client can send here. |
-| Identify a subnet worker in Bittensor tools | If you linked the worker’s hotkey, use **Linked Bittensor address**. This is the same hotkey address the miner or validator uses in its Bittensor wallet. A linked coldkey displays its own coldkey address. |
-| Watch or fund that Bittensor identity from a compatible Silt client | Enter `bittensor:` followed by the full linked address. The client resolves it to the same Silt receiving account. |
-
-The two addresses both start with 5. When sharing a plain address for a Silt payment, always copy the Silt receiving address. Both signing schemes support encrypted Silt Wallet backups. The sr25519 **Export key for siltcli** option writes a password-protected `wallet.key`, which **Import wallet file** can also open. [Finalized browser nomination using a Bittensor key](../../substrate/localnet/verified-browser-sr25519.json)
+New accounts, recovery and signing use ML-DSA-65. Older sr25519 records remain available for historical balance checks and backup export. Use a new Silt account for deposits. A prefix-42 address alone does not identify the signing scheme. Ask the recipient to copy the receiving address from their ML-DSA-65 Silt account.
 
 For mining alone, copy the public address from **Wallet** and run `./silt-localnet mine --to YOUR_PUBLIC_ADDRESS --until 8` from the repository. The miner needs only the public receiving address.
 

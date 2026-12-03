@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Silt Wallet",
   "description": "View your Silt wallet in a popup or full page, stake SILT and alpha, track miner rewards and trade on subnet order books.",
-  "version": "0.6.0",
-  "version_name": "0.6.0 · Silt SDK v25",
+  "version": "0.7.0",
+  "version_name": "0.7.0 · ML-DSA-65 · Silt v32",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Silt Wallet",

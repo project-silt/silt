@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createWallet, exportWalletKey, importWalletKey, importBittensorWallet, importBittensorKeyFile,
+import { createWallet, exportWalletKey, importWalletKey, canSign, rejectHistoricalTarget,
   exportBittensorKeyFile, parseAddress, signBuyPlan, signStake, signTrade, signTransfer, unlockWallet } from '../tools/browser-extension/wallet.js';
 import { createHash } from 'node:crypto';
 
@@ -23,12 +23,12 @@ const id = { account: '3f5e9cbb4fca438316e0a1bede46c13c330aec2ccfd82e15f2de3d94c
 const common = { genesis: 'ab'.repeat(32), nonce: '18446744073709551614' };
 const config = { operation: 'configure', ticker: 'VEC', bps: 1000, maxPrice: 800, maxSpend: 250000000 };
 
-test('both signers encode the exact recipient and grain amount for native and alpha transfers', async () => {
+test('the ML-DSA signer encodes the exact recipient and grain amount for native and alpha transfers', async () => {
   const to = 'f1'.repeat(32), amount = '18446744073709551615';
   const request = {...common,operation:'transfer',to,amount};
   const pq = await importWalletKey(seed,password);
-  const sr = await importBittensorWallet('bottom drive obey lake curtain smoke basket hold race lonely fit walk',password,'//Alice');
-  for (const {vault} of [pq,sr]) {
+  const {vault} = pq;
+  {
     for (const ticker of ['SILT','ABCDEFGHIJKL']) {
       const signed = await signTransfer(vault,password,{...request,ticker});
       const bytes = Buffer.from(signed.extrinsic.slice(2),'hex').subarray(5);
@@ -44,41 +44,28 @@ test('both signers encode the exact recipient and grain amount for native and al
   }
 });
 
-test('Bittensor recovery, explicit recipients, v2 backup and native sr25519 key files', async () => {
-  // Published sp-core fixtures: these identities are public development accounts.
-  const words = 'bottom drive obey lake curtain smoke basket hold race lonely fit walk';
-  const raw = 'd43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d';
-  const hard = await importBittensorWallet(words,password,'//Alice');
-  const soft = await importBittensorWallet(words,password,'/Alice');
-  assert.equal((await parseAddress(soft.bittensorAddress)).account,'d6c71059dbbe9ad2b0ed3f289738b800836eb425544ce694825285b958ca755e');
-  assert.equal((await parseAddress(hard.bittensorAddress)).account,raw);
-  assert.equal(hard.account,createHash('sha384').update('silt-sr25519-account-v16\0').update(Buffer.from(raw,'hex')).digest('hex').slice(0,64));
-  const {vault,...expected} = hard;
-  assert.deepEqual(await parseAddress('bittensor:'+hard.bittensorAddress),expected);
-  assert.notEqual(hard.bittensorAddress,hard.address);
-  assert.deepEqual(await unlockWallet(vault,password),expected);
-  assert.equal(JSON.stringify(vault).includes(words),false);
-  await assert.rejects(unlockWallet({...vault,scheme:'ML-DSA-65'},password));
-  await assert.rejects(unlockWallet({...vault,bittensorAddress:soft.bittensorAddress},password));
-  const file = await exportBittensorKeyFile(vault,password);
-  const imported = await importBittensorKeyFile(file,password);
-  assert.equal(imported.account,hard.account);
-  assert.equal(imported.bittensorAddress,hard.bittensorAddress);
-  assert.notEqual(imported.vault.cipher.data,vault.cipher.data);
-  assert.equal(Buffer.from(file.subarray(0,8)).toString(),'SILTSR16');
-  assert.equal(Buffer.from(file.subarray(8,40)).toString('hex'),raw);
-  file[15] ^= 1;
-  await assert.rejects(importBittensorKeyFile(file,password));
-  await assert.rejects(importBittensorWallet(words.replace('walk','drive'),password));
-  await assert.rejects(importBittensorWallet(words,password,'Alice'));
-  const signed = await signStake(vault,password,{...common,operation:'nominate',validator:id.account,amount:1});
-  assert.equal(signed.account,hard.account);
-  const wire = Buffer.from(signed.extrinsic.slice(2),'hex');
-  assert.equal(wire.readUInt16LE(0)>>2,wire.length-2);
-  assert.deepEqual([...wire.subarray(2,5)],[5,2,1]);
-  const auth = wire.subarray(-99);
-  assert.equal(auth[0],128); assert.equal(auth.subarray(1,33).toString('hex'),raw);
-  assert.equal(auth.readUInt16LE(33),257);
+test('historical Alice backup remains readable, exportable and unsigned', async () => {
+  const vault = JSON.parse(await readFile(new URL('../tools/silt-wallet/playwright/historical-dev-alice.json', import.meta.url)));
+  const old = await unlockWallet(vault, password);
+  assert.equal(canSign({...old,vault}), false);
+  assert.equal(canSign(await importWalletKey(seed,password)), true);
+  assert.equal((await exportWalletKey(vault,password)).length,64);
+  assert.equal(Buffer.from((await exportBittensorKeyFile(vault,password)).subarray(0,8)).toString(),'SILTSR16');
+  await assert.rejects(unlockWallet({...vault,bittensorAddress:id.address},password));
+  for (const target of [old.address,old.bittensorAddress,old.account,'0x'+old.account,'bittensor:'+old.bittensorAddress])
+    await assert.rejects(rejectHistoricalTarget(target,[old]),/historical|ML-DSA-65/);
+  assert.deepEqual(await rejectHistoricalTarget(id.address,[old]),id);
+  for (const pending of [
+    signStake(vault,password,{...common,operation:'nominate',validator:id.account,amount:1}),
+    signTransfer(vault,password,{...common,operation:'transfer',ticker:'SILT',to:id.account,amount:1}),
+    signTrade(vault,password,{...common,operation:'bid',ticker:'VEC',quantity:1,price:1}),
+    signBuyPlan(vault,password,{...common,...config}),
+  ]) await assert.rejects(pending,/ML-DSA-65/);
+  const signer = (await WebAssembly.instantiate(wasm)).instance.exports;
+  const io = new Uint8Array(signer.memory.buffer, signer.buffer(), 1024);
+  io[154] = 1; // historical ABI selector must fail closed even when called directly
+  assert.equal(signer.sign_transfer(0n,1n,0),0);
+  assert.equal('sr_expand' in signer,false);
 });
 
 test('Silt account derivation and SS58 validation agree with silt-wallet', async () => {
@@ -185,33 +172,6 @@ test('encrypted backups reject unknown, missing and inherited fields before impo
 });
 
 if (process.env.SILT_WALLET_BIN) {
-  test('browser and native wallet unlock one another’s sr25519 files and verify the reviewed call', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'silt-browser-sr-roundtrip-'));
-    const native = (args, input) => JSON.parse(execFileSync(process.env.SILT_WALLET_BIN, args,
-      {input: JSON.stringify(input), encoding: 'utf8'}));
-    const phrase = 'bottom drive obey lake curtain smoke basket hold race lonely fit walk';
-    const path = '/Alice//17';
-    const tx = {genesis:'ab'.repeat(32), nonce:1, action:{Paid:{fee:'Native',call:{Stake:{UnbondSelf:{amount:7}}}}}};
-    try {
-      const browser = await importBittensorWallet(phrase, password, path);
-      const exported = join(dir, 'from-browser.key');
-      await writeFile(exported, await exportBittensorKeyFile(browser.vault, password), {mode:0o600});
-      const nativeSignature = native(['sign', exported], {...tx, wallet_password:password});
-      assert.equal(nativeSignature.account, browser.account);
-      const generated = join(dir, 'from-native.key');
-      const identity = native(['import-sr25519', generated], {uri:phrase + path, password});
-      assert.equal(identity.address, browser.address);
-      const restored = await importBittensorKeyFile(new Uint8Array(await readFile(generated)), password);
-      assert.equal(restored.bittensorAddress, identity.bittensor_address);
-      const signed = await signStake(restored.vault, password,
-        {operation:'unbondSelf', genesis:tx.genesis, nonce:tx.nonce, amount:7});
-      const verified = native(['assemble-sr25519'], {...tx, public_key:identity.public_key, signature:signed.extrinsic.slice(-128)});
-      assert.equal(verified.extrinsic, signed.extrinsic);
-    } finally {
-      await rm(dir, {recursive:true, force:true});
-    }
-  });
-
   test('random account signs plan, market and validator exit extrinsics identically to the native CLI', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'silt-extension-roundtrip-'));
     const path = join(dir, 'wallet.key');

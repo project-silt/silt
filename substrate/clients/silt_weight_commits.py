@@ -4,7 +4,7 @@ import json
 import operator
 from pathlib import Path
 
-from sdk_wallet import local, require
+from sdk_wallet import PQ_SPEC_NAME, local, require
 
 
 def compact(n):
@@ -54,10 +54,13 @@ def weight_hash(netuid, fields, mechanism=0):
     return hashlib.blake2b(data, digest_size=32).digest()
 
 
-def wallet_hotkey(wallet_bin, wallet):
+def wallet_hotkey(wallet_bin, wallet, runtime=None):
     if isinstance(wallet, (str, Path)) or hasattr(wallet, 'wallet_command'):
         ident = local(wallet_bin, 'address', wallet)
+        if runtime and runtime.get("specName") == PQ_SPEC_NAME:
+            require(ident.get("scheme", "ml-dsa-65").lower() == "ml-dsa-65", "Silt requires an ML-DSA-65 work key file")
         return bytes.fromhex(ident['public_key'] if ident.get('scheme') == 'sr25519' else ident['account'])
+    require(not runtime or runtime.get("specName") != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 work key file")
     key = wallet.hotkey.public_key
     return bytes.fromhex(key.removeprefix('0x')) if isinstance(key, str) else bytes(key)
 

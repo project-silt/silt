@@ -239,7 +239,7 @@ pub(super) fn apply(
             } else {
                 (uid.ok_or("reveal hotkey not enrolled")?, *actor)
             };
-            if (*hotkey != signer && crate::account_auth::sr25519_account(hotkey) != signer)
+            if !crate::account_auth::matches_weight_hotkey(hotkey, &signer)
                 || uids.len() != values.len()
             {
                 return Err("weight reveal signer or vector length mismatch".into());

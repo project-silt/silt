@@ -2,11 +2,12 @@ import argparse
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate/clients"))
 from silt_subnet import arguments
-from silt_subtensor import emitted_weights, endpoint_data, resolve, subnet_graph
+from silt_subtensor import SiltSubtensor, emitted_weights, endpoint_data, resolve, subnet_graph
 
 
 class SubnetCompatibilityTests(unittest.TestCase):
@@ -23,6 +24,55 @@ class SubnetCompatibilityTests(unittest.TestCase):
             self.assertEqual((args.command, args.op), ("subnet", op))
         with self.assertRaises(ValueError):
             resolve(Mock(), -1, "pinned")
+
+    def test_pq_work_key_accepts_its_custody_invitation(self):
+        client = SiltSubtensor.__new__(SiltSubtensor)
+        client._snapshot = Mock(return_value=(12, "final"))
+        client.chain = Mock()
+        client.chain.call.return_value = {"specName": "silt-pq", "specVersion": 32}
+        cold = [7] * 32
+        client.chain.account.side_effect = {"5Cold": cold}.__getitem__
+        client.chain.query.side_effect = [list(b"VEC"), {"subnet": {"version": 3}}]
+        client._call = Mock(return_value={"finalized": True})
+        key = Path("work.key")
+        self.assertTrue(client.register(key, 1, custody_address="5Cold", max_admission=10))
+        client._call.assert_called_once_with(
+            key, 1, "Subnet", "RegisterUid", dict(version=3, proof_nonce=None, coldkey=cold, max_admission=10),
+            cold=False, fee="Native",
+        )
+
+    def test_endpoint_uses_silt_work_key_and_can_skip_a_duplicate_advertisement(self):
+        client = SiltSubtensor.__new__(SiltSubtensor)
+        client._snapshot = Mock(return_value=(12, "final"))
+        client.chain = Mock()
+        client.chain.call.return_value = {"specName": "silt-pq", "specVersion": 32}
+        key_file, account = Path("work.key"), bytes([7] * 32)
+        axon = SimpleNamespace(external_ip="192.0.2.1", external_port=8091, wallet=object())
+        endpoint = endpoint_data(axon.external_ip, axon.external_port, 8, 4)
+        client._epoch = Mock(return_value={"finalized": True})
+        asset = list(b"VEC")
+        client.chain.query.side_effect = [asset, [], asset, [dict(hotkey=list(account), axon=[10, endpoint])]]
+        with patch("silt_subtensor.local", return_value={"account": account.hex()}):
+            self.assertTrue(client.serve_axon(1, axon, wallet=key_file, version=8, protocol=4))
+            self.assertTrue(client.serve_axon(1, axon, wallet=key_file, version=8, protocol=4))
+            with self.assertRaisesRegex(ValueError, "ML-DSA-65"):
+                client.serve_axon(1, axon, version=8, protocol=4)
+        client._epoch.assert_called_once_with(key_file, 1, "ServeAxon", {"endpoint": endpoint},
+                                              fee="Native", inclusion=True, final=True)
+
+    def test_pq_register_and_sign_do_not_unlock_bittensor_coldkey(self):
+        client = SiltSubtensor.__new__(SiltSubtensor)
+        client._snapshot = Mock(return_value=(12, "final"))
+        client.chain = Mock()
+        client.chain.call.return_value = {"specName": "silt-pq", "specVersion": 32}
+        client.chain.query.return_value = list(b"VEC")
+        wallet = object()  # Has neither a private coldkey nor a hotkey.
+        with self.assertRaisesRegex(ValueError, "ML-DSA-65 work key"):
+            client.register(wallet, 1)
+        with self.assertRaisesRegex(ValueError, "ML-DSA-65 key file"):
+            client.stake_alpha(wallet, 1, "5Val", 42)
+        client.chain.prepare.assert_not_called()
+        client.chain.send_prepared.assert_not_called()
 
     def test_canonical_weight_scaling(self):
         self.assertEqual(emitted_weights([2, 4, 1], [1, 4, 0]), [(2, 16384), (4, 65535)])

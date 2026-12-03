@@ -1,7 +1,8 @@
-"""Run a disposable v20 Docker chain for the full Talisman wallet browser test."""
+"""Run a disposable Docker chain for the full Talisman wallet browser test."""
 import argparse
 from contextlib import redirect_stdout
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -20,7 +21,9 @@ def run(chain, home):
     prepare_market(chain, home)
     owner = chain.query({"Subnet": {"asset": ASSET}})["subnet"]["owner"]
     key = home / "wallets/accounts/operator/wallet.key"
-    respond({"genesis": chain.genesis, "endpoint": chain.endpoint, "recipient": recipient["address"]})
+    version = chain.call("state_getRuntimeVersion", chain.head()[1])
+    respond({"genesis": chain.genesis, "endpoint": chain.endpoint, "recipient": recipient["address"],
+             "specName": version["specName"], "specVersion": version["specVersion"]})
     for line in sys.stdin:
         request = json.loads(line)
         if request["op"] == "close":
@@ -50,5 +53,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with redirect_stdout(sys.stderr), tempfile.TemporaryDirectory(prefix="silt-wxt-node-") as folder:
         home = Path(folder).resolve() / "node"
-        with practice_node(home, "silt-sdk:subnet-v20", args.wallet.resolve()) as (chain, _, _meta):
+        with practice_node(home, os.environ.get("SILT_WALLET_TEST_IMAGE", "silt-sdk:quantum-accounts-v32"), args.wallet.resolve()) as (chain, _, _meta):
             run(chain, home)

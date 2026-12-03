@@ -12,7 +12,7 @@ import silt_subnet
 import silt_market_pages
 from urllib.error import URLError
 
-from sdk_wallet import Chain, local, normalize_hash, require, rpc
+from sdk_wallet import Chain, local, normalize_hash, require, require_quantum_recipient, rpc
 from silt_cli_status import consensus, format_status, launch_params, silt_amount, status
 from silt_nominations import (format_position, format_validators, instant_exits, nomination_position,
                               validators, withdrawable_grains)
@@ -44,6 +44,8 @@ def wallet_dir(args, name=None):
 
 
 def create_wallet(args, import_bittensor=False, link_bittensor=False):
+    if import_bittensor or link_bittensor:
+        chain_for(args, signing=True).require_classical_network()
     dest = wallet_dir(args)
     dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(not dest.exists(), f"account {args.account} already exists")
@@ -124,6 +126,8 @@ def list_wallets(args):
 
 
 def signing_key(args, identity):
+    if identity.get("scheme") == BITTENSOR_SCHEME:
+        chain_for(args, signing=True).require_classical_network()
     link = wallet_dir(args) / "bittensor-link.json"
     if link.is_file():
         from silt_bittensor_wallet import linked_signer
@@ -141,7 +145,8 @@ def chain_for(args, signing=False):
     if not genesis:
         require(not signing, "to sign, set SILT_GENESIS or pass --genesis with the network's agreed genesis hash")
         genesis = rpc(args.rpc, "chain_getBlockHash", [0])
-    return Chain(args.wallet_bin, args.rpc, genesis, timeout=args.timeout)
+    return Chain(args.wallet_bin, args.rpc, genesis, timeout=args.timeout,
+                 signing_account_dir=wallet_dir(args).parent if signing else None)
 
 
 def election(chain):
@@ -210,6 +215,7 @@ def start_node(args, identity):
     if not any(s.partition("=")[0] == "--sync" for s in extra):
         argv += ["--sync", "full"]
     if args.command == "mine":
+        require_quantum_recipient(identity, wallet_dir(args).parent)
         argv += ["--mine-to", identity["address"]]
     if args.command == "validate" or args.as_validator:
         require(identity.get("scheme") != BITTENSOR_SCHEME, "chain validators use an ML-DSA-65 signing wallet")
@@ -240,32 +246,16 @@ def submit_transaction(chain, key, preview, action, use_final, wait, address, fe
 
 def transfer_recipient(args):
     if args.to_account:
-        return public_wallet(args, args.to_account)
-    value = args.to
-    if value.startswith("silt:"):
-        value = value.removeprefix("silt:")
-        require(":" not in value, "silt: requires a native Silt address or account ID")
-        return local(args.wallet_bin, "decode-address", value)
-    recipient = local(args.wallet_bin, "decode-address", value)
-    if value == recipient["address"]:
-        for record in wallet_dir(args).parent.glob("*/account.json"):
-            if record.parent.name.startswith("."):
-                continue
-            try:
-                public = json.loads(record.read_text())
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                continue
-            if (
-                isinstance(public, dict)
-                and public.get("scheme") == BITTENSOR_SCHEME
-                and public.get("bittensor_address") == value
-            ):
-                verified = public_wallet(args, record.parent.name)
-                raise ValueError(
-                    f"this is the Bittensor identity for {verified['name']}. "
-                    f"Fund its Silt account with --to {verified['address']} or --to bittensor:{value}. "
-                    f"To select the native ledger ID encoded in the supplied address, use --to silt:{value}"
-                )
+        recipient = public_wallet(args, args.to_account)
+    else:
+        value = args.to.removeprefix("silt:")
+        require(not args.to.startswith("silt:") or ":" not in value,
+                "silt: requires a native Silt address or account ID")
+        if value.startswith("bittensor:"):
+            chain_for(args, signing=True).require_classical_network()
+            return local(args.wallet_bin, "decode-address", value)
+        recipient = local(args.wallet_bin, "decode-address", value)
+    require_quantum_recipient(recipient, wallet_dir(args).parent)
     return recipient
 
 
@@ -486,9 +476,9 @@ def parse_args():
         exit_command.add_argument("amount", type=amount_grains, help="SILT to unstake")
         exit_command.add_argument("--self-bond", action="store_true", help="unstake from your validator self-bond")
     wd = sub.add_parser("withdraw", help="collect previously queued SILT")
-    wallet = sub.add_parser("wallet", help="create, import or inspect a named wallet")
+    wallet = sub.add_parser("wallet", help="create or inspect a named Silt wallet")
     w = wallet.add_subparsers(dest="wallet_action", required=True)
-    create = w.add_parser("create", help="create the recommended quantum-resistant Silt wallet (ML-DSA-65) offline")
+    create = w.add_parser("create", help="create a quantum-resistant Silt wallet (ML-DSA-65) offline")
     create.add_argument("--unencrypted", action="store_true", help="create a raw seed for disposable tests or a legacy signer")
     backup = w.add_parser("encrypt-backup", help="make a protected copy of a historical raw ML-DSA wallet")
     backup.add_argument("--output", type=Path, help="new file; default wallet.encrypted-backup beside wallet.key")
@@ -497,13 +487,11 @@ def parse_args():
     for command, help_text in [("approve-release", "sign a reviewed release proposal offline"),
                                ("accept-steward", "accept a reviewed incoming steward appointment offline")]:
         w.add_parser(command, help=help_text).add_argument("request", type=Path, help="reviewed proposal JSON")
-    compatibility = ("Bittensor compatibility uses classical sr25519 signing. "
-                     "For a new Silt account, use siltcli wallet create for quantum-resistant ML-DSA-65 signing.")
-    imported = w.add_parser("import-bittensor", help="import an existing classical sr25519 key offline",
-                            description=compatibility)
-    imported.add_argument("--expect-address", help="check the derived Bittensor SS58 address before saving")
-    linked = w.add_parser("link-bittensor", help="use an existing classical Bittensor key in its wallet directory",
-                          description=compatibility)
+    legacy = sub.add_parser("legacy-wallet", help="access a classical wallet on a pinned historical silt-sdk network")
+    history = legacy.add_subparsers(dest="wallet_action", required=True)
+    imported = history.add_parser("import-bittensor", help="restore a historical sr25519 wallet")
+    imported.add_argument("--expect-address", help="check the derived address before saving")
+    linked = history.add_parser("link-bittensor", help="link a historical Bittensor keystore")
     linked.add_argument("--wallet.name", "--wallet-name", dest="bittensor_name", required=True,
                         help="name of the Bittensor wallet")
     linked.add_argument("--wallet.hotkey", "--wallet-hotkey", dest="bittensor_hotkey",
@@ -515,7 +503,7 @@ def parse_args():
     send = sub.add_parser("transfer", help="send spendable SILT to an address or a named local wallet")
     send.add_argument("amount", type=amount_grains, help="amount in SILT, excluding the transfer fee")
     recipient = send.add_mutually_exclusive_group(required=True)
-    recipient.add_argument("--to", metavar="ADDRESS", help="Silt receiving address, bittensor:IDENTITY, or silt:ADDRESS for an explicit native recipient")
+    recipient.add_argument("--to", metavar="ADDRESS", help="Silt receiving address or native account ID")
     recipient.add_argument("--to-account", type=account_name, metavar="NAME", help="recipient in this wallet directory")
     for name, help_text in (("mine", "mine to the named wallet"), ("validate", "run a signing node for the named account")):
         node = sub.add_parser(name, help=help_text)
@@ -626,16 +614,14 @@ def main():
     elif args.command == "wallet" and args.wallet_action == "list":
         result = list_wallets(args)
         message = "\n".join(f"{w['name']}  {w['address']}" for w in result) or "No local wallets."
-    elif args.command == "wallet":
+    elif args.command in ("wallet", "legacy-wallet"):
         created = args.wallet_action != "show"
         result = create_wallet(args, args.wallet_action == "import-bittensor",
                                args.wallet_action == "link-bittensor") if created else public_wallet(args)
         if result["scheme"] == BITTENSOR_SCHEME:
-            message = (f"{result['name']}  ·  Bittensor key (classical sr25519)\n"
-                       f"Silt receiving address  {result['address']}\nBittensor address       {result['bittensor_address']}\n"
-                       f"Silt CLI recipient      bittensor:{result['bittensor_address']}")
-            if created:
-                message += "\nFor new funds, we recommend a quantum-resistant account. Create one with siltcli --account NEW_NAME wallet create."
+            message = (f"{result['name']}  ·  Historical sr25519 account\n"
+                       f"Historical Silt address  {result['address']}\n"
+                       "Use siltcli wallet create with a new account name for the quantum-only network.")
         else:
             message = f"{result['name']}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result['address']}"
         if args.wallet_action == "link-bittensor":

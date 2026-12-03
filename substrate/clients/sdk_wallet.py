@@ -15,7 +15,8 @@ from urllib.request import Request, urlopen
 
 MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_EXTRINSIC_BYTES = 1024 * 1024
-MAX_SDK_VERSION = 31
+MAX_SDK_VERSION = 32
+PQ_SPEC_NAME = "silt-pq"
 # A finalized block may also contain the dedicated 3 MiB runtime-upgrade
 # call, with its compact code length, call and extrinsic envelope.
 MAX_BLOCK_ITEM_BYTES = 3 * 1024 * 1024 + 16
@@ -28,6 +29,33 @@ def require(ok, message):
 
 def supports_sdk(version, minimum=10):
     return type(version) is int and minimum <= version <= MAX_SDK_VERSION
+
+
+def supports_runtime(runtime, minimum=10):
+    if not isinstance(runtime, dict):
+        return False
+    version = runtime.get("specVersion")
+    if not supports_sdk(version, minimum):
+        return False
+    return runtime.get("specName") == (PQ_SPEC_NAME if version >= 32 else "silt-sdk")
+
+
+def require_quantum_recipient(identity, account_dir):
+    """Catch known legacy recipients. A bare AccountId32 does not encode a signature scheme."""
+    message = "this destination uses a classical key; obtain the recipient's new ML-DSA-65 Silt address"
+    require(identity.get("scheme", "").lower() != "sr25519", message)
+    account = identity["account"].lower().removeprefix("0x")
+    for record in Path(account_dir).glob("*/account.json"):
+        if record.parent.name.startswith("."):
+            continue
+        try:
+            entry = json.loads(record.read_text())
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            continue
+        if isinstance(entry, dict) and entry.get("scheme") == "sr25519":
+            for field in ("account", "public_key"):
+                key = entry.get(field)
+                require(not isinstance(key, str) or key.lower().removeprefix("0x") != account, message)
 
 
 def uid_limits(chain, asset, block, version):
@@ -138,7 +166,8 @@ def rpc(endpoint, method, params):
 
 
 class Chain:
-    def __init__(self, wallet, endpoint, genesis, timeout=180):
+    def __init__(self, wallet, endpoint, genesis, timeout=180, *, signing_account_dir=None):
+        self.signing_account_dir = signing_account_dir
         self.wallet, self.endpoint, self.timeout = wallet, endpoint, timeout
         self.genesis = normalize_hash(genesis)
         require(
@@ -172,23 +201,34 @@ class Chain:
             key = "CheckTimedGrade"
         return response[key]
 
+    def require_classical_network(self):
+        version = self.call("state_getRuntimeVersion", self.head()[1])
+        require(supports_runtime(version, 16) and version["specName"] == "silt-sdk",
+                "classical Bittensor keys require a historical silt-sdk network; use an ML-DSA-65 Silt account here")
+
     def account(self, value):
-        return list(
-            bytes.fromhex(local(self.wallet, "decode-address", value)["account"])
-        )
+        if value.startswith("bittensor:"):
+            self.require_classical_network()
+        identity = local(self.wallet, "decode-address", value)
+        directory = getattr(self, "signing_account_dir", None)
+        if directory is not None and not value.startswith("bittensor:"):
+            require_quantum_recipient(identity, directory)
+        return list(bytes.fromhex(identity["account"]))
 
     def prepare(self, key, action, finalized=True, *, identity=None, snapshot=None):
         """Take every pre-sign quote from one immutable state; expose actual fills and limits."""
         height, block = self.head(finalized) if snapshot is None else snapshot
         version = self.call("state_getRuntimeVersion", block)
         require(
-            isinstance(version, dict) and version.get("specName") == "silt-sdk"
-            and supports_sdk(version.get("specVersion"))
+            supports_runtime(version)
             and type(version.get("transactionVersion")) is int and version["transactionVersion"] == 1,
             "unsupported Silt runtime or transaction version for signing",
         )
         wallet_identity = identity if identity is not None else local(self.wallet, "address", key)
-        if wallet_identity.get("scheme") == "sr25519":
+        scheme = wallet_identity.get("scheme", "ml-dsa-65")
+        require(isinstance(scheme, str) and scheme.lower() in ("ml-dsa-65", "sr25519"), "unknown signing scheme")
+        if scheme.lower() == "sr25519":
+            require(version["specName"] != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 signing account")
             require("Accept" not in action.get("Paid", {}).get("call", {}).get("Custody", {}),
                     "accept this custody handover with the replacement ML-DSA-65 wallet")
             require(version["specVersion"] >= 16,
@@ -479,6 +519,11 @@ class Chain:
 
     def send_prepared(self, key, action, preview, finalized=True, wait_for_receipt=True):
         require(preview["action"] == action, "transaction differs from preflight")
+        if preview["spec_version"] >= 32:
+            signer = local(self.wallet, "address", key)
+            require(signer.get("scheme", "ml-dsa-65").lower() == "ml-dsa-65"
+                    and bytes.fromhex(signer["account"]) == bytes(preview["account"]),
+                    "select the same ML-DSA-65 account used for the preview")
         signed = local(
             self.wallet,
             "sign",

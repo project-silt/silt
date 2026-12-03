@@ -8,6 +8,14 @@ New Silt accounts and validator checkpoint keys use ML-DSA-65. A signed transfer
 | Private connection between enrolled peers | The tested gateway requires TLS 1.3 with hybrid X25519 + ML-KEM-768 key exchange and ML-DSA-65 authentication at both ends. The nodes still verify peer IDs, blocks and checkpoints. |
 | Wallet to HTTPS RPC | An operator can test that the server offers hybrid key exchange, validates its certificate and reports the expected genesis. The certificate can still use a classical signature. The optional strict check also requires ML-DSA-65 authentication. Browser support and the certificate accepted by the user's browser must be tested on the actual deployed endpoint. |
 
+## Before a public launch
+
+The chain publishes balances, transactions and order books. Data intended to stay confidential belongs off-chain. A signature authenticates a transaction or a block. Encryption protects the connection carrying it.
+
+- Authenticate the genesis, node binary, runtime and wallet download independently of the download server. The release kit currently provides checksums. Verify a signed manifest against a release key obtained independently, and rehearse recovery of that signing key. On-chain steward approvals cover runtime upgrades after launch.
+- Test the actual wallet-to-RPC endpoint and each deployed browser. Check both the negotiated key exchange and the certificate trust chain. For validator links, the private enrolled-peer gateway has a local rehearsal. Open peer discovery still depends on libp2p's classical identity and handshake.
+- Subnet operators own their worker authentication and private job channels. The optional timed-grade mode encrypts unpublished scores to a drand beacon using classical pairing-based cryptography. For grades that must stay private until publication, validators can use Silt's salted manual commit/reveal and keep the salt and scores private until reveal. [Grade delivery](../../substrate/clients/TIMED-GRADES.md)
+
 ## Check a wallet endpoint
 
 Use a Node.js build whose OpenSSL supports X25519MLKEM768. Set the expected genesis from an independently authenticated launch announcement. The probe reads the genesis over a single verified TLS connection. An RPC operator can still give a wallet incorrect balances. For independent verification, connect the wallet to a node you operate.

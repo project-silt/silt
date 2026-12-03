@@ -11,7 +11,12 @@ function check(ok, message) {
 }
 
 export function supportsRuntime(version, minimum = 11) {
-  return Number.isInteger(version) && version >= minimum && version <= 31;
+  return Number.isInteger(version) && version >= minimum && version <= 32;
+}
+
+export function supportsSpec(version, minimum = 11) {
+  return supportsRuntime(version?.specVersion, minimum) &&
+    (version.specVersion === 32 ? version.specName === "silt-pq" : version.specName === "silt-sdk");
 }
 
 export function endpointConfig(input, genesis = "") {
@@ -130,7 +135,7 @@ export async function identify(network, request = rpc) {
   const genesis = hash(await call("chain_getBlockHash", 0));
   check(!network.genesis || network.genesis === genesis, "Genesis mismatch. Check the node and its published hash in Settings.");
   const [name, version] = await Promise.all([call("system_chain"), call("state_getRuntimeVersion", genesis)]);
-  check(version?.specName === "silt-sdk" && supportsRuntime(version.specVersion, 10), "This wallet supports Silt SDK v10 through v31.");
+  check(supportsSpec(version, 10), "This wallet supports Silt SDK v10 through v32.");
   return {genesis, name: String(name).slice(0, 100)};
 }
 
@@ -160,7 +165,7 @@ export async function snapshot(network, request = rpc) {
     if (!candidate.pos && bHeight > height) { at = best; height = bHeight; chosen = candidate; }
   }
   const version = await call("state_getRuntimeVersion", at);
-  check(version.specName === "silt-sdk" && supportsRuntime(version.specVersion, 10), "Unsupported Silt runtime at the selected block.");
+  check(supportsSpec(version, 10), "Unsupported Silt runtime at the selected block.");
   return {...info, call, at, height, version: version.specVersion, finalHeight: headerNumber(fHeader), provisional: at !== final, ...chosen};
 }
 

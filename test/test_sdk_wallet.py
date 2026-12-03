@@ -211,6 +211,40 @@ class SigningVersionTests(unittest.TestCase):
                 self.assertEqual((quote["block"], quote["nonce"], quote["spec_version"]), ("pinned", 3, version))
                 chain.call.assert_called_once_with("state_getRuntimeVersion", "pinned")
 
+    def test_pq_network_and_historical_network_are_distinct_signing_domains(self):
+        chain = object.__new__(sdk_wallet.Chain)
+        chain.wallet = "wallet"
+        chain.head = Mock(return_value=(8, "pinned"))
+        chain.query = Mock(return_value={"nonce": 0})
+        for name, version, scheme, allowed in (
+                ("silt-pq", 32, "ML-DSA-65", True), ("silt-pq", 32, "sr25519", False),
+                ("silt-pq", 32, "ed25519", False), ("silt-pq", 31, "ML-DSA-65", False),
+                ("silt-sdk", 32, "ML-DSA-65", False), ("silt-pq", 33, "ML-DSA-65", False)):
+            chain.call = Mock(return_value={"specName": name, "specVersion": version, "transactionVersion": 1})
+            key = {"scheme": scheme, "account": "21" * 32}
+            with self.subTest(name=name, version=version, scheme=scheme):
+                if allowed:
+                    self.assertEqual(chain.prepare(None, {}, identity=key)["account"], [33] * 32)
+                else:
+                    chain.query.reset_mock()
+                    with self.assertRaises(ValueError):
+                        chain.prepare(None, {}, identity=key)
+                    chain.query.assert_not_called()
+                with self.assertRaisesRegex(ValueError, "historical"):
+                    chain.account("bittensor:old")
+
+    @patch("sdk_wallet.local")
+    def test_replacing_the_previewed_quantum_key_stops_before_signing(self, codec):
+        chain = object.__new__(sdk_wallet.Chain)
+        chain.wallet = "wallet"
+        prepared = {"account": [1] * 32, "spec_version": 32, "action": {}, "nonce": 0}
+        for identity in ({"account": "01" * 32, "scheme": "sr25519"}, {"account": "02" * 32}):
+            codec.return_value = identity
+            with self.assertRaisesRegex(ValueError, "same ML-DSA-65"):
+                chain.send_prepared("other", {}, prepared)
+            codec.assert_called_once_with("wallet", "address", "other")
+            codec.reset_mock()
+
     @patch("sdk_wallet.local")
     def test_unsupported_runtime_or_wire_format_stops_before_wallet_access(self, signer):
         chain = object.__new__(sdk_wallet.Chain)
@@ -261,7 +295,7 @@ class ReceiptTests(unittest.TestCase):
                 self.genesis = "00" * 32
 
             def prepare(self, key, action, finalized=True):
-                return {"nonce": 3, "height": 5, "block": "old", "account": [1] * 32, "action": action}
+                return {"nonce": 3, "spec_version": 20, "height": 5, "block": "old", "account": [1] * 32, "action": action}
 
             def submit(self, signed):
                 return signed

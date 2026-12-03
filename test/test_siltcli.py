@@ -34,44 +34,42 @@ class CliTests(unittest.TestCase):
             Path(value).write_bytes(b"x" * 32)
         return self.identity.copy()
 
-    def test_known_bittensor_identity_requires_explicit_transfer_destination(self):
-        raw = "external-ss58"
-        native = {"address": raw, "account": "aa" * 32}
-        owner = {
-            "scheme": cli.BITTENSOR_SCHEME,
-            "address": "silt-receiving",
-            "account": "bb" * 32,
-            "public_key": native["account"],
-            "bittensor_address": raw,
-        }
-        other = {"address": "unrelated", "account": "cc" * 32}
-        directory = cli.wallet_dir(self.args, "work")
+    def test_known_classical_recipient_cannot_be_funded_under_an_alias(self):
+        cold = {"scheme": "sr25519", "address": "old-silt", "account": "bb" * 32,
+                "public_key": "aa" * 32, "bittensor_address": "old-bittensor"}
+        directory = cli.wallet_dir(self.args, "old")
         directory.mkdir(parents=True)
-        (directory / "account.json").write_text(json.dumps({"name": "work", **owner}))
-        self.args.to_account, self.args.to = None, raw
-        choices = {
-            raw: native,
-            "bittensor:" + raw: owner,
-            owner["address"]: {"address": owner["address"], "account": owner["account"]},
-            "unrelated": other,
-        }
-        with (
-            patch.object(cli, "local", side_effect=lambda binary, cmd, value: choices[value]),
-            patch.object(cli, "chain_for") as connect,
-        ):
-            with self.assertRaisesRegex(ValueError, "--to bittensor:external-ss58"):
-                cli.transfer(self.args, self.identity)
-            connect.assert_not_called()
-            for recipient, expected in (
-                ("silt:" + raw, native),
-                ("bittensor:" + raw, owner),
-                (owner["address"], owner),
-                ("unrelated", other),
-            ):
-                self.args.to = recipient
-                self.assertEqual(cli.transfer_recipient(self.args)["account"], expected["account"])
-            self.args.to_account = "work"
-            self.assertEqual(cli.transfer_recipient(self.args)["account"], owner["account"])
+        (directory / "account.json").write_text(json.dumps({"name": "old", **cold}))
+        ids = {"old-silt": cold["account"], "old-bittensor": cold["public_key"],
+               cold["account"]: cold["account"], "new": "cc" * 32}
+        def decode(binary, command, value):
+            if value == "bittensor:old-bittensor":
+                return cold
+            return {"address": value, "account": ids[value]}
+        with patch.object(cli, "local", side_effect=decode):
+            self.args.to_account = None
+            for value in ("old-silt", "old-bittensor", cold["account"], "silt:old-silt", "silt:old-bittensor"):
+                self.args.to = value
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "classical key"):
+                    cli.transfer_recipient(self.args)
+            self.args.to = "new"
+            self.assertEqual(cli.transfer_recipient(self.args)["account"], ids["new"])
+            self.args.to_account = "old"
+            with self.assertRaisesRegex(ValueError, "classical key"):
+                cli.transfer_recipient(self.args)
+            self.args.to_account, self.args.to = None, "bittensor:old-bittensor"
+            with self.assertRaisesRegex(ValueError, "agreed genesis"):
+                cli.transfer_recipient(self.args)
+
+    def test_legacy_enrollment_fails_before_reading_recovery_material_on_pq_chain(self):
+        chain = Mock()
+        chain.require_classical_network.side_effect = ValueError("use an ML-DSA-65 Silt account here")
+        with patch.object(cli, "chain_for", return_value=chain), patch.object(cli, "local") as codec:
+            for mode in ("import_bittensor", "link_bittensor"):
+                with self.assertRaisesRegex(ValueError, "ML-DSA-65"):
+                    cli.create_wallet(self.args, **{mode: True})
+            self.assertFalse(cli.wallet_dir(self.args).parent.exists())
+            codec.assert_not_called()
 
     def test_active_key_resolution_and_session_file_permissions(self):
         directory = cli.wallet_dir(self.args)
@@ -159,7 +157,7 @@ class CliTests(unittest.TestCase):
             else:
                 self.assertEqual((operation, value), ("decode-address", "bittensor:source-ss58"))
             return ident.copy()
-        with patch.object(cli, "local", side_effect=wallet), patch.object(sdk_wallet, "wallet_password", return_value="example encryption password"):
+        with patch.object(cli, "chain_for", return_value=Mock()), patch.object(cli, "local", side_effect=wallet), patch.object(sdk_wallet, "wallet_password", return_value="example encryption password"):
             with patch.object(cli.sys, "stdin", StringIO("example mnemonic\n")), self.assertRaisesRegex(ValueError, "expected Bittensor address"):
                 cli.create_wallet(self.args, import_bittensor=True)
             self.assertFalse(cli.wallet_dir(self.args).exists())

@@ -6,7 +6,7 @@ export function walletAccounts() {
     selected: state.profile?.address ?? null,
     profiles: state.saved.map(profile => ({
       address: profile.address,
-      type: !profile.vault ? "watched" : profile.vault.scheme === "sr25519" ? "sr25519" : "ML-DSA-65"
+      type: profile.bittensorAddress ? "historical" : canSign(profile) ? "ML-DSA-65" : "watched"
     }))
   };
 }

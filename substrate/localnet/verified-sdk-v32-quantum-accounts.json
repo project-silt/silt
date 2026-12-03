@@ -1,0 +1,79 @@
+{
+  "scope": "Disposable five-node Docker localnets, one host.",
+  "cases": [
+    {
+      "runtime": {
+        "specName": "silt-sdk",
+        "specVersion": 31
+      },
+      "operatorImage": "sha256:a759ca705050adb1d0715c7504c0ffb47feef0bf7484e1cf3224f413e16ebaee",
+      "wasmSha256": "3b1b5153b8027c8d145068ceb52a472890484c381d846f8ea6ece5bb22d699fe",
+      "launch": {
+        "genesis": "0x13c9a1ce8f75bb46edd7ee31f7ec0a31582893fc103eb1bb2a3ea59b50bd667e",
+        "rawSpecSha256": "088142a86c8ef8a4728f69fe6fff2a10cafc5b5beb362b81d489c4e45b76b63e",
+        "minimumLaunchValidators": 4,
+        "minimumSigners": 3,
+        "electionHeight": 20,
+        "electionHash": "0x43dcc11ad96d582a440f40df2dd6c34082c082eb077501fd960881f8dc059fe2",
+        "electedStakeGrains": {
+          "ef6db72ced7732755906400362f622d8791aa3159f122de5dd0229bddf3dd357": 150000000,
+          "03f3e0926d91f71db61c22e457730e50353e806c580effd7663c5d484bfabbfa": 150000000,
+          "f3a2406952c39a14aba84ed990405d6e83666131d3cf08fc7fd93fe5b8c95e02": 150000000,
+          "afa9926059654764ef6def7852d5f7f31a0288b36e41083a60286a82309d99f3": 150000000
+        },
+        "finalMiningHeight": 32,
+        "firstStakingHeight": 33,
+        "firstStakingHash": "0x350683245d7cd0ba9df608b807e75743d210bf9a4d3bb100efc67df36d706865",
+        "agreeingNodes": 5
+      },
+      "fundingBlock": "0xfee29f705f04cea5d6bc7909373165b29468fc30cf11bb84150dacbd213f49ad",
+      "mlDsaPaymentFinalized": true,
+      "fundedLegacyLedger": "beb1a56385e3c104c8944d7ba05c5d0089e7470322630e6e1338415a38ffd919",
+      "legacySpendHash": "0x42c0090ac74022a1a1c953d62c71c49b4c5458c5268f5537a17763655a77c452",
+      "legacyOpeningGrains": 100000000,
+      "legacyClosingGrains": 94000000,
+      "legacyClosingNonce": 1,
+      "legacySpendInclusions": 1,
+      "legacySpendRejection": null,
+      "finalHeight": 37,
+      "agreedFinalHash": "0x5895b4ab85c8e0ecf89a37b416ce896e4f1f4e5c4fecfeec2ea032ca66934f35"
+    },
+    {
+      "runtime": {
+        "specName": "silt-pq",
+        "specVersion": 32
+      },
+      "operatorImage": "sha256:7faa153689e5d8baf3c237e0ee5c34fc54c7744148f6b76859ce1fcbf929fdd9",
+      "wasmSha256": "156950f0d8ae4651449a0ca0fa03861e6d0ddefc9b08d2b332a50d7bb80f1805",
+      "launch": {
+        "genesis": "0xd2271e1293f9ee224ff38db55035fd934170bfa3ba3b1e8daaa0945fdb119104",
+        "rawSpecSha256": "e9e9e234b41b329e97e66e58d00743827c06984c869cf24bdc5b5f50782c50e7",
+        "minimumLaunchValidators": 4,
+        "minimumSigners": 3,
+        "electionHeight": 20,
+        "electionHash": "0x5a9de7a7a457008fd222331d5789f44eaa2d426250c950ea510c9787b2df1f71",
+        "electedStakeGrains": {
+          "8d19c9273fb20577e876f6d7bc58290749137b3aba7cb628ecc52fa1d6b28ba6": 150000000,
+          "a7957155a6e822271bae89f191a157de85537ba7bf73cc9f21692b556ebdf71e": 150000000,
+          "84dedc2b1a06d39f502af4cf3dc6c828e1056a9d749eb400b2b684a978c7db99": 150000000,
+          "e00cd9061c1787d731585ebb2941f65bda547155b3b67fe3dc836c026d0c2d2c": 150000000
+        },
+        "finalMiningHeight": 32,
+        "firstStakingHeight": 33,
+        "firstStakingHash": "0xdbbbe5b46a091dfb71c5c717e386d405f7ce216c8339382f7457f00c5190390b",
+        "agreeingNodes": 5
+      },
+      "fundingBlock": "0x860d5de1cfc641bc4479aa5754b2da815b5f26221f02a9b74fe92fe0a48ce1ac",
+      "mlDsaPaymentFinalized": true,
+      "fundedLegacyLedger": "beb1a56385e3c104c8944d7ba05c5d0089e7470322630e6e1338415a38ffd919",
+      "legacySpendHash": "0xd25e62a682c6e17042e1a519824120e1aa54b3a2251a540d4193550e7f3b04f9",
+      "legacyOpeningGrains": 100000000,
+      "legacyClosingGrains": 100000000,
+      "legacyClosingNonce": 0,
+      "legacySpendInclusions": 0,
+      "legacySpendRejection": "author_submitExtrinsic: {'code': 1010, 'message': 'Invalid Transaction', 'data': 'Transaction has a bad signature'}",
+      "finalHeight": 37,
+      "agreedFinalHash": "0x3ce2c991ed89fe6ce4a3fcd858489f5f2242f85c21df6a1dd4139eb021fa5b22"
+    }
+  ]
+}

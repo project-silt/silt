@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {test} from "node:test";
-import {exportWalletKey, importWalletKey, importBittensorWallet, signTransfer} from "../tools/browser-extension/wallet.js";
-import {identityFromSeed, signFromKeyring, withBittensorSecret} from "../tools/silt-wallet/apps/extension/src/core/domains/accounts/silt-wallet.js";
+import {importWalletKey, signTransfer} from "../tools/browser-extension/wallet.js";
+import {identityFromSeed, signFromKeyring} from "../tools/silt-wallet/apps/extension/src/core/domains/accounts/silt-wallet.js";
 
 test("canonical Talisman keyring adapter preserves the existing Silt identities and reviewed transfer encoding", async t => {
   const url = new URL("../tools/browser-extension/wallet-crypto.wasm",import.meta.url);
@@ -24,16 +24,6 @@ test("canonical Talisman keyring adapter preserves the existing Silt identities 
   assert.deepEqual(await signFromKeyring(key.slice(),"ml-dsa-65",pq.address,"transfer",request),
     await signTransfer(pq.vault,"disposable test password",request));
   await assert.rejects(signFromKeyring(key.slice(),"ml-dsa-65","wrong","transfer",request),/does not match/);
-  const words = "bottom drive obey lake curtain smoke basket hold race lonely fit walk";
-  const legacy = await importBittensorWallet(words,"disposable test password","//Alice");
-  await withBittensorSecret(words,"//Alice","",async privateKey => {
-    const identity = await identityFromSeed(privateKey,"sr25519");
-    assert.equal(identity.address,legacy.address);
-    assert.equal(identity.bittensorAddress,"5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY");
-    const signed = await signFromKeyring(privateKey.slice(),"sr25519",identity.address,"transfer",request);
-    assert.equal(signed.account,legacy.account);
-    const original = await exportWalletKey(legacy.vault,"disposable test password");
-    assert.deepEqual(privateKey,original);
-    original.fill(0);
-  });
+  for (const [secret,scheme] of [[new Uint8Array(64),"sr25519"],[new Uint8Array(64),"ml-dsa-65"],[key.slice(),"unknown"]])
+    await assert.rejects(signFromKeyring(secret,scheme,pq.address,"transfer",request),/ML-DSA-65/);
 });

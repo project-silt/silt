@@ -319,8 +319,8 @@ fn sign(io: &mut [u8], native_payload: &[u8]) -> usize {
         }
         _ => return 0,
     };
-    if io[154] == 1 {
-        return sr25519::sign_transaction(io, payload);
+    if io[154] != 0 {
+        return 0;
     }
     let len = payload.len();
     // Sign the native signer's SCALE tuple (genesis, byte slice of nonce + action).

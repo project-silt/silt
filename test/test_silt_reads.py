@@ -13,6 +13,7 @@ class SiltReadsTests(unittest.TestCase):
         self.transport._snapshot.return_value = (19, "finalized19")
         self.client = SiltReads(self.transport, block=19)
         self.chain = self.transport.chain
+        self.chain.call.return_value = {"specName": "silt-sdk", "specVersion": 28}
         self.chain.account.side_effect = {"5Hot":[3], "5Other":[5], "bittensor:5Hot":[4],
                                           "bittensor:5Cold":[7]}.__getitem__
         self.assets = {2:[90], 5:[67], 8:[65]}
@@ -63,6 +64,15 @@ class SiltReadsTests(unittest.TestCase):
             self.assertEqual(c.staking.get("5Cold","5Hot",2), (1000000003,2))
             self.assertEqual(c.staking.stake("5Cold","5Hot",2), (1000000003,2))
             self.assertEqual(c.read("stake",coldkey_ss58="5Cold",hotkey_ss58="5Hot",netuid=2), (1000000003,2))
+
+    def test_native_stake_reads_use_the_same_finalized_hash_and_silt_addresses(self):
+        self.chain.call.return_value = {"specName": "silt-pq", "specVersion": 32}
+        self.chain.account.side_effect = {"5Cold": [7], "5Hot": [4]}.__getitem__
+        fake = Mock()
+        fake.Balance.from_rao.side_effect = lambda grains, netuid: (grains, netuid)
+        with patch.dict(sys.modules, {"bittensor.utils.balance": fake}):
+            self.assertEqual(self.client.staking.get("5Cold", "5Hot", 2), (1000000003, 2))
+        self.chain.call.assert_called_once_with("state_getRuntimeVersion", "finalized19")
 
     def test_rejects_unknown_names_root_and_unexpected_arguments(self):
         c = self.client

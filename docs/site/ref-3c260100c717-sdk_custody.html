@@ -25,7 +25,7 @@
 <span id="L4">from collections import Counter, defaultdict</span>
 <span id="L5">from itertools import chain</span>
 <span id="L6"></span>
-<span id="L7">from sdk_wallet import supports_sdk, local, normalize_hash, require, rpc</span>
+<span id="L7">from sdk_wallet import supports_runtime, supports_sdk, local, normalize_hash, require, rpc</span>
 <span id="L8">from sdk_market_custody import paged_books</span>
 <span id="L9"></span>
 <span id="L10"></span>
@@ -295,7 +295,7 @@
 <span id="L274">def audit(endpoint, decoder, requested_height):</span>
 <span id="L275">    height, block, header = finalized_ancestor(endpoint, requested_height)</span>
 <span id="L276">    version = rpc(endpoint, &quot;state_getRuntimeVersion&quot;, [block])</span>
-<span id="L277">    require(version[&quot;specName&quot;] == &quot;silt-sdk&quot; and supports_sdk(version[&quot;specVersion&quot;]),</span>
+<span id="L277">    require(supports_runtime(version),</span>
 <span id="L278">            &quot;unsupported custody layout for this runtime version&quot;)</span>
 <span id="L279">    spec = version[&quot;specVersion&quot;]</span>
 <span id="L280">    prefixes = local(decoder, &quot;prefixes-v25&quot; if spec &gt;= 25 else &quot;prefixes&quot;)</span>

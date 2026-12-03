@@ -41,7 +41,7 @@ class WorkerQueries(unittest.TestCase):
         self.s = SiltSubtensor.__new__(SiltSubtensor)
         self.s._snapshot = Mock(return_value=(13, "hash"))
         self.s.chain = Mock()
-        self.s.chain.call.return_value = {"specVersion": 17}
+        self.s.chain.call.return_value = {"specName": "silt-sdk", "specVersion": 17}
         self.s.chain.query.side_effect = lambda q, h: {
             "SubnetSymbol": list(b"VECTOR"),
             "SubnetEpoch": dict(
@@ -259,6 +259,7 @@ class StockGraphTests(unittest.TestCase):
         from bittensor import Axon
 
         key = [4] * 32
+        self.s.chain.call.return_value = {"specName": "silt-sdk", "specVersion": 28}
         wallet = SimpleNamespace(hotkey=SimpleNamespace(ss58_address="work"))
         ep = endpoint_data("192.0.2.4", 8091, 7, 4)
         self.s.chain.account.return_value = key
@@ -281,7 +282,7 @@ class StockGraphTests(unittest.TestCase):
         import numpy as np
         from bittensor.utils.weight_utils import process_weights_for_netuid
 
-        self.s.chain.call.return_value = {"specVersion": 17}
+        self.s.chain.call.return_value = {"specName": "silt-sdk", "specVersion": 17}
         self.s.chain.query.side_effect = lambda q, h: {"SubnetSymbol": [1], "SubnetEpoch": {"members": []}}[
             next(iter(q))
         ]

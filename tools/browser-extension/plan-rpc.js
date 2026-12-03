@@ -1,4 +1,4 @@
-import {supportsRuntime, Reader, fromHex, query, tickerBytes, toHex} from "./network.js";
+import {supportsSpec, supportsRuntime, Reader, fromHex, query, tickerBytes, toHex} from "./network.js";
 import {reviewFee} from "./fee-payment.js";
 
 function requireValue(ok, message) {
@@ -42,8 +42,8 @@ export async function reviewPlan(call, {genesis, account, operation, ticker, fee
   const [version, state] = await Promise.all([
     call("state_getRuntimeVersion", s.at), call("state_call", "SiltApi_consensus_state", "0x", s.at)
   ]);
-  requireValue(version.specName === "silt-sdk" && supportsRuntime(version.specVersion) && version.transactionVersion === 1,
-    "Plan signing requires Silt SDK v11 through v31 with transaction version 1.");
+  requireValue(supportsSpec(version) && version.transactionVersion === 1,
+    "Plan signing requires Silt SDK v11 through v32 with transaction version 1.");
   const consensus = new Reader(state);
   consensus.opt(() => consensus.u32()); consensus.opt(() => consensus.u32());
   requireValue(consensus.flag(), "Purchase plans open after the first finalized NPoS block.");

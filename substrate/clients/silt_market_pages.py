@@ -1,7 +1,7 @@
 """Read one page of funded orders at a finalized Silt block."""
 import argparse
 import re
-from sdk_wallet import normalize_hash, require, supports_sdk
+from sdk_wallet import normalize_hash, require, supports_runtime
 
 U64_MAX = (1 << 64) - 1
 
@@ -46,7 +46,7 @@ def read_page(chain, args, owner=None):
     owned = args.market_view == "orders"
     side = None if owned else ("Buy" if args.side == "bid" else "Sell")
     version = chain.call("state_getRuntimeVersion", block)
-    require(version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion")),
+    require(supports_runtime(version),
             "unsupported Silt runtime for order paging")
     if version["specVersion"] >= 22:
         query = {"asset": asset, "after": args.after, "limit": args.limit}

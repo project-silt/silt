@@ -1,7 +1,7 @@
 import {formatUnits} from "./network.js";
 import {mountFeePicker} from "./fee-picker.js";
 import {feeRows, receiptFeeText} from "./fee-payment.js";
-import {parseAddress, signTransfer} from "./wallet.js";
+import {canSign, rejectHistoricalTarget, signTransfer} from "./wallet.js";
 import {reviewTransfer, submitTransfer} from "./send-rpc.js";
 
 export function mountSend(root, {context, handled, onSign, stopTracking}) {
@@ -44,9 +44,9 @@ export function mountSend(root, {context, handled, onSign, stopTracking}) {
     }
     const feeTicker = asset.value === "SILT" ? alphaHoldings?.find(row => row.amount > 0n)?.ticker : asset.value;
     feePicker.update(identity, feeTicker);
-    const enabled = !!(profile?.vault && snap?.pos && !snap.provisional && !pending);
+    const enabled = !!(canSign(profile) && snap?.pos && !snap.provisional && !pending);
     el("open").disabled = !enabled;
-    el("open").title = !profile?.vault ? "Choose a signing account to send." :
+    el("open").title = !canSign(profile) ? "Choose a signing account to send." :
       !snap?.pos ? "Connect to a finalized NPoS network to send." : pending ? "Waiting for your pending transaction." : "";
     el("open").hidden = opened;
     el("open").setAttribute("aria-expanded",String(opened));
@@ -66,12 +66,9 @@ export function mountSend(root, {context, handled, onSign, stopTracking}) {
   asset.addEventListener("change", render);
   el("form").addEventListener("submit", handled(async () => {
     const stamp = revision, {profile, snap, saved} = context();
-    if (!profile?.vault || !snap?.pos || context().pending) throw new Error("Connect a signing account first.");
+    if (!canSign(profile) || !snap?.pos || context().pending) throw new Error("Connect a signing account first.");
     const raw = el("to").value.trim(), ticker = asset.value, amountInput = el("amount").value.trim();
-    if (saved.some(p => p.bittensorAddress === raw)) {
-      throw new Error("This is a linked Bittensor identity. Use its Silt receiving address or prefix it with bittensor:.");
-    }
-    const destination = await parseAddress(raw);
+    const destination = await rejectHistoricalTarget(raw, saved);
     const checked = await reviewTransfer(snap.call, {genesis:snap.genesis, account:profile.account,
       to:destination.account, ticker, amountInput, feeChoice:feePicker.choice()});
     if (stamp !== revision || context().view !== "wallet" || context().pending) return;

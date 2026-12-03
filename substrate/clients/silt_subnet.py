@@ -5,7 +5,7 @@ import sys
 import time
 from decimal import Decimal
 
-from sdk_wallet import check_targets, local, require, supports_sdk, uid_limits
+from sdk_wallet import check_targets, local, require, supports_runtime, supports_sdk, uid_limits
 
 BURN_TARGET = 65535
 
@@ -314,7 +314,7 @@ def arguments(parser, amount):
             if name == "offer-custody":
                 p.add_argument("--to", required=True, help="replacement ML-DSA custody account")
             if name == "accept-custody":
-                p.add_argument("--from", dest="previous", required=True, help="current custody account (use bittensor:5… for sr25519)")
+                p.add_argument("--from", dest="previous", required=True, help="current Silt custody account")
         if name == "transfer-alpha":
             p.add_argument("amount", type=amount)
             p.add_argument("--to", required=True, help="recipient custody address")
@@ -351,7 +351,7 @@ def arguments(parser, amount):
             p.add_argument("--min-nonimmune", type=int,
                            help="opt in to Subtensor's immunity fallback with this mature-seat floor")
         if name == "prepare-hotkey":
-            p.add_argument("hotkey", help="work account (use bittensor:5… for a Bittensor identity)")
+            p.add_argument("hotkey", help="Silt work account receiving the invitation")
             p.add_argument("--operator", help="existing stable stake address when rotating a hotkey")
         if name == "accept-hotkey":
             p.add_argument("coldkey", help="custody account that prepared the invitation")
@@ -438,7 +438,7 @@ def arguments(parser, amount):
 def run(args, chain, own=None, key=None):
     height, block = chain.head()
     version = chain.call("state_getRuntimeVersion", block)
-    require(version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion"), 11),
+    require(supports_runtime(version, 11),
             "subnet staking and epoch operations require a supported Silt SDK runtime with subnet staking (v11 or later)")
     op = args.op
     asset = getattr(args, "ticker", None)
@@ -461,7 +461,7 @@ def run(args, chain, own=None, key=None):
             require(0 <= args.block <= height, "requested height is not finalized")
             height, block = args.block, chain.call("chain_getBlockHash", args.block)
             version = chain.call("state_getRuntimeVersion", block)
-        require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"], 16), "discovery requires Silt SDK v16")
+        require(supports_runtime(version, 16), "discovery requires Silt SDK v16")
         ref = args.netuid if args.netuid is not None else asset
         if op == "metagraph":
             return subnet_graph(chain, ref, height, block, mechid=getattr(args,"mechanism",0))
@@ -589,7 +589,7 @@ def run(args, chain, own=None, key=None):
             call = {"ScheduleCommitReveal": {**base,"version":rules["version"],"period":args.period}}
         else:
             from silt_weight_commits import fields_from_file, wallet_hotkey, weight_hash
-            fields = fields_from_file(args.reveal_file, wallet_hotkey(chain.wallet,key))
+            fields = fields_from_file(args.reveal_file, wallet_hotkey(chain.wallet, key, version))
             check_targets(fields["uids"], uid_limits(chain, asset, block, version["specVersion"])["current"])
             minimum = chain.query({"WeightsVersion":base},block)["minimum"]
             require(fields["version_key"] >= minimum, f"weights version is below the subnet minimum of {minimum}")
@@ -793,7 +793,7 @@ def maintain_burn(args, chain, key, actor, height, block, initial_version):
         height, block = next_height, next_block
         if height < end:
             version = chain.call("state_getRuntimeVersion", block)
-            require(version.get("specName") == "silt-sdk" and version.get("specVersion") == initial_version,
+            require(supports_runtime(version, 11) and version["specVersion"] == initial_version,
                     "runtime changed during burn maintenance")
     return dict(reason=reason, height=height, until_block=end, transactions=transactions,
                 fees_paid=sum(tx["fee"] for tx in transactions))

@@ -84,10 +84,11 @@ sp_api::decl_runtime_apis! {
 }
 
 macro_rules! sdk_version {
-    ($version:tt) => {
+    ($version:tt) => { sdk_version!($version, "silt-sdk"); };
+    ($version:tt, $spec:tt) => {
 #[sp_version::runtime_version]
 pub const VERSION: sp_version::RuntimeVersion = sp_version::RuntimeVersion {
-    spec_name: Cow::Borrowed("silt-sdk"),
+    spec_name: Cow::Borrowed($spec),
     impl_name: Cow::Borrowed("silt-sdk"),
     authoring_version: 1,
     spec_version: $version,
@@ -114,8 +115,11 @@ sdk_version!(28);
 sdk_version!(29);
 #[cfg(all(feature = "equal-votes-v30", not(feature = "key-migration-v31")))]
 sdk_version!(30);
-#[cfg(feature = "key-migration-v31")]
+#[cfg(all(feature = "key-migration-v31", not(feature = "quantum-accounts-v32")))]
 sdk_version!(31);
+// A distinct spec name prevents an ordinary v31 code upgrade from locking legacy funds.
+#[cfg(feature = "quantum-accounts-v32")]
+sdk_version!(32, "silt-pq");
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 

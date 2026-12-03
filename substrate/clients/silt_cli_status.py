@@ -2,7 +2,7 @@
 import hashlib
 import struct
 
-from sdk_wallet import supports_sdk, MAX_EXTRINSIC_BYTES, extrinsic_bytes, normalize_hash, require
+from sdk_wallet import supports_runtime, MAX_EXTRINSIC_BYTES, extrinsic_bytes, normalize_hash, require
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Params").
 PARAMS_KEY = "0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f"
@@ -157,7 +157,7 @@ def status(chain, account_hex=None):
     final_height, final_block = chain.head(finalized=True)
     best_height, best_block = chain.head(finalized=False)
     version = chain.call("state_getRuntimeVersion", final_block)
-    require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
+    require(supports_runtime(version),
             "unsupported Silt runtime for status")
     state = consensus(chain, final_block)
     # Show provisional PoW rewards and bonds before checkpoints. Regular PoS reads finalized state.

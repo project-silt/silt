@@ -43,6 +43,13 @@
 </tr>
 </tbody>
 </table>
+<h2 id="before-a-public-launch">Before a public launch</h2>
+<p>The chain publishes balances, transactions and order books. Data intended to stay confidential belongs off-chain. A signature authenticates a transaction or a block. Encryption protects the connection carrying it.</p>
+<ul>
+<li>Authenticate the genesis, node binary, runtime and wallet download independently of the download server. The release kit currently provides checksums. Verify a signed manifest against a release key obtained independently, and rehearse recovery of that signing key. On-chain steward approvals cover runtime upgrades after launch.</li>
+<li>Test the actual wallet-to-RPC endpoint and each deployed browser. Check both the negotiated key exchange and the certificate trust chain. For validator links, the private enrolled-peer gateway has a local rehearsal. Open peer discovery still depends on libp2p's classical identity and handshake.</li>
+<li>Subnet operators own their worker authentication and private job channels. The optional timed-grade mode encrypts unpublished scores to a drand beacon using classical pairing-based cryptography. For grades that must stay private until publication, validators can use Silt's salted manual commit/reveal and keep the salt and scores private until reveal. <a href="ref-46c5af4bb67a-TIMED-GRADES.html">Grade delivery</a></li>
+</ul>
 <h2 id="check-a-wallet-endpoint">Check a wallet endpoint</h2>
 <p>Use a Node.js build whose OpenSSL supports X25519MLKEM768. Set the expected genesis from an independently authenticated launch announcement. The probe reads the genesis over a single verified TLS connection. An RPC operator can still give a wallet incorrect balances. For independent verification, connect the wallet to a node you operate.</p>
 <pre><code class="language-sh">node packages/silt-testnet/check_rpc_transport.mjs --endpoint &quot;$SILT_RPC_HTTPS&quot; --genesis &quot;$SILT_GENESIS&quot;
@@ -86,4 +93,4 @@ python3 substrate/localnet/sdk_private_peer_tls.py --output /tmp/silt-private-pe
 <p>To collect comparable measurements after NPoS begins on authorized separate hosts, use reachable observer RPC endpoints with access to the sampled proofs. The first endpoint supplies arrival times. All endpoints must agree on each sampled hash. Run from additional observation sites to compare when finality arrives there.</p>
 <pre><code class="language-sh">python3 substrate/localnet/sdk_finality_timing.py --samples 100 --output /tmp/silt-finality.json observe --rpc &quot;$SILT_OBSERVER_A&quot; --rpc &quot;$SILT_OBSERVER_B&quot; --genesis &quot;$SILT_GENESIS&quot;
 </code></pre>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#check-a-wallet-endpoint">Check a wallet endpoint</a><a href="#connect-two-enrolled-peers-privately">Connect two enrolled peers privately</a><a href="#measure-finalized-block-times">Measure finalized block times</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#before-a-public-launch">Before a public launch</a><a href="#check-a-wallet-endpoint">Check a wallet endpoint</a><a href="#connect-two-enrolled-peers-privately">Connect two enrolled peers privately</a><a href="#measure-finalized-block-times">Measure finalized block times</a></aside></div></body></html>

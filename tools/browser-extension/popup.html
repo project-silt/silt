@@ -12,7 +12,7 @@
       <div class="strata" aria-hidden="true"></div>
       <h2>Your Silt account</h2><p>We recommend creating a quantum-resistant Silt account. You can also watch an existing address.</p>
       <div class="actions"><button id="create-open">Create account</button><button class="secondary" id="watch-open">Watch address</button></div>
-      <button class="text-link" id="import-open">Import wallet file</button> <button class="text-link" id="bittensor-open">Use Bittensor account</button>
+      <button class="text-link" id="import-open">Import wallet file</button>
     </div>
     <div id="account-wallet" hidden>
       <div class="balance-panel"><div class="strata" aria-hidden="true"></div><div class="balance-caption"><span class="balance-label">Spendable balance</span><span id="wallet-mode"></span></div>
@@ -102,21 +102,15 @@
       <div id="unlocked-tools" hidden><p class="hint">Password verified in this window.</p><div class="actions"><button type="button" class="secondary" id="backup">Save encrypted backup</button><button type="button" class="text-link" id="lock">Lock</button></div>
         <details><summary>Export key for siltcli</summary><p class="hint" id="export-hint">This downloads the unencrypted spending key. Anyone with the file can spend funds. Keep it private.</p><form id="raw-form"><label>Confirm password<input id="raw-password" type="password" autocomplete="off" required></label><button type="submit" class="secondary">Export wallet.key</button></form></details>
       </div></div>
-    <div class="actions"><button data-account="create">Create quantum-resistant account</button><button class="secondary" data-account="watch">Watch address</button></div><button class="text-link" data-account="import">Import wallet file</button> <button class="text-link" data-account="bittensor">Use Bittensor account</button>
+    <div class="actions"><button data-account="create">Create quantum-resistant account</button><button class="secondary" data-account="watch">Watch address</button></div><button class="text-link" data-account="import">Import wallet file</button>
   </section>
   <section id="account-entry" class="tab" hidden>
     <div class="title-row"><h1 id="entry-title"></h1><button class="secondary small" data-view="wallet">Back</button></div>
     <form id="create-form" hidden><p class="intro-copy">Your browser generates a new ML-DSA-65 key. Choose a password to encrypt it on this device.</p>
       <label>New wallet password<input id="new-password" type="password" minlength="12" placeholder="At least 12 characters" autocomplete="new-password" required></label><label>Confirm password<input id="new-confirm" type="password" minlength="12" autocomplete="new-password" required></label>
       <button type="submit">Create encrypted account</button></form>
-    <form id="watch-form" hidden><p class="intro-copy">Enter a Silt receiving address, or prefix a linked Bittensor address with bittensor: to watch its Silt balance.</p>
+    <form id="watch-form" hidden><p class="intro-copy">Enter a Silt address to view its balance. Confirm the recipient uses ML-DSA-65 before sending funds.</p>
       <label>Public Silt address<input id="watch-address" required placeholder="5… or a 32-byte account ID" autocomplete="off" spellcheck="false"></label><button type="submit">Watch account</button></form>
-    <form id="bittensor-form" hidden><p class="intro-copy">Importing keeps your classical Bittensor signing key (sr25519). For quantum-resistant signing, create a new Silt account.</p>
-      <label>English recovery phrase<input id="sr-phrase" type="password" required autocomplete="off" spellcheck="false" autocapitalize="none"></label>
-      <details><summary>Derivation options</summary><label>Substrate derivation path<input id="sr-path" placeholder="e.g. //Alice" autocomplete="off" spellcheck="false" autocapitalize="none"></label><label>Phrase passphrase, if used<input id="sr-passphrase" type="password" autocomplete="off"></label></details>
-      <label>New wallet password<input id="sr-password" type="password" minlength="12" required autocomplete="new-password"></label>
-      <label>Confirm wallet password<input id="sr-confirm" type="password" required autocomplete="new-password"></label>
-      <button type="submit">Import sr25519 account</button></form>
     <form id="import-form" hidden><p class="intro-copy">Choose an encrypted Silt Wallet backup or a wallet.key from siltcli. Files are processed on this device.</p>
       <label>Wallet file<input id="wallet-file" type="file" required></label><label>Password<input id="import-password" type="password" autocomplete="off" required></label><p class="hint">For a raw key, choose a new password of at least 12 characters. For a backup, enter its original password.</p>
       <button type="submit">Import account</button></form>

@@ -112,10 +112,10 @@ silt_image=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["i
 docker image tag "$silt_image" "silt-sdk:keep-${silt_image#sha256:}"
 ```
 
-Fresh personal localnets use SDK v20. Chain rewards go to signers and their backers. Subnet validators can assign miner weight to the permanent alpha burn target. Each existing localnet keeps its original genesis and image. To try v20 alongside it, use a fresh directory and a free port in a separate terminal.
+Fresh personal localnets use the quantum-only v32 runtime. Chain rewards go to signers and their backers. Subnet validators can assign miner weight to the permanent alpha burn target. Each existing localnet keeps its original genesis and image. To try v32 alongside it, use a fresh directory and a free port in a separate terminal.
 
 ```sh
-export SILT_LOCALNET_HOME="$HOME/.silt/localnet-v20" SILT_LOCALNET_PORT=9945
+export SILT_LOCALNET_HOME="$HOME/.silt/localnet-v32" SILT_LOCALNET_PORT=9945
 ./silt-localnet up
 ```
 

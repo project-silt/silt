@@ -105,728 +105,732 @@
 <span id="L84">}</span>
 <span id="L85"></span>
 <span id="L86">macro_rules! sdk_version {</span>
-<span id="L87">    ($version:tt) =&gt; {</span>
-<span id="L88">#[sp_version::runtime_version]</span>
-<span id="L89">pub const VERSION: sp_version::RuntimeVersion = sp_version::RuntimeVersion {</span>
-<span id="L90">    spec_name: Cow::Borrowed(&quot;silt-sdk&quot;),</span>
-<span id="L91">    impl_name: Cow::Borrowed(&quot;silt-sdk&quot;),</span>
-<span id="L92">    authoring_version: 1,</span>
-<span id="L93">    spec_version: $version,</span>
-<span id="L94">    impl_version: 1,</span>
-<span id="L95">    apis: RUNTIME_API_VERSIONS,</span>
-<span id="L96">    transaction_version: 1,</span>
-<span id="L97">    system_version: 2,</span>
-<span id="L98">};</span>
-<span id="L99">    };</span>
-<span id="L100">}</span>
-<span id="L101">#[cfg(feature = &quot;pre-upgrade-v23&quot;)]</span>
-<span id="L102">sdk_version!(23);</span>
-<span id="L103">#[cfg(not(any(feature = &quot;pre-upgrade-v23&quot;, feature = &quot;stake-layout-v25&quot;)))]</span>
-<span id="L104">sdk_version!(24);</span>
-<span id="L105">#[cfg(all(feature = &quot;stake-layout-v25&quot;, not(feature = &quot;release-stewards-v26&quot;)))]</span>
-<span id="L106">sdk_version!(25);</span>
-<span id="L107">#[cfg(all(feature = &quot;release-stewards-v26&quot;, not(feature = &quot;release-stewards-v27&quot;)))]</span>
-<span id="L108">sdk_version!(26);</span>
-<span id="L109">#[cfg(all(feature = &quot;release-stewards-v27&quot;, not(feature = &quot;launch-quorum-v28&quot;)))]</span>
-<span id="L110">sdk_version!(27);</span>
-<span id="L111">#[cfg(all(feature = &quot;launch-quorum-v28&quot;, not(feature = &quot;instant-exit-v29&quot;)))]</span>
-<span id="L112">sdk_version!(28);</span>
-<span id="L113">#[cfg(all(feature = &quot;instant-exit-v29&quot;, not(feature = &quot;equal-votes-v30&quot;)))]</span>
-<span id="L114">sdk_version!(29);</span>
-<span id="L115">#[cfg(all(feature = &quot;equal-votes-v30&quot;, not(feature = &quot;key-migration-v31&quot;)))]</span>
-<span id="L116">sdk_version!(30);</span>
-<span id="L117">#[cfg(feature = &quot;key-migration-v31&quot;)]</span>
-<span id="L118">sdk_version!(31);</span>
-<span id="L119">#[cfg(all(feature = &quot;stake-layout-v25&quot;, feature = &quot;pre-upgrade-v23&quot;))]</span>
-<span id="L120">compile_error!(&quot;select a single runtime release&quot;);</span>
-<span id="L121"></span>
-<span id="L122">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, MaxEncodedLen, TypeInfo)]</span>
-<span id="L123">pub struct Pending {</span>
-<span id="L124">    stage: Stage,</span>
-<span id="L125">    signed: participation::Signers,</span>
-<span id="L126">    fees: u64,</span>
-<span id="L127">    transactions: u32,</span>
-<span id="L128">    bytes: u32,</span>
-<span id="L129">    changed_stake: bool,</span>
-<span id="L130">    upgraded: bool,</span>
-<span id="L131">}</span>
-<span id="L132"></span>
-<span id="L133">#[frame_support::pallet]</span>
-<span id="L134">pub mod transactions {</span>
-<span id="L135">    use super::*;</span>
-<span id="L136">    #[pallet::pallet]</span>
-<span id="L137">    pub struct Pallet&lt;T&gt;(_);</span>
-<span id="L138">    #[pallet::config]</span>
-<span id="L139">    pub trait Config: frame_system::Config&lt;RuntimeEvent: From&lt;Event&lt;Self&gt;&gt;&gt; {}</span>
-<span id="L140">    #[pallet::event]</span>
-<span id="L141">    #[pallet::generate_deposit(pub(crate) fn deposit_event)]</span>
-<span id="L142">    pub enum Event&lt;T: Config&gt; {</span>
-<span id="L143">        /// A fee-paying transaction was included. The receipt also records an inner call failure.</span>
-<span id="L144">        TransactionSettled { receipt: economy::Receipt },</span>
-<span id="L145">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L146">        ReleaseApproved { proposal: sp_core::H256, height: u32 },</span>
-<span id="L147">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L148">        RotationActivated { proposal: sp_core::H256, generation: u64 },</span>
+<span id="L87">    ($version:tt) =&gt; { sdk_version!($version, &quot;silt-sdk&quot;); };</span>
+<span id="L88">    ($version:tt, $spec:tt) =&gt; {</span>
+<span id="L89">#[sp_version::runtime_version]</span>
+<span id="L90">pub const VERSION: sp_version::RuntimeVersion = sp_version::RuntimeVersion {</span>
+<span id="L91">    spec_name: Cow::Borrowed($spec),</span>
+<span id="L92">    impl_name: Cow::Borrowed(&quot;silt-sdk&quot;),</span>
+<span id="L93">    authoring_version: 1,</span>
+<span id="L94">    spec_version: $version,</span>
+<span id="L95">    impl_version: 1,</span>
+<span id="L96">    apis: RUNTIME_API_VERSIONS,</span>
+<span id="L97">    transaction_version: 1,</span>
+<span id="L98">    system_version: 2,</span>
+<span id="L99">};</span>
+<span id="L100">    };</span>
+<span id="L101">}</span>
+<span id="L102">#[cfg(feature = &quot;pre-upgrade-v23&quot;)]</span>
+<span id="L103">sdk_version!(23);</span>
+<span id="L104">#[cfg(not(any(feature = &quot;pre-upgrade-v23&quot;, feature = &quot;stake-layout-v25&quot;)))]</span>
+<span id="L105">sdk_version!(24);</span>
+<span id="L106">#[cfg(all(feature = &quot;stake-layout-v25&quot;, not(feature = &quot;release-stewards-v26&quot;)))]</span>
+<span id="L107">sdk_version!(25);</span>
+<span id="L108">#[cfg(all(feature = &quot;release-stewards-v26&quot;, not(feature = &quot;release-stewards-v27&quot;)))]</span>
+<span id="L109">sdk_version!(26);</span>
+<span id="L110">#[cfg(all(feature = &quot;release-stewards-v27&quot;, not(feature = &quot;launch-quorum-v28&quot;)))]</span>
+<span id="L111">sdk_version!(27);</span>
+<span id="L112">#[cfg(all(feature = &quot;launch-quorum-v28&quot;, not(feature = &quot;instant-exit-v29&quot;)))]</span>
+<span id="L113">sdk_version!(28);</span>
+<span id="L114">#[cfg(all(feature = &quot;instant-exit-v29&quot;, not(feature = &quot;equal-votes-v30&quot;)))]</span>
+<span id="L115">sdk_version!(29);</span>
+<span id="L116">#[cfg(all(feature = &quot;equal-votes-v30&quot;, not(feature = &quot;key-migration-v31&quot;)))]</span>
+<span id="L117">sdk_version!(30);</span>
+<span id="L118">#[cfg(all(feature = &quot;key-migration-v31&quot;, not(feature = &quot;quantum-accounts-v32&quot;)))]</span>
+<span id="L119">sdk_version!(31);</span>
+<span id="L120">// A distinct spec name prevents an ordinary v31 code upgrade from locking legacy funds.</span>
+<span id="L121">#[cfg(feature = &quot;quantum-accounts-v32&quot;)]</span>
+<span id="L122">sdk_version!(32, &quot;silt-pq&quot;);</span>
+<span id="L123">#[cfg(all(feature = &quot;stake-layout-v25&quot;, feature = &quot;pre-upgrade-v23&quot;))]</span>
+<span id="L124">compile_error!(&quot;select a single runtime release&quot;);</span>
+<span id="L125"></span>
+<span id="L126">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, MaxEncodedLen, TypeInfo)]</span>
+<span id="L127">pub struct Pending {</span>
+<span id="L128">    stage: Stage,</span>
+<span id="L129">    signed: participation::Signers,</span>
+<span id="L130">    fees: u64,</span>
+<span id="L131">    transactions: u32,</span>
+<span id="L132">    bytes: u32,</span>
+<span id="L133">    changed_stake: bool,</span>
+<span id="L134">    upgraded: bool,</span>
+<span id="L135">}</span>
+<span id="L136"></span>
+<span id="L137">#[frame_support::pallet]</span>
+<span id="L138">pub mod transactions {</span>
+<span id="L139">    use super::*;</span>
+<span id="L140">    #[pallet::pallet]</span>
+<span id="L141">    pub struct Pallet&lt;T&gt;(_);</span>
+<span id="L142">    #[pallet::config]</span>
+<span id="L143">    pub trait Config: frame_system::Config&lt;RuntimeEvent: From&lt;Event&lt;Self&gt;&gt;&gt; {}</span>
+<span id="L144">    #[pallet::event]</span>
+<span id="L145">    #[pallet::generate_deposit(pub(crate) fn deposit_event)]</span>
+<span id="L146">    pub enum Event&lt;T: Config&gt; {</span>
+<span id="L147">        /// A fee-paying transaction was included. The receipt also records an inner call failure.</span>
+<span id="L148">        TransactionSettled { receipt: economy::Receipt },</span>
 <span id="L149">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L150">        ReleaseCancelled { proposal: sp_core::H256 },</span>
+<span id="L150">        ReleaseApproved { proposal: sp_core::H256, height: u32 },</span>
 <span id="L151">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L152">        StewardAccepted { proposal: sp_core::H256, member: Account },</span>
-<span id="L153">    }</span>
-<span id="L154">    #[pallet::storage]</span>
-<span id="L155">    pub type Enabled&lt;T&gt; = StorageValue&lt;_, bool, ValueQuery&gt;;</span>
-<span id="L156">    /// Absent on existing chains. Only the two mining-phase elections read this setting.</span>
-<span id="L157">    #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L152">        RotationActivated { proposal: sp_core::H256, generation: u64 },</span>
+<span id="L153">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L154">        ReleaseCancelled { proposal: sp_core::H256 },</span>
+<span id="L155">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L156">        StewardAccepted { proposal: sp_core::H256, member: Account },</span>
+<span id="L157">    }</span>
 <span id="L158">    #[pallet::storage]</span>
-<span id="L159">    pub type MinLaunchValidators&lt;T&gt; = StorageValue&lt;_, u32&gt;;</span>
-<span id="L160">    #[pallet::genesis_config]</span>
-<span id="L161">    #[derive(frame_support::DefaultNoBound)]</span>
-<span id="L162">    pub struct GenesisConfig&lt;T: Config&gt; {</span>
-<span id="L163">        pub parameters: Option&lt;Genesis&gt;,</span>
-<span id="L164">        #[serde(skip)]</span>
-<span id="L165">        pub marker: core::marker::PhantomData&lt;T&gt;,</span>
-<span id="L166">    }</span>
-<span id="L167">    #[pallet::genesis_build]</span>
-<span id="L168">    impl&lt;T: Config&gt; BuildGenesisConfig for GenesisConfig&lt;T&gt; {</span>
-<span id="L169">        fn build(&amp;self) {</span>
-<span id="L170">            if let Some(spec) = &amp;self.parameters {</span>
-<span id="L171">                write_genesis(spec);</span>
-<span id="L172">            }</span>
-<span id="L173">        }</span>
-<span id="L174">    }</span>
-<span id="L175">    // Removed before the state root is calculated.</span>
-<span id="L176">    #[pallet::storage]</span>
-<span id="L177">    pub type Current&lt;T&gt; = StorageValue&lt;_, Pending&gt;;</span>
-<span id="L178">    #[pallet::storage]</span>
-<span id="L179">    pub type NativeTotals&lt;T&gt; = StorageValue&lt;_, NativeHoldings, ValueQuery&gt;;</span>
+<span id="L159">    pub type Enabled&lt;T&gt; = StorageValue&lt;_, bool, ValueQuery&gt;;</span>
+<span id="L160">    /// Absent on existing chains. Only the two mining-phase elections read this setting.</span>
+<span id="L161">    #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L162">    #[pallet::storage]</span>
+<span id="L163">    pub type MinLaunchValidators&lt;T&gt; = StorageValue&lt;_, u32&gt;;</span>
+<span id="L164">    #[pallet::genesis_config]</span>
+<span id="L165">    #[derive(frame_support::DefaultNoBound)]</span>
+<span id="L166">    pub struct GenesisConfig&lt;T: Config&gt; {</span>
+<span id="L167">        pub parameters: Option&lt;Genesis&gt;,</span>
+<span id="L168">        #[serde(skip)]</span>
+<span id="L169">        pub marker: core::marker::PhantomData&lt;T&gt;,</span>
+<span id="L170">    }</span>
+<span id="L171">    #[pallet::genesis_build]</span>
+<span id="L172">    impl&lt;T: Config&gt; BuildGenesisConfig for GenesisConfig&lt;T&gt; {</span>
+<span id="L173">        fn build(&amp;self) {</span>
+<span id="L174">            if let Some(spec) = &amp;self.parameters {</span>
+<span id="L175">                write_genesis(spec);</span>
+<span id="L176">            }</span>
+<span id="L177">        }</span>
+<span id="L178">    }</span>
+<span id="L179">    // Removed before the state root is calculated.</span>
 <span id="L180">    #[pallet::storage]</span>
-<span id="L181">    pub type RewardAccounts&lt;T&gt; = StorageValue&lt;_, u64, ValueQuery&gt;;</span>
+<span id="L181">    pub type Current&lt;T&gt; = StorageValue&lt;_, Pending&gt;;</span>
 <span id="L182">    #[pallet::storage]</span>
-<span id="L183">    pub type Difficulty&lt;T&gt; = StorageValue&lt;_, u32&gt;;</span>
+<span id="L183">    pub type NativeTotals&lt;T&gt; = StorageValue&lt;_, NativeHoldings, ValueQuery&gt;;</span>
 <span id="L184">    #[pallet::storage]</span>
-<span id="L185">    pub type MiningTimestamps&lt;T&gt; = StorageMap&lt;_, Twox64Concat, u32, u64&gt;;</span>
+<span id="L185">    pub type RewardAccounts&lt;T&gt; = StorageValue&lt;_, u64, ValueQuery&gt;;</span>
 <span id="L186">    #[pallet::storage]</span>
-<span id="L187">    pub type ScheduledUpgrade&lt;T&gt; = StorageValue&lt;_, upgrade::Plan&gt;;</span>
+<span id="L187">    pub type Difficulty&lt;T&gt; = StorageValue&lt;_, u32&gt;;</span>
 <span id="L188">    #[pallet::storage]</span>
-<span id="L189">    pub type AppliedUpgrade&lt;T&gt; = StorageValue&lt;_, upgrade::Record&gt;;</span>
-<span id="L190">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L191">    #[pallet::storage]</span>
-<span id="L192">    pub type ReleaseStewards&lt;T&gt; = StorageValue&lt;_, stewards::State&gt;;</span>
-<span id="L193">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L194">    #[pallet::storage]</span>
-<span id="L195">    pub type StewardProposal&lt;T&gt; = StorageValue&lt;_, (stewards::Intent, u32)&gt;;</span>
-<span id="L196">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L197">    #[pallet::storage]</span>
-<span id="L198">    pub type StewardAcceptances&lt;T&gt; = StorageValue&lt;_, u8, ValueQuery&gt;;</span>
-<span id="L199">    #[pallet::call]</span>
-<span id="L200">    impl&lt;T: Config&gt; Pallet&lt;T&gt; {</span>
-<span id="L201">        #[pallet::call_index(0)]</span>
-<span id="L202">        #[pallet::weight((super::weights::stage(*stage), frame_support::dispatch::DispatchClass::Mandatory))]</span>
-<span id="L203">        pub fn begin(origin: OriginFor&lt;T&gt;, stage: Stage) -&gt; DispatchResult {</span>
-<span id="L204">            frame_system::ensure_none(origin)?;</span>
-<span id="L205">            start_stage(stage, None).map_err(sp_runtime::DispatchError::Other)</span>
-<span id="L206">        }</span>
-<span id="L207">        #[pallet::call_index(2)]</span>
-<span id="L208">        #[pallet::weight((super::weights::signed_stage(commits.len()), frame_support::dispatch::DispatchClass::Mandatory))]</span>
-<span id="L209">        pub fn begin_pos(origin: OriginFor&lt;T&gt;, view: u64, commits: CommitVotes) -&gt; DispatchResult {</span>
-<span id="L210">            frame_system::ensure_none(origin)?;</span>
-<span id="L211">            start_stage(Stage::Pos, Some((view, commits))).map_err(sp_runtime::DispatchError::Other)</span>
-<span id="L212">        }</span>
-<span id="L213"></span>
-<span id="L214">        #[pallet::call_index(3)]</span>
-<span id="L215">        #[pallet::weight((upgrade::enact_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
-<span id="L216">        pub fn enact_upgrade(origin: OriginFor&lt;T&gt;, code: upgrade::Code) -&gt; DispatchResult {</span>
-<span id="L217">            frame_system::ensure_none(origin)?;</span>
-<span id="L218">            upgrade::enact(code).map_err(sp_runtime::DispatchError::Other)</span>
-<span id="L219">        }</span>
-<span id="L220"></span>
-<span id="L221">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L222">        #[pallet::call_index(4)]</span>
-<span id="L223">        #[pallet::weight((stewards::approval_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
-<span id="L224">        pub fn approve_release(origin: OriginFor&lt;T&gt;, intent: stewards::Intent, votes: [Vote; 2]) -&gt; DispatchResult {</span>
-<span id="L225">            frame_system::ensure_none(origin)?;</span>
-<span id="L226">            stewards::approve(&amp;intent, &amp;votes).map_err(sp_runtime::DispatchError::Other)</span>
-<span id="L227">        }</span>
-<span id="L228"></span>
-<span id="L229">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L230">        #[pallet::call_index(6)]</span>
-<span id="L231">        #[pallet::weight((stewards::approval_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
-<span id="L232">        pub fn accept_steward(origin: OriginFor&lt;T&gt;, proposal: sp_core::H256, vote: Vote) -&gt; DispatchResult {</span>
-<span id="L233">            frame_system::ensure_none(origin)?;</span>
-<span id="L234">            stewards::accept(proposal, &amp;vote).map_err(sp_runtime::DispatchError::Other)</span>
-<span id="L235">        }</span>
-<span id="L236"></span>
-<span id="L237">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L238">        #[pallet::call_index(5)]</span>
-<span id="L239">        #[pallet::weight((stewards::rotation_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
-<span id="L240">        pub fn activate_rotation(origin: OriginFor&lt;T&gt;, proposal: sp_core::H256) -&gt; DispatchResult {</span>
-<span id="L241">            frame_system::ensure_none(origin)?;</span>
-<span id="L242">            stewards::activate(proposal).map_err(sp_runtime::DispatchError::Other)</span>
-<span id="L243">        }</span>
-<span id="L244"></span>
-<span id="L245">        #[pallet::call_index(1)]</span>
-<span id="L246">        #[pallet::weight(super::weights::transaction(transaction))]</span>
-<span id="L247">        pub fn submit(origin: OriginFor&lt;T&gt;, transaction: SignedTx) -&gt; DispatchResult {</span>
-<span id="L248">            frame_system::ensure_none(origin)?;</span>
-<span id="L249">            include_tx(&amp;transaction)</span>
-<span id="L250">                .map_err(|_| sp_runtime::DispatchError::Other(&quot;invalid Silt transaction&quot;))</span>
-<span id="L251">        }</span>
-<span id="L252">    }</span>
-<span id="L253">    use frame_system::pallet_prelude::OriginFor;</span>
-<span id="L254">}</span>
-<span id="L255">impl transactions::Config for Runtime {}</span>
-<span id="L256"></span>
-<span id="L257">fn configuration(spec: &amp;Genesis) -&gt; Result&lt;RuntimeGenesisConfig, String&gt; {</span>
-<span id="L258">    spec.validate()?;</span>
-<span id="L259">    #[cfg(feature = &quot;equal-votes-v30&quot;)]</span>
-<span id="L260">    if !participation::supports_equal_votes(spec) {</span>
-<span id="L261">        return Err(&quot;a full committee of at least four must tolerate one offline validator using the other validators&#x27; minimum self-bonds&quot;.into());</span>
-<span id="L262">    }</span>
-<span id="L263">    if !spec.economy</span>
-<span id="L264">        || !spec.sessions</span>
-<span id="L265">        || !spec.anchored_launch</span>
-<span id="L266">        || spec.mining_start_ms == 0</span>
-<span id="L267">        || spec.session_upgrade_at != 0</span>
-<span id="L268">    {</span>
-<span id="L269">        return Err(</span>
-<span id="L270">            &quot;SDK testnet requires a timed launch, common election and rotating economic sessions&quot;</span>
-<span id="L271">                .into(),</span>
-<span id="L272">        );</span>
-<span id="L273">    }</span>
-<span id="L274">    Ok(RuntimeGenesisConfig {</span>
-<span id="L275">        silt_transactions: transactions::GenesisConfig {</span>
-<span id="L276">            parameters: Some(spec.clone()),</span>
-<span id="L277">            marker: Default::default(),</span>
-<span id="L278">        },</span>
-<span id="L279">        ..Default::default()</span>
-<span id="L280">    })</span>
-<span id="L281">}</span>
-<span id="L282"></span>
-<span id="L283">fn write_genesis(spec: &amp;Genesis) {</span>
-<span id="L284">    #[cfg(feature = &quot;equal-votes-v30&quot;)]</span>
-<span id="L285">    participation::activate_equal_votes(spec, 0);</span>
-<span id="L286">    #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
-<span id="L287">    staking::instant::initialize_genesis();</span>
-<span id="L288">    transactions::Enabled::&lt;Runtime&gt;::put(true);</span>
-<span id="L289">    Params::&lt;Runtime&gt;::put(spec);</span>
-<span id="L290">    BootstrapHeight::&lt;Runtime&gt;::put(spec.bootstrap_height);</span>
-<span id="L291">    AnchoredLaunch::&lt;Runtime&gt;::put(true);</span>
-<span id="L292">    MiningStartMillis::&lt;Runtime&gt;::put(spec.mining_start_ms);</span>
-<span id="L293">    EconomyEnabled::&lt;Runtime&gt;::put(true);</span>
-<span id="L294">    SessionsEnabled::&lt;Runtime&gt;::put(true);</span>
-<span id="L295">    ProfileId::&lt;Runtime&gt;::put(profile_id(stored_profile().0));</span>
-<span id="L296">    transactions::MiningTimestamps::&lt;Runtime&gt;::insert(0, spec.mining_start_ms);</span>
-<span id="L297">    subnets::enable_parallel_work();</span>
-<span id="L298">    #[cfg(feature = &quot;stake-layout-v25&quot;)]</span>
-<span id="L299">    delegation::member_layout::initialize_genesis();</span>
-<span id="L300">    frame_system::LastRuntimeUpgrade::&lt;Runtime&gt;::put(frame_system::LastRuntimeUpgradeInfo::from(</span>
-<span id="L301">        VERSION,</span>
-<span id="L302">    ));</span>
-<span id="L303">}</span>
-<span id="L304"></span>
-<span id="L305">#[cfg(feature = &quot;std&quot;)]</span>
-<span id="L306">pub fn genesis_storage(spec: &amp;Genesis, wasm: Vec&lt;u8&gt;) -&gt; Result&lt;sp_core::storage::Storage, String&gt; {</span>
-<span id="L307">    use sp_runtime::BuildStorage;</span>
-<span id="L308">    if wasm.is_empty() {</span>
-<span id="L309">        return Err(&quot;SDK genesis requires runtime Wasm&quot;.into());</span>
-<span id="L310">    }</span>
-<span id="L311">    let mut storage = configuration(spec)?.build_storage()?;</span>
-<span id="L312">    storage</span>
-<span id="L313">        .top</span>
-<span id="L314">        .insert(sp_core::storage::well_known_keys::CODE.to_vec(), wasm);</span>
-<span id="L315">    Ok(storage)</span>
-<span id="L316">}</span>
-<span id="L317"></span>
-<span id="L318">pub fn stage_extrinsic(stage: Stage) -&gt; Extrinsic {</span>
-<span id="L319">    Extrinsic::new_bare(RuntimeCall::SiltTransactions(transactions::Call::begin {</span>
-<span id="L320">        stage,</span>
-<span id="L321">    }))</span>
-<span id="L322">}</span>
-<span id="L323">pub fn transaction_extrinsic(transaction: SignedTx) -&gt; Extrinsic {</span>
-<span id="L324">    Extrinsic::new_bare(RuntimeCall::SiltTransactions(transactions::Call::submit {</span>
-<span id="L325">        transaction,</span>
-<span id="L326">    }))</span>
-<span id="L327">}</span>
-<span id="L328"></span>
-<span id="L329">fn next_difficulty(parent: u32) -&gt; u32 {</span>
-<span id="L330">    let current = transactions::Difficulty::&lt;Runtime&gt;::get()</span>
-<span id="L331">        .unwrap_or_else(|| Params::&lt;Runtime&gt;::get().difficulty);</span>
-<span id="L332">    if parent &lt; WINDOW + 2 || (parent - 2) % WINDOW != 0 {</span>
-<span id="L333">        return current;</span>
-<span id="L334">    }</span>
-<span id="L335">    let last = parent - 1;</span>
-<span id="L336">    let recent = transactions::MiningTimestamps::&lt;Runtime&gt;::get(last).expect(&quot;recent timestamp&quot;);</span>
-<span id="L337">    let prior =</span>
-<span id="L338">        transactions::MiningTimestamps::&lt;Runtime&gt;::get(last - WINDOW).expect(&quot;prior timestamp&quot;);</span>
-<span id="L339">    let expected = u64::from(WINDOW) * TARGET_MS;</span>
-<span id="L340">    let elapsed = recent</span>
-<span id="L341">        .saturating_sub(prior)</span>
-<span id="L342">        .clamp(expected / 4, expected * 4);</span>
-<span id="L343">    (u64::from(current) * expected / elapsed).clamp(1, u64::from(u32::MAX)) as u32</span>
-<span id="L344">}</span>
-<span id="L345"></span>
-<span id="L346">fn consensus_state() -&gt; ConsensusState {</span>
-<span id="L347">    let spec = Params::&lt;Runtime&gt;::get();</span>
-<span id="L348">    let height = System::block_number();</span>
-<span id="L349">    let cutoff = terminal_height(&amp;spec);</span>
-<span id="L350">    let mined = cutoff.map_or(height, |end| end.min(height));</span>
-<span id="L351">    ConsensusState {</span>
-<span id="L352">        first_election: FirstElection::&lt;Runtime&gt;::get(),</span>
-<span id="L353">        terminal_height: cutoff,</span>
-<span id="L354">        pos_active: TerminalPow::&lt;Runtime&gt;::exists(),</span>
-<span id="L355">        committee: committee(),</span>
-<span id="L356">        min_signers: spec.min_signers,</span>
-<span id="L357">        min_signing_stake: spec.min_signing_stake,</span>
-<span id="L358">        next_difficulty: next_difficulty(mined),</span>
-<span id="L359">        last_timestamp: transactions::MiningTimestamps::&lt;Runtime&gt;::get(mined)</span>
-<span id="L360">            .expect(&quot;timestamp at mining head&quot;),</span>
-<span id="L361">        mining_start_ms: MiningStartMillis::&lt;Runtime&gt;::get(),</span>
-<span id="L362">        bootstrap_height: BootstrapHeight::&lt;Runtime&gt;::get(),</span>
-<span id="L363">        snapshot_height: spec.snapshot_height,</span>
-<span id="L364">        pow_blocks: spec.pow_blocks,</span>
-<span id="L365">    }</span>
-<span id="L366">}</span>
-<span id="L367"></span>
-<span id="L368">fn start_stage(stage: Stage, proof: Option&lt;(u64, CommitVotes)&gt;) -&gt; Result&lt;(), &amp;&#x27;static str&gt; {</span>
-<span id="L369">    if transactions::Current::&lt;Runtime&gt;::exists() || System::extrinsic_index() != Some(0) {</span>
-<span id="L370">        return Err(&quot;Silt requires exactly one initial stage inherent&quot;);</span>
-<span id="L371">    }</span>
-<span id="L372">    let height = System::block_number();</span>
-<span id="L373">    let spec = Params::&lt;Runtime&gt;::get();</span>
-<span id="L374">    let must_stake = terminal_height(&amp;spec).is_some_and(|end| height &gt; end);</span>
-<span id="L375">    let digest = System::digest();</span>
-<span id="L376">    let mut signed = participation::Signers::default();</span>
-<span id="L377">    match stage {</span>
-<span id="L378">        Stage::Pow(_) if !must_stake =&gt; {</span>
-<span id="L379">            let [DigestItem::PreRuntime(ENGINE, data)] = digest.logs.as_slice() else {</span>
-<span id="L380">                return Err(&quot;expected timed mining header&quot;);</span>
-<span id="L381">            };</span>
-<span id="L382">            let (timestamp, difficulty) =</span>
-<span id="L383">                &lt;(u64, u32)&gt;::decode_all(&amp;mut &amp;data[..]).map_err(|_| &quot;invalid mining header&quot;)?;</span>
-<span id="L384">            let parent = height.checked_sub(1).ok_or(&quot;genesis cannot pay&quot;)?;</span>
-<span id="L385">            let last = transactions::MiningTimestamps::&lt;Runtime&gt;::get(parent)</span>
-<span id="L386">                .ok_or(&quot;missing parent mining timestamp&quot;)?;</span>
-<span id="L387">            if difficulty != next_difficulty(parent) || timestamp &lt;= last {</span>
-<span id="L388">                return Err(&quot;invalid mining timestamp or difficulty&quot;);</span>
-<span id="L389">            }</span>
-<span id="L390">            participation::remember_snapshot(height, &amp;spec);</span>
-<span id="L391">            transactions::Difficulty::&lt;Runtime&gt;::put(difficulty);</span>
-<span id="L392">            transactions::MiningTimestamps::&lt;Runtime&gt;::insert(height, timestamp);</span>
-<span id="L393">            if height &gt; WINDOW + 2 {</span>
-<span id="L394">                transactions::MiningTimestamps::&lt;Runtime&gt;::remove(height - WINDOW - 3);</span>
-<span id="L395">            }</span>
-<span id="L396">        }</span>
-<span id="L397">        Stage::Pos if must_stake &amp;&amp; digest.logs.is_empty() =&gt; {</span>
-<span id="L398">            let (view, commits) = proof.ok_or(&quot;missing parent commit evidence&quot;)?;</span>
-<span id="L399">            signed = participation::verify(height, view, commits, &amp;spec)?;</span>
-<span id="L400">            epochs::on_height(height).map_err(|_| &quot;invalid subnet epoch settlement&quot;)?;</span>
-<span id="L401">            // Run after the epoch planner uses the parent migration status for its reservations.</span>
-<span id="L402">            #[cfg(feature = &quot;stake-layout-v25&quot;)]</span>
-<span id="L403">            delegation::member_layout::step()?;</span>
-<span id="L404">        }</span>
-<span id="L405">        _ =&gt; return Err(&quot;stage disagrees with funded handoff or header&quot;),</span>
-<span id="L406">    }</span>
-<span id="L407">    transactions::Current::&lt;Runtime&gt;::put(Pending {</span>
-<span id="L408">        stage,</span>
-<span id="L409">        signed,</span>
-<span id="L410">        fees: 0,</span>
-<span id="L411">        transactions: 0,</span>
-<span id="L412">        bytes: 0,</span>
-<span id="L413">        changed_stake: false,</span>
-<span id="L414">        upgraded: false,</span>
-<span id="L415">    });</span>
-<span id="L416">    Ok(())</span>
-<span id="L417">}</span>
-<span id="L418"></span>
-<span id="L419">fn include_tx(tx: &amp;SignedTx) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L420">    let mut pending = transactions::Current::&lt;Runtime&gt;::get().ok_or(&quot;missing stage inherent&quot;)?;</span>
-<span id="L421">    if pending.stage == Stage::Pos &amp;&amp; !TerminalPow::&lt;Runtime&gt;::exists() {</span>
-<span id="L422">        return Err(&quot;transactions open after the first staking block&quot;.into());</span>
-<span id="L423">    }</span>
-<span id="L424">    if pending.upgraded {</span>
-<span id="L425">        return Err(&quot;runtime upgrade block is reserved&quot;.into());</span>
-<span id="L426">    }</span>
-<span id="L427">    let count = pending.transactions + 1;</span>
-<span id="L428">    let bytes = usize::try_from(pending.bytes).unwrap() + tx.encoded_size();</span>
-<span id="L429">    if count as usize &gt; MAX_BLOCK_TRANSACTIONS</span>
-<span id="L430">        || bytes + codec::Compact(count).encoded_size() &gt; MAX_BLOCK_TX_BYTES</span>
-<span id="L431">    {</span>
-<span id="L432">        return Err(&quot;block transaction capacity exceeded&quot;.into());</span>
-<span id="L433">    }</span>
-<span id="L434">    let genesis = System::block_hash(0).0;</span>
-<span id="L435">    let (fee, succeeded) = apply_tx_with_outcome(</span>
-<span id="L436">        &amp;genesis,</span>
-<span id="L437">        &amp;Params::&lt;Runtime&gt;::get(),</span>
-<span id="L438">        System::block_number(),</span>
-<span id="L439">        tx,</span>
-<span id="L440">    )?;</span>
-<span id="L441">    pending.fees = pending.fees.checked_add(fee).ok_or(&quot;fee overflow&quot;)?;</span>
-<span id="L442">    // An included failure still pays its fee. It leaves the funded election</span>
-<span id="L443">    // inputs unchanged, as do transfers and ordinary economic calls.</span>
-<span id="L444">    pending.changed_stake |= matches!(pending.stage, Stage::Pow(_))</span>
-<span id="L445">        &amp;&amp; succeeded</span>
-<span id="L446">        &amp;&amp; matches!(tx.action, Action::Bond { .. } | Action::Nominate { .. });</span>
-<span id="L447">    #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
-<span id="L448">    { pending.changed_stake |= matches!(pending.stage, Stage::Pow(_)) &amp;&amp; succeeded &amp;&amp; staking::instant::mining_call(&amp;tx.action); }</span>
-<span id="L449">    pending.transactions = count;</span>
-<span id="L450">    pending.bytes = bytes as u32;</span>
-<span id="L451">    transactions::Current::&lt;Runtime&gt;::put(pending);</span>
-<span id="L452">    Ok(())</span>
-<span id="L453">}</span>
-<span id="L454"></span>
-<span id="L455">fn initialize(header: &amp;Header) -&gt; ExtrinsicInclusionMode {</span>
-<span id="L456">    assert!(</span>
-<span id="L457">        transactions::Enabled::&lt;Runtime&gt;::get(),</span>
-<span id="L458">        &quot;missing SDK genesis configuration&quot;</span>
-<span id="L459">    );</span>
+<span id="L189">    pub type MiningTimestamps&lt;T&gt; = StorageMap&lt;_, Twox64Concat, u32, u64&gt;;</span>
+<span id="L190">    #[pallet::storage]</span>
+<span id="L191">    pub type ScheduledUpgrade&lt;T&gt; = StorageValue&lt;_, upgrade::Plan&gt;;</span>
+<span id="L192">    #[pallet::storage]</span>
+<span id="L193">    pub type AppliedUpgrade&lt;T&gt; = StorageValue&lt;_, upgrade::Record&gt;;</span>
+<span id="L194">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L195">    #[pallet::storage]</span>
+<span id="L196">    pub type ReleaseStewards&lt;T&gt; = StorageValue&lt;_, stewards::State&gt;;</span>
+<span id="L197">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L198">    #[pallet::storage]</span>
+<span id="L199">    pub type StewardProposal&lt;T&gt; = StorageValue&lt;_, (stewards::Intent, u32)&gt;;</span>
+<span id="L200">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L201">    #[pallet::storage]</span>
+<span id="L202">    pub type StewardAcceptances&lt;T&gt; = StorageValue&lt;_, u8, ValueQuery&gt;;</span>
+<span id="L203">    #[pallet::call]</span>
+<span id="L204">    impl&lt;T: Config&gt; Pallet&lt;T&gt; {</span>
+<span id="L205">        #[pallet::call_index(0)]</span>
+<span id="L206">        #[pallet::weight((super::weights::stage(*stage), frame_support::dispatch::DispatchClass::Mandatory))]</span>
+<span id="L207">        pub fn begin(origin: OriginFor&lt;T&gt;, stage: Stage) -&gt; DispatchResult {</span>
+<span id="L208">            frame_system::ensure_none(origin)?;</span>
+<span id="L209">            start_stage(stage, None).map_err(sp_runtime::DispatchError::Other)</span>
+<span id="L210">        }</span>
+<span id="L211">        #[pallet::call_index(2)]</span>
+<span id="L212">        #[pallet::weight((super::weights::signed_stage(commits.len()), frame_support::dispatch::DispatchClass::Mandatory))]</span>
+<span id="L213">        pub fn begin_pos(origin: OriginFor&lt;T&gt;, view: u64, commits: CommitVotes) -&gt; DispatchResult {</span>
+<span id="L214">            frame_system::ensure_none(origin)?;</span>
+<span id="L215">            start_stage(Stage::Pos, Some((view, commits))).map_err(sp_runtime::DispatchError::Other)</span>
+<span id="L216">        }</span>
+<span id="L217"></span>
+<span id="L218">        #[pallet::call_index(3)]</span>
+<span id="L219">        #[pallet::weight((upgrade::enact_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
+<span id="L220">        pub fn enact_upgrade(origin: OriginFor&lt;T&gt;, code: upgrade::Code) -&gt; DispatchResult {</span>
+<span id="L221">            frame_system::ensure_none(origin)?;</span>
+<span id="L222">            upgrade::enact(code).map_err(sp_runtime::DispatchError::Other)</span>
+<span id="L223">        }</span>
+<span id="L224"></span>
+<span id="L225">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L226">        #[pallet::call_index(4)]</span>
+<span id="L227">        #[pallet::weight((stewards::approval_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
+<span id="L228">        pub fn approve_release(origin: OriginFor&lt;T&gt;, intent: stewards::Intent, votes: [Vote; 2]) -&gt; DispatchResult {</span>
+<span id="L229">            frame_system::ensure_none(origin)?;</span>
+<span id="L230">            stewards::approve(&amp;intent, &amp;votes).map_err(sp_runtime::DispatchError::Other)</span>
+<span id="L231">        }</span>
+<span id="L232"></span>
+<span id="L233">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L234">        #[pallet::call_index(6)]</span>
+<span id="L235">        #[pallet::weight((stewards::approval_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
+<span id="L236">        pub fn accept_steward(origin: OriginFor&lt;T&gt;, proposal: sp_core::H256, vote: Vote) -&gt; DispatchResult {</span>
+<span id="L237">            frame_system::ensure_none(origin)?;</span>
+<span id="L238">            stewards::accept(proposal, &amp;vote).map_err(sp_runtime::DispatchError::Other)</span>
+<span id="L239">        }</span>
+<span id="L240"></span>
+<span id="L241">        #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L242">        #[pallet::call_index(5)]</span>
+<span id="L243">        #[pallet::weight((stewards::rotation_weight(), frame_support::dispatch::DispatchClass::Operational))]</span>
+<span id="L244">        pub fn activate_rotation(origin: OriginFor&lt;T&gt;, proposal: sp_core::H256) -&gt; DispatchResult {</span>
+<span id="L245">            frame_system::ensure_none(origin)?;</span>
+<span id="L246">            stewards::activate(proposal).map_err(sp_runtime::DispatchError::Other)</span>
+<span id="L247">        }</span>
+<span id="L248"></span>
+<span id="L249">        #[pallet::call_index(1)]</span>
+<span id="L250">        #[pallet::weight(super::weights::transaction(transaction))]</span>
+<span id="L251">        pub fn submit(origin: OriginFor&lt;T&gt;, transaction: SignedTx) -&gt; DispatchResult {</span>
+<span id="L252">            frame_system::ensure_none(origin)?;</span>
+<span id="L253">            include_tx(&amp;transaction)</span>
+<span id="L254">                .map_err(|_| sp_runtime::DispatchError::Other(&quot;invalid Silt transaction&quot;))</span>
+<span id="L255">        }</span>
+<span id="L256">    }</span>
+<span id="L257">    use frame_system::pallet_prelude::OriginFor;</span>
+<span id="L258">}</span>
+<span id="L259">impl transactions::Config for Runtime {}</span>
+<span id="L260"></span>
+<span id="L261">fn configuration(spec: &amp;Genesis) -&gt; Result&lt;RuntimeGenesisConfig, String&gt; {</span>
+<span id="L262">    spec.validate()?;</span>
+<span id="L263">    #[cfg(feature = &quot;equal-votes-v30&quot;)]</span>
+<span id="L264">    if !participation::supports_equal_votes(spec) {</span>
+<span id="L265">        return Err(&quot;a full committee of at least four must tolerate one offline validator using the other validators&#x27; minimum self-bonds&quot;.into());</span>
+<span id="L266">    }</span>
+<span id="L267">    if !spec.economy</span>
+<span id="L268">        || !spec.sessions</span>
+<span id="L269">        || !spec.anchored_launch</span>
+<span id="L270">        || spec.mining_start_ms == 0</span>
+<span id="L271">        || spec.session_upgrade_at != 0</span>
+<span id="L272">    {</span>
+<span id="L273">        return Err(</span>
+<span id="L274">            &quot;SDK testnet requires a timed launch, common election and rotating economic sessions&quot;</span>
+<span id="L275">                .into(),</span>
+<span id="L276">        );</span>
+<span id="L277">    }</span>
+<span id="L278">    Ok(RuntimeGenesisConfig {</span>
+<span id="L279">        silt_transactions: transactions::GenesisConfig {</span>
+<span id="L280">            parameters: Some(spec.clone()),</span>
+<span id="L281">            marker: Default::default(),</span>
+<span id="L282">        },</span>
+<span id="L283">        ..Default::default()</span>
+<span id="L284">    })</span>
+<span id="L285">}</span>
+<span id="L286"></span>
+<span id="L287">fn write_genesis(spec: &amp;Genesis) {</span>
+<span id="L288">    #[cfg(feature = &quot;equal-votes-v30&quot;)]</span>
+<span id="L289">    participation::activate_equal_votes(spec, 0);</span>
+<span id="L290">    #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L291">    staking::instant::initialize_genesis();</span>
+<span id="L292">    transactions::Enabled::&lt;Runtime&gt;::put(true);</span>
+<span id="L293">    Params::&lt;Runtime&gt;::put(spec);</span>
+<span id="L294">    BootstrapHeight::&lt;Runtime&gt;::put(spec.bootstrap_height);</span>
+<span id="L295">    AnchoredLaunch::&lt;Runtime&gt;::put(true);</span>
+<span id="L296">    MiningStartMillis::&lt;Runtime&gt;::put(spec.mining_start_ms);</span>
+<span id="L297">    EconomyEnabled::&lt;Runtime&gt;::put(true);</span>
+<span id="L298">    SessionsEnabled::&lt;Runtime&gt;::put(true);</span>
+<span id="L299">    ProfileId::&lt;Runtime&gt;::put(profile_id(stored_profile().0));</span>
+<span id="L300">    transactions::MiningTimestamps::&lt;Runtime&gt;::insert(0, spec.mining_start_ms);</span>
+<span id="L301">    subnets::enable_parallel_work();</span>
+<span id="L302">    #[cfg(feature = &quot;stake-layout-v25&quot;)]</span>
+<span id="L303">    delegation::member_layout::initialize_genesis();</span>
+<span id="L304">    frame_system::LastRuntimeUpgrade::&lt;Runtime&gt;::put(frame_system::LastRuntimeUpgradeInfo::from(</span>
+<span id="L305">        VERSION,</span>
+<span id="L306">    ));</span>
+<span id="L307">}</span>
+<span id="L308"></span>
+<span id="L309">#[cfg(feature = &quot;std&quot;)]</span>
+<span id="L310">pub fn genesis_storage(spec: &amp;Genesis, wasm: Vec&lt;u8&gt;) -&gt; Result&lt;sp_core::storage::Storage, String&gt; {</span>
+<span id="L311">    use sp_runtime::BuildStorage;</span>
+<span id="L312">    if wasm.is_empty() {</span>
+<span id="L313">        return Err(&quot;SDK genesis requires runtime Wasm&quot;.into());</span>
+<span id="L314">    }</span>
+<span id="L315">    let mut storage = configuration(spec)?.build_storage()?;</span>
+<span id="L316">    storage</span>
+<span id="L317">        .top</span>
+<span id="L318">        .insert(sp_core::storage::well_known_keys::CODE.to_vec(), wasm);</span>
+<span id="L319">    Ok(storage)</span>
+<span id="L320">}</span>
+<span id="L321"></span>
+<span id="L322">pub fn stage_extrinsic(stage: Stage) -&gt; Extrinsic {</span>
+<span id="L323">    Extrinsic::new_bare(RuntimeCall::SiltTransactions(transactions::Call::begin {</span>
+<span id="L324">        stage,</span>
+<span id="L325">    }))</span>
+<span id="L326">}</span>
+<span id="L327">pub fn transaction_extrinsic(transaction: SignedTx) -&gt; Extrinsic {</span>
+<span id="L328">    Extrinsic::new_bare(RuntimeCall::SiltTransactions(transactions::Call::submit {</span>
+<span id="L329">        transaction,</span>
+<span id="L330">    }))</span>
+<span id="L331">}</span>
+<span id="L332"></span>
+<span id="L333">fn next_difficulty(parent: u32) -&gt; u32 {</span>
+<span id="L334">    let current = transactions::Difficulty::&lt;Runtime&gt;::get()</span>
+<span id="L335">        .unwrap_or_else(|| Params::&lt;Runtime&gt;::get().difficulty);</span>
+<span id="L336">    if parent &lt; WINDOW + 2 || (parent - 2) % WINDOW != 0 {</span>
+<span id="L337">        return current;</span>
+<span id="L338">    }</span>
+<span id="L339">    let last = parent - 1;</span>
+<span id="L340">    let recent = transactions::MiningTimestamps::&lt;Runtime&gt;::get(last).expect(&quot;recent timestamp&quot;);</span>
+<span id="L341">    let prior =</span>
+<span id="L342">        transactions::MiningTimestamps::&lt;Runtime&gt;::get(last - WINDOW).expect(&quot;prior timestamp&quot;);</span>
+<span id="L343">    let expected = u64::from(WINDOW) * TARGET_MS;</span>
+<span id="L344">    let elapsed = recent</span>
+<span id="L345">        .saturating_sub(prior)</span>
+<span id="L346">        .clamp(expected / 4, expected * 4);</span>
+<span id="L347">    (u64::from(current) * expected / elapsed).clamp(1, u64::from(u32::MAX)) as u32</span>
+<span id="L348">}</span>
+<span id="L349"></span>
+<span id="L350">fn consensus_state() -&gt; ConsensusState {</span>
+<span id="L351">    let spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L352">    let height = System::block_number();</span>
+<span id="L353">    let cutoff = terminal_height(&amp;spec);</span>
+<span id="L354">    let mined = cutoff.map_or(height, |end| end.min(height));</span>
+<span id="L355">    ConsensusState {</span>
+<span id="L356">        first_election: FirstElection::&lt;Runtime&gt;::get(),</span>
+<span id="L357">        terminal_height: cutoff,</span>
+<span id="L358">        pos_active: TerminalPow::&lt;Runtime&gt;::exists(),</span>
+<span id="L359">        committee: committee(),</span>
+<span id="L360">        min_signers: spec.min_signers,</span>
+<span id="L361">        min_signing_stake: spec.min_signing_stake,</span>
+<span id="L362">        next_difficulty: next_difficulty(mined),</span>
+<span id="L363">        last_timestamp: transactions::MiningTimestamps::&lt;Runtime&gt;::get(mined)</span>
+<span id="L364">            .expect(&quot;timestamp at mining head&quot;),</span>
+<span id="L365">        mining_start_ms: MiningStartMillis::&lt;Runtime&gt;::get(),</span>
+<span id="L366">        bootstrap_height: BootstrapHeight::&lt;Runtime&gt;::get(),</span>
+<span id="L367">        snapshot_height: spec.snapshot_height,</span>
+<span id="L368">        pow_blocks: spec.pow_blocks,</span>
+<span id="L369">    }</span>
+<span id="L370">}</span>
+<span id="L371"></span>
+<span id="L372">fn start_stage(stage: Stage, proof: Option&lt;(u64, CommitVotes)&gt;) -&gt; Result&lt;(), &amp;&#x27;static str&gt; {</span>
+<span id="L373">    if transactions::Current::&lt;Runtime&gt;::exists() || System::extrinsic_index() != Some(0) {</span>
+<span id="L374">        return Err(&quot;Silt requires exactly one initial stage inherent&quot;);</span>
+<span id="L375">    }</span>
+<span id="L376">    let height = System::block_number();</span>
+<span id="L377">    let spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L378">    let must_stake = terminal_height(&amp;spec).is_some_and(|end| height &gt; end);</span>
+<span id="L379">    let digest = System::digest();</span>
+<span id="L380">    let mut signed = participation::Signers::default();</span>
+<span id="L381">    match stage {</span>
+<span id="L382">        Stage::Pow(_) if !must_stake =&gt; {</span>
+<span id="L383">            let [DigestItem::PreRuntime(ENGINE, data)] = digest.logs.as_slice() else {</span>
+<span id="L384">                return Err(&quot;expected timed mining header&quot;);</span>
+<span id="L385">            };</span>
+<span id="L386">            let (timestamp, difficulty) =</span>
+<span id="L387">                &lt;(u64, u32)&gt;::decode_all(&amp;mut &amp;data[..]).map_err(|_| &quot;invalid mining header&quot;)?;</span>
+<span id="L388">            let parent = height.checked_sub(1).ok_or(&quot;genesis cannot pay&quot;)?;</span>
+<span id="L389">            let last = transactions::MiningTimestamps::&lt;Runtime&gt;::get(parent)</span>
+<span id="L390">                .ok_or(&quot;missing parent mining timestamp&quot;)?;</span>
+<span id="L391">            if difficulty != next_difficulty(parent) || timestamp &lt;= last {</span>
+<span id="L392">                return Err(&quot;invalid mining timestamp or difficulty&quot;);</span>
+<span id="L393">            }</span>
+<span id="L394">            participation::remember_snapshot(height, &amp;spec);</span>
+<span id="L395">            transactions::Difficulty::&lt;Runtime&gt;::put(difficulty);</span>
+<span id="L396">            transactions::MiningTimestamps::&lt;Runtime&gt;::insert(height, timestamp);</span>
+<span id="L397">            if height &gt; WINDOW + 2 {</span>
+<span id="L398">                transactions::MiningTimestamps::&lt;Runtime&gt;::remove(height - WINDOW - 3);</span>
+<span id="L399">            }</span>
+<span id="L400">        }</span>
+<span id="L401">        Stage::Pos if must_stake &amp;&amp; digest.logs.is_empty() =&gt; {</span>
+<span id="L402">            let (view, commits) = proof.ok_or(&quot;missing parent commit evidence&quot;)?;</span>
+<span id="L403">            signed = participation::verify(height, view, commits, &amp;spec)?;</span>
+<span id="L404">            epochs::on_height(height).map_err(|_| &quot;invalid subnet epoch settlement&quot;)?;</span>
+<span id="L405">            // Run after the epoch planner uses the parent migration status for its reservations.</span>
+<span id="L406">            #[cfg(feature = &quot;stake-layout-v25&quot;)]</span>
+<span id="L407">            delegation::member_layout::step()?;</span>
+<span id="L408">        }</span>
+<span id="L409">        _ =&gt; return Err(&quot;stage disagrees with funded handoff or header&quot;),</span>
+<span id="L410">    }</span>
+<span id="L411">    transactions::Current::&lt;Runtime&gt;::put(Pending {</span>
+<span id="L412">        stage,</span>
+<span id="L413">        signed,</span>
+<span id="L414">        fees: 0,</span>
+<span id="L415">        transactions: 0,</span>
+<span id="L416">        bytes: 0,</span>
+<span id="L417">        changed_stake: false,</span>
+<span id="L418">        upgraded: false,</span>
+<span id="L419">    });</span>
+<span id="L420">    Ok(())</span>
+<span id="L421">}</span>
+<span id="L422"></span>
+<span id="L423">fn include_tx(tx: &amp;SignedTx) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L424">    let mut pending = transactions::Current::&lt;Runtime&gt;::get().ok_or(&quot;missing stage inherent&quot;)?;</span>
+<span id="L425">    if pending.stage == Stage::Pos &amp;&amp; !TerminalPow::&lt;Runtime&gt;::exists() {</span>
+<span id="L426">        return Err(&quot;transactions open after the first staking block&quot;.into());</span>
+<span id="L427">    }</span>
+<span id="L428">    if pending.upgraded {</span>
+<span id="L429">        return Err(&quot;runtime upgrade block is reserved&quot;.into());</span>
+<span id="L430">    }</span>
+<span id="L431">    let count = pending.transactions + 1;</span>
+<span id="L432">    let bytes = usize::try_from(pending.bytes).unwrap() + tx.encoded_size();</span>
+<span id="L433">    if count as usize &gt; MAX_BLOCK_TRANSACTIONS</span>
+<span id="L434">        || bytes + codec::Compact(count).encoded_size() &gt; MAX_BLOCK_TX_BYTES</span>
+<span id="L435">    {</span>
+<span id="L436">        return Err(&quot;block transaction capacity exceeded&quot;.into());</span>
+<span id="L437">    }</span>
+<span id="L438">    let genesis = System::block_hash(0).0;</span>
+<span id="L439">    let (fee, succeeded) = apply_tx_with_outcome(</span>
+<span id="L440">        &amp;genesis,</span>
+<span id="L441">        &amp;Params::&lt;Runtime&gt;::get(),</span>
+<span id="L442">        System::block_number(),</span>
+<span id="L443">        tx,</span>
+<span id="L444">    )?;</span>
+<span id="L445">    pending.fees = pending.fees.checked_add(fee).ok_or(&quot;fee overflow&quot;)?;</span>
+<span id="L446">    // An included failure still pays its fee. It leaves the funded election</span>
+<span id="L447">    // inputs unchanged, as do transfers and ordinary economic calls.</span>
+<span id="L448">    pending.changed_stake |= matches!(pending.stage, Stage::Pow(_))</span>
+<span id="L449">        &amp;&amp; succeeded</span>
+<span id="L450">        &amp;&amp; matches!(tx.action, Action::Bond { .. } | Action::Nominate { .. });</span>
+<span id="L451">    #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L452">    { pending.changed_stake |= matches!(pending.stage, Stage::Pow(_)) &amp;&amp; succeeded &amp;&amp; staking::instant::mining_call(&amp;tx.action); }</span>
+<span id="L453">    pending.transactions = count;</span>
+<span id="L454">    pending.bytes = bytes as u32;</span>
+<span id="L455">    transactions::Current::&lt;Runtime&gt;::put(pending);</span>
+<span id="L456">    Ok(())</span>
+<span id="L457">}</span>
+<span id="L458"></span>
+<span id="L459">fn initialize(header: &amp;Header) -&gt; ExtrinsicInclusionMode {</span>
 <span id="L460">    assert!(</span>
-<span id="L461">        !transactions::Current::&lt;Runtime&gt;::exists(),</span>
-<span id="L462">        &quot;stale block-stage state&quot;</span>
+<span id="L461">        transactions::Enabled::&lt;Runtime&gt;::get(),</span>
+<span id="L462">        &quot;missing SDK genesis configuration&quot;</span>
 <span id="L463">    );</span>
-<span id="L464">    System::reset_events();</span>
-<span id="L465">    // RuntimeEnvironmentUpdated is an execution output and must be independently</span>
-<span id="L466">    // regenerated when importing the header, just like a final state root.</span>
-<span id="L467">    let mut input = header.digest().clone();</span>
-<span id="L468">    input.logs.retain(|item| !matches!(item, DigestItem::RuntimeEnvironmentUpdated));</span>
-<span id="L469">    System::initialize(header.number(), header.parent_hash(), &amp;input);</span>
-<span id="L470">    if System::last_runtime_upgrade_spec_version() != VERSION.spec_version {</span>
-<span id="L471">        #[cfg(feature = &quot;equal-votes-v30&quot;)]</span>
-<span id="L472">        participation::activate_equal_votes(&amp;Params::&lt;Runtime&gt;::get(), *header.number());</span>
-<span id="L473">        frame_system::LastRuntimeUpgrade::&lt;Runtime&gt;::put(frame_system::LastRuntimeUpgradeInfo::from(VERSION));</span>
-<span id="L474">    }</span>
-<span id="L475">    begin_ledger(*header.number()).expect(&quot;valid ledger parent&quot;);</span>
-<span id="L476">    System::note_finished_initialize();</span>
-<span id="L477">    ExtrinsicInclusionMode::AllExtrinsics</span>
-<span id="L478">}</span>
-<span id="L479"></span>
-<span id="L480">fn apply(xt: Extrinsic) -&gt; ApplyExtrinsicResult {</span>
-<span id="L481">    if !matches!(xt.preamble, Preamble::Bare(5)) {</span>
-<span id="L482">        return Err(InvalidTransaction::Call.into());</span>
-<span id="L483">    }</span>
-<span id="L484">    use frame_support::dispatch::GetDispatchInfo;</span>
-<span id="L485">    let info = xt.function.get_dispatch_info();</span>
-<span id="L486">    let encoded = xt.encode();</span>
-<span id="L487">    with_transaction_opaque_err(|| {</span>
-<span id="L488">        let prepared = frame_system::CheckWeight::&lt;Runtime&gt;::do_validate(&amp;info, encoded.len())</span>
-<span id="L489">            .and_then(|(_, size)| {</span>
-<span id="L490">                frame_system::CheckWeight::&lt;Runtime&gt;::do_prepare(&amp;info, encoded.len(), size)</span>
-<span id="L491">            });</span>
-<span id="L492">        if let Err(reason) = prepared {</span>
-<span id="L493">            return TransactionOutcome::Rollback(Err(reason));</span>
-<span id="L494">        }</span>
-<span id="L495">        let result = match xt.function {</span>
-<span id="L496">            RuntimeCall::SiltTransactions(transactions::Call::begin { stage }) =&gt; {</span>
-<span id="L497">                start_stage(stage, None).map_err(|_| InvalidTransaction::BadMandatory)</span>
-<span id="L498">            }</span>
-<span id="L499">            RuntimeCall::SiltTransactions(transactions::Call::begin_pos { view, commits }) =&gt; {</span>
-<span id="L500">                start_stage(Stage::Pos, Some((view, commits)))</span>
-<span id="L501">                    .map_err(|_| InvalidTransaction::BadMandatory)</span>
+<span id="L464">    assert!(</span>
+<span id="L465">        !transactions::Current::&lt;Runtime&gt;::exists(),</span>
+<span id="L466">        &quot;stale block-stage state&quot;</span>
+<span id="L467">    );</span>
+<span id="L468">    System::reset_events();</span>
+<span id="L469">    // RuntimeEnvironmentUpdated is an execution output and must be independently</span>
+<span id="L470">    // regenerated when importing the header, just like a final state root.</span>
+<span id="L471">    let mut input = header.digest().clone();</span>
+<span id="L472">    input.logs.retain(|item| !matches!(item, DigestItem::RuntimeEnvironmentUpdated));</span>
+<span id="L473">    System::initialize(header.number(), header.parent_hash(), &amp;input);</span>
+<span id="L474">    if System::last_runtime_upgrade_spec_version() != VERSION.spec_version {</span>
+<span id="L475">        #[cfg(feature = &quot;equal-votes-v30&quot;)]</span>
+<span id="L476">        participation::activate_equal_votes(&amp;Params::&lt;Runtime&gt;::get(), *header.number());</span>
+<span id="L477">        frame_system::LastRuntimeUpgrade::&lt;Runtime&gt;::put(frame_system::LastRuntimeUpgradeInfo::from(VERSION));</span>
+<span id="L478">    }</span>
+<span id="L479">    begin_ledger(*header.number()).expect(&quot;valid ledger parent&quot;);</span>
+<span id="L480">    System::note_finished_initialize();</span>
+<span id="L481">    ExtrinsicInclusionMode::AllExtrinsics</span>
+<span id="L482">}</span>
+<span id="L483"></span>
+<span id="L484">fn apply(xt: Extrinsic) -&gt; ApplyExtrinsicResult {</span>
+<span id="L485">    if !matches!(xt.preamble, Preamble::Bare(5)) {</span>
+<span id="L486">        return Err(InvalidTransaction::Call.into());</span>
+<span id="L487">    }</span>
+<span id="L488">    use frame_support::dispatch::GetDispatchInfo;</span>
+<span id="L489">    let info = xt.function.get_dispatch_info();</span>
+<span id="L490">    let encoded = xt.encode();</span>
+<span id="L491">    with_transaction_opaque_err(|| {</span>
+<span id="L492">        let prepared = frame_system::CheckWeight::&lt;Runtime&gt;::do_validate(&amp;info, encoded.len())</span>
+<span id="L493">            .and_then(|(_, size)| {</span>
+<span id="L494">                frame_system::CheckWeight::&lt;Runtime&gt;::do_prepare(&amp;info, encoded.len(), size)</span>
+<span id="L495">            });</span>
+<span id="L496">        if let Err(reason) = prepared {</span>
+<span id="L497">            return TransactionOutcome::Rollback(Err(reason));</span>
+<span id="L498">        }</span>
+<span id="L499">        let result = match xt.function {</span>
+<span id="L500">            RuntimeCall::SiltTransactions(transactions::Call::begin { stage }) =&gt; {</span>
+<span id="L501">                start_stage(stage, None).map_err(|_| InvalidTransaction::BadMandatory)</span>
 <span id="L502">            }</span>
-<span id="L503">            RuntimeCall::SiltTransactions(transactions::Call::submit { transaction }) =&gt; {</span>
-<span id="L504">                include_tx(&amp;transaction).map_err(|_| InvalidTransaction::Payment)</span>
-<span id="L505">            }</span>
-<span id="L506">            RuntimeCall::SiltTransactions(transactions::Call::enact_upgrade { code }) =&gt; {</span>
-<span id="L507">                upgrade::enact(code).map_err(|_| InvalidTransaction::Call)</span>
-<span id="L508">            }</span>
-<span id="L509">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L510">            RuntimeCall::SiltTransactions(transactions::Call::approve_release { intent, votes }) =&gt; {</span>
-<span id="L511">                stewards::approve(&amp;intent, &amp;votes).map_err(|_| InvalidTransaction::Call)</span>
+<span id="L503">            RuntimeCall::SiltTransactions(transactions::Call::begin_pos { view, commits }) =&gt; {</span>
+<span id="L504">                start_stage(Stage::Pos, Some((view, commits)))</span>
+<span id="L505">                    .map_err(|_| InvalidTransaction::BadMandatory)</span>
+<span id="L506">            }</span>
+<span id="L507">            RuntimeCall::SiltTransactions(transactions::Call::submit { transaction }) =&gt; {</span>
+<span id="L508">                include_tx(&amp;transaction).map_err(|_| InvalidTransaction::Payment)</span>
+<span id="L509">            }</span>
+<span id="L510">            RuntimeCall::SiltTransactions(transactions::Call::enact_upgrade { code }) =&gt; {</span>
+<span id="L511">                upgrade::enact(code).map_err(|_| InvalidTransaction::Call)</span>
 <span id="L512">            }</span>
 <span id="L513">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L514">            RuntimeCall::SiltTransactions(transactions::Call::accept_steward { proposal, vote }) =&gt; {</span>
-<span id="L515">                stewards::accept(proposal, &amp;vote).map_err(|_| InvalidTransaction::Call)</span>
+<span id="L514">            RuntimeCall::SiltTransactions(transactions::Call::approve_release { intent, votes }) =&gt; {</span>
+<span id="L515">                stewards::approve(&amp;intent, &amp;votes).map_err(|_| InvalidTransaction::Call)</span>
 <span id="L516">            }</span>
 <span id="L517">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L518">            RuntimeCall::SiltTransactions(transactions::Call::activate_rotation { proposal }) =&gt; {</span>
-<span id="L519">                stewards::activate(proposal).map_err(|_| InvalidTransaction::Call)</span>
+<span id="L518">            RuntimeCall::SiltTransactions(transactions::Call::accept_steward { proposal, vote }) =&gt; {</span>
+<span id="L519">                stewards::accept(proposal, &amp;vote).map_err(|_| InvalidTransaction::Call)</span>
 <span id="L520">            }</span>
-<span id="L521">            _ =&gt; Err(InvalidTransaction::Call),</span>
-<span id="L522">        };</span>
-<span id="L523">        match result {</span>
-<span id="L524">            Ok(()) =&gt; {</span>
-<span id="L525">                System::note_extrinsic(encoded);</span>
-<span id="L526">                System::note_applied_extrinsic(&amp;Ok(Default::default()), info);</span>
-<span id="L527">                TransactionOutcome::Commit(Ok(Ok(())))</span>
-<span id="L528">            }</span>
-<span id="L529">            Err(error) =&gt; TransactionOutcome::Rollback(Err(error.into())),</span>
-<span id="L530">        }</span>
-<span id="L531">    })</span>
-<span id="L532">    .unwrap_or_else(|_| Err(InvalidTransaction::ExhaustsResources.into()))</span>
-<span id="L533">}</span>
-<span id="L534"></span>
-<span id="L535">fn finalize() -&gt; Header {</span>
-<span id="L536">    let pending = transactions::Current::&lt;Runtime&gt;::take().expect(&quot;missing stage inherent&quot;);</span>
-<span id="L537">    let spec = Params::&lt;Runtime&gt;::get();</span>
-<span id="L538">    let height = System::block_number();</span>
-<span id="L539">    match pending.stage {</span>
-<span id="L540">        Stage::Pow(miner) =&gt; settle_pow(&amp;spec, height, &amp;miner, pending.fees, pending.changed_stake),</span>
-<span id="L541">        Stage::Pos =&gt; settle_staking_block(</span>
-<span id="L542">            &amp;spec,</span>
-<span id="L543">            height,</span>
-<span id="L544">            &amp;System::parent_hash().0,</span>
-<span id="L545">            pending.fees,</span>
-<span id="L546">            |reward, height| participation::pay(height, reward, pending.signed),</span>
-<span id="L547">        ),</span>
-<span id="L548">    }</span>
-<span id="L549">    .expect(&quot;valid block settlement&quot;);</span>
-<span id="L550">    finish_ledger(&amp;spec, height).expect(&quot;balanced block&quot;);</span>
-<span id="L551">    System::note_finished_extrinsics();</span>
-<span id="L552">    System::finalize()</span>
-<span id="L553">}</span>
-<span id="L554"></span>
-<span id="L555">fn validate(xt: Extrinsic, at: sp_core::H256) -&gt; TransactionValidity {</span>
-<span id="L556">    use frame_support::dispatch::GetDispatchInfo;</span>
-<span id="L557">    if let (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::enact_upgrade { code })) = (&amp;xt.preamble, &amp;xt.function) {</span>
-<span id="L558">        return upgrade::validate(code);</span>
-<span id="L559">    }</span>
-<span id="L560">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L561">    if let (Preamble::Bare(5), RuntimeCall::SiltTransactions(call)) = (&amp;xt.preamble, &amp;xt.function) {</span>
-<span id="L562">        match call {</span>
-<span id="L563">            transactions::Call::approve_release { intent, votes } =&gt; {</span>
-<span id="L564">                return stewards::validate_approval(intent, votes);</span>
-<span id="L565">            }</span>
-<span id="L566">            transactions::Call::accept_steward { proposal, vote } =&gt; return stewards::validate_accept(*proposal, vote),</span>
-<span id="L567">            transactions::Call::activate_rotation { proposal } =&gt; return stewards::validate_rotation(*proposal),</span>
-<span id="L568">            _ =&gt; (),</span>
-<span id="L569">        }</span>
-<span id="L570">    }</span>
-<span id="L571">    let (</span>
-<span id="L572">        Preamble::Bare(5),</span>
-<span id="L573">        RuntimeCall::SiltTransactions(transactions::Call::submit { transaction: tx }),</span>
-<span id="L574">    ) = (&amp;xt.preamble, &amp;xt.function)</span>
-<span id="L575">    else {</span>
-<span id="L576">        return InvalidTransaction::Call.into();</span>
-<span id="L577">    };</span>
-<span id="L578">    if tx.encoded_size() + 1 &gt; MAX_BLOCK_TX_BYTES {</span>
-<span id="L579">        return InvalidTransaction::ExhaustsResources.into();</span>
-<span id="L580">    }</span>
-<span id="L581">    let genesis = if System::block_number() == 0 {</span>
-<span id="L582">        at.0</span>
-<span id="L583">    } else {</span>
-<span id="L584">        System::block_hash(0).0</span>
-<span id="L585">    };</span>
-<span id="L586">    let account = account_auth::authenticate_tx(&amp;genesis, tx)</span>
-<span id="L587">        .map_err(|_| InvalidTransaction::BadProof)?;</span>
-<span id="L588">    // Block construction checks the same per-extrinsic cap. Do not queue a</span>
-<span id="L589">    // signed call whose declared work cannot fit even in an empty block.</span>
-<span id="L590">    let info = xt.function.get_dispatch_info();</span>
-<span id="L591">    let limit = SdkBlockWeights::get().get(info.class).max_extrinsic;</span>
-<span id="L592">    if limit.is_some_and(|max| {</span>
-<span id="L593">        info.total_weight().saturating_add_proof_size(xt.encoded_size() as u64).any_gt(max)</span>
-<span id="L594">    }) {</span>
-<span id="L595">        return InvalidTransaction::ExhaustsResources.into();</span>
-<span id="L596">    }</span>
-<span id="L597">    let next = NextNonce::&lt;Runtime&gt;::get(account);</span>
-<span id="L598">    if tx.nonce &lt; next {</span>
-<span id="L599">        return InvalidTransaction::Stale.into();</span>
+<span id="L521">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L522">            RuntimeCall::SiltTransactions(transactions::Call::activate_rotation { proposal }) =&gt; {</span>
+<span id="L523">                stewards::activate(proposal).map_err(|_| InvalidTransaction::Call)</span>
+<span id="L524">            }</span>
+<span id="L525">            _ =&gt; Err(InvalidTransaction::Call),</span>
+<span id="L526">        };</span>
+<span id="L527">        match result {</span>
+<span id="L528">            Ok(()) =&gt; {</span>
+<span id="L529">                System::note_extrinsic(encoded);</span>
+<span id="L530">                System::note_applied_extrinsic(&amp;Ok(Default::default()), info);</span>
+<span id="L531">                TransactionOutcome::Commit(Ok(Ok(())))</span>
+<span id="L532">            }</span>
+<span id="L533">            Err(error) =&gt; TransactionOutcome::Rollback(Err(error.into())),</span>
+<span id="L534">        }</span>
+<span id="L535">    })</span>
+<span id="L536">    .unwrap_or_else(|_| Err(InvalidTransaction::ExhaustsResources.into()))</span>
+<span id="L537">}</span>
+<span id="L538"></span>
+<span id="L539">fn finalize() -&gt; Header {</span>
+<span id="L540">    let pending = transactions::Current::&lt;Runtime&gt;::take().expect(&quot;missing stage inherent&quot;);</span>
+<span id="L541">    let spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L542">    let height = System::block_number();</span>
+<span id="L543">    match pending.stage {</span>
+<span id="L544">        Stage::Pow(miner) =&gt; settle_pow(&amp;spec, height, &amp;miner, pending.fees, pending.changed_stake),</span>
+<span id="L545">        Stage::Pos =&gt; settle_staking_block(</span>
+<span id="L546">            &amp;spec,</span>
+<span id="L547">            height,</span>
+<span id="L548">            &amp;System::parent_hash().0,</span>
+<span id="L549">            pending.fees,</span>
+<span id="L550">            |reward, height| participation::pay(height, reward, pending.signed),</span>
+<span id="L551">        ),</span>
+<span id="L552">    }</span>
+<span id="L553">    .expect(&quot;valid block settlement&quot;);</span>
+<span id="L554">    finish_ledger(&amp;spec, height).expect(&quot;balanced block&quot;);</span>
+<span id="L555">    System::note_finished_extrinsics();</span>
+<span id="L556">    System::finalize()</span>
+<span id="L557">}</span>
+<span id="L558"></span>
+<span id="L559">fn validate(xt: Extrinsic, at: sp_core::H256) -&gt; TransactionValidity {</span>
+<span id="L560">    use frame_support::dispatch::GetDispatchInfo;</span>
+<span id="L561">    if let (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::enact_upgrade { code })) = (&amp;xt.preamble, &amp;xt.function) {</span>
+<span id="L562">        return upgrade::validate(code);</span>
+<span id="L563">    }</span>
+<span id="L564">    #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L565">    if let (Preamble::Bare(5), RuntimeCall::SiltTransactions(call)) = (&amp;xt.preamble, &amp;xt.function) {</span>
+<span id="L566">        match call {</span>
+<span id="L567">            transactions::Call::approve_release { intent, votes } =&gt; {</span>
+<span id="L568">                return stewards::validate_approval(intent, votes);</span>
+<span id="L569">            }</span>
+<span id="L570">            transactions::Call::accept_steward { proposal, vote } =&gt; return stewards::validate_accept(*proposal, vote),</span>
+<span id="L571">            transactions::Call::activate_rotation { proposal } =&gt; return stewards::validate_rotation(*proposal),</span>
+<span id="L572">            _ =&gt; (),</span>
+<span id="L573">        }</span>
+<span id="L574">    }</span>
+<span id="L575">    let (</span>
+<span id="L576">        Preamble::Bare(5),</span>
+<span id="L577">        RuntimeCall::SiltTransactions(transactions::Call::submit { transaction: tx }),</span>
+<span id="L578">    ) = (&amp;xt.preamble, &amp;xt.function)</span>
+<span id="L579">    else {</span>
+<span id="L580">        return InvalidTransaction::Call.into();</span>
+<span id="L581">    };</span>
+<span id="L582">    if tx.encoded_size() + 1 &gt; MAX_BLOCK_TX_BYTES {</span>
+<span id="L583">        return InvalidTransaction::ExhaustsResources.into();</span>
+<span id="L584">    }</span>
+<span id="L585">    let genesis = if System::block_number() == 0 {</span>
+<span id="L586">        at.0</span>
+<span id="L587">    } else {</span>
+<span id="L588">        System::block_hash(0).0</span>
+<span id="L589">    };</span>
+<span id="L590">    let account = account_auth::authenticate_tx(&amp;genesis, tx)</span>
+<span id="L591">        .map_err(|_| InvalidTransaction::BadProof)?;</span>
+<span id="L592">    // Block construction checks the same per-extrinsic cap. Do not queue a</span>
+<span id="L593">    // signed call whose declared work cannot fit even in an empty block.</span>
+<span id="L594">    let info = xt.function.get_dispatch_info();</span>
+<span id="L595">    let limit = SdkBlockWeights::get().get(info.class).max_extrinsic;</span>
+<span id="L596">    if limit.is_some_and(|max| {</span>
+<span id="L597">        info.total_weight().saturating_add_proof_size(xt.encoded_size() as u64).any_gt(max)</span>
+<span id="L598">    }) {</span>
+<span id="L599">        return InvalidTransaction::ExhaustsResources.into();</span>
 <span id="L600">    }</span>
-<span id="L601">    let mut valid = ValidTransaction::with_tag_prefix(&quot;silt/pq-tx&quot;)</span>
-<span id="L602">        .and_provides((account, tx.nonce))</span>
-<span id="L603">        .longevity(64);</span>
-<span id="L604">    if tx.nonce &gt; next {</span>
-<span id="L605">        valid = valid.and_requires((account, tx.nonce - 1));</span>
-<span id="L606">    } else {</span>
-<span id="L607">        let height = System::block_number()</span>
-<span id="L608">            .checked_add(1)</span>
-<span id="L609">            .ok_or(InvalidTransaction::ExhaustsResources)?;</span>
-<span id="L610">        with_transaction_opaque_err(|| {</span>
-<span id="L611">            TransactionOutcome::Rollback(begin_ledger(height).and_then(|()| {</span>
-<span id="L612">                if TerminalPow::&lt;Runtime&gt;::exists() {</span>
-<span id="L613">                    preview_epoch_payments(&amp;tx.action, height)?;</span>
-<span id="L614">                }</span>
-<span id="L615">                apply_authenticated_tx(&amp;genesis, &amp;Params::&lt;Runtime&gt;::get(), height, tx, account)</span>
-<span id="L616">            }))</span>
-<span id="L617">        })</span>
-<span id="L618">        .map_err(|_| InvalidTransaction::ExhaustsResources)?</span>
-<span id="L619">        .map_err(|_| InvalidTransaction::Payment)?;</span>
-<span id="L620">    }</span>
-<span id="L621">    valid.build()</span>
-<span id="L622">}</span>
-<span id="L623"></span>
-<span id="L624">/// Only outer errors exclude a fee-paying extrinsic from a block. A failed</span>
-<span id="L625">/// inner call with a valid native payment or grant still produces its paid receipt.</span>
-<span id="L626">/// Epoch settlements never change SILT balances, grants, or account nonces.</span>
-<span id="L627">fn preview_epoch_payments(action: &amp;Action, height: u32) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L628">    let relevant = admission_epochs(action);</span>
-<span id="L629">    if relevant.is_empty() {</span>
-<span id="L630">        return Ok(());</span>
-<span id="L631">    }</span>
-<span id="L632">    let plan = weights::epoch_plan(height);</span>
-<span id="L633">    delegation::deferred::drain_ready()?;</span>
-<span id="L634">    // Subnet settlement cannot credit another subnet&#x27;s alpha. This avoids</span>
-<span id="L635">    // running unrelated expensive Yuma epochs for every transaction in the pool.</span>
-<span id="L636">    for asset in plan.assets {</span>
-<span id="L637">        if relevant.contains(&amp;asset) {</span>
-<span id="L638">            epochs::preview_window(&amp;asset, height)?;</span>
-<span id="L639">        }</span>
-<span id="L640">    }</span>
-<span id="L641">    Ok(())</span>
-<span id="L642">}</span>
-<span id="L643"></span>
-<span id="L644">/// At most one grade policy and one fee currency can affect outer validity.</span>
-<span id="L645">fn admission_epochs(action: &amp;Action) -&gt; Vec&lt;subnets::AssetId&gt; {</span>
-<span id="L646">    let Action::Paid { fee, call } = action else { return Vec::new() };</span>
-<span id="L647">    let mut assets = Vec::new();</span>
-<span id="L648">    if let EconomicCall::Epoch(grade) = call {</span>
-<span id="L649">        let needs_policy = match grade {</span>
-<span id="L650">            epochs::EpochCall::RelayTimedWeights { .. } | epochs::EpochCall::MechanismGrade{grade:epochs::lane_grade::Grade::Relay{..},..} =&gt; epochs::timed_grades::matching(grade).is_some(),</span>
-<span id="L651">            epochs::EpochCall::SetWeights { .. } | epochs::EpochCall::SetWeightsVersioned { .. }</span>
-<span id="L652">            | epochs::EpochCall::MechanismGrade{grade:epochs::lane_grade::Grade::Reveal(_),..}</span>
-<span id="L653">            | epochs::EpochCall::RevealWeights { .. } | epochs::EpochCall::SetMechanismWeights { .. } =&gt;</span>
-<span id="L654">                epochs::weights_version::get(grade.asset()).pending.is_some(),</span>
-<span id="L655">            _ =&gt; false,</span>
-<span id="L656">        };</span>
-<span id="L657">        if needs_policy { assets.push(grade.asset().clone()); }</span>
-<span id="L658">    }</span>
-<span id="L659">    let fee_asset = match (fee, call) {</span>
-<span id="L660">        (FeePayment::Book(fee) | FeePayment::StakedBook { limits: fee, .. }, _) =&gt; Some(fee.asset.clone()),</span>
-<span id="L661">        (FeePayment::Service, EconomicCall::Service(services::ServiceCall::Buy { offer, .. })) =&gt;</span>
-<span id="L662">            services::offer(offer).map(|sale| sale.asset),</span>
-<span id="L663">        _ =&gt; None,</span>
-<span id="L664">    };</span>
-<span id="L665">    if let Some(asset) = fee_asset {</span>
-<span id="L666">        if !assets.contains(&amp;asset) { assets.push(asset); }</span>
-<span id="L667">    }</span>
-<span id="L668">    assets</span>
-<span id="L669">}</span>
-<span id="L670"></span>
-<span id="L671">#[cfg(test)]</span>
-<span id="L672">fn epoch_affects_pool_admission(action: &amp;Action, height: u32) -&gt; bool {</span>
-<span id="L673">    let relevant = admission_epochs(action);</span>
-<span id="L674">    !relevant.is_empty() &amp;&amp; weights::epoch_plan(height).assets.iter().any(|a| relevant.contains(a))</span>
-<span id="L675">}</span>
-<span id="L676"></span>
-<span id="L677">sp_api::impl_runtime_apis! {</span>
-<span id="L678">    #[cfg(not(feature = &quot;pre-upgrade-v23&quot;))]</span>
-<span id="L679">    impl upgrade::SiltUpgradeAuditApi&lt;Block&gt; for Runtime {</span>
-<span id="L680">        fn active_receipt() -&gt; Option&lt;upgrade::Record&gt; { upgrade::active_receipt() }</span>
-<span id="L681">    }</span>
-<span id="L682">    impl upgrade::SiltUpgradeApi&lt;Block&gt; for Runtime {</span>
-<span id="L683">        fn status() -&gt; upgrade::Status { upgrade::status() }</span>
-<span id="L684">    }</span>
-<span id="L685">    impl sp_api::Core&lt;Block&gt; for Runtime {</span>
-<span id="L686">        fn version() -&gt; sp_version::RuntimeVersion { VERSION }</span>
-<span id="L687">        fn initialize_block(header: &amp;Header) -&gt; ExtrinsicInclusionMode { initialize(header) }</span>
-<span id="L688">        fn execute_block(block: &lt;Block as BlockT&gt;::LazyBlock) {</span>
-<span id="L689">            let expected = block.header();</span>
-<span id="L690">            initialize(expected);</span>
-<span id="L691">            for xt in block.extrinsics() {</span>
-<span id="L692">                apply(xt.expect(&quot;invalid SDK extrinsic encoding&quot;)).expect(&quot;invalid SDK extrinsic&quot;).expect(&quot;Silt outer call failed&quot;);</span>
-<span id="L693">            }</span>
-<span id="L694">            assert_eq!(&amp;finalize(), expected, &quot;SDK header execution mismatch&quot;);</span>
-<span id="L695">        }</span>
-<span id="L696">    }</span>
-<span id="L697">    impl sp_genesis_builder::GenesisBuilder&lt;Block&gt; for Runtime {</span>
-<span id="L698">        fn build_state(config: Vec&lt;u8&gt;) -&gt; sp_genesis_builder::Result {</span>
-<span id="L699">            use frame_support::traits::BuildGenesisConfig;</span>
-<span id="L700">            let parameters = serde_json::from_slice(&amp;config).map_err(|e| e.to_string())?;</span>
-<span id="L701">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L702">            let (parameters, authority) = stewards::launch_parameters(parameters)?;</span>
-<span id="L703">            #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
-<span id="L704">            let (parameters, launch_count) = {</span>
-<span id="L705">                let mut parameters = parameters;</span>
-<span id="L706">                let count = parameters.as_object_mut().ok_or(&quot;expected genesis parameters&quot;)?</span>
-<span id="L707">                    .remove(&quot;min_launch_validators&quot;)</span>
-<span id="L708">                    .map(serde_json::from_value::&lt;u32&gt;).transpose().map_err(|e| e.to_string())?;</span>
-<span id="L709">                (parameters, count)</span>
-<span id="L710">            };</span>
-<span id="L711">            let (spec, plan) = upgrade::launch_parameters(parameters)?;</span>
-<span id="L712">            let config = configuration(&amp;spec)?;</span>
-<span id="L713">            #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
-<span id="L714">            if let Some(count) = launch_count {</span>
-<span id="L715">                if count &lt; spec.min_signers || count &gt; u32::from(spec.seats) {</span>
-<span id="L716">                    return Err(&quot;min_launch_validators must be between min_signers and seats&quot;.into());</span>
-<span id="L717">                }</span>
-<span id="L718">                let last_election = (u32::MAX - 1) - (spec.pow_blocks - spec.bootstrap_height);</span>
-<span id="L719">                let available = issued_through(last_election.saturating_sub(spec.maturity));</span>
-<span id="L720">                if u128::from(count) * u128::from(spec.min_self_bond) &gt; u128::from(available) {</span>
-<span id="L721">                    return Err(&quot;mined supply cannot fund the required founding self-bonds&quot;.into());</span>
-<span id="L722">                }</span>
-<span id="L723">                transactions::MinLaunchValidators::&lt;Runtime&gt;::put(count);</span>
-<span id="L724">            }</span>
-<span id="L725">            config.build();</span>
-<span id="L726">            if let Some(plan) = plan { transactions::ScheduledUpgrade::&lt;Runtime&gt;::put(plan); }</span>
-<span id="L727">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L728">            if let Some(state) = authority { transactions::ReleaseStewards::&lt;Runtime&gt;::put(state); }</span>
-<span id="L729">            Ok(())</span>
-<span id="L730">        }</span>
-<span id="L731">        fn get_preset(id: &amp;Option&lt;sp_genesis_builder::PresetId&gt;) -&gt; Option&lt;Vec&lt;u8&gt;&gt; {</span>
-<span id="L732">            // Launch parameters are explicit in the agreed chain specification.</span>
-<span id="L733">            id.is_none().then(|| b&quot;{}&quot;.to_vec())</span>
+<span id="L601">    let next = NextNonce::&lt;Runtime&gt;::get(account);</span>
+<span id="L602">    if tx.nonce &lt; next {</span>
+<span id="L603">        return InvalidTransaction::Stale.into();</span>
+<span id="L604">    }</span>
+<span id="L605">    let mut valid = ValidTransaction::with_tag_prefix(&quot;silt/pq-tx&quot;)</span>
+<span id="L606">        .and_provides((account, tx.nonce))</span>
+<span id="L607">        .longevity(64);</span>
+<span id="L608">    if tx.nonce &gt; next {</span>
+<span id="L609">        valid = valid.and_requires((account, tx.nonce - 1));</span>
+<span id="L610">    } else {</span>
+<span id="L611">        let height = System::block_number()</span>
+<span id="L612">            .checked_add(1)</span>
+<span id="L613">            .ok_or(InvalidTransaction::ExhaustsResources)?;</span>
+<span id="L614">        with_transaction_opaque_err(|| {</span>
+<span id="L615">            TransactionOutcome::Rollback(begin_ledger(height).and_then(|()| {</span>
+<span id="L616">                if TerminalPow::&lt;Runtime&gt;::exists() {</span>
+<span id="L617">                    preview_epoch_payments(&amp;tx.action, height)?;</span>
+<span id="L618">                }</span>
+<span id="L619">                apply_authenticated_tx(&amp;genesis, &amp;Params::&lt;Runtime&gt;::get(), height, tx, account)</span>
+<span id="L620">            }))</span>
+<span id="L621">        })</span>
+<span id="L622">        .map_err(|_| InvalidTransaction::ExhaustsResources)?</span>
+<span id="L623">        .map_err(|_| InvalidTransaction::Payment)?;</span>
+<span id="L624">    }</span>
+<span id="L625">    valid.build()</span>
+<span id="L626">}</span>
+<span id="L627"></span>
+<span id="L628">/// Only outer errors exclude a fee-paying extrinsic from a block. A failed</span>
+<span id="L629">/// inner call with a valid native payment or grant still produces its paid receipt.</span>
+<span id="L630">/// Epoch settlements never change SILT balances, grants, or account nonces.</span>
+<span id="L631">fn preview_epoch_payments(action: &amp;Action, height: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L632">    let relevant = admission_epochs(action);</span>
+<span id="L633">    if relevant.is_empty() {</span>
+<span id="L634">        return Ok(());</span>
+<span id="L635">    }</span>
+<span id="L636">    let plan = weights::epoch_plan(height);</span>
+<span id="L637">    delegation::deferred::drain_ready()?;</span>
+<span id="L638">    // Subnet settlement cannot credit another subnet&#x27;s alpha. This avoids</span>
+<span id="L639">    // running unrelated expensive Yuma epochs for every transaction in the pool.</span>
+<span id="L640">    for asset in plan.assets {</span>
+<span id="L641">        if relevant.contains(&amp;asset) {</span>
+<span id="L642">            epochs::preview_window(&amp;asset, height)?;</span>
+<span id="L643">        }</span>
+<span id="L644">    }</span>
+<span id="L645">    Ok(())</span>
+<span id="L646">}</span>
+<span id="L647"></span>
+<span id="L648">/// At most one grade policy and one fee currency can affect outer validity.</span>
+<span id="L649">fn admission_epochs(action: &amp;Action) -&gt; Vec&lt;subnets::AssetId&gt; {</span>
+<span id="L650">    let Action::Paid { fee, call } = action else { return Vec::new() };</span>
+<span id="L651">    let mut assets = Vec::new();</span>
+<span id="L652">    if let EconomicCall::Epoch(grade) = call {</span>
+<span id="L653">        let needs_policy = match grade {</span>
+<span id="L654">            epochs::EpochCall::RelayTimedWeights { .. } | epochs::EpochCall::MechanismGrade{grade:epochs::lane_grade::Grade::Relay{..},..} =&gt; epochs::timed_grades::matching(grade).is_some(),</span>
+<span id="L655">            epochs::EpochCall::SetWeights { .. } | epochs::EpochCall::SetWeightsVersioned { .. }</span>
+<span id="L656">            | epochs::EpochCall::MechanismGrade{grade:epochs::lane_grade::Grade::Reveal(_),..}</span>
+<span id="L657">            | epochs::EpochCall::RevealWeights { .. } | epochs::EpochCall::SetMechanismWeights { .. } =&gt;</span>
+<span id="L658">                epochs::weights_version::get(grade.asset()).pending.is_some(),</span>
+<span id="L659">            _ =&gt; false,</span>
+<span id="L660">        };</span>
+<span id="L661">        if needs_policy { assets.push(grade.asset().clone()); }</span>
+<span id="L662">    }</span>
+<span id="L663">    let fee_asset = match (fee, call) {</span>
+<span id="L664">        (FeePayment::Book(fee) | FeePayment::StakedBook { limits: fee, .. }, _) =&gt; Some(fee.asset.clone()),</span>
+<span id="L665">        (FeePayment::Service, EconomicCall::Service(services::ServiceCall::Buy { offer, .. })) =&gt;</span>
+<span id="L666">            services::offer(offer).map(|sale| sale.asset),</span>
+<span id="L667">        _ =&gt; None,</span>
+<span id="L668">    };</span>
+<span id="L669">    if let Some(asset) = fee_asset {</span>
+<span id="L670">        if !assets.contains(&amp;asset) { assets.push(asset); }</span>
+<span id="L671">    }</span>
+<span id="L672">    assets</span>
+<span id="L673">}</span>
+<span id="L674"></span>
+<span id="L675">#[cfg(test)]</span>
+<span id="L676">fn epoch_affects_pool_admission(action: &amp;Action, height: u32) -&gt; bool {</span>
+<span id="L677">    let relevant = admission_epochs(action);</span>
+<span id="L678">    !relevant.is_empty() &amp;&amp; weights::epoch_plan(height).assets.iter().any(|a| relevant.contains(a))</span>
+<span id="L679">}</span>
+<span id="L680"></span>
+<span id="L681">sp_api::impl_runtime_apis! {</span>
+<span id="L682">    #[cfg(not(feature = &quot;pre-upgrade-v23&quot;))]</span>
+<span id="L683">    impl upgrade::SiltUpgradeAuditApi&lt;Block&gt; for Runtime {</span>
+<span id="L684">        fn active_receipt() -&gt; Option&lt;upgrade::Record&gt; { upgrade::active_receipt() }</span>
+<span id="L685">    }</span>
+<span id="L686">    impl upgrade::SiltUpgradeApi&lt;Block&gt; for Runtime {</span>
+<span id="L687">        fn status() -&gt; upgrade::Status { upgrade::status() }</span>
+<span id="L688">    }</span>
+<span id="L689">    impl sp_api::Core&lt;Block&gt; for Runtime {</span>
+<span id="L690">        fn version() -&gt; sp_version::RuntimeVersion { VERSION }</span>
+<span id="L691">        fn initialize_block(header: &amp;Header) -&gt; ExtrinsicInclusionMode { initialize(header) }</span>
+<span id="L692">        fn execute_block(block: &lt;Block as BlockT&gt;::LazyBlock) {</span>
+<span id="L693">            let expected = block.header();</span>
+<span id="L694">            initialize(expected);</span>
+<span id="L695">            for xt in block.extrinsics() {</span>
+<span id="L696">                apply(xt.expect(&quot;invalid SDK extrinsic encoding&quot;)).expect(&quot;invalid SDK extrinsic&quot;).expect(&quot;Silt outer call failed&quot;);</span>
+<span id="L697">            }</span>
+<span id="L698">            assert_eq!(&amp;finalize(), expected, &quot;SDK header execution mismatch&quot;);</span>
+<span id="L699">        }</span>
+<span id="L700">    }</span>
+<span id="L701">    impl sp_genesis_builder::GenesisBuilder&lt;Block&gt; for Runtime {</span>
+<span id="L702">        fn build_state(config: Vec&lt;u8&gt;) -&gt; sp_genesis_builder::Result {</span>
+<span id="L703">            use frame_support::traits::BuildGenesisConfig;</span>
+<span id="L704">            let parameters = serde_json::from_slice(&amp;config).map_err(|e| e.to_string())?;</span>
+<span id="L705">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L706">            let (parameters, authority) = stewards::launch_parameters(parameters)?;</span>
+<span id="L707">            #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L708">            let (parameters, launch_count) = {</span>
+<span id="L709">                let mut parameters = parameters;</span>
+<span id="L710">                let count = parameters.as_object_mut().ok_or(&quot;expected genesis parameters&quot;)?</span>
+<span id="L711">                    .remove(&quot;min_launch_validators&quot;)</span>
+<span id="L712">                    .map(serde_json::from_value::&lt;u32&gt;).transpose().map_err(|e| e.to_string())?;</span>
+<span id="L713">                (parameters, count)</span>
+<span id="L714">            };</span>
+<span id="L715">            let (spec, plan) = upgrade::launch_parameters(parameters)?;</span>
+<span id="L716">            let config = configuration(&amp;spec)?;</span>
+<span id="L717">            #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L718">            if let Some(count) = launch_count {</span>
+<span id="L719">                if count &lt; spec.min_signers || count &gt; u32::from(spec.seats) {</span>
+<span id="L720">                    return Err(&quot;min_launch_validators must be between min_signers and seats&quot;.into());</span>
+<span id="L721">                }</span>
+<span id="L722">                let last_election = (u32::MAX - 1) - (spec.pow_blocks - spec.bootstrap_height);</span>
+<span id="L723">                let available = issued_through(last_election.saturating_sub(spec.maturity));</span>
+<span id="L724">                if u128::from(count) * u128::from(spec.min_self_bond) &gt; u128::from(available) {</span>
+<span id="L725">                    return Err(&quot;mined supply cannot fund the required founding self-bonds&quot;.into());</span>
+<span id="L726">                }</span>
+<span id="L727">                transactions::MinLaunchValidators::&lt;Runtime&gt;::put(count);</span>
+<span id="L728">            }</span>
+<span id="L729">            config.build();</span>
+<span id="L730">            if let Some(plan) = plan { transactions::ScheduledUpgrade::&lt;Runtime&gt;::put(plan); }</span>
+<span id="L731">            #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L732">            if let Some(state) = authority { transactions::ReleaseStewards::&lt;Runtime&gt;::put(state); }</span>
+<span id="L733">            Ok(())</span>
 <span id="L734">        }</span>
-<span id="L735">        fn preset_names() -&gt; Vec&lt;sp_genesis_builder::PresetId&gt; { Vec::new() }</span>
-<span id="L736">    }</span>
-<span id="L737">    impl sp_api::Metadata&lt;Block&gt; for Runtime {</span>
-<span id="L738">        fn metadata() -&gt; sp_core::OpaqueMetadata { sp_core::OpaqueMetadata::new(Runtime::metadata().encode()) }</span>
-<span id="L739">        fn metadata_at_version(version: u32) -&gt; Option&lt;sp_core::OpaqueMetadata&gt; { Runtime::metadata_at_version(version) }</span>
-<span id="L740">        fn metadata_versions() -&gt; Vec&lt;u32&gt; { Runtime::metadata_versions() }</span>
-<span id="L741">    }</span>
-<span id="L742">    impl sp_block_builder::BlockBuilder&lt;Block&gt; for Runtime {</span>
-<span id="L743">        fn apply_extrinsic(extrinsic: Extrinsic) -&gt; ApplyExtrinsicResult { apply(extrinsic) }</span>
-<span id="L744">        fn finalize_block() -&gt; Header { finalize() }</span>
-<span id="L745">        fn inherent_extrinsics(data: InherentData) -&gt; Vec&lt;Extrinsic&gt; {</span>
-<span id="L746">            let stage = data.get_data::&lt;Stage&gt;(&amp;STAGE_INHERENT).expect(&quot;valid stage data&quot;).expect(&quot;missing author stage&quot;);</span>
-<span id="L747">            let xt = match stage {</span>
-<span id="L748">                Stage::Pow(_) =&gt; stage_extrinsic(stage),</span>
-<span id="L749">                Stage::Pos =&gt; {</span>
-<span id="L750">                    let (view, commits): (u64, CommitVotes) = data.get_data(&amp;PARENT_COMMITS_INHERENT)</span>
-<span id="L751">                        .expect(&quot;valid parent commit evidence&quot;).expect(&quot;missing parent commits&quot;);</span>
-<span id="L752">                    participation::commit_extrinsic(view, commits)</span>
-<span id="L753">                }</span>
-<span id="L754">            };</span>
-<span id="L755">            vec![xt]</span>
-<span id="L756">        }</span>
-<span id="L757">        fn check_inherents(block: &lt;Block as BlockT&gt;::LazyBlock, data: InherentData) -&gt; CheckInherentsResult {</span>
-<span id="L758">            let expected = data.get_data::&lt;Stage&gt;(&amp;STAGE_INHERENT).ok().flatten();</span>
-<span id="L759">            let mut extrinsics = block.extrinsics();</span>
-<span id="L760">            let actual = extrinsics.next().and_then(Result::ok).and_then(|xt| match (xt.preamble, xt.function) {</span>
-<span id="L761">                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin { stage: Stage::Pow(miner) })) =&gt; Some(Stage::Pow(miner)),</span>
-<span id="L762">                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_pos { .. })) =&gt; Some(Stage::Pos),</span>
-<span id="L763">                _ =&gt; None,</span>
-<span id="L764">            });</span>
-<span id="L765">            let duplicate_or_malformed = extrinsics.any(|result| match result {</span>
-<span id="L766">                Ok(xt) =&gt; match xt.function {</span>
-<span id="L767">                    RuntimeCall::SiltTransactions(transactions::Call::submit { .. } | transactions::Call::enact_upgrade { .. }) =&gt; false,</span>
-<span id="L768">                    #[cfg(feature = &quot;steward-wire&quot;)]</span>
-<span id="L769">                    RuntimeCall::SiltTransactions(transactions::Call::approve_release { .. } | transactions::Call::activate_rotation { .. } | transactions::Call::accept_steward { .. }) =&gt; false,</span>
-<span id="L770">                    _ =&gt; true,</span>
-<span id="L771">                },</span>
-<span id="L772">                Err(_) =&gt; true,</span>
-<span id="L773">            });</span>
-<span id="L774">            let mut checked = CheckInherentsResult::new();</span>
-<span id="L775">            if actual.is_none() || expected.is_none() || expected != actual || duplicate_or_malformed {</span>
-<span id="L776">                checked.put_error(STAGE_INHERENT, &amp;sp_inherents::MakeFatalError::from(&quot;invalid Silt stage&quot;)).expect(&quot;one error&quot;);</span>
-<span id="L777">            }</span>
-<span id="L778">            checked</span>
-<span id="L779">        }</span>
-<span id="L780">    }</span>
-<span id="L781">    impl sp_transaction_pool::runtime_api::TaggedTransactionQueue&lt;Block&gt; for Runtime {</span>
-<span id="L782">        fn validate_transaction(_source: TransactionSource, tx: Extrinsic, block_hash: sp_core::H256) -&gt; TransactionValidity {</span>
-<span id="L783">            validate(tx, block_hash)</span>
-<span id="L784">        }</span>
-<span id="L785">    }</span>
-<span id="L786">    impl sp_session::SessionKeys&lt;Block&gt; for Runtime {</span>
-<span id="L787">        fn generate_session_keys(_owner: Vec&lt;u8&gt;, _seed: Option&lt;Vec&lt;u8&gt;&gt;) -&gt; sp_session::OpaqueGeneratedSessionKeys {</span>
-<span id="L788">            panic!(&quot;generate an ML-DSA key with the Silt wallet, then submit its signed rotation proof&quot;)</span>
-<span id="L789">        }</span>
-<span id="L790">        fn decode_session_keys(encoded: Vec&lt;u8&gt;) -&gt; Option&lt;Vec&lt;(Vec&lt;u8&gt;,sp_core::crypto::KeyTypeId)&gt;&gt; {</span>
-<span id="L791">            (encoded.len() == 1952).then(|| vec![(encoded, sp_core::crypto::KeyTypeId(*b&quot;silt&quot;))])</span>
-<span id="L792">        }</span>
-<span id="L793">    }</span>
-<span id="L794">    #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
-<span id="L795">    impl self::SiltStakeExitApi&lt;Block&gt; for Runtime {</span>
-<span id="L796">        fn active() -&gt; bool { staking::instant::active() }</span>
+<span id="L735">        fn get_preset(id: &amp;Option&lt;sp_genesis_builder::PresetId&gt;) -&gt; Option&lt;Vec&lt;u8&gt;&gt; {</span>
+<span id="L736">            // Launch parameters are explicit in the agreed chain specification.</span>
+<span id="L737">            id.is_none().then(|| b&quot;{}&quot;.to_vec())</span>
+<span id="L738">        }</span>
+<span id="L739">        fn preset_names() -&gt; Vec&lt;sp_genesis_builder::PresetId&gt; { Vec::new() }</span>
+<span id="L740">    }</span>
+<span id="L741">    impl sp_api::Metadata&lt;Block&gt; for Runtime {</span>
+<span id="L742">        fn metadata() -&gt; sp_core::OpaqueMetadata { sp_core::OpaqueMetadata::new(Runtime::metadata().encode()) }</span>
+<span id="L743">        fn metadata_at_version(version: u32) -&gt; Option&lt;sp_core::OpaqueMetadata&gt; { Runtime::metadata_at_version(version) }</span>
+<span id="L744">        fn metadata_versions() -&gt; Vec&lt;u32&gt; { Runtime::metadata_versions() }</span>
+<span id="L745">    }</span>
+<span id="L746">    impl sp_block_builder::BlockBuilder&lt;Block&gt; for Runtime {</span>
+<span id="L747">        fn apply_extrinsic(extrinsic: Extrinsic) -&gt; ApplyExtrinsicResult { apply(extrinsic) }</span>
+<span id="L748">        fn finalize_block() -&gt; Header { finalize() }</span>
+<span id="L749">        fn inherent_extrinsics(data: InherentData) -&gt; Vec&lt;Extrinsic&gt; {</span>
+<span id="L750">            let stage = data.get_data::&lt;Stage&gt;(&amp;STAGE_INHERENT).expect(&quot;valid stage data&quot;).expect(&quot;missing author stage&quot;);</span>
+<span id="L751">            let xt = match stage {</span>
+<span id="L752">                Stage::Pow(_) =&gt; stage_extrinsic(stage),</span>
+<span id="L753">                Stage::Pos =&gt; {</span>
+<span id="L754">                    let (view, commits): (u64, CommitVotes) = data.get_data(&amp;PARENT_COMMITS_INHERENT)</span>
+<span id="L755">                        .expect(&quot;valid parent commit evidence&quot;).expect(&quot;missing parent commits&quot;);</span>
+<span id="L756">                    participation::commit_extrinsic(view, commits)</span>
+<span id="L757">                }</span>
+<span id="L758">            };</span>
+<span id="L759">            vec![xt]</span>
+<span id="L760">        }</span>
+<span id="L761">        fn check_inherents(block: &lt;Block as BlockT&gt;::LazyBlock, data: InherentData) -&gt; CheckInherentsResult {</span>
+<span id="L762">            let expected = data.get_data::&lt;Stage&gt;(&amp;STAGE_INHERENT).ok().flatten();</span>
+<span id="L763">            let mut extrinsics = block.extrinsics();</span>
+<span id="L764">            let actual = extrinsics.next().and_then(Result::ok).and_then(|xt| match (xt.preamble, xt.function) {</span>
+<span id="L765">                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin { stage: Stage::Pow(miner) })) =&gt; Some(Stage::Pow(miner)),</span>
+<span id="L766">                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_pos { .. })) =&gt; Some(Stage::Pos),</span>
+<span id="L767">                _ =&gt; None,</span>
+<span id="L768">            });</span>
+<span id="L769">            let duplicate_or_malformed = extrinsics.any(|result| match result {</span>
+<span id="L770">                Ok(xt) =&gt; match xt.function {</span>
+<span id="L771">                    RuntimeCall::SiltTransactions(transactions::Call::submit { .. } | transactions::Call::enact_upgrade { .. }) =&gt; false,</span>
+<span id="L772">                    #[cfg(feature = &quot;steward-wire&quot;)]</span>
+<span id="L773">                    RuntimeCall::SiltTransactions(transactions::Call::approve_release { .. } | transactions::Call::activate_rotation { .. } | transactions::Call::accept_steward { .. }) =&gt; false,</span>
+<span id="L774">                    _ =&gt; true,</span>
+<span id="L775">                },</span>
+<span id="L776">                Err(_) =&gt; true,</span>
+<span id="L777">            });</span>
+<span id="L778">            let mut checked = CheckInherentsResult::new();</span>
+<span id="L779">            if actual.is_none() || expected.is_none() || expected != actual || duplicate_or_malformed {</span>
+<span id="L780">                checked.put_error(STAGE_INHERENT, &amp;sp_inherents::MakeFatalError::from(&quot;invalid Silt stage&quot;)).expect(&quot;one error&quot;);</span>
+<span id="L781">            }</span>
+<span id="L782">            checked</span>
+<span id="L783">        }</span>
+<span id="L784">    }</span>
+<span id="L785">    impl sp_transaction_pool::runtime_api::TaggedTransactionQueue&lt;Block&gt; for Runtime {</span>
+<span id="L786">        fn validate_transaction(_source: TransactionSource, tx: Extrinsic, block_hash: sp_core::H256) -&gt; TransactionValidity {</span>
+<span id="L787">            validate(tx, block_hash)</span>
+<span id="L788">        }</span>
+<span id="L789">    }</span>
+<span id="L790">    impl sp_session::SessionKeys&lt;Block&gt; for Runtime {</span>
+<span id="L791">        fn generate_session_keys(_owner: Vec&lt;u8&gt;, _seed: Option&lt;Vec&lt;u8&gt;&gt;) -&gt; sp_session::OpaqueGeneratedSessionKeys {</span>
+<span id="L792">            panic!(&quot;generate an ML-DSA key with the Silt wallet, then submit its signed rotation proof&quot;)</span>
+<span id="L793">        }</span>
+<span id="L794">        fn decode_session_keys(encoded: Vec&lt;u8&gt;) -&gt; Option&lt;Vec&lt;(Vec&lt;u8&gt;,sp_core::crypto::KeyTypeId)&gt;&gt; {</span>
+<span id="L795">            (encoded.len() == 1952).then(|| vec![(encoded, sp_core::crypto::KeyTypeId(*b&quot;silt&quot;))])</span>
+<span id="L796">        }</span>
 <span id="L797">    }</span>
-<span id="L798">    #[cfg(feature = &quot;finality-wire&quot;)]</span>
-<span id="L799">    impl self::SiltFinalityApi&lt;Block&gt; for Runtime {</span>
-<span id="L800">        fn equal_votes() -&gt; bool { participation::equal_at(System::block_number()) }</span>
+<span id="L798">    #[cfg(feature = &quot;instant-exit-v29&quot;)]</span>
+<span id="L799">    impl self::SiltStakeExitApi&lt;Block&gt; for Runtime {</span>
+<span id="L800">        fn active() -&gt; bool { staking::instant::active() }</span>
 <span id="L801">    }</span>
-<span id="L802">    impl self::SiltApi&lt;Block&gt; for Runtime {</span>
-<span id="L803">        fn consensus_state() -&gt; ConsensusState { consensus_state() }</span>
-<span id="L804">        fn account_nonce(account: Account) -&gt; u64 { NextNonce::&lt;Runtime&gt;::get(account) }</span>
-<span id="L805">        fn holder_query(query: holder::Query) -&gt; holder::Answer { holder::execute(query) }</span>
-<span id="L806">        fn staking_reward(account: Account) -&gt; u64 { participation::credit(&amp;account) }</span>
-<span id="L807">    }</span>
-<span id="L808">}</span>
-<span id="L809"></span>
-<span id="L810">#[cfg(test)]</span>
-<span id="L811">mod tests;</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L802">    #[cfg(feature = &quot;finality-wire&quot;)]</span>
+<span id="L803">    impl self::SiltFinalityApi&lt;Block&gt; for Runtime {</span>
+<span id="L804">        fn equal_votes() -&gt; bool { participation::equal_at(System::block_number()) }</span>
+<span id="L805">    }</span>
+<span id="L806">    impl self::SiltApi&lt;Block&gt; for Runtime {</span>
+<span id="L807">        fn consensus_state() -&gt; ConsensusState { consensus_state() }</span>
+<span id="L808">        fn account_nonce(account: Account) -&gt; u64 { NextNonce::&lt;Runtime&gt;::get(account) }</span>
+<span id="L809">        fn holder_query(query: holder::Query) -&gt; holder::Answer { holder::execute(query) }</span>
+<span id="L810">        fn staking_reward(account: Account) -&gt; u64 { participation::credit(&amp;account) }</span>
+<span id="L811">    }</span>
+<span id="L812">}</span>
+<span id="L813"></span>
+<span id="L814">#[cfg(test)]</span>
+<span id="L815">mod tests;</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

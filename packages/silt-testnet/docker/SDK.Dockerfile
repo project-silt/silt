@@ -14,7 +14,9 @@ ARG TARGETARCH
 ARG CARGO_BUILD_JOBS=2
 ARG SILT_CACHE_INSTANCE=default
 ARG CARGO_NET_OFFLINE=false
-ARG SILT_BUILD_LAUNCH_QUORUM=false
+# A plain operator or peer build targets the fresh quantum-only chain. An
+# explicit true/false rebuilds the historical feature profile selected below.
+ARG SILT_BUILD_LAUNCH_QUORUM=current
 ARG SILT_BUILD_INSTANT_EXIT=false
 ARG SILT_BUILD_EQUAL_VOTES=false
 ARG SILT_BUILD_KEY_MIGRATION=false
@@ -30,9 +32,10 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
     --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
     set -eu; \
     case "$SILT_BUILD_LAUNCH_QUORUM" in \
+        current) set -- --features steward-wire; runtime_features=quantum-accounts-v32 ;; \
         false) set --; runtime_features=sdk ;; \
         true) set -- --features steward-wire; runtime_features=launch-quorum-v28 ;; \
-        *) echo "SILT_BUILD_LAUNCH_QUORUM must be true or false" >&2; exit 1 ;; \
+        *) echo "SILT_BUILD_LAUNCH_QUORUM must be current, true, or false" >&2; exit 1 ;; \
     esac; \
     case "$SILT_BUILD_INSTANT_EXIT/$SILT_BUILD_LAUNCH_QUORUM" in \
         false/*) ;; \
@@ -50,7 +53,8 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
     esac; \
     find substrate -type f -exec touch {} + \
     && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
-    && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml \
+    && if [ "$runtime_features" = quantum-accounts-v32 ]; then set --; else set -- --features historical-sr25519; fi \
+    && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml "$@" \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
         --manifest-path substrate/runtime/Cargo.toml --no-default-features --features "$runtime_features" --crate-type cdylib \
         -- -C link-arg=--export=__heap_base \

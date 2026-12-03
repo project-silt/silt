@@ -1,7 +1,7 @@
 // Both single-task and round receipts describe a specific settlement block. Epoch receipts
 // describe a scoring window, which can be settled later. Read the finalized states where
 // issuance changed to distinguish these and reconcile receipts with the full issuance delta.
-import {supportsRuntime, fromHex, query, subnetBurn, tickerBytes, toHex} from "./network.js";
+import {supportsSpec, supportsRuntime, fromHex, query, subnetBurn, tickerBytes, toHex} from "./network.js";
 
 export const REPORT_BLOCKS = 32;
 const zero = {issued:0n, task:null, round:null, epoch:false};
@@ -146,7 +146,7 @@ function sameEarnings(a, b) {
 
 export async function minerRewards(snap, ticker, account, end = snap.height) {
   expect(snap.pos && !snap.provisional && snap.finalHeight === snap.height &&
-    supportsRuntime(snap.version), "Miner reward history requires finalized Silt SDK v11–v31.");
+    supportsRuntime(snap.version), "Miner reward history requires finalized Silt SDK v11–v32.");
   expect(typeof account === "string" && /^[0-9a-f]{64}$/.test(account), "Choose a wallet to read its rewards.");
   expect(Number.isSafeInteger(end) && end >= 0 && end <= snap.height, "Invalid reward period.");
   const asset = tickerBytes(ticker), states = new Map(), epochs = new Map(), hashes = new Map([[snap.height,snap.at]]);
@@ -167,7 +167,7 @@ export async function minerRewards(snap, ticker, account, end = snap.height) {
         if (snap.version >= 15) {
           // A history window can cross a runtime upgrade. Earlier runtimes have no burn query.
           const version = await snap.call("state_getRuntimeVersion",at);
-          expect(version.specName === "silt-sdk" && supportsRuntime(version.specVersion));
+          expect(supportsSpec(version));
           epochVersion = version.specVersion;
           if (epochVersion >= 15 && epochVersion < 17) lastBurn = (await subnetBurn(state,asset)).lastBurn;
         }

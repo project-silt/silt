@@ -370,8 +370,8 @@ def main():
     chain = Chain(WALLET, endpoint, genesis)
     version = chain.call("state_getRuntimeVersion", chain.head()[1])
     require(
-        version["specName"] == "silt-sdk" and version["specVersion"] in (20, 21),
-        "this practice demo requires SDK v20 or v21",
+        (version["specName"], version["specVersion"]) in (("silt-sdk", 20), ("silt-sdk", 21), ("silt-pq", 32)),
+        "this practice demo requires the quantum-only chain or the original v20/v21 practice chain",
     )
     ROOT.mkdir(mode=0o700, exist_ok=True)
     with (ROOT / "run.lock").open("a") as lock:

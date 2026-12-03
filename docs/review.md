@@ -1,8 +1,14 @@
 # Audit and launch readiness
 
-December 2, 2026 · SDK v20 audit and follow-up through the release-steward rehearsal
+December 3, 2026 · SDK v20 audit and follow-up through the quantum-only v32 localnet
 
 The invitation build completed a Docker handoff and a validator-outage rehearsal. A subsequent review found issues in validator restart behavior, branch lookup, signing clients and packaging. The results below identify what was verified on the corrected build and what remains open for public deployment.
+
+## Quantum-only account authorization
+
+A new `silt-pq` network accepts ML-DSA-65 account signatures from its first block. The runtime also verifies the signature inside a service acceptance when someone else pays to submit it. Chain validator votes and steward approvals already use ML-DSA-65. An upgrade from an old `silt-sdk` practice network cannot silently install this new runtime identity.
+
+Two separate five-node Docker networks exercised the policy. Each finalized an ordinary ML-DSA payment after its PoW handoff. A genuine sr25519 payment from a funded test account finalized once on historical v31. On v32 it was rejected. The account retained its entire 0.10 SILT and its nonce stayed at zero. All five nodes agreed at height 37 in each test. The test deliberately funded a known classical ledger ID by bypassing wallet recipient checks. Raw transfers can still credit any 32-byte destination. A recipient should generate their address with a Silt wallet. [Runtime test and archived control](../substrate/localnet/verified-sdk-v32-quantum-accounts.json) · [Rehearsal runner](../substrate/localnet/sdk_quantum_accounts.py)
 
 ## Upgrading an existing v30 chain
 

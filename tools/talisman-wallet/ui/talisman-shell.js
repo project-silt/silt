@@ -125,8 +125,8 @@ receive.addEventListener("close", () => {
   address.textContent = "";
 });
 const openReceive = button("Receive", () => {
-  const selected = walletAccounts().selected;
-  if (!selected) return;
+  const {profiles, selected} = walletAccounts();
+  if (!selected || profiles.some(p => p.address === selected && p.type === "historical")) return;
   displayedAddress = selected;
   address.textContent = selected;
   drawQr(selected);
@@ -140,7 +140,8 @@ byId("copy-address").after(openReceive);
 
 function render() {
   const {profiles, selected} = walletAccounts();
-  if (receive.open && selected !== displayedAddress) receive.close();
+  openReceive.disabled = profiles.some(p => p.address === selected && p.type === "historical");
+  if (receive.open && (selected !== displayedAddress || openReceive.disabled)) receive.close();
   const catalog = sidebarAccounts(profiles);
   sidebar.update(catalog, selected);
   accountManager.update(catalog, selected);

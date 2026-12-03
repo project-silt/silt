@@ -51,6 +51,21 @@ async function localCrypto(run) {
 
 const SR = "sr25519";
 
+export function canSign(profile) {
+  return profile?.vault?.version === VERSION && profile.vault.scheme == null && !profile.bittensorAddress;
+}
+
+export async function rejectHistoricalTarget(value, saved) {
+  if (value.startsWith("bittensor:")) throw new Error("Use an ML-DSA-65 Silt address for this transaction.");
+  const target = await parseAddress(value);
+  for (const profile of saved) {
+    if (profile.bittensorAddress && (target.account === profile.account ||
+        target.address === profile.bittensorAddress))
+      throw new Error("This historical classical address is read only. Use an ML-DSA-65 Silt address.");
+  }
+  return target;
+}
+
 function identity(wasm, io) {
   const account = hex(io.subarray(0, 32));
   const size = wasm.encode_address();
@@ -134,43 +149,6 @@ async function encryptSpendingKey(seed, password, scheme) {
   }
 }
 
-export async function importBittensorWallet(phrase, password, path = "", phrasePassword = "") {
-  const words = encoder.encode(phrase.normalize("NFKD").trim().split(/\s+/u).join(" "));
-  const junctions = [...path.matchAll(/(\/\/|\/)([^/]+)/gu)];
-  if (words.length > 256 || typeof phrasePassword !== "string" ||
-      junctions.map(m => m[0]).join("") !== path || junctions.length > 64) {
-    words.fill(0);
-    throw new Error("Check the recovery phrase and Substrate derivation path.");
-  }
-  let entropy, seed, secret;
-  const salt = encoder.encode("mnemonic" + phrasePassword);
-  try {
-    entropy = await localCrypto((wasm, io) => {
-      io.set(words);
-      const size = wasm.mnemonic_entropy(words.length);
-      if (!size) throw new Error("Check the English recovery phrase and word order.");
-      return io.slice(0, size);
-    });
-    // Substrate uses the checked mnemonic entropy as PBKDF2 input.
-    const key = await crypto.subtle.importKey("raw", entropy, "PBKDF2", false, ["deriveBits"]);
-    seed = new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-512",salt,iterations:2048},key,512));
-    secret = await localCrypto((wasm, io) => {
-      io.set(seed.subarray(0,32)); wasm.sr_expand();
-      for (const [, separator, name] of junctions) {
-        const label = encoder.encode(name);
-        if (label.length > 512) throw new Error("Derivation junction is too long.");
-        io.set(label,128);
-        crypto.getRandomValues(io.subarray(64,96));
-        if (!wasm.sr_derive(label.length, separator.length === 2)) throw new Error("Invalid derivation junction.");
-      }
-      return io.slice(0,64);
-    });
-    return await encryptSpendingKey(secret,password,SR);
-  } finally {
-    words.fill(0); salt.fill(0); entropy?.fill(0); seed?.fill(0); secret?.fill(0);
-  }
-}
-
 export async function createWallet(password) {
   const seed = crypto.getRandomValues(new Uint8Array(32));
   try { return await importWalletKey(seed, password); }
@@ -219,25 +197,6 @@ export async function unlockWallet(vault, password) {
 }
 
 const CLI_MAGIC = encoder.encode("SILTSR16");
-
-export async function importBittensorKeyFile(file, password) {
-  if (!(file instanceof Uint8Array) || file.length !== 148 || !CLI_MAGIC.every((b,i) => file[i] === b)) {
-    throw new Error("Unrecognized siltcli sr25519 key file.");
-  }
-  const key = await encryptionKey(password,file.subarray(40,56));
-  let secret;
-  try {
-    secret = new Uint8Array(await crypto.subtle.decrypt({
-      name:"AES-GCM",iv:file.subarray(56,68),additionalData:file.subarray(0,40)
-    },key,file.subarray(68)));
-    const id = await identityFromSeed(secret,SR);
-    const expected = await parseAddress(hex(file.subarray(8,40)));
-    if (id.bittensorAddress !== expected.address) throw new Error("Key identity mismatch.");
-    return await encryptSpendingKey(secret,password,SR);
-  } catch {
-    throw new Error("Incorrect password or damaged sr25519 key file.");
-  } finally { secret?.fill(0); }
-}
 
 export async function exportBittensorKeyFile(vault, password) {
   if (vault?.scheme !== SR) throw new Error("Select an sr25519 wallet.");
@@ -364,14 +323,11 @@ export async function signTransfer(vault, password, request) {
 }
 
 async function signLocally(vault, password, genesis, ticker, fee, sign) {
+  if (vault?.version !== VERSION || vault.scheme != null) throw new Error("Signing requires a Silt ML-DSA-65 account.");
   const seed = await exportWalletKey(vault, password);
   try {
     return await localCrypto((wasm, io) => {
-      if (vault.version === 2) {
-        io[154] = 1; io.set(seed,256); crypto.getRandomValues(io.subarray(320,352));
-      } else {
-        io.set(seed);
-      }
+      io.set(seed);
       io.set(genesis, 32); io.set(ticker, 64);
       if (fee) {
         io[112] = fee.kind; io[113] = fee.ticker.length; io.set(fee.ticker,114);

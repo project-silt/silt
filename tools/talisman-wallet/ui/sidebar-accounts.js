@@ -10,7 +10,7 @@ export function sidebarAccounts(profiles) {
   const accounts = new Map();
   for (const profile of profiles) {
     accounts.set(profile.address, profile);
-    addAccount(profile.type === "watched" ? catalog.watched : catalog.portfolio, profile.address);
+    addAccount(profile.type === "ML-DSA-65" ? catalog.portfolio : catalog.watched, profile.address);
   }
   const treeItemToOption = item => accounts.get(item.address);
   return {

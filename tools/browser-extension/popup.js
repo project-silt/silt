@@ -1,6 +1,6 @@
 import {supportsRuntime, endpointConfig, LOCAL_ENDPOINT, formatUnits as units, identify, snapshot, accounts, subnetPage, market, orderPageView, turnOrderPage} from "./network.js";
-import {parseAddress, createWallet, unlockWallet, importWalletKey, exportWalletKey, importBittensorWallet,
-  importBittensorKeyFile, exportBittensorKeyFile, signBuyPlan, signTrade} from "./wallet.js";
+import {parseAddress, createWallet, unlockWallet, importWalletKey, exportWalletKey, canSign,
+  exportBittensorKeyFile, signBuyPlan, signTrade} from "./wallet.js";
 import {readBuyPlan, reviewPlan, submitPlan, locatePlanReceipt} from "./plan-rpc.js";
 import {reviewTrade, submitTrade} from "./trade-rpc.js";
 import {buyTerms} from "./plan-input.js";
@@ -127,26 +127,26 @@ function handled(task) {
 const on = (id, action, task) => $(id).addEventListener(action, handled(task));
 function entry(mode) {
   view("account-entry");
-  for (const op of ["create","watch","import","bittensor"]) show(op + "-form", op === mode);
-  put("entry-title", {create:"Create account",watch:"Watch address",import:"Import wallet",bittensor:"Use Bittensor account"}[mode]);
+  for (const op of ["create","watch","import"]) show(op + "-form", op === mode);
+  put("entry-title", {create:"Create account",watch:"Watch address",import:"Import wallet"}[mode]);
 }
 function renderProfile() {
   const p = state.profile;
   show("onboarding", !p); show("account-wallet", !!p); show("account-open", !!p);
   show("picker-label", !!p); show("account-tools", !!p);
-  $("account-picker").replaceChildren(...state.saved.map(a => new Option(short(a.address) + (a.vault ? a.vault.scheme === "sr25519" ? " · sr25519" : " · ML-DSA" : " · watch"), a.account)));
+  $("account-picker").replaceChildren(...state.saved.map(a => new Option(short(a.address) + (a.vault ? a.vault.scheme === "sr25519" ? " · historical" : " · ML-DSA" : " · watch"), a.account)));
   show("toolbar-account",!!p);
   if (!p) return;
   $("toolbar-account").querySelector("span").textContent = short(p.address);
   $("toolbar-account").title = p.address;
   $("account-picker").value = p.account;
   put("short-address", short(p.address)); put("full-address", p.address); $("copy-address").title = p.address;
-  put("account-kind", p.vault ? p.vault.scheme === "sr25519" ? "Bittensor sr25519 · classical signing" : "ML-DSA-65 wallet" : "Watch-only address");
-  show("receiving-caption",!!p.bittensorAddress); show("bittensor-identity",!!p.bittensorAddress);
+  put("account-kind", p.vault ? p.vault.scheme === "sr25519" ? "Historical sr25519 · read only" : "ML-DSA-65 wallet" : "Watch-only address");
+  put("receiving-caption","Historical address. Use an ML-DSA-65 account for new deposits."); show("receiving-caption",!!p.bittensorAddress); $("copy-address").disabled = !!p.bittensorAddress; show("bittensor-identity",!!p.bittensorAddress);
   put("linked-address",p.bittensorAddress || "");
   put("export-hint",p.vault?.scheme === "sr25519" ? "The siltcli key file uses your current wallet password." :
     "This downloads the unencrypted spending key. Anyone with the file can spend funds. Keep it private.");
-  put("wallet-mode", p.vault ? (state.unlocked ? "Unlocked" : "Locked") : "Watch only");
+  put("wallet-mode", p.bittensorAddress ? "Historical · read only" : p.vault ? (state.unlocked ? "Unlocked" : "Locked") : "Watch only");
   show("unlock-form", !!p.vault && !state.unlocked); show("unlocked-tools", !!p.vault && state.unlocked);
 }
 async function select(p, unlocked = false, persist = true) {
@@ -323,15 +323,15 @@ function renderTrade() {
   let help = "";
   if (!p) help = "Choose an account to trade.";
   else if (!supported) help = "Trading requires a finalized NPoS market on a supported Silt runtime.";
-  else if (!p.vault) help = "Watch only. You can preview orders. Choose a signing account to place one.";
+  else if (!canSign(p)) help = "Watch only. You can preview orders. Choose a signing account to place one.";
   else if (pending?.category === "send") help = "A transfer is pending. Open Wallet to track it.";
   else if (pending && pending.category !== "trade") help = pending.category === "stake" ? "A staking transaction is pending. Open Staking to track it." : "A purchase plan transaction is pending. Open Plans to track it.";
   show("trade-access",!!help);
   put("trade-access-text",help);
-  show("trade-accounts",!p || !p.vault);
+  show("trade-accounts",!p || !canSign(p));
   show("trade-form",canPreview && !!mode && !review);
   show("trade-confirmation",!!review);
-  show("trade-sign-form",!!p?.vault);
+  show("trade-sign-form",canSign(p));
   if (mode) {
     put("trade-title",mode === "buy" ? "Buy " + m.ticker : tradeNames[mode]);
     put("trade-quantity-label","Quantity (" + m.ticker + ")");
@@ -350,7 +350,7 @@ function renderTrade() {
   tradeFeePicker.update([s.genesis,p?.account,m.ticker].join("/"),m.ticker);
   show("trade-fee-picker",canPreview && !review && (!!mode || orders.length > 0));
   show("own-orders-section",!!p && orders.length > 0);
-  show("cancel-by-id",!!m.pages && !!p?.vault && canPreview && !review && orders.length > 0);
+  show("cancel-by-id",!!m.pages && canSign(p) && canPreview && !review && orders.length > 0);
   put("own-orders-count",m.pages && (orderNavigation.Own || m.pages.Own?.next) ? "" : String(orders.length));
   $("own-orders").replaceChildren(...orders.map(order => {
     const row = document.createElement("li");
@@ -416,7 +416,7 @@ async function prepareTrade(operation, orderId) {
   put("trade-settlement",operation === "buy" ? "If the full quantity is unavailable within your price limit, the purchase fails. An included transaction can still incur its fee."
     : operation === "cancelOrder" ? "Cancellation releases the quantity still open when the chain processes it."
     : "The unfilled quantity stays open until filled or canceled. A better price can execute immediately.");
-  renderTrade(); (p.vault ? $("trade-password") : $("trade-back")).focus();
+  renderTrade(); (canSign(p) ? $("trade-password") : $("trade-back")).focus();
 }
 function renderPlan() {
   const s = state.snap, p = state.profile, plan = state.plan, pending = state.pending;
@@ -425,7 +425,7 @@ function renderPlan() {
   if (!p) say("Create or watch an account to see its purchase plan.");
   else if (!s) say("Connect a Silt node to read the account’s plan.");
   else if (!s.pos) say("Reward purchases open after the first finalized NPoS block.");
-  else if (!supportsRuntime(s.version)) say("Reward purchases require Silt SDK v11 through v31.");
+  else if (!supportsRuntime(s.version)) say("Reward purchases require Silt SDK v11 through v32.");
   else {
     rows.push(textElement("h2",plan ? plan.ticker + " purchase plan" : "No active purchase plan"));
     if (plan) {
@@ -434,7 +434,7 @@ function renderPlan() {
       if (plan.nextExecution != null) say("Eligible for execution from block " + plan.nextExecution + ".");
       if (plan.last) say("Last purchase at block " + plan.last.height + ": bought " + units(plan.last.bought) + " " + plan.ticker + " for " + units(plan.last.spent) + " SILT. Refunded " + units(plan.last.refunded) + " SILT.");
     }
-    if (!p.vault) say("Watch only. You can preview a plan here. A signing account can turn it on.");
+    if (!canSign(p)) say("Watch only. You can preview a plan here. A signing account can turn it on.");
   }
   if (s && p && state.receipt) {
     const r = state.receipt;
@@ -443,7 +443,7 @@ function renderPlan() {
   }
   planFeePicker.update([s?.genesis,p?.account].join("/"),plan?.ticker || state.asset);
   show("plan-form",available && !pending && !state.review);
-  show("plan-password-label",!!p?.vault); show("confirm-plan",!!p?.vault);
+  show("plan-password-label",canSign(p)); show("confirm-plan",canSign(p));
   show("cancel-plan",!!plan);
   put("review-plan",plan ? "Review replacement" : "Review plan");
   if (pending?.category === "stake") say("A staking transaction is pending. Open Staking to track it.");
@@ -494,13 +494,12 @@ async function prepare(operation) {
   state.review = {review,terms};
   put("review-title", operation === "cancel" ? "Cancel purchase plan" : review.plan ? "Replace purchase plan" : "Review purchase plan");
   reviewRows("review-terms",rows);
-  show("confirmation",true); renderPlan(); (p.vault ? $("sign-password") : $("back-plan")).focus();
+  show("confirmation",true); renderPlan(); (canSign(p) ? $("sign-password") : $("back-plan")).focus();
 }
 async function signAndTrack(review, request, passwordField, sign, submit, details = {}) {
   const s = state.snap, p = state.profile, endpoint = state.network?.endpoint;
   const secret = $(passwordField).value; $(passwordField).value = "";
-  if (!review || !p?.vault || review.genesis !== s?.genesis || review.account !== p.account) throw new Error("Choose a signing account and review again.");
-  if (p.vault.scheme === "sr25519" && !supportsRuntime(s.version,16)) throw new Error("This account requires a Silt SDK v16 network for spending.");
+  if (!review || !canSign(p) || review.genesis !== s?.genesis || review.account !== p.account) throw new Error("Choose a signing account and review again.");
   ++state.epoch;
   const pendingKey = recordKey("pending",s,p);
   await navigator.locks.request(pendingKey,{ifAvailable:true}, async lock => {
@@ -549,22 +548,19 @@ on("browse-pairs","click",()=>{marketPanel.toggleDirectory();renderSections();})
 on("brand","click",() => view("wallet")); on("net-open","click",() => view("settings"));
 on("account-open","click",() => view("accounts"));
 on("wallet-stake","click",() => { view("staking"); staking.selectAsset("SILT"); });
-for (const op of ["create","watch","import","bittensor"]) on(op+"-open","click",() => entry(op));
+for (const op of ["create","watch","import"]) on(op+"-open","click",() => entry(op));
 on("network-form","submit",connect);
-on("watch-form","submit", async () => { const p = await parseAddress($("watch-address").value.trim()); await storeProfile(p,false); $("watch-form").reset(); });
+on("watch-form","submit", async () => {
+  const p = await parseAddress($("watch-address").value.trim());
+  const known = state.saved.find(item => item.bittensorAddress === p.address || (item.bittensorAddress && item.account === p.account));
+  await storeProfile(known || p,false);
+  $("watch-form").reset();
+});
 on("create-form","submit",async () => {
   const pass = $("new-password").value;
   if (pass !== $("new-confirm").value) throw new Error("The passwords must match.");
   const p = await createWallet(pass); resetPasswords(); await storeProfile(p,true);
   message("notice","Account created. Save its encrypted backup in Manage accounts.");
-});
-on("bittensor-form","submit",async () => {
-  const pass = $("sr-password").value;
-  if (pass !== $("sr-confirm").value) throw new Error("The passwords must match.");
-  const phrase = $("sr-phrase").value, path = $("sr-path").value, phrasePassword = $("sr-passphrase").value;
-  $("bittensor-form").reset();
-  await storeProfile(await importBittensorWallet(phrase,pass,path,phrasePassword),true);
-  message("notice","Bittensor key linked. Share the Silt receiving address for deposits.");
 });
 on("import-form","submit",async () => {
   const file = $("wallet-file").files[0];
@@ -572,14 +568,16 @@ on("import-form","submit",async () => {
   const pass = $("import-password").value;
   $("import-password").value = "";
   let item;
-  if (file.size === 32 || file.size === 148) {
+  if (file.size === 148) throw new Error("Historical sr25519 key file. Keep it for its original network.");
+  if (file.size === 32) {
     const raw = new Uint8Array(await file.arrayBuffer());
-    try { item = file.size === 32 ? await importWalletKey(raw,pass) : await importBittensorKeyFile(raw,pass); } finally { raw.fill(0); }
+    try { item = await importWalletKey(raw,pass); } finally { raw.fill(0); }
   } else {
     const raw = JSON.parse(await file.text());
+    if (raw?.version === 2) throw new Error("Historical sr25519 backup. Keep it for its original network.");
     const identity = await unlockWallet(raw,pass);
     // Retain only the public identity and authenticated encryption parameters.
-    const vault = {type:raw.type,version:raw.version,...identity,...(raw.version === 2 ? {scheme:raw.scheme} : {}),
+    const vault = {type:raw.type,version:raw.version,...identity,
       kdf:{name:raw.kdf.name,iterations:raw.kdf.iterations,salt:raw.kdf.salt},
       cipher:{name:raw.cipher.name,iv:raw.cipher.iv,data:raw.cipher.data}};
     item = {...identity,vault};

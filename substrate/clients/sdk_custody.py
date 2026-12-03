@@ -4,7 +4,7 @@ import json
 from collections import Counter, defaultdict
 from itertools import chain
 
-from sdk_wallet import supports_sdk, local, normalize_hash, require, rpc
+from sdk_wallet import supports_runtime, supports_sdk, local, normalize_hash, require, rpc
 from sdk_market_custody import paged_books
 
 
@@ -274,7 +274,7 @@ def finalized_ancestor(endpoint, requested_height):
 def audit(endpoint, decoder, requested_height):
     height, block, header = finalized_ancestor(endpoint, requested_height)
     version = rpc(endpoint, "state_getRuntimeVersion", [block])
-    require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
+    require(supports_runtime(version),
             "unsupported custody layout for this runtime version")
     spec = version["specVersion"]
     prefixes = local(decoder, "prefixes-v25" if spec >= 25 else "prefixes")

@@ -4,13 +4,13 @@ import json
 import sys
 from pathlib import Path
 
-from sdk_wallet import Chain, local, require, supports_sdk
+from sdk_wallet import Chain, local, require, supports_runtime
 
 
 def snapshot(chain):
     height, block = chain.head()
     runtime = chain.call("state_getRuntimeVersion", block)
-    require(runtime["specName"] == "silt-sdk" and supports_sdk(runtime["specVersion"], 26),
+    require(supports_runtime(runtime, 26),
             "unsupported Silt release-steward runtime")
     keys = local(chain.wallet, "steward-storage")
     raw = {name: chain.call("state_getStorage", key, block) for name, key in keys.items()}

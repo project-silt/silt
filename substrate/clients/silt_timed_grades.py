@@ -75,9 +75,10 @@ def open_grade(genesis, netuid, envelope, signature, mechanism=0):
 
 
 def encrypted_submission(chain, asset, key, uids, weights, version_key, height, block, mechanism=0, policy=None):
-    runtime = chain.call("state_getRuntimeVersion", block)["specVersion"]
-    require(runtime >= 18, "encrypted weights require SDK v18")
-    check_targets(uids, uid_limits(chain, asset, block, runtime)["current"])
+    runtime = chain.call("state_getRuntimeVersion", block)
+    version = runtime["specVersion"]
+    require(version >= 18, "encrypted weights require SDK v18")
+    check_targets(uids, uid_limits(chain, asset, block, version)["current"])
     netuid = chain.query({"Netuid": {"asset": asset}}, block)
     epoch = chain.query({"SubnetEpoch": {"asset": asset}}, block)
     if policy is None:
@@ -91,7 +92,7 @@ def encrypted_submission(chain, asset, key, uids, weights, version_key, height, 
     until = tempo - ((height - epoch["through"] + 1) % tempo) + 1 + (policy["period"] - 1) * tempo
     seconds = time.time() + until * 3
     pulse = max(1, math.ceil((seconds - QUICKNET_GENESIS) / QUICKNET_PERIOD) + 1)
-    return seal(chain.genesis, netuid, wallet_hotkey(chain.wallet, key), uids, weights, version_key, pulse, mechanism)
+    return seal(chain.genesis, netuid, wallet_hotkey(chain.wallet, key, runtime), uids, weights, version_key, pulse, mechanism)
 
 
 def from_file(file):

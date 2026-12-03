@@ -6,7 +6,10 @@ use ring::{
 };
 use serde_json::Value;
 use silt_consensus::Vote;
-use silt_runtime::account_auth::{sr25519_account, sr25519_action_payload};
+use silt_runtime::account_auth::sr25519_account;
+#[cfg(feature = "historical-sr25519")]
+use silt_runtime::account_auth::sr25519_action_payload;
+#[cfg(feature = "historical-sr25519")]
 use sp_core::{sr25519, Pair};
 use std::{
     fs,
@@ -73,6 +76,7 @@ fn cipher(password: &str, salt: &[u8]) -> Result<aead::LessSafeKey> {
     ))
 }
 
+#[cfg(feature = "historical-sr25519")]
 pub fn import_sr(uri: &str, password: &str, path: &Path) -> Result<Value> {
     // sp_core treats an omitted phrase as the publicly known development seed.
     let uri = uri.trim();
@@ -227,6 +231,10 @@ fn unlock<'a>(file: &'a mut [u8], password: &str) -> Result<&'a mut [u8]> {
         .map_err(|_| "incorrect wallet password or damaged key file".into())
 }
 
+#[cfg(not(feature = "historical-sr25519"))]
+pub use sign_ml as sign;
+
+#[cfg(feature = "historical-sr25519")]
 pub fn sign(
     path: &str,
     password: &str,
@@ -258,6 +266,7 @@ pub fn sign(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "historical-sr25519")]
     use sp_core::crypto::DEV_PHRASE;
     use std::os::unix::fs::PermissionsExt;
 
@@ -317,6 +326,23 @@ mod tests {
         fs::remove_file(path).unwrap();
     }
 
+    #[cfg(not(feature = "historical-sr25519"))]
+    #[test]
+    fn may_inspect_an_archived_public_identity_but_cannot_sign_with_it() {
+        let mut id = [0; 16];
+        SystemRandom::new().fill(&mut id).unwrap();
+        let path = std::env::temp_dir().join(format!("silt-readonly-{}", hex::encode(id)));
+        let mut file = [0; FILE_LEN];
+        file[..MAGIC.len()].copy_from_slice(MAGIC);
+        file[MAGIC.len()..PUBLIC_END].fill(19);
+        write_key(&path, &file).unwrap();
+        let name = path.to_str().unwrap();
+        assert_eq!(inspect(name).unwrap(), sr_identity(&[19; 32]));
+        assert_eq!(sign(name, "unused", &[1; 32], b"pay").unwrap_err().to_string(), "an ML-DSA key is required");
+        fs::remove_file(path).unwrap();
+    }
+
+    #[cfg(feature = "historical-sr25519")]
     #[test]
     fn imports_standard_alice_and_protects_her_key_and_identity() {
         let mut random = [0u8; 16];

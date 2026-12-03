@@ -7,15 +7,27 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate/clients"))
 from silt_subnet import arguments
-from silt_weight_commits import fields_from_file, reveal_fields, weight_hash
+from silt_weight_commits import fields_from_file, reveal_fields, wallet_hotkey, weight_hash
 from sdk_wallet import Chain
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 
 class ManualWeightCommitTests(unittest.TestCase):
     # Substrate's published Alice key. Uses a two-byte SCALE compact vector
     # length for the salt and an explicit little-endian u64 version.
     public = bytes.fromhex("d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d")
+
+    def test_pq_grading_binds_the_native_account_and_rejects_classical_work_keys(self):
+        pq = {"specName": "silt-pq", "specVersion": 32}
+        legacy = {"specName": "silt-sdk", "specVersion": 28}
+        with patch("silt_weight_commits.local", return_value={"account": self.public.hex()}) as address:
+            self.assertEqual(wallet_hotkey("wallet", Path("work.key"), pq), self.public)
+            address.return_value = {"scheme": "sr25519", "account": "ff"*32, "public_key": self.public.hex()}
+            self.assertEqual(wallet_hotkey("wallet", Path("work.key"), legacy), self.public)
+            with self.assertRaisesRegex(ValueError, "ML-DSA-65"):
+                wallet_hotkey("wallet", Path("work.key"), pq)
+        with self.assertRaisesRegex(ValueError, "ML-DSA-65"):
+            wallet_hotkey("wallet", object(), pq)
 
     def test_scale_hash_on_both_sides_of_the_subtensor_id_range(self):
         fields = reveal_fields(self.public, [3, 9], [24, 65535], range(64), 513)

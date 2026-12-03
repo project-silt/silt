@@ -1,4 +1,4 @@
-import {Reader, fromHex, query, supportsRuntime, tickerBytes} from "./network.js";
+import {Reader, fromHex, query, supportsSpec, tickerBytes} from "./network.js";
 import {finalizedState} from "./plan-rpc.js";
 import {feeInstruction, reviewFee} from "./fee-payment.js";
 
@@ -24,7 +24,7 @@ export async function reviewTransfer(call, {genesis, account, to, ticker, amount
     call("state_getRuntimeVersion", s.at), call("state_call", "SiltApi_consensus_state", "0x", s.at),
     query(s, 0), query(s, 1, sender), native ? null : query(s, 2, [...tickerBytes(ticker), ...sender])
   ]);
-  if (version.specName !== "silt-sdk" || !supportsRuntime(version.specVersion) || version.transactionVersion !== 1) {
+  if (!supportsSpec(version) || version.transactionVersion !== 1) {
     throw new Error("Unsupported Silt runtime for transfers.");
   }
   const phase = new Reader(consensus);

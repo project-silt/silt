@@ -49,7 +49,7 @@ pub(crate) fn verify(
 ) -> Result<Account, &'static str> {
     // Sizes unambiguously distinguish the two credential types in the original
     // Vote wire envelope. Historical transaction bytes and IDs stay identical.
-    #[cfg(feature = "sdk")]
+    #[cfg(all(feature = "sdk", not(feature = "quantum-accounts-v32")))]
     if let Ok(public) = <&[u8; 32]>::try_from(auth.public_key.as_slice()) {
         if !crate::sdk::transactions::Enabled::<crate::Runtime>::get() {
             return Err("sr25519 spending requires the SDK chain");
@@ -72,6 +72,15 @@ pub(crate) fn verify(
         return Ok(sr25519_account(public));
     }
     silt_consensus::verify_action(genesis, payload, auth)
+}
+
+/// The v32 chain commits weights using the Silt account ID of its ML-DSA signer.
+pub(crate) fn matches_weight_hotkey(hotkey: &Account, signer: &Account) -> bool {
+    #[cfg(not(feature = "quantum-accounts-v32"))]
+    if sr25519_account(hotkey) == *signer {
+        return true;
+    }
+    hotkey == signer
 }
 
 pub fn requires_native_account(action: &Action) -> bool {

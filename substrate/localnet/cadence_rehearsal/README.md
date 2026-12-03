@@ -6,6 +6,25 @@ In the stock node, each validator first sees the next staking height and starts 
 
 These are local timers. A network-wide slot number or a synchronized wall clock would require a separate design. If too few elected validators can communicate, finality must wait.
 
+## How a fixed slot schedule behaves on Finney
+
+Bittensor's Finney network uses twelve-second Aura slots. On December 3, 2026, block 9,640,558 had timestamp 09:39:36 UTC and block 9,640,559 had timestamp 09:40:00 UTC. Their Aura slot numbers were 149,690,898 and 149,690,900. One slot passed without a block. These timestamps are part of the blocks and do not measure when an observer learned finality. [Parent block](https://taostats.io/block/9640558/extrinsics) · [Child block](https://taostats.io/block/9640559/extrinsics) · [Aura slot rules](https://docs.rs/pallet-aura/latest/src/pallet_aura/lib.rs.html)
+
+The [sample](finney-missed-slot.json) records the two headers and their first extrinsics from Bittensor's public node. The offline check recomputes both header hashes, verifies the parent link and compares the header slots with the recorded timestamps. The online check also verifies each timestamp against its canonical finalized block. It needs a connection to Finney and reads public data only.
+
+```sh
+python3 substrate/localnet/cadence_rehearsal/check_finney_slot.py
+python3 substrate/localnet/cadence_rehearsal/check_finney_slot.py --online
+```
+
+## Proposed three-second NPoS slots
+
+Give every validator the same numbered three-second windows for proposing a child of the latest certified parent. Record the slot in the proposal that validators sign. A fresh proposal must advance its parent's slot. At handoff, establish the first staking slot against the certified terminal PoW block. The network's existing checkpoint and quorum rules still apply.
+
+If a proposal has already gathered a quorum of prepare votes, its slot can pass while the validators finish certifying that same block. A timeout uses the existing quorum-based change of leader for that height. Merely seeing a later time on one clock cannot discard a prepared block or authorize a second reward. Empty slots have no height, block subsidy or effect on the halving schedule.
+
+A release implementing slots needs explicit header and import rules and a versioned activation. A node syncing history must accept valid old certificates. For live proposals it should defer ones ahead of its clock within a defined tolerance. Test independent clock drift and rollback, a delayed proposer, quorum loss and recovery across slot boundaries, loaded blocks, and restart from disk. Measure the fraction of missed slots and the 95th and 99th percentile time from transaction submission to finality at independent observers before selecting the shipping scheduler.
+
 ## Recorded results
 
 One observer measured consecutive finalized block arrivals. Each condition covered 24 intervals with four validators, using sequential runs on the same Docker host and the same light workload.

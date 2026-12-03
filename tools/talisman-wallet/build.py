@@ -85,11 +85,11 @@ def build(upstream, out):
     check_pin(upstream)
     # Wallet code ships without the upstream WXT worker, page injection or external services.
     manifest = json.loads((SILT / "manifest.json").read_text())
-    manifest.update(name="Silt Wallet (Local Preview)", version="0.1.0")
+    manifest.update(name="Silt Wallet (Local Preview)", version="0.2.0", version_name="0.2.0 · ML-DSA-65 · Silt v32")
     manifest["action"]["default_title"] = "Silt Wallet (Local Preview)"
     if (manifest["permissions"] != ["storage"] or manifest["host_permissions"] != HOSTS
             or manifest["optional_host_permissions"] != ["https://*/*"]
-            or set(manifest) - {"manifest_version", "name", "description", "version", "action", "icons",
+            or set(manifest) - {"manifest_version", "name", "description", "version", "version_name", "action", "icons",
                                 "permissions", "host_permissions", "optional_host_permissions", "content_security_policy"}):
         raise ValueError("Review manifest or permission changes before building")
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")

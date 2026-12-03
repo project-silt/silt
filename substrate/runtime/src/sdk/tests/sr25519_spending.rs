@@ -14,6 +14,7 @@ fn sign(pair: &SrPair, genesis: &[u8; 32], nonce: u64, action: Action) -> Signed
     }
 }
 
+#[cfg(not(feature = "quantum-accounts-v32"))]
 #[test]
 fn imported_account_spends_and_nominates_without_authorizing_consensus() {
     let (mut ext, genesis) = chain();
@@ -100,6 +101,7 @@ fn imported_account_spends_and_nominates_without_authorizing_consensus() {
     });
 }
 
+#[cfg(not(feature = "quantum-accounts-v32"))]
 #[test]
 fn classical_service_proof_is_bound_to_the_order_buyer_and_chain() {
     let (mut ext, genesis) = chain();
@@ -139,7 +141,7 @@ fn classical_service_proof_is_bound_to_the_order_buyer_and_chain() {
     });
 }
 
-#[cfg(feature = "key-migration-v31")]
+#[cfg(all(feature = "key-migration-v31", not(feature = "quantum-accounts-v32")))]
 #[test]
 fn legacy_custody_can_offer_but_only_a_native_key_can_accept() {
     use crate::migration::{Call, Role};
@@ -167,5 +169,102 @@ fn legacy_custody_can_offer_but_only_a_native_key_can_accept() {
             action: claim,
         };
         assert_eq!(account_auth::authenticate_tx(&genesis.0, &native_claim), Ok(native.account()));
+    });
+}
+
+#[cfg(feature = "quantum-accounts-v32")]
+#[test]
+fn quantum_genesis_rejects_valid_classical_spending_without_debiting_the_owner() {
+    use sp_runtime::transaction_validity::{InvalidTransaction, TransactionValidityError};
+    let (mut ext, genesis) = chain();
+    let native = Signer::from_seed(&[25; 32]);
+    let classic = SrPair::from_seed(&[17; 32]);
+    let raw = classic.public().0;
+    let ledger = sr25519_account(&raw);
+    ext.execute_with(|| {
+        assert_eq!(&*VERSION.spec_name, "silt-pq");
+        assert_eq!(VERSION.spec_version, 32);
+        let parent = build(genesis, 1, Stage::Pow(native.account()), &native, None)
+            .header
+            .hash();
+        let funding = Action::Transfer {
+            to: ledger,
+            amount: 4 * BASE_FEE,
+        };
+        let funded = SignedTx {
+            auth: native.sign_action(&genesis.0, &(0u64, &funding).encode()),
+            action: funding,
+            nonce: 0,
+        };
+        let parent = build(
+            parent,
+            2,
+            Stage::Pow(native.account()),
+            &native,
+            Some(funded),
+        )
+        .header
+        .hash();
+        assert_eq!(Free::<Runtime>::get(ledger), 4 * BASE_FEE);
+        for action in [
+            Action::Transfer {
+                to: native.account(),
+                amount: 1,
+            },
+            Action::Nominate {
+                targets: vec![native.account()],
+                amount: 100,
+            },
+            Action::Bond { amount: 100 },
+        ] {
+            let bad = sign(&classic, &genesis.0, 0, action);
+            let bytes = sr25519_action_payload(&genesis.0, &(0u64, &bad.action).encode());
+            assert!(SrPair::verify(
+                &sp_core::sr25519::Signature::from_raw(
+                    bad.auth.signature.as_slice().try_into().unwrap()
+                ),
+                &bytes,
+                &classic.public()
+            ));
+            let xt = transaction_extrinsic(bad);
+            assert!(matches!(
+                validate(xt, parent),
+                Err(TransactionValidityError::Invalid(
+                    InvalidTransaction::BadProof
+                ))
+            ));
+        }
+        assert_eq!(Free::<Runtime>::get(ledger), 4 * BASE_FEE);
+        assert_eq!(NextNonce::<Runtime>::get(ledger), 0);
+        assert_eq!(account_auth::sr25519_public(&ledger), None);
+        assert!(!account_auth::matches_weight_hotkey(&raw, &ledger));
+        assert!(account_auth::matches_weight_hotkey(
+            &native.account(),
+            &native.account()
+        ));
+    });
+}
+
+#[cfg(feature = "quantum-accounts-v32")]
+#[test]
+fn service_buyer_approval_also_requires_ml_dsa() {
+    let (mut ext, genesis) = chain();
+    let buyer = SrPair::from_seed(&[42; 32]);
+    let native = Signer::from_seed(&[41; 32]);
+    let result = vec![123; 48].try_into().unwrap();
+    let message = services::acceptance(&[8; 32], &result);
+    let signature = buyer.sign(&sr25519_action_payload(&genesis.0, &message));
+    let approval = Vote {
+        public_key: buyer.public().0.to_vec(),
+        signature: signature.0.to_vec(),
+    };
+    ext.execute_with(|| {
+        assert!(account_auth::verify(&genesis.0, &message, &approval).is_err());
+        let native_approval = native.sign_action(&genesis.0, &message);
+        assert_eq!(
+            account_auth::verify(&genesis.0, &message, &native_approval),
+            Ok(native.account())
+        );
+        assert!(account_auth::verify(&[11; 32], &message, &native_approval).is_err());
     });
 }

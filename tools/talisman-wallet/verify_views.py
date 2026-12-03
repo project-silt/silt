@@ -59,36 +59,27 @@ def verify(args):
                 pq = until(dashboard.profile, "new account")
                 assert pq["scheme"] == "ml-dsa-65" and pq["linked"] is None
                 dashboard.expect("#full-address", pq["address"])
-                dashboard.new_entry("bittensor")
-                dashboard.fill("#sr-phrase", "bottom drive obey lake curtain smoke basket hold race lonely fit walk")
-                dashboard.fill("#sr-path", "//" + secrets.token_hex(12))
-                dashboard.fill("#sr-password", password)
-                dashboard.fill("#sr-confirm", password)
-                dashboard.click("#bittensor-form button")
-                linked = until(lambda: (p if (p := dashboard.profile()) and p["linked"] else None), "linked account")
-                assert linked["scheme"] == "sr25519" and linked["linked"] != linked["address"]
-                popup.expect("#full-address", linked["address"])
-                popup.click("#fork-receive")
-                popup.expect("#fork-receive-address", linked["address"])
-                if args.zxing:
-                    assert scan(popup, args.zxing) == linked["address"]
-                dashboard.click('#fork-sidebar button[title="' + pq["address"] + '"]')
+                assert dashboard.js('document.querySelector("[data-account=bittensor]") === null')
                 popup.expect("#full-address", pq["address"])
-                until(lambda: not popup.visible("#fork-receive-sheet"), "old receiving address dismissed")
+                popup.click("#fork-receive")
+                popup.expect("#fork-receive-address", pq["address"])
+                if args.zxing:
+                    assert scan(popup, args.zxing) == pq["address"]
                 dashboard.new_entry("watch")
                 dashboard.fill("#watch-address", secrets.token_hex(32))
                 dashboard.click("#watch-form button")
                 until(lambda: dashboard.visible('#fork-sidebar [aria-label="Watched accounts"] button'),
                       "watch account listed")
-                assert dashboard.js('document.querySelectorAll(\'#fork-sidebar [aria-label="Signing accounts"] button\').length') == 2
+                until(lambda: not popup.visible("#fork-receive-sheet"), "old receiving address dismissed")
+                assert dashboard.js('document.querySelectorAll(\'#fork-sidebar [aria-label="Signing accounts"] button\').length') == 1
                 assert dashboard.js('document.querySelectorAll("#fork-sidebar button[aria-pressed=true]").length') == 1
                 assert not popup.js('document.documentElement.scrollWidth>innerWidth')
                 popup.click("#fork-more")
                 popup.click("#fork-navigation .drawer-links button:first-child")
                 assert popup.visible("#fork-accounts")
                 return {
-                    "popup_and_full_page": True, "popup_width": 392, "signing_accounts": 2,
-                    "watch_accounts": 1, "default": pq["scheme"], "opt_in": linked["scheme"],
+                    "popup_and_full_page": True, "popup_width": 392, "signing_accounts": 1,
+                    "watch_accounts": 1, "default": pq["scheme"], "classical_enrollment_available": False,
                     "receive_uses_silt_address": True, "independently_decoded_qr": bool(args.zxing),
                     "account_switch_dismissed_old_receive": True,
                 }

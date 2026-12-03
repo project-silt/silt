@@ -286,7 +286,7 @@ mod tests {
             candidate.transaction_version += 1;
             assert!(!compatible(&candidate, &plan));
             candidate.transaction_version = VERSION.transaction_version;
-            candidate.spec_name = "other-chain".into();
+            candidate.spec_name = if VERSION.spec_name == "silt-pq" { "silt-sdk" } else { "silt-pq" }.into();
             assert!(!compatible(&candidate, &plan));
             candidate.spec_name = VERSION.spec_name;
             let mut changed_abis = VERSION.apis.to_vec();

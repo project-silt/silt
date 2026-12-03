@@ -4,14 +4,14 @@ Start with one task that the existing subnet already knows how to serve and scor
 
 The example uses an unused ticker, PILOT, a ten-block Yuma scoring period and a 41% miner, 41% validator, 18% owner split. It needs a finalized Silt NPoS network with subnet registration open. A local practice network or an operator-provided invitation network is sufficient. Subnet operators can share an existing Silt node.
 
-For subnet owners and stakers, we recommend a new quantum-resistant Silt account for funds and permissions. An existing worker can keep its Bittensor work key when its software requires it. [Move an existing account or operator to ML-DSA-65](#move-an-existing-silt-account-to-ml-dsa-65).
+All on-chain roles on a new Silt network use an ML-DSA-65 Silt key. Start with fresh custody and work addresses. Existing subnet software can still use its own keys for messages between workers. If those keys differ from the ones enrolled on Silt, verify which worker belongs to each UID before admitting work or assigning a grade.
 
 ## Start here with your own subnet
 
 | Who you are | Your first action | How you know it worked |
 | --- | --- | --- |
 | Owner | [Connect and fund](#1-connect-and-fund-the-pilot), then [register a subnet](#2-owner-registers-the-subnet). Publish its Silt genesis hash, netuid, ticker, worker release and scoring rules. | The finalized directory shows your subnet. The registration receipt and account balance show the SILT burn. |
-| Miner | [Enroll your work key](#3-miner-and-validator-enroll-their-keys), advertise its endpoint and [serve one job](#4-serve-one-real-task-and-score-it). | The validator verifies your signed answer and finds the same hotkey and UID in the Silt metagraph. |
+| Miner | [Enroll your work key](#3-miner-and-validator-enroll-their-keys), advertise its endpoint and [serve one job](#4-serve-one-real-task-and-score-it). | The validator verifies the signed answer and its association with the enrolled Silt UID. |
 | Subnet validator | Enroll, check your grading permit, run your existing scorer and submit its weight through the Silt adapter. | The weight transaction finalizes. At the following settled grading period you can reconcile the miner's alpha and the validator's dividend. |
 | Staker | Read the validator's commission, then [stake and unstake alpha](#5-verify-a-payout-and-back-the-grader) using your custody key. | After a dividend, your redeemable position grows. Unstaking returns the same alpha to your spendable balance. The pilot pays the transaction fee in SILT and the book can be empty. |
 
@@ -21,8 +21,8 @@ Before scheduling a cutover, list the calls your miner, validator and monitoring
 
 | Existing software | What to connect |
 | --- | --- |
-| Bittensor v9/v10 Axon, Dendrite and Synapse | Retain the worker endpoint, work messages and scorer. Replace the chain client with `SiltSubtensor` or `AsyncSiltSubtensor` for registration, metagraph discovery, endpoint publication, grading and alpha stake. The recorded wire test used real Bittensor 10.3.0 miner and grader processes. |
-| Bittensor v11 or a custom HTTP protocol | Keep the project's own server, client, request schema and hotkey authentication. V11 removed the old Axon/Dendrite/Synapse classes. Port each chain read and signed action individually. Silt's five v11-style named reads cover a subset of the SDK. The Stocktensor rehearsal below exercises a real v11 signed HTTP service and grading pipeline. |
+| Bittensor v9/v10 Axon, Dendrite and Synapse | Retain the worker endpoint, work messages and scorer. Verify each transport key's binding to the enrolled Silt work account. Replace the chain client with `SiltSubtensor` or `AsyncSiltSubtensor` for registration, metagraph discovery, endpoint publication, grading and alpha stake. The recorded wire test used real Bittensor 10.3.0 miner and grader processes. |
+| Bittensor v11 or a custom HTTP protocol | Keep the project's server and client. If it uses a classical key to authenticate requests, verify which Silt work account owns that transport identity. V11 removed the old Axon/Dendrite/Synapse classes. Port each chain read and signed action individually. Silt's five v11-style named reads cover a subset of the SDK. The Stocktensor rehearsal below exercises a real v11 signed HTTP service and grading pipeline. |
 | Plugins, indexers and custom scripts | Inventory every chain call. Match it to a supported Silt operation, fee route and signer. Pay special attention to fee conversions, commit/reveal delivery, coldkey recovery and tools that expect Finney pallet metadata. |
 
 The localnet controller used Bittensor 9.12.2 and bittensor-wallet 4.0.1 for practice account management. Stocktensor ran Bittensor 11.1.0 in its own worker environment. Keep legacy dependencies in a separate environment if the team's usual stack is v11. [Bittensor SDK migration guide](https://www.bittensor.com/docs/migration) · [Silt adapter coverage and known gaps](../substrate/clients/SUBTENSOR-COMPAT.md) · [RPC and extrinsics](developers.md)
@@ -59,6 +59,8 @@ The pilot exercises one graded period with one miner, a deterministic price feed
 
 ### Reproduce the Stocktensor run
 
+This historical rehearsal runs on v28. A v32 worker needs separate Silt on-chain credentials.
+
 Start in a clone of the [Project Silt chain repository](https://github.com/project-silt/silt). Run the following commands from its root. You need Git, Docker, a native Rust toolchain (tested with 1.100.0) and Python with `venv` (tested with 3.9). The node build uses a separate checkout of the published v28 source. The rehearsal script runs from your original checkout. Allow disk space for a Rust release build and the Docker images. The original rehearsal scripts and guide are also available at the [recorded v28 pilot revision](https://github.com/project-silt/silt/tree/00ddc4518dd30aa320fd6fa54bd832ef7cc303bb).
 
 ```sh
@@ -85,14 +87,13 @@ Each run records the genesis hash, runtime version, Wasm digest, signed work, gr
 
 ## 1. Connect and fund the pilot
 
-From the Silt checkout, use the matching `silt-wallet` binary and Python client. Operators using linked Bittensor keys also need `bittensor-wallet` in the CLI's Python environment. Create or link practice accounts in a separate wallet directory on each participant's own machine. No one needs another operator's private key. [CLI installation and account setup](siltcli.md)
+From the Silt checkout, use the matching `silt-wallet` binary and Python client. Each participant creates their own practice accounts and shares only the receiving addresses. [CLI installation and account setup](siltcli.md)
 
-When using the host CLI, select the native codec built from the same Silt checkout as the node. An older binary can reject a valid Bittensor address. Before funding a linked account, set `BT_HOT_ADDRESS` to its **public** work address and check that the codec reports both its Bittensor identity and its Silt receiving address. The commands below build into the crate's target directory and work from the project root.
+Select the native codec built from the same Silt checkout as the node. Run these commands from the project root.
 
 ```sh
 cargo build --locked --release --bins --manifest-path substrate/clients/wallet/Cargo.toml --target-dir substrate/clients/wallet/target
 export SILT_WALLET_BIN="$PWD/substrate/clients/wallet/target/release/silt-wallet"
-"$SILT_WALLET_BIN" decode-address "bittensor:$BT_HOT_ADDRESS"
 ```
 
 For the single-host five-node profile the observer normally serves `http://127.0.0.1:19945`. The network operator can check its status and genesis with `./silt-testnet status`. An operator choosing to start this private practice network uses `./silt-testnet up`. A separate host needs a reachable RPC endpoint and the expected genesis hash obtained from its operator. Loopback refers to the machine running the client. Set `SILT_RPC` and `SILT_GENESIS` to those values before signing. [Private network setup](../packages/silt-testnet/PRIVATE-NETWORK.md) · [Network launch](launch.md)
@@ -123,24 +124,24 @@ Set `export NETUID=1` on every worker, replacing `1` with PILOT’s actual numer
 
 ## 3. Miner and validator enroll their keys
 
-Each participant runs this on their own machine using their own Bittensor test wallet. Set `BT_WALLET` to its wallet name, `BT_HOTKEY_NAME` to its hotkey name, and `BT_COLD_ADDRESS` and `BT_HOT_ADDRESS` to the two original public Bittensor addresses. The local aliases below can be the same on separate machines. On a single machine use distinct aliases or separate wallet directories for each participant.
+Each miner and validator creates two Silt accounts on their own machine. On one machine, use separate wallet directories or distinct aliases for each participant.
 
 ```sh
-./siltcli --account custody wallet link-bittensor --wallet.name "$BT_WALLET" --expect-address "$BT_COLD_ADDRESS"
-./siltcli --account work wallet link-bittensor --wallet.name "$BT_WALLET" --wallet.hotkey "$BT_HOTKEY_NAME" --expect-address "$BT_HOT_ADDRESS"
+./siltcli --account custody wallet create
+./siltcli --account work wallet create
 ./siltcli --account custody wallet show
 ./siltcli --account work wallet show
 ```
 
-After both receiving addresses have fee funds, the custody key authorizes the work key and the work key claims an open slot. The following pair targets the open-admission SDK v20 pilot. For a paid or proof-of-work gate, pass the appropriate admission limit or proof to `claim-uid`.
+Set `SILT_HOT_ADDRESS` and `SILT_COLD_ADDRESS` to the displayed work and custody receiving addresses. Fund both for fees. The custody key authorizes the work key, which then claims an open slot. For a paid or proof-of-work gate, pass the appropriate admission limit or proof to `claim-uid`.
 
 ```sh
-./siltcli --account custody subnet prepare-hotkey --netuid "$NETUID" "bittensor:$BT_HOT_ADDRESS"
-./siltcli --account work subnet claim-uid --netuid "$NETUID" --coldkey "bittensor:$BT_COLD_ADDRESS"
+./siltcli --account custody subnet prepare-hotkey --netuid "$NETUID" "$SILT_HOT_ADDRESS"
+./siltcli --account work subnet claim-uid --netuid "$NETUID" --coldkey "$SILT_COLD_ADDRESS"
 ./siltcli --json subnets metagraph --netuid "$NETUID"
 ```
 
-Check the returned rows for the expected coldkey, hotkey, assigned UID and stable `staking_address`. A conventional Axon signs peer messages with an sr25519 work key. A new ML-DSA Silt coldkey can also authorize an sr25519 work key. In that case use the coldkey's ordinary Silt address in the claim. Routine serving and grading use the hotkey. The coldkey controls custody.
+Check the coldkey, hotkey, UID and stable `staking_address` in the finalized metagraph. The work key signs on-chain serving and grading operations. The custody key controls the stake.
 
 The grading validator can publish its commission with its **custody** alias, for example `./siltcli --account custody subnet hotkey-commission PILOT "$GRADER_STAKE" 10` after assigning the stable staking address from its row. This sets a 10% take. Check the active epoch rate with `./siltcli subnet validators PILOT` before delegating.
 
@@ -159,7 +160,7 @@ chain = SiltSubtensor(os.environ["SILT_RPC"], os.environ["SILT_GENESIS"],
 netuid = int(os.environ["NETUID"])
 ```
 
-In the legacy miner process, call `chain.serve_axon(netuid, axon)` with the running worker's Axon object. On the grader, read `graph = chain.metagraph(netuid)` and use `graph.axons[miner_uid]` with the existing Dendrite. Send a real job, check the responding miner's hotkey, verify its output, and record the input, result and score. Keep the owner’s task-specific code here. The node can verify weights and settle rewards, while the grader determines whether an answer satisfies the published rule. [Working signed arithmetic example](../substrate/localnet/compat_axon.py)
+For an Axon worker, publish the endpoint with `chain.serve_axon(netuid, axon, wallet=Path(work_key_path))` using the Silt ML-DSA work key (`Path` comes from `pathlib`). An existing worker may use sr25519 to authenticate off-chain messages. If it does, its Silt enrollment needs a verified binding to that transport identity. A matching IP address or a self-reported UID is insufficient. The historical rehearsal reused a single classical identity for both jobs. A fresh deployment must test its worker authentication and payment path with its two identities. [Adapter guide](../substrate/clients/SUBTENSOR-COMPAT.md)
 
 Re-read the metagraph before signing and confirm the graded hotkey still occupies that UID. For this single-miner, public-weight pilot, set `MINER_UID` to the verified UID. If the submitted answer passed the scoring rule and deserves the whole row, the **validator** submits the score:
 
@@ -202,9 +203,11 @@ A third-party subnet should repeat this acceptance with its own worker, authenti
 
 ## Move an existing Silt account to ML-DSA-65
 
-An imported Bittensor coldkey can hold SILT, nominate a chain validator and own alpha on Silt. Its transactions still use the classical sr25519 signature. A Bittensor hotkey signs subnet work or grades. Each linked UID also has a stable Silt staking address where backers delegate alpha. Run `siltcli subnet metagraph VECTOR --keys` to see those three roles. Read the key type beside the address. Both schemes use prefix 42.
+On a historical v31 practice network, an imported Bittensor coldkey can hold SILT, nominate a chain validator and own alpha on Silt. Its transactions still use the classical sr25519 signature. A Bittensor hotkey signs subnet work or grades. Each linked UID also has a stable Silt staking address where backers delegate alpha. Run `siltcli subnet metagraph VECTOR --keys` to see those three roles. Read the key type beside the address. Both schemes use prefix 42.
 
 The following procedure applies to existing assets **on Silt**. Keep the old key available until its transfers have finalized. A handover requires a signature from the current controller. Use an agreed genesis hash and a finalized node. The role handover commands require runtime v31. Substitute the actual ticker and addresses for the examples below.
+
+These steps move permissions and holdings within the original v31 practice chain. A new v32 network has its own genesis and starts with zero issuance.
 
 1. Create separate encrypted ML-DSA-65 wallets for custody and work. Record the two receiving addresses, back up the encrypted files and verify that you can unlock them. Fund both wallets for their first transactions. An existing Silt sr25519 profile is called `old` below.
 

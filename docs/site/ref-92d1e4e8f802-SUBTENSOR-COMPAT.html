@@ -20,38 +20,35 @@
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
 <div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Moving a Bittensor worker to Silt</div><article><p class="source-path">Repository guide · <code>substrate/clients/SUBTENSOR-COMPAT.md</code></p><h1 id="moving-a-bittensor-worker-to-silt">Moving a Bittensor worker to Silt</h1>
-<p>A subnet using the Bittensor v9/v10 worker stack can keep its existing Wallet, Axon, Dendrite and Synapse work protocol. A v11 team can retain its application-owned transport and test its signing and discovery against Silt. For the full owner, miner, validator and backer workflow, follow the <a href="bittensor-pilot.html">Bittensor subnet pilot</a>. Use <code>SiltSubtensor</code> for chain reads and signed subnet transactions. It uses the node’s finalized state, Silt transaction fees and the genesis hash you pin. The miner and validator can run in separate processes. The chain signer can run on a different machine.</p>
+<p>Silt’s subnet client exposes familiar metagraph, registration and grading calls. On a fresh quantum-only Silt network, miners, subnet validators and owners authorize chain operations with ML-DSA-65. A migrating subnet can retain its task format, scoring code and UID-based weights. Its off-chain work protocol needs an explicit way to authenticate the participant behind each Silt UID. <a href="bittensor-pilot.html">Bittensor subnet pilot</a></p>
 <h2 id="accounts-and-registration">Accounts and registration</h2>
-<p>For existing Silt assets, v31 adds a signed handover of subnet ownership and linked operator custody to an ML-DSA-65 wallet. The accepting operator keeps the UID and validator staking address, then registers its replacement work key. See the <a href="bittensor-pilot.html#move-an-existing-silt-account-to-ml-dsa-65">role and balance migration procedure</a>.</p>
-<p>New Silt wallets use ML-DSA-65. An operator who already has an sr25519 Bittensor wallet can leave the keys in its keystore. Link the custody account and work account under separate local names. The second command selects the named Bittensor hotkey. Replace the names, endpoint and genesis with your own.</p>
-<pre><code class="language-sh">siltcli --account owner-key wallet link-bittensor --wallet.name research
-siltcli --account work-key wallet link-bittensor --wallet.name research --wallet.hotkey worker
-siltcli --account work-key wallet show
-siltcli --rpc &quot;$SILT_RPC&quot; subnets list
+<p>Create separate Silt accounts for custody and routine work. Record each receiving address and fund each transaction sender or arrange a fee grant. The owner also needs SILT for the subnet registration burn. Set <code>SILT_RPC</code> and <code>SILT_GENESIS</code> to the endpoint and genesis hash for your network before sending transactions.</p>
+<pre><code class="language-sh">siltcli --account custody wallet create
+siltcli --account worker wallet create
+siltcli --account custody --rpc &quot;$SILT_RPC&quot; --genesis &quot;$SILT_GENESIS&quot; subnet prepare-hotkey --netuid 1 &quot;$SILT_WORK_ADDRESS&quot;
+siltcli --account worker --rpc &quot;$SILT_RPC&quot; --genesis &quot;$SILT_GENESIS&quot; subnet claim-uid --netuid 1 --coldkey &quot;$SILT_CUSTODY_ADDRESS&quot;
+siltcli --rpc &quot;$SILT_RPC&quot; --genesis &quot;$SILT_GENESIS&quot; subnet metagraph --netuid 1
 </code></pre>
-<p>The Bittensor address stays the identifier for signed work and appears in the metagraph. Use the <strong>Silt receiving address</strong> for a plain transfer. A v16 Silt CLI sender can also use <code>bittensor:5…</code>. Both reach the same Silt balance. A plain, unqualified Bittensor address on an older client refers to a different ledger account. Importing an address never moves funds between chains. A conventional work or spending key has sr25519 security. Chain validators use quantum-resistant keys.</p>
-<p>An editable subnet can start with Yuma, admit participants and later change its grading policy. The owner needs SILT for the registration burn. The custody key authorizes the work key, and the work key accepts. For an existing funded subnet these commands use its numeric ID.</p>
-<pre><code class="language-sh">siltcli --account owner-key subnet prepare-hotkey --netuid 1 &quot;bittensor:$BT_HOTKEY&quot;
-siltcli --account work-key subnet accept-hotkey --netuid 1 &quot;bittensor:$BT_COLDKEY&quot;
-siltcli subnets metagraph --netuid 1
-</code></pre>
-<p>Keep the coldkey offline during routine work. The hotkey can publish the axon endpoint and submit grades. The coldkey owns the earned alpha and can replace the work key. A registered position has a stable staking address for backers across that change. A preexisting single-key participant can keep using the original calls.</p>
-<p>For an unmodified Bittensor Axon or Dendrite, use an sr25519 work key so peers can verify its messages. A Silt ML-DSA-65 coldkey can authorize that work key using the same two CLI calls above. In that case use the coldkey's ordinary Silt receiving address in <code>accept-hotkey</code>. The Python examples below use Bittensor key pairs. For a native Silt backer, <code>siltcli subnet position</code> reads its holdings by Silt address.</p>
+<p>Replace <code>1</code> with the Silt subnet's numeric ID. The commands assume open admission and a vacant UID. If the owner requires a fee or work proof, use the published admission parameters for <code>claim-uid</code>. The custody key can be taken offline after it authorizes the work key. The worker can then publish its endpoint and submit grades. Its custody account controls the resulting alpha, and backers retain a stable staking address through a work-key rotation.</p>
 <h2 id="use-the-python-client">Use the Python client</h2>
-<p>Put <code>substrate/clients</code> on <code>PYTHONPATH</code>, install Bittensor for the worker, and supply the <code>silt-wallet</code> executable for the runtime you use. A worker with an existing <code>bt.Wallet</code> can use the object directly. Funding is on the Silt chain. Each key that sends a transaction needs an available fee route.</p>
+<p>Put <code>substrate/clients</code> on <code>PYTHONPATH</code>, install the Bittensor worker dependencies, and supply the <code>silt-wallet</code> executable. Point <code>SILT_WORK_KEY_FILE</code> at the file created for the worker. Once the custody account has run <code>prepare-hotkey</code>, the Python <code>register</code> call below is an alternative to the CLI <code>claim-uid</code> command.</p>
 <pre><code class="language-python">import os
-import bittensor as bt
+from pathlib import Path
 from silt_subtensor import SiltSubtensor
 
 chain = SiltSubtensor(os.environ[&quot;SILT_RPC&quot;], os.environ[&quot;SILT_GENESIS&quot;])
-wallet = bt.Wallet(name=&quot;research&quot;, hotkey=&quot;worker&quot;)
+wallet = Path(os.environ[&quot;SILT_WORK_KEY_FILE&quot;])
+hot = os.environ[&quot;SILT_WORK_ADDRESS&quot;]
+cold = os.environ[&quot;SILT_CUSTODY_ADDRESS&quot;]
 netuid = 1
-chain.register(wallet, netuid)  # custody signature, then work-key signature
+chain.register(wallet, netuid, custody_address=cold)
 graph = chain.metagraph(netuid)
-uid = graph.hotkeys.index(wallet.hotkey.ss58_address)
+uid = graph.hotkeys.index(hot)
 print(uid, graph.coldkeys[uid], graph.S[uid], graph.validator_permit[uid])
 </code></pre>
-<p>A miner calls <code>chain.serve_axon(netuid, axon)</code> with its running Bittensor Axon. A grader can pass the resulting <code>graph.axons[miner_uid]</code> directly to a Bittensor Dendrite. On a public-weight subnet, a permitted validator calls <code>chain.set_weights(wallet, netuid, uids, weights)</code>. The adapter applies the Bittensor SDK’s u16 weight conversion. Set <code>lite=False</code> to read weight and bond matrices. Use <code>block=&lt;finalized height&gt;</code> to reproduce a past view. Iterate over <code>graph.uids</code> to skip vacated slots.</p>
+<p>A miner publishes its reachable endpoint with <code>chain.serve_axon(netuid, axon, wallet=wallet)</code>. On a public-weight subnet, a permitted validator calls <code>chain.set_weights(wallet, netuid, uids, weights)</code> with its Silt work key file. The adapter applies the SDK’s u16 weight conversion. Set <code>lite=False</code> to read weight and bond matrices. Use <code>block=&lt;finalized height&gt;</code> to reproduce a past view. Iterate over <code>graph.uids</code> to skip vacated slots.</p>
+<p><strong>Work messages.</strong> If your Bittensor Axon, Dendrite or application expects sr25519 signatures matching metagraph hotkeys, update that check before running on the new chain. The metagraph now advertises the participant’s Silt work address. A subnet may use ML-DSA-65 to authenticate its own work messages, or define a verifiable binding between a Silt participant and a separate transport key. The adapter publishes endpoint metadata and signs chain operations. It does not create such a binding. Reuse of an off-chain sr25519 key leaves those messages dependent on classical cryptography.</p>
+<p><strong>Historical pilots.</strong> The Stocktensor v28 receipt used linked Bittensor hotkeys on the older <code>silt-sdk</code> network. The adapter retains that historical transaction and query format when connected to a supported legacy runtime. See the <a href="bittensor-pilot.html#move-an-existing-silt-account-to-ml-dsa-65">historical role handover</a> for v31. An old pilot key and a new Silt key have separate addresses and balances.</p>
 <p>The CLI also exposes <code>subnet serve-axon</code>, <code>subnet set-weights</code> and the original <code>subnet weights</code> command. With manual commit/reveal enabled validators first commit the hash of their graded row and later reveal it with the same salt and version key. Store the salt until the reveal finalizes.</p>
 <p>Silt can have vacant UIDs after a miner leaves. A validator can pass its raw scores or the output of the upstream weight helper through <code>graph.prepare_weights</code> before signing. It removes vacant targets, keeps the relative scores of the remaining targets, and retains any explicit positive vote for burn UID 65535. With empty or all-zero input it assigns equal weight to enrolled UIDs, as the stock helper does on a full roster. Use <code>on_empty=&quot;clear&quot;</code> to submit an empty row instead. If the only positive scores target vacant seats, the result is empty. For work spanning several blocks, confirm the miner's hotkey still occupies the graded UID.</p>
 <pre><code class="language-python">targets, scores = graph.prepare_weights(graded_uids, grades, on_empty=&quot;clear&quot;)
@@ -67,13 +64,12 @@ async def read_grader(rpc, genesis, netuid, hotkey):
         uid = graph.hotkeys.index(hotkey)
         return uid, bool(graph.validator_permit[uid]), graph.S[uid]
 </code></pre>
-<p>Bittensor's newer v11 SDK groups reads by topic. Silt supports five of those reads through a finalized snapshot. Given the same <code>chain</code> and <code>wallet</code> as above, both calls below refer to the same block. Supply <code>block=height</code> to replay an older one. The stake amount is in the subnet's alpha grains. This interface also exposes subnet memberships, whether commit/reveal is enabled, and its reveal period. The worker rehearsal uses Bittensor 10.3.0 for Axon and Dendrite. <a href="https://www.bittensor.com/docs/migration">Bittensor SDK migration guide</a></p>
+<p>Bittensor's newer v11 SDK groups reads by topic. Silt supports five of those reads through a finalized snapshot. Given the same <code>chain</code> and <code>wallet</code> as above, both calls below refer to the same block. Supply <code>block=height</code> to replay an older one. The stake amount is in the subnet's alpha grains. This interface also exposes subnet memberships, whether commit/reveal is enabled, and its reveal period. The historical worker rehearsal used Bittensor 10.3.0 for Axon and Dendrite. <a href="https://www.bittensor.com/docs/migration">Bittensor SDK migration guide</a></p>
 <pre><code class="language-python">from silt_reads import SiltReads
 
 snapshot = SiltReads(chain)
-hot = wallet.hotkey.ss58_address
 uid = snapshot.neurons.uid(hotkey_ss58=hot, netuid=netuid)
-position = snapshot.staking.get(wallet.coldkeypub.ss58_address, hot, netuid)
+position = snapshot.staking.get(cold, hot, netuid)
 print(snapshot.height, uid, position.rao)
 </code></pre>
 <h2 id="what-carries-over">What carries over</h2>
@@ -91,7 +87,7 @@ print(snapshot.height, uid, position.rao)
 </tr>
 <tr>
 <td>Register and publish work</td>
-<td>Independent hotkey and coldkey, registered UID and IPv4/IPv6 axon advertisement. Existing Bittensor work protocols can use the advertised external hotkey.</td>
+<td>Independent hotkey and coldkey, registered UID and IPv4/IPv6 axon advertisement. The work address in the new metagraph belongs to the ML-DSA-65 signer.</td>
 </tr>
 <tr>
 <td>Grade and earn</td>

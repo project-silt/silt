@@ -3,7 +3,7 @@
 from collections import Counter
 
 from sdk_custody import issuance
-from sdk_wallet import supports_sdk, normalize_hash, require
+from sdk_wallet import supports_runtime, normalize_hash, require
 from silt_cli_status import Scale, consensus, silt_amount
 from silt_nominations import elected_exposures
 
@@ -60,7 +60,7 @@ def parent_hash(chain, height, block):
 
 def check_version(chain, block):
     version = chain.call("state_getRuntimeVersion", block)
-    require(version and version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion")),
+    require(version and supports_runtime(version),
             "unsupported Silt runtime for staking reward replay")
     return version["specVersion"]
 

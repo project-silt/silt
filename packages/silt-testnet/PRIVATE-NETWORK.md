@@ -2,6 +2,8 @@
 
 The five-node practice network runs four validators and one observer on a single host. The observer serves wallet requests at `http://127.0.0.1:19945`. This network has its own block history, balances and Alpha Market, separate from the personal localnet on port 9944. If the host goes offline, all five nodes stop together.
 
+A fresh practice network uses quantum-only accounts. The launcher preserves the original runtime and genesis when restarting an existing network. Generate a fresh Silt wallet address for deposits.
+
 ## Open your wallet
 
 1. Run `./silt-testnet status --json` from the project directory. Copy the private network’s genesis hash.
