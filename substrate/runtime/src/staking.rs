@@ -451,7 +451,7 @@ pub fn turnover(spec: &Genesis, height: u32) -> Result<()> {
         .ok_or("session height precedes first PoS block")?;
     if offset % SESSION_LENGTH == SESSION_LENGTH - 1 {
         let next = crate::elect_funded_stake(spec.seats)?;
-        if crate::funded(&next, spec) {
+        if crate::funded(&next, spec.min_signers, spec.min_signing_stake) {
             #[cfg(feature = "sdk")]
             if crate::sdk_economy() {
                 crate::sdk::participation::save_outgoing(height);

@@ -13,6 +13,7 @@ def source_files(root):
     names = {
         "LICENSE", "NOTICE", "siltcli", "silt-localnet", "test/fixtures/market-payments.csv",
         "substrate/clients/siltcli", "substrate/runtime/src/epochs/UPSTREAM.md",
+        "substrate/sdk-node/chain-specs/mainnet-candidate.json",
     }
     for name in ("build_package.py", "package_sdk_release.py", "snapshot_sdk_source.py",
                  "SDK-OPERATORS.md", "SDK-HOLDERS.md", "PERSONAL-LOCALNET.md", "REVIEW.md",
@@ -24,7 +25,8 @@ def source_files(root):
     for name in ("sdk_docker.py", "sdk_peer_dns.py", "sdk_checkpoints.py", "sdk_subnet_workload.py",
                  "docker_handoff.py", "checkpoint_partition.py", "handoff.py",
                  "sdk_signer_rewards.py", "sdk_signer_rewards_observer.py", "sdk_cli_nominator.py",
-                 "sdk_cli_rehearsal.py", "sdk_delayed_commit.py", "sdk_peer_compatibility.py"):
+                 "sdk_cli_rehearsal.py", "sdk_delayed_commit.py", "sdk_peer_compatibility.py",
+                 "sdk_launch_quorum.py"):
         names.add("substrate/localnet/" + name)
     for name in ("runtime", "election", "consensus", "sdk-node", "clients/wallet"):
         crate = Path("substrate") / name

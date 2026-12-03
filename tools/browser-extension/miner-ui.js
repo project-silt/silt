@@ -134,7 +134,7 @@ export function mountMinerRewards(host) {
     if (!ok) {
       anchor=null; lock(false); find("refresh").disabled=true;
       find("message").textContent = !p ? "Choose an account to see its miner rewards." : !s ? "Connect your node to read miner rewards."
-        : !s.pos || s.provisional ? "Subnet miner rewards open after the first finalized NPoS block." : "This view supports Silt SDK v11–v27.";
+        : !s.pos || s.provisional ? "Subnet miner rewards open after the first finalized NPoS block." : "This view supports Silt SDK v11–v28.";
       return;
     }
     latest();

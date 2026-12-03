@@ -61,7 +61,7 @@ def parent_hash(chain, height, block):
 def check_version(chain, block):
     version = chain.call("state_getRuntimeVersion", block)
     require(version and version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion")),
-            "staking reward replay requires Silt SDK runtime v10 through v27")
+            "staking reward replay requires Silt SDK runtime v10 through v28")
     return version["specVersion"]
 
 

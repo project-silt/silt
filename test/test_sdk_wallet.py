@@ -201,7 +201,8 @@ class SigningVersionTests(unittest.TestCase):
         chain = object.__new__(sdk_wallet.Chain)
         chain.wallet = "wallet"
         chain.query = Mock(return_value={"nonce": 3})
-        for version, scheme in ((10, "ml-dsa-65"), (20, "ml-dsa-65"), (16, "sr25519"), (23, "sr25519"), (24, "ml-dsa-65")):
+        for version, scheme in ((10, "ml-dsa-65"), (20, "ml-dsa-65"), (16, "sr25519"),
+                                (23, "sr25519"), (24, "ml-dsa-65"), (28, "ml-dsa-65"), (28, "sr25519")):
             with self.subTest(version=version, scheme=scheme):
                 chain.call = Mock(return_value={"specName": "silt-sdk", "specVersion": version, "transactionVersion": 1})
                 quote = chain.prepare(None, {"Bond": {"amount": 1}}, snapshot=(8, "pinned"),
@@ -215,7 +216,7 @@ class SigningVersionTests(unittest.TestCase):
         chain.head = Mock(return_value=(8, "pinned"))
         chain.query, chain.submit = Mock(), Mock()
         known = {"specName": "silt-sdk", "specVersion": 21, "transactionVersion": 1}
-        for change in ({"specName": "other"}, {"specVersion": 28}, {"specVersion": 9},
+        for change in ({"specName": "other"}, {"specVersion": 29}, {"specVersion": 9},
                        {"transactionVersion": 2}, {"transactionVersion": True}, {"transactionVersion": None}):
             chain.call = Mock(return_value={**known, **change})
             for action in ({"Transfer": {"to": [0] * 32, "amount": 1}},

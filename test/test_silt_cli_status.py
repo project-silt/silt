@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
-from silt_cli_status import consensus, format_status, launch_params, pending_rewards, status
+from silt_cli_status import MIN_LAUNCH_KEY, consensus, format_status, launch_params, pending_rewards, status
 
 
 def as_hash(data):
@@ -89,6 +89,24 @@ class Node:
 
 
 class StatusTests(unittest.TestCase):
+    def test_founding_requirement_is_independent_of_ongoing_quorum(self):
+        class LaunchNode(Node):
+            founding = "0x04000000"
+
+            def call(self, method, *args):
+                if method == "state_getRuntimeVersion":
+                    return {"specName": "silt-sdk", "specVersion": 28}
+                if method == "state_getStorage" and args[0] == MIN_LAUNCH_KEY:
+                    return self.founding
+                return super().call(method, *args)
+
+        node = LaunchNode(18, 0)
+        view = status(node)
+        self.assertEqual((view["minimumLaunchValidators"], view["minSigners"]), (4, 3))
+        self.assertIn("Launch needs 4", format_status(view))
+        node.founding = None
+        self.assertEqual(status(node)["minimumLaunchValidators"], 3)
+
     def test_genesis_param_fields_read_minimum_and_maturity_in_runtime_order(self):
         view = launch_params(Node(18, 0), h(18))
         self.assertEqual(view, {"seats": 4, "minimumBondGrains": 150_000_000, "maturityBlocks": 1})

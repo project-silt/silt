@@ -140,7 +140,7 @@ class RewardTests(unittest.TestCase):
         self.node.history.pop(33)
         with self.assertRaisesRegex(ValueError, "no backing"):
             rewards.staking_rewards(self.node, A)
-        self.node.upgrades[33] = 28
+        self.node.upgrades[33] = 29
         with self.assertRaisesRegex(ValueError, "v10"):
             rewards.staking_rewards(self.node, A)
 

@@ -6,6 +6,8 @@ from sdk_wallet import supports_sdk, MAX_EXTRINSIC_BYTES, extrinsic_bytes, norma
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Params").
 PARAMS_KEY = "0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f"
+# FRAME storage key for SiltTransactions.MinLaunchValidators (optional u32).
+MIN_LAUNCH_KEY = "0xb2e33f60c174ac12e7b4c0ddbb3d5f587fc0d9f5c3694930deabc5fa70870e68"
 # SiltStake.Claims is a Blake2_128Concat map from rotated signing key to its owning stash.
 CLAIMS_PREFIX = "0x61a3bae22957dc8798f9a6d0137886b09c5d795d0297be56027a4b2464e33397"
 PARAMS = struct.Struct("<IIIHIQQI")
@@ -156,7 +158,7 @@ def status(chain, account_hex=None):
     best_height, best_block = chain.head(finalized=False)
     version = chain.call("state_getRuntimeVersion", final_block)
     require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
-            "siltcli status requires Silt SDK runtime v10 through v27")
+            "siltcli status requires Silt SDK runtime v10 through v28")
     state = consensus(chain, final_block)
     # Show provisional PoW rewards and bonds before checkpoints. Regular PoS reads finalized state.
     height, block = final_height, final_block
@@ -165,6 +167,14 @@ def status(chain, account_hex=None):
         if not candidate["pos"]:
             height, block, state = best_height, best_block, candidate
     params = launch_params(chain, block)
+    launch_count = state["minSigners"]
+    if version["specVersion"] >= 28:
+        stored = chain.call("state_getStorage", MIN_LAUNCH_KEY, block)
+        if stored is not None:
+            field = Scale(stored)
+            launch_count = field.number(4)
+            field.finish()
+            require(state["minSigners"] <= launch_count <= params["seats"], "invalid founding validator count")
     result = {"chain": chain.call("system_chain"), "genesis": chain.genesis,
               "phase": "PoS" if state["pos"] else "PoW",
               "best": {"height": best_height, "hash": best_block},
@@ -177,6 +187,7 @@ def status(chain, account_hex=None):
               "nextMiningDifficulty": state["nextDifficulty"] if not state["pos"] else None,
               **params,
               "electedCount": len(state["committee"]), "minSigners": state["minSigners"],
+              "minimumLaunchValidators": launch_count,
               "minSigningStakeGrains": state["minSigningStakeGrains"], "account": None,
               "signing": None}
     if account_hex is not None:
@@ -214,6 +225,9 @@ def format_status(report):
     first, end = report["firstElectionHeight"], report["terminalMiningHeight"]
     if first is None:
         lines.append(f"Waiting for the first funded election (earliest block {report['earliestElectionHeight']}).")
+        if report["minimumLaunchValidators"] != report["minSigners"]:
+            lines.append(f"Launch needs {report['minimumLaunchValidators']} elected validators. "
+                         f"Checkpoints need at least {report['minSigners']} signers and sufficient backing.")
     elif report["phase"] == "PoW":
         lines.append(f"First election at block {first}. Terminal mining block {end}.")
     else:

@@ -4,7 +4,13 @@ A Silt network starts with a shared first block and zero SILT. Miners earn the f
 
 During proof-of-work mining, participants can earn SILT, bond it or nominate a validator. **Subnet registration opens after the first NPoS block is finalized.** From then on, anyone can register a subnet by paying the registration burn. Each registered subnet gets its own alpha/SILT order book. [Starting a subnet](subnet-guide.md)
 
-The chain configurations supplied with the node are for test networks. A mainnet release still needs its own genesis, mining window, validator and stake requirements, and public join information. [SILT tokenomics and handoff parameters](tokenomics.md)
+**Block 400,000 is the earliest end of proof of work (PoW) on the mainnet candidate.** The countdown starts when the chain elects at least four validators with enough SILT backing them. With only three eligible candidates, mining continues even past block 400,000.
+
+The earliest qualifying election is at block 371,200. Miners then produce another 28,800 blocks while validators begin signing checkpoints. If the fourth operator joins later, their node can sync while they prepare their bond. The countdown begins at the block where the election qualifies. For example, if that happens at **410,000**, mining ends at **438,800**. Once validators certify that block, **438,801** is the first NPoS block.
+
+After the switch, three of four elected validators can keep finalizing blocks if their signatures represent **strictly more than two-thirds of all elected backing** and meet the network’s minimum signing stake. With four equally backed validators, the other three represent 75%. If they fall short of either stake requirement, finality waits for enough signing stake to return.
+
+A public mainnet release still needs a genesis hash, stake requirements, mining parameters and join information. [SILT tokenomics and handoff parameters](tokenomics.md)
 
 ## What a node does
 
@@ -32,17 +38,19 @@ One operator can provide a bootnode, mine, and later run an elected validator. S
 4. **Agree on the mining history.** With the current node, each operator independently checks the first funded election and compares its height, block hash and elected backing over an authenticated channel. Operators configure that agreed height and hash as the **election anchor**. Two groups of miners can see different valid elections before the first checkpoint. Operators who see different hashes reconcile their histories before enabling finality. The anchor identifies the agreed history. Stake determines who is elected on it.
 5. **Certify the handoff.** Elected validators begin signing checkpoints while miners still produce blocks. A snapshot of stake determines the committee for the final mining checkpoint. Once it certifies the last mined block, the next block requires an NPoS certificate and earns the staking subsidy. [Operator procedure](../packages/silt-testnet/SDK-OPERATORS.md)
 
-## A worked launch example
+## Rehearsal and invitation testnet examples
 
 The **invitation testnet preview** has four seats. A candidate must bond at least 0.15 SILT. The first election needs at least three elected candidates with at least 0.45 SILT of combined backing. A valid checkpoint then requires three distinct elected signers, at least 0.45 SILT of their backing, and **strictly more than two-thirds** of all elected backing. With four equal bonds, three can sign when the fourth is offline. With exactly three elected candidates, all three must sign.
 
-If the election is funded at block 26,400, the successor snapshot is at 27,600, mining ends at 28,800 and the first staking block is 28,801. At the target rate, the mining window is about one day. An election funded 100 blocks later shifts each subsequent milestone by 100 blocks. Mainnet heights remain open. [Invitation profile](../packages/silt-testnet/INVITATION-PILOT.md) · [Issuance across the switch](tokenomics.md)
+If the election is funded at block 26,400, the successor snapshot is at 27,600, mining ends at 28,800 and the first staking block is 28,801. At the target rate, the mining window is about one day. An election funded 100 blocks later shifts each subsequent milestone by 100 blocks. The mainnet candidate has a separate schedule and a four-validator founding requirement. [Invitation profile](../packages/silt-testnet/INVITATION-PILOT.md) · [Issuance across the switch](tokenomics.md)
+
+In a separate five-node test of the four-validator launch rule, mining continued past the short profile’s nominal cutoff with only three funded candidates. The fourth qualified the election at block 35. Mining ended at block 47 and staking began at block 48. One signer then went offline. The three remaining validators and an observer agreed on finalized block 66. [Localnet results](../substrate/localnet/verified-sdk-v28-launch-quorum.json) · [Run the same test](../packages/silt-testnet/SDK-OPERATORS.md#rehearse-the-mainnet-handoff-rules)
 
 ## Availability as operators join
 
 **During mining**, the network can begin with one operator. If the only miner goes offline, block production and issuance pause. The miner can resume from its saved chain database. Another connected miner can keep producing blocks during the outage. An observer can preserve a copy of the history.
 
-**At the handoff**, a single candidate cannot satisfy the invitation profile. Until enough candidates bond, mining can continue beyond the nominal end height. Once a funded election has set the actual last mining height, losing the required signers has a different effect. Mining ends at that height, and progress waits for the elected validators to complete the checkpoints. Four validators running on one machine all go offline together.
+**At the handoff**, a qualifying election fixes the final mining height. If too few validators are online to certify that block, mining stops at the cutoff and the chain waits there for the required signatures. Four validators running on one machine can all go offline together.
 
 **During staking**, continued finality depends on enough elected signing stake staying online and in contact. Observers can help others sync. New candidates can sign once elected. A node joining at this stage needs the network's authenticated election anchor as well as its specification and a reachable peer. Wallets use a node's RPC endpoint to read balances and submit signed transactions. Public wallet access can use HTTPS on a separate observer so validator RPC stays private. [Joining from separate machines](../packages/silt-testnet/SEPARATE-HOSTS.md)
 

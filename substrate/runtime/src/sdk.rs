@@ -93,8 +93,10 @@ sdk_version!(24);
 sdk_version!(25);
 #[cfg(all(feature = "release-stewards-v26", not(feature = "release-stewards-v27")))]
 sdk_version!(26);
-#[cfg(feature = "release-stewards-v27")]
+#[cfg(all(feature = "release-stewards-v27", not(feature = "launch-quorum-v28")))]
 sdk_version!(27);
+#[cfg(feature = "launch-quorum-v28")]
+sdk_version!(28);
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 
@@ -132,6 +134,10 @@ pub mod transactions {
     }
     #[pallet::storage]
     pub type Enabled<T> = StorageValue<_, bool, ValueQuery>;
+    /// Absent on existing chains. Only the two mining-phase elections read this setting.
+    #[cfg(feature = "launch-quorum-v28")]
+    #[pallet::storage]
+    pub type MinLaunchValidators<T> = StorageValue<_, u32>;
     #[pallet::genesis_config]
     #[derive(frame_support::DefaultNoBound)]
     pub struct GenesisConfig<T: Config> {
@@ -663,8 +669,29 @@ sp_api::impl_runtime_apis! {
             let parameters = serde_json::from_slice(&config).map_err(|e| e.to_string())?;
             #[cfg(feature = "steward-wire")]
             let (parameters, authority) = stewards::launch_parameters(parameters)?;
+            #[cfg(feature = "launch-quorum-v28")]
+            let (parameters, launch_count) = {
+                let mut parameters = parameters;
+                let count = parameters.as_object_mut().ok_or("expected genesis parameters")?
+                    .remove("min_launch_validators")
+                    .map(serde_json::from_value::<u32>).transpose().map_err(|e| e.to_string())?;
+                (parameters, count)
+            };
             let (spec, plan) = upgrade::launch_parameters(parameters)?;
-            configuration(&spec)?.build();
+            let config = configuration(&spec)?;
+            #[cfg(feature = "launch-quorum-v28")]
+            if let Some(count) = launch_count {
+                if count < spec.min_signers || count > u32::from(spec.seats) {
+                    return Err("min_launch_validators must be between min_signers and seats".into());
+                }
+                let last_election = (u32::MAX - 1) - (spec.pow_blocks - spec.bootstrap_height);
+                let available = issued_through(last_election.saturating_sub(spec.maturity));
+                if u128::from(count) * u128::from(spec.min_self_bond) > u128::from(available) {
+                    return Err("mined supply cannot fund the required founding self-bonds".into());
+                }
+                transactions::MinLaunchValidators::<Runtime>::put(count);
+            }
+            config.build();
             if let Some(plan) = plan { transactions::ScheduledUpgrade::<Runtime>::put(plan); }
             #[cfg(feature = "steward-wire")]
             if let Some(state) = authority { transactions::ReleaseStewards::<Runtime>::put(state); }

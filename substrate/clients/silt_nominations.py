@@ -35,7 +35,7 @@ def _snapshot(chain):
     height, block = chain.head(finalized=True)
     version = chain.call("state_getRuntimeVersion", block)
     require(version["specName"] == "silt-sdk" and supports_sdk(version["specVersion"]),
-            "staking reads require Silt SDK runtime v10 through v27")
+            "staking reads require Silt SDK runtime v10 through v28")
     return {"genesis": chain.genesis, "height": height, "block": block}
 
 

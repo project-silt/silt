@@ -35,6 +35,10 @@ enum Command {
     },
     /// Print the full SDK raw chain spec for these Silt parameters and runtime Wasm.
     BuildSpec {
+        /// Apply the reviewed mainnet candidate handoff heights and quorums.
+        /// Supply the remaining genesis parameters for an offline candidate.
+        #[arg(long)]
+        mainnet_candidate: bool,
         #[arg(long)]
         parameters: PathBuf,
         #[arg(long)]
@@ -109,13 +113,19 @@ fn main() -> sc_cli::Result<()> {
         return Ok(());
     }
     if let Some(Command::BuildSpec {
+        mainnet_candidate,
         parameters,
         runtime_wasm,
     }) = &cli.command
     {
         let spec = serde_json::from_slice(&std::fs::read(parameters)?)
             .map_err(|e| sc_cli::Error::Input(e.to_string()))?;
-        let chain = chain_spec::build_from_parameters(spec, std::fs::read(runtime_wasm)?)?;
+        let wasm = std::fs::read(runtime_wasm)?;
+        let chain = if *mainnet_candidate {
+            chain_spec::build_mainnet_candidate(spec, wasm)?
+        } else {
+            chain_spec::build_from_parameters(spec, wasm)?
+        };
         println!("{}", chain.as_json(true)?);
         return Ok(());
     }

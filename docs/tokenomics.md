@@ -2,7 +2,7 @@
 
 SILT is the native currency used to secure the Silt chain. Genesis starts with zero SILT. The first supply enters circulation through proof-of-work (PoW) mining. Once an elected set of validators can take responsibility for the chain, the same block reward goes to participants securing it through nominated proof of stake (NPoS). Subnets reward their contributors in their own alpha tokens.
 
-**Mainnet launch parameters are pending.** The node implements the handoff. A mainnet chain specification will set its earliest election height, mining window, validator count and stake thresholds.
+**The earliest final mining block for the mainnet candidate is 400,000.** By then, miners will have earned 100,000 newly issued SILT over about 13 days and 21 hours at the three-second target. A later handoff means miners earn additional block rewards. The countdown begins when a funded election yields at least four validators. The start time, mining difficulty, maturity and stake requirements still need a public genesis release. [Mainnet candidate parameters](../substrate/sdk-node/chain-specs/mainnet-candidate.json)
 
 ## Issuance per block
 
@@ -20,13 +20,26 @@ Block 42,000,000 still earns 0.25 SILT. Block 42,000,001 earns 0.125. Each halvi
 ## What triggers the switch
 
 1. **Miners distribute SILT.** A miner names a receiving account and earns the subsidy and included transaction fees. Its payout becomes spendable after the maturity period set at genesis. Holders can then lock some SILT as a validator's own bond or nominate a candidate with their SILT. Nominators keep ownership of their stake.
-2. **The first funded election sets the handoff heights.** At the configured earliest election block, the runtime elects candidates using their bonds and nominated backing. The elected set must meet both the minimum number of signing keys and the minimum total backing. If it falls short, mining continues. A subsequent bond or nomination can trigger a qualifying election. The mining window ends a configured number of blocks after that first funded election.
+2. **The first funded election sets the handoff heights.** At the configured earliest election block, the runtime elects candidates using their bonds and nominated backing. The elected set must meet the founding validator count and the minimum total backing. If the election falls short on either count, mining continues. A later bond or nomination can trigger a qualifying election. The mining window ends a configured number of blocks after that first funded election.
 3. **Validators begin signing while miners still produce blocks.** Operators compare their independently observed first-election block height and hash and configure that shared checkpoint. This identifies the mining history on which the voters were elected. Their first checkpoint vote concerns the block two heights after the election. At a later snapshot the chain selects the committee for the handoff. If the successor election falls below the funding requirements, the existing funded set carries forward.
 4. **The terminal mining block receives the last PoW subsidy.** A certificate requires the configured minimum number of distinct elected signers, the configured minimum signing stake, and **strictly more than two-thirds** of total elected backing. Once the terminal mining block is certified, its child is the first NPoS block. Without a quorum, the chain can reach its final mining height and wait there. Mining cannot extend that branch past the cutoff.
 
 The first NPoS block pays the validators whose signatures are verified for the terminal mining checkpoint and the nominators backing them. The miner keeps the reward for the preceding block. Each produced height has exactly one subsidy. Subsequent staking blocks also distribute their subsidy and included fees according to the verified signatures for the parent block. [NPoS election](../substrate/election/src/lib.rs) · [Checkpoint sequence](../substrate/sdk-node/src/consensus.rs) · [Signing rewards](../substrate/runtime/src/sdk/participation.rs)
 
-## Worked transition heights
+## Mainnet candidate
+
+The mainnet candidate starts the countdown when at least four validators are elected with the required backing. The node’s connection time has no effect on the cutoff. The **last PoW block is the height of the first qualifying election plus 28,800 blocks**. At the midpoint of that window, the chain checks the successor committee. When the elected signers certify the last PoW block, its child is the first NPoS block.
+
+| First qualifying election | Last PoW block | First NPoS block | SILT issued through mining |
+| --- | ---: | ---: | ---: |
+| 371,200 (earliest) | 400,000 | 400,001 | 100,000 |
+| 410,000 (fourth validator elected later) | 438,800 | 438,801 | 109,700 |
+
+If block 400,000 arrives before any election has qualified, miners keep earning SILT and the countdown has yet to start. The fourth candidate must qualify for election and the elected set must meet the backing requirement to start the countdown.
+
+Once NPoS begins, each checkpoint needs at least three elected signatures. Together those signers must have **strictly more than two-thirds of total elected backing** and meet the configured minimum signing stake. Three of four equally backed validators hold 75%. If an offline validator holds one-third or more, the remaining three cannot finalize. The network counts elected keys. Independent operators verify that their nodes run on separate infrastructure.
+
+## Worked testnet transition heights
 
 | Milestone | Four-validator rehearsal | Invitation preview |
 | --- | ---: | ---: |
@@ -41,7 +54,7 @@ These heights assume funding arrives at the earliest election. Both profiles all
 
 In the invitation preview the last mining block is **2,400 blocks after the actual funded election**. If that election occurs at 27,000 instead of 26,400, the last PoW block becomes 29,400 and the first NPoS block becomes 29,401. The 28,800 figure describes the earliest case, roughly one day at target. The short profile has been exercised on a partitioned local network. The day-long profile is a configuration example. [Rehearsal parameters](../packages/silt-testnet/sdk-testnet-spec.json) · [Invitation parameters](../packages/silt-testnet/sdk-invite-preview.json) · [Handoff results](../substrate/localnet/verified-sdk-v20-dec02-audit.json)
 
-An earlier JavaScript reference model used 400,000 mining blocks, an earliest staking block of 400,001, a 10 SILT self-bond and readiness thresholds of four keys and 25,000 SILT of backing. At the initial rate, those mining blocks represent 100,000 SILT and about 13.9 days at target. The native node uses the height and election rules above. Mainnet launch parameters will come from its own chain specification. [Historical reference defaults](../src/chain.mjs) · [Network launch guide](launch.md)
+An earlier JavaScript reference model used 400,000 mining blocks, an earliest staking block of 400,001, a 10 SILT self-bond and readiness thresholds of four keys and 25,000 SILT of backing. At the initial rate, those mining blocks represent 100,000 SILT and about 13.9 days at target. The native node uses the height and election rules above. The mainnet candidate fixes the earliest cutoff by block height and extends mining when the founding election is late. [Historical reference defaults](../src/chain.mjs) · [Network launch guide](launch.md)
 
 ## Issued supply, existing supply and alpha
 

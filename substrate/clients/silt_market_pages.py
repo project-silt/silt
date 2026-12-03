@@ -47,7 +47,7 @@ def read_page(chain, args, owner=None):
     side = None if owned else ("Buy" if args.side == "bid" else "Sell")
     version = chain.call("state_getRuntimeVersion", block)
     require(version.get("specName") == "silt-sdk" and supports_sdk(version.get("specVersion")),
-            "order paging requires Silt SDK runtime v10 through v27")
+            "order paging requires Silt SDK runtime v10 through v28")
     if version["specVersion"] >= 22:
         query = {"asset": asset, "after": args.after, "limit": args.limit}
         if owned:

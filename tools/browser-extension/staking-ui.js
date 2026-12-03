@@ -158,7 +158,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     if (!s) { msg = "Connect to your Silt node to see staking."; route = "Network settings"; }
     else if (!profile) { msg = "Choose a wallet account to see its stake."; route = "Manage accounts"; }
     else if (!s.pos || s.provisional) msg = "Staking opens after the chain finalizes its first NPoS block.";
-    else if (!supportsRuntime(s.version)) msg = "The staking view supports Silt SDK versions 11 through 24.";
+    else if (!supportsRuntime(s.version)) msg = "The staking view supports Silt SDK versions 11 through 28.";
     else if (!profile.vault) { msg = "Watch only. You can view stake and preview transactions."; route = "Manage accounts"; }
     notice("stake-notice", msg); notice("stake-route", route); show("stake-account-note", !!msg);
     return !!s?.pos && !s.provisional && !!profile && supportsRuntime(s.version);

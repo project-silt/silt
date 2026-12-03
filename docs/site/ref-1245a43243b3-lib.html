@@ -607,1240 +607,1249 @@
 <span id="L586">    Ok(())</span>
 <span id="L587">}</span>
 <span id="L588"></span>
-<span id="L589">fn funded(elected: &amp;Exposures, spec: &amp;Genesis) -&gt; bool {</span>
+<span id="L589">fn funded(elected: &amp;Exposures, min_members: u32, min_backing: u64) -&gt; bool {</span>
 <span id="L590">    let backing: u64 = elected.values().flat_map(|owners| owners.values()).sum();</span>
-<span id="L591">    elected.len() &gt;= spec.min_signers as usize &amp;&amp; backing &gt;= spec.min_signing_stake</span>
+<span id="L591">    elected.len() &gt;= min_members as usize &amp;&amp; backing &gt;= min_backing</span>
 <span id="L592">}</span>
 <span id="L593"></span>
-<span id="L594">// At the successor checkpoint the existing funded set continues for the first</span>
-<span id="L595">// staking session if the new election cannot meet the genesis requirements.</span>
-<span id="L596">fn update_launch_election(</span>
-<span id="L597">    spec: &amp;Genesis,</span>
-<span id="L598">    minimum: u32,</span>
-<span id="L599">    height: u32,</span>
-<span id="L600">    changed_stake: bool,</span>
-<span id="L601">) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L602">    if let Some(first) = FirstElection::&lt;Runtime&gt;::get() {</span>
-<span id="L603">        if height == first + (spec.snapshot_height - minimum) {</span>
-<span id="L604">            let successor = elect_funded_stake(spec.seats)?;</span>
-<span id="L605">            if funded(&amp;successor, spec) {</span>
-<span id="L606">                install_election(successor);</span>
-<span id="L607">            }</span>
-<span id="L608">        }</span>
-<span id="L609">    } else if height &gt;= minimum &amp;&amp; (height == minimum || changed_stake) {</span>
-<span id="L610">        #[cfg(feature = &quot;sdk&quot;)]</span>
-<span id="L611">        if sdk::transactions::Enabled::&lt;Runtime&gt;::get() {</span>
-<span id="L612">            let totals = sdk::transactions::NativeTotals::&lt;Runtime&gt;::get();</span>
-<span id="L613">            // These are necessary funding conditions. Passing them still requires</span>
-<span id="L614">            // a complete NPoS election and a check of the actual elected backing.</span>
-<span id="L615">            if totals.candidates &lt; u64::from(spec.min_signers)</span>
-<span id="L616">                || u128::from(totals.bonds)</span>
-<span id="L617">                    &lt; u128::from(spec.min_signers) * u128::from(spec.min_self_bond)</span>
-<span id="L618">                || u128::from(totals.bonds) + u128::from(totals.nominations)</span>
-<span id="L619">                    &lt; u128::from(spec.min_signing_stake)</span>
-<span id="L620">            {</span>
-<span id="L621">                return Ok(());</span>
-<span id="L622">            }</span>
-<span id="L623">        }</span>
-<span id="L624">        let first = elect_funded_stake(spec.seats)?;</span>
-<span id="L625">        if funded(&amp;first, spec) {</span>
-<span id="L626">            height</span>
-<span id="L627">                .checked_add(spec.pow_blocks - minimum)</span>
-<span id="L628">                .and_then(|h| h.checked_add(1))</span>
-<span id="L629">                .ok_or(&quot;insufficient remaining block numbers for launch&quot;)?;</span>
-<span id="L630">            install_election(first);</span>
-<span id="L631">            FirstElection::&lt;Runtime&gt;::put(height);</span>
+<span id="L594">fn launch_minimum(spec: &amp;Genesis) -&gt; u32 {</span>
+<span id="L595">    #[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L596">    if let Some(count) = sdk::transactions::MinLaunchValidators::&lt;Runtime&gt;::get() {</span>
+<span id="L597">        return count;</span>
+<span id="L598">    }</span>
+<span id="L599">    spec.min_signers</span>
+<span id="L600">}</span>
+<span id="L601"></span>
+<span id="L602">// At the successor checkpoint the existing funded set continues for the first</span>
+<span id="L603">// staking session if the new election cannot meet the genesis requirements.</span>
+<span id="L604">fn update_launch_election(</span>
+<span id="L605">    spec: &amp;Genesis,</span>
+<span id="L606">    minimum: u32,</span>
+<span id="L607">    height: u32,</span>
+<span id="L608">    changed_stake: bool,</span>
+<span id="L609">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L610">    if let Some(first) = FirstElection::&lt;Runtime&gt;::get() {</span>
+<span id="L611">        if height == first + (spec.snapshot_height - minimum) {</span>
+<span id="L612">            let successor = elect_funded_stake(spec.seats)?;</span>
+<span id="L613">            if funded(&amp;successor, launch_minimum(spec), spec.min_signing_stake) {</span>
+<span id="L614">                install_election(successor);</span>
+<span id="L615">            }</span>
+<span id="L616">        }</span>
+<span id="L617">    } else if height &gt;= minimum &amp;&amp; (height == minimum || changed_stake) {</span>
+<span id="L618">        let required = launch_minimum(spec);</span>
+<span id="L619">        #[cfg(feature = &quot;sdk&quot;)]</span>
+<span id="L620">        if sdk::transactions::Enabled::&lt;Runtime&gt;::get() {</span>
+<span id="L621">            let totals = sdk::transactions::NativeTotals::&lt;Runtime&gt;::get();</span>
+<span id="L622">            // These are necessary funding conditions. Passing them still requires</span>
+<span id="L623">            // a complete NPoS election and a check of the actual elected backing.</span>
+<span id="L624">            if totals.candidates &lt; u64::from(required)</span>
+<span id="L625">                || u128::from(totals.bonds)</span>
+<span id="L626">                    &lt; u128::from(required) * u128::from(spec.min_self_bond)</span>
+<span id="L627">                || u128::from(totals.bonds) + u128::from(totals.nominations)</span>
+<span id="L628">                    &lt; u128::from(spec.min_signing_stake)</span>
+<span id="L629">            {</span>
+<span id="L630">                return Ok(());</span>
+<span id="L631">            }</span>
 <span id="L632">        }</span>
-<span id="L633">    }</span>
-<span id="L634">    Ok(())</span>
-<span id="L635">}</span>
-<span id="L636"></span>
-<span id="L637">fn terminal_height(spec: &amp;Genesis) -&gt; Option&lt;u32&gt; {</span>
-<span id="L638">    if AnchoredLaunch::&lt;Runtime&gt;::get() {</span>
-<span id="L639">        FirstElection::&lt;Runtime&gt;::get()</span>
-<span id="L640">            .map(|h| h + (spec.pow_blocks - BootstrapHeight::&lt;Runtime&gt;::get()))</span>
-<span id="L641">    } else {</span>
-<span id="L642">        Some(spec.pow_blocks)</span>
-<span id="L643">    }</span>
+<span id="L633">        let first = elect_funded_stake(spec.seats)?;</span>
+<span id="L634">        if funded(&amp;first, required, spec.min_signing_stake) {</span>
+<span id="L635">            height</span>
+<span id="L636">                .checked_add(spec.pow_blocks - minimum)</span>
+<span id="L637">                .and_then(|h| h.checked_add(1))</span>
+<span id="L638">                .ok_or(&quot;insufficient remaining block numbers for launch&quot;)?;</span>
+<span id="L639">            install_election(first);</span>
+<span id="L640">            FirstElection::&lt;Runtime&gt;::put(height);</span>
+<span id="L641">        }</span>
+<span id="L642">    }</span>
+<span id="L643">    Ok(())</span>
 <span id="L644">}</span>
 <span id="L645"></span>
-<span id="L646">fn add_balance(owner: &amp;Account, grains: u64) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L647">    Free::&lt;Runtime&gt;::try_mutate(owner, |balance| {</span>
-<span id="L648">        let next = balance</span>
-<span id="L649">            .checked_add(grains)</span>
-<span id="L650">            .ok_or(&quot;native balance overflow&quot;)?;</span>
-<span id="L651">        accounting::replace(accounting::Bucket::Free, *balance, next)?;</span>
-<span id="L652">        *balance = next;</span>
-<span id="L653">        Ok(())</span>
-<span id="L654">    })</span>
-<span id="L655">}</span>
-<span id="L656"></span>
-<span id="L657">fn mature_reward(height: u32) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L658">    if let Some((miner, amount)) = Immature::&lt;Runtime&gt;::take(height) {</span>
-<span id="L659">        accounting::replace(accounting::Bucket::Immature, amount, 0)?;</span>
-<span id="L660">        add_balance(&amp;miner, amount)?;</span>
-<span id="L661">    }</span>
-<span id="L662">    Ok(())</span>
-<span id="L663">}</span>
-<span id="L664"></span>
-<span id="L665">pub const MAX_BLOCK_TRANSACTIONS: usize = 64;</span>
-<span id="L666">pub const MAX_BLOCK_TX_BYTES: usize = 512 * 1024;</span>
-<span id="L667"></span>
-<span id="L668">fn execute_transactions(</span>
-<span id="L669">    genesis: &amp;[u8; 32],</span>
-<span id="L670">    spec: &amp;Genesis,</span>
-<span id="L671">    height: u32,</span>
-<span id="L672">    txs: &amp;[SignedTx],</span>
-<span id="L673">) -&gt; Result&lt;u64, String&gt; {</span>
-<span id="L674">    if txs.len() &gt; MAX_BLOCK_TRANSACTIONS</span>
-<span id="L675">        || (EconomyEnabled::&lt;Runtime&gt;::get() &amp;&amp; txs.encoded_size() &gt; MAX_BLOCK_TX_BYTES)</span>
-<span id="L676">    {</span>
-<span id="L677">        return Err(&quot;block transaction capacity exceeded&quot;.into());</span>
-<span id="L678">    }</span>
-<span id="L679">    txs.iter().try_fold(0u64, |fees, tx| {</span>
-<span id="L680">        fees.checked_add(apply_tx(genesis, spec, height, tx)?)</span>
-<span id="L681">            .ok_or_else(|| &quot;fee overflow&quot;.into())</span>
-<span id="L682">    })</span>
-<span id="L683">}</span>
-<span id="L684"></span>
-<span id="L685">/// Execute eligible transactions in a disposable host overlay, in block order.</span>
-<span id="L686">#[cfg(feature = &quot;std&quot;)]</span>
-<span id="L687">fn preview_actions&lt;&#x27;a&gt;(</span>
-<span id="L688">    genesis: &amp;[u8; 32],</span>
-<span id="L689">    actions: impl Iterator&lt;Item = &amp;&#x27;a SignedTx&gt;,</span>
-<span id="L690">    strict: bool,</span>
-<span id="L691">    pos: bool,</span>
-<span id="L692">) -&gt; Result&lt;Vec&lt;SignedTx&gt;, String&gt; {</span>
-<span id="L693">    if pos != TerminalPow::&lt;Runtime&gt;::exists() || (pos &amp;&amp; !EconomyEnabled::&lt;Runtime&gt;::get()) {</span>
-<span id="L694">        return Err(&quot;transaction pool closed for this chain phase&quot;.into());</span>
-<span id="L695">    }</span>
-<span id="L696">    let height = System::block_number()</span>
-<span id="L697">        .checked_add(1)</span>
-<span id="L698">        .ok_or(&quot;height overflow&quot;)?;</span>
-<span id="L699">    apply_scheduled_upgrade(height);</span>
-<span id="L700">    mature_reward(height)?;</span>
-<span id="L701">    let spec = Params::&lt;Runtime&gt;::get();</span>
-<span id="L702">    let mut valid = Vec::new();</span>
-<span id="L703">    let mut bytes = 0usize;</span>
-<span id="L704">    let economic = EconomyEnabled::&lt;Runtime&gt;::get();</span>
-<span id="L705">    if economic {</span>
-<span id="L706">        economy::begin_block();</span>
-<span id="L707">    }</span>
-<span id="L708">    for tx in actions {</span>
-<span id="L709">        let next_bytes = bytes.saturating_add(tx.encoded_size());</span>
-<span id="L710">        let length_bytes = codec::Compact((valid.len() + 1) as u32).encoded_size();</span>
-<span id="L711">        if valid.len() &gt;= MAX_BLOCK_TRANSACTIONS</span>
-<span id="L712">            || (economic &amp;&amp; next_bytes.saturating_add(length_bytes) &gt; MAX_BLOCK_TX_BYTES)</span>
-<span id="L713">        {</span>
-<span id="L714">            if strict {</span>
-<span id="L715">                return Err(&quot;block transaction capacity exceeded&quot;.into());</span>
-<span id="L716">            }</span>
-<span id="L717">            continue;</span>
-<span id="L718">        }</span>
-<span id="L719">        let result = with_transaction_opaque_err(|| match apply_tx(genesis, &amp;spec, height, tx) {</span>
-<span id="L720">            Ok(_) =&gt; TransactionOutcome::Commit(Ok::&lt;_, String&gt;(())),</span>
-<span id="L721">            Err(e) =&gt; TransactionOutcome::Rollback(Err(e)),</span>
-<span id="L722">        })</span>
-<span id="L723">        .map_err(|_| &quot;could not open pool preview transaction&quot;.to_string())?;</span>
-<span id="L724">        match result {</span>
-<span id="L725">            Ok(()) =&gt; {</span>
-<span id="L726">                bytes = next_bytes;</span>
-<span id="L727">                valid.push(tx.clone());</span>
-<span id="L728">            }</span>
-<span id="L729">            Err(e) if strict =&gt; return Err(e),</span>
-<span id="L730">            Err(_) =&gt; continue,</span>
-<span id="L731">        }</span>
-<span id="L732">    }</span>
-<span id="L733">    Ok(valid)</span>
-<span id="L734">}</span>
-<span id="L735"></span>
-<span id="L736">#[cfg(feature = &quot;std&quot;)]</span>
-<span id="L737">pub fn preview_mining_actions&lt;&#x27;a&gt;(</span>
-<span id="L738">    genesis: &amp;[u8; 32],</span>
-<span id="L739">    actions: impl Iterator&lt;Item = &amp;&#x27;a SignedTx&gt;,</span>
-<span id="L740">    strict: bool,</span>
-<span id="L741">) -&gt; Result&lt;Vec&lt;SignedTx&gt;, String&gt; {</span>
-<span id="L742">    preview_actions(genesis, actions, strict, false)</span>
+<span id="L646">fn terminal_height(spec: &amp;Genesis) -&gt; Option&lt;u32&gt; {</span>
+<span id="L647">    if AnchoredLaunch::&lt;Runtime&gt;::get() {</span>
+<span id="L648">        FirstElection::&lt;Runtime&gt;::get()</span>
+<span id="L649">            .map(|h| h + (spec.pow_blocks - BootstrapHeight::&lt;Runtime&gt;::get()))</span>
+<span id="L650">    } else {</span>
+<span id="L651">        Some(spec.pow_blocks)</span>
+<span id="L652">    }</span>
+<span id="L653">}</span>
+<span id="L654"></span>
+<span id="L655">fn add_balance(owner: &amp;Account, grains: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L656">    Free::&lt;Runtime&gt;::try_mutate(owner, |balance| {</span>
+<span id="L657">        let next = balance</span>
+<span id="L658">            .checked_add(grains)</span>
+<span id="L659">            .ok_or(&quot;native balance overflow&quot;)?;</span>
+<span id="L660">        accounting::replace(accounting::Bucket::Free, *balance, next)?;</span>
+<span id="L661">        *balance = next;</span>
+<span id="L662">        Ok(())</span>
+<span id="L663">    })</span>
+<span id="L664">}</span>
+<span id="L665"></span>
+<span id="L666">fn mature_reward(height: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L667">    if let Some((miner, amount)) = Immature::&lt;Runtime&gt;::take(height) {</span>
+<span id="L668">        accounting::replace(accounting::Bucket::Immature, amount, 0)?;</span>
+<span id="L669">        add_balance(&amp;miner, amount)?;</span>
+<span id="L670">    }</span>
+<span id="L671">    Ok(())</span>
+<span id="L672">}</span>
+<span id="L673"></span>
+<span id="L674">pub const MAX_BLOCK_TRANSACTIONS: usize = 64;</span>
+<span id="L675">pub const MAX_BLOCK_TX_BYTES: usize = 512 * 1024;</span>
+<span id="L676"></span>
+<span id="L677">fn execute_transactions(</span>
+<span id="L678">    genesis: &amp;[u8; 32],</span>
+<span id="L679">    spec: &amp;Genesis,</span>
+<span id="L680">    height: u32,</span>
+<span id="L681">    txs: &amp;[SignedTx],</span>
+<span id="L682">) -&gt; Result&lt;u64, String&gt; {</span>
+<span id="L683">    if txs.len() &gt; MAX_BLOCK_TRANSACTIONS</span>
+<span id="L684">        || (EconomyEnabled::&lt;Runtime&gt;::get() &amp;&amp; txs.encoded_size() &gt; MAX_BLOCK_TX_BYTES)</span>
+<span id="L685">    {</span>
+<span id="L686">        return Err(&quot;block transaction capacity exceeded&quot;.into());</span>
+<span id="L687">    }</span>
+<span id="L688">    txs.iter().try_fold(0u64, |fees, tx| {</span>
+<span id="L689">        fees.checked_add(apply_tx(genesis, spec, height, tx)?)</span>
+<span id="L690">            .ok_or_else(|| &quot;fee overflow&quot;.into())</span>
+<span id="L691">    })</span>
+<span id="L692">}</span>
+<span id="L693"></span>
+<span id="L694">/// Execute eligible transactions in a disposable host overlay, in block order.</span>
+<span id="L695">#[cfg(feature = &quot;std&quot;)]</span>
+<span id="L696">fn preview_actions&lt;&#x27;a&gt;(</span>
+<span id="L697">    genesis: &amp;[u8; 32],</span>
+<span id="L698">    actions: impl Iterator&lt;Item = &amp;&#x27;a SignedTx&gt;,</span>
+<span id="L699">    strict: bool,</span>
+<span id="L700">    pos: bool,</span>
+<span id="L701">) -&gt; Result&lt;Vec&lt;SignedTx&gt;, String&gt; {</span>
+<span id="L702">    if pos != TerminalPow::&lt;Runtime&gt;::exists() || (pos &amp;&amp; !EconomyEnabled::&lt;Runtime&gt;::get()) {</span>
+<span id="L703">        return Err(&quot;transaction pool closed for this chain phase&quot;.into());</span>
+<span id="L704">    }</span>
+<span id="L705">    let height = System::block_number()</span>
+<span id="L706">        .checked_add(1)</span>
+<span id="L707">        .ok_or(&quot;height overflow&quot;)?;</span>
+<span id="L708">    apply_scheduled_upgrade(height);</span>
+<span id="L709">    mature_reward(height)?;</span>
+<span id="L710">    let spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L711">    let mut valid = Vec::new();</span>
+<span id="L712">    let mut bytes = 0usize;</span>
+<span id="L713">    let economic = EconomyEnabled::&lt;Runtime&gt;::get();</span>
+<span id="L714">    if economic {</span>
+<span id="L715">        economy::begin_block();</span>
+<span id="L716">    }</span>
+<span id="L717">    for tx in actions {</span>
+<span id="L718">        let next_bytes = bytes.saturating_add(tx.encoded_size());</span>
+<span id="L719">        let length_bytes = codec::Compact((valid.len() + 1) as u32).encoded_size();</span>
+<span id="L720">        if valid.len() &gt;= MAX_BLOCK_TRANSACTIONS</span>
+<span id="L721">            || (economic &amp;&amp; next_bytes.saturating_add(length_bytes) &gt; MAX_BLOCK_TX_BYTES)</span>
+<span id="L722">        {</span>
+<span id="L723">            if strict {</span>
+<span id="L724">                return Err(&quot;block transaction capacity exceeded&quot;.into());</span>
+<span id="L725">            }</span>
+<span id="L726">            continue;</span>
+<span id="L727">        }</span>
+<span id="L728">        let result = with_transaction_opaque_err(|| match apply_tx(genesis, &amp;spec, height, tx) {</span>
+<span id="L729">            Ok(_) =&gt; TransactionOutcome::Commit(Ok::&lt;_, String&gt;(())),</span>
+<span id="L730">            Err(e) =&gt; TransactionOutcome::Rollback(Err(e)),</span>
+<span id="L731">        })</span>
+<span id="L732">        .map_err(|_| &quot;could not open pool preview transaction&quot;.to_string())?;</span>
+<span id="L733">        match result {</span>
+<span id="L734">            Ok(()) =&gt; {</span>
+<span id="L735">                bytes = next_bytes;</span>
+<span id="L736">                valid.push(tx.clone());</span>
+<span id="L737">            }</span>
+<span id="L738">            Err(e) if strict =&gt; return Err(e),</span>
+<span id="L739">            Err(_) =&gt; continue,</span>
+<span id="L740">        }</span>
+<span id="L741">    }</span>
+<span id="L742">    Ok(valid)</span>
 <span id="L743">}</span>
 <span id="L744"></span>
 <span id="L745">#[cfg(feature = &quot;std&quot;)]</span>
-<span id="L746">pub fn preview_pos_actions&lt;&#x27;a&gt;(</span>
+<span id="L746">pub fn preview_mining_actions&lt;&#x27;a&gt;(</span>
 <span id="L747">    genesis: &amp;[u8; 32],</span>
 <span id="L748">    actions: impl Iterator&lt;Item = &amp;&#x27;a SignedTx&gt;,</span>
 <span id="L749">    strict: bool,</span>
 <span id="L750">) -&gt; Result&lt;Vec&lt;SignedTx&gt;, String&gt; {</span>
-<span id="L751">    preview_actions(genesis, actions, strict, true)</span>
+<span id="L751">    preview_actions(genesis, actions, strict, false)</span>
 <span id="L752">}</span>
 <span id="L753"></span>
-<span id="L754">fn debit_free(owner: &amp;Account, amount: u64) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L755">    Free::&lt;Runtime&gt;::try_mutate_exists(owner, |value| {</span>
-<span id="L756">        let left = value</span>
-<span id="L757">            .unwrap_or_default()</span>
-<span id="L758">            .checked_sub(amount)</span>
-<span id="L759">            .ok_or(&quot;insufficient free balance&quot;)?;</span>
-<span id="L760">        accounting::replace(accounting::Bucket::Free, value.unwrap_or_default(), left)?;</span>
-<span id="L761">        *value = (left &gt; 0).then_some(left);</span>
-<span id="L762">        Ok(())</span>
-<span id="L763">    })</span>
-<span id="L764">}</span>
-<span id="L765"></span>
-<span id="L766">fn burn_free(owner: &amp;Account, amount: u64) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L767">    debit_free(owner, amount)?;</span>
-<span id="L768"></span>
-<span id="L769">    NativeBurned::&lt;Runtime&gt;::try_mutate(|burned| {</span>
-<span id="L770">        *burned = burned.checked_add(amount).ok_or(&quot;native burn overflow&quot;)?;</span>
+<span id="L754">#[cfg(feature = &quot;std&quot;)]</span>
+<span id="L755">pub fn preview_pos_actions&lt;&#x27;a&gt;(</span>
+<span id="L756">    genesis: &amp;[u8; 32],</span>
+<span id="L757">    actions: impl Iterator&lt;Item = &amp;&#x27;a SignedTx&gt;,</span>
+<span id="L758">    strict: bool,</span>
+<span id="L759">) -&gt; Result&lt;Vec&lt;SignedTx&gt;, String&gt; {</span>
+<span id="L760">    preview_actions(genesis, actions, strict, true)</span>
+<span id="L761">}</span>
+<span id="L762"></span>
+<span id="L763">fn debit_free(owner: &amp;Account, amount: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L764">    Free::&lt;Runtime&gt;::try_mutate_exists(owner, |value| {</span>
+<span id="L765">        let left = value</span>
+<span id="L766">            .unwrap_or_default()</span>
+<span id="L767">            .checked_sub(amount)</span>
+<span id="L768">            .ok_or(&quot;insufficient free balance&quot;)?;</span>
+<span id="L769">        accounting::replace(accounting::Bucket::Free, value.unwrap_or_default(), left)?;</span>
+<span id="L770">        *value = (left &gt; 0).then_some(left);</span>
 <span id="L771">        Ok(())</span>
 <span id="L772">    })</span>
 <span id="L773">}</span>
 <span id="L774"></span>
-<span id="L775">fn apply_tx(genesis: &amp;[u8; 32], spec: &amp;Genesis, height: u32, tx: &amp;SignedTx) -&gt; Result&lt;u64, String&gt; {</span>
-<span id="L776">    apply_tx_with_outcome(genesis, spec, height, tx).map(|(fee, _)| fee)</span>
-<span id="L777">}</span>
-<span id="L778"></span>
-<span id="L779">fn apply_tx_with_outcome(</span>
-<span id="L780">    genesis: &amp;[u8; 32],</span>
-<span id="L781">    spec: &amp;Genesis,</span>
-<span id="L782">    height: u32,</span>
-<span id="L783">    tx: &amp;SignedTx,</span>
-<span id="L784">) -&gt; Result&lt;(u64, bool), String&gt; {</span>
-<span id="L785">    let account = account_auth::authenticate_tx(genesis, tx)?;</span>
-<span id="L786">    apply_authenticated_tx(genesis, spec, height, tx, account)</span>
-<span id="L787">}</span>
-<span id="L788"></span>
-<span id="L789">fn apply_authenticated_tx(</span>
-<span id="L790">    genesis: &amp;[u8; 32],</span>
-<span id="L791">    spec: &amp;Genesis,</span>
-<span id="L792">    height: u32,</span>
-<span id="L793">    tx: &amp;SignedTx,</span>
-<span id="L794">    account: Account,</span>
-<span id="L795">) -&gt; Result&lt;(u64, bool), String&gt; {</span>
-<span id="L796">    if tx.nonce != NextNonce::&lt;Runtime&gt;::get(account) {</span>
-<span id="L797">        return Err(&quot;invalid account nonce&quot;.into());</span>
-<span id="L798">    }</span>
-<span id="L799">    let fee = if EconomyEnabled::&lt;Runtime&gt;::get() {</span>
-<span id="L800">        economy::execute_signed(genesis, spec, height, &amp;account, tx)?</span>
-<span id="L801">    } else {</span>
-<span id="L802">        if !matches!(tx.action, Action::Transfer { .. })</span>
-<span id="L803">            &amp;&amp; FirstElection::&lt;Runtime&gt;::get().is_some_and(|first| {</span>
-<span id="L804">                height &gt; first + (spec.snapshot_height - BootstrapHeight::&lt;Runtime&gt;::get())</span>
-<span id="L805">            })</span>
-<span id="L806">        {</span>
-<span id="L807">            return Err(&quot;staking is closed after the final election in this fixed session&quot;.into());</span>
-<span id="L808">        }</span>
-<span id="L809">        basic_action(spec, &amp;account, &amp;tx.action)?;</span>
-<span id="L810">        (0, true)</span>
-<span id="L811">    };</span>
-<span id="L812">    NextNonce::&lt;Runtime&gt;::insert(account, tx.nonce.checked_add(1).ok_or(&quot;nonce overflow&quot;)?);</span>
-<span id="L813">    account_auth::remember(account, &amp;tx.auth);</span>
-<span id="L814">    Ok(fee)</span>
-<span id="L815">}</span>
-<span id="L816"></span>
-<span id="L817">fn basic_action(spec: &amp;Genesis, account: &amp;Account, action: &amp;Action) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L818">    let quantity = match action {</span>
-<span id="L819">        Action::Bond { amount }</span>
-<span id="L820">        | Action::Transfer { amount, .. }</span>
-<span id="L821">        | Action::Nominate { amount, .. } =&gt; *amount,</span>
-<span id="L822">        Action::Paid { .. } =&gt; return Err(&quot;unexpected nested economic action&quot;.into()),</span>
-<span id="L823">    };</span>
-<span id="L824">    if quantity == 0 {</span>
-<span id="L825">        return Err(&quot;zero amount&quot;.into());</span>
-<span id="L826">    }</span>
-<span id="L827">    let old_free = Free::&lt;Runtime&gt;::get(account);</span>
-<span id="L828">    let free = old_free</span>
-<span id="L829">        .checked_sub(quantity)</span>
-<span id="L830">        .ok_or(&quot;insufficient free balance&quot;)?;</span>
-<span id="L831">    accounting::replace(accounting::Bucket::Free, old_free, free)?;</span>
-<span id="L832">    Free::&lt;Runtime&gt;::insert(account, free);</span>
-<span id="L833">    match action {</span>
-<span id="L834">        Action::Transfer { to, .. } =&gt; add_balance(to, quantity)?,</span>
-<span id="L835">        Action::Bond { .. } =&gt; {</span>
-<span id="L836">            if SessionsEnabled::&lt;Runtime&gt;::get() &amp;&amp; !staking::can_bond(account) {</span>
-<span id="L837">                return Err(&quot;validator identity unavailable&quot;.into());</span>
-<span id="L838">            }</span>
-<span id="L839">            let previous = Bonds::&lt;Runtime&gt;::get(account);</span>
-<span id="L840">            let bonded = previous.checked_add(quantity).ok_or(&quot;bond overflow&quot;)?;</span>
-<span id="L841">            if bonded &lt; spec.min_self_bond {</span>
-<span id="L842">                return Err(&quot;candidate self-bond below minimum&quot;.into());</span>
-<span id="L843">            }</span>
-<span id="L844">            accounting::replace(accounting::Bucket::Bonds, previous, bonded)?;</span>
-<span id="L845">            Bonds::&lt;Runtime&gt;::insert(account, bonded);</span>
-<span id="L846">        }</span>
-<span id="L847">        Action::Nominate { targets, .. } =&gt; {</span>
-<span id="L848">            if targets.is_empty() || targets.len() &gt; MAX_NOMINEES {</span>
-<span id="L849">                return Err(&quot;invalid nomination size&quot;.into());</span>
-<span id="L850">            }</span>
-<span id="L851">            let mut targets = targets.clone();</span>
-<span id="L852">            targets.sort_unstable();</span>
-<span id="L853">            if targets.windows(2).any(|pair| pair[0] == pair[1])</span>
-<span id="L854">                || targets</span>
-<span id="L855">                    .iter()</span>
-<span id="L856">                    .any(|who| !Bonds::&lt;Runtime&gt;::contains_key(who))</span>
-<span id="L857">            {</span>
-<span id="L858">                return Err(&quot;invalid or repeated nomination target&quot;.into());</span>
+<span id="L775">fn burn_free(owner: &amp;Account, amount: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L776">    debit_free(owner, amount)?;</span>
+<span id="L777"></span>
+<span id="L778">    NativeBurned::&lt;Runtime&gt;::try_mutate(|burned| {</span>
+<span id="L779">        *burned = burned.checked_add(amount).ok_or(&quot;native burn overflow&quot;)?;</span>
+<span id="L780">        Ok(())</span>
+<span id="L781">    })</span>
+<span id="L782">}</span>
+<span id="L783"></span>
+<span id="L784">fn apply_tx(genesis: &amp;[u8; 32], spec: &amp;Genesis, height: u32, tx: &amp;SignedTx) -&gt; Result&lt;u64, String&gt; {</span>
+<span id="L785">    apply_tx_with_outcome(genesis, spec, height, tx).map(|(fee, _)| fee)</span>
+<span id="L786">}</span>
+<span id="L787"></span>
+<span id="L788">fn apply_tx_with_outcome(</span>
+<span id="L789">    genesis: &amp;[u8; 32],</span>
+<span id="L790">    spec: &amp;Genesis,</span>
+<span id="L791">    height: u32,</span>
+<span id="L792">    tx: &amp;SignedTx,</span>
+<span id="L793">) -&gt; Result&lt;(u64, bool), String&gt; {</span>
+<span id="L794">    let account = account_auth::authenticate_tx(genesis, tx)?;</span>
+<span id="L795">    apply_authenticated_tx(genesis, spec, height, tx, account)</span>
+<span id="L796">}</span>
+<span id="L797"></span>
+<span id="L798">fn apply_authenticated_tx(</span>
+<span id="L799">    genesis: &amp;[u8; 32],</span>
+<span id="L800">    spec: &amp;Genesis,</span>
+<span id="L801">    height: u32,</span>
+<span id="L802">    tx: &amp;SignedTx,</span>
+<span id="L803">    account: Account,</span>
+<span id="L804">) -&gt; Result&lt;(u64, bool), String&gt; {</span>
+<span id="L805">    if tx.nonce != NextNonce::&lt;Runtime&gt;::get(account) {</span>
+<span id="L806">        return Err(&quot;invalid account nonce&quot;.into());</span>
+<span id="L807">    }</span>
+<span id="L808">    let fee = if EconomyEnabled::&lt;Runtime&gt;::get() {</span>
+<span id="L809">        economy::execute_signed(genesis, spec, height, &amp;account, tx)?</span>
+<span id="L810">    } else {</span>
+<span id="L811">        if !matches!(tx.action, Action::Transfer { .. })</span>
+<span id="L812">            &amp;&amp; FirstElection::&lt;Runtime&gt;::get().is_some_and(|first| {</span>
+<span id="L813">                height &gt; first + (spec.snapshot_height - BootstrapHeight::&lt;Runtime&gt;::get())</span>
+<span id="L814">            })</span>
+<span id="L815">        {</span>
+<span id="L816">            return Err(&quot;staking is closed after the final election in this fixed session&quot;.into());</span>
+<span id="L817">        }</span>
+<span id="L818">        basic_action(spec, &amp;account, &amp;tx.action)?;</span>
+<span id="L819">        (0, true)</span>
+<span id="L820">    };</span>
+<span id="L821">    NextNonce::&lt;Runtime&gt;::insert(account, tx.nonce.checked_add(1).ok_or(&quot;nonce overflow&quot;)?);</span>
+<span id="L822">    account_auth::remember(account, &amp;tx.auth);</span>
+<span id="L823">    Ok(fee)</span>
+<span id="L824">}</span>
+<span id="L825"></span>
+<span id="L826">fn basic_action(spec: &amp;Genesis, account: &amp;Account, action: &amp;Action) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L827">    let quantity = match action {</span>
+<span id="L828">        Action::Bond { amount }</span>
+<span id="L829">        | Action::Transfer { amount, .. }</span>
+<span id="L830">        | Action::Nominate { amount, .. } =&gt; *amount,</span>
+<span id="L831">        Action::Paid { .. } =&gt; return Err(&quot;unexpected nested economic action&quot;.into()),</span>
+<span id="L832">    };</span>
+<span id="L833">    if quantity == 0 {</span>
+<span id="L834">        return Err(&quot;zero amount&quot;.into());</span>
+<span id="L835">    }</span>
+<span id="L836">    let old_free = Free::&lt;Runtime&gt;::get(account);</span>
+<span id="L837">    let free = old_free</span>
+<span id="L838">        .checked_sub(quantity)</span>
+<span id="L839">        .ok_or(&quot;insufficient free balance&quot;)?;</span>
+<span id="L840">    accounting::replace(accounting::Bucket::Free, old_free, free)?;</span>
+<span id="L841">    Free::&lt;Runtime&gt;::insert(account, free);</span>
+<span id="L842">    match action {</span>
+<span id="L843">        Action::Transfer { to, .. } =&gt; add_balance(to, quantity)?,</span>
+<span id="L844">        Action::Bond { .. } =&gt; {</span>
+<span id="L845">            if SessionsEnabled::&lt;Runtime&gt;::get() &amp;&amp; !staking::can_bond(account) {</span>
+<span id="L846">                return Err(&quot;validator identity unavailable&quot;.into());</span>
+<span id="L847">            }</span>
+<span id="L848">            let previous = Bonds::&lt;Runtime&gt;::get(account);</span>
+<span id="L849">            let bonded = previous.checked_add(quantity).ok_or(&quot;bond overflow&quot;)?;</span>
+<span id="L850">            if bonded &lt; spec.min_self_bond {</span>
+<span id="L851">                return Err(&quot;candidate self-bond below minimum&quot;.into());</span>
+<span id="L852">            }</span>
+<span id="L853">            accounting::replace(accounting::Bucket::Bonds, previous, bonded)?;</span>
+<span id="L854">            Bonds::&lt;Runtime&gt;::insert(account, bonded);</span>
+<span id="L855">        }</span>
+<span id="L856">        Action::Nominate { targets, .. } =&gt; {</span>
+<span id="L857">            if targets.is_empty() || targets.len() &gt; MAX_NOMINEES {</span>
+<span id="L858">                return Err(&quot;invalid nomination size&quot;.into());</span>
 <span id="L859">            }</span>
-<span id="L860">            let previous = Nominees::&lt;Runtime&gt;::get(account)</span>
-<span id="L861">                .map(|(amount, _)| amount)</span>
-<span id="L862">                .unwrap_or(0);</span>
-<span id="L863">            let value = previous</span>
-<span id="L864">                .checked_add(quantity)</span>
-<span id="L865">                .ok_or(&quot;nomination overflow&quot;)?;</span>
-<span id="L866">            accounting::replace(accounting::Bucket::Nominations, previous, value)?;</span>
-<span id="L867">            Nominees::&lt;Runtime&gt;::insert(account, (value, targets));</span>
-<span id="L868">        }</span>
-<span id="L869">        Action::Paid { .. } =&gt; return Err(&quot;unexpected nested economic action&quot;.into()),</span>
-<span id="L870">    }</span>
-<span id="L871">    Ok(())</span>
-<span id="L872">}</span>
-<span id="L873"></span>
-<span id="L874">// Historical native profiles pay the entire elected exposure.</span>
-<span id="L875">fn pay_elected(reward: u64, height: u32) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L876">    let exposure = Elected::&lt;Runtime&gt;::get();</span>
-<span id="L877">    distribute_reward(exposure.values(), reward, height).map(|_| ())</span>
-<span id="L878">}</span>
-<span id="L879"></span>
-<span id="L880">type RoundingCutoff = Option&lt;(u64, Account)&gt;;</span>
-<span id="L881"></span>
-<span id="L882">/// Split the entire reward among the supplied exposures. An owner backing</span>
-<span id="L883">/// several signers is rounded once, after summing those active allocations.</span>
-<span id="L884">fn distribute_reward&lt;&#x27;a&gt;(</span>
-<span id="L885">    exposures: impl Iterator&lt;Item = &amp;&#x27;a BTreeMap&lt;Account, u64&gt;&gt;,</span>
-<span id="L886">    reward: u64,</span>
-<span id="L887">    height: u32,</span>
-<span id="L888">) -&gt; Result&lt;(u64, RoundingCutoff), String&gt; {</span>
-<span id="L889">    let mut owners = BTreeMap::&lt;Account, u64&gt;::new();</span>
-<span id="L890">    for exposure in exposures {</span>
-<span id="L891">        for (&amp;who, &amp;grains) in exposure {</span>
-<span id="L892">            *owners.entry(who).or_default() += grains;</span>
-<span id="L893">        }</span>
-<span id="L894">    }</span>
-<span id="L895">    let total: u64 = owners.values().sum();</span>
-<span id="L896">    if total == 0 {</span>
-<span id="L897">        return Err(&quot;election has no backing&quot;.into());</span>
-<span id="L898">    }</span>
-<span id="L899">    let mut remainder = reward;</span>
-<span id="L900">    let mut shares = Vec::new();</span>
-<span id="L901">    for (owner, stake) in owners {</span>
-<span id="L902">        let numerator = u128::from(stake) * u128::from(reward);</span>
-<span id="L903">        let whole = (numerator / u128::from(total)) as u64;</span>
-<span id="L904">        remainder -= whole;</span>
-<span id="L905">        shares.push((owner, whole, (numerator % u128::from(total)) as u64));</span>
-<span id="L906">    }</span>
-<span id="L907">    shares.sort_unstable_by(|a, b| b.2.cmp(&amp;a.2).then_with(|| a.0.cmp(&amp;b.0)));</span>
-<span id="L908">    let cutoff = remainder.checked_sub(1).map(|i| {</span>
-<span id="L909">        let (owner, _, rem) = shares[i as usize];</span>
-<span id="L910">        (rem, owner)</span>
-<span id="L911">    });</span>
-<span id="L912">    for (i, (owner, whole, _)) in shares.into_iter().enumerate() {</span>
-<span id="L913">        let credit = whole + u64::from((i as u64) &lt; remainder);</span>
-<span id="L914">        if credit &gt; 0 || !cfg!(feature = &quot;sdk&quot;) {</span>
-<span id="L915">            reward_buy::credit_staking_reward(&amp;owner, credit, height)?;</span>
-<span id="L916">        }</span>
-<span id="L917">    }</span>
-<span id="L918">    Ok((total, cutoff))</span>
-<span id="L919">}</span>
-<span id="L920"></span>
-<span id="L921">/// Only call after the import verifier has authenticated the PoW seal or</span>
-<span id="L922">/// certificate against the parent state. Failure rolls back all FRAME writes.</span>
-<span id="L923">pub fn apply_block(</span>
-<span id="L924">    genesis: &amp;[u8; 32],</span>
-<span id="L925">    parent: &amp;[u8; 32],</span>
-<span id="L926">    height: u32,</span>
-<span id="L927">    body: &amp;Payload,</span>
-<span id="L928">) -&gt; Result&lt;Header, String&gt; {</span>
-<span id="L929">    with_transaction_opaque_err(|| {</span>
-<span id="L930">        let result = execute(genesis, parent, height, body);</span>
-<span id="L931">        if result.is_ok() {</span>
-<span id="L932">            TransactionOutcome::Commit(result)</span>
-<span id="L933">        } else {</span>
-<span id="L934">            TransactionOutcome::Rollback(result)</span>
-<span id="L935">        }</span>
-<span id="L936">    })</span>
-<span id="L937">    .map_err(|_| &quot;could not open storage transaction&quot;.to_string())??;</span>
-<span id="L938">    // The FRAME transaction-level storage key is gone before finalization.</span>
-<span id="L939">    Ok(System::finalize())</span>
-<span id="L940">}</span>
-<span id="L941"></span>
-<span id="L942">// SCALE entry point for the SDK Wasm executor. The host has already verified</span>
-<span id="L943">// the block envelope and supplies the parent state as externalities.</span>
-<span id="L944">#[cfg(target_arch = &quot;wasm32&quot;)]</span>
-<span id="L945">sp_core::wasm_export_functions! {</span>
-<span id="L946">    fn silt_apply_block(genesis: [u8; 32], parent: [u8; 32], height: u32, body: Payload) -&gt; Result&lt;Header, String&gt; {</span>
-<span id="L947">        apply_block(&amp;genesis, &amp;parent, height, &amp;body)</span>
-<span id="L948">    }</span>
+<span id="L860">            let mut targets = targets.clone();</span>
+<span id="L861">            targets.sort_unstable();</span>
+<span id="L862">            if targets.windows(2).any(|pair| pair[0] == pair[1])</span>
+<span id="L863">                || targets</span>
+<span id="L864">                    .iter()</span>
+<span id="L865">                    .any(|who| !Bonds::&lt;Runtime&gt;::contains_key(who))</span>
+<span id="L866">            {</span>
+<span id="L867">                return Err(&quot;invalid or repeated nomination target&quot;.into());</span>
+<span id="L868">            }</span>
+<span id="L869">            let previous = Nominees::&lt;Runtime&gt;::get(account)</span>
+<span id="L870">                .map(|(amount, _)| amount)</span>
+<span id="L871">                .unwrap_or(0);</span>
+<span id="L872">            let value = previous</span>
+<span id="L873">                .checked_add(quantity)</span>
+<span id="L874">                .ok_or(&quot;nomination overflow&quot;)?;</span>
+<span id="L875">            accounting::replace(accounting::Bucket::Nominations, previous, value)?;</span>
+<span id="L876">            Nominees::&lt;Runtime&gt;::insert(account, (value, targets));</span>
+<span id="L877">        }</span>
+<span id="L878">        Action::Paid { .. } =&gt; return Err(&quot;unexpected nested economic action&quot;.into()),</span>
+<span id="L879">    }</span>
+<span id="L880">    Ok(())</span>
+<span id="L881">}</span>
+<span id="L882"></span>
+<span id="L883">// Historical native profiles pay the entire elected exposure.</span>
+<span id="L884">fn pay_elected(reward: u64, height: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L885">    let exposure = Elected::&lt;Runtime&gt;::get();</span>
+<span id="L886">    distribute_reward(exposure.values(), reward, height).map(|_| ())</span>
+<span id="L887">}</span>
+<span id="L888"></span>
+<span id="L889">type RoundingCutoff = Option&lt;(u64, Account)&gt;;</span>
+<span id="L890"></span>
+<span id="L891">/// Split the entire reward among the supplied exposures. An owner backing</span>
+<span id="L892">/// several signers is rounded once, after summing those active allocations.</span>
+<span id="L893">fn distribute_reward&lt;&#x27;a&gt;(</span>
+<span id="L894">    exposures: impl Iterator&lt;Item = &amp;&#x27;a BTreeMap&lt;Account, u64&gt;&gt;,</span>
+<span id="L895">    reward: u64,</span>
+<span id="L896">    height: u32,</span>
+<span id="L897">) -&gt; Result&lt;(u64, RoundingCutoff), String&gt; {</span>
+<span id="L898">    let mut owners = BTreeMap::&lt;Account, u64&gt;::new();</span>
+<span id="L899">    for exposure in exposures {</span>
+<span id="L900">        for (&amp;who, &amp;grains) in exposure {</span>
+<span id="L901">            *owners.entry(who).or_default() += grains;</span>
+<span id="L902">        }</span>
+<span id="L903">    }</span>
+<span id="L904">    let total: u64 = owners.values().sum();</span>
+<span id="L905">    if total == 0 {</span>
+<span id="L906">        return Err(&quot;election has no backing&quot;.into());</span>
+<span id="L907">    }</span>
+<span id="L908">    let mut remainder = reward;</span>
+<span id="L909">    let mut shares = Vec::new();</span>
+<span id="L910">    for (owner, stake) in owners {</span>
+<span id="L911">        let numerator = u128::from(stake) * u128::from(reward);</span>
+<span id="L912">        let whole = (numerator / u128::from(total)) as u64;</span>
+<span id="L913">        remainder -= whole;</span>
+<span id="L914">        shares.push((owner, whole, (numerator % u128::from(total)) as u64));</span>
+<span id="L915">    }</span>
+<span id="L916">    shares.sort_unstable_by(|a, b| b.2.cmp(&amp;a.2).then_with(|| a.0.cmp(&amp;b.0)));</span>
+<span id="L917">    let cutoff = remainder.checked_sub(1).map(|i| {</span>
+<span id="L918">        let (owner, _, rem) = shares[i as usize];</span>
+<span id="L919">        (rem, owner)</span>
+<span id="L920">    });</span>
+<span id="L921">    for (i, (owner, whole, _)) in shares.into_iter().enumerate() {</span>
+<span id="L922">        let credit = whole + u64::from((i as u64) &lt; remainder);</span>
+<span id="L923">        if credit &gt; 0 || !cfg!(feature = &quot;sdk&quot;) {</span>
+<span id="L924">            reward_buy::credit_staking_reward(&amp;owner, credit, height)?;</span>
+<span id="L925">        }</span>
+<span id="L926">    }</span>
+<span id="L927">    Ok((total, cutoff))</span>
+<span id="L928">}</span>
+<span id="L929"></span>
+<span id="L930">/// Only call after the import verifier has authenticated the PoW seal or</span>
+<span id="L931">/// certificate against the parent state. Failure rolls back all FRAME writes.</span>
+<span id="L932">pub fn apply_block(</span>
+<span id="L933">    genesis: &amp;[u8; 32],</span>
+<span id="L934">    parent: &amp;[u8; 32],</span>
+<span id="L935">    height: u32,</span>
+<span id="L936">    body: &amp;Payload,</span>
+<span id="L937">) -&gt; Result&lt;Header, String&gt; {</span>
+<span id="L938">    with_transaction_opaque_err(|| {</span>
+<span id="L939">        let result = execute(genesis, parent, height, body);</span>
+<span id="L940">        if result.is_ok() {</span>
+<span id="L941">            TransactionOutcome::Commit(result)</span>
+<span id="L942">        } else {</span>
+<span id="L943">            TransactionOutcome::Rollback(result)</span>
+<span id="L944">        }</span>
+<span id="L945">    })</span>
+<span id="L946">    .map_err(|_| &quot;could not open storage transaction&quot;.to_string())??;</span>
+<span id="L947">    // The FRAME transaction-level storage key is gone before finalization.</span>
+<span id="L948">    Ok(System::finalize())</span>
 <span id="L949">}</span>
 <span id="L950"></span>
-<span id="L951">// The last v7 committee certifies the upgrade block. The new session clock</span>
-<span id="L952">// starts after that block&#x27;s transactions and outgoing backing have been paid.</span>
-<span id="L953">pub fn session_upgrade_due(height: u32) -&gt; bool {</span>
-<span id="L954">    let at = SessionUpgradeAt::&lt;Runtime&gt;::get();</span>
-<span id="L955">    at != 0</span>
-<span id="L956">        &amp;&amp; height &gt;= at</span>
-<span id="L957">        &amp;&amp; TerminalPow::&lt;Runtime&gt;::exists()</span>
-<span id="L958">        &amp;&amp; !SessionsEnabled::&lt;Runtime&gt;::get()</span>
-<span id="L959">}</span>
-<span id="L960">fn apply_scheduled_upgrade(height: u32) {</span>
-<span id="L961">    if !cfg!(feature = &quot;pre-session-upgrade&quot;) &amp;&amp; session_upgrade_due(height) {</span>
-<span id="L962">        SessionsEnabled::&lt;Runtime&gt;::put(true);</span>
-<span id="L963">        ProfileId::&lt;Runtime&gt;::put(profile_id(stored_profile().0));</span>
-<span id="L964">        SessionUpgradedAt::&lt;Runtime&gt;::put(height);</span>
-<span id="L965">    }</span>
-<span id="L966">}</span>
-<span id="L967"></span>
-<span id="L968">fn execute(</span>
-<span id="L969">    genesis: &amp;[u8; 32],</span>
-<span id="L970">    parent: &amp;[u8; 32],</span>
-<span id="L971">    height: u32,</span>
-<span id="L972">    body: &amp;Payload,</span>
-<span id="L973">) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L974">    if System::block_number().checked_add(1) != Some(height) {</span>
-<span id="L975">        return Err(&quot;nonconsecutive block height&quot;.into());</span>
-<span id="L976">    }</span>
-<span id="L977">    if ProfileId::&lt;Runtime&gt;::get() != profile_id(stored_profile().0) {</span>
-<span id="L978">        return Err(&quot;unsupported native consensus profile&quot;.into());</span>
-<span id="L979">    }</span>
-<span id="L980">    apply_scheduled_upgrade(height);</span>
-<span id="L981">    System::reset_events();</span>
-<span id="L982">    System::initialize(&amp;height, &amp;(*parent).into(), &amp;Default::default());</span>
-<span id="L983">    System::note_finished_initialize();</span>
-<span id="L984">    System::note_extrinsic(body.encode());</span>
-<span id="L985">    begin_ledger(height)?;</span>
-<span id="L986">    let spec = Params::&lt;Runtime&gt;::get();</span>
-<span id="L987">    let pos_active = TerminalPow::&lt;Runtime&gt;::exists();</span>
-<span id="L988">    match body {</span>
-<span id="L989">        Payload::Pow { miner, txs } =&gt; {</span>
-<span id="L990">            if pos_active {</span>
-<span id="L991">                return Err(&quot;mining closed&quot;.into());</span>
-<span id="L992">            }</span>
-<span id="L993">            let fees = execute_transactions(genesis, &amp;spec, height, txs)?;</span>
-<span id="L994">            let changed_stake = txs</span>
-<span id="L995">                .iter()</span>
-<span id="L996">                .any(|tx| !matches!(tx.action, Action::Transfer { .. }));</span>
-<span id="L997">            settle_pow(&amp;spec, height, miner, fees, changed_stake)?;</span>
-<span id="L998">        }</span>
-<span id="L999">        Payload::Pos =&gt; {</span>
-<span id="L1000">            if EconomyEnabled::&lt;Runtime&gt;::get() &amp;&amp; pos_active {</span>
-<span id="L1001">                return Err(&quot;economic PoS blocks must commit their transaction list&quot;.into());</span>
-<span id="L1002">            }</span>
-<span id="L1003">            settle_pos(&amp;spec, height, parent, 0)?;</span>
-<span id="L1004">        }</span>
-<span id="L1005">        Payload::PosTransactions { txs } =&gt; {</span>
-<span id="L1006">            if !EconomyEnabled::&lt;Runtime&gt;::get() || !pos_active {</span>
-<span id="L1007">                return Err(&quot;economic transactions require the finalized handoff&quot;.into());</span>
-<span id="L1008">            }</span>
-<span id="L1009">            let fees = execute_transactions(genesis, &amp;spec, height, txs)?;</span>
-<span id="L1010">            settle_pos(&amp;spec, height, parent, fees)?;</span>
-<span id="L1011">        }</span>
-<span id="L1012">    }</span>
-<span id="L1013">    finish_ledger(&amp;spec, height)?;</span>
-<span id="L1014">    System::note_applied_extrinsic(&amp;Ok(Default::default()), Default::default());</span>
-<span id="L1015">    System::note_finished_extrinsics();</span>
-<span id="L1016">    Ok(())</span>
-<span id="L1017">}</span>
-<span id="L1018"></span>
-<span id="L1019">fn begin_ledger(height: u32) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1020">    mature_reward(height)?;</span>
-<span id="L1021">    if EconomyEnabled::&lt;Runtime&gt;::get() {</span>
-<span id="L1022">        economy::begin_block();</span>
-<span id="L1023">    }</span>
-<span id="L1024">    Ok(())</span>
-<span id="L1025">}</span>
-<span id="L1026"></span>
-<span id="L1027">fn settle_pow(</span>
-<span id="L1028">    spec: &amp;Genesis,</span>
-<span id="L1029">    height: u32,</span>
-<span id="L1030">    miner: &amp;Account,</span>
-<span id="L1031">    fees: u64,</span>
-<span id="L1032">    changed_stake: bool,</span>
-<span id="L1033">) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1034">    let reward = subsidy(height);</span>
-<span id="L1035">    let payout = reward.checked_add(fees).ok_or(&quot;coinbase overflow&quot;)?;</span>
-<span id="L1036">    if payout &gt; 0 {</span>
-<span id="L1037">        let unlock = height</span>
-<span id="L1038">            .checked_add(spec.maturity)</span>
-<span id="L1039">            .ok_or(&quot;coinbase unlock overflow&quot;)?;</span>
-<span id="L1040">        let before = Immature::&lt;Runtime&gt;::get(unlock).map_or(0, |row| row.1);</span>
-<span id="L1041">        accounting::replace(accounting::Bucket::Immature, before, payout)?;</span>
-<span id="L1042">        Immature::&lt;Runtime&gt;::insert(unlock, (*miner, payout));</span>
-<span id="L1043">    }</span>
-<span id="L1044">    PowIssued::&lt;Runtime&gt;::put(PowIssued::&lt;Runtime&gt;::get() + reward);</span>
-<span id="L1045">    let bootstrap_height = BootstrapHeight::&lt;Runtime&gt;::get();</span>
-<span id="L1046">    if AnchoredLaunch::&lt;Runtime&gt;::get() {</span>
-<span id="L1047">        update_launch_election(spec, bootstrap_height, height, changed_stake)?;</span>
-<span id="L1048">    } else if height == bootstrap_height || height == spec.snapshot_height {</span>
-<span id="L1049">        lock_election(spec)?;</span>
-<span id="L1050">    }</span>
-<span id="L1051">    Ok(())</span>
-<span id="L1052">}</span>
-<span id="L1053"></span>
-<span id="L1054">fn settle_pos(spec: &amp;Genesis, height: u32, parent: &amp;[u8; 32], fees: u64) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1055">    settle_staking_block(spec, height, parent, fees, pay_elected)</span>
-<span id="L1056">}</span>
-<span id="L1057"></span>
-<span id="L1058">fn settle_staking_block(</span>
-<span id="L1059">    spec: &amp;Genesis,</span>
-<span id="L1060">    height: u32,</span>
-<span id="L1061">    parent: &amp;[u8; 32],</span>
-<span id="L1062">    fees: u64,</span>
-<span id="L1063">    pay: impl FnOnce(u64, u32) -&gt; Result&lt;(), String&gt;,</span>
-<span id="L1064">) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1065">    if !TerminalPow::&lt;Runtime&gt;::exists() {</span>
-<span id="L1066">        if terminal_height(spec).and_then(|h| h.checked_add(1)) != Some(height) {</span>
-<span id="L1067">            return Err(&quot;first PoS child must extend the checkpoint&quot;.into());</span>
-<span id="L1068">        }</span>
-<span id="L1069">        let members = committee();</span>
-<span id="L1070">        if members.len() &lt; spec.min_signers as usize</span>
-<span id="L1071">            || members.iter().map(|m| m.1).sum::&lt;u64&gt;() &lt; spec.min_signing_stake</span>
-<span id="L1072">        {</span>
-<span id="L1073">            return Err(&quot;insufficient elected checkpoint backing&quot;.into());</span>
-<span id="L1074">        }</span>
-<span id="L1075">        TerminalPow::&lt;Runtime&gt;::put(parent);</span>
-<span id="L1076">    }</span>
-<span id="L1077">    let reward = subsidy(height);</span>
-<span id="L1078">    pay(</span>
-<span id="L1079">        reward.checked_add(fees).ok_or(&quot;staking payout overflow&quot;)?,</span>
-<span id="L1080">        height,</span>
-<span id="L1081">    )?;</span>
-<span id="L1082">    reward_buy::on_block(height)?;</span>
-<span id="L1083">    PosIssued::&lt;Runtime&gt;::put(PosIssued::&lt;Runtime&gt;::get() + reward);</span>
-<span id="L1084">    Ok(())</span>
-<span id="L1085">}</span>
-<span id="L1086"></span>
-<span id="L1087">fn finish_ledger(spec: &amp;Genesis, height: u32) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1088">    if SessionsEnabled::&lt;Runtime&gt;::get() &amp;&amp; TerminalPow::&lt;Runtime&gt;::exists() {</span>
-<span id="L1089">        staking::turnover(spec, height)?;</span>
-<span id="L1090">    }</span>
-<span id="L1091">    audit(height)</span>
-<span id="L1092">}</span>
-<span id="L1093"></span>
-<span id="L1094">fn audit(height: u32) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1095">    let pow = PowIssued::&lt;Runtime&gt;::get();</span>
-<span id="L1096">    let pos = PosIssued::&lt;Runtime&gt;::get();</span>
-<span id="L1097">    if pow.checked_add(pos) != Some(issued_through(height)) {</span>
-<span id="L1098">        return Err(&quot;issuance disagrees with the subsidy schedule&quot;.into());</span>
+<span id="L951">// SCALE entry point for the SDK Wasm executor. The host has already verified</span>
+<span id="L952">// the block envelope and supplies the parent state as externalities.</span>
+<span id="L953">#[cfg(target_arch = &quot;wasm32&quot;)]</span>
+<span id="L954">sp_core::wasm_export_functions! {</span>
+<span id="L955">    fn silt_apply_block(genesis: [u8; 32], parent: [u8; 32], height: u32, body: Payload) -&gt; Result&lt;Header, String&gt; {</span>
+<span id="L956">        apply_block(&amp;genesis, &amp;parent, height, &amp;body)</span>
+<span id="L957">    }</span>
+<span id="L958">}</span>
+<span id="L959"></span>
+<span id="L960">// The last v7 committee certifies the upgrade block. The new session clock</span>
+<span id="L961">// starts after that block&#x27;s transactions and outgoing backing have been paid.</span>
+<span id="L962">pub fn session_upgrade_due(height: u32) -&gt; bool {</span>
+<span id="L963">    let at = SessionUpgradeAt::&lt;Runtime&gt;::get();</span>
+<span id="L964">    at != 0</span>
+<span id="L965">        &amp;&amp; height &gt;= at</span>
+<span id="L966">        &amp;&amp; TerminalPow::&lt;Runtime&gt;::exists()</span>
+<span id="L967">        &amp;&amp; !SessionsEnabled::&lt;Runtime&gt;::get()</span>
+<span id="L968">}</span>
+<span id="L969">fn apply_scheduled_upgrade(height: u32) {</span>
+<span id="L970">    if !cfg!(feature = &quot;pre-session-upgrade&quot;) &amp;&amp; session_upgrade_due(height) {</span>
+<span id="L971">        SessionsEnabled::&lt;Runtime&gt;::put(true);</span>
+<span id="L972">        ProfileId::&lt;Runtime&gt;::put(profile_id(stored_profile().0));</span>
+<span id="L973">        SessionUpgradedAt::&lt;Runtime&gt;::put(height);</span>
+<span id="L974">    }</span>
+<span id="L975">}</span>
+<span id="L976"></span>
+<span id="L977">fn execute(</span>
+<span id="L978">    genesis: &amp;[u8; 32],</span>
+<span id="L979">    parent: &amp;[u8; 32],</span>
+<span id="L980">    height: u32,</span>
+<span id="L981">    body: &amp;Payload,</span>
+<span id="L982">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L983">    if System::block_number().checked_add(1) != Some(height) {</span>
+<span id="L984">        return Err(&quot;nonconsecutive block height&quot;.into());</span>
+<span id="L985">    }</span>
+<span id="L986">    if ProfileId::&lt;Runtime&gt;::get() != profile_id(stored_profile().0) {</span>
+<span id="L987">        return Err(&quot;unsupported native consensus profile&quot;.into());</span>
+<span id="L988">    }</span>
+<span id="L989">    apply_scheduled_upgrade(height);</span>
+<span id="L990">    System::reset_events();</span>
+<span id="L991">    System::initialize(&amp;height, &amp;(*parent).into(), &amp;Default::default());</span>
+<span id="L992">    System::note_finished_initialize();</span>
+<span id="L993">    System::note_extrinsic(body.encode());</span>
+<span id="L994">    begin_ledger(height)?;</span>
+<span id="L995">    let spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L996">    let pos_active = TerminalPow::&lt;Runtime&gt;::exists();</span>
+<span id="L997">    match body {</span>
+<span id="L998">        Payload::Pow { miner, txs } =&gt; {</span>
+<span id="L999">            if pos_active {</span>
+<span id="L1000">                return Err(&quot;mining closed&quot;.into());</span>
+<span id="L1001">            }</span>
+<span id="L1002">            let fees = execute_transactions(genesis, &amp;spec, height, txs)?;</span>
+<span id="L1003">            let changed_stake = txs</span>
+<span id="L1004">                .iter()</span>
+<span id="L1005">                .any(|tx| !matches!(tx.action, Action::Transfer { .. }));</span>
+<span id="L1006">            settle_pow(&amp;spec, height, miner, fees, changed_stake)?;</span>
+<span id="L1007">        }</span>
+<span id="L1008">        Payload::Pos =&gt; {</span>
+<span id="L1009">            if EconomyEnabled::&lt;Runtime&gt;::get() &amp;&amp; pos_active {</span>
+<span id="L1010">                return Err(&quot;economic PoS blocks must commit their transaction list&quot;.into());</span>
+<span id="L1011">            }</span>
+<span id="L1012">            settle_pos(&amp;spec, height, parent, 0)?;</span>
+<span id="L1013">        }</span>
+<span id="L1014">        Payload::PosTransactions { txs } =&gt; {</span>
+<span id="L1015">            if !EconomyEnabled::&lt;Runtime&gt;::get() || !pos_active {</span>
+<span id="L1016">                return Err(&quot;economic transactions require the finalized handoff&quot;.into());</span>
+<span id="L1017">            }</span>
+<span id="L1018">            let fees = execute_transactions(genesis, &amp;spec, height, txs)?;</span>
+<span id="L1019">            settle_pos(&amp;spec, height, parent, fees)?;</span>
+<span id="L1020">        }</span>
+<span id="L1021">    }</span>
+<span id="L1022">    finish_ledger(&amp;spec, height)?;</span>
+<span id="L1023">    System::note_applied_extrinsic(&amp;Ok(Default::default()), Default::default());</span>
+<span id="L1024">    System::note_finished_extrinsics();</span>
+<span id="L1025">    Ok(())</span>
+<span id="L1026">}</span>
+<span id="L1027"></span>
+<span id="L1028">fn begin_ledger(height: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1029">    mature_reward(height)?;</span>
+<span id="L1030">    if EconomyEnabled::&lt;Runtime&gt;::get() {</span>
+<span id="L1031">        economy::begin_block();</span>
+<span id="L1032">    }</span>
+<span id="L1033">    Ok(())</span>
+<span id="L1034">}</span>
+<span id="L1035"></span>
+<span id="L1036">fn settle_pow(</span>
+<span id="L1037">    spec: &amp;Genesis,</span>
+<span id="L1038">    height: u32,</span>
+<span id="L1039">    miner: &amp;Account,</span>
+<span id="L1040">    fees: u64,</span>
+<span id="L1041">    changed_stake: bool,</span>
+<span id="L1042">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1043">    let reward = subsidy(height);</span>
+<span id="L1044">    let payout = reward.checked_add(fees).ok_or(&quot;coinbase overflow&quot;)?;</span>
+<span id="L1045">    if payout &gt; 0 {</span>
+<span id="L1046">        let unlock = height</span>
+<span id="L1047">            .checked_add(spec.maturity)</span>
+<span id="L1048">            .ok_or(&quot;coinbase unlock overflow&quot;)?;</span>
+<span id="L1049">        let before = Immature::&lt;Runtime&gt;::get(unlock).map_or(0, |row| row.1);</span>
+<span id="L1050">        accounting::replace(accounting::Bucket::Immature, before, payout)?;</span>
+<span id="L1051">        Immature::&lt;Runtime&gt;::insert(unlock, (*miner, payout));</span>
+<span id="L1052">    }</span>
+<span id="L1053">    PowIssued::&lt;Runtime&gt;::put(PowIssued::&lt;Runtime&gt;::get() + reward);</span>
+<span id="L1054">    let bootstrap_height = BootstrapHeight::&lt;Runtime&gt;::get();</span>
+<span id="L1055">    if AnchoredLaunch::&lt;Runtime&gt;::get() {</span>
+<span id="L1056">        update_launch_election(spec, bootstrap_height, height, changed_stake)?;</span>
+<span id="L1057">    } else if height == bootstrap_height || height == spec.snapshot_height {</span>
+<span id="L1058">        lock_election(spec)?;</span>
+<span id="L1059">    }</span>
+<span id="L1060">    Ok(())</span>
+<span id="L1061">}</span>
+<span id="L1062"></span>
+<span id="L1063">fn settle_pos(spec: &amp;Genesis, height: u32, parent: &amp;[u8; 32], fees: u64) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1064">    settle_staking_block(spec, height, parent, fees, pay_elected)</span>
+<span id="L1065">}</span>
+<span id="L1066"></span>
+<span id="L1067">fn settle_staking_block(</span>
+<span id="L1068">    spec: &amp;Genesis,</span>
+<span id="L1069">    height: u32,</span>
+<span id="L1070">    parent: &amp;[u8; 32],</span>
+<span id="L1071">    fees: u64,</span>
+<span id="L1072">    pay: impl FnOnce(u64, u32) -&gt; Result&lt;(), String&gt;,</span>
+<span id="L1073">) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1074">    if !TerminalPow::&lt;Runtime&gt;::exists() {</span>
+<span id="L1075">        if terminal_height(spec).and_then(|h| h.checked_add(1)) != Some(height) {</span>
+<span id="L1076">            return Err(&quot;first PoS child must extend the checkpoint&quot;.into());</span>
+<span id="L1077">        }</span>
+<span id="L1078">        let members = committee();</span>
+<span id="L1079">        if members.len() &lt; spec.min_signers as usize</span>
+<span id="L1080">            || members.iter().map(|m| m.1).sum::&lt;u64&gt;() &lt; spec.min_signing_stake</span>
+<span id="L1081">        {</span>
+<span id="L1082">            return Err(&quot;insufficient elected checkpoint backing&quot;.into());</span>
+<span id="L1083">        }</span>
+<span id="L1084">        TerminalPow::&lt;Runtime&gt;::put(parent);</span>
+<span id="L1085">    }</span>
+<span id="L1086">    let reward = subsidy(height);</span>
+<span id="L1087">    pay(</span>
+<span id="L1088">        reward.checked_add(fees).ok_or(&quot;staking payout overflow&quot;)?,</span>
+<span id="L1089">        height,</span>
+<span id="L1090">    )?;</span>
+<span id="L1091">    reward_buy::on_block(height)?;</span>
+<span id="L1092">    PosIssued::&lt;Runtime&gt;::put(PosIssued::&lt;Runtime&gt;::get() + reward);</span>
+<span id="L1093">    Ok(())</span>
+<span id="L1094">}</span>
+<span id="L1095"></span>
+<span id="L1096">fn finish_ledger(spec: &amp;Genesis, height: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1097">    if SessionsEnabled::&lt;Runtime&gt;::get() &amp;&amp; TerminalPow::&lt;Runtime&gt;::exists() {</span>
+<span id="L1098">        staking::turnover(spec, height)?;</span>
 <span id="L1099">    }</span>
-<span id="L1100">    if TerminalPow::&lt;Runtime&gt;::exists() {</span>
-<span id="L1101">        let cutoff =</span>
-<span id="L1102">            terminal_height(&amp;Params::&lt;Runtime&gt;::get()).ok_or(&quot;missing funded launch election&quot;)?;</span>
-<span id="L1103">        if pow != issued_through(cutoff) || height &lt;= cutoff {</span>
-<span id="L1104">            return Err(&quot;handoff issuance mismatch&quot;.into());</span>
-<span id="L1105">        }</span>
-<span id="L1106">    } else if pos != 0 {</span>
-<span id="L1107">        return Err(&quot;premature PoS issuance&quot;.into());</span>
+<span id="L1100">    audit(height)</span>
+<span id="L1101">}</span>
+<span id="L1102"></span>
+<span id="L1103">fn audit(height: u32) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1104">    let pow = PowIssued::&lt;Runtime&gt;::get();</span>
+<span id="L1105">    let pos = PosIssued::&lt;Runtime&gt;::get();</span>
+<span id="L1106">    if pow.checked_add(pos) != Some(issued_through(height)) {</span>
+<span id="L1107">        return Err(&quot;issuance disagrees with the subsidy schedule&quot;.into());</span>
 <span id="L1108">    }</span>
-<span id="L1109">    let holdings = accounting::block_holdings()?;</span>
-<span id="L1110">    let economic_custody = if EconomyEnabled::&lt;Runtime&gt;::get() {</span>
-<span id="L1111">        u128::from(market::native_escrow())</span>
-<span id="L1112">            + u128::from(reward_buy::native_escrow())</span>
-<span id="L1113">            + u128::from(services::native_escrow())</span>
-<span id="L1114">            + u128::from(economy::sponsor_escrow())</span>
-<span id="L1115">            + u128::from(staking::unbonding_total())</span>
-<span id="L1116">            + u128::from(NativeBurned::&lt;Runtime&gt;::get())</span>
-<span id="L1117">    } else {</span>
-<span id="L1118">        0</span>
-<span id="L1119">    };</span>
-<span id="L1120">    if holdings + economic_custody != u128::from(issued_through(height)) {</span>
-<span id="L1121">        return Err(&quot;balances and issuance disagree&quot;.into());</span>
-<span id="L1122">    }</span>
-<span id="L1123">    Ok(())</span>
-<span id="L1124">}</span>
-<span id="L1125"></span>
-<span id="L1126">#[derive(Serialize, Debug, PartialEq, Eq)]</span>
-<span id="L1127">pub struct Status {</span>
-<span id="L1128">    pub profile_version: u32,</span>
-<span id="L1129">    pub profile_id: [u8; 32],</span>
-<span id="L1130">    pub height: u32,</span>
-<span id="L1131">    pub snapshot_height: u32,</span>
-<span id="L1132">    #[serde(skip_serializing_if = &quot;is_zero&quot;)]</span>
-<span id="L1133">    pub bootstrap_height: u32,</span>
-<span id="L1134">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
-<span id="L1135">    pub first_election: Option&lt;u32&gt;,</span>
-<span id="L1136">    pub pow_issued: u64,</span>
-<span id="L1137">    pub pos_issued: u64,</span>
-<span id="L1138">    pub total_issued: u64,</span>
-<span id="L1139">    #[serde(skip_serializing_if = &quot;zero_grains&quot;)]</span>
-<span id="L1140">    pub native_burned: u64,</span>
-<span id="L1141">    #[serde(skip_serializing_if = &quot;Vec::is_empty&quot;)]</span>
-<span id="L1142">    pub receipts: Vec&lt;economy::Receipt&gt;,</span>
-<span id="L1143">    pub pos_active: bool,</span>
-<span id="L1144">    pub terminal_pow_hash: Option&lt;[u8; 32]&gt;,</span>
-<span id="L1145">    pub balances: Vec&lt;(Account, u64)&gt;,</span>
-<span id="L1146">    pub bonds: Vec&lt;(Account, u64)&gt;,</span>
-<span id="L1147">    pub nominations: Vec&lt;(Account, u64, Vec&lt;Account&gt;)&gt;,</span>
-<span id="L1148">    pub immature: Vec&lt;(u32, Account, u64)&gt;,</span>
-<span id="L1149">    pub nonces: Vec&lt;(Account, u64)&gt;,</span>
-<span id="L1150">    pub committee: Vec&lt;(Account, u64)&gt;,</span>
-<span id="L1151">}</span>
-<span id="L1152"></span>
-<span id="L1153">fn zero_grains(v: &amp;u64) -&gt; bool {</span>
-<span id="L1154">    *v == 0</span>
-<span id="L1155">}</span>
-<span id="L1156"></span>
-<span id="L1157">fn is_zero(height: &amp;u32) -&gt; bool {</span>
-<span id="L1158">    *height == 0</span>
-<span id="L1159">}</span>
-<span id="L1160"></span>
-<span id="L1161">pub fn status() -&gt; Status {</span>
-<span id="L1162">    let pow_issued = PowIssued::&lt;Runtime&gt;::get();</span>
-<span id="L1163">    let pos_issued = PosIssued::&lt;Runtime&gt;::get();</span>
-<span id="L1164">    let terminal_pow_hash = TerminalPow::&lt;Runtime&gt;::get();</span>
-<span id="L1165">    let mut balances: Vec&lt;_&gt; = Free::&lt;Runtime&gt;::iter().collect();</span>
-<span id="L1166">    let mut bonds: Vec&lt;_&gt; = Bonds::&lt;Runtime&gt;::iter().collect();</span>
-<span id="L1167">    let mut nonces: Vec&lt;_&gt; = NextNonce::&lt;Runtime&gt;::iter().collect();</span>
-<span id="L1168">    let mut nominations: Vec&lt;_&gt; = Nominees::&lt;Runtime&gt;::iter()</span>
-<span id="L1169">        .map(|(who, (v, t))| (who, v, t))</span>
-<span id="L1170">        .collect();</span>
-<span id="L1171">    let mut immature: Vec&lt;_&gt; = Immature::&lt;Runtime&gt;::iter()</span>
-<span id="L1172">        .map(|(h, (who, v))| (h, who, v))</span>
-<span id="L1173">        .collect();</span>
-<span id="L1174">    balances.sort_unstable();</span>
-<span id="L1175">    bonds.sort_unstable();</span>
-<span id="L1176">    nonces.sort_unstable();</span>
-<span id="L1177">    nominations.sort_unstable();</span>
-<span id="L1178">    immature.sort_unstable();</span>
-<span id="L1179">    Status {</span>
-<span id="L1180">        profile_version: stored_profile().1,</span>
-<span id="L1181">        profile_id: ProfileId::&lt;Runtime&gt;::get(),</span>
-<span id="L1182">        height: System::block_number(),</span>
-<span id="L1183">        snapshot_height: Params::&lt;Runtime&gt;::get().snapshot_height,</span>
-<span id="L1184">        bootstrap_height: BootstrapHeight::&lt;Runtime&gt;::get(),</span>
-<span id="L1185">        first_election: FirstElection::&lt;Runtime&gt;::get(),</span>
-<span id="L1186">        pow_issued,</span>
-<span id="L1187">        pos_issued,</span>
-<span id="L1188">        total_issued: pow_issued + pos_issued,</span>
-<span id="L1189">        native_burned: NativeBurned::&lt;Runtime&gt;::get(),</span>
-<span id="L1190">        receipts: economy::receipts(),</span>
-<span id="L1191">        pos_active: terminal_pow_hash.is_some(),</span>
-<span id="L1192">        terminal_pow_hash,</span>
-<span id="L1193">        balances,</span>
-<span id="L1194">        bonds,</span>
-<span id="L1195">        nominations,</span>
-<span id="L1196">        immature,</span>
-<span id="L1197">        nonces,</span>
-<span id="L1198">        committee: committee(),</span>
-<span id="L1199">    }</span>
-<span id="L1200">}</span>
-<span id="L1201"></span>
-<span id="L1202">#[cfg(test)]</span>
-<span id="L1203">mod tests {</span>
-<span id="L1204">    use super::*;</span>
-<span id="L1205">    use silt_consensus::Signer;</span>
-<span id="L1206">    const DOMAIN: [u8; 32] = [9; 32];</span>
-<span id="L1207">    fn config() -&gt; Genesis {</span>
-<span id="L1208">        Genesis {</span>
-<span id="L1209">            pow_blocks: 6,</span>
-<span id="L1210">            snapshot_height: 4,</span>
-<span id="L1211">            bootstrap_height: 0,</span>
-<span id="L1212">            pow_bootstrap_recovery: false,</span>
-<span id="L1213">            bootstrap_ratification: false,</span>
-<span id="L1214">            anchored_launch: false,</span>
-<span id="L1215">            economy: false,</span>
-<span id="L1216">            mining_start_ms: 0,</span>
-<span id="L1217">            session_upgrade_at: 0,</span>
-<span id="L1218">            sessions: false,</span>
-<span id="L1219">            difficulty: 1,</span>
-<span id="L1220">            seats: 2,</span>
-<span id="L1221">            min_signers: 2,</span>
-<span id="L1222">            min_signing_stake: 15,</span>
-<span id="L1223">            min_self_bond: 5,</span>
-<span id="L1224">            maturity: 1,</span>
-<span id="L1225">        }</span>
-<span id="L1226">    }</span>
-<span id="L1227">    fn pow(miner: Account, txs: Vec&lt;SignedTx&gt;) -&gt; Payload {</span>
-<span id="L1228">        Payload::Pow { miner, txs }</span>
-<span id="L1229">    }</span>
-<span id="L1230">    fn tx(signer: &amp;Signer, nonce: u64, action: Action) -&gt; SignedTx {</span>
-<span id="L1231">        let auth = signer.sign_action(&amp;DOMAIN, &amp;(nonce, &amp;action).encode());</span>
-<span id="L1232">        SignedTx {</span>
-<span id="L1233">            nonce,</span>
-<span id="L1234">            action,</span>
-<span id="L1235">            auth,</span>
-<span id="L1236">        }</span>
-<span id="L1237">    }</span>
-<span id="L1238">    fn apply(height: u32, payload: &amp;Payload) -&gt; Result&lt;(), String&gt; {</span>
-<span id="L1239">        apply_block(&amp;DOMAIN, &amp;[height as u8 - 1; 32], height, payload).map(|_| ())</span>
-<span id="L1240">    }</span>
-<span id="L1241"></span>
-<span id="L1242">    #[test]</span>
-<span id="L1243">    fn funded_npos_checkpoint_and_sibling_issue_once_on_their_own_history() {</span>
-<span id="L1244">        let a = Signer::from_seed(&amp;[1; 32]);</span>
-<span id="L1245">        let b = Signer::from_seed(&amp;[2; 32]);</span>
-<span id="L1246">        let n = Signer::from_seed(&amp;[3; 32]);</span>
-<span id="L1247">        let checkpoint = || {</span>
-<span id="L1248">            let mut state = sp_io::TestExternalities::new(genesis_storage(&amp;config()).unwrap());</span>
-<span id="L1249">            state.execute_with(|| {</span>
-<span id="L1250">                apply(1, &amp;pow(a.account(), vec![])).unwrap();</span>
-<span id="L1251">                apply(</span>
-<span id="L1252">                    2,</span>
-<span id="L1253">                    &amp;pow(b.account(), vec![tx(&amp;a, 0, Action::Bond { amount: 10 })]),</span>
-<span id="L1254">                )</span>
-<span id="L1255">                .unwrap();</span>
-<span id="L1256">                apply(</span>
-<span id="L1257">                    3,</span>
-<span id="L1258">                    &amp;pow(n.account(), vec![tx(&amp;b, 0, Action::Bond { amount: 5 })]),</span>
-<span id="L1259">                )</span>
-<span id="L1260">                .unwrap();</span>
-<span id="L1261">                let vote = tx(</span>
-<span id="L1262">                    &amp;n,</span>
-<span id="L1263">                    0,</span>
-<span id="L1264">                    Action::Nominate {</span>
-<span id="L1265">                        amount: 100,</span>
-<span id="L1266">                        targets: vec![a.account(), b.account()],</span>
-<span id="L1267">                    },</span>
-<span id="L1268">                );</span>
-<span id="L1269">                apply(4, &amp;pow(a.account(), vec![vote])).unwrap();</span>
-<span id="L1270">                apply(5, &amp;pow(a.account(), vec![])).unwrap();</span>
-<span id="L1271">                assert!(apply(6, &amp;Payload::Pos).is_err());</span>
-<span id="L1272">                apply(6, &amp;pow(a.account(), vec![])).unwrap();</span>
-<span id="L1273">                assert_eq!(committee().len(), 2);</span>
-<span id="L1274">                assert_eq!(committee().iter().map(|c| c.1).sum::&lt;u64&gt;(), 115);</span>
-<span id="L1275">            });</span>
-<span id="L1276">            state</span>
-<span id="L1277">        };</span>
-<span id="L1278">        let mut canonical = checkpoint();</span>
-<span id="L1279">        let mut provisional = checkpoint();</span>
-<span id="L1280">        provisional.execute_with(|| {</span>
-<span id="L1281">            apply(</span>
-<span id="L1282">                7,</span>
-<span id="L1283">                &amp;pow(</span>
-<span id="L1284">                    n.account(),</span>
-<span id="L1285">                    vec![tx(</span>
-<span id="L1286">                        &amp;a,</span>
-<span id="L1287">                        1,</span>
-<span id="L1288">                        Action::Transfer {</span>
-<span id="L1289">                            to: n.account(),</span>
-<span id="L1290">                            amount: 10_000,</span>
-<span id="L1291">                        },</span>
-<span id="L1292">                    )],</span>
-<span id="L1293">                ),</span>
-<span id="L1294">            )</span>
-<span id="L1295">            .unwrap();</span>
-<span id="L1296">            assert_eq!(status().pow_issued, 7 * INITIAL_SUBSIDY);</span>
-<span id="L1297">            let before = status();</span>
-<span id="L1298">            assert!(apply(8, &amp;Payload::Pos).is_err());</span>
-<span id="L1299">            assert_eq!(status(), before);</span>
-<span id="L1300">        });</span>
-<span id="L1301">        canonical.execute_with(|| {</span>
-<span id="L1302">            apply(7, &amp;Payload::Pos).unwrap();</span>
-<span id="L1303">            let after = status();</span>
-<span id="L1304">            assert_eq!(</span>
-<span id="L1305">                (after.pow_issued, after.pos_issued, after.total_issued),</span>
-<span id="L1306">                (6 * INITIAL_SUBSIDY, INITIAL_SUBSIDY, 7 * INITIAL_SUBSIDY)</span>
-<span id="L1307">            );</span>
-<span id="L1308">            assert_eq!(after.terminal_pow_hash, Some([6; 32]));</span>
-<span id="L1309">            assert_eq!(NextNonce::&lt;Runtime&gt;::get(a.account()), 1);</span>
-<span id="L1310">            assert!(apply(7, &amp;Payload::Pos).is_err());</span>
-<span id="L1311">            assert!(apply(8, &amp;pow(a.account(), vec![])).is_err());</span>
-<span id="L1312">            assert_eq!(status(), after);</span>
-<span id="L1313">            apply(8, &amp;Payload::Pos).unwrap();</span>
-<span id="L1314">        });</span>
-<span id="L1315">    }</span>
-<span id="L1316"></span>
-<span id="L1317">    #[test]</span>
-<span id="L1318">    fn split_terminal_blocks_keep_the_same_snapshot_and_one_subsidy_per_height() {</span>
-<span id="L1319">        let a = Signer::from_seed(&amp;[1; 32]);</span>
-<span id="L1320">        let b = Signer::from_seed(&amp;[2; 32]);</span>
-<span id="L1321">        let c = Signer::from_seed(&amp;[3; 32]);</span>
-<span id="L1322">        let n = Signer::from_seed(&amp;[4; 32]);</span>
-<span id="L1323">        let spec = Genesis {</span>
-<span id="L1324">            pow_blocks: 32,</span>
-<span id="L1325">            snapshot_height: 24,</span>
-<span id="L1326">            ..config()</span>
-<span id="L1327">        };</span>
-<span id="L1328">        let branch = |renominate| {</span>
-<span id="L1329">            let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;spec).unwrap());</span>
-<span id="L1330">            ext.execute_with(|| {</span>
-<span id="L1331">                let mut parent = DOMAIN;</span>
-<span id="L1332">                let mut anchor = None;</span>
-<span id="L1333">                let mut snapshot = None;</span>
-<span id="L1334">                for height in 1..=32 {</span>
-<span id="L1335">                    let (miner, transactions) = match height {</span>
-<span id="L1336">                        1 =&gt; (a.account(), vec![]),</span>
-<span id="L1337">                        2 =&gt; (b.account(), vec![tx(&amp;a, 0, Action::Bond { amount: 25 })]),</span>
-<span id="L1338">                        3 =&gt; (n.account(), vec![tx(&amp;b, 0, Action::Bond { amount: 15 })]),</span>
-<span id="L1339">                        4 =&gt; (c.account(), vec![]),</span>
-<span id="L1340">                        5 =&gt; (n.account(), vec![tx(&amp;c, 0, Action::Bond { amount: 5 })]),</span>
-<span id="L1341">                        24 =&gt; (</span>
-<span id="L1342">                            n.account(),</span>
-<span id="L1343">                            vec![tx(</span>
-<span id="L1344">                                &amp;n,</span>
-<span id="L1345">                                0,</span>
-<span id="L1346">                                Action::Nominate {</span>
-<span id="L1347">                                    amount: 30,</span>
-<span id="L1348">                                    targets: vec![b.account()],</span>
-<span id="L1349">                                },</span>
-<span id="L1350">                            )],</span>
-<span id="L1351">                        ),</span>
-<span id="L1352">                        32 if renominate =&gt; (</span>
-<span id="L1353">                            c.account(),</span>
-<span id="L1354">                            vec![tx(</span>
-<span id="L1355">                                &amp;n,</span>
-<span id="L1356">                                1,</span>
-<span id="L1357">                                Action::Nominate {</span>
-<span id="L1358">                                    amount: 500,</span>
-<span id="L1359">                                    targets: vec![c.account()],</span>
-<span id="L1360">                                },</span>
-<span id="L1361">                            )],</span>
-<span id="L1362">                        ),</span>
-<span id="L1363">                        32 =&gt; (a.account(), vec![]),</span>
-<span id="L1364">                        _ =&gt; (n.account(), vec![]),</span>
-<span id="L1365">                    };</span>
-<span id="L1366">                    let header =</span>
-<span id="L1367">                        apply_block(&amp;DOMAIN, &amp;parent, height, &amp;pow(miner, transactions)).unwrap();</span>
-<span id="L1368">                    parent = header.hash().0;</span>
-<span id="L1369">                    if height == 23 {</span>
-<span id="L1370">                        assert!(committee().is_empty());</span>
-<span id="L1371">                    }</span>
-<span id="L1372">                    if height == spec.snapshot_height {</span>
-<span id="L1373">                        anchor = Some(parent);</span>
-<span id="L1374">                        assert_eq!(</span>
-<span id="L1375">                            committee().into_iter().collect::&lt;BTreeMap&lt;_, _&gt;&gt;(),</span>
-<span id="L1376">                            BTreeMap::from([(a.account(), 25), (b.account(), 45)])</span>
-<span id="L1377">                        );</span>
-<span id="L1378">                        snapshot = Some(Elected::&lt;Runtime&gt;::get());</span>
-<span id="L1379">                    }</span>
-<span id="L1380">                }</span>
-<span id="L1381">                assert_eq!(</span>
-<span id="L1382">                    Nominees::&lt;Runtime&gt;::get(n.account()).unwrap(),</span>
-<span id="L1383">                    if renominate {</span>
-<span id="L1384">                        (530, vec![c.account()])</span>
-<span id="L1385">                    } else {</span>
-<span id="L1386">                        (30, vec![b.account()])</span>
-<span id="L1387">                    }</span>
-<span id="L1388">                );</span>
-<span id="L1389">                assert_eq!(Some(Elected::&lt;Runtime&gt;::get()), snapshot);</span>
-<span id="L1390">                let terminal = parent;</span>
-<span id="L1391">                let header = apply_block(&amp;DOMAIN, &amp;terminal, 33, &amp;Payload::Pos).unwrap();</span>
-<span id="L1392">                let after = status();</span>
-<span id="L1393">                assert_eq!(after.terminal_pow_hash, Some(terminal));</span>
-<span id="L1394">                assert_eq!(</span>
-<span id="L1395">                    (after.pow_issued, after.pos_issued, after.total_issued),</span>
-<span id="L1396">                    (32 * INITIAL_SUBSIDY, INITIAL_SUBSIDY, 33 * INITIAL_SUBSIDY)</span>
+<span id="L1109">    if TerminalPow::&lt;Runtime&gt;::exists() {</span>
+<span id="L1110">        let cutoff =</span>
+<span id="L1111">            terminal_height(&amp;Params::&lt;Runtime&gt;::get()).ok_or(&quot;missing funded launch election&quot;)?;</span>
+<span id="L1112">        if pow != issued_through(cutoff) || height &lt;= cutoff {</span>
+<span id="L1113">            return Err(&quot;handoff issuance mismatch&quot;.into());</span>
+<span id="L1114">        }</span>
+<span id="L1115">    } else if pos != 0 {</span>
+<span id="L1116">        return Err(&quot;premature PoS issuance&quot;.into());</span>
+<span id="L1117">    }</span>
+<span id="L1118">    let holdings = accounting::block_holdings()?;</span>
+<span id="L1119">    let economic_custody = if EconomyEnabled::&lt;Runtime&gt;::get() {</span>
+<span id="L1120">        u128::from(market::native_escrow())</span>
+<span id="L1121">            + u128::from(reward_buy::native_escrow())</span>
+<span id="L1122">            + u128::from(services::native_escrow())</span>
+<span id="L1123">            + u128::from(economy::sponsor_escrow())</span>
+<span id="L1124">            + u128::from(staking::unbonding_total())</span>
+<span id="L1125">            + u128::from(NativeBurned::&lt;Runtime&gt;::get())</span>
+<span id="L1126">    } else {</span>
+<span id="L1127">        0</span>
+<span id="L1128">    };</span>
+<span id="L1129">    if holdings + economic_custody != u128::from(issued_through(height)) {</span>
+<span id="L1130">        return Err(&quot;balances and issuance disagree&quot;.into());</span>
+<span id="L1131">    }</span>
+<span id="L1132">    Ok(())</span>
+<span id="L1133">}</span>
+<span id="L1134"></span>
+<span id="L1135">#[derive(Serialize, Debug, PartialEq, Eq)]</span>
+<span id="L1136">pub struct Status {</span>
+<span id="L1137">    pub profile_version: u32,</span>
+<span id="L1138">    pub profile_id: [u8; 32],</span>
+<span id="L1139">    pub height: u32,</span>
+<span id="L1140">    pub snapshot_height: u32,</span>
+<span id="L1141">    #[serde(skip_serializing_if = &quot;is_zero&quot;)]</span>
+<span id="L1142">    pub bootstrap_height: u32,</span>
+<span id="L1143">    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]</span>
+<span id="L1144">    pub first_election: Option&lt;u32&gt;,</span>
+<span id="L1145">    pub pow_issued: u64,</span>
+<span id="L1146">    pub pos_issued: u64,</span>
+<span id="L1147">    pub total_issued: u64,</span>
+<span id="L1148">    #[serde(skip_serializing_if = &quot;zero_grains&quot;)]</span>
+<span id="L1149">    pub native_burned: u64,</span>
+<span id="L1150">    #[serde(skip_serializing_if = &quot;Vec::is_empty&quot;)]</span>
+<span id="L1151">    pub receipts: Vec&lt;economy::Receipt&gt;,</span>
+<span id="L1152">    pub pos_active: bool,</span>
+<span id="L1153">    pub terminal_pow_hash: Option&lt;[u8; 32]&gt;,</span>
+<span id="L1154">    pub balances: Vec&lt;(Account, u64)&gt;,</span>
+<span id="L1155">    pub bonds: Vec&lt;(Account, u64)&gt;,</span>
+<span id="L1156">    pub nominations: Vec&lt;(Account, u64, Vec&lt;Account&gt;)&gt;,</span>
+<span id="L1157">    pub immature: Vec&lt;(u32, Account, u64)&gt;,</span>
+<span id="L1158">    pub nonces: Vec&lt;(Account, u64)&gt;,</span>
+<span id="L1159">    pub committee: Vec&lt;(Account, u64)&gt;,</span>
+<span id="L1160">}</span>
+<span id="L1161"></span>
+<span id="L1162">fn zero_grains(v: &amp;u64) -&gt; bool {</span>
+<span id="L1163">    *v == 0</span>
+<span id="L1164">}</span>
+<span id="L1165"></span>
+<span id="L1166">fn is_zero(height: &amp;u32) -&gt; bool {</span>
+<span id="L1167">    *height == 0</span>
+<span id="L1168">}</span>
+<span id="L1169"></span>
+<span id="L1170">pub fn status() -&gt; Status {</span>
+<span id="L1171">    let pow_issued = PowIssued::&lt;Runtime&gt;::get();</span>
+<span id="L1172">    let pos_issued = PosIssued::&lt;Runtime&gt;::get();</span>
+<span id="L1173">    let terminal_pow_hash = TerminalPow::&lt;Runtime&gt;::get();</span>
+<span id="L1174">    let mut balances: Vec&lt;_&gt; = Free::&lt;Runtime&gt;::iter().collect();</span>
+<span id="L1175">    let mut bonds: Vec&lt;_&gt; = Bonds::&lt;Runtime&gt;::iter().collect();</span>
+<span id="L1176">    let mut nonces: Vec&lt;_&gt; = NextNonce::&lt;Runtime&gt;::iter().collect();</span>
+<span id="L1177">    let mut nominations: Vec&lt;_&gt; = Nominees::&lt;Runtime&gt;::iter()</span>
+<span id="L1178">        .map(|(who, (v, t))| (who, v, t))</span>
+<span id="L1179">        .collect();</span>
+<span id="L1180">    let mut immature: Vec&lt;_&gt; = Immature::&lt;Runtime&gt;::iter()</span>
+<span id="L1181">        .map(|(h, (who, v))| (h, who, v))</span>
+<span id="L1182">        .collect();</span>
+<span id="L1183">    balances.sort_unstable();</span>
+<span id="L1184">    bonds.sort_unstable();</span>
+<span id="L1185">    nonces.sort_unstable();</span>
+<span id="L1186">    nominations.sort_unstable();</span>
+<span id="L1187">    immature.sort_unstable();</span>
+<span id="L1188">    Status {</span>
+<span id="L1189">        profile_version: stored_profile().1,</span>
+<span id="L1190">        profile_id: ProfileId::&lt;Runtime&gt;::get(),</span>
+<span id="L1191">        height: System::block_number(),</span>
+<span id="L1192">        snapshot_height: Params::&lt;Runtime&gt;::get().snapshot_height,</span>
+<span id="L1193">        bootstrap_height: BootstrapHeight::&lt;Runtime&gt;::get(),</span>
+<span id="L1194">        first_election: FirstElection::&lt;Runtime&gt;::get(),</span>
+<span id="L1195">        pow_issued,</span>
+<span id="L1196">        pos_issued,</span>
+<span id="L1197">        total_issued: pow_issued + pos_issued,</span>
+<span id="L1198">        native_burned: NativeBurned::&lt;Runtime&gt;::get(),</span>
+<span id="L1199">        receipts: economy::receipts(),</span>
+<span id="L1200">        pos_active: terminal_pow_hash.is_some(),</span>
+<span id="L1201">        terminal_pow_hash,</span>
+<span id="L1202">        balances,</span>
+<span id="L1203">        bonds,</span>
+<span id="L1204">        nominations,</span>
+<span id="L1205">        immature,</span>
+<span id="L1206">        nonces,</span>
+<span id="L1207">        committee: committee(),</span>
+<span id="L1208">    }</span>
+<span id="L1209">}</span>
+<span id="L1210"></span>
+<span id="L1211">#[cfg(test)]</span>
+<span id="L1212">mod tests {</span>
+<span id="L1213">    use super::*;</span>
+<span id="L1214">    use silt_consensus::Signer;</span>
+<span id="L1215">    const DOMAIN: [u8; 32] = [9; 32];</span>
+<span id="L1216">    fn config() -&gt; Genesis {</span>
+<span id="L1217">        Genesis {</span>
+<span id="L1218">            pow_blocks: 6,</span>
+<span id="L1219">            snapshot_height: 4,</span>
+<span id="L1220">            bootstrap_height: 0,</span>
+<span id="L1221">            pow_bootstrap_recovery: false,</span>
+<span id="L1222">            bootstrap_ratification: false,</span>
+<span id="L1223">            anchored_launch: false,</span>
+<span id="L1224">            economy: false,</span>
+<span id="L1225">            mining_start_ms: 0,</span>
+<span id="L1226">            session_upgrade_at: 0,</span>
+<span id="L1227">            sessions: false,</span>
+<span id="L1228">            difficulty: 1,</span>
+<span id="L1229">            seats: 2,</span>
+<span id="L1230">            min_signers: 2,</span>
+<span id="L1231">            min_signing_stake: 15,</span>
+<span id="L1232">            min_self_bond: 5,</span>
+<span id="L1233">            maturity: 1,</span>
+<span id="L1234">        }</span>
+<span id="L1235">    }</span>
+<span id="L1236">    fn pow(miner: Account, txs: Vec&lt;SignedTx&gt;) -&gt; Payload {</span>
+<span id="L1237">        Payload::Pow { miner, txs }</span>
+<span id="L1238">    }</span>
+<span id="L1239">    fn tx(signer: &amp;Signer, nonce: u64, action: Action) -&gt; SignedTx {</span>
+<span id="L1240">        let auth = signer.sign_action(&amp;DOMAIN, &amp;(nonce, &amp;action).encode());</span>
+<span id="L1241">        SignedTx {</span>
+<span id="L1242">            nonce,</span>
+<span id="L1243">            action,</span>
+<span id="L1244">            auth,</span>
+<span id="L1245">        }</span>
+<span id="L1246">    }</span>
+<span id="L1247">    fn apply(height: u32, payload: &amp;Payload) -&gt; Result&lt;(), String&gt; {</span>
+<span id="L1248">        apply_block(&amp;DOMAIN, &amp;[height as u8 - 1; 32], height, payload).map(|_| ())</span>
+<span id="L1249">    }</span>
+<span id="L1250"></span>
+<span id="L1251">    #[test]</span>
+<span id="L1252">    fn funded_npos_checkpoint_and_sibling_issue_once_on_their_own_history() {</span>
+<span id="L1253">        let a = Signer::from_seed(&amp;[1; 32]);</span>
+<span id="L1254">        let b = Signer::from_seed(&amp;[2; 32]);</span>
+<span id="L1255">        let n = Signer::from_seed(&amp;[3; 32]);</span>
+<span id="L1256">        let checkpoint = || {</span>
+<span id="L1257">            let mut state = sp_io::TestExternalities::new(genesis_storage(&amp;config()).unwrap());</span>
+<span id="L1258">            state.execute_with(|| {</span>
+<span id="L1259">                apply(1, &amp;pow(a.account(), vec![])).unwrap();</span>
+<span id="L1260">                apply(</span>
+<span id="L1261">                    2,</span>
+<span id="L1262">                    &amp;pow(b.account(), vec![tx(&amp;a, 0, Action::Bond { amount: 10 })]),</span>
+<span id="L1263">                )</span>
+<span id="L1264">                .unwrap();</span>
+<span id="L1265">                apply(</span>
+<span id="L1266">                    3,</span>
+<span id="L1267">                    &amp;pow(n.account(), vec![tx(&amp;b, 0, Action::Bond { amount: 5 })]),</span>
+<span id="L1268">                )</span>
+<span id="L1269">                .unwrap();</span>
+<span id="L1270">                let vote = tx(</span>
+<span id="L1271">                    &amp;n,</span>
+<span id="L1272">                    0,</span>
+<span id="L1273">                    Action::Nominate {</span>
+<span id="L1274">                        amount: 100,</span>
+<span id="L1275">                        targets: vec![a.account(), b.account()],</span>
+<span id="L1276">                    },</span>
+<span id="L1277">                );</span>
+<span id="L1278">                apply(4, &amp;pow(a.account(), vec![vote])).unwrap();</span>
+<span id="L1279">                apply(5, &amp;pow(a.account(), vec![])).unwrap();</span>
+<span id="L1280">                assert!(apply(6, &amp;Payload::Pos).is_err());</span>
+<span id="L1281">                apply(6, &amp;pow(a.account(), vec![])).unwrap();</span>
+<span id="L1282">                assert_eq!(committee().len(), 2);</span>
+<span id="L1283">                assert_eq!(committee().iter().map(|c| c.1).sum::&lt;u64&gt;(), 115);</span>
+<span id="L1284">            });</span>
+<span id="L1285">            state</span>
+<span id="L1286">        };</span>
+<span id="L1287">        let mut canonical = checkpoint();</span>
+<span id="L1288">        let mut provisional = checkpoint();</span>
+<span id="L1289">        provisional.execute_with(|| {</span>
+<span id="L1290">            apply(</span>
+<span id="L1291">                7,</span>
+<span id="L1292">                &amp;pow(</span>
+<span id="L1293">                    n.account(),</span>
+<span id="L1294">                    vec![tx(</span>
+<span id="L1295">                        &amp;a,</span>
+<span id="L1296">                        1,</span>
+<span id="L1297">                        Action::Transfer {</span>
+<span id="L1298">                            to: n.account(),</span>
+<span id="L1299">                            amount: 10_000,</span>
+<span id="L1300">                        },</span>
+<span id="L1301">                    )],</span>
+<span id="L1302">                ),</span>
+<span id="L1303">            )</span>
+<span id="L1304">            .unwrap();</span>
+<span id="L1305">            assert_eq!(status().pow_issued, 7 * INITIAL_SUBSIDY);</span>
+<span id="L1306">            let before = status();</span>
+<span id="L1307">            assert!(apply(8, &amp;Payload::Pos).is_err());</span>
+<span id="L1308">            assert_eq!(status(), before);</span>
+<span id="L1309">        });</span>
+<span id="L1310">        canonical.execute_with(|| {</span>
+<span id="L1311">            apply(7, &amp;Payload::Pos).unwrap();</span>
+<span id="L1312">            let after = status();</span>
+<span id="L1313">            assert_eq!(</span>
+<span id="L1314">                (after.pow_issued, after.pos_issued, after.total_issued),</span>
+<span id="L1315">                (6 * INITIAL_SUBSIDY, INITIAL_SUBSIDY, 7 * INITIAL_SUBSIDY)</span>
+<span id="L1316">            );</span>
+<span id="L1317">            assert_eq!(after.terminal_pow_hash, Some([6; 32]));</span>
+<span id="L1318">            assert_eq!(NextNonce::&lt;Runtime&gt;::get(a.account()), 1);</span>
+<span id="L1319">            assert!(apply(7, &amp;Payload::Pos).is_err());</span>
+<span id="L1320">            assert!(apply(8, &amp;pow(a.account(), vec![])).is_err());</span>
+<span id="L1321">            assert_eq!(status(), after);</span>
+<span id="L1322">            apply(8, &amp;Payload::Pos).unwrap();</span>
+<span id="L1323">        });</span>
+<span id="L1324">    }</span>
+<span id="L1325"></span>
+<span id="L1326">    #[test]</span>
+<span id="L1327">    fn split_terminal_blocks_keep_the_same_snapshot_and_one_subsidy_per_height() {</span>
+<span id="L1328">        let a = Signer::from_seed(&amp;[1; 32]);</span>
+<span id="L1329">        let b = Signer::from_seed(&amp;[2; 32]);</span>
+<span id="L1330">        let c = Signer::from_seed(&amp;[3; 32]);</span>
+<span id="L1331">        let n = Signer::from_seed(&amp;[4; 32]);</span>
+<span id="L1332">        let spec = Genesis {</span>
+<span id="L1333">            pow_blocks: 32,</span>
+<span id="L1334">            snapshot_height: 24,</span>
+<span id="L1335">            ..config()</span>
+<span id="L1336">        };</span>
+<span id="L1337">        let branch = |renominate| {</span>
+<span id="L1338">            let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;spec).unwrap());</span>
+<span id="L1339">            ext.execute_with(|| {</span>
+<span id="L1340">                let mut parent = DOMAIN;</span>
+<span id="L1341">                let mut anchor = None;</span>
+<span id="L1342">                let mut snapshot = None;</span>
+<span id="L1343">                for height in 1..=32 {</span>
+<span id="L1344">                    let (miner, transactions) = match height {</span>
+<span id="L1345">                        1 =&gt; (a.account(), vec![]),</span>
+<span id="L1346">                        2 =&gt; (b.account(), vec![tx(&amp;a, 0, Action::Bond { amount: 25 })]),</span>
+<span id="L1347">                        3 =&gt; (n.account(), vec![tx(&amp;b, 0, Action::Bond { amount: 15 })]),</span>
+<span id="L1348">                        4 =&gt; (c.account(), vec![]),</span>
+<span id="L1349">                        5 =&gt; (n.account(), vec![tx(&amp;c, 0, Action::Bond { amount: 5 })]),</span>
+<span id="L1350">                        24 =&gt; (</span>
+<span id="L1351">                            n.account(),</span>
+<span id="L1352">                            vec![tx(</span>
+<span id="L1353">                                &amp;n,</span>
+<span id="L1354">                                0,</span>
+<span id="L1355">                                Action::Nominate {</span>
+<span id="L1356">                                    amount: 30,</span>
+<span id="L1357">                                    targets: vec![b.account()],</span>
+<span id="L1358">                                },</span>
+<span id="L1359">                            )],</span>
+<span id="L1360">                        ),</span>
+<span id="L1361">                        32 if renominate =&gt; (</span>
+<span id="L1362">                            c.account(),</span>
+<span id="L1363">                            vec![tx(</span>
+<span id="L1364">                                &amp;n,</span>
+<span id="L1365">                                1,</span>
+<span id="L1366">                                Action::Nominate {</span>
+<span id="L1367">                                    amount: 500,</span>
+<span id="L1368">                                    targets: vec![c.account()],</span>
+<span id="L1369">                                },</span>
+<span id="L1370">                            )],</span>
+<span id="L1371">                        ),</span>
+<span id="L1372">                        32 =&gt; (a.account(), vec![]),</span>
+<span id="L1373">                        _ =&gt; (n.account(), vec![]),</span>
+<span id="L1374">                    };</span>
+<span id="L1375">                    let header =</span>
+<span id="L1376">                        apply_block(&amp;DOMAIN, &amp;parent, height, &amp;pow(miner, transactions)).unwrap();</span>
+<span id="L1377">                    parent = header.hash().0;</span>
+<span id="L1378">                    if height == 23 {</span>
+<span id="L1379">                        assert!(committee().is_empty());</span>
+<span id="L1380">                    }</span>
+<span id="L1381">                    if height == spec.snapshot_height {</span>
+<span id="L1382">                        anchor = Some(parent);</span>
+<span id="L1383">                        assert_eq!(</span>
+<span id="L1384">                            committee().into_iter().collect::&lt;BTreeMap&lt;_, _&gt;&gt;(),</span>
+<span id="L1385">                            BTreeMap::from([(a.account(), 25), (b.account(), 45)])</span>
+<span id="L1386">                        );</span>
+<span id="L1387">                        snapshot = Some(Elected::&lt;Runtime&gt;::get());</span>
+<span id="L1388">                    }</span>
+<span id="L1389">                }</span>
+<span id="L1390">                assert_eq!(</span>
+<span id="L1391">                    Nominees::&lt;Runtime&gt;::get(n.account()).unwrap(),</span>
+<span id="L1392">                    if renominate {</span>
+<span id="L1393">                        (530, vec![c.account()])</span>
+<span id="L1394">                    } else {</span>
+<span id="L1395">                        (30, vec![b.account()])</span>
+<span id="L1396">                    }</span>
 <span id="L1397">                );</span>
-<span id="L1398">                assert!(apply_block(&amp;DOMAIN, &amp;terminal, 33, &amp;Payload::Pos).is_err());</span>
-<span id="L1399">                assert!(</span>
-<span id="L1400">                    apply_block(&amp;DOMAIN, &amp;header.hash().0, 34, &amp;pow(c.account(), vec![])).is_err()</span>
-<span id="L1401">                );</span>
-<span id="L1402">                assert_eq!(status(), after);</span>
-<span id="L1403">                (anchor.unwrap(), terminal, snapshot.unwrap())</span>
-<span id="L1404">            })</span>
-<span id="L1405">        };</span>
-<span id="L1406">        let left = branch(true);</span>
-<span id="L1407">        let right = branch(false);</span>
-<span id="L1408">        assert_eq!(left.0, right.0);</span>
-<span id="L1409">        assert_ne!(left.1, right.1);</span>
-<span id="L1410">        assert_eq!(left.2, right.2);</span>
-<span id="L1411">    }</span>
-<span id="L1412"></span>
-<span id="L1413">    #[test]</span>
-<span id="L1414">    fn election_must_be_fundable_before_the_terminal_block() {</span>
-<span id="L1415">        let mut spec = config();</span>
-<span id="L1416">        for height in [0, spec.pow_blocks, spec.pow_blocks + 1] {</span>
-<span id="L1417">            spec.snapshot_height = height;</span>
-<span id="L1418">            assert!(genesis_storage(&amp;spec).is_err());</span>
-<span id="L1419">        }</span>
-<span id="L1420">        spec.snapshot_height = 3;</span>
-<span id="L1421">        spec.maturity = 2;</span>
-<span id="L1422">        spec.min_signing_stake = INITIAL_SUBSIDY;</span>
-<span id="L1423">        assert!(genesis_storage(&amp;spec).is_ok());</span>
-<span id="L1424">        spec.min_signing_stake += 1;</span>
-<span id="L1425">        assert!(genesis_storage(&amp;spec)</span>
-<span id="L1426">            .unwrap_err()</span>
-<span id="L1427">            .contains(&quot;election snapshot&quot;));</span>
-<span id="L1428">    }</span>
-<span id="L1429"></span>
-<span id="L1430">    #[test]</span>
-<span id="L1431">    fn both_mined_elections_pay_only_the_miner_and_the_successor_earns_from_handoff() {</span>
-<span id="L1432">        let a = Signer::from_seed(&amp;[1; 32]);</span>
-<span id="L1433">        let b = Signer::from_seed(&amp;[2; 32]);</span>
-<span id="L1434">        let spec = Genesis {</span>
-<span id="L1435">            bootstrap_height: 4,</span>
-<span id="L1436">            snapshot_height: 8,</span>
-<span id="L1437">            pow_blocks: 10,</span>
-<span id="L1438">            seats: 1,</span>
-<span id="L1439">            min_signers: 1,</span>
-<span id="L1440">            min_signing_stake: 10,</span>
-<span id="L1441">            ..config()</span>
-<span id="L1442">        };</span>
-<span id="L1443">        let state = genesis_storage(&amp;spec).unwrap();</span>
-<span id="L1444">        let alternate = Genesis {</span>
-<span id="L1445">            bootstrap_height: 5,</span>
-<span id="L1446">            ..spec.clone()</span>
-<span id="L1447">        };</span>
-<span id="L1448">        assert_ne!(state.top, genesis_storage(&amp;alternate).unwrap().top);</span>
-<span id="L1449">        assert!(genesis_storage(&amp;Genesis {</span>
-<span id="L1450">            bootstrap_height: 6,</span>
-<span id="L1451">            ..spec</span>
-<span id="L1452">        })</span>
-<span id="L1453">        .is_err());</span>
-<span id="L1454">        sp_io::TestExternalities::new(state).execute_with(|| {</span>
-<span id="L1455">            assert_eq!(status().profile_version, 3);</span>
-<span id="L1456">            for h in 1..=10 {</span>
-<span id="L1457">                let txs = match h {</span>
-<span id="L1458">                    2 =&gt; vec![tx(&amp;a, 0, Action::Bond { amount: 10 })],</span>
-<span id="L1459">                    3 =&gt; vec![tx(&amp;b, 0, Action::Bond { amount: 5 })],</span>
-<span id="L1460">                    8 =&gt; vec![tx(&amp;b, 1, Action::Bond { amount: 20 })],</span>
-<span id="L1461">                    _ =&gt; vec![],</span>
-<span id="L1462">                };</span>
-<span id="L1463">                let miner = if h == 2 { b.account() } else { a.account() };</span>
-<span id="L1464">                apply(h, &amp;pow(miner, txs)).unwrap();</span>
-<span id="L1465">                if (4..8).contains(&amp;h) {</span>
-<span id="L1466">                    assert_eq!(committee(), vec![(a.account(), 10)]);</span>
-<span id="L1467">                } else if h &gt;= 8 {</span>
-<span id="L1468">                    assert_eq!(committee(), vec![(b.account(), 25)]);</span>
-<span id="L1469">                }</span>
-<span id="L1470">                assert_eq!(PowIssued::&lt;Runtime&gt;::get(), issued_through(h));</span>
-<span id="L1471">                assert_eq!(PosIssued::&lt;Runtime&gt;::get(), 0);</span>
-<span id="L1472">            }</span>
-<span id="L1473">            let free = Free::&lt;Runtime&gt;::get(b.account());</span>
-<span id="L1474">            apply(11, &amp;Payload::Pos).unwrap();</span>
-<span id="L1475">            assert_eq!(Free::&lt;Runtime&gt;::get(b.account()) - free, INITIAL_SUBSIDY);</span>
-<span id="L1476">            assert!(apply(11, &amp;Payload::Pos).is_err());</span>
-<span id="L1477">            assert_eq!(PosIssued::&lt;Runtime&gt;::get(), INITIAL_SUBSIDY);</span>
-<span id="L1478">        });</span>
-<span id="L1479">    }</span>
-<span id="L1480"></span>
-<span id="L1481">    #[test]</span>
-<span id="L1482">    fn unfunded_launch_mines_beyond_the_nominal_handoff_until_a_late_bond_qualifies() {</span>
-<span id="L1483">        let validator = Signer::from_seed(&amp;[17; 32]);</span>
-<span id="L1484">        let spec = Genesis {</span>
-<span id="L1485">            anchored_launch: true,</span>
-<span id="L1486">            bootstrap_height: 4,</span>
-<span id="L1487">            snapshot_height: 8,</span>
-<span id="L1488">            pow_blocks: 10,</span>
-<span id="L1489">            seats: 1,</span>
-<span id="L1490">            min_signers: 1,</span>
-<span id="L1491">            min_signing_stake: 50,</span>
-<span id="L1492">            maturity: 12,</span>
-<span id="L1493">            ..config()</span>
-<span id="L1494">        };</span>
-<span id="L1495">        let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;spec).unwrap());</span>
-<span id="L1496">        ext.execute_with(|| {</span>
-<span id="L1497">            for h in 1..=14 {</span>
-<span id="L1498">                assert!(apply(h, &amp;Payload::Pos).is_err());</span>
-<span id="L1499">                let actions = match h {</span>
-<span id="L1500">                    13 =&gt; vec![tx(&amp;validator, 0, Action::Bond { amount: 49 })],</span>
-<span id="L1501">                    14 =&gt; vec![tx(&amp;validator, 1, Action::Bond { amount: 1 })],</span>
-<span id="L1502">                    _ =&gt; vec![],</span>
-<span id="L1503">                };</span>
-<span id="L1504">                apply(h, &amp;pow(validator.account(), actions)).unwrap();</span>
-<span id="L1505">                assert_eq!(status().first_election, (h == 14).then_some(14));</span>
-<span id="L1506">            }</span>
-<span id="L1507">            for height in 15..=20 {</span>
-<span id="L1508">                assert!(apply(height, &amp;Payload::Pos).is_err());</span>
-<span id="L1509">                apply(height, &amp;pow(validator.account(), vec![])).unwrap();</span>
-<span id="L1510">            }</span>
-<span id="L1511">            apply(21, &amp;Payload::Pos).unwrap();</span>
-<span id="L1512">            let first = status();</span>
-<span id="L1513">            assert_eq!(first.pow_issued, issued_through(20));</span>
-<span id="L1514">            assert_eq!(first.pos_issued, subsidy(21));</span>
-<span id="L1515">            assert_eq!(first.total_issued, issued_through(21));</span>
-<span id="L1516">        });</span>
-<span id="L1517">    }</span>
-<span id="L1518"></span>
-<span id="L1519">    #[test]</span>
-<span id="L1520">    fn anchored_launch_keeps_funding_open_and_retains_viable_backing_at_the_successor() {</span>
-<span id="L1521">        let a = Signer::from_seed(&amp;[21; 32]);</span>
-<span id="L1522">        let b = Signer::from_seed(&amp;[22; 32]);</span>
-<span id="L1523">        let voter = Signer::from_seed(&amp;[23; 32]);</span>
-<span id="L1524">        let spec = Genesis {</span>
-<span id="L1525">            anchored_launch: true,</span>
-<span id="L1526">            bootstrap_height: 4,</span>
-<span id="L1527">            snapshot_height: 8,</span>
-<span id="L1528">            pow_blocks: 10,</span>
-<span id="L1529">            seats: 1,</span>
-<span id="L1530">            min_signers: 1,</span>
-<span id="L1531">            min_signing_stake: 150,</span>
-<span id="L1532">            ..config()</span>
-<span id="L1533">        };</span>
-<span id="L1534">        assert!(genesis_storage(&amp;Genesis {</span>
-<span id="L1535">            pow_bootstrap_recovery: true,</span>
-<span id="L1536">            ..spec.clone()</span>
-<span id="L1537">        })</span>
-<span id="L1538">        .is_err());</span>
-<span id="L1539">        let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;spec).unwrap());</span>
-<span id="L1540">        ext.execute_with(|| {</span>
-<span id="L1541">            assert_eq!(status().profile_version, 6);</span>
-<span id="L1542">            for h in 1..=6 {</span>
-<span id="L1543">                let miner = match h {</span>
-<span id="L1544">                    2 =&gt; b.account(),</span>
-<span id="L1545">                    3 =&gt; voter.account(),</span>
-<span id="L1546">                    _ =&gt; a.account(),</span>
-<span id="L1547">                };</span>
-<span id="L1548">                apply(h, &amp;pow(miner, vec![])).unwrap();</span>
-<span id="L1549">                assert_eq!(status().first_election, None);</span>
-<span id="L1550">                assert!(committee().is_empty());</span>
-<span id="L1551">            }</span>
-<span id="L1552">            let bonds = vec![</span>
-<span id="L1553">                tx(&amp;a, 0, Action::Bond { amount: 100 }),</span>
-<span id="L1554">                tx(&amp;b, 0, Action::Bond { amount: 5 }),</span>
-<span id="L1555">                tx(</span>
-<span id="L1556">                    &amp;voter,</span>
-<span id="L1557">                    0,</span>
-<span id="L1558">                    Action::Nominate {</span>
-<span id="L1559">                        amount: 100,</span>
-<span id="L1560">                        targets: vec![a.account()],</span>
-<span id="L1561">                    },</span>
-<span id="L1562">                ),</span>
-<span id="L1563">            ];</span>
-<span id="L1564">            apply(7, &amp;pow(a.account(), bonds)).unwrap();</span>
-<span id="L1565">            assert_eq!(status().first_election, Some(7));</span>
-<span id="L1566">            assert_eq!(committee(), vec![(a.account(), 200)]);</span>
-<span id="L1567">            for h in 8..=13 {</span>
-<span id="L1568">                assert!(apply(h, &amp;Payload::Pos).is_err());</span>
-<span id="L1569">                let actions = if h == 10 {</span>
-<span id="L1570">                    vec![tx(</span>
-<span id="L1571">                        &amp;voter,</span>
-<span id="L1572">                        1,</span>
-<span id="L1573">                        Action::Nominate {</span>
-<span id="L1574">                            amount: 1,</span>
-<span id="L1575">                            targets: vec![b.account()],</span>
-<span id="L1576">                        },</span>
-<span id="L1577">                    )]</span>
-<span id="L1578">                } else {</span>
-<span id="L1579">                    vec![]</span>
-<span id="L1580">                };</span>
-<span id="L1581">                if h == 12 {</span>
-<span id="L1582">                    assert!(apply(</span>
-<span id="L1583">                        h,</span>
-<span id="L1584">                        &amp;pow(a.account(), vec![tx(&amp;a, 1, Action::Bond { amount: 10 })])</span>
-<span id="L1585">                    )</span>
-<span id="L1586">                    .is_err());</span>
-<span id="L1587">                }</span>
-<span id="L1588">                apply(h, &amp;pow(a.account(), actions)).unwrap();</span>
-<span id="L1589">                assert_eq!(status().first_election, Some(7));</span>
-<span id="L1590">                assert_eq!(committee(), vec![(a.account(), 200)]);</span>
-<span id="L1591">                if h &gt;= 10 {</span>
-<span id="L1592">                    assert_eq!(projected_election().unwrap(), (1, 106));</span>
-<span id="L1593">                }</span>
-<span id="L1594">            }</span>
-<span id="L1595">            let balances_before = (</span>
-<span id="L1596">                Free::&lt;Runtime&gt;::get(a.account()),</span>
-<span id="L1597">                Free::&lt;Runtime&gt;::get(voter.account()),</span>
-<span id="L1598">                Free::&lt;Runtime&gt;::get(b.account()),</span>
-<span id="L1599">            );</span>
-<span id="L1600">            let old_bonds = status().bonds;</span>
-<span id="L1601">            let old_nominations = status().nominations;</span>
-<span id="L1602">            apply(14, &amp;Payload::Pos).unwrap();</span>
-<span id="L1603">            let first = status();</span>
-<span id="L1604">            assert_eq!(first.pow_issued, issued_through(13));</span>
-<span id="L1605">            assert_eq!(first.pos_issued, subsidy(14));</span>
-<span id="L1606">            assert_eq!(first.total_issued, issued_through(14));</span>
-<span id="L1607">            assert_eq!(</span>
-<span id="L1608">                Free::&lt;Runtime&gt;::get(a.account()) - balances_before.0,</span>
-<span id="L1609">                subsidy(13) + subsidy(14) / 2</span>
-<span id="L1610">            );</span>
-<span id="L1611">            assert_eq!(</span>
-<span id="L1612">                Free::&lt;Runtime&gt;::get(voter.account()) - balances_before.1,</span>
-<span id="L1613">                subsidy(14) / 2</span>
-<span id="L1614">            );</span>
-<span id="L1615">            assert_eq!(Free::&lt;Runtime&gt;::get(b.account()), balances_before.2);</span>
-<span id="L1616">            assert_eq!(first.bonds, old_bonds);</span>
-<span id="L1617">            assert_eq!(first.nominations, old_nominations);</span>
-<span id="L1618">            assert!(apply(14, &amp;Payload::Pos).is_err());</span>
-<span id="L1619">            assert!(apply(15, &amp;pow(a.account(), vec![])).is_err());</span>
-<span id="L1620">            assert_eq!(first, status());</span>
-<span id="L1621">        });</span>
-<span id="L1622">    }</span>
-<span id="L1623"></span>
-<span id="L1624">    #[test]</span>
-<span id="L1625">    fn bootstrap_recovery_is_a_genesis_rule_and_preserves_the_subsidy_schedule() {</span>
-<span id="L1626">        let bootstrap = Genesis {</span>
-<span id="L1627">            pow_blocks: 10,</span>
-<span id="L1628">            snapshot_height: 8,</span>
-<span id="L1629">            bootstrap_height: 4,</span>
-<span id="L1630">            ..config()</span>
-<span id="L1631">        };</span>
-<span id="L1632">        let recovery = Genesis {</span>
-<span id="L1633">            pow_bootstrap_recovery: true,</span>
-<span id="L1634">            ..bootstrap.clone()</span>
-<span id="L1635">        };</span>
-<span id="L1636">        let v3 = genesis_storage(&amp;bootstrap).unwrap();</span>
-<span id="L1637">        let v4 = genesis_storage(&amp;recovery).unwrap();</span>
-<span id="L1638">        let v5 = genesis_storage(&amp;Genesis {</span>
-<span id="L1639">            bootstrap_ratification: true,</span>
-<span id="L1640">            ..recovery.clone()</span>
-<span id="L1641">        })</span>
-<span id="L1642">        .unwrap();</span>
-<span id="L1643">        assert!(genesis_storage(&amp;Genesis {</span>
-<span id="L1644">            bootstrap_ratification: true,</span>
-<span id="L1645">            ..bootstrap</span>
-<span id="L1646">        })</span>
-<span id="L1647">        .is_err());</span>
-<span id="L1648">        let params_key = Params::&lt;Runtime&gt;::hashed_key();</span>
-<span id="L1649">        assert_eq!(</span>
-<span id="L1650">            v3.top.get(params_key.as_slice()),</span>
-<span id="L1651">            v4.top.get(params_key.as_slice())</span>
-<span id="L1652">        );</span>
-<span id="L1653">        assert_ne!(v3.top, v4.top);</span>
-<span id="L1654">        assert_eq!(</span>
-<span id="L1655">            v4.top.get(params_key.as_slice()),</span>
-<span id="L1656">            v5.top.get(params_key.as_slice())</span>
-<span id="L1657">        );</span>
-<span id="L1658">        assert_ne!(v4.top, v5.top);</span>
-<span id="L1659">        assert!(genesis_storage(&amp;Genesis {</span>
-<span id="L1660">            bootstrap_height: 0,</span>
-<span id="L1661">            ..recovery</span>
-<span id="L1662">        })</span>
-<span id="L1663">        .is_err());</span>
-<span id="L1664">        for (storage, version) in [(v3, 3), (v4, 4), (v5, 5)] {</span>
-<span id="L1665">            sp_io::TestExternalities::new(storage).execute_with(|| {</span>
-<span id="L1666">                assert_eq!(status().profile_version, version);</span>
-<span id="L1667">                apply(1, &amp;pow([7; 32], vec![])).unwrap();</span>
-<span id="L1668">                assert_eq!(</span>
-<span id="L1669">                    (status().pow_issued, status().pos_issued),</span>
-<span id="L1670">                    (INITIAL_SUBSIDY, 0)</span>
-<span id="L1671">                );</span>
-<span id="L1672">            });</span>
-<span id="L1673">        }</span>
-<span id="L1674">    }</span>
-<span id="L1675"></span>
-<span id="L1676">    #[test]</span>
-<span id="L1677">    fn unauthorized_or_invalid_later_call_rolls_back_maturities_and_entire_block() {</span>
-<span id="L1678">        let signer = Signer::from_seed(&amp;[1; 32]);</span>
-<span id="L1679">        let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;config()).unwrap());</span>
-<span id="L1680">        ext.execute_with(|| {</span>
-<span id="L1681">            apply(1, &amp;pow(signer.account(), vec![])).unwrap();</span>
-<span id="L1682">            let before = status();</span>
-<span id="L1683">            let bond = tx(&amp;signer, 0, Action::Bond { amount: 10 });</span>
-<span id="L1684">            let mut invalid = tx(&amp;signer, 1, Action::Bond { amount: 10 });</span>
-<span id="L1685">            invalid.action = Action::Bond { amount: 11 };</span>
-<span id="L1686">            assert!(apply(2, &amp;pow(signer.account(), vec![bond.clone(), invalid])).is_err());</span>
-<span id="L1687">            assert_eq!(status(), before);</span>
-<span id="L1688">            assert!(apply_block(</span>
-<span id="L1689">                &amp;[8; 32],</span>
-<span id="L1690">                &amp;[1; 32],</span>
-<span id="L1691">                2,</span>
-<span id="L1692">                &amp;pow(signer.account(), vec![bond.clone()])</span>
-<span id="L1693">            )</span>
-<span id="L1694">            .is_err());</span>
-<span id="L1695">            assert_eq!(status(), before);</span>
-<span id="L1696">            apply(2, &amp;pow(signer.account(), vec![bond])).unwrap();</span>
-<span id="L1697">            assert_eq!(status().bonds, vec![(signer.account(), 10)]);</span>
-<span id="L1698">        });</span>
-<span id="L1699">    }</span>
-<span id="L1700"></span>
-<span id="L1701">    #[test]</span>
-<span id="L1702">    fn frame_header_matches_the_committed_externalities_and_encoded_body() {</span>
-<span id="L1703">        use sp_runtime::traits::{Hash, Header as _};</span>
-<span id="L1704">        let mut ext = sp_io::TestExternalities::new_with_state_version(</span>
-<span id="L1705">            genesis_storage(&amp;config()).unwrap(),</span>
-<span id="L1706">            sp_runtime::StateVersion::V1,</span>
-<span id="L1707">        );</span>
-<span id="L1708">        ext.execute_with(|| {</span>
-<span id="L1709">            let parent = [7; 32];</span>
-<span id="L1710">            let body = pow([1; 32], vec![]);</span>
-<span id="L1711">            let header = apply_block(&amp;DOMAIN, &amp;parent, 1, &amp;body).unwrap();</span>
-<span id="L1712">            let actual = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
-<span id="L1713">            assert_eq!(header.state_root().as_bytes(), actual.as_slice());</span>
-<span id="L1714">            assert_eq!(</span>
-<span id="L1715">                *header.extrinsics_root(),</span>
-<span id="L1716">                BlakeTwo256::ordered_trie_root(vec![body.encode()], sp_runtime::StateVersion::V1)</span>
-<span id="L1717">            );</span>
-<span id="L1718">            assert_eq!(System::parent_hash().as_bytes(), &amp;parent);</span>
-<span id="L1719">            assert_eq!(System::block_hash(0).as_bytes(), &amp;parent);</span>
-<span id="L1720">        });</span>
-<span id="L1721">    }</span>
-<span id="L1722"></span>
-<span id="L1723">    #[test]</span>
-<span id="L1724">    fn alternate_native_profile_commits_a_different_genesis_and_fails_import() {</span>
-<span id="L1725">        use sp_runtime::traits::Hash;</span>
-<span id="L1726">        let normal = genesis_storage(&amp;config()).unwrap();</span>
-<span id="L1727">        let mut previous = normal.clone();</span>
-<span id="L1728">        previous.top.insert(</span>
-<span id="L1729">            ProfileId::&lt;Runtime&gt;::hashed_key().to_vec(),</span>
-<span id="L1730">            [0u8; 32].encode(),</span>
-<span id="L1731">        );</span>
-<span id="L1732">        let state_root = |storage: sp_core::storage::Storage| {</span>
-<span id="L1733">            BlakeTwo256::trie_root(</span>
-<span id="L1734">                storage.top.into_iter().collect(),</span>
-<span id="L1735">                sp_runtime::StateVersion::V1,</span>
-<span id="L1736">            )</span>
-<span id="L1737">        };</span>
-<span id="L1738">        assert_ne!(state_root(normal), state_root(previous.clone()));</span>
-<span id="L1739">        sp_io::TestExternalities::new(previous).execute_with(|| {</span>
-<span id="L1740">            assert_eq!(</span>
-<span id="L1741">                apply(1, &amp;pow([1; 32], vec![])).unwrap_err(),</span>
-<span id="L1742">                &quot;unsupported native consensus profile&quot;</span>
-<span id="L1743">            );</span>
-<span id="L1744">            assert_eq!(System::block_number(), 0);</span>
-<span id="L1745">        });</span>
-<span id="L1746">    }</span>
-<span id="L1747"></span>
-<span id="L1748">    #[test]</span>
-<span id="L1749">    fn mining_rewards_mature_across_staking_blocks_without_reissuance() {</span>
-<span id="L1750">        let signer = Signer::from_seed(&amp;[12; 32]);</span>
-<span id="L1751">        let spec = Genesis {</span>
-<span id="L1752">            maturity: 3,</span>
-<span id="L1753">            seats: 1,</span>
-<span id="L1754">            min_signers: 1,</span>
-<span id="L1755">            min_self_bond: 15,</span>
-<span id="L1756">            ..config()</span>
-<span id="L1757">        };</span>
-<span id="L1758">        let state = genesis_storage(&amp;spec).unwrap();</span>
-<span id="L1759">        sp_io::TestExternalities::new(state).execute_with(|| {</span>
-<span id="L1760">            for h in 1..=6 {</span>
-<span id="L1761">                let miner = if h == 1 {</span>
-<span id="L1762">                    signer.account()</span>
-<span id="L1763">                } else {</span>
-<span id="L1764">                    [h as u8; 32]</span>
-<span id="L1765">                };</span>
-<span id="L1766">                let txs = if h == 4 {</span>
-<span id="L1767">                    vec![tx(&amp;signer, 0, Action::Bond { amount: 15 })]</span>
-<span id="L1768">                } else {</span>
-<span id="L1769">                    vec![]</span>
-<span id="L1770">                };</span>
-<span id="L1771">                apply(h, &amp;pow(miner, txs)).unwrap();</span>
-<span id="L1772">            }</span>
-<span id="L1773">            let last_mined = status();</span>
-<span id="L1774">            assert_eq!(last_mined.immature.len(), 3);</span>
-<span id="L1775">            assert_eq!(last_mined.pow_issued, 6 * INITIAL_SUBSIDY);</span>
-<span id="L1776">            for (unlock, miner, amount) in last_mined.immature {</span>
-<span id="L1777">                let previous_signer = Free::&lt;Runtime&gt;::get(signer.account());</span>
-<span id="L1778">                assert_eq!(Free::&lt;Runtime&gt;::get(miner), 0);</span>
-<span id="L1779">                apply(unlock, &amp;Payload::Pos).unwrap();</span>
-<span id="L1780">                assert_eq!(Free::&lt;Runtime&gt;::get(miner), amount);</span>
-<span id="L1781">                assert_eq!(amount, INITIAL_SUBSIDY);</span>
-<span id="L1782">                assert_eq!(</span>
-<span id="L1783">                    Free::&lt;Runtime&gt;::get(signer.account()),</span>
-<span id="L1784">                    previous_signer + INITIAL_SUBSIDY</span>
-<span id="L1785">                );</span>
-<span id="L1786">                let now = status();</span>
-<span id="L1787">                assert_eq!(now.immature.len(), (9 - unlock) as usize);</span>
-<span id="L1788">                assert_eq!(now.pow_issued, 6 * INITIAL_SUBSIDY);</span>
-<span id="L1789">                assert_eq!(now.pos_issued, u64::from(unlock - 6) * INITIAL_SUBSIDY);</span>
-<span id="L1790">                assert_eq!(now.total_issued, issued_through(unlock));</span>
-<span id="L1791">                assert!(apply(unlock, &amp;Payload::Pos).is_err());</span>
-<span id="L1792">                assert_eq!(status(), now);</span>
-<span id="L1793">            }</span>
-<span id="L1794">        });</span>
-<span id="L1795">    }</span>
-<span id="L1796"></span>
-<span id="L1797">    #[test]</span>
-<span id="L1798">    fn subsidy_is_height_based_and_clipped_at_integer_grain() {</span>
-<span id="L1799">        assert_eq!(issued_through(1), INITIAL_SUBSIDY);</span>
-<span id="L1800">        assert_eq!(</span>
-<span id="L1801">            issued_through(ERA + 1),</span>
-<span id="L1802">            INITIAL_SUBSIDY * u64::from(ERA) + INITIAL_SUBSIDY / 2</span>
-<span id="L1803">        );</span>
-<span id="L1804">        assert_eq!(issued_through(u32::MAX), 20_999_999_454_000_000);</span>
-<span id="L1805">    }</span>
-<span id="L1806"></span>
-<span id="L1807">    #[cfg(not(feature = &quot;sdk&quot;))]</span>
-<span id="L1808">    #[test]</span>
-<span id="L1809">    fn legacy_zero_share_keeps_its_historical_balance_key() {</span>
-<span id="L1810">        let mut state = sp_io::TestExternalities::new(genesis_storage(&amp;config()).unwrap());</span>
-<span id="L1811">        state.execute_with(|| {</span>
-<span id="L1812">            let winner = [1; 32];</span>
-<span id="L1813">            let other = [2; 32];</span>
-<span id="L1814">            install_election(BTreeMap::from([</span>
-<span id="L1815">                (winner, BTreeMap::from([(winner, 5)])),</span>
-<span id="L1816">                (other, BTreeMap::from([(other, 5)])),</span>
-<span id="L1817">            ]));</span>
-<span id="L1818">            assert!(!Free::&lt;Runtime&gt;::contains_key(other));</span>
-<span id="L1819">            pay_elected(1, 10).unwrap();</span>
-<span id="L1820">            assert_eq!(Free::&lt;Runtime&gt;::get(winner), 1);</span>
-<span id="L1821">            assert_eq!(Free::&lt;Runtime&gt;::get(other), 0);</span>
-<span id="L1822">            assert!(Free::&lt;Runtime&gt;::contains_key(other));</span>
-<span id="L1823">        });</span>
-<span id="L1824">    }</span>
-<span id="L1825">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L1398">                assert_eq!(Some(Elected::&lt;Runtime&gt;::get()), snapshot);</span>
+<span id="L1399">                let terminal = parent;</span>
+<span id="L1400">                let header = apply_block(&amp;DOMAIN, &amp;terminal, 33, &amp;Payload::Pos).unwrap();</span>
+<span id="L1401">                let after = status();</span>
+<span id="L1402">                assert_eq!(after.terminal_pow_hash, Some(terminal));</span>
+<span id="L1403">                assert_eq!(</span>
+<span id="L1404">                    (after.pow_issued, after.pos_issued, after.total_issued),</span>
+<span id="L1405">                    (32 * INITIAL_SUBSIDY, INITIAL_SUBSIDY, 33 * INITIAL_SUBSIDY)</span>
+<span id="L1406">                );</span>
+<span id="L1407">                assert!(apply_block(&amp;DOMAIN, &amp;terminal, 33, &amp;Payload::Pos).is_err());</span>
+<span id="L1408">                assert!(</span>
+<span id="L1409">                    apply_block(&amp;DOMAIN, &amp;header.hash().0, 34, &amp;pow(c.account(), vec![])).is_err()</span>
+<span id="L1410">                );</span>
+<span id="L1411">                assert_eq!(status(), after);</span>
+<span id="L1412">                (anchor.unwrap(), terminal, snapshot.unwrap())</span>
+<span id="L1413">            })</span>
+<span id="L1414">        };</span>
+<span id="L1415">        let left = branch(true);</span>
+<span id="L1416">        let right = branch(false);</span>
+<span id="L1417">        assert_eq!(left.0, right.0);</span>
+<span id="L1418">        assert_ne!(left.1, right.1);</span>
+<span id="L1419">        assert_eq!(left.2, right.2);</span>
+<span id="L1420">    }</span>
+<span id="L1421"></span>
+<span id="L1422">    #[test]</span>
+<span id="L1423">    fn election_must_be_fundable_before_the_terminal_block() {</span>
+<span id="L1424">        let mut spec = config();</span>
+<span id="L1425">        for height in [0, spec.pow_blocks, spec.pow_blocks + 1] {</span>
+<span id="L1426">            spec.snapshot_height = height;</span>
+<span id="L1427">            assert!(genesis_storage(&amp;spec).is_err());</span>
+<span id="L1428">        }</span>
+<span id="L1429">        spec.snapshot_height = 3;</span>
+<span id="L1430">        spec.maturity = 2;</span>
+<span id="L1431">        spec.min_signing_stake = INITIAL_SUBSIDY;</span>
+<span id="L1432">        assert!(genesis_storage(&amp;spec).is_ok());</span>
+<span id="L1433">        spec.min_signing_stake += 1;</span>
+<span id="L1434">        assert!(genesis_storage(&amp;spec)</span>
+<span id="L1435">            .unwrap_err()</span>
+<span id="L1436">            .contains(&quot;election snapshot&quot;));</span>
+<span id="L1437">    }</span>
+<span id="L1438"></span>
+<span id="L1439">    #[test]</span>
+<span id="L1440">    fn both_mined_elections_pay_only_the_miner_and_the_successor_earns_from_handoff() {</span>
+<span id="L1441">        let a = Signer::from_seed(&amp;[1; 32]);</span>
+<span id="L1442">        let b = Signer::from_seed(&amp;[2; 32]);</span>
+<span id="L1443">        let spec = Genesis {</span>
+<span id="L1444">            bootstrap_height: 4,</span>
+<span id="L1445">            snapshot_height: 8,</span>
+<span id="L1446">            pow_blocks: 10,</span>
+<span id="L1447">            seats: 1,</span>
+<span id="L1448">            min_signers: 1,</span>
+<span id="L1449">            min_signing_stake: 10,</span>
+<span id="L1450">            ..config()</span>
+<span id="L1451">        };</span>
+<span id="L1452">        let state = genesis_storage(&amp;spec).unwrap();</span>
+<span id="L1453">        let alternate = Genesis {</span>
+<span id="L1454">            bootstrap_height: 5,</span>
+<span id="L1455">            ..spec.clone()</span>
+<span id="L1456">        };</span>
+<span id="L1457">        assert_ne!(state.top, genesis_storage(&amp;alternate).unwrap().top);</span>
+<span id="L1458">        assert!(genesis_storage(&amp;Genesis {</span>
+<span id="L1459">            bootstrap_height: 6,</span>
+<span id="L1460">            ..spec</span>
+<span id="L1461">        })</span>
+<span id="L1462">        .is_err());</span>
+<span id="L1463">        sp_io::TestExternalities::new(state).execute_with(|| {</span>
+<span id="L1464">            assert_eq!(status().profile_version, 3);</span>
+<span id="L1465">            for h in 1..=10 {</span>
+<span id="L1466">                let txs = match h {</span>
+<span id="L1467">                    2 =&gt; vec![tx(&amp;a, 0, Action::Bond { amount: 10 })],</span>
+<span id="L1468">                    3 =&gt; vec![tx(&amp;b, 0, Action::Bond { amount: 5 })],</span>
+<span id="L1469">                    8 =&gt; vec![tx(&amp;b, 1, Action::Bond { amount: 20 })],</span>
+<span id="L1470">                    _ =&gt; vec![],</span>
+<span id="L1471">                };</span>
+<span id="L1472">                let miner = if h == 2 { b.account() } else { a.account() };</span>
+<span id="L1473">                apply(h, &amp;pow(miner, txs)).unwrap();</span>
+<span id="L1474">                if (4..8).contains(&amp;h) {</span>
+<span id="L1475">                    assert_eq!(committee(), vec![(a.account(), 10)]);</span>
+<span id="L1476">                } else if h &gt;= 8 {</span>
+<span id="L1477">                    assert_eq!(committee(), vec![(b.account(), 25)]);</span>
+<span id="L1478">                }</span>
+<span id="L1479">                assert_eq!(PowIssued::&lt;Runtime&gt;::get(), issued_through(h));</span>
+<span id="L1480">                assert_eq!(PosIssued::&lt;Runtime&gt;::get(), 0);</span>
+<span id="L1481">            }</span>
+<span id="L1482">            let free = Free::&lt;Runtime&gt;::get(b.account());</span>
+<span id="L1483">            apply(11, &amp;Payload::Pos).unwrap();</span>
+<span id="L1484">            assert_eq!(Free::&lt;Runtime&gt;::get(b.account()) - free, INITIAL_SUBSIDY);</span>
+<span id="L1485">            assert!(apply(11, &amp;Payload::Pos).is_err());</span>
+<span id="L1486">            assert_eq!(PosIssued::&lt;Runtime&gt;::get(), INITIAL_SUBSIDY);</span>
+<span id="L1487">        });</span>
+<span id="L1488">    }</span>
+<span id="L1489"></span>
+<span id="L1490">    #[test]</span>
+<span id="L1491">    fn unfunded_launch_mines_beyond_the_nominal_handoff_until_a_late_bond_qualifies() {</span>
+<span id="L1492">        let validator = Signer::from_seed(&amp;[17; 32]);</span>
+<span id="L1493">        let spec = Genesis {</span>
+<span id="L1494">            anchored_launch: true,</span>
+<span id="L1495">            bootstrap_height: 4,</span>
+<span id="L1496">            snapshot_height: 8,</span>
+<span id="L1497">            pow_blocks: 10,</span>
+<span id="L1498">            seats: 1,</span>
+<span id="L1499">            min_signers: 1,</span>
+<span id="L1500">            min_signing_stake: 50,</span>
+<span id="L1501">            maturity: 12,</span>
+<span id="L1502">            ..config()</span>
+<span id="L1503">        };</span>
+<span id="L1504">        let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;spec).unwrap());</span>
+<span id="L1505">        ext.execute_with(|| {</span>
+<span id="L1506">            for h in 1..=14 {</span>
+<span id="L1507">                assert!(apply(h, &amp;Payload::Pos).is_err());</span>
+<span id="L1508">                let actions = match h {</span>
+<span id="L1509">                    13 =&gt; vec![tx(&amp;validator, 0, Action::Bond { amount: 49 })],</span>
+<span id="L1510">                    14 =&gt; vec![tx(&amp;validator, 1, Action::Bond { amount: 1 })],</span>
+<span id="L1511">                    _ =&gt; vec![],</span>
+<span id="L1512">                };</span>
+<span id="L1513">                apply(h, &amp;pow(validator.account(), actions)).unwrap();</span>
+<span id="L1514">                assert_eq!(status().first_election, (h == 14).then_some(14));</span>
+<span id="L1515">            }</span>
+<span id="L1516">            for height in 15..=20 {</span>
+<span id="L1517">                assert!(apply(height, &amp;Payload::Pos).is_err());</span>
+<span id="L1518">                apply(height, &amp;pow(validator.account(), vec![])).unwrap();</span>
+<span id="L1519">            }</span>
+<span id="L1520">            apply(21, &amp;Payload::Pos).unwrap();</span>
+<span id="L1521">            let first = status();</span>
+<span id="L1522">            assert_eq!(first.pow_issued, issued_through(20));</span>
+<span id="L1523">            assert_eq!(first.pos_issued, subsidy(21));</span>
+<span id="L1524">            assert_eq!(first.total_issued, issued_through(21));</span>
+<span id="L1525">        });</span>
+<span id="L1526">    }</span>
+<span id="L1527"></span>
+<span id="L1528">    #[test]</span>
+<span id="L1529">    fn anchored_launch_keeps_funding_open_and_retains_viable_backing_at_the_successor() {</span>
+<span id="L1530">        let a = Signer::from_seed(&amp;[21; 32]);</span>
+<span id="L1531">        let b = Signer::from_seed(&amp;[22; 32]);</span>
+<span id="L1532">        let voter = Signer::from_seed(&amp;[23; 32]);</span>
+<span id="L1533">        let spec = Genesis {</span>
+<span id="L1534">            anchored_launch: true,</span>
+<span id="L1535">            bootstrap_height: 4,</span>
+<span id="L1536">            snapshot_height: 8,</span>
+<span id="L1537">            pow_blocks: 10,</span>
+<span id="L1538">            seats: 1,</span>
+<span id="L1539">            min_signers: 1,</span>
+<span id="L1540">            min_signing_stake: 150,</span>
+<span id="L1541">            ..config()</span>
+<span id="L1542">        };</span>
+<span id="L1543">        assert!(genesis_storage(&amp;Genesis {</span>
+<span id="L1544">            pow_bootstrap_recovery: true,</span>
+<span id="L1545">            ..spec.clone()</span>
+<span id="L1546">        })</span>
+<span id="L1547">        .is_err());</span>
+<span id="L1548">        let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;spec).unwrap());</span>
+<span id="L1549">        ext.execute_with(|| {</span>
+<span id="L1550">            assert_eq!(status().profile_version, 6);</span>
+<span id="L1551">            for h in 1..=6 {</span>
+<span id="L1552">                let miner = match h {</span>
+<span id="L1553">                    2 =&gt; b.account(),</span>
+<span id="L1554">                    3 =&gt; voter.account(),</span>
+<span id="L1555">                    _ =&gt; a.account(),</span>
+<span id="L1556">                };</span>
+<span id="L1557">                apply(h, &amp;pow(miner, vec![])).unwrap();</span>
+<span id="L1558">                assert_eq!(status().first_election, None);</span>
+<span id="L1559">                assert!(committee().is_empty());</span>
+<span id="L1560">            }</span>
+<span id="L1561">            let bonds = vec![</span>
+<span id="L1562">                tx(&amp;a, 0, Action::Bond { amount: 100 }),</span>
+<span id="L1563">                tx(&amp;b, 0, Action::Bond { amount: 5 }),</span>
+<span id="L1564">                tx(</span>
+<span id="L1565">                    &amp;voter,</span>
+<span id="L1566">                    0,</span>
+<span id="L1567">                    Action::Nominate {</span>
+<span id="L1568">                        amount: 100,</span>
+<span id="L1569">                        targets: vec![a.account()],</span>
+<span id="L1570">                    },</span>
+<span id="L1571">                ),</span>
+<span id="L1572">            ];</span>
+<span id="L1573">            apply(7, &amp;pow(a.account(), bonds)).unwrap();</span>
+<span id="L1574">            assert_eq!(status().first_election, Some(7));</span>
+<span id="L1575">            assert_eq!(committee(), vec![(a.account(), 200)]);</span>
+<span id="L1576">            for h in 8..=13 {</span>
+<span id="L1577">                assert!(apply(h, &amp;Payload::Pos).is_err());</span>
+<span id="L1578">                let actions = if h == 10 {</span>
+<span id="L1579">                    vec![tx(</span>
+<span id="L1580">                        &amp;voter,</span>
+<span id="L1581">                        1,</span>
+<span id="L1582">                        Action::Nominate {</span>
+<span id="L1583">                            amount: 1,</span>
+<span id="L1584">                            targets: vec![b.account()],</span>
+<span id="L1585">                        },</span>
+<span id="L1586">                    )]</span>
+<span id="L1587">                } else {</span>
+<span id="L1588">                    vec![]</span>
+<span id="L1589">                };</span>
+<span id="L1590">                if h == 12 {</span>
+<span id="L1591">                    assert!(apply(</span>
+<span id="L1592">                        h,</span>
+<span id="L1593">                        &amp;pow(a.account(), vec![tx(&amp;a, 1, Action::Bond { amount: 10 })])</span>
+<span id="L1594">                    )</span>
+<span id="L1595">                    .is_err());</span>
+<span id="L1596">                }</span>
+<span id="L1597">                apply(h, &amp;pow(a.account(), actions)).unwrap();</span>
+<span id="L1598">                assert_eq!(status().first_election, Some(7));</span>
+<span id="L1599">                assert_eq!(committee(), vec![(a.account(), 200)]);</span>
+<span id="L1600">                if h &gt;= 10 {</span>
+<span id="L1601">                    assert_eq!(projected_election().unwrap(), (1, 106));</span>
+<span id="L1602">                }</span>
+<span id="L1603">            }</span>
+<span id="L1604">            let balances_before = (</span>
+<span id="L1605">                Free::&lt;Runtime&gt;::get(a.account()),</span>
+<span id="L1606">                Free::&lt;Runtime&gt;::get(voter.account()),</span>
+<span id="L1607">                Free::&lt;Runtime&gt;::get(b.account()),</span>
+<span id="L1608">            );</span>
+<span id="L1609">            let old_bonds = status().bonds;</span>
+<span id="L1610">            let old_nominations = status().nominations;</span>
+<span id="L1611">            apply(14, &amp;Payload::Pos).unwrap();</span>
+<span id="L1612">            let first = status();</span>
+<span id="L1613">            assert_eq!(first.pow_issued, issued_through(13));</span>
+<span id="L1614">            assert_eq!(first.pos_issued, subsidy(14));</span>
+<span id="L1615">            assert_eq!(first.total_issued, issued_through(14));</span>
+<span id="L1616">            assert_eq!(</span>
+<span id="L1617">                Free::&lt;Runtime&gt;::get(a.account()) - balances_before.0,</span>
+<span id="L1618">                subsidy(13) + subsidy(14) / 2</span>
+<span id="L1619">            );</span>
+<span id="L1620">            assert_eq!(</span>
+<span id="L1621">                Free::&lt;Runtime&gt;::get(voter.account()) - balances_before.1,</span>
+<span id="L1622">                subsidy(14) / 2</span>
+<span id="L1623">            );</span>
+<span id="L1624">            assert_eq!(Free::&lt;Runtime&gt;::get(b.account()), balances_before.2);</span>
+<span id="L1625">            assert_eq!(first.bonds, old_bonds);</span>
+<span id="L1626">            assert_eq!(first.nominations, old_nominations);</span>
+<span id="L1627">            assert!(apply(14, &amp;Payload::Pos).is_err());</span>
+<span id="L1628">            assert!(apply(15, &amp;pow(a.account(), vec![])).is_err());</span>
+<span id="L1629">            assert_eq!(first, status());</span>
+<span id="L1630">        });</span>
+<span id="L1631">    }</span>
+<span id="L1632"></span>
+<span id="L1633">    #[test]</span>
+<span id="L1634">    fn bootstrap_recovery_is_a_genesis_rule_and_preserves_the_subsidy_schedule() {</span>
+<span id="L1635">        let bootstrap = Genesis {</span>
+<span id="L1636">            pow_blocks: 10,</span>
+<span id="L1637">            snapshot_height: 8,</span>
+<span id="L1638">            bootstrap_height: 4,</span>
+<span id="L1639">            ..config()</span>
+<span id="L1640">        };</span>
+<span id="L1641">        let recovery = Genesis {</span>
+<span id="L1642">            pow_bootstrap_recovery: true,</span>
+<span id="L1643">            ..bootstrap.clone()</span>
+<span id="L1644">        };</span>
+<span id="L1645">        let v3 = genesis_storage(&amp;bootstrap).unwrap();</span>
+<span id="L1646">        let v4 = genesis_storage(&amp;recovery).unwrap();</span>
+<span id="L1647">        let v5 = genesis_storage(&amp;Genesis {</span>
+<span id="L1648">            bootstrap_ratification: true,</span>
+<span id="L1649">            ..recovery.clone()</span>
+<span id="L1650">        })</span>
+<span id="L1651">        .unwrap();</span>
+<span id="L1652">        assert!(genesis_storage(&amp;Genesis {</span>
+<span id="L1653">            bootstrap_ratification: true,</span>
+<span id="L1654">            ..bootstrap</span>
+<span id="L1655">        })</span>
+<span id="L1656">        .is_err());</span>
+<span id="L1657">        let params_key = Params::&lt;Runtime&gt;::hashed_key();</span>
+<span id="L1658">        assert_eq!(</span>
+<span id="L1659">            v3.top.get(params_key.as_slice()),</span>
+<span id="L1660">            v4.top.get(params_key.as_slice())</span>
+<span id="L1661">        );</span>
+<span id="L1662">        assert_ne!(v3.top, v4.top);</span>
+<span id="L1663">        assert_eq!(</span>
+<span id="L1664">            v4.top.get(params_key.as_slice()),</span>
+<span id="L1665">            v5.top.get(params_key.as_slice())</span>
+<span id="L1666">        );</span>
+<span id="L1667">        assert_ne!(v4.top, v5.top);</span>
+<span id="L1668">        assert!(genesis_storage(&amp;Genesis {</span>
+<span id="L1669">            bootstrap_height: 0,</span>
+<span id="L1670">            ..recovery</span>
+<span id="L1671">        })</span>
+<span id="L1672">        .is_err());</span>
+<span id="L1673">        for (storage, version) in [(v3, 3), (v4, 4), (v5, 5)] {</span>
+<span id="L1674">            sp_io::TestExternalities::new(storage).execute_with(|| {</span>
+<span id="L1675">                assert_eq!(status().profile_version, version);</span>
+<span id="L1676">                apply(1, &amp;pow([7; 32], vec![])).unwrap();</span>
+<span id="L1677">                assert_eq!(</span>
+<span id="L1678">                    (status().pow_issued, status().pos_issued),</span>
+<span id="L1679">                    (INITIAL_SUBSIDY, 0)</span>
+<span id="L1680">                );</span>
+<span id="L1681">            });</span>
+<span id="L1682">        }</span>
+<span id="L1683">    }</span>
+<span id="L1684"></span>
+<span id="L1685">    #[test]</span>
+<span id="L1686">    fn unauthorized_or_invalid_later_call_rolls_back_maturities_and_entire_block() {</span>
+<span id="L1687">        let signer = Signer::from_seed(&amp;[1; 32]);</span>
+<span id="L1688">        let mut ext = sp_io::TestExternalities::new(genesis_storage(&amp;config()).unwrap());</span>
+<span id="L1689">        ext.execute_with(|| {</span>
+<span id="L1690">            apply(1, &amp;pow(signer.account(), vec![])).unwrap();</span>
+<span id="L1691">            let before = status();</span>
+<span id="L1692">            let bond = tx(&amp;signer, 0, Action::Bond { amount: 10 });</span>
+<span id="L1693">            let mut invalid = tx(&amp;signer, 1, Action::Bond { amount: 10 });</span>
+<span id="L1694">            invalid.action = Action::Bond { amount: 11 };</span>
+<span id="L1695">            assert!(apply(2, &amp;pow(signer.account(), vec![bond.clone(), invalid])).is_err());</span>
+<span id="L1696">            assert_eq!(status(), before);</span>
+<span id="L1697">            assert!(apply_block(</span>
+<span id="L1698">                &amp;[8; 32],</span>
+<span id="L1699">                &amp;[1; 32],</span>
+<span id="L1700">                2,</span>
+<span id="L1701">                &amp;pow(signer.account(), vec![bond.clone()])</span>
+<span id="L1702">            )</span>
+<span id="L1703">            .is_err());</span>
+<span id="L1704">            assert_eq!(status(), before);</span>
+<span id="L1705">            apply(2, &amp;pow(signer.account(), vec![bond])).unwrap();</span>
+<span id="L1706">            assert_eq!(status().bonds, vec![(signer.account(), 10)]);</span>
+<span id="L1707">        });</span>
+<span id="L1708">    }</span>
+<span id="L1709"></span>
+<span id="L1710">    #[test]</span>
+<span id="L1711">    fn frame_header_matches_the_committed_externalities_and_encoded_body() {</span>
+<span id="L1712">        use sp_runtime::traits::{Hash, Header as _};</span>
+<span id="L1713">        let mut ext = sp_io::TestExternalities::new_with_state_version(</span>
+<span id="L1714">            genesis_storage(&amp;config()).unwrap(),</span>
+<span id="L1715">            sp_runtime::StateVersion::V1,</span>
+<span id="L1716">        );</span>
+<span id="L1717">        ext.execute_with(|| {</span>
+<span id="L1718">            let parent = [7; 32];</span>
+<span id="L1719">            let body = pow([1; 32], vec![]);</span>
+<span id="L1720">            let header = apply_block(&amp;DOMAIN, &amp;parent, 1, &amp;body).unwrap();</span>
+<span id="L1721">            let actual = sp_io::storage::root(sp_runtime::StateVersion::V1);</span>
+<span id="L1722">            assert_eq!(header.state_root().as_bytes(), actual.as_slice());</span>
+<span id="L1723">            assert_eq!(</span>
+<span id="L1724">                *header.extrinsics_root(),</span>
+<span id="L1725">                BlakeTwo256::ordered_trie_root(vec![body.encode()], sp_runtime::StateVersion::V1)</span>
+<span id="L1726">            );</span>
+<span id="L1727">            assert_eq!(System::parent_hash().as_bytes(), &amp;parent);</span>
+<span id="L1728">            assert_eq!(System::block_hash(0).as_bytes(), &amp;parent);</span>
+<span id="L1729">        });</span>
+<span id="L1730">    }</span>
+<span id="L1731"></span>
+<span id="L1732">    #[test]</span>
+<span id="L1733">    fn alternate_native_profile_commits_a_different_genesis_and_fails_import() {</span>
+<span id="L1734">        use sp_runtime::traits::Hash;</span>
+<span id="L1735">        let normal = genesis_storage(&amp;config()).unwrap();</span>
+<span id="L1736">        let mut previous = normal.clone();</span>
+<span id="L1737">        previous.top.insert(</span>
+<span id="L1738">            ProfileId::&lt;Runtime&gt;::hashed_key().to_vec(),</span>
+<span id="L1739">            [0u8; 32].encode(),</span>
+<span id="L1740">        );</span>
+<span id="L1741">        let state_root = |storage: sp_core::storage::Storage| {</span>
+<span id="L1742">            BlakeTwo256::trie_root(</span>
+<span id="L1743">                storage.top.into_iter().collect(),</span>
+<span id="L1744">                sp_runtime::StateVersion::V1,</span>
+<span id="L1745">            )</span>
+<span id="L1746">        };</span>
+<span id="L1747">        assert_ne!(state_root(normal), state_root(previous.clone()));</span>
+<span id="L1748">        sp_io::TestExternalities::new(previous).execute_with(|| {</span>
+<span id="L1749">            assert_eq!(</span>
+<span id="L1750">                apply(1, &amp;pow([1; 32], vec![])).unwrap_err(),</span>
+<span id="L1751">                &quot;unsupported native consensus profile&quot;</span>
+<span id="L1752">            );</span>
+<span id="L1753">            assert_eq!(System::block_number(), 0);</span>
+<span id="L1754">        });</span>
+<span id="L1755">    }</span>
+<span id="L1756"></span>
+<span id="L1757">    #[test]</span>
+<span id="L1758">    fn mining_rewards_mature_across_staking_blocks_without_reissuance() {</span>
+<span id="L1759">        let signer = Signer::from_seed(&amp;[12; 32]);</span>
+<span id="L1760">        let spec = Genesis {</span>
+<span id="L1761">            maturity: 3,</span>
+<span id="L1762">            seats: 1,</span>
+<span id="L1763">            min_signers: 1,</span>
+<span id="L1764">            min_self_bond: 15,</span>
+<span id="L1765">            ..config()</span>
+<span id="L1766">        };</span>
+<span id="L1767">        let state = genesis_storage(&amp;spec).unwrap();</span>
+<span id="L1768">        sp_io::TestExternalities::new(state).execute_with(|| {</span>
+<span id="L1769">            for h in 1..=6 {</span>
+<span id="L1770">                let miner = if h == 1 {</span>
+<span id="L1771">                    signer.account()</span>
+<span id="L1772">                } else {</span>
+<span id="L1773">                    [h as u8; 32]</span>
+<span id="L1774">                };</span>
+<span id="L1775">                let txs = if h == 4 {</span>
+<span id="L1776">                    vec![tx(&amp;signer, 0, Action::Bond { amount: 15 })]</span>
+<span id="L1777">                } else {</span>
+<span id="L1778">                    vec![]</span>
+<span id="L1779">                };</span>
+<span id="L1780">                apply(h, &amp;pow(miner, txs)).unwrap();</span>
+<span id="L1781">            }</span>
+<span id="L1782">            let last_mined = status();</span>
+<span id="L1783">            assert_eq!(last_mined.immature.len(), 3);</span>
+<span id="L1784">            assert_eq!(last_mined.pow_issued, 6 * INITIAL_SUBSIDY);</span>
+<span id="L1785">            for (unlock, miner, amount) in last_mined.immature {</span>
+<span id="L1786">                let previous_signer = Free::&lt;Runtime&gt;::get(signer.account());</span>
+<span id="L1787">                assert_eq!(Free::&lt;Runtime&gt;::get(miner), 0);</span>
+<span id="L1788">                apply(unlock, &amp;Payload::Pos).unwrap();</span>
+<span id="L1789">                assert_eq!(Free::&lt;Runtime&gt;::get(miner), amount);</span>
+<span id="L1790">                assert_eq!(amount, INITIAL_SUBSIDY);</span>
+<span id="L1791">                assert_eq!(</span>
+<span id="L1792">                    Free::&lt;Runtime&gt;::get(signer.account()),</span>
+<span id="L1793">                    previous_signer + INITIAL_SUBSIDY</span>
+<span id="L1794">                );</span>
+<span id="L1795">                let now = status();</span>
+<span id="L1796">                assert_eq!(now.immature.len(), (9 - unlock) as usize);</span>
+<span id="L1797">                assert_eq!(now.pow_issued, 6 * INITIAL_SUBSIDY);</span>
+<span id="L1798">                assert_eq!(now.pos_issued, u64::from(unlock - 6) * INITIAL_SUBSIDY);</span>
+<span id="L1799">                assert_eq!(now.total_issued, issued_through(unlock));</span>
+<span id="L1800">                assert!(apply(unlock, &amp;Payload::Pos).is_err());</span>
+<span id="L1801">                assert_eq!(status(), now);</span>
+<span id="L1802">            }</span>
+<span id="L1803">        });</span>
+<span id="L1804">    }</span>
+<span id="L1805"></span>
+<span id="L1806">    #[test]</span>
+<span id="L1807">    fn subsidy_is_height_based_and_clipped_at_integer_grain() {</span>
+<span id="L1808">        assert_eq!(issued_through(1), INITIAL_SUBSIDY);</span>
+<span id="L1809">        assert_eq!(</span>
+<span id="L1810">            issued_through(ERA + 1),</span>
+<span id="L1811">            INITIAL_SUBSIDY * u64::from(ERA) + INITIAL_SUBSIDY / 2</span>
+<span id="L1812">        );</span>
+<span id="L1813">        assert_eq!(issued_through(u32::MAX), 20_999_999_454_000_000);</span>
+<span id="L1814">    }</span>
+<span id="L1815"></span>
+<span id="L1816">    #[cfg(not(feature = &quot;sdk&quot;))]</span>
+<span id="L1817">    #[test]</span>
+<span id="L1818">    fn legacy_zero_share_keeps_its_historical_balance_key() {</span>
+<span id="L1819">        let mut state = sp_io::TestExternalities::new(genesis_storage(&amp;config()).unwrap());</span>
+<span id="L1820">        state.execute_with(|| {</span>
+<span id="L1821">            let winner = [1; 32];</span>
+<span id="L1822">            let other = [2; 32];</span>
+<span id="L1823">            install_election(BTreeMap::from([</span>
+<span id="L1824">                (winner, BTreeMap::from([(winner, 5)])),</span>
+<span id="L1825">                (other, BTreeMap::from([(other, 5)])),</span>
+<span id="L1826">            ]));</span>
+<span id="L1827">            assert!(!Free::&lt;Runtime&gt;::contains_key(other));</span>
+<span id="L1828">            pay_elected(1, 10).unwrap();</span>
+<span id="L1829">            assert_eq!(Free::&lt;Runtime&gt;::get(winner), 1);</span>
+<span id="L1830">            assert_eq!(Free::&lt;Runtime&gt;::get(other), 0);</span>
+<span id="L1831">            assert!(Free::&lt;Runtime&gt;::contains_key(other));</span>
+<span id="L1832">        });</span>
+<span id="L1833">    }</span>
+<span id="L1834">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

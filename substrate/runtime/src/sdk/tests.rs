@@ -469,6 +469,87 @@ fn raw_sdk_spec_and_genesis_builder_create_the_same_storage_root() {
     assert_eq!(result, raw.execute_with(state_root));
 }
 
+#[cfg(feature = "launch-quorum-v28")]
+#[test]
+fn founding_count_is_validated_and_omission_preserves_the_original_threshold() {
+    let spec = Genesis { seats: 4, min_signers: 3, ..config() };
+    for (count, expected) in [
+        (None, Ok(3)), (Some(3), Ok(3)), (Some(4), Ok(4)),
+        (Some(0), Err(())), (Some(2), Err(())), (Some(5), Err(())),
+    ] {
+        sp_io::TestExternalities::new_empty().execute_with(|| {
+            let mut parameters = serde_json::to_value(&spec).unwrap();
+            if let Some(count) = count {
+                parameters["min_launch_validators"] = serde_json::json!(count);
+            }
+            let result: sp_genesis_builder::Result =
+                call("GenesisBuilder_build_state", &serde_json::to_vec(&parameters).unwrap());
+            assert_eq!(result.map(|()| launch_minimum(&spec)).map_err(|_| ()), expected);
+            assert_eq!(transactions::MinLaunchValidators::<Runtime>::get(), count.filter(|_| expected.is_ok()));
+        });
+    }
+}
+
+#[cfg(not(feature = "launch-quorum-v28"))]
+#[test]
+fn earlier_runtime_rejects_a_spec_requiring_the_founding_quorum() {
+    sp_io::TestExternalities::new_empty().execute_with(|| {
+        let mut parameters = serde_json::to_value(Genesis {
+            seats: 4,
+            min_signers: 3,
+            ..config()
+        }).unwrap();
+        parameters["min_launch_validators"] = serde_json::json!(4);
+        let result: sp_genesis_builder::Result =
+            call("GenesisBuilder_build_state", &serde_json::to_vec(&parameters).unwrap());
+        assert!(result.unwrap_err().contains("min_launch_validators"));
+        assert!(!transactions::Enabled::<Runtime>::exists());
+    });
+}
+
+#[cfg(feature = "launch-quorum-v28")]
+#[test]
+fn fourth_funded_electee_starts_the_full_overlap_after_the_nominal_mining_cutoff() {
+    let spec = Genesis { seats: 4, min_signers: 3, min_signing_stake: 300, ..config() };
+    let mut parameters = serde_json::to_value(&spec).unwrap();
+    parameters["min_launch_validators"] = serde_json::json!(4);
+    let signers: Vec<_> = (1..=4).map(|i| Signer::from_seed(&[i; 32])).collect();
+    sp_io::TestExternalities::new_empty().execute_with(|| {
+        let result: sp_genesis_builder::Result =
+            call("GenesisBuilder_build_state", &serde_json::to_vec(&parameters).unwrap());
+        result.unwrap();
+        let genesis = H256::repeat_byte(31);
+        let mut parent = genesis;
+        for height in 1..=11 {
+            let miner = &signers[(height as usize - 1) % 4];
+            let bonds: &[Signer] = match height {
+                5 => &signers[..3],
+                11 => &signers[3..],
+                _ => &[],
+            };
+            let txs = bonds.iter().map(|signer| {
+                let action = Action::Bond { amount: 100 };
+                let auth = signer.sign_action(&genesis.0, &(0u64, &action).encode());
+                SignedTx { nonce: 0, action, auth }
+            });
+            parent = build(parent, height, Stage::Pow(miner.account()), miner, txs).header.hash();
+            let status = consensus_state();
+            assert_eq!(status.min_signers, 3);
+            if height < 11 {
+                assert_eq!(status.first_election, None);
+                assert_eq!(status.terminal_height, None);
+                if height >= 5 {
+                    assert_eq!(projected_election().unwrap(), (3, 300));
+                }
+            } else {
+                assert_eq!(status.committee.len(), 4);
+                assert_eq!(status.first_election, Some(11));
+                assert_eq!(status.terminal_height, Some(11 + spec.pow_blocks - spec.bootstrap_height));
+            }
+        }
+    });
+}
+
 #[test]
 fn only_successful_mining_stake_changes_trigger_an_election_retry() {
     let (mut ext, genesis) = chain();

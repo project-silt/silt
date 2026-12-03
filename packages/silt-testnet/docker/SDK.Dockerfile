@@ -14,6 +14,7 @@ ARG TARGETARCH
 ARG CARGO_BUILD_JOBS=2
 ARG SILT_CACHE_INSTANCE=default
 ARG CARGO_NET_OFFLINE=false
+ARG SILT_BUILD_LAUNCH_QUORUM=false
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
 ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
@@ -24,11 +25,17 @@ COPY substrate ./substrate
 # Refresh only the copied source tree whenever Docker rebuilds this layer.
 RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    set -eu; \
+    case "$SILT_BUILD_LAUNCH_QUORUM" in \
+        false) set --; runtime_features=sdk ;; \
+        true) set -- --features steward-wire; runtime_features=launch-quorum-v28 ;; \
+        *) echo "SILT_BUILD_LAUNCH_QUORUM must be true or false" >&2; exit 1 ;; \
+    esac; \
     find substrate -type f -exec touch {} + \
-    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml \
+    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
-        --manifest-path substrate/runtime/Cargo.toml --no-default-features --features sdk --crate-type cdylib \
+        --manifest-path substrate/runtime/Cargo.toml --no-default-features --features "$runtime_features" --crate-type cdylib \
         -- -C link-arg=--export=__heap_base \
     && install -D /target/release/silt-sdk-node /out/bin/silt-sdk-node \
     && install -D /target/release/silt-wallet /out/bin/silt-wallet \

@@ -43,7 +43,7 @@ export async function reviewPlan(call, {genesis, account, operation, ticker, fee
     call("state_getRuntimeVersion", s.at), call("state_call", "SiltApi_consensus_state", "0x", s.at)
   ]);
   requireValue(version.specName === "silt-sdk" && supportsRuntime(version.specVersion) && version.transactionVersion === 1,
-    "Plan signing requires Silt SDK v11 through v27 with transaction version 1.");
+    "Plan signing requires Silt SDK v11 through v28 with transaction version 1.");
   const consensus = new Reader(state);
   consensus.opt(() => consensus.u32()); consensus.opt(() => consensus.u32());
   requireValue(consensus.flag(), "Purchase plans open after the first finalized NPoS block.");

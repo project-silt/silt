@@ -26,7 +26,7 @@ def require(ok, message):
 
 
 def supports_sdk(version, minimum=10):
-    return type(version) is int and minimum <= version <= 27
+    return type(version) is int and minimum <= version <= 28
 
 
 def uid_limits(chain, asset, block, version):

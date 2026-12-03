@@ -586,9 +586,17 @@ fn lock_election(spec: &Genesis) -> Result<(), String> {
     Ok(())
 }
 
-fn funded(elected: &Exposures, spec: &Genesis) -> bool {
+fn funded(elected: &Exposures, min_members: u32, min_backing: u64) -> bool {
     let backing: u64 = elected.values().flat_map(|owners| owners.values()).sum();
-    elected.len() >= spec.min_signers as usize && backing >= spec.min_signing_stake
+    elected.len() >= min_members as usize && backing >= min_backing
+}
+
+fn launch_minimum(spec: &Genesis) -> u32 {
+    #[cfg(feature = "launch-quorum-v28")]
+    if let Some(count) = sdk::transactions::MinLaunchValidators::<Runtime>::get() {
+        return count;
+    }
+    spec.min_signers
 }
 
 // At the successor checkpoint the existing funded set continues for the first
@@ -602,19 +610,20 @@ fn update_launch_election(
     if let Some(first) = FirstElection::<Runtime>::get() {
         if height == first + (spec.snapshot_height - minimum) {
             let successor = elect_funded_stake(spec.seats)?;
-            if funded(&successor, spec) {
+            if funded(&successor, launch_minimum(spec), spec.min_signing_stake) {
                 install_election(successor);
             }
         }
     } else if height >= minimum && (height == minimum || changed_stake) {
+        let required = launch_minimum(spec);
         #[cfg(feature = "sdk")]
         if sdk::transactions::Enabled::<Runtime>::get() {
             let totals = sdk::transactions::NativeTotals::<Runtime>::get();
             // These are necessary funding conditions. Passing them still requires
             // a complete NPoS election and a check of the actual elected backing.
-            if totals.candidates < u64::from(spec.min_signers)
+            if totals.candidates < u64::from(required)
                 || u128::from(totals.bonds)
-                    < u128::from(spec.min_signers) * u128::from(spec.min_self_bond)
+                    < u128::from(required) * u128::from(spec.min_self_bond)
                 || u128::from(totals.bonds) + u128::from(totals.nominations)
                     < u128::from(spec.min_signing_stake)
             {
@@ -622,7 +631,7 @@ fn update_launch_election(
             }
         }
         let first = elect_funded_stake(spec.seats)?;
-        if funded(&first, spec) {
+        if funded(&first, required, spec.min_signing_stake) {
             height
                 .checked_add(spec.pow_blocks - minimum)
                 .and_then(|h| h.checked_add(1))

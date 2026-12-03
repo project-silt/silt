@@ -140,6 +140,10 @@ Post-quantum security here concerns authorization and integrity under current co
 
 ## Mining SILT and switching to proof of stake
 
+The native mainnet candidate requires four elected validators to start the handoff and keeps mining through at least block 400,000. The [launch guide](docs/launch.md) explains the late-election case and how three validators can continue signing after the switch.
+
+### JavaScript reference model
+
 A fresh v9 genesis has **zero SILT, zero premine and zero validators**. To acquire the first SILT a miner creates a post-quantum payout address and searches for a valid block. Including a mining payout requires no funded account. Rewards mature after the configured number of blocks. A holder can then transfer SILT, lock SILT to stand as a validator candidate, or nominate candidates.
 
 **JavaScript reference miner.** The prototype’s SHA-384 Hashcash miner tries numbers until the block’s hash falls below the target. Each guess is cheap and independent. At the starting difficulty each has a 1-in-4,096 chance of winning. A node can check the winning guess in one try. The winner receives the block reward, and the network adjusts the difficulty every 32 mining blocks. A single Apple M5 core running the local reference miner tried about 1.8 million guesses per second in a short fixed-difficulty test. On a shared network a miner’s expected reward depends on its share of accepted work. [Mining code](src/pow.mjs)
@@ -152,7 +156,7 @@ A wallet with a “Start mining” button would let a newcomer create an address
 
 A candidate needs 10 SILT of personal stake plus the 0.001 SILT transaction fee. Holders can lock their own SILT and approve up to 16 candidates in one nomination. Each grain can back at most one seat. Tiny positions can have zero backing for a session if every fractional allocation rounds below one grain. The holder retains the locked amount. An election fills up to 16 seats. The minimum self-bond allows someone to stand for election. The support needed to win depends on the other candidates and nominations.
 
-For the handoff, at least four elected keys must sign the same block. **Signing stake** is the sum of the elected backing behind the keys that actually sign. It includes their own SILT and the portion of other people's nominations assigned to them. In the reference ledger, the total signing must reach 25,000 SILT and strictly exceed two thirds of the total backing of the elected set. These are bootstrap settings to test. If the threshold is missed, mining continues. Each subsequent session lasts 7,200 produced PoS blocks. Its roster and backing stay fixed through the final block of that session. [Election](src/npos.mjs) · [Staking and rewards](src/stake.mjs)
+In the v9 reference model, at least four elected keys must sign the same handoff block. **Signing stake** is the sum of the elected backing behind the keys that actually sign. It includes their own SILT and the portion of other people's nominations assigned to them. In the reference ledger, the total signing must reach 25,000 SILT and strictly exceed two thirds of the total backing of the elected set. These are bootstrap settings to test. If the threshold is missed, mining continues. Each subsequent session lasts 7,200 produced PoS blocks. Its roster and backing stay fixed through the final block of that session. [Election](src/npos.mjs) · [Staking and rewards](src/stake.mjs)
 
 The first accepted PoS block anchors the terminal PoW parent and pays the subsidy for its own height once. The ledger reconciles PoW and PoS issuance with the exact cumulative allowance through the current height. Mining coinbases can mature during PoS. Subnet registration opens on the next block. A partition can still leave nodes with different terminal histories or a split vote. [Consensus and accounting](src/chain.mjs) · [Handoff audit](AUDIT.md)
 

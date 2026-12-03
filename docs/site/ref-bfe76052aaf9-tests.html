@@ -490,400 +490,481 @@
 <span id="L469">    assert_eq!(result, raw.execute_with(state_root));</span>
 <span id="L470">}</span>
 <span id="L471"></span>
-<span id="L472">#[test]</span>
-<span id="L473">fn only_successful_mining_stake_changes_trigger_an_election_retry() {</span>
-<span id="L474">    let (mut ext, genesis) = chain();</span>
-<span id="L475">    ext.execute_with(|| {</span>
-<span id="L476">        let signer = Signer::from_seed(&amp;[6; 32]);</span>
-<span id="L477">        let stage = Stage::Pow(signer.account());</span>
-<span id="L478">        let parent = build(genesis, 1, stage, &amp;signer, None).header.hash();</span>
-<span id="L479">        initialize(&amp;skeleton(parent, 2, stage, 1));</span>
-<span id="L480">        apply(stage_extrinsic(stage)).unwrap().unwrap();</span>
-<span id="L481">        for (nonce, action, changed) in [</span>
-<span id="L482">            (0u64, Action::Bond { amount: u64::MAX }, false),</span>
-<span id="L483">            (</span>
-<span id="L484">                1,</span>
-<span id="L485">                Action::Transfer {</span>
-<span id="L486">                    to: [8; 32],</span>
-<span id="L487">                    amount: 5,</span>
-<span id="L488">                },</span>
-<span id="L489">                false,</span>
-<span id="L490">            ),</span>
-<span id="L491">            (2, Action::Bond { amount: 1000 }, true),</span>
-<span id="L492">        ] {</span>
-<span id="L493">            let auth = signer.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode());</span>
-<span id="L494">            apply(transaction_extrinsic(SignedTx {</span>
-<span id="L495">                nonce,</span>
-<span id="L496">                action,</span>
-<span id="L497">                auth,</span>
-<span id="L498">            }))</span>
-<span id="L499">            .unwrap()</span>
-<span id="L500">            .unwrap();</span>
-<span id="L501">            assert_eq!(</span>
-<span id="L502">                transactions::Current::&lt;Runtime&gt;::get()</span>
-<span id="L503">                    .unwrap()</span>
-<span id="L504">                    .changed_stake,</span>
-<span id="L505">                changed</span>
-<span id="L506">            );</span>
-<span id="L507">        }</span>
-<span id="L508">        let receipts = economy::receipts();</span>
-<span id="L509">        assert!(receipts[0].error.is_some());</span>
-<span id="L510">        assert!(receipts[1..].iter().all(|r| r.error.is_none()));</span>
-<span id="L511">        assert_eq!(Bonds::&lt;Runtime&gt;::get(signer.account()), 1000);</span>
-<span id="L512">        finalize();</span>
-<span id="L513">    });</span>
-<span id="L514">}</span>
-<span id="L515"></span>
-<span id="L516">#[test]</span>
-<span id="L517">fn standard_weight_exhaustion_is_atomic_and_preserves_a_lighter_payer() {</span>
-<span id="L518">    use sp_runtime::transaction_validity::TransactionValidityError;</span>
-<span id="L519">    let (mut ext, genesis) = chain();</span>
-<span id="L520">    let key = Signer::from_seed(&amp;[9; 32]);</span>
-<span id="L521">    let owner = key.account();</span>
-<span id="L522">    ext.execute_with(|| {</span>
-<span id="L523">        let mut parent = genesis;</span>
-<span id="L524">        for h in 1..=10 {</span>
-<span id="L525">            let stage = if h &lt;= 9 {</span>
-<span id="L526">                Stage::Pow(owner)</span>
-<span id="L527">            } else {</span>
-<span id="L528">                Stage::Pos</span>
+<span id="L472">#[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L473">#[test]</span>
+<span id="L474">fn founding_count_is_validated_and_omission_preserves_the_original_threshold() {</span>
+<span id="L475">    let spec = Genesis { seats: 4, min_signers: 3, ..config() };</span>
+<span id="L476">    for (count, expected) in [</span>
+<span id="L477">        (None, Ok(3)), (Some(3), Ok(3)), (Some(4), Ok(4)),</span>
+<span id="L478">        (Some(0), Err(())), (Some(2), Err(())), (Some(5), Err(())),</span>
+<span id="L479">    ] {</span>
+<span id="L480">        sp_io::TestExternalities::new_empty().execute_with(|| {</span>
+<span id="L481">            let mut parameters = serde_json::to_value(&amp;spec).unwrap();</span>
+<span id="L482">            if let Some(count) = count {</span>
+<span id="L483">                parameters[&quot;min_launch_validators&quot;] = serde_json::json!(count);</span>
+<span id="L484">            }</span>
+<span id="L485">            let result: sp_genesis_builder::Result =</span>
+<span id="L486">                call(&quot;GenesisBuilder_build_state&quot;, &amp;serde_json::to_vec(&amp;parameters).unwrap());</span>
+<span id="L487">            assert_eq!(result.map(|()| launch_minimum(&amp;spec)).map_err(|_| ()), expected);</span>
+<span id="L488">            assert_eq!(transactions::MinLaunchValidators::&lt;Runtime&gt;::get(), count.filter(|_| expected.is_ok()));</span>
+<span id="L489">        });</span>
+<span id="L490">    }</span>
+<span id="L491">}</span>
+<span id="L492"></span>
+<span id="L493">#[cfg(not(feature = &quot;launch-quorum-v28&quot;))]</span>
+<span id="L494">#[test]</span>
+<span id="L495">fn earlier_runtime_rejects_a_spec_requiring_the_founding_quorum() {</span>
+<span id="L496">    sp_io::TestExternalities::new_empty().execute_with(|| {</span>
+<span id="L497">        let mut parameters = serde_json::to_value(Genesis {</span>
+<span id="L498">            seats: 4,</span>
+<span id="L499">            min_signers: 3,</span>
+<span id="L500">            ..config()</span>
+<span id="L501">        }).unwrap();</span>
+<span id="L502">        parameters[&quot;min_launch_validators&quot;] = serde_json::json!(4);</span>
+<span id="L503">        let result: sp_genesis_builder::Result =</span>
+<span id="L504">            call(&quot;GenesisBuilder_build_state&quot;, &amp;serde_json::to_vec(&amp;parameters).unwrap());</span>
+<span id="L505">        assert!(result.unwrap_err().contains(&quot;min_launch_validators&quot;));</span>
+<span id="L506">        assert!(!transactions::Enabled::&lt;Runtime&gt;::exists());</span>
+<span id="L507">    });</span>
+<span id="L508">}</span>
+<span id="L509"></span>
+<span id="L510">#[cfg(feature = &quot;launch-quorum-v28&quot;)]</span>
+<span id="L511">#[test]</span>
+<span id="L512">fn fourth_funded_electee_starts_the_full_overlap_after_the_nominal_mining_cutoff() {</span>
+<span id="L513">    let spec = Genesis { seats: 4, min_signers: 3, min_signing_stake: 300, ..config() };</span>
+<span id="L514">    let mut parameters = serde_json::to_value(&amp;spec).unwrap();</span>
+<span id="L515">    parameters[&quot;min_launch_validators&quot;] = serde_json::json!(4);</span>
+<span id="L516">    let signers: Vec&lt;_&gt; = (1..=4).map(|i| Signer::from_seed(&amp;[i; 32])).collect();</span>
+<span id="L517">    sp_io::TestExternalities::new_empty().execute_with(|| {</span>
+<span id="L518">        let result: sp_genesis_builder::Result =</span>
+<span id="L519">            call(&quot;GenesisBuilder_build_state&quot;, &amp;serde_json::to_vec(&amp;parameters).unwrap());</span>
+<span id="L520">        result.unwrap();</span>
+<span id="L521">        let genesis = H256::repeat_byte(31);</span>
+<span id="L522">        let mut parent = genesis;</span>
+<span id="L523">        for height in 1..=11 {</span>
+<span id="L524">            let miner = &amp;signers[(height as usize - 1) % 4];</span>
+<span id="L525">            let bonds: &amp;[Signer] = match height {</span>
+<span id="L526">                5 =&gt; &amp;signers[..3],</span>
+<span id="L527">                11 =&gt; &amp;signers[3..],</span>
+<span id="L528">                _ =&gt; &amp;[],</span>
 <span id="L529">            };</span>
-<span id="L530">            let tx = (h == 2).then(|| {</span>
-<span id="L531">                let action = Action::Bond { amount: 1000 };</span>
-<span id="L532">                SignedTx {</span>
-<span id="L533">                    nonce: 0,</span>
-<span id="L534">                    auth: key.sign_action(&amp;genesis.0, &amp;(0u64, &amp;action).encode()),</span>
-<span id="L535">                    action,</span>
-<span id="L536">                }</span>
-<span id="L537">            });</span>
-<span id="L538">            parent = build(parent, h, stage, &amp;key, tx).header.hash();</span>
-<span id="L539">        }</span>
-<span id="L540">        initialize(&amp;skeleton(parent, 11, Stage::Pos, 1));</span>
-<span id="L541">        let commits = parent_commits(11, &amp;committee(), &amp;[&amp;key]);</span>
-<span id="L542">        apply(participation::commit_extrinsic(0, commits))</span>
-<span id="L543">            .unwrap()</span>
-<span id="L544">            .unwrap();</span>
-<span id="L545">        let asset: subnets::AssetId = b&quot;UNLISTED&quot;.to_vec().try_into().unwrap();</span>
-<span id="L546">        let expensive = EconomicCall::Market(market::MarketCall::PathPay {</span>
-<span id="L547">            sell: asset.clone(),</span>
-<span id="L548">            buy: asset,</span>
-<span id="L549">            recipient: [3; 32],</span>
-<span id="L550">            max_input: 1,</span>
-<span id="L551">            min_output: 1,</span>
-<span id="L552">            valid_until: 12,</span>
-<span id="L553">        });</span>
-<span id="L554">        let make = |nonce: u64, call| {</span>
-<span id="L555">            let action = Action::Paid {</span>
-<span id="L556">                fee: FeePayment::Native,</span>
-<span id="L557">                call,</span>
-<span id="L558">            };</span>
-<span id="L559">            transaction_extrinsic(SignedTx {</span>
-<span id="L560">                nonce,</span>
-<span id="L561">                auth: key.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode()),</span>
-<span id="L562">                action,</span>
-<span id="L563">            })</span>
-<span id="L564">        };</span>
-<span id="L565">        let mut nonce = 1;</span>
-<span id="L566">        loop {</span>
-<span id="L567">            let before = System::block_weight();</span>
-<span id="L568">            let result = apply(make(nonce, expensive.clone()));</span>
-<span id="L569">            if result.is_err() {</span>
-<span id="L570">                assert_eq!(</span>
-<span id="L571">                    result,</span>
-<span id="L572">                    Err(TransactionValidityError::Invalid(</span>
-<span id="L573">                        InvalidTransaction::ExhaustsResources</span>
-<span id="L574">                    ))</span>
-<span id="L575">                );</span>
-<span id="L576">                assert_eq!(System::block_weight(), before);</span>
-<span id="L577">                assert_eq!(NextNonce::&lt;Runtime&gt;::get(owner), nonce);</span>
-<span id="L578">                break;</span>
-<span id="L579">            }</span>
-<span id="L580">            assert!(System::block_weight().total().ref_time() &gt; before.total().ref_time());</span>
-<span id="L581">            nonce += 1;</span>
-<span id="L582">            assert!(nonce &lt; MAX_BLOCK_TRANSACTIONS as u64);</span>
-<span id="L583">        }</span>
-<span id="L584">        let native_fee = Free::&lt;Runtime&gt;::get(owner);</span>
-<span id="L585">        assert!(apply(make(</span>
-<span id="L586">            nonce,</span>
-<span id="L587">            EconomicCall::Transfer {</span>
-<span id="L588">                to: [3; 32],</span>
-<span id="L589">                amount: 1</span>
-<span id="L590">            }</span>
-<span id="L591">        ))</span>
-<span id="L592">        .unwrap()</span>
-<span id="L593">        .is_ok());</span>
-<span id="L594">        assert_eq!(Free::&lt;Runtime&gt;::get(owner), native_fee - BASE_FEE - 1);</span>
-<span id="L595">        finalize();</span>
-<span id="L596">    });</span>
-<span id="L597">}</span>
-<span id="L598"></span>
-<span id="L599">#[test]</span>
-<span id="L600">fn first_reward_purchase_enqueues_fit_the_pos_weight_reservation() {</span>
-<span id="L601">    let (mut ext, _) = chain();</span>
-<span id="L602">    ext.execute_with(|| {</span>
-<span id="L603">        transactions::RewardAccounts::&lt;Runtime&gt;::put(0);</span>
-<span id="L604">        let base = weights::stage(Stage::Pos);</span>
-<span id="L605">        transactions::RewardAccounts::&lt;Runtime&gt;::put(1_024);</span>
-<span id="L606">        let full = weights::stage(Stage::Pos);</span>
-<span id="L607">        // The worst of 24 Wasm runs for 1,024 first enqueues exceeded 189 ms.</span>
-<span id="L608">        // Keep margin for variance when updating the per-account reservation.</span>
-<span id="L609">        assert!(full.ref_time() - base.ref_time() &gt;= 300_000_000_000);</span>
-<span id="L610">        assert!(full.proof_size() &gt; base.proof_size());</span>
-<span id="L611">        let mut spec = Params::&lt;Runtime&gt;::get();</span>
-<span id="L612">        spec.seats = 16;</span>
-<span id="L613">        Params::&lt;Runtime&gt;::put(spec);</span>
-<span id="L614">        let dense = weights::stage(Stage::Pos);</span>
-<span id="L615">        assert!(dense.ref_time() - base.ref_time() &gt;= 650_000_000_000);</span>
-<span id="L616">    });</span>
-<span id="L617">}</span>
-<span id="L618"></span>
-<span id="L619">#[test]</span>
-<span id="L620">fn parent_commit_quorum_filters_split_backing_and_preserves_reward_grains() {</span>
-<span id="L621">    let (mut ext, _) = chain();</span>
-<span id="L622">    ext.execute_with(|| {</span>
-<span id="L623">        let signers: Vec&lt;_&gt; = (1u8..=4).map(|i| Signer::from_seed(&amp;[i; 32])).collect();</span>
-<span id="L624">        let keys: Vec&lt;_&gt; = signers.iter().map(Signer::account).collect();</span>
-<span id="L625">        let mixed = [95; 32];</span>
-<span id="L626">        let absent = [96; 32];</span>
-<span id="L627">        let spec = Genesis {</span>
-<span id="L628">            min_signers: 3,</span>
-<span id="L629">            seats: 4,</span>
-<span id="L630">            ..config()</span>
-<span id="L631">        };</span>
-<span id="L632">        Params::&lt;Runtime&gt;::put(&amp;spec);</span>
-<span id="L633">        FirstElection::&lt;Runtime&gt;::put(3);</span>
-<span id="L634">        install_election(BTreeMap::from([</span>
-<span id="L635">            (keys[0], BTreeMap::from([(keys[0], 50), (mixed, 50)])),</span>
-<span id="L636">            (keys[1], BTreeMap::from([(keys[1], 100)])),</span>
-<span id="L637">            (keys[2], BTreeMap::from([(keys[2], 100)])),</span>
-<span id="L638">            (</span>
-<span id="L639">                keys[3],</span>
-<span id="L640">                BTreeMap::from([(keys[3], 40), (mixed, 40), (absent, 20)]),</span>
-<span id="L641">            ),</span>
-<span id="L642">        ]));</span>
-<span id="L643">        let accounting_before = Elected::&lt;Runtime&gt;::get();</span>
-<span id="L644">        System::set_block_number(10);</span>
-<span id="L645">        initialize(&amp;skeleton(H256::repeat_byte(72), 11, Stage::Pos, 1));</span>
-<span id="L646">        let commits = parent_commits(11, &amp;committee(), &amp;[&amp;signers[0], &amp;signers[1], &amp;signers[2]]);</span>
-<span id="L647">        let verify = |votes| participation::verify(11, 0, votes, &amp;spec);</span>
-<span id="L648">        let mut short = commits.clone();</span>
-<span id="L649">        short.pop();</span>
-<span id="L650">        assert!(verify(short).is_err());</span>
-<span id="L651">        let mut duplicate = commits.clone();</span>
-<span id="L652">        duplicate[0] = duplicate[1].clone();</span>
-<span id="L653">        assert!(verify(duplicate).is_err());</span>
-<span id="L654">        let mut reversed = commits.clone();</span>
-<span id="L655">        reversed.as_mut().swap(0, 1);</span>
-<span id="L656">        assert!(verify(reversed).is_err());</span>
-<span id="L657">        // Three valid signatures satisfy the count alone. Raising the absent</span>
-<span id="L658">        // validator&#x27;s backing to exactly a third makes the quorum insufficient.</span>
-<span id="L659">        let mut no_supermajority = accounting_before.clone();</span>
-<span id="L660">        no_supermajority</span>
-<span id="L661">            .get_mut(&amp;keys[3])</span>
-<span id="L662">            .unwrap()</span>
-<span id="L663">            .insert(keys[3], 90);</span>
-<span id="L664">        Elected::&lt;Runtime&gt;::put(no_supermajority);</span>
-<span id="L665">        assert!(verify(commits.clone()).is_err());</span>
-<span id="L666">        Elected::&lt;Runtime&gt;::put(&amp;accounting_before);</span>
-<span id="L667">        assert!(participation::verify(11, 1, commits.clone(), &amp;spec).is_err());</span>
-<span id="L668">        assert!(participation::verify(12, 0, commits.clone(), &amp;spec).is_err());</span>
-<span id="L669">        assert!(apply(stage_extrinsic(Stage::Pos)).is_err());</span>
-<span id="L670">        let signed = verify(commits).unwrap();</span>
-<span id="L671">        for (pool, credits) in [(400, vec![67, 133, 133, 0, 67, 0]), (1, vec![])] {</span>
-<span id="L672">            let owners = [keys[0], keys[1], keys[2], keys[3], mixed, absent];</span>
-<span id="L673">            let before = owners.map(Free::&lt;Runtime&gt;::get);</span>
-<span id="L674">            let burned = NativeBurned::&lt;Runtime&gt;::get();</span>
-<span id="L675">            participation::pay(11, pool, signed.clone()).unwrap();</span>
-<span id="L676">            let actual = owners.map(|who| call::&lt;_, u64&gt;(&quot;SiltApi_staking_reward&quot;, &amp;who));</span>
-<span id="L677">            for i in 0..owners.len() {</span>
-<span id="L678">                assert_eq!(actual[i], Free::&lt;Runtime&gt;::get(owners[i]) - before[i]);</span>
-<span id="L679">            }</span>
-<span id="L680">            assert_eq!(NativeBurned::&lt;Runtime&gt;::get(), burned);</span>
-<span id="L681">            assert_eq!(actual.iter().sum::&lt;u64&gt;(), pool);</span>
-<span id="L682">            if !credits.is_empty() {</span>
-<span id="L683">                assert_eq!(&amp;actual[..], &amp;credits);</span>
-<span id="L684">            } else {</span>
-<span id="L685">                // Equal largest remainders go to the lower owner account.</span>
-<span id="L686">                assert_eq!(participation::credit(&amp;keys[1].min(keys[2])), 1);</span>
-<span id="L687">            }</span>
-<span id="L688">            assert_eq!(Elected::&lt;Runtime&gt;::get(), accounting_before);</span>
-<span id="L689">        }</span>
-<span id="L690">    });</span>
-<span id="L691">}</span>
-<span id="L692"></span>
-<span id="L693">#[test]</span>
-<span id="L694">fn every_grain_goes_to_active_backing_including_split_nominations() {</span>
-<span id="L695">    let (mut ext, _) = chain();</span>
-<span id="L696">    ext.execute_with(|| {</span>
-<span id="L697">        let validators = [[1; 32], [2; 32], [3; 32], [4; 32]];</span>
-<span id="L698">        let mixed = [5; 32];</span>
-<span id="L699">        let owners = [</span>
-<span id="L700">            validators[0],</span>
-<span id="L701">            validators[1],</span>
-<span id="L702">            validators[2],</span>
-<span id="L703">            validators[3],</span>
-<span id="L704">            mixed,</span>
-<span id="L705">        ];</span>
-<span id="L706">        // Each validator has seven grains. The fifth owner&#x27;s five grains are</span>
-<span id="L707">        // divided 3:2 between the first and last. Every three-key proof is a quorum.</span>
-<span id="L708">        install_election(BTreeMap::from([</span>
-<span id="L709">            (</span>
-<span id="L710">                validators[0],</span>
-<span id="L711">                BTreeMap::from([(validators[0], 4), (mixed, 3)]),</span>
-<span id="L712">            ),</span>
-<span id="L713">            (validators[1], BTreeMap::from([(validators[1], 7)])),</span>
-<span id="L714">            (validators[2], BTreeMap::from([(validators[2], 7)])),</span>
-<span id="L715">            (</span>
-<span id="L716">                validators[3],</span>
-<span id="L717">                BTreeMap::from([(validators[3], 5), (mixed, 2)]),</span>
-<span id="L718">            ),</span>
-<span id="L719">        ]));</span>
-<span id="L720">        System::set_block_number(11);</span>
-<span id="L721">        let pay = |budget, missing: Option&lt;usize&gt;| {</span>
-<span id="L722">            let signers = validators</span>
-<span id="L723">                .iter()</span>
-<span id="L724">                .enumerate()</span>
-<span id="L725">                .filter_map(|(i, key)| (Some(i) != missing).then_some(*key))</span>
-<span id="L726">                .collect::&lt;Vec&lt;_&gt;&gt;()</span>
-<span id="L727">                .try_into()</span>
-<span id="L728">                .unwrap();</span>
-<span id="L729">            let before = owners.map(Free::&lt;Runtime&gt;::get);</span>
-<span id="L730">            let burned = NativeBurned::&lt;Runtime&gt;::get();</span>
-<span id="L731">            participation::pay(11, budget, signers).unwrap();</span>
-<span id="L732">            let credits = owners.map(|owner| participation::credit(&amp;owner));</span>
-<span id="L733">            for (i, owner) in owners.iter().enumerate() {</span>
-<span id="L734">                assert_eq!(credits[i], Free::&lt;Runtime&gt;::get(owner) - before[i]);</span>
-<span id="L735">            }</span>
-<span id="L736">            assert_eq!(credits.iter().sum::&lt;u64&gt;(), budget);</span>
-<span id="L737">            assert_eq!(NativeBurned::&lt;Runtime&gt;::get(), burned);</span>
-<span id="L738">            credits</span>
-<span id="L739">        };</span>
-<span id="L740">        for budget in (0..=29).chain([INITIAL_SUBSIDY + BASE_FEE, 21_000_000 * subnets::GRAIN_UNIT])</span>
-<span id="L741">        {</span>
-<span id="L742">            for missing in [None, Some(0), Some(1), Some(2), Some(3)] {</span>
-<span id="L743">                let actual = pay(budget, missing);</span>
-<span id="L744">                let mut stake = [4u64, 7, 7, 5, 5];</span>
-<span id="L745">                if let Some(i) = missing {</span>
-<span id="L746">                    stake[i] = 0;</span>
-<span id="L747">                    stake[4] -= [3, 0, 0, 2][i];</span>
-<span id="L748">                }</span>
-<span id="L749">                let total: u128 = stake.iter().map(|s| u128::from(*s)).sum();</span>
-<span id="L750">                let mut rounding = Vec::new();</span>
-<span id="L751">                for (i, grains) in stake.into_iter().enumerate() {</span>
-<span id="L752">                    let exact = u128::from(grains) * u128::from(budget);</span>
-<span id="L753">                    let floor = (exact / total) as u64;</span>
-<span id="L754">                    assert!(actual[i] == floor || actual[i] == floor + 1);</span>
-<span id="L755">                    if grains == 0 {</span>
-<span id="L756">                        assert_eq!(actual[i], 0);</span>
-<span id="L757">                    }</span>
-<span id="L758">                    rounding.push((exact % total, owners[i], actual[i] &gt; floor));</span>
-<span id="L759">                }</span>
-<span id="L760">                // Those winning the extra grain precede every nonwinner in</span>
-<span id="L761">                // remainder order, with the account ID breaking equal remainders.</span>
-<span id="L762">                rounding.sort_by(|a, b| b.0.cmp(&amp;a.0).then(a.1.cmp(&amp;b.1)));</span>
-<span id="L763">                assert!(rounding.windows(2).all(|w| w[0].2 || !w[1].2));</span>
-<span id="L764">            }</span>
-<span id="L765">        }</span>
-<span id="L766">    });</span>
-<span id="L767">}</span>
-<span id="L768"></span>
-<span id="L769">#[test]</span>
-<span id="L770">fn child_uses_old_keys_and_backing_for_the_rotation_checkpoint() {</span>
-<span id="L771">    let (mut ext, genesis) = chain();</span>
-<span id="L772">    let stash = Signer::from_seed(&amp;[6; 32]);</span>
-<span id="L773">    let replacement = Signer::from_seed(&amp;[9; 32]);</span>
-<span id="L774">    let nominator = Signer::from_seed(&amp;[10; 32]);</span>
-<span id="L775">    let mut parent = genesis;</span>
-<span id="L776">    ext.execute_with(|| {</span>
-<span id="L777">        for height in 1..=27 {</span>
-<span id="L778">            let owner = stash.account();</span>
-<span id="L779">            let nominee = nominator.account();</span>
-<span id="L780">            let stage = if height &lt;= 9 {</span>
-<span id="L781">                Stage::Pow(if height == 3 { nominee } else { owner })</span>
-<span id="L782">            } else {</span>
-<span id="L783">                Stage::Pos</span>
-<span id="L784">            };</span>
-<span id="L785">            let outgoing = if height &lt;= 26 { &amp;stash } else { &amp;replacement };</span>
-<span id="L786">            let tx = match height {</span>
-<span id="L787">                2 =&gt; Some((</span>
-<span id="L788">                    &amp;stash,</span>
-<span id="L789">                    Action::Bond {</span>
-<span id="L790">                        amount: 100_000_000,</span>
-<span id="L791">                    },</span>
-<span id="L792">                )),</span>
-<span id="L793">                11 =&gt; Some((</span>
-<span id="L794">                    &amp;nominator,</span>
-<span id="L795">                    Action::Nominate {</span>
-<span id="L796">                        amount: 50_000_000,</span>
-<span id="L797">                        targets: vec![owner],</span>
-<span id="L798">                    },</span>
-<span id="L799">                )),</span>
-<span id="L800">                12 =&gt; {</span>
-<span id="L801">                    let nonce = NextNonce::&lt;Runtime&gt;::get(owner);</span>
-<span id="L802">                    let proof = replacement.sign_action(</span>
-<span id="L803">                        &amp;genesis.0,</span>
-<span id="L804">                        &amp;staking::rotation_payload(&amp;owner, &amp;replacement.account(), nonce),</span>
-<span id="L805">                    );</span>
-<span id="L806">                    Some((</span>
-<span id="L807">                        &amp;stash,</span>
-<span id="L808">                        Action::Paid {</span>
-<span id="L809">                            fee: FeePayment::Native,</span>
-<span id="L810">                            call: EconomicCall::Stake(staking::StakeCall::Rotate {</span>
-<span id="L811">                                key: replacement.account(),</span>
-<span id="L812">                                proof,</span>
-<span id="L813">                            }),</span>
-<span id="L814">                        },</span>
-<span id="L815">                    ))</span>
-<span id="L816">                }</span>
-<span id="L817">                _ =&gt; None,</span>
-<span id="L818">            }</span>
-<span id="L819">            .map(|(signer, action)| {</span>
-<span id="L820">                let nonce = NextNonce::&lt;Runtime&gt;::get(signer.account());</span>
-<span id="L821">                SignedTx {</span>
-<span id="L822">                    nonce,</span>
-<span id="L823">                    auth: signer.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode()),</span>
-<span id="L824">                    action,</span>
-<span id="L825">                }</span>
-<span id="L826">            });</span>
-<span id="L827">            let before = [owner, nominee].map(Free::&lt;Runtime&gt;::get);</span>
-<span id="L828">            parent = build(parent, height, stage, outgoing, tx).header.hash();</span>
-<span id="L829">            if height == 25 {</span>
-<span id="L830">                assert_eq!(committee(), vec![(replacement.account(), 150_000_000)]);</span>
-<span id="L831">            }</span>
-<span id="L832">            let credits = [owner, nominee].map(|id| call::&lt;_, u64&gt;(&quot;SiltApi_staking_reward&quot;, &amp;id));</span>
-<span id="L833">            if height &lt;= 9 {</span>
-<span id="L834">                assert_eq!(credits, [0, 0]);</span>
-<span id="L835">            }</span>
-<span id="L836">            if (24..=27).contains(&amp;height) {</span>
-<span id="L837">                let expected = if height == 27 {</span>
-<span id="L838">                    [166_666_667, 83_333_333]</span>
-<span id="L839">                } else {</span>
-<span id="L840">                    [250_000_000, 0]</span>
-<span id="L841">                };</span>
-<span id="L842">                assert_eq!(credits, expected);</span>
-<span id="L843">                assert_eq!(Free::&lt;Runtime&gt;::get(owner) - before[0], expected[0]);</span>
-<span id="L844">                assert_eq!(Free::&lt;Runtime&gt;::get(nominee) - before[1], expected[1]);</span>
-<span id="L845">                assert_eq!(participation::credit(&amp;replacement.account()), 0);</span>
-<span id="L846">            }</span>
-<span id="L847">        }</span>
-<span id="L848">    });</span>
-<span id="L849">}</span>
-<span id="L850"></span>
-<span id="L851">#[test]</span>
-<span id="L852">fn proof_decoding_caps_signatures_and_committee_size() {</span>
-<span id="L853">    let max = Vote {</span>
-<span id="L854">        public_key: vec![1; 1952],</span>
-<span id="L855">        signature: vec![2; 3309],</span>
-<span id="L856">    };</span>
-<span id="L857">    let wire = vec![max.clone(); 64].encode();</span>
-<span id="L858">    let decoded = CommitVotes::decode_all(&amp;mut &amp;wire[..]).unwrap();</span>
-<span id="L859">    assert_eq!(decoded.len(), 64);</span>
-<span id="L860">    assert_eq!(decoded.encode(), wire);</span>
-<span id="L861">    let mut oversized = max.clone();</span>
-<span id="L862">    oversized.public_key.push(0);</span>
-<span id="L863">    assert!(CommitVotes::decode_all(&amp;mut &amp;vec![oversized].encode()[..]).is_err());</span>
-<span id="L864">    let mut oversized = max.clone();</span>
-<span id="L865">    oversized.signature.push(0);</span>
-<span id="L866">    assert!(CommitVotes::decode_all(&amp;mut &amp;vec![oversized].encode()[..]).is_err());</span>
-<span id="L867">    assert!(CommitVotes::decode_all(&amp;mut &amp;vec![max; 65].encode()[..]).is_err());</span>
-<span id="L868">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L530">            let txs = bonds.iter().map(|signer| {</span>
+<span id="L531">                let action = Action::Bond { amount: 100 };</span>
+<span id="L532">                let auth = signer.sign_action(&amp;genesis.0, &amp;(0u64, &amp;action).encode());</span>
+<span id="L533">                SignedTx { nonce: 0, action, auth }</span>
+<span id="L534">            });</span>
+<span id="L535">            parent = build(parent, height, Stage::Pow(miner.account()), miner, txs).header.hash();</span>
+<span id="L536">            let status = consensus_state();</span>
+<span id="L537">            assert_eq!(status.min_signers, 3);</span>
+<span id="L538">            if height &lt; 11 {</span>
+<span id="L539">                assert_eq!(status.first_election, None);</span>
+<span id="L540">                assert_eq!(status.terminal_height, None);</span>
+<span id="L541">                if height &gt;= 5 {</span>
+<span id="L542">                    assert_eq!(projected_election().unwrap(), (3, 300));</span>
+<span id="L543">                }</span>
+<span id="L544">            } else {</span>
+<span id="L545">                assert_eq!(status.committee.len(), 4);</span>
+<span id="L546">                assert_eq!(status.first_election, Some(11));</span>
+<span id="L547">                assert_eq!(status.terminal_height, Some(11 + spec.pow_blocks - spec.bootstrap_height));</span>
+<span id="L548">            }</span>
+<span id="L549">        }</span>
+<span id="L550">    });</span>
+<span id="L551">}</span>
+<span id="L552"></span>
+<span id="L553">#[test]</span>
+<span id="L554">fn only_successful_mining_stake_changes_trigger_an_election_retry() {</span>
+<span id="L555">    let (mut ext, genesis) = chain();</span>
+<span id="L556">    ext.execute_with(|| {</span>
+<span id="L557">        let signer = Signer::from_seed(&amp;[6; 32]);</span>
+<span id="L558">        let stage = Stage::Pow(signer.account());</span>
+<span id="L559">        let parent = build(genesis, 1, stage, &amp;signer, None).header.hash();</span>
+<span id="L560">        initialize(&amp;skeleton(parent, 2, stage, 1));</span>
+<span id="L561">        apply(stage_extrinsic(stage)).unwrap().unwrap();</span>
+<span id="L562">        for (nonce, action, changed) in [</span>
+<span id="L563">            (0u64, Action::Bond { amount: u64::MAX }, false),</span>
+<span id="L564">            (</span>
+<span id="L565">                1,</span>
+<span id="L566">                Action::Transfer {</span>
+<span id="L567">                    to: [8; 32],</span>
+<span id="L568">                    amount: 5,</span>
+<span id="L569">                },</span>
+<span id="L570">                false,</span>
+<span id="L571">            ),</span>
+<span id="L572">            (2, Action::Bond { amount: 1000 }, true),</span>
+<span id="L573">        ] {</span>
+<span id="L574">            let auth = signer.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode());</span>
+<span id="L575">            apply(transaction_extrinsic(SignedTx {</span>
+<span id="L576">                nonce,</span>
+<span id="L577">                action,</span>
+<span id="L578">                auth,</span>
+<span id="L579">            }))</span>
+<span id="L580">            .unwrap()</span>
+<span id="L581">            .unwrap();</span>
+<span id="L582">            assert_eq!(</span>
+<span id="L583">                transactions::Current::&lt;Runtime&gt;::get()</span>
+<span id="L584">                    .unwrap()</span>
+<span id="L585">                    .changed_stake,</span>
+<span id="L586">                changed</span>
+<span id="L587">            );</span>
+<span id="L588">        }</span>
+<span id="L589">        let receipts = economy::receipts();</span>
+<span id="L590">        assert!(receipts[0].error.is_some());</span>
+<span id="L591">        assert!(receipts[1..].iter().all(|r| r.error.is_none()));</span>
+<span id="L592">        assert_eq!(Bonds::&lt;Runtime&gt;::get(signer.account()), 1000);</span>
+<span id="L593">        finalize();</span>
+<span id="L594">    });</span>
+<span id="L595">}</span>
+<span id="L596"></span>
+<span id="L597">#[test]</span>
+<span id="L598">fn standard_weight_exhaustion_is_atomic_and_preserves_a_lighter_payer() {</span>
+<span id="L599">    use sp_runtime::transaction_validity::TransactionValidityError;</span>
+<span id="L600">    let (mut ext, genesis) = chain();</span>
+<span id="L601">    let key = Signer::from_seed(&amp;[9; 32]);</span>
+<span id="L602">    let owner = key.account();</span>
+<span id="L603">    ext.execute_with(|| {</span>
+<span id="L604">        let mut parent = genesis;</span>
+<span id="L605">        for h in 1..=10 {</span>
+<span id="L606">            let stage = if h &lt;= 9 {</span>
+<span id="L607">                Stage::Pow(owner)</span>
+<span id="L608">            } else {</span>
+<span id="L609">                Stage::Pos</span>
+<span id="L610">            };</span>
+<span id="L611">            let tx = (h == 2).then(|| {</span>
+<span id="L612">                let action = Action::Bond { amount: 1000 };</span>
+<span id="L613">                SignedTx {</span>
+<span id="L614">                    nonce: 0,</span>
+<span id="L615">                    auth: key.sign_action(&amp;genesis.0, &amp;(0u64, &amp;action).encode()),</span>
+<span id="L616">                    action,</span>
+<span id="L617">                }</span>
+<span id="L618">            });</span>
+<span id="L619">            parent = build(parent, h, stage, &amp;key, tx).header.hash();</span>
+<span id="L620">        }</span>
+<span id="L621">        initialize(&amp;skeleton(parent, 11, Stage::Pos, 1));</span>
+<span id="L622">        let commits = parent_commits(11, &amp;committee(), &amp;[&amp;key]);</span>
+<span id="L623">        apply(participation::commit_extrinsic(0, commits))</span>
+<span id="L624">            .unwrap()</span>
+<span id="L625">            .unwrap();</span>
+<span id="L626">        let asset: subnets::AssetId = b&quot;UNLISTED&quot;.to_vec().try_into().unwrap();</span>
+<span id="L627">        let expensive = EconomicCall::Market(market::MarketCall::PathPay {</span>
+<span id="L628">            sell: asset.clone(),</span>
+<span id="L629">            buy: asset,</span>
+<span id="L630">            recipient: [3; 32],</span>
+<span id="L631">            max_input: 1,</span>
+<span id="L632">            min_output: 1,</span>
+<span id="L633">            valid_until: 12,</span>
+<span id="L634">        });</span>
+<span id="L635">        let make = |nonce: u64, call| {</span>
+<span id="L636">            let action = Action::Paid {</span>
+<span id="L637">                fee: FeePayment::Native,</span>
+<span id="L638">                call,</span>
+<span id="L639">            };</span>
+<span id="L640">            transaction_extrinsic(SignedTx {</span>
+<span id="L641">                nonce,</span>
+<span id="L642">                auth: key.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode()),</span>
+<span id="L643">                action,</span>
+<span id="L644">            })</span>
+<span id="L645">        };</span>
+<span id="L646">        let mut nonce = 1;</span>
+<span id="L647">        loop {</span>
+<span id="L648">            let before = System::block_weight();</span>
+<span id="L649">            let result = apply(make(nonce, expensive.clone()));</span>
+<span id="L650">            if result.is_err() {</span>
+<span id="L651">                assert_eq!(</span>
+<span id="L652">                    result,</span>
+<span id="L653">                    Err(TransactionValidityError::Invalid(</span>
+<span id="L654">                        InvalidTransaction::ExhaustsResources</span>
+<span id="L655">                    ))</span>
+<span id="L656">                );</span>
+<span id="L657">                assert_eq!(System::block_weight(), before);</span>
+<span id="L658">                assert_eq!(NextNonce::&lt;Runtime&gt;::get(owner), nonce);</span>
+<span id="L659">                break;</span>
+<span id="L660">            }</span>
+<span id="L661">            assert!(System::block_weight().total().ref_time() &gt; before.total().ref_time());</span>
+<span id="L662">            nonce += 1;</span>
+<span id="L663">            assert!(nonce &lt; MAX_BLOCK_TRANSACTIONS as u64);</span>
+<span id="L664">        }</span>
+<span id="L665">        let native_fee = Free::&lt;Runtime&gt;::get(owner);</span>
+<span id="L666">        assert!(apply(make(</span>
+<span id="L667">            nonce,</span>
+<span id="L668">            EconomicCall::Transfer {</span>
+<span id="L669">                to: [3; 32],</span>
+<span id="L670">                amount: 1</span>
+<span id="L671">            }</span>
+<span id="L672">        ))</span>
+<span id="L673">        .unwrap()</span>
+<span id="L674">        .is_ok());</span>
+<span id="L675">        assert_eq!(Free::&lt;Runtime&gt;::get(owner), native_fee - BASE_FEE - 1);</span>
+<span id="L676">        finalize();</span>
+<span id="L677">    });</span>
+<span id="L678">}</span>
+<span id="L679"></span>
+<span id="L680">#[test]</span>
+<span id="L681">fn first_reward_purchase_enqueues_fit_the_pos_weight_reservation() {</span>
+<span id="L682">    let (mut ext, _) = chain();</span>
+<span id="L683">    ext.execute_with(|| {</span>
+<span id="L684">        transactions::RewardAccounts::&lt;Runtime&gt;::put(0);</span>
+<span id="L685">        let base = weights::stage(Stage::Pos);</span>
+<span id="L686">        transactions::RewardAccounts::&lt;Runtime&gt;::put(1_024);</span>
+<span id="L687">        let full = weights::stage(Stage::Pos);</span>
+<span id="L688">        // The worst of 24 Wasm runs for 1,024 first enqueues exceeded 189 ms.</span>
+<span id="L689">        // Keep margin for variance when updating the per-account reservation.</span>
+<span id="L690">        assert!(full.ref_time() - base.ref_time() &gt;= 300_000_000_000);</span>
+<span id="L691">        assert!(full.proof_size() &gt; base.proof_size());</span>
+<span id="L692">        let mut spec = Params::&lt;Runtime&gt;::get();</span>
+<span id="L693">        spec.seats = 16;</span>
+<span id="L694">        Params::&lt;Runtime&gt;::put(spec);</span>
+<span id="L695">        let dense = weights::stage(Stage::Pos);</span>
+<span id="L696">        assert!(dense.ref_time() - base.ref_time() &gt;= 650_000_000_000);</span>
+<span id="L697">    });</span>
+<span id="L698">}</span>
+<span id="L699"></span>
+<span id="L700">#[test]</span>
+<span id="L701">fn parent_commit_quorum_filters_split_backing_and_preserves_reward_grains() {</span>
+<span id="L702">    let (mut ext, _) = chain();</span>
+<span id="L703">    ext.execute_with(|| {</span>
+<span id="L704">        let signers: Vec&lt;_&gt; = (1u8..=4).map(|i| Signer::from_seed(&amp;[i; 32])).collect();</span>
+<span id="L705">        let keys: Vec&lt;_&gt; = signers.iter().map(Signer::account).collect();</span>
+<span id="L706">        let mixed = [95; 32];</span>
+<span id="L707">        let absent = [96; 32];</span>
+<span id="L708">        let spec = Genesis {</span>
+<span id="L709">            min_signers: 3,</span>
+<span id="L710">            seats: 4,</span>
+<span id="L711">            ..config()</span>
+<span id="L712">        };</span>
+<span id="L713">        Params::&lt;Runtime&gt;::put(&amp;spec);</span>
+<span id="L714">        FirstElection::&lt;Runtime&gt;::put(3);</span>
+<span id="L715">        install_election(BTreeMap::from([</span>
+<span id="L716">            (keys[0], BTreeMap::from([(keys[0], 50), (mixed, 50)])),</span>
+<span id="L717">            (keys[1], BTreeMap::from([(keys[1], 100)])),</span>
+<span id="L718">            (keys[2], BTreeMap::from([(keys[2], 100)])),</span>
+<span id="L719">            (</span>
+<span id="L720">                keys[3],</span>
+<span id="L721">                BTreeMap::from([(keys[3], 40), (mixed, 40), (absent, 20)]),</span>
+<span id="L722">            ),</span>
+<span id="L723">        ]));</span>
+<span id="L724">        let accounting_before = Elected::&lt;Runtime&gt;::get();</span>
+<span id="L725">        System::set_block_number(10);</span>
+<span id="L726">        initialize(&amp;skeleton(H256::repeat_byte(72), 11, Stage::Pos, 1));</span>
+<span id="L727">        let commits = parent_commits(11, &amp;committee(), &amp;[&amp;signers[0], &amp;signers[1], &amp;signers[2]]);</span>
+<span id="L728">        let verify = |votes| participation::verify(11, 0, votes, &amp;spec);</span>
+<span id="L729">        let mut short = commits.clone();</span>
+<span id="L730">        short.pop();</span>
+<span id="L731">        assert!(verify(short).is_err());</span>
+<span id="L732">        let mut duplicate = commits.clone();</span>
+<span id="L733">        duplicate[0] = duplicate[1].clone();</span>
+<span id="L734">        assert!(verify(duplicate).is_err());</span>
+<span id="L735">        let mut reversed = commits.clone();</span>
+<span id="L736">        reversed.as_mut().swap(0, 1);</span>
+<span id="L737">        assert!(verify(reversed).is_err());</span>
+<span id="L738">        // Three valid signatures satisfy the count alone. Raising the absent</span>
+<span id="L739">        // validator&#x27;s backing to exactly a third makes the quorum insufficient.</span>
+<span id="L740">        let mut no_supermajority = accounting_before.clone();</span>
+<span id="L741">        no_supermajority</span>
+<span id="L742">            .get_mut(&amp;keys[3])</span>
+<span id="L743">            .unwrap()</span>
+<span id="L744">            .insert(keys[3], 90);</span>
+<span id="L745">        Elected::&lt;Runtime&gt;::put(no_supermajority);</span>
+<span id="L746">        assert!(verify(commits.clone()).is_err());</span>
+<span id="L747">        Elected::&lt;Runtime&gt;::put(&amp;accounting_before);</span>
+<span id="L748">        assert!(participation::verify(11, 1, commits.clone(), &amp;spec).is_err());</span>
+<span id="L749">        assert!(participation::verify(12, 0, commits.clone(), &amp;spec).is_err());</span>
+<span id="L750">        assert!(apply(stage_extrinsic(Stage::Pos)).is_err());</span>
+<span id="L751">        let signed = verify(commits).unwrap();</span>
+<span id="L752">        for (pool, credits) in [(400, vec![67, 133, 133, 0, 67, 0]), (1, vec![])] {</span>
+<span id="L753">            let owners = [keys[0], keys[1], keys[2], keys[3], mixed, absent];</span>
+<span id="L754">            let before = owners.map(Free::&lt;Runtime&gt;::get);</span>
+<span id="L755">            let burned = NativeBurned::&lt;Runtime&gt;::get();</span>
+<span id="L756">            participation::pay(11, pool, signed.clone()).unwrap();</span>
+<span id="L757">            let actual = owners.map(|who| call::&lt;_, u64&gt;(&quot;SiltApi_staking_reward&quot;, &amp;who));</span>
+<span id="L758">            for i in 0..owners.len() {</span>
+<span id="L759">                assert_eq!(actual[i], Free::&lt;Runtime&gt;::get(owners[i]) - before[i]);</span>
+<span id="L760">            }</span>
+<span id="L761">            assert_eq!(NativeBurned::&lt;Runtime&gt;::get(), burned);</span>
+<span id="L762">            assert_eq!(actual.iter().sum::&lt;u64&gt;(), pool);</span>
+<span id="L763">            if !credits.is_empty() {</span>
+<span id="L764">                assert_eq!(&amp;actual[..], &amp;credits);</span>
+<span id="L765">            } else {</span>
+<span id="L766">                // Equal largest remainders go to the lower owner account.</span>
+<span id="L767">                assert_eq!(participation::credit(&amp;keys[1].min(keys[2])), 1);</span>
+<span id="L768">            }</span>
+<span id="L769">            assert_eq!(Elected::&lt;Runtime&gt;::get(), accounting_before);</span>
+<span id="L770">        }</span>
+<span id="L771">    });</span>
+<span id="L772">}</span>
+<span id="L773"></span>
+<span id="L774">#[test]</span>
+<span id="L775">fn every_grain_goes_to_active_backing_including_split_nominations() {</span>
+<span id="L776">    let (mut ext, _) = chain();</span>
+<span id="L777">    ext.execute_with(|| {</span>
+<span id="L778">        let validators = [[1; 32], [2; 32], [3; 32], [4; 32]];</span>
+<span id="L779">        let mixed = [5; 32];</span>
+<span id="L780">        let owners = [</span>
+<span id="L781">            validators[0],</span>
+<span id="L782">            validators[1],</span>
+<span id="L783">            validators[2],</span>
+<span id="L784">            validators[3],</span>
+<span id="L785">            mixed,</span>
+<span id="L786">        ];</span>
+<span id="L787">        // Each validator has seven grains. The fifth owner&#x27;s five grains are</span>
+<span id="L788">        // divided 3:2 between the first and last. Every three-key proof is a quorum.</span>
+<span id="L789">        install_election(BTreeMap::from([</span>
+<span id="L790">            (</span>
+<span id="L791">                validators[0],</span>
+<span id="L792">                BTreeMap::from([(validators[0], 4), (mixed, 3)]),</span>
+<span id="L793">            ),</span>
+<span id="L794">            (validators[1], BTreeMap::from([(validators[1], 7)])),</span>
+<span id="L795">            (validators[2], BTreeMap::from([(validators[2], 7)])),</span>
+<span id="L796">            (</span>
+<span id="L797">                validators[3],</span>
+<span id="L798">                BTreeMap::from([(validators[3], 5), (mixed, 2)]),</span>
+<span id="L799">            ),</span>
+<span id="L800">        ]));</span>
+<span id="L801">        System::set_block_number(11);</span>
+<span id="L802">        let pay = |budget, missing: Option&lt;usize&gt;| {</span>
+<span id="L803">            let signers = validators</span>
+<span id="L804">                .iter()</span>
+<span id="L805">                .enumerate()</span>
+<span id="L806">                .filter_map(|(i, key)| (Some(i) != missing).then_some(*key))</span>
+<span id="L807">                .collect::&lt;Vec&lt;_&gt;&gt;()</span>
+<span id="L808">                .try_into()</span>
+<span id="L809">                .unwrap();</span>
+<span id="L810">            let before = owners.map(Free::&lt;Runtime&gt;::get);</span>
+<span id="L811">            let burned = NativeBurned::&lt;Runtime&gt;::get();</span>
+<span id="L812">            participation::pay(11, budget, signers).unwrap();</span>
+<span id="L813">            let credits = owners.map(|owner| participation::credit(&amp;owner));</span>
+<span id="L814">            for (i, owner) in owners.iter().enumerate() {</span>
+<span id="L815">                assert_eq!(credits[i], Free::&lt;Runtime&gt;::get(owner) - before[i]);</span>
+<span id="L816">            }</span>
+<span id="L817">            assert_eq!(credits.iter().sum::&lt;u64&gt;(), budget);</span>
+<span id="L818">            assert_eq!(NativeBurned::&lt;Runtime&gt;::get(), burned);</span>
+<span id="L819">            credits</span>
+<span id="L820">        };</span>
+<span id="L821">        for budget in (0..=29).chain([INITIAL_SUBSIDY + BASE_FEE, 21_000_000 * subnets::GRAIN_UNIT])</span>
+<span id="L822">        {</span>
+<span id="L823">            for missing in [None, Some(0), Some(1), Some(2), Some(3)] {</span>
+<span id="L824">                let actual = pay(budget, missing);</span>
+<span id="L825">                let mut stake = [4u64, 7, 7, 5, 5];</span>
+<span id="L826">                if let Some(i) = missing {</span>
+<span id="L827">                    stake[i] = 0;</span>
+<span id="L828">                    stake[4] -= [3, 0, 0, 2][i];</span>
+<span id="L829">                }</span>
+<span id="L830">                let total: u128 = stake.iter().map(|s| u128::from(*s)).sum();</span>
+<span id="L831">                let mut rounding = Vec::new();</span>
+<span id="L832">                for (i, grains) in stake.into_iter().enumerate() {</span>
+<span id="L833">                    let exact = u128::from(grains) * u128::from(budget);</span>
+<span id="L834">                    let floor = (exact / total) as u64;</span>
+<span id="L835">                    assert!(actual[i] == floor || actual[i] == floor + 1);</span>
+<span id="L836">                    if grains == 0 {</span>
+<span id="L837">                        assert_eq!(actual[i], 0);</span>
+<span id="L838">                    }</span>
+<span id="L839">                    rounding.push((exact % total, owners[i], actual[i] &gt; floor));</span>
+<span id="L840">                }</span>
+<span id="L841">                // Those winning the extra grain precede every nonwinner in</span>
+<span id="L842">                // remainder order, with the account ID breaking equal remainders.</span>
+<span id="L843">                rounding.sort_by(|a, b| b.0.cmp(&amp;a.0).then(a.1.cmp(&amp;b.1)));</span>
+<span id="L844">                assert!(rounding.windows(2).all(|w| w[0].2 || !w[1].2));</span>
+<span id="L845">            }</span>
+<span id="L846">        }</span>
+<span id="L847">    });</span>
+<span id="L848">}</span>
+<span id="L849"></span>
+<span id="L850">#[test]</span>
+<span id="L851">fn child_uses_old_keys_and_backing_for_the_rotation_checkpoint() {</span>
+<span id="L852">    let (mut ext, genesis) = chain();</span>
+<span id="L853">    let stash = Signer::from_seed(&amp;[6; 32]);</span>
+<span id="L854">    let replacement = Signer::from_seed(&amp;[9; 32]);</span>
+<span id="L855">    let nominator = Signer::from_seed(&amp;[10; 32]);</span>
+<span id="L856">    let mut parent = genesis;</span>
+<span id="L857">    ext.execute_with(|| {</span>
+<span id="L858">        for height in 1..=27 {</span>
+<span id="L859">            let owner = stash.account();</span>
+<span id="L860">            let nominee = nominator.account();</span>
+<span id="L861">            let stage = if height &lt;= 9 {</span>
+<span id="L862">                Stage::Pow(if height == 3 { nominee } else { owner })</span>
+<span id="L863">            } else {</span>
+<span id="L864">                Stage::Pos</span>
+<span id="L865">            };</span>
+<span id="L866">            let outgoing = if height &lt;= 26 { &amp;stash } else { &amp;replacement };</span>
+<span id="L867">            let tx = match height {</span>
+<span id="L868">                2 =&gt; Some((</span>
+<span id="L869">                    &amp;stash,</span>
+<span id="L870">                    Action::Bond {</span>
+<span id="L871">                        amount: 100_000_000,</span>
+<span id="L872">                    },</span>
+<span id="L873">                )),</span>
+<span id="L874">                11 =&gt; Some((</span>
+<span id="L875">                    &amp;nominator,</span>
+<span id="L876">                    Action::Nominate {</span>
+<span id="L877">                        amount: 50_000_000,</span>
+<span id="L878">                        targets: vec![owner],</span>
+<span id="L879">                    },</span>
+<span id="L880">                )),</span>
+<span id="L881">                12 =&gt; {</span>
+<span id="L882">                    let nonce = NextNonce::&lt;Runtime&gt;::get(owner);</span>
+<span id="L883">                    let proof = replacement.sign_action(</span>
+<span id="L884">                        &amp;genesis.0,</span>
+<span id="L885">                        &amp;staking::rotation_payload(&amp;owner, &amp;replacement.account(), nonce),</span>
+<span id="L886">                    );</span>
+<span id="L887">                    Some((</span>
+<span id="L888">                        &amp;stash,</span>
+<span id="L889">                        Action::Paid {</span>
+<span id="L890">                            fee: FeePayment::Native,</span>
+<span id="L891">                            call: EconomicCall::Stake(staking::StakeCall::Rotate {</span>
+<span id="L892">                                key: replacement.account(),</span>
+<span id="L893">                                proof,</span>
+<span id="L894">                            }),</span>
+<span id="L895">                        },</span>
+<span id="L896">                    ))</span>
+<span id="L897">                }</span>
+<span id="L898">                _ =&gt; None,</span>
+<span id="L899">            }</span>
+<span id="L900">            .map(|(signer, action)| {</span>
+<span id="L901">                let nonce = NextNonce::&lt;Runtime&gt;::get(signer.account());</span>
+<span id="L902">                SignedTx {</span>
+<span id="L903">                    nonce,</span>
+<span id="L904">                    auth: signer.sign_action(&amp;genesis.0, &amp;(nonce, &amp;action).encode()),</span>
+<span id="L905">                    action,</span>
+<span id="L906">                }</span>
+<span id="L907">            });</span>
+<span id="L908">            let before = [owner, nominee].map(Free::&lt;Runtime&gt;::get);</span>
+<span id="L909">            parent = build(parent, height, stage, outgoing, tx).header.hash();</span>
+<span id="L910">            if height == 25 {</span>
+<span id="L911">                assert_eq!(committee(), vec![(replacement.account(), 150_000_000)]);</span>
+<span id="L912">            }</span>
+<span id="L913">            let credits = [owner, nominee].map(|id| call::&lt;_, u64&gt;(&quot;SiltApi_staking_reward&quot;, &amp;id));</span>
+<span id="L914">            if height &lt;= 9 {</span>
+<span id="L915">                assert_eq!(credits, [0, 0]);</span>
+<span id="L916">            }</span>
+<span id="L917">            if (24..=27).contains(&amp;height) {</span>
+<span id="L918">                let expected = if height == 27 {</span>
+<span id="L919">                    [166_666_667, 83_333_333]</span>
+<span id="L920">                } else {</span>
+<span id="L921">                    [250_000_000, 0]</span>
+<span id="L922">                };</span>
+<span id="L923">                assert_eq!(credits, expected);</span>
+<span id="L924">                assert_eq!(Free::&lt;Runtime&gt;::get(owner) - before[0], expected[0]);</span>
+<span id="L925">                assert_eq!(Free::&lt;Runtime&gt;::get(nominee) - before[1], expected[1]);</span>
+<span id="L926">                assert_eq!(participation::credit(&amp;replacement.account()), 0);</span>
+<span id="L927">            }</span>
+<span id="L928">        }</span>
+<span id="L929">    });</span>
+<span id="L930">}</span>
+<span id="L931"></span>
+<span id="L932">#[test]</span>
+<span id="L933">fn proof_decoding_caps_signatures_and_committee_size() {</span>
+<span id="L934">    let max = Vote {</span>
+<span id="L935">        public_key: vec![1; 1952],</span>
+<span id="L936">        signature: vec![2; 3309],</span>
+<span id="L937">    };</span>
+<span id="L938">    let wire = vec![max.clone(); 64].encode();</span>
+<span id="L939">    let decoded = CommitVotes::decode_all(&amp;mut &amp;wire[..]).unwrap();</span>
+<span id="L940">    assert_eq!(decoded.len(), 64);</span>
+<span id="L941">    assert_eq!(decoded.encode(), wire);</span>
+<span id="L942">    let mut oversized = max.clone();</span>
+<span id="L943">    oversized.public_key.push(0);</span>
+<span id="L944">    assert!(CommitVotes::decode_all(&amp;mut &amp;vec![oversized].encode()[..]).is_err());</span>
+<span id="L945">    let mut oversized = max.clone();</span>
+<span id="L946">    oversized.signature.push(0);</span>
+<span id="L947">    assert!(CommitVotes::decode_all(&amp;mut &amp;vec![oversized].encode()[..]).is_err());</span>
+<span id="L948">    assert!(CommitVotes::decode_all(&amp;mut &amp;vec![max; 65].encode()[..]).is_err());</span>
+<span id="L949">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

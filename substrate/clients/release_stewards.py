@@ -10,8 +10,8 @@ from sdk_wallet import Chain, local, require
 def snapshot(chain):
     height, block = chain.head()
     runtime = chain.call("state_getRuntimeVersion", block)
-    require(runtime["specName"] == "silt-sdk" and runtime["specVersion"] in (26, 27),
-            "expected Silt's v26 or v27 release-steward runtime")
+    require(runtime["specName"] == "silt-sdk" and runtime["specVersion"] in (26, 27, 28),
+            "expected Silt's v26 through v28 release-steward runtime")
     keys = local(chain.wallet, "steward-storage")
     raw = {name: chain.call("state_getStorage", key, block) for name, key in keys.items()}
     policy = local(chain.wallet, "steward-decode-state", data=raw)

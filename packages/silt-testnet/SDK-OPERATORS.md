@@ -71,6 +71,19 @@ BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMI
   -t silt-sdk:rebuild -f packages/silt-testnet/docker/SDK.Dockerfile .
 ```
 
+## Rehearse the mainnet handoff rules
+
+The v28 runtime accepts a separate founding validator count. The [mainnet candidate parameters](../../substrate/sdk-node/chain-specs/mainnet-candidate.json) fix the earliest last mining block at 400,000, with four elected validators required to schedule the handoff and a minimum of three signers per certificate. Operators supply the remaining genesis inputs when building a candidate with `silt-sdk-node build-spec --mainnet-candidate --parameters <genesis-inputs.json> --runtime-wasm <runtime.wasm>`.
+
+To test the same quorum rules on a shorter clock, run the following from the project root with Docker running:
+
+```sh
+docker build --target operator --build-arg SILT_BUILD_LAUNCH_QUORUM=true -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:launch-quorum-v28 .
+python3 substrate/localnet/sdk_launch_quorum.py --image silt-sdk:launch-quorum-v28 --output /tmp/silt-launch-quorum.json
+```
+
+The rehearsal starts four candidate nodes and one observer on isolated Docker networks. Three candidates bond first. After the original cutoff passes, the fourth bonds and the nodes agree on the election checkpoint. After NPoS begins, the test stops one signer and checks the remaining three validators’ signatures, finalized block hashes, and cumulative issuance. The result file records the heights and hashes observed during that run.
+
 ## Start an operator
 
 The examples below use the executables from the image. Mount a private data directory writable only by the operator at `/data` and the agreed spec read-only at `/chain/silt-raw.json`. Keep the whole data directory on durable storage. Set up the peer connection with the other operators' reachable multiaddresses. The default RPC port is 9944 and the peer port is 30333. Use the local RPC endpoint for wallet commands.
