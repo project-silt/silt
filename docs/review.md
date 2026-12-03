@@ -10,6 +10,8 @@ On a fresh five-node Docker network, three nominators backed the same validator,
 
 A separate shared-clock localnet trial skipped one three-second slot when the expected proposer went offline. The other three finalized the pending height, and the observer measured a 6.35-second gap. Every measured height paid once. [Missed-turn rehearsal](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md) · [Standard timer per-block record](../substrate/localnet/cadence_rehearsal/verified-v32-stock-missed-turn.json) · [Shared schedule per-block record](../substrate/localnet/cadence_rehearsal/verified-v32-shared-slots-missed-turn.json)
 
+A longer shared-schedule test added 100 ms of outbound delay at each validator and adjusted one validator’s clock in both directions. The four validators and one observer returned identical per-height hashes and reward histories for blocks 64–223. Cumulative issuance and the four balance increases reconciled to exactly 40 SILT. The two longest gaps followed the validator restarts, including the one empty slot at the start of the fast-clock phase. The run used one machine and no user transactions. [Conditions, timing and reproduction](../substrate/localnet/cadence_rehearsal/SHARED-SLOT-SOAK.md) · [Per-height record](../substrate/localnet/cadence_rehearsal/verified-shared-slot-soak.json)
+
 The following comparison records historical test configurations.
 
 | Question | Local test evidence |

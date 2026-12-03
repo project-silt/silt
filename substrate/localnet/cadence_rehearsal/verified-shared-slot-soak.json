@@ -1,0 +1,3184 @@
+{
+  "scope": "Four elected validators and an archive observer on one Docker host. No user transactions during measurement.",
+  "conditions": {
+    "image": {
+      "image": "sha256:93236af3cafaf640c768d5a4b8befab5f2ba697d077b3e0e315fdad6e61d5dde",
+      "hostSha256": "033c8f96c99b07025759b0de51972e718fd9ad45dfbc481b6ce6dfe6946e92c6",
+      "wasmSha256": "f7b11b7aaa6e32da3cb46b06443a7e1f17592b6a21c65c587113b68bffc10fff"
+    },
+    "validatorEgressDelayMs": 100,
+    "shapedInterfaces": 8,
+    "tcpRoundTripMs": [
+      204.31,
+      201.67,
+      208.1,
+      205.14,
+      202.32
+    ],
+    "fastClock": {
+      "requestedMs": 350,
+      "measuredInValidatorNs": 350000000,
+      "clock": "CLOCK_REALTIME",
+      "monotonicClock": "system",
+      "sampleMatchedNodePid": true,
+      "nodeExecutableSha256": "033c8f96c99b07025759b0de51972e718fd9ad45dfbc481b6ce6dfe6946e92c6"
+    },
+    "slowClock": {
+      "requestedMs": -350,
+      "measuredInValidatorNs": -350000000,
+      "clock": "CLOCK_REALTIME",
+      "monotonicClock": "system",
+      "sampleMatchedNodePid": true,
+      "nodeExecutableSha256": "033c8f96c99b07025759b0de51972e718fd9ad45dfbc481b6ce6dfe6946e92c6"
+    }
+  },
+  "launch": {
+    "genesis": "0x1146b7a63a1741d4f4005846fcd41dd192f6a6d6172a015dc27a62439372f8ca",
+    "rawSpecSha256": "6c449e56607d36ded25783bb9b35ca56e8dd31083a26248bedc11cfd7f5a1610",
+    "minimumLaunchValidators": 4,
+    "minimumSigners": 3,
+    "electionHeight": 20,
+    "electionHash": "0xfe7aaf7811c266cf767db357d35e9f531ddc952087c71d7aad178dc01426766e",
+    "electedStakeGrains": {
+      "72959f4de2911a0abd4e18ecee637630c58835daa50c1db07bb3d3e757a658e6": 150000000,
+      "d9ea3ce5498b0540765e9fef33538a709d688dd92b72b28ba7e79b0a800d4983": 150000000,
+      "c70c3f97237894ea122089498193af941b2569f2f78d1d76ecea47e4cd72379c": 150000000,
+      "f3b1af419453e9c6525724fa33b00fd21eb21492cddf5686395b44821b6e06f6": 150000000
+    },
+    "finalMiningHeight": 32,
+    "firstStakingHeight": 33,
+    "firstStakingHash": "0xb385f546a2b2996ab0f7463af003973e66e1c52c7676905dfa2405daee62d147",
+    "agreeingNodes": 5
+  },
+  "accountOrder": [
+    "72959f4de2911a0abd4e18ecee637630c58835daa50c1db07bb3d3e757a658e6",
+    "c70c3f97237894ea122089498193af941b2569f2f78d1d76ecea47e4cd72379c",
+    "d9ea3ce5498b0540765e9fef33538a709d688dd92b72b28ba7e79b0a800d4983",
+    "f3b1af419453e9c6525724fa33b00fd21eb21492cddf5686395b44821b6e06f6"
+  ],
+  "skewedValidatorIndex": 0,
+  "observationPollMs": 50,
+  "fastClockSample": {
+    "firstHeight": 64,
+    "lastHeight": 183,
+    "finalizedHeights": 120,
+    "intervalMs": {
+      "median": 2986.5,
+      "p95": 3386,
+      "minimum": 1543,
+      "maximum": 5627
+    },
+    "emptySlots": 1,
+    "retryHeights": 1,
+    "rounds": {
+      "1": 1,
+      "0": 119
+    },
+    "skewedProposerTurns": 30,
+    "skewedViewZeroTurnsFinalized": 29,
+    "skewedPrepareInclusions": 90,
+    "skewedCommitInclusions": 120,
+    "creditedGrains": 30000000000
+  },
+  "slowClockSample": {
+    "firstHeight": 184,
+    "lastHeight": 223,
+    "finalizedHeights": 40,
+    "intervalMs": {
+      "median": 2958.0,
+      "p95": 3435,
+      "minimum": 1479,
+      "maximum": 5365
+    },
+    "emptySlots": 0,
+    "retryHeights": 0,
+    "rounds": {
+      "0": 40
+    },
+    "skewedProposerTurns": 10,
+    "skewedViewZeroTurnsFinalized": 10,
+    "skewedPrepareInclusions": 32,
+    "skewedCommitInclusions": 40,
+    "creditedGrains": 10000000000
+  },
+  "restartSample": null,
+  "totalHeights": 160,
+  "totalIssuedGrains": 40000000000,
+  "baseline": {
+    "height": 63,
+    "block": "0x0af9b35032b24d1dc87528abc05196ad7bb6a279fb7a8ca4b7bfe2c26370e8f4"
+  },
+  "freeStartGrains": [
+    5560666667,
+    2557666667,
+    2557666666,
+    2474000000
+  ],
+  "freeEndGrains": [
+    15560666667,
+    12557666667,
+    12557666666,
+    12474000000
+  ],
+  "rewardsByAccountGrains": [
+    10000000000,
+    10000000000,
+    10000000000,
+    10000000000
+  ],
+  "agreeingNodeReadbacksSha256": [
+    "17ceaef8184b370f9d76abeb530b4ad2fab4fb4a005f2724a948c34c17cbaca5",
+    "17ceaef8184b370f9d76abeb530b4ad2fab4fb4a005f2724a948c34c17cbaca5",
+    "17ceaef8184b370f9d76abeb530b4ad2fab4fb4a005f2724a948c34c17cbaca5",
+    "17ceaef8184b370f9d76abeb530b4ad2fab4fb4a005f2724a948c34c17cbaca5",
+    "17ceaef8184b370f9d76abeb530b4ad2fab4fb4a005f2724a948c34c17cbaca5"
+  ],
+  "finalizedHashAndRewardHistorySha256": "17ceaef8184b370f9d76abeb530b4ad2fab4fb4a005f2724a948c34c17cbaca5",
+  "sharedCheckpoint": {
+    "nodes": 5,
+    "height": 223,
+    "block": "0x9de42f41e06a7c432d37641b83168b39e458e173b49f87b4d3a41b65e60744a9"
+  },
+  "blocks": [
+    {
+      "height": 64,
+      "block": "0x97a96197e6ef3072c658d23501106b2b95f77af66f514745f0b00750dcdd68ca",
+      "parent": "0x0af9b35032b24d1dc87528abc05196ad7bb6a279fb7a8ca4b7bfe2c26370e8f4",
+      "slot": 598778594,
+      "emptySlots": 1,
+      "round": 1,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 8000000000,
+      "elapsedMs": 5627
+    },
+    {
+      "height": 65,
+      "block": "0x6e8dfa9ab176cfde0af28cdcbbf7548725551ddbcc8c13f754cece237855b476",
+      "parent": "0x97a96197e6ef3072c658d23501106b2b95f77af66f514745f0b00750dcdd68ca",
+      "slot": 598778595,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 8250000000,
+      "elapsedMs": 1543
+    },
+    {
+      "height": 66,
+      "block": "0x03deb6762b9280ae61c53d26a0b6f93164fb23bf7a943d777c34091e926cb15a",
+      "parent": "0x6e8dfa9ab176cfde0af28cdcbbf7548725551ddbcc8c13f754cece237855b476",
+      "slot": 598778596,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 8500000000,
+      "elapsedMs": 2777
+    },
+    {
+      "height": 67,
+      "block": "0x01aa30a3aa0c0eb8cd4bf4d37d4a051d3a6ead8cef748bf62ecbe7c6bc7d80f0",
+      "parent": "0x03deb6762b9280ae61c53d26a0b6f93164fb23bf7a943d777c34091e926cb15a",
+      "slot": 598778597,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 8750000000,
+      "elapsedMs": 3111
+    },
+    {
+      "height": 68,
+      "block": "0x3457dc7f80b6f022df013876f46edff6d0c8e4c400a52a620b8791cd3760dcdc",
+      "parent": "0x01aa30a3aa0c0eb8cd4bf4d37d4a051d3a6ead8cef748bf62ecbe7c6bc7d80f0",
+      "slot": 598778598,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 9000000000,
+      "elapsedMs": 2700
+    },
+    {
+      "height": 69,
+      "block": "0xa655ef96c9d4697aa2a8cfbf5ad7789a6f7881dc123e9b305807bdac02038edd",
+      "parent": "0x3457dc7f80b6f022df013876f46edff6d0c8e4c400a52a620b8791cd3760dcdc",
+      "slot": 598778599,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 9250000000,
+      "elapsedMs": 3281
+    },
+    {
+      "height": 70,
+      "block": "0xde414f60063208675dfe8ba8c209db3492e1ab98e4f7c26d25cb284e4ca613f5",
+      "parent": "0xa655ef96c9d4697aa2a8cfbf5ad7789a6f7881dc123e9b305807bdac02038edd",
+      "slot": 598778600,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 9500000000,
+      "elapsedMs": 2887
+    },
+    {
+      "height": 71,
+      "block": "0xfa8658f7ca230cf06147aee7e22059566b1fe6e2a41823e1e8e6583c6c914bdf",
+      "parent": "0xde414f60063208675dfe8ba8c209db3492e1ab98e4f7c26d25cb284e4ca613f5",
+      "slot": 598778601,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 9750000000,
+      "elapsedMs": 3040
+    },
+    {
+      "height": 72,
+      "block": "0x42b8bd5936123c5f38b28be237e04c924f7934b04ae8e7720e03492f542664eb",
+      "parent": "0xfa8658f7ca230cf06147aee7e22059566b1fe6e2a41823e1e8e6583c6c914bdf",
+      "slot": 598778602,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 10000000000,
+      "elapsedMs": 2681
+    },
+    {
+      "height": 73,
+      "block": "0xad7d77868d89d33b8a0464a4d3d7ef0c6a89e38ae8151d9d6ee09eec3c36d304",
+      "parent": "0x42b8bd5936123c5f38b28be237e04c924f7934b04ae8e7720e03492f542664eb",
+      "slot": 598778603,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 10250000000,
+      "elapsedMs": 3342
+    },
+    {
+      "height": 74,
+      "block": "0x68dca7ff45d36dfa394989c3c5bf735aa128c2ef1e49555f39bdbfb0b802ce17",
+      "parent": "0xad7d77868d89d33b8a0464a4d3d7ef0c6a89e38ae8151d9d6ee09eec3c36d304",
+      "slot": 598778604,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 10500000000,
+      "elapsedMs": 3131
+    },
+    {
+      "height": 75,
+      "block": "0xbcf7f9c859bc8c63c145a32f558f1249771d163c55f5e0b778543110fbf5cb91",
+      "parent": "0x68dca7ff45d36dfa394989c3c5bf735aa128c2ef1e49555f39bdbfb0b802ce17",
+      "slot": 598778605,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 10750000000,
+      "elapsedMs": 2779
+    },
+    {
+      "height": 76,
+      "block": "0x2770b1464c1c012b42c21195824319ebe3e44e1fdf327f30405525260bc72b04",
+      "parent": "0xbcf7f9c859bc8c63c145a32f558f1249771d163c55f5e0b778543110fbf5cb91",
+      "slot": 598778606,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 11000000000,
+      "elapsedMs": 2651
+    },
+    {
+      "height": 77,
+      "block": "0xcf30210f570c406007da1a974701e500d07a4eae822072ae724a3625ccf98e92",
+      "parent": "0x2770b1464c1c012b42c21195824319ebe3e44e1fdf327f30405525260bc72b04",
+      "slot": 598778607,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 11250000000,
+      "elapsedMs": 3519
+    },
+    {
+      "height": 78,
+      "block": "0x4ecc8b61c3b8e8d7a1573cf21e55cb8725851bba9c0f86a65b44f6d416020522",
+      "parent": "0xcf30210f570c406007da1a974701e500d07a4eae822072ae724a3625ccf98e92",
+      "slot": 598778608,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 11500000000,
+      "elapsedMs": 2959
+    },
+    {
+      "height": 79,
+      "block": "0xf18e2a488961926ca93a857e2875ee2dde0c82772571cd5ca3f809e0d6e41def",
+      "parent": "0x4ecc8b61c3b8e8d7a1573cf21e55cb8725851bba9c0f86a65b44f6d416020522",
+      "slot": 598778609,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 11750000000,
+      "elapsedMs": 3078
+    },
+    {
+      "height": 80,
+      "block": "0xbe3ac45379468b8776422e9e3570983ecc393b6c6fdd3dcfbaa6cf722afa89cb",
+      "parent": "0xf18e2a488961926ca93a857e2875ee2dde0c82772571cd5ca3f809e0d6e41def",
+      "slot": 598778610,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 12000000000,
+      "elapsedMs": 2623
+    },
+    {
+      "height": 81,
+      "block": "0x53625b470341de34aeec0cad376cf264445e477677e67ce1dcfee4966234448f",
+      "parent": "0xbe3ac45379468b8776422e9e3570983ecc393b6c6fdd3dcfbaa6cf722afa89cb",
+      "slot": 598778611,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 12250000000,
+      "elapsedMs": 3303
+    },
+    {
+      "height": 82,
+      "block": "0x783891c87b2eb839a3fa91cebe552589d8101b04a273eceec1e914383cd5adf9",
+      "parent": "0x53625b470341de34aeec0cad376cf264445e477677e67ce1dcfee4966234448f",
+      "slot": 598778612,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 12500000000,
+      "elapsedMs": 2856
+    },
+    {
+      "height": 83,
+      "block": "0x60cab9f2c45aac213192e82e71c4debbee76cba4b6c198684b2993157eed81e2",
+      "parent": "0x783891c87b2eb839a3fa91cebe552589d8101b04a273eceec1e914383cd5adf9",
+      "slot": 598778613,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 12750000000,
+      "elapsedMs": 3134
+    },
+    {
+      "height": 84,
+      "block": "0xcdef0d04b7d05bed97e590133ae14dd2f58dd7141bae7ba362d9d04b957f1617",
+      "parent": "0x60cab9f2c45aac213192e82e71c4debbee76cba4b6c198684b2993157eed81e2",
+      "slot": 598778614,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 13000000000,
+      "elapsedMs": 2620
+    },
+    {
+      "height": 85,
+      "block": "0x711257f91929cf2dbbb75bdc4c48d4117cdadbc2f8ec6d805aee7c9e91d709bb",
+      "parent": "0xcdef0d04b7d05bed97e590133ae14dd2f58dd7141bae7ba362d9d04b957f1617",
+      "slot": 598778615,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 13250000000,
+      "elapsedMs": 3270
+    },
+    {
+      "height": 86,
+      "block": "0xef52adf7046e42c8fee94fa52435e831589847130a2647ddd1067419145742e0",
+      "parent": "0x711257f91929cf2dbbb75bdc4c48d4117cdadbc2f8ec6d805aee7c9e91d709bb",
+      "slot": 598778616,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 13500000000,
+      "elapsedMs": 3186
+    },
+    {
+      "height": 87,
+      "block": "0xaacba7ca6b9f9f3a9b5a4af6e3364f91aadfbac371f6d75aec90bf97930a5a16",
+      "parent": "0xef52adf7046e42c8fee94fa52435e831589847130a2647ddd1067419145742e0",
+      "slot": 598778617,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 13750000000,
+      "elapsedMs": 2790
+    },
+    {
+      "height": 88,
+      "block": "0x0978bc318ab3c48c3db18cee287c48dfb3de3aef6a531bdb2ad9811438f0c0d0",
+      "parent": "0xaacba7ca6b9f9f3a9b5a4af6e3364f91aadfbac371f6d75aec90bf97930a5a16",
+      "slot": 598778618,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 14000000000,
+      "elapsedMs": 2848
+    },
+    {
+      "height": 89,
+      "block": "0x3a78d26cac0ade333d11c36fffd4da12d897cc20270a4d023b479871ca049292",
+      "parent": "0x0978bc318ab3c48c3db18cee287c48dfb3de3aef6a531bdb2ad9811438f0c0d0",
+      "slot": 598778619,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 14250000000,
+      "elapsedMs": 3311
+    },
+    {
+      "height": 90,
+      "block": "0xe6748ae7c0a6087eb2318414bb1caf551bc6f6c35bcef60cd3300f6cd60a2e4d",
+      "parent": "0x3a78d26cac0ade333d11c36fffd4da12d897cc20270a4d023b479871ca049292",
+      "slot": 598778620,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 14500000000,
+      "elapsedMs": 2935
+    },
+    {
+      "height": 91,
+      "block": "0x44d9759f5855eda5ce72236a1732219f71f403dd24602bd15fd48de0034f0b85",
+      "parent": "0xe6748ae7c0a6087eb2318414bb1caf551bc6f6c35bcef60cd3300f6cd60a2e4d",
+      "slot": 598778621,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 14750000000,
+      "elapsedMs": 3143
+    },
+    {
+      "height": 92,
+      "block": "0x866817a9202b3a8e9fd4ef169b7a40f9ef9f691373f2717eeaa7b9ed43477e8e",
+      "parent": "0x44d9759f5855eda5ce72236a1732219f71f403dd24602bd15fd48de0034f0b85",
+      "slot": 598778622,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 15000000000,
+      "elapsedMs": 2501
+    },
+    {
+      "height": 93,
+      "block": "0x361ab5187aa013d99ea12759e816ff57e93b0be1788d3d79e20bb6292cecd88c",
+      "parent": "0x866817a9202b3a8e9fd4ef169b7a40f9ef9f691373f2717eeaa7b9ed43477e8e",
+      "slot": 598778623,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 15250000000,
+      "elapsedMs": 3245
+    },
+    {
+      "height": 94,
+      "block": "0x1eb4f6c1bddba975bf86606411b64d7492c44d2987860a98ec1616024429cb00",
+      "parent": "0x361ab5187aa013d99ea12759e816ff57e93b0be1788d3d79e20bb6292cecd88c",
+      "slot": 598778624,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 15500000000,
+      "elapsedMs": 3262
+    },
+    {
+      "height": 95,
+      "block": "0xed91d733644eaa38f1f9b3bc73c5919e8a31cb86a0c5b6b7557e3563783fd65b",
+      "parent": "0x1eb4f6c1bddba975bf86606411b64d7492c44d2987860a98ec1616024429cb00",
+      "slot": 598778625,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 15750000000,
+      "elapsedMs": 2860
+    },
+    {
+      "height": 96,
+      "block": "0x0dccc8aeb9910e5e6b5f4971000133fca1ca562a3d5b78bea0baa50edef82491",
+      "parent": "0xed91d733644eaa38f1f9b3bc73c5919e8a31cb86a0c5b6b7557e3563783fd65b",
+      "slot": 598778626,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 16000000000,
+      "elapsedMs": 2781
+    },
+    {
+      "height": 97,
+      "block": "0x23ce50cb131eebbf5f45f9cf686e59fdbd7ab7ad50edc7d6e4ef4d4bfc0e2d43",
+      "parent": "0x0dccc8aeb9910e5e6b5f4971000133fca1ca562a3d5b78bea0baa50edef82491",
+      "slot": 598778627,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 16250000000,
+      "elapsedMs": 3267
+    },
+    {
+      "height": 98,
+      "block": "0xe71d985649a59175d832a16fd4dacdfccea875a70b57469abd6b3ce8e93f2966",
+      "parent": "0x23ce50cb131eebbf5f45f9cf686e59fdbd7ab7ad50edc7d6e4ef4d4bfc0e2d43",
+      "slot": 598778628,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 16500000000,
+      "elapsedMs": 3061
+    },
+    {
+      "height": 99,
+      "block": "0x2f48d9ce8d0dd7e75abb8e88755c1dd3535289bc6ba6d8d503c23d8c6c26118e",
+      "parent": "0xe71d985649a59175d832a16fd4dacdfccea875a70b57469abd6b3ce8e93f2966",
+      "slot": 598778629,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 16750000000,
+      "elapsedMs": 2823
+    },
+    {
+      "height": 100,
+      "block": "0x187b6ae06a9d70e98e1584e55bc6ec6ae52156867d369ac18aaed3c3818ed0e7",
+      "parent": "0x2f48d9ce8d0dd7e75abb8e88755c1dd3535289bc6ba6d8d503c23d8c6c26118e",
+      "slot": 598778630,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 17000000000,
+      "elapsedMs": 2633
+    },
+    {
+      "height": 101,
+      "block": "0xefd83664a51e5d21a0a8ded6f6020f596fa0ae47895ef61ae206aa49a4c1f3a5",
+      "parent": "0x187b6ae06a9d70e98e1584e55bc6ec6ae52156867d369ac18aaed3c3818ed0e7",
+      "slot": 598778631,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 17250000000,
+      "elapsedMs": 3377
+    },
+    {
+      "height": 102,
+      "block": "0x0aadadde63f965f1980497656a547cef3c1e6bda912fdf3c1d8d1355a1eb77bd",
+      "parent": "0xefd83664a51e5d21a0a8ded6f6020f596fa0ae47895ef61ae206aa49a4c1f3a5",
+      "slot": 598778632,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 17500000000,
+      "elapsedMs": 3040
+    },
+    {
+      "height": 103,
+      "block": "0x5cb4efe153be9d547a38e5d5772ebced826def4e0c011e477a188deb8381468e",
+      "parent": "0x0aadadde63f965f1980497656a547cef3c1e6bda912fdf3c1d8d1355a1eb77bd",
+      "slot": 598778633,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 17750000000,
+      "elapsedMs": 3082
+    },
+    {
+      "height": 104,
+      "block": "0x9c36c5f672a11352943e2ee5149cbbc91589d9606b4b302e719d622845041e70",
+      "parent": "0x5cb4efe153be9d547a38e5d5772ebced826def4e0c011e477a188deb8381468e",
+      "slot": 598778634,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 18000000000,
+      "elapsedMs": 2686
+    },
+    {
+      "height": 105,
+      "block": "0xb41158b871c8ff577a7df518cedaba9b438616ee7da6d5b9c7249b5128e8531b",
+      "parent": "0x9c36c5f672a11352943e2ee5149cbbc91589d9606b4b302e719d622845041e70",
+      "slot": 598778635,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 18250000000,
+      "elapsedMs": 3368
+    },
+    {
+      "height": 106,
+      "block": "0xd8b28a790b05d8efde92a24ef37a4b25348db33e649b5689f775c77d6c9b5505",
+      "parent": "0xb41158b871c8ff577a7df518cedaba9b438616ee7da6d5b9c7249b5128e8531b",
+      "slot": 598778636,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 18500000000,
+      "elapsedMs": 2772
+    },
+    {
+      "height": 107,
+      "block": "0x34da52946ea2ec7ec9a1e0b78dfefff4941e030d53a4b80b3c5cef5a75b23710",
+      "parent": "0xd8b28a790b05d8efde92a24ef37a4b25348db33e649b5689f775c77d6c9b5505",
+      "slot": 598778637,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 18750000000,
+      "elapsedMs": 3081
+    },
+    {
+      "height": 108,
+      "block": "0xb30200612f968d14f83e5d7279bb702986a20940d8a0ae8904eb35f01c11f351",
+      "parent": "0x34da52946ea2ec7ec9a1e0b78dfefff4941e030d53a4b80b3c5cef5a75b23710",
+      "slot": 598778638,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 19000000000,
+      "elapsedMs": 2686
+    },
+    {
+      "height": 109,
+      "block": "0x5d4f63ce6f0f4ee685f441b1b7185e0d6897ce6694b4a0eef2e95eba7ef8a0f0",
+      "parent": "0xb30200612f968d14f83e5d7279bb702986a20940d8a0ae8904eb35f01c11f351",
+      "slot": 598778639,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 19250000000,
+      "elapsedMs": 3406
+    },
+    {
+      "height": 110,
+      "block": "0x2ab589d37138daecf715882d02f383135488eba895211bfb49e8291326c1361a",
+      "parent": "0x5d4f63ce6f0f4ee685f441b1b7185e0d6897ce6694b4a0eef2e95eba7ef8a0f0",
+      "slot": 598778640,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 19500000000,
+      "elapsedMs": 2920
+    },
+    {
+      "height": 111,
+      "block": "0x44af69de571bfea3c587d6d453295836ea5267a13a8035bbdb9a773bfddfd593",
+      "parent": "0x2ab589d37138daecf715882d02f383135488eba895211bfb49e8291326c1361a",
+      "slot": 598778641,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 19750000000,
+      "elapsedMs": 3087
+    },
+    {
+      "height": 112,
+      "block": "0x930c48d89800920f94ae8595b9a20b0aa7f8e067da3f98c7fe8c8fae74b23990",
+      "parent": "0x44af69de571bfea3c587d6d453295836ea5267a13a8035bbdb9a773bfddfd593",
+      "slot": 598778642,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 20000000000,
+      "elapsedMs": 2457
+    },
+    {
+      "height": 113,
+      "block": "0xb392092db6610a7483b27f9658b68f369918b17799ebb10952442f40c260f025",
+      "parent": "0x930c48d89800920f94ae8595b9a20b0aa7f8e067da3f98c7fe8c8fae74b23990",
+      "slot": 598778643,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 20250000000,
+      "elapsedMs": 3433
+    },
+    {
+      "height": 114,
+      "block": "0xb84d26f5db954008dd34b2e084200c2f79eb9d64940ee0ffa9c6bc30df107700",
+      "parent": "0xb392092db6610a7483b27f9658b68f369918b17799ebb10952442f40c260f025",
+      "slot": 598778644,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 20500000000,
+      "elapsedMs": 2998
+    },
+    {
+      "height": 115,
+      "block": "0x96ef7ecdf3c16fef8dfa1c2d0daeba344885f93f4f24f5624e331b9190094205",
+      "parent": "0xb84d26f5db954008dd34b2e084200c2f79eb9d64940ee0ffa9c6bc30df107700",
+      "slot": 598778645,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 20750000000,
+      "elapsedMs": 3048
+    },
+    {
+      "height": 116,
+      "block": "0x7177f744f9fc7c9905e2bb7bb1f28d7049a153ce8342b5490a10f0d43230ca8c",
+      "parent": "0x96ef7ecdf3c16fef8dfa1c2d0daeba344885f93f4f24f5624e331b9190094205",
+      "slot": 598778646,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 21000000000,
+      "elapsedMs": 2695
+    },
+    {
+      "height": 117,
+      "block": "0xfb181647a2084cf2e59dbe7ec43d0917116e33c20ed75d4483b729bed11d3cce",
+      "parent": "0x7177f744f9fc7c9905e2bb7bb1f28d7049a153ce8342b5490a10f0d43230ca8c",
+      "slot": 598778647,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 21250000000,
+      "elapsedMs": 3386
+    },
+    {
+      "height": 118,
+      "block": "0x543f087d3c954161835eb4cf0bf48696d5be24a765fde1f049b482fb48ac509f",
+      "parent": "0xfb181647a2084cf2e59dbe7ec43d0917116e33c20ed75d4483b729bed11d3cce",
+      "slot": 598778648,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 21500000000,
+      "elapsedMs": 3040
+    },
+    {
+      "height": 119,
+      "block": "0x4763bb3223f66fdff476c2373471db825c9367ffde7aba1f61fdb09091adbad0",
+      "parent": "0x543f087d3c954161835eb4cf0bf48696d5be24a765fde1f049b482fb48ac509f",
+      "slot": 598778649,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 21750000000,
+      "elapsedMs": 2821
+    },
+    {
+      "height": 120,
+      "block": "0x7cc9b3f805c6559e753e0ebd199c0af8773bf677f64735b904a6c7b5fcb9014a",
+      "parent": "0x4763bb3223f66fdff476c2373471db825c9367ffde7aba1f61fdb09091adbad0",
+      "slot": 598778650,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 22000000000,
+      "elapsedMs": 2642
+    },
+    {
+      "height": 121,
+      "block": "0x75828eaa149cfe1a671d69a8b7bbd9e332ff39c461c6729a427be823bfccaa32",
+      "parent": "0x7cc9b3f805c6559e753e0ebd199c0af8773bf677f64735b904a6c7b5fcb9014a",
+      "slot": 598778651,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 22250000000,
+      "elapsedMs": 3462
+    },
+    {
+      "height": 122,
+      "block": "0xe835d62dd8bce1354bf98370d1700fc9855d0f1dfa9a34aaa1e09373204faddf",
+      "parent": "0x75828eaa149cfe1a671d69a8b7bbd9e332ff39c461c6729a427be823bfccaa32",
+      "slot": 598778652,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 22500000000,
+      "elapsedMs": 2988
+    },
+    {
+      "height": 123,
+      "block": "0x0828d80483a7e2ce5fbc3ec456c3dc08b5cc9f2f59f206cbf13fef9693fcc232",
+      "parent": "0xe835d62dd8bce1354bf98370d1700fc9855d0f1dfa9a34aaa1e09373204faddf",
+      "slot": 598778653,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 22750000000,
+      "elapsedMs": 3048
+    },
+    {
+      "height": 124,
+      "block": "0x4bef4b52ee327f4149f4c438b8f15ea0b40604bdd2434343f235bedbb07af53e",
+      "parent": "0x0828d80483a7e2ce5fbc3ec456c3dc08b5cc9f2f59f206cbf13fef9693fcc232",
+      "slot": 598778654,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 23000000000,
+      "elapsedMs": 2596
+    },
+    {
+      "height": 125,
+      "block": "0xc40b8528d2d7ddc73d12a8444554bde8db24c664e5a2947c82b6bc1881137d04",
+      "parent": "0x4bef4b52ee327f4149f4c438b8f15ea0b40604bdd2434343f235bedbb07af53e",
+      "slot": 598778655,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 23250000000,
+      "elapsedMs": 3289
+    },
+    {
+      "height": 126,
+      "block": "0x4024ae345db015169e7c9dcfaf2da44dd880c1928997768de674f1ec66ba8598",
+      "parent": "0xc40b8528d2d7ddc73d12a8444554bde8db24c664e5a2947c82b6bc1881137d04",
+      "slot": 598778656,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 23500000000,
+      "elapsedMs": 2975
+    },
+    {
+      "height": 127,
+      "block": "0x567a1faaf06dea2204c0b5e838ec96d485dcde42472c3bb161bbf38361cffdd8",
+      "parent": "0x4024ae345db015169e7c9dcfaf2da44dd880c1928997768de674f1ec66ba8598",
+      "slot": 598778657,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 23750000000,
+      "elapsedMs": 3016
+    },
+    {
+      "height": 128,
+      "block": "0x8bcbd01c22305890e384cb6861c7f6efa1ecfd8dcfeecdc75e26e447720d0468",
+      "parent": "0x567a1faaf06dea2204c0b5e838ec96d485dcde42472c3bb161bbf38361cffdd8",
+      "slot": 598778658,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 24000000000,
+      "elapsedMs": 2635
+    },
+    {
+      "height": 129,
+      "block": "0x29baf432b2512783722486ad521ef38c2c0b34eb8f4a6cd57b516416b227c8b3",
+      "parent": "0x8bcbd01c22305890e384cb6861c7f6efa1ecfd8dcfeecdc75e26e447720d0468",
+      "slot": 598778659,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 24250000000,
+      "elapsedMs": 3322
+    },
+    {
+      "height": 130,
+      "block": "0x82bb7caca3e98d20af81b088e2967657a69ecd42c9600cb90390f7933b1a8836",
+      "parent": "0x29baf432b2512783722486ad521ef38c2c0b34eb8f4a6cd57b516416b227c8b3",
+      "slot": 598778660,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 24500000000,
+      "elapsedMs": 3237
+    },
+    {
+      "height": 131,
+      "block": "0xacc8f5fa1079424b124f6e0b11cca8edb49530b7e08e359249149a1b06f4bcbf",
+      "parent": "0x82bb7caca3e98d20af81b088e2967657a69ecd42c9600cb90390f7933b1a8836",
+      "slot": 598778661,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 24750000000,
+      "elapsedMs": 2745
+    },
+    {
+      "height": 132,
+      "block": "0x4d64e5f51ec67b27ffda1b43ad7502f4176dfc45531d9d4db734bcb6fd82f01e",
+      "parent": "0xacc8f5fa1079424b124f6e0b11cca8edb49530b7e08e359249149a1b06f4bcbf",
+      "slot": 598778662,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 25000000000,
+      "elapsedMs": 2875
+    },
+    {
+      "height": 133,
+      "block": "0x0a3029691037f3d3092e98b7ce8255b3578dfb3bcb96f61aeeda9ae3d49a7bcd",
+      "parent": "0x4d64e5f51ec67b27ffda1b43ad7502f4176dfc45531d9d4db734bcb6fd82f01e",
+      "slot": 598778663,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 25250000000,
+      "elapsedMs": 3257
+    },
+    {
+      "height": 134,
+      "block": "0xe36648dda7da1fa0f4720504a1f94a92e06a224a05fedef785215ffad5ea7264",
+      "parent": "0x0a3029691037f3d3092e98b7ce8255b3578dfb3bcb96f61aeeda9ae3d49a7bcd",
+      "slot": 598778664,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 25500000000,
+      "elapsedMs": 3034
+    },
+    {
+      "height": 135,
+      "block": "0xcedd2fcc5b9c734adb7c26333c288bc9c6a6840093e109a3e2b7c3e3b7062d1d",
+      "parent": "0xe36648dda7da1fa0f4720504a1f94a92e06a224a05fedef785215ffad5ea7264",
+      "slot": 598778665,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 25750000000,
+      "elapsedMs": 2985
+    },
+    {
+      "height": 136,
+      "block": "0xac0171a558a0e4eb0ae290bf84d445289267e2278ae99de546713d8ded3a5744",
+      "parent": "0xcedd2fcc5b9c734adb7c26333c288bc9c6a6840093e109a3e2b7c3e3b7062d1d",
+      "slot": 598778666,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 26000000000,
+      "elapsedMs": 2575
+    },
+    {
+      "height": 137,
+      "block": "0x8150031c9d7d2d67e857e2822a0f99a17900ffeac431c73bbfb6e55fee5874f9",
+      "parent": "0xac0171a558a0e4eb0ae290bf84d445289267e2278ae99de546713d8ded3a5744",
+      "slot": 598778667,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 26250000000,
+      "elapsedMs": 3359
+    },
+    {
+      "height": 138,
+      "block": "0xd2a39a1095bec538ebb1aef86ec4e87371674020c5531c3b90f243db29f8690f",
+      "parent": "0x8150031c9d7d2d67e857e2822a0f99a17900ffeac431c73bbfb6e55fee5874f9",
+      "slot": 598778668,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 26500000000,
+      "elapsedMs": 2950
+    },
+    {
+      "height": 139,
+      "block": "0x2ba90caf52a062204db463e49b15a219f2557a619be01c03f061d3a4ca40f8bb",
+      "parent": "0xd2a39a1095bec538ebb1aef86ec4e87371674020c5531c3b90f243db29f8690f",
+      "slot": 598778669,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 26750000000,
+      "elapsedMs": 2983
+    },
+    {
+      "height": 140,
+      "block": "0x369d1f516eff9beaf333540ef07bd303633ae1c6c9f68684ac67fd3c5057e1e2",
+      "parent": "0x2ba90caf52a062204db463e49b15a219f2557a619be01c03f061d3a4ca40f8bb",
+      "slot": 598778670,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 27000000000,
+      "elapsedMs": 2677
+    },
+    {
+      "height": 141,
+      "block": "0x02640204d5d62a9d33ec4e306d57a56545935bae7980d886c76628a407c04084",
+      "parent": "0x369d1f516eff9beaf333540ef07bd303633ae1c6c9f68684ac67fd3c5057e1e2",
+      "slot": 598778671,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 27250000000,
+      "elapsedMs": 3277
+    },
+    {
+      "height": 142,
+      "block": "0x4efa68b80b5e4c544d6ef157b427cff99ec8d71d4ae74ad695f313a100781d60",
+      "parent": "0x02640204d5d62a9d33ec4e306d57a56545935bae7980d886c76628a407c04084",
+      "slot": 598778672,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 27500000000,
+      "elapsedMs": 3239
+    },
+    {
+      "height": 143,
+      "block": "0xe2ac873ee97bb061187c49b9b688fc349235239256af5e863ef857a9292c756d",
+      "parent": "0x4efa68b80b5e4c544d6ef157b427cff99ec8d71d4ae74ad695f313a100781d60",
+      "slot": 598778673,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 27750000000,
+      "elapsedMs": 2913
+    },
+    {
+      "height": 144,
+      "block": "0xf3e63cb26817be0e986a48b57835ea36e7be9e62f0f0269f01ac08462d1cd139",
+      "parent": "0xe2ac873ee97bb061187c49b9b688fc349235239256af5e863ef857a9292c756d",
+      "slot": 598778674,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 28000000000,
+      "elapsedMs": 2733
+    },
+    {
+      "height": 145,
+      "block": "0xdf24c98b6d705cbe5ac344a517fc09aaa229b8a87e9b780a632bee22b550f7a9",
+      "parent": "0xf3e63cb26817be0e986a48b57835ea36e7be9e62f0f0269f01ac08462d1cd139",
+      "slot": 598778675,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 28250000000,
+      "elapsedMs": 3321
+    },
+    {
+      "height": 146,
+      "block": "0x7400c272ccb555983a7e283aefdb4e86e2d459f6d3ad3e03a4a442bb64a5ab47",
+      "parent": "0xdf24c98b6d705cbe5ac344a517fc09aaa229b8a87e9b780a632bee22b550f7a9",
+      "slot": 598778676,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 28500000000,
+      "elapsedMs": 2914
+    },
+    {
+      "height": 147,
+      "block": "0xbddc0c17502342f11e5e5e9ddd0468c179208b5414f25e703ecbb37c1b5bf01c",
+      "parent": "0x7400c272ccb555983a7e283aefdb4e86e2d459f6d3ad3e03a4a442bb64a5ab47",
+      "slot": 598778677,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 28750000000,
+      "elapsedMs": 2966
+    },
+    {
+      "height": 148,
+      "block": "0x7e9c512f326b13ea9e1a513b649612928114d3217519d94c6a91b8d474bab0cc",
+      "parent": "0xbddc0c17502342f11e5e5e9ddd0468c179208b5414f25e703ecbb37c1b5bf01c",
+      "slot": 598778678,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 29000000000,
+      "elapsedMs": 2708
+    },
+    {
+      "height": 149,
+      "block": "0x4d637aa4a2d99e314fbdbb091b9eab0532c2f5bbc52faef16326002dfcf0c8e2",
+      "parent": "0x7e9c512f326b13ea9e1a513b649612928114d3217519d94c6a91b8d474bab0cc",
+      "slot": 598778679,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 29250000000,
+      "elapsedMs": 3295
+    },
+    {
+      "height": 150,
+      "block": "0x19d9764c2b4550d1359f5667a4c0b7a67629e67bfd2ec237c85e43676d31faa1",
+      "parent": "0x4d637aa4a2d99e314fbdbb091b9eab0532c2f5bbc52faef16326002dfcf0c8e2",
+      "slot": 598778680,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 29500000000,
+      "elapsedMs": 3004
+    },
+    {
+      "height": 151,
+      "block": "0x3500ecd069d69af3f020ca787f5a3085d7f4e235df5dba15b9f973e40dfdd473",
+      "parent": "0x19d9764c2b4550d1359f5667a4c0b7a67629e67bfd2ec237c85e43676d31faa1",
+      "slot": 598778681,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 29750000000,
+      "elapsedMs": 3089
+    },
+    {
+      "height": 152,
+      "block": "0x573d765fe2f3201e1ae93a9b8cb7079fc01899111d1f99036398307ab4783cbd",
+      "parent": "0x3500ecd069d69af3f020ca787f5a3085d7f4e235df5dba15b9f973e40dfdd473",
+      "slot": 598778682,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 30000000000,
+      "elapsedMs": 2470
+    },
+    {
+      "height": 153,
+      "block": "0x096ab02a19e6e3974b46b78e661fa85e7cdd42ef9b7e23d1c8f62ed180e013f8",
+      "parent": "0x573d765fe2f3201e1ae93a9b8cb7079fc01899111d1f99036398307ab4783cbd",
+      "slot": 598778683,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 30250000000,
+      "elapsedMs": 3600
+    },
+    {
+      "height": 154,
+      "block": "0xeaed9a7241a072c022bfa2dddef662b1287a58302697b4565e8ba4e845a03e37",
+      "parent": "0x096ab02a19e6e3974b46b78e661fa85e7cdd42ef9b7e23d1c8f62ed180e013f8",
+      "slot": 598778684,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 30500000000,
+      "elapsedMs": 2975
+    },
+    {
+      "height": 155,
+      "block": "0x63dc78074088676541c25b6fadc79e930d7f08d8fb8cb7a42ca68f83cb390ad9",
+      "parent": "0xeaed9a7241a072c022bfa2dddef662b1287a58302697b4565e8ba4e845a03e37",
+      "slot": 598778685,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 30750000000,
+      "elapsedMs": 2922
+    },
+    {
+      "height": 156,
+      "block": "0x9d7343ec3d3597d412e84d157137f2c79b856984d7dd744bdfb75ae2c2d74a7e",
+      "parent": "0x63dc78074088676541c25b6fadc79e930d7f08d8fb8cb7a42ca68f83cb390ad9",
+      "slot": 598778686,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 31000000000,
+      "elapsedMs": 2717
+    },
+    {
+      "height": 157,
+      "block": "0x7c2291458ca48ba65140440bd58143d237f331d80e3c6febf6f02b25c1a334c2",
+      "parent": "0x9d7343ec3d3597d412e84d157137f2c79b856984d7dd744bdfb75ae2c2d74a7e",
+      "slot": 598778687,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 31250000000,
+      "elapsedMs": 3369
+    },
+    {
+      "height": 158,
+      "block": "0x301e4540c8b9bdaf789bdd25f3b81ca999317593a97b1053312bbeecf4432f5d",
+      "parent": "0x7c2291458ca48ba65140440bd58143d237f331d80e3c6febf6f02b25c1a334c2",
+      "slot": 598778688,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 31500000000,
+      "elapsedMs": 2918
+    },
+    {
+      "height": 159,
+      "block": "0xbb148de49999861d9ba2fef63f67e7015ee1fcc1b0c749ace6b5a95c2ceeb524",
+      "parent": "0x301e4540c8b9bdaf789bdd25f3b81ca999317593a97b1053312bbeecf4432f5d",
+      "slot": 598778689,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 31750000000,
+      "elapsedMs": 2877
+    },
+    {
+      "height": 160,
+      "block": "0x0b822a14288de1b250234fab599f5e06858c91171169a2f8bbba366b64356e0b",
+      "parent": "0xbb148de49999861d9ba2fef63f67e7015ee1fcc1b0c749ace6b5a95c2ceeb524",
+      "slot": 598778690,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 32000000000,
+      "elapsedMs": 2718
+    },
+    {
+      "height": 161,
+      "block": "0xd5075eac70a5a8ab4d5581ee1d05a433e896bf7ef410c9f3b0ab5ddd3dc7d992",
+      "parent": "0x0b822a14288de1b250234fab599f5e06858c91171169a2f8bbba366b64356e0b",
+      "slot": 598778691,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 32250000000,
+      "elapsedMs": 3347
+    },
+    {
+      "height": 162,
+      "block": "0xd18303e0d705aede57377a6f033c1f6ae1fa01e613f8f2b5246b396a9007d26c",
+      "parent": "0xd5075eac70a5a8ab4d5581ee1d05a433e896bf7ef410c9f3b0ab5ddd3dc7d992",
+      "slot": 598778692,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 32500000000,
+      "elapsedMs": 2955
+    },
+    {
+      "height": 163,
+      "block": "0xb4d8d0e7ea39d8b2c27e23edaff4371295adc8859adfec971bed3246bf48cdee",
+      "parent": "0xd18303e0d705aede57377a6f033c1f6ae1fa01e613f8f2b5246b396a9007d26c",
+      "slot": 598778693,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 32750000000,
+      "elapsedMs": 3111
+    },
+    {
+      "height": 164,
+      "block": "0xa9200ecdae3c273e0506abab649d1263a35e7ebde94e4eccb730f8d68fa35cb1",
+      "parent": "0xb4d8d0e7ea39d8b2c27e23edaff4371295adc8859adfec971bed3246bf48cdee",
+      "slot": 598778694,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 33000000000,
+      "elapsedMs": 3174
+    },
+    {
+      "height": 165,
+      "block": "0x9ff2529b6222b963200375d52e36dc827ce7e93c9ea776310443257db3465bc7",
+      "parent": "0xa9200ecdae3c273e0506abab649d1263a35e7ebde94e4eccb730f8d68fa35cb1",
+      "slot": 598778695,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 33250000000,
+      "elapsedMs": 2689
+    },
+    {
+      "height": 166,
+      "block": "0x439308b56b023fbfa88690b8f8b8d9fef92850221fc4600b27aa77395545fc61",
+      "parent": "0x9ff2529b6222b963200375d52e36dc827ce7e93c9ea776310443257db3465bc7",
+      "slot": 598778696,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 33500000000,
+      "elapsedMs": 3196
+    },
+    {
+      "height": 167,
+      "block": "0x48f2a55e87761b73ab70c1efe2bd7a9c62ecef455edb09c4591707bbfb0c423e",
+      "parent": "0x439308b56b023fbfa88690b8f8b8d9fef92850221fc4600b27aa77395545fc61",
+      "slot": 598778697,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 33750000000,
+      "elapsedMs": 2841
+    },
+    {
+      "height": 168,
+      "block": "0xa180ead997afb7d990d9f5aaa456d19f931e0535656e7503a2763e56332e30ad",
+      "parent": "0x48f2a55e87761b73ab70c1efe2bd7a9c62ecef455edb09c4591707bbfb0c423e",
+      "slot": 598778698,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 34000000000,
+      "elapsedMs": 2703
+    },
+    {
+      "height": 169,
+      "block": "0x0475a425eeb89dc441cb4bea30a7346d97aec385635d7a0d9fca5caa19628b42",
+      "parent": "0xa180ead997afb7d990d9f5aaa456d19f931e0535656e7503a2763e56332e30ad",
+      "slot": 598778699,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 34250000000,
+      "elapsedMs": 3362
+    },
+    {
+      "height": 170,
+      "block": "0xdbfc4fd60ed8b4f76ef1332da748316a69a0673ef54e7c74a89b43d5388ae5c2",
+      "parent": "0x0475a425eeb89dc441cb4bea30a7346d97aec385635d7a0d9fca5caa19628b42",
+      "slot": 598778700,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 34500000000,
+      "elapsedMs": 2975
+    },
+    {
+      "height": 171,
+      "block": "0x06e5a4b820a90977853633370543cc80b96a10a83e8bf30f6bb15ded3b7d95b3",
+      "parent": "0xdbfc4fd60ed8b4f76ef1332da748316a69a0673ef54e7c74a89b43d5388ae5c2",
+      "slot": 598778701,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 34750000000,
+      "elapsedMs": 3077
+    },
+    {
+      "height": 172,
+      "block": "0x09a3f72b20706d9e56a354a05a9b64167e21e81f75d9eed63e2a8a251a592d67",
+      "parent": "0x06e5a4b820a90977853633370543cc80b96a10a83e8bf30f6bb15ded3b7d95b3",
+      "slot": 598778702,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 35000000000,
+      "elapsedMs": 2755
+    },
+    {
+      "height": 173,
+      "block": "0x5eac2f88388d4b060c1e93c67c3644fc1e72d20f1b1cd637b5c0dd251cbfb2ce",
+      "parent": "0x09a3f72b20706d9e56a354a05a9b64167e21e81f75d9eed63e2a8a251a592d67",
+      "slot": 598778703,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 35250000000,
+      "elapsedMs": 3119
+    },
+    {
+      "height": 174,
+      "block": "0x305f45805a951c529717f8953cc574c80aa8c86c2a98bf55f7fbc89dacb3e8da",
+      "parent": "0x5eac2f88388d4b060c1e93c67c3644fc1e72d20f1b1cd637b5c0dd251cbfb2ce",
+      "slot": 598778704,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 35500000000,
+      "elapsedMs": 3156
+    },
+    {
+      "height": 175,
+      "block": "0x2abea8a684eb11ddbe8b160d2356562d0363e6ccef8db4ee9c10ff6785876530",
+      "parent": "0x305f45805a951c529717f8953cc574c80aa8c86c2a98bf55f7fbc89dacb3e8da",
+      "slot": 598778705,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 35750000000,
+      "elapsedMs": 2926
+    },
+    {
+      "height": 176,
+      "block": "0x64ec50012fd01c699566d685b4e7a40688a8c859df873b4badd320c9f29c6006",
+      "parent": "0x2abea8a684eb11ddbe8b160d2356562d0363e6ccef8db4ee9c10ff6785876530",
+      "slot": 598778706,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 36000000000,
+      "elapsedMs": 2705
+    },
+    {
+      "height": 177,
+      "block": "0x27d6dcaae007a4d8f740b0b4ccfb46a44e7a1f108c9b7246034833ed72a88206",
+      "parent": "0x64ec50012fd01c699566d685b4e7a40688a8c859df873b4badd320c9f29c6006",
+      "slot": 598778707,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 36250000000,
+      "elapsedMs": 3364
+    },
+    {
+      "height": 178,
+      "block": "0x1ccbeadffb53ae3b514f1106a46b2309152ffbb2c0101d309e044da3794b60bb",
+      "parent": "0x27d6dcaae007a4d8f740b0b4ccfb46a44e7a1f108c9b7246034833ed72a88206",
+      "slot": 598778708,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 36500000000,
+      "elapsedMs": 2942
+    },
+    {
+      "height": 179,
+      "block": "0x6bdc13d4881f44268bab1217385dd57fee90e6d98252aac2405285ab042aa406",
+      "parent": "0x1ccbeadffb53ae3b514f1106a46b2309152ffbb2c0101d309e044da3794b60bb",
+      "slot": 598778709,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 36750000000,
+      "elapsedMs": 2851
+    },
+    {
+      "height": 180,
+      "block": "0xe19ae6b995227eac9e1ddced8e9437996e8479c68cf6218a99e2b0ae2b74bd54",
+      "parent": "0x6bdc13d4881f44268bab1217385dd57fee90e6d98252aac2405285ab042aa406",
+      "slot": 598778710,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 37000000000,
+      "elapsedMs": 2753
+    },
+    {
+      "height": 181,
+      "block": "0x5d6a15ce1f5d9fe77a4f089e5cb826c0b6b61673202d0f1f7e02a7054a5d02a3",
+      "parent": "0xe19ae6b995227eac9e1ddced8e9437996e8479c68cf6218a99e2b0ae2b74bd54",
+      "slot": 598778711,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 37250000000,
+      "elapsedMs": 3324
+    },
+    {
+      "height": 182,
+      "block": "0x5fb78ef8fc6754beca863e082321a0c8e2ec7646a0f647d7103ae3638c631b89",
+      "parent": "0x5d6a15ce1f5d9fe77a4f089e5cb826c0b6b61673202d0f1f7e02a7054a5d02a3",
+      "slot": 598778712,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 37500000000,
+      "elapsedMs": 3009
+    },
+    {
+      "height": 183,
+      "block": "0xffeaf76d34b9b66949a2d46cece377e402d8d4cc1589cdf2bc842ef5b4ede51e",
+      "parent": "0x5fb78ef8fc6754beca863e082321a0c8e2ec7646a0f647d7103ae3638c631b89",
+      "slot": 598778713,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 37750000000,
+      "elapsedMs": 3051
+    },
+    {
+      "height": 184,
+      "block": "0x2682235a638681637fad0254c9738948d8c5fbd054dae34a0668899c7330cdb7",
+      "parent": "0xffeaf76d34b9b66949a2d46cece377e402d8d4cc1589cdf2bc842ef5b4ede51e",
+      "slot": 598778714,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 38000000000,
+      "elapsedMs": 5365
+    },
+    {
+      "height": 185,
+      "block": "0x456583ff561861e99ef720e8fb5c22c6d36fd86ebc5152296c3f475867cd9eea",
+      "parent": "0x2682235a638681637fad0254c9738948d8c5fbd054dae34a0668899c7330cdb7",
+      "slot": 598778715,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 38250000000,
+      "elapsedMs": 1479
+    },
+    {
+      "height": 186,
+      "block": "0x9c95da8600de401436e58ebe3f1639796fa3763d114649578e3ae8b3c852cc61",
+      "parent": "0x456583ff561861e99ef720e8fb5c22c6d36fd86ebc5152296c3f475867cd9eea",
+      "slot": 598778716,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 38500000000,
+      "elapsedMs": 2216
+    },
+    {
+      "height": 187,
+      "block": "0xb0c24e120e5f6b35e7811b826e94e66c2ce24ec3359d5766d63c6c077be5a110",
+      "parent": "0x9c95da8600de401436e58ebe3f1639796fa3763d114649578e3ae8b3c852cc61",
+      "slot": 598778717,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 38750000000,
+      "elapsedMs": 3036
+    },
+    {
+      "height": 188,
+      "block": "0x894f576b781286fb7359ef04c948de33e8f28f2153fa53aa7c935f37c91c976f",
+      "parent": "0xb0c24e120e5f6b35e7811b826e94e66c2ce24ec3359d5766d63c6c077be5a110",
+      "slot": 598778718,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 39000000000,
+      "elapsedMs": 3352
+    },
+    {
+      "height": 189,
+      "block": "0xfec2e45825e0a401013ef97240595dece207361bc1af4d5b96cd2c48d9eb9e0d",
+      "parent": "0x894f576b781286fb7359ef04c948de33e8f28f2153fa53aa7c935f37c91c976f",
+      "slot": 598778719,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 39250000000,
+      "elapsedMs": 2497
+    },
+    {
+      "height": 190,
+      "block": "0xf307edf465f886f06bedd8287abcbf158b36d0c77b7f729295bb289b21069cf2",
+      "parent": "0xfec2e45825e0a401013ef97240595dece207361bc1af4d5b96cd2c48d9eb9e0d",
+      "slot": 598778720,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 39500000000,
+      "elapsedMs": 3023
+    },
+    {
+      "height": 191,
+      "block": "0x5798ade00137640692e14758640c531f3dfdd8dd3a914674feef9e2d97c943eb",
+      "parent": "0xf307edf465f886f06bedd8287abcbf158b36d0c77b7f729295bb289b21069cf2",
+      "slot": 598778721,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 39750000000,
+      "elapsedMs": 2967
+    },
+    {
+      "height": 192,
+      "block": "0xc672def88eda48b6a96f249e258f401de0f16a74b6951602491817ee21ef273e",
+      "parent": "0x5798ade00137640692e14758640c531f3dfdd8dd3a914674feef9e2d97c943eb",
+      "slot": 598778722,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 40000000000,
+      "elapsedMs": 3427
+    },
+    {
+      "height": 193,
+      "block": "0x457a3600b0eea5df09bd00f58ee2fb8648cabfdc9d0970b669b9ca70841e3350",
+      "parent": "0xc672def88eda48b6a96f249e258f401de0f16a74b6951602491817ee21ef273e",
+      "slot": 598778723,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 40250000000,
+      "elapsedMs": 2728
+    },
+    {
+      "height": 194,
+      "block": "0x74a51a594b568acd593f661aa9c013ace102efd7ffa791df81bf179194eefca0",
+      "parent": "0x457a3600b0eea5df09bd00f58ee2fb8648cabfdc9d0970b669b9ca70841e3350",
+      "slot": 598778724,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 40500000000,
+      "elapsedMs": 3044
+    },
+    {
+      "height": 195,
+      "block": "0x14ff2ad29e6ac68b211510688cfe4ec9a8b4528d1b4f638cc6350d912928b6a9",
+      "parent": "0x74a51a594b568acd593f661aa9c013ace102efd7ffa791df81bf179194eefca0",
+      "slot": 598778725,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 40750000000,
+      "elapsedMs": 2777
+    },
+    {
+      "height": 196,
+      "block": "0x76b9ac398d68af2a8decd528716bf6ad841a0f70071ad1cd7b6313d944b0f8cf",
+      "parent": "0x14ff2ad29e6ac68b211510688cfe4ec9a8b4528d1b4f638cc6350d912928b6a9",
+      "slot": 598778726,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 41000000000,
+      "elapsedMs": 3404
+    },
+    {
+      "height": 197,
+      "block": "0xb2b1b86f5d6fff61870af51deae9e2434f45c134eb363e4caf52f2f4e758e124",
+      "parent": "0x76b9ac398d68af2a8decd528716bf6ad841a0f70071ad1cd7b6313d944b0f8cf",
+      "slot": 598778727,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 41250000000,
+      "elapsedMs": 2757
+    },
+    {
+      "height": 198,
+      "block": "0x4806f0bfd485341a8eef581359e222ceff2f37222d81f109ab346e1de66955c6",
+      "parent": "0xb2b1b86f5d6fff61870af51deae9e2434f45c134eb363e4caf52f2f4e758e124",
+      "slot": 598778728,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 41500000000,
+      "elapsedMs": 2959
+    },
+    {
+      "height": 199,
+      "block": "0x44a541a8a4427943d80cd6d67d2bbe719fe86102bea1ddb47933f7063bb5083f",
+      "parent": "0x4806f0bfd485341a8eef581359e222ceff2f37222d81f109ab346e1de66955c6",
+      "slot": 598778729,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 41750000000,
+      "elapsedMs": 3065
+    },
+    {
+      "height": 200,
+      "block": "0xaf952a02b6304df0b449dbc35c56add604c8ce35aa2f745525547a9069634ef9",
+      "parent": "0x44a541a8a4427943d80cd6d67d2bbe719fe86102bea1ddb47933f7063bb5083f",
+      "slot": 598778730,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 42000000000,
+      "elapsedMs": 3362
+    },
+    {
+      "height": 201,
+      "block": "0xad69aef5f4a98ca839e6e95d0c5f8eec700d43a58ce27e843d58e1938153fd5d",
+      "parent": "0xaf952a02b6304df0b449dbc35c56add604c8ce35aa2f745525547a9069634ef9",
+      "slot": 598778731,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 42250000000,
+      "elapsedMs": 2456
+    },
+    {
+      "height": 202,
+      "block": "0x4df118094b57360322d1d9c543aa526cf05056e989eebb38c5ae5e160237bb81",
+      "parent": "0xad69aef5f4a98ca839e6e95d0c5f8eec700d43a58ce27e843d58e1938153fd5d",
+      "slot": 598778732,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 42500000000,
+      "elapsedMs": 3032
+    },
+    {
+      "height": 203,
+      "block": "0xf0de528934bdb7b14e21b73403fc3757494e5a8fa6ec82497665864536278d6d",
+      "parent": "0x4df118094b57360322d1d9c543aa526cf05056e989eebb38c5ae5e160237bb81",
+      "slot": 598778733,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 42750000000,
+      "elapsedMs": 3119
+    },
+    {
+      "height": 204,
+      "block": "0xee3f83bde588eabcd6e70ad6ac5ff45cc07d75f52482ed732f3933d7b6249b5d",
+      "parent": "0xf0de528934bdb7b14e21b73403fc3757494e5a8fa6ec82497665864536278d6d",
+      "slot": 598778734,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 43000000000,
+      "elapsedMs": 3296
+    },
+    {
+      "height": 205,
+      "block": "0xdeaba0b7634a0e96cc59bd6507b958094d60cfe6cbe5fb3cfb4103d34cc1dd67",
+      "parent": "0xee3f83bde588eabcd6e70ad6ac5ff45cc07d75f52482ed732f3933d7b6249b5d",
+      "slot": 598778735,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 43250000000,
+      "elapsedMs": 2797
+    },
+    {
+      "height": 206,
+      "block": "0xa69be31c63825e6a5f0e0db0974746a6b192c77dff32330a39adc2fdbfd780ca",
+      "parent": "0xdeaba0b7634a0e96cc59bd6507b958094d60cfe6cbe5fb3cfb4103d34cc1dd67",
+      "slot": 598778736,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 43500000000,
+      "elapsedMs": 2971
+    },
+    {
+      "height": 207,
+      "block": "0x629ed208f303f47d839e01489d4901397d9d62b9be824e7f71e12bbb838fa178",
+      "parent": "0xa69be31c63825e6a5f0e0db0974746a6b192c77dff32330a39adc2fdbfd780ca",
+      "slot": 598778737,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 43750000000,
+      "elapsedMs": 2877
+    },
+    {
+      "height": 208,
+      "block": "0x5001fafd2cafaac28ddca8ab2681b070fc56290586c79c4cbbd13710bd3632fd",
+      "parent": "0x629ed208f303f47d839e01489d4901397d9d62b9be824e7f71e12bbb838fa178",
+      "slot": 598778738,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 44000000000,
+      "elapsedMs": 3463
+    },
+    {
+      "height": 209,
+      "block": "0x365601016f638abdb3733161178e6ff796d8d64ddb699f3ac518bfb561c26749",
+      "parent": "0x5001fafd2cafaac28ddca8ab2681b070fc56290586c79c4cbbd13710bd3632fd",
+      "slot": 598778739,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 44250000000,
+      "elapsedMs": 2574
+    },
+    {
+      "height": 210,
+      "block": "0xbf2e1a96159ce1857e2e3c176e021ce54abc23582482758b1c2f313111d365cd",
+      "parent": "0x365601016f638abdb3733161178e6ff796d8d64ddb699f3ac518bfb561c26749",
+      "slot": 598778740,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 44500000000,
+      "elapsedMs": 2938
+    },
+    {
+      "height": 211,
+      "block": "0x8ac7f12575252418055d774c4f941e340a319eb105061c5d684d44915cb3328b",
+      "parent": "0xbf2e1a96159ce1857e2e3c176e021ce54abc23582482758b1c2f313111d365cd",
+      "slot": 598778741,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 44750000000,
+      "elapsedMs": 2957
+    },
+    {
+      "height": 212,
+      "block": "0x40a80252a8b6d59b2d7bee3497dcd0232c2867fcb4b20fc830a21448af4b0ca0",
+      "parent": "0x8ac7f12575252418055d774c4f941e340a319eb105061c5d684d44915cb3328b",
+      "slot": 598778742,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 13,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 45000000000,
+      "elapsedMs": 3435
+    },
+    {
+      "height": 213,
+      "block": "0xa61a6bb4bf94c12036e4fdfe059308b9336434077dbdab6f2ae132b78f9fffc6",
+      "parent": "0x40a80252a8b6d59b2d7bee3497dcd0232c2867fcb4b20fc830a21448af4b0ca0",
+      "slot": 598778743,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 45250000000,
+      "elapsedMs": 2580
+    },
+    {
+      "height": 214,
+      "block": "0x4bd206f05d96f3bd65ee71df8c1f3e889c191a5d84d69adca78cd6cf65f04da2",
+      "parent": "0xa61a6bb4bf94c12036e4fdfe059308b9336434077dbdab6f2ae132b78f9fffc6",
+      "slot": 598778744,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 45500000000,
+      "elapsedMs": 2943
+    },
+    {
+      "height": 215,
+      "block": "0x3ace4c5ee920afd9aa027106719fc844989ec6e3a8491a39ee609fde079afac4",
+      "parent": "0x4bd206f05d96f3bd65ee71df8c1f3e889c191a5d84d69adca78cd6cf65f04da2",
+      "slot": 598778745,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 45750000000,
+      "elapsedMs": 3172
+    },
+    {
+      "height": 216,
+      "block": "0xb8c8e48e9016721a91e99b281b88f37419d7537089de7ba8348a988e432b9302",
+      "parent": "0x3ace4c5ee920afd9aa027106719fc844989ec6e3a8491a39ee609fde079afac4",
+      "slot": 598778746,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 46000000000,
+      "elapsedMs": 3231
+    },
+    {
+      "height": 217,
+      "block": "0xd8db95df4bf7a862d30c897932e2dc177dc8158b00da45cc1f680609020b0f67",
+      "parent": "0xb8c8e48e9016721a91e99b281b88f37419d7537089de7ba8348a988e432b9302",
+      "slot": 598778747,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 46250000000,
+      "elapsedMs": 2842
+    },
+    {
+      "height": 218,
+      "block": "0xf58776c0afc488ba059f59f570765fe52b69b0452fb6820e2db3c02e1babc17d",
+      "parent": "0xd8db95df4bf7a862d30c897932e2dc177dc8158b00da45cc1f680609020b0f67",
+      "slot": 598778748,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 7,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 46500000000,
+      "elapsedMs": 2929
+    },
+    {
+      "height": 219,
+      "block": "0x6d433a2c07981f6f534e0fb02664460d854536418b012675af12949bf09d46a1",
+      "parent": "0xf58776c0afc488ba059f59f570765fe52b69b0452fb6820e2db3c02e1babc17d",
+      "slot": 598778749,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 46750000000,
+      "elapsedMs": 2952
+    },
+    {
+      "height": 220,
+      "block": "0x834dcc76574dfd087ce071498467c5fff5d1e717fbecd2b37056bde51a7c530d",
+      "parent": "0x6d433a2c07981f6f534e0fb02664460d854536418b012675af12949bf09d46a1",
+      "slot": 598778750,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 47000000000,
+      "elapsedMs": 3407
+    },
+    {
+      "height": 221,
+      "block": "0x5b4a268651fc1138ea9ce658511b7e65dd227857bb86e59fc2d6da7c53139173",
+      "parent": "0x834dcc76574dfd087ce071498467c5fff5d1e717fbecd2b37056bde51a7c530d",
+      "slot": 598778751,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 47250000000,
+      "elapsedMs": 2580
+    },
+    {
+      "height": 222,
+      "block": "0xfa1a37deacba57ce6e8197b824b86af0e566b71e495b53b35fdbcfa33888e84d",
+      "parent": "0x5b4a268651fc1138ea9ce658511b7e65dd227857bb86e59fc2d6da7c53139173",
+      "slot": 598778752,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 14,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 47500000000,
+      "elapsedMs": 2940
+    },
+    {
+      "height": 223,
+      "block": "0x9de42f41e06a7c432d37641b83168b39e458e173b49f87b4d3a41b65e60744a9",
+      "parent": "0xfa1a37deacba57ce6e8197b824b86af0e566b71e495b53b35fdbcfa33888e84d",
+      "slot": 598778753,
+      "emptySlots": 0,
+      "round": 0,
+      "prepareMask": 11,
+      "commitMask": 15,
+      "rewardSignerMask": 15,
+      "paidGrains": [
+        62500000,
+        62500000,
+        62500000,
+        62500000
+      ],
+      "posIssuedGrains": 47750000000,
+      "elapsedMs": 2950
+    }
+  ]
+}

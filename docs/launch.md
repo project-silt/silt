@@ -58,9 +58,9 @@ On a five-node practice network, mining continued past the short profile’s nom
 
 During NPoS, a validator proposes the next block and the others check and sign it. A wallet shows the block as **final** once its node has verified enough signatures. If a proposal starts at 12:00:03 and enough signatures reach your node at 12:00:04, your payment becomes final there at 12:00:04. Actual network delays vary.
 
-The standard node starts a local timer when it sees the next height. A separate localnet experiment gave all four validators the same clock, with a turn available every three seconds. With everyone online, the observer saw six finalized-block intervals with a median of **3.03 seconds**, compared with **3.40 seconds** with the standard timer. When the validator due to propose block 42 was offline, one slot went unused. The other three finalized block 42 after **6.35 seconds** and kept going. The returning validator signed again at block 45. All five nodes agreed at block 49. Block 42 earned one 0.25 SILT subsidy. The unused slot earned zero.
+The standard node starts a local timer when it sees the next height. An experimental schedule gives validators a shared turn every three seconds. If a proposer misses its turn, the others can finish that height later. An empty turn issues no SILT.
 
-Three seconds is the spacing between opportunities in the experiment. A payment becomes final when enough signatures arrive. These timings came from one Docker host and a lightly loaded chain. The shared clock is experimental. [Missed-turn comparison, reproduction steps and per-block results](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md)
+In an eight-minute local test, validators communicated over a roughly 200 ms round trip. One validator’s clock ran 350 ms fast, then 350 ms slow. All five nodes agreed on 160 consecutive blocks and each block paid once. The typical gap between finalizations was about three seconds in both phases. The longest was 5.63 seconds. The shared schedule is still experimental. [Clock and network-delay test](../substrate/localnet/cadence_rehearsal/SHARED-SLOT-SOAK.md) · [Missed proposer test](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md)
 
 ## Publishing and approving upgrades
 
