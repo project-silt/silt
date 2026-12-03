@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verify a Silt release before installing it · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Verify a Silt release before installing it</div><article><p class="source-path">Repository guide · <code>packages/silt-testnet/RELEASE-MANIFEST.md</code></p><h1 id="verify-a-silt-release-before-installing-it">Verify a Silt release before installing it</h1>
+<p>A release signature binds a release identifier, the expected block-zero hash, and the names, lengths and SHA-256 hashes of the files being distributed. The signer uses an offline ML-DSA-65 release key. Node operators and wallet users can verify a staged release without contacting Silt or starting the node.</p>
+<h2 id="operator-verification">Operator verification</h2>
+<p>Obtain the verifier from a previously trusted checkout or independently verified source. Use a trusted Node.js installation with ML-DSA-65 support (tested with Node 26.5). An unverified download must never supply the only copy of the verifier, the expected release identifier or the trusted key fingerprint.</p>
+<ol>
+<li>Obtain the expected release identifier and release key fingerprint through an authenticated independent channel. For example, agree on the fingerprint in person with a known operator and record it for later releases. A fingerprint is the 64 lowercase hexadecimal characters of SHA-256 over the public key's DER SubjectPublicKeyInfo. The public PEM file can travel with the download because the verifier checks it against this pin.</li>
+<li>Download the artifacts into a private staging directory. Keep the signed manifest, detached signature and public key beside the artifact directory. For an unpacked wallet, put the complete extension tree inside the artifact directory. Close programs that write there. Set the two shell variables below using the expected values you obtained independently.</li>
+<li>Run the command from a trusted Silt checkout. On success it prints the release identifier, file count and expected genesis hash.</li>
+</ol>
+<pre><code class="language-sh">node packages/silt-testnet/release_manifest.mjs verify \
+  --bundle downloads/artifacts --manifest downloads/release.json \
+  --signature downloads/release.sig --public-key downloads/release-public.pem \
+  --pin &quot;$TRUSTED_RELEASE_KEY_SHA256&quot; --release &quot;$EXPECTED_RELEASE&quot;
+</code></pre>
+<p>If the network already has an independently known genesis hash, add <code>--expected-genesis &quot;$EXPECTED_GENESIS_HASH&quot;</code> to check it too. Install the verified copies from that directory. If the downloadable node is a Docker image archive, verify before loading it. If the wallet is an unpacked extension, select exactly the verified wallet directory in the browser. If it is an archive, verify before extracting into an empty directory under your control. Reloading a browser-store build follows its own distribution and trust process.</p>
+<p>Start the verified node with the signed raw chain specification and compare the block-zero hash from its local <code>chain_getBlockHash(0)</code> RPC with the verifier's output. The manifest signs the entire specification, including any embedded bootnodes. Include separately distributed bootnode lists or election anchors in the signed artifact directory and check that you select the entry for your network. A later anchor or bootnode update needs its own authenticated release or separately agreed verification. Authenticating a published bootnode address establishes who published it. Peers on a live connection still need their own authentication and block verification.</p>
+<p>If a fingerprint or release identifier differs, obtain an authenticated correction before installation. A release-key change needs an independently confirmed new pin. After a suspected key compromise, use the original independent channel to revoke the old pin and confirm the replacement and intended release.</p>
+<h2 id="publisher-procedure">Publisher procedure</h2>
+<p>Assign a unique identifier to each immutable release, including its target network and platform. The release signing key has a separate purpose from chain validator keys and runtime upgrade stewards. On an offline machine with OpenSSL 3.5 or later, generate a dedicated encrypted key, back it up securely, export its public half, and record the fingerprint with multiple operators.</p>
+<pre><code class="language-sh">umask 077
+openssl genpkey -algorithm ML-DSA-65 -aes-256-cbc -out release-private.pem
+openssl pkey -in release-private.pem -pubout -out release-public.pem
+node packages/silt-testnet/release_manifest.mjs fingerprint --public-key release-public.pem
+</code></pre>
+<p>Stage the accepted node binary or its distributable image archive, the exact runtime Wasm, the wallet directory or its distributable archive, and the raw genesis specification. Supply their four distinct top-level names to the verifier. The inventory also covers additional files in the artifact directory. Use portable filenames and regular files. Keep private keys outside all release directories.</p>
+<p>Here the artifact directory contains <code>silt-sdk-node</code>, <code>runtime.wasm</code>, <code>wallet/</code>, and <code>silt-raw.json</code>. Set <code>EXPECTED_RELEASE</code> to the reviewed release identifier and <code>GENESIS_HASH</code> to the hash seen on the accepted network. Generate the manifest from the approved local artifacts, review the snapshot and sign the exact manifest bytes offline. OpenSSL prompts for the encrypted key's passphrase.</p>
+<pre><code class="language-sh">node packages/silt-testnet/release_manifest.mjs prepare \
+  --bundle downloads/artifacts --release &quot;$EXPECTED_RELEASE&quot; --genesis-hash &quot;$GENESIS_HASH&quot; \
+  --node silt-sdk-node --runtime runtime.wasm --wallet wallet --genesis silt-raw.json \
+  &gt; downloads/release.json
+openssl pkeyutl -sign -rawin -inkey release-private.pem \
+  -in downloads/release.json -out downloads/release.sig
+</code></pre>
+<p>Copy only the public key to <code>downloads/release-public.pem</code>. Run the operator verification against the final staged files before distribution. Release hashes attest to the bytes the signer reviewed. Code review, reproducible builds, archival recovery, and runtime-upgrade voting each supply separate assurance. <a href="ref-4918224fd17b-SDK-OPERATORS.html">Operator build and acceptance</a> · <a href="ref-fb5846d06008-RELEASE-STEWARDS.html">Runtime upgrade stewards</a></p>
+<h2 id="local-evidence">Local evidence</h2>
+<p>A disposable v32 rehearsal signed the accepted Linux ARM64 node, Wasm runtime, raw genesis and the complete browser-accepted wallet directory. OpenSSL created the signature and the independent Node.js verifier accepted all 111 files. Adding one byte to the staged wallet's background script caused verification to fail. No production signing key was created. <a href="repository.html#ref-c80423e2805a">Recorded rehearsal</a> · <a href="repository.html#ref-df7195207556">Rehearsal script</a></p>
+<p>Run the isolated signature and artifact tests with <code>node --test test/release-manifest.test.mjs</code>. To repeat the full rehearsal with the accepted Docker image installed, point the runner at the exact wallet build recorded in the <a href="ref-ac9367b784dd-verified-browser-quantum-accounts-v32.html">browser acceptance result</a>. It works in a fresh temporary directory and discards the practice signing key.</p>
+<pre><code class="language-sh">python3 substrate/localnet/sdk_release_manifest.py --wallet-dir &quot;$ACCEPTED_WALLET_DIR&quot; \
+  --output /tmp/silt-release-check.json
+</code></pre>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#operator-verification">Operator verification</a><a href="#publisher-procedure">Publisher procedure</a><a href="#local-evidence">Local evidence</a></aside></div></body></html>

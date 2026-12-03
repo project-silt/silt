@@ -29,6 +29,9 @@ The owner set four addition questions. One miner handled negative numbers and go
 
 The burn replay shows what happens when the subnet pauses its task. Both validators assigned their miner scores to `burn`. A new miner enrolled and earned zero in three successive periods. Each burned 0.82 VECTOR, and validator dividends continued. When grading resumed, the new miner got 4/4 and earned 0.364443827 VECTOR at block 102. The burned 2.46 VECTOR stayed burned. [Job and receipts](../substrate/localnet/GRADED_WORK.md)
 
+For a private job, the grader and miner can sign the request and answer with their enrolled Silt work keys. The signing helper checks the exact bytes, chain and subnet. Keep confidential job data off-chain and protect the worker connection. A validator that wants to publish its grades later can prepare a private reveal file, commit its salted hash, and reveal the row during the subnet's scheduled window. [Authenticated worker messages](../substrate/clients/PRIVATE-WORK.md) · [Manual commit and reveal](../substrate/clients/TIMED-GRADES.md)
+
+
 ## Start an epoch subnet
 
 During proof-of-work mining you can prepare your task and grading rules. To register the subnet, wait until the chain finalizes its first nominated proof-of-stake (NPoS) block. [Network launch](launch.md)

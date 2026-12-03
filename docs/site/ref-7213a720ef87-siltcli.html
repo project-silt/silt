@@ -579,122 +579,126 @@
 <span id="L558">            owner = chain.account(args.address) if args.address else list(bytes.fromhex(public_wallet(args)[&quot;account&quot;]))</span>
 <span id="L559">        result = silt_market_pages.read_page(chain, args, owner)</span>
 <span id="L560">        message = None if args.json else silt_market_pages.format_page(result)</span>
-<span id="L561">    elif args.command == &quot;subnet&quot;:</span>
-<span id="L562">        signing = args.op not in silt_subnet.READS</span>
-<span id="L563">        needs_identity = signing or (args.op in (&quot;position&quot;, &quot;destination&quot;, &quot;buy-plan&quot;) and not args.address)</span>
-<span id="L564">        identity = public_wallet(args) if needs_identity else None</span>
-<span id="L565">        result = silt_subnet.run(args, chain_for(args, signing=signing),</span>
-<span id="L566">                                 identity[&quot;account&quot;] if identity else None,</span>
-<span id="L567">                                 signing_key(args, identity) if signing else None)</span>
-<span id="L568">        message = None if args.json else silt_subnet.format_result(args, result)</span>
-<span id="L569">    elif args.command == &quot;election&quot;:</span>
-<span id="L570">        result = election(chain_for(args))</span>
-<span id="L571">        message = &quot;Waiting for the first funded election.&quot;</span>
-<span id="L572">        if result[&quot;anchor&quot;]:</span>
-<span id="L573">            message = (f&quot;Genesis   {result[&#x27;genesis&#x27;]}\nElection  {result[&#x27;anchor&#x27;]}\n&quot;</span>
-<span id="L574">                       &quot;Compare the full manifest (siltcli election --json) with other operators before anchoring.&quot;)</span>
-<span id="L575">    elif args.command == &quot;validators&quot;:</span>
-<span id="L576">        result = validators(chain_for(args))</span>
-<span id="L577">        message = None if args.json else format_validators(result)</span>
-<span id="L578">    elif args.command in (&quot;stake&quot;, &quot;rewards&quot;):</span>
-<span id="L579">        identity = local(args.wallet_bin, &quot;decode-address&quot;, args.address) if args.address else public_wallet(args)</span>
-<span id="L580">        chain = chain_for(args)</span>
-<span id="L581">        if args.command == &quot;stake&quot;:</span>
-<span id="L582">            result = nomination_position(chain, identity[&quot;account&quot;])</span>
-<span id="L583">            message = None if args.json else format_position(result)</span>
-<span id="L584">        else:</span>
-<span id="L585">            result = staking_rewards(chain, identity[&quot;account&quot;], args.from_block, args.to_block)</span>
-<span id="L586">            result[&quot;address&quot;] = identity[&quot;address&quot;]</span>
-<span id="L587">            message = None if args.json else format_rewards(result)</span>
-<span id="L588">    elif args.command == &quot;wallet&quot; and args.wallet_action in (&quot;encrypt-backup&quot;, &quot;verify-backup&quot;, &quot;approve-release&quot;, &quot;accept-steward&quot;):</span>
-<span id="L589">        from sdk_wallet import wallet_password</span>
-<span id="L590">        ident = public_wallet(args)</span>
-<span id="L591">        require(ident[&quot;scheme&quot;] == SCHEME, &quot;this operation requires a native ML-DSA wallet&quot;)</span>
-<span id="L592">        key = wallet_dir(args) / &quot;wallet.key&quot;</span>
-<span id="L593">        if args.wallet_action == &quot;encrypt-backup&quot;:</span>
-<span id="L594">            key = signing_key(args, ident)</span>
-<span id="L595">            require(key.stat().st_size == 32, &quot;a legacy raw spending seed is required&quot;)</span>
-<span id="L596">            target = args.output or key.with_name(&quot;wallet.encrypted-backup&quot;)</span>
-<span id="L597">            require(not target.exists(), &quot;choose a new backup path&quot;)</span>
-<span id="L598">            result = local(args.wallet_bin, &quot;protect-legacy&quot;, key, target, data={&quot;password&quot;: wallet_password(confirm=True)})</span>
-<span id="L599">            message = f&quot;Verified encrypted backup  {target}&quot;</span>
-<span id="L600">        elif args.wallet_action == &quot;verify-backup&quot;:</span>
-<span id="L601">            target = args.file or key</span>
-<span id="L602">            with target.open(&quot;rb&quot;) as backup_file:</span>
-<span id="L603">                require(os.fstat(backup_file.fileno()).st_size == 116 and backup_file.read(8) == b&quot;SILTML31&quot;,</span>
-<span id="L604">                        &quot;verify-backup requires an encrypted native wallet file&quot;)</span>
-<span id="L605">            result = local(args.wallet_bin, &quot;verify-backup&quot;, target, data={&quot;password&quot;: wallet_password()})</span>
-<span id="L606">            message = f&quot;Verified spending key for  {ident[&#x27;address&#x27;]}&quot;</span>
-<span id="L607">        else:</span>
-<span id="L608">            request = json.loads(args.request.read_text())</span>
-<span id="L609">            require(isinstance(request, dict) and set(request) == {&quot;genesis&quot;, &quot;intent&quot;}, &quot;expected a reviewed release request&quot;)</span>
-<span id="L610">            command = &quot;steward-sign&quot; if args.wallet_action == &quot;approve-release&quot; else &quot;steward-accept&quot;</span>
-<span id="L611">            result = local(args.wallet_bin, command, signing_key(args, ident), data=request)</span>
-<span id="L612">            message = json.dumps(result,indent=2)</span>
-<span id="L613">        require(result[&quot;account&quot;] == ident[&quot;account&quot;], &quot;key differs from the named wallet&quot;)</span>
-<span id="L614">    elif args.command == &quot;wallet&quot; and args.wallet_action == &quot;list&quot;:</span>
-<span id="L615">        result = list_wallets(args)</span>
-<span id="L616">        message = &quot;\n&quot;.join(f&quot;{w[&#x27;name&#x27;]}  {w[&#x27;address&#x27;]}&quot; for w in result) or &quot;No local wallets.&quot;</span>
-<span id="L617">    elif args.command in (&quot;wallet&quot;, &quot;legacy-wallet&quot;):</span>
-<span id="L618">        created = args.wallet_action != &quot;show&quot;</span>
-<span id="L619">        result = create_wallet(args, args.wallet_action == &quot;import-bittensor&quot;,</span>
-<span id="L620">                               args.wallet_action == &quot;link-bittensor&quot;) if created else public_wallet(args)</span>
-<span id="L621">        if result[&quot;scheme&quot;] == BITTENSOR_SCHEME:</span>
-<span id="L622">            message = (f&quot;{result[&#x27;name&#x27;]}  ·  Historical sr25519 account\n&quot;</span>
-<span id="L623">                       f&quot;Historical Silt address  {result[&#x27;address&#x27;]}\n&quot;</span>
-<span id="L624">                       &quot;Use siltcli wallet create with a new account name for the quantum-only network.&quot;)</span>
-<span id="L625">        else:</span>
-<span id="L626">            message = f&quot;{result[&#x27;name&#x27;]}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result[&#x27;address&#x27;]}&quot;</span>
-<span id="L627">        if args.wallet_action == &quot;link-bittensor&quot;:</span>
-<span id="L628">            message += &quot;\nThe private key stays in your Bittensor wallet.&quot;</span>
-<span id="L629">        elif created:</span>
-<span id="L630">            backup = Path(os.environ.get(&quot;SILT_WALLET_DISPLAY_HOME&quot;, args.home)) / &quot;accounts&quot; / args.account / &quot;wallet.key&quot;</span>
-<span id="L631">            message += f&quot;\nBack up the private key file offline: {backup}&quot;</span>
-<span id="L632">    elif args.command in (&quot;transfer&quot;, &quot;bond&quot;, &quot;rotate-session&quot;, &quot;nominate&quot;, &quot;unstake&quot;, &quot;unbond&quot;, &quot;withdraw&quot;):</span>
-<span id="L633">        identity = public_wallet(args)</span>
-<span id="L634">        if args.command == &quot;transfer&quot;:</span>
-<span id="L635">            result = transfer(args, identity)</span>
-<span id="L636">            description = f&quot;Transfer  {silt_amount(result[&#x27;amount_grains&#x27;])} to {result[&#x27;recipient&#x27;]}&quot;</span>
-<span id="L637">        elif args.command == &quot;bond&quot;:</span>
-<span id="L638">            result = bond(args, identity)</span>
-<span id="L639">            description = &quot;Bond  &quot; + silt_amount(result[&quot;bond_grains&quot;])</span>
-<span id="L640">        elif args.command == &quot;rotate-session&quot;:</span>
-<span id="L641">            result = rotate_session(args, identity)</span>
-<span id="L642">            description = f&quot;Queued session key {result[&#x27;requestedSigningKey&#x27;]}&quot;</span>
-<span id="L643">        elif args.command == &quot;nominate&quot;:</span>
-<span id="L644">            result = nominate(args, identity)</span>
-<span id="L645">            description = &quot;Nomination  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
-<span id="L646">        elif args.command in (&quot;unstake&quot;, &quot;unbond&quot;):</span>
-<span id="L647">            result = exit_stake(args, identity)</span>
-<span id="L648">            description = {True: &quot;Returned to spendable balance&quot;, False: &quot;Queued for unbonding&quot;,</span>
-<span id="L649">                           None: &quot;Unstake confirmed&quot;}[result[&quot;immediate&quot;]] + &quot;  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
-<span id="L650">        else:</span>
+<span id="L561">    elif args.command == &quot;subnet&quot; and args.op == &quot;prepare-reveal&quot;:</span>
+<span id="L562">        from silt_weight_commits import prepare_reveal_file</span>
+<span id="L563">        result = prepare_reveal_file(args.scores_file, args.output)</span>
+<span id="L564">        message = &quot;Private reveal saved at &quot; + result[&quot;file&quot;]</span>
+<span id="L565">    elif args.command == &quot;subnet&quot;:</span>
+<span id="L566">        signing = args.op not in silt_subnet.READS</span>
+<span id="L567">        needs_identity = signing or (args.op in (&quot;position&quot;, &quot;destination&quot;, &quot;buy-plan&quot;) and not args.address)</span>
+<span id="L568">        identity = public_wallet(args) if needs_identity else None</span>
+<span id="L569">        result = silt_subnet.run(args, chain_for(args, signing=signing),</span>
+<span id="L570">                                 identity[&quot;account&quot;] if identity else None,</span>
+<span id="L571">                                 signing_key(args, identity) if signing else None)</span>
+<span id="L572">        message = None if args.json else silt_subnet.format_result(args, result)</span>
+<span id="L573">    elif args.command == &quot;election&quot;:</span>
+<span id="L574">        result = election(chain_for(args))</span>
+<span id="L575">        message = &quot;Waiting for the first funded election.&quot;</span>
+<span id="L576">        if result[&quot;anchor&quot;]:</span>
+<span id="L577">            message = (f&quot;Genesis   {result[&#x27;genesis&#x27;]}\nElection  {result[&#x27;anchor&#x27;]}\n&quot;</span>
+<span id="L578">                       &quot;Compare the full manifest (siltcli election --json) with other operators before anchoring.&quot;)</span>
+<span id="L579">    elif args.command == &quot;validators&quot;:</span>
+<span id="L580">        result = validators(chain_for(args))</span>
+<span id="L581">        message = None if args.json else format_validators(result)</span>
+<span id="L582">    elif args.command in (&quot;stake&quot;, &quot;rewards&quot;):</span>
+<span id="L583">        identity = local(args.wallet_bin, &quot;decode-address&quot;, args.address) if args.address else public_wallet(args)</span>
+<span id="L584">        chain = chain_for(args)</span>
+<span id="L585">        if args.command == &quot;stake&quot;:</span>
+<span id="L586">            result = nomination_position(chain, identity[&quot;account&quot;])</span>
+<span id="L587">            message = None if args.json else format_position(result)</span>
+<span id="L588">        else:</span>
+<span id="L589">            result = staking_rewards(chain, identity[&quot;account&quot;], args.from_block, args.to_block)</span>
+<span id="L590">            result[&quot;address&quot;] = identity[&quot;address&quot;]</span>
+<span id="L591">            message = None if args.json else format_rewards(result)</span>
+<span id="L592">    elif args.command == &quot;wallet&quot; and args.wallet_action in (&quot;encrypt-backup&quot;, &quot;verify-backup&quot;, &quot;approve-release&quot;, &quot;accept-steward&quot;):</span>
+<span id="L593">        from sdk_wallet import wallet_password</span>
+<span id="L594">        ident = public_wallet(args)</span>
+<span id="L595">        require(ident[&quot;scheme&quot;] == SCHEME, &quot;this operation requires a native ML-DSA wallet&quot;)</span>
+<span id="L596">        key = wallet_dir(args) / &quot;wallet.key&quot;</span>
+<span id="L597">        if args.wallet_action == &quot;encrypt-backup&quot;:</span>
+<span id="L598">            key = signing_key(args, ident)</span>
+<span id="L599">            require(key.stat().st_size == 32, &quot;a legacy raw spending seed is required&quot;)</span>
+<span id="L600">            target = args.output or key.with_name(&quot;wallet.encrypted-backup&quot;)</span>
+<span id="L601">            require(not target.exists(), &quot;choose a new backup path&quot;)</span>
+<span id="L602">            result = local(args.wallet_bin, &quot;protect-legacy&quot;, key, target, data={&quot;password&quot;: wallet_password(confirm=True)})</span>
+<span id="L603">            message = f&quot;Verified encrypted backup  {target}&quot;</span>
+<span id="L604">        elif args.wallet_action == &quot;verify-backup&quot;:</span>
+<span id="L605">            target = args.file or key</span>
+<span id="L606">            with target.open(&quot;rb&quot;) as backup_file:</span>
+<span id="L607">                require(os.fstat(backup_file.fileno()).st_size == 116 and backup_file.read(8) == b&quot;SILTML31&quot;,</span>
+<span id="L608">                        &quot;verify-backup requires an encrypted native wallet file&quot;)</span>
+<span id="L609">            result = local(args.wallet_bin, &quot;verify-backup&quot;, target, data={&quot;password&quot;: wallet_password()})</span>
+<span id="L610">            message = f&quot;Verified spending key for  {ident[&#x27;address&#x27;]}&quot;</span>
+<span id="L611">        else:</span>
+<span id="L612">            request = json.loads(args.request.read_text())</span>
+<span id="L613">            require(isinstance(request, dict) and set(request) == {&quot;genesis&quot;, &quot;intent&quot;}, &quot;expected a reviewed release request&quot;)</span>
+<span id="L614">            command = &quot;steward-sign&quot; if args.wallet_action == &quot;approve-release&quot; else &quot;steward-accept&quot;</span>
+<span id="L615">            result = local(args.wallet_bin, command, signing_key(args, ident), data=request)</span>
+<span id="L616">            message = json.dumps(result,indent=2)</span>
+<span id="L617">        require(result[&quot;account&quot;] == ident[&quot;account&quot;], &quot;key differs from the named wallet&quot;)</span>
+<span id="L618">    elif args.command == &quot;wallet&quot; and args.wallet_action == &quot;list&quot;:</span>
+<span id="L619">        result = list_wallets(args)</span>
+<span id="L620">        message = &quot;\n&quot;.join(f&quot;{w[&#x27;name&#x27;]}  {w[&#x27;address&#x27;]}&quot; for w in result) or &quot;No local wallets.&quot;</span>
+<span id="L621">    elif args.command in (&quot;wallet&quot;, &quot;legacy-wallet&quot;):</span>
+<span id="L622">        created = args.wallet_action != &quot;show&quot;</span>
+<span id="L623">        result = create_wallet(args, args.wallet_action == &quot;import-bittensor&quot;,</span>
+<span id="L624">                               args.wallet_action == &quot;link-bittensor&quot;) if created else public_wallet(args)</span>
+<span id="L625">        if result[&quot;scheme&quot;] == BITTENSOR_SCHEME:</span>
+<span id="L626">            message = (f&quot;{result[&#x27;name&#x27;]}  ·  Historical sr25519 account\n&quot;</span>
+<span id="L627">                       f&quot;Historical Silt address  {result[&#x27;address&#x27;]}\n&quot;</span>
+<span id="L628">                       &quot;Use siltcli wallet create with a new account name for the quantum-only network.&quot;)</span>
+<span id="L629">        else:</span>
+<span id="L630">            message = f&quot;{result[&#x27;name&#x27;]}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result[&#x27;address&#x27;]}&quot;</span>
+<span id="L631">        if args.wallet_action == &quot;link-bittensor&quot;:</span>
+<span id="L632">            message += &quot;\nThe private key stays in your Bittensor wallet.&quot;</span>
+<span id="L633">        elif created:</span>
+<span id="L634">            backup = Path(os.environ.get(&quot;SILT_WALLET_DISPLAY_HOME&quot;, args.home)) / &quot;accounts&quot; / args.account / &quot;wallet.key&quot;</span>
+<span id="L635">            message += f&quot;\nBack up the private key file offline: {backup}&quot;</span>
+<span id="L636">    elif args.command in (&quot;transfer&quot;, &quot;bond&quot;, &quot;rotate-session&quot;, &quot;nominate&quot;, &quot;unstake&quot;, &quot;unbond&quot;, &quot;withdraw&quot;):</span>
+<span id="L637">        identity = public_wallet(args)</span>
+<span id="L638">        if args.command == &quot;transfer&quot;:</span>
+<span id="L639">            result = transfer(args, identity)</span>
+<span id="L640">            description = f&quot;Transfer  {silt_amount(result[&#x27;amount_grains&#x27;])} to {result[&#x27;recipient&#x27;]}&quot;</span>
+<span id="L641">        elif args.command == &quot;bond&quot;:</span>
+<span id="L642">            result = bond(args, identity)</span>
+<span id="L643">            description = &quot;Bond  &quot; + silt_amount(result[&quot;bond_grains&quot;])</span>
+<span id="L644">        elif args.command == &quot;rotate-session&quot;:</span>
+<span id="L645">            result = rotate_session(args, identity)</span>
+<span id="L646">            description = f&quot;Queued session key {result[&#x27;requestedSigningKey&#x27;]}&quot;</span>
+<span id="L647">        elif args.command == &quot;nominate&quot;:</span>
+<span id="L648">            result = nominate(args, identity)</span>
+<span id="L649">            description = &quot;Nomination  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
+<span id="L650">        elif args.command in (&quot;unstake&quot;, &quot;unbond&quot;):</span>
 <span id="L651">            result = exit_stake(args, identity)</span>
-<span id="L652">            amount = result[&quot;withdrawn_grains&quot;]</span>
-<span id="L653">            description = &quot;Withdrawal  &quot; + (silt_amount(amount) if amount is not None else &quot;amount unavailable&quot;)</span>
-<span id="L654">        label = {&quot;mined&quot;: &quot;Included (provisional)&quot;, &quot;finalized&quot;: &quot;Finalized&quot;, &quot;submitted&quot;: &quot;Submitted to the pool&quot;}</span>
-<span id="L655">        height = f&quot; at block {result[&#x27;height&#x27;]}&quot; if &quot;height&quot; in result else &quot;&quot;</span>
-<span id="L656">        fee_label = &quot;Quoted fee&quot; if result[&quot;state&quot;] == &quot;submitted&quot; else &quot;Fee&quot;</span>
-<span id="L657">        message = (f&quot;{description} · {label[result[&#x27;state&#x27;]]}{height}\n&quot;</span>
-<span id="L658">                   f&quot;{fee_label}   {silt_amount(result[&#x27;fee_grains&#x27;])}\nTransaction  {result[&#x27;extrinsic_hash&#x27;]}&quot;)</span>
-<span id="L659">        if args.command == &quot;rotate-session&quot;:</span>
-<span id="L660">            message += f&quot;\nSession key file  {result[&#x27;sessionFile&#x27;]}\nWait for status to show this key as active before restarting the validator.&quot;</span>
-<span id="L661">        if args.command == &quot;nominate&quot;:</span>
-<span id="L662">            message += &quot;\nRun siltcli stake to see when an election assigns your backing.&quot;</span>
-<span id="L663">        if args.command == &quot;unbond&quot; and result[&quot;immediate&quot;] is False:</span>
-<span id="L664">            message += &quot;\nRun siltcli stake to see the unlock height and withdrawable amount.&quot;</span>
-<span id="L665">    else:</span>
-<span id="L666">        start_node(args, public_wallet(args))</span>
-<span id="L667">        return</span>
-<span id="L668">    print(json.dumps(result, indent=2) if args.json else message)</span>
-<span id="L669"></span>
-<span id="L670"></span>
-<span id="L671">if __name__ == &quot;__main__&quot;:</span>
-<span id="L672">    try:</span>
-<span id="L673">        main()</span>
-<span id="L674">    except URLError as error:</span>
-<span id="L675">        sys.exit(f&quot;siltcli: RPC connection failed ({error.reason}). Check that the node is running and --rpc is correct.&quot;)</span>
-<span id="L676">    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:</span>
-<span id="L677">        sys.exit(f&quot;siltcli: {error}&quot;)</span>
-<span id="L678">    except KeyboardInterrupt:</span>
-<span id="L679">        sys.exit(130)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L652">            description = {True: &quot;Returned to spendable balance&quot;, False: &quot;Queued for unbonding&quot;,</span>
+<span id="L653">                           None: &quot;Unstake confirmed&quot;}[result[&quot;immediate&quot;]] + &quot;  &quot; + silt_amount(result[&quot;amount_grains&quot;])</span>
+<span id="L654">        else:</span>
+<span id="L655">            result = exit_stake(args, identity)</span>
+<span id="L656">            amount = result[&quot;withdrawn_grains&quot;]</span>
+<span id="L657">            description = &quot;Withdrawal  &quot; + (silt_amount(amount) if amount is not None else &quot;amount unavailable&quot;)</span>
+<span id="L658">        label = {&quot;mined&quot;: &quot;Included (provisional)&quot;, &quot;finalized&quot;: &quot;Finalized&quot;, &quot;submitted&quot;: &quot;Submitted to the pool&quot;}</span>
+<span id="L659">        height = f&quot; at block {result[&#x27;height&#x27;]}&quot; if &quot;height&quot; in result else &quot;&quot;</span>
+<span id="L660">        fee_label = &quot;Quoted fee&quot; if result[&quot;state&quot;] == &quot;submitted&quot; else &quot;Fee&quot;</span>
+<span id="L661">        message = (f&quot;{description} · {label[result[&#x27;state&#x27;]]}{height}\n&quot;</span>
+<span id="L662">                   f&quot;{fee_label}   {silt_amount(result[&#x27;fee_grains&#x27;])}\nTransaction  {result[&#x27;extrinsic_hash&#x27;]}&quot;)</span>
+<span id="L663">        if args.command == &quot;rotate-session&quot;:</span>
+<span id="L664">            message += f&quot;\nSession key file  {result[&#x27;sessionFile&#x27;]}\nWait for status to show this key as active before restarting the validator.&quot;</span>
+<span id="L665">        if args.command == &quot;nominate&quot;:</span>
+<span id="L666">            message += &quot;\nRun siltcli stake to see when an election assigns your backing.&quot;</span>
+<span id="L667">        if args.command == &quot;unbond&quot; and result[&quot;immediate&quot;] is False:</span>
+<span id="L668">            message += &quot;\nRun siltcli stake to see the unlock height and withdrawable amount.&quot;</span>
+<span id="L669">    else:</span>
+<span id="L670">        start_node(args, public_wallet(args))</span>
+<span id="L671">        return</span>
+<span id="L672">    print(json.dumps(result, indent=2) if args.json else message)</span>
+<span id="L673"></span>
+<span id="L674"></span>
+<span id="L675">if __name__ == &quot;__main__&quot;:</span>
+<span id="L676">    try:</span>
+<span id="L677">        main()</span>
+<span id="L678">    except URLError as error:</span>
+<span id="L679">        sys.exit(f&quot;siltcli: RPC connection failed ({error.reason}). Check that the node is running and --rpc is correct.&quot;)</span>
+<span id="L680">    except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:</span>
+<span id="L681">        sys.exit(f&quot;siltcli: {error}&quot;)</span>
+<span id="L682">    except KeyboardInterrupt:</span>
+<span id="L683">        sys.exit(130)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

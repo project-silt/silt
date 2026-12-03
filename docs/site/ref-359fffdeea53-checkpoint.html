@@ -1,0 +1,558 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>checkpoint.rs · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>checkpoint.rs</div><article><p class="source-path">Repository source</p><h1>checkpoint.rs</h1><p><code>substrate/consensus/src/checkpoint.rs</code></p><pre class="source-code"><code><span id="L1">//! Single-decision checkpoint ballot for a common, previously elected committee.</span>
+<span id="L2">//! View zero accepts a local candidate. Subsequent views require a quorum of</span>
+<span id="L3">//! authenticated promises and preserve the highest prepare certificate they report.</span>
+<span id="L4">use super::{verify_signature, Account, Hash, Proposal, Vote, MAX_VALIDATORS};</span>
+<span id="L5">use alloc::collections::{BTreeMap, BTreeSet};</span>
+<span id="L6">use alloc::vec::Vec;</span>
+<span id="L7">use codec::{Decode, Encode};</span>
+<span id="L8">use serde::{Deserialize, Serialize};</span>
+<span id="L9"></span>
+<span id="L10">const PROMISE: &amp;[u8] = b&quot;silt-checkpoint-v2/promise&quot;;</span>
+<span id="L11">const LEADER: &amp;[u8] = b&quot;silt-checkpoint-v2/leader&quot;;</span>
+<span id="L12">const PREPARE: &amp;[u8] = b&quot;silt-checkpoint-v2/prepare&quot;;</span>
+<span id="L13">const COMMIT: &amp;[u8] = b&quot;silt-checkpoint-v2/commit&quot;;</span>
+<span id="L14">const RATIFY: &amp;[u8] = b&quot;silt-checkpoint-v5/ratify-first-checkpoint&quot;;</span>
+<span id="L15">const WISH: &amp;[u8] = b&quot;silt-checkpoint/view-wish&quot;;</span>
+<span id="L16"></span>
+<span id="L17">/// Disjoint from historical Unix-time-derived views and still exact in JSON clients.</span>
+<span id="L18">pub const FIRST_LOGICAL_VIEW: u64 = 1 &lt;&lt; 40;</span>
+<span id="L19"></span>
+<span id="L20">#[derive(Clone, Debug, Encode, Decode)]</span>
+<span id="L21">pub struct Wish {</span>
+<span id="L22">    pub view: u64,</span>
+<span id="L23">    pub vote: Vote,</span>
+<span id="L24">}</span>
+<span id="L25"></span>
+<span id="L26">/// A wish only synchronizes retry leaders. It is never a prepare, promise or commit.</span>
+<span id="L27">pub fn check_wish(instance: &amp;Instance, wish: &amp;Wish, committee: &amp;Committee&lt;&#x27;_&gt;) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L28">    if wish.view &lt; FIRST_LOGICAL_VIEW {</span>
+<span id="L29">        return Err(&quot;invalid logical checkpoint view&quot;);</span>
+<span id="L30">    }</span>
+<span id="L31">    committee.member(verify_signature(</span>
+<span id="L32">        WISH,</span>
+<span id="L33">        &amp;(instance, wish.view).encode(),</span>
+<span id="L34">        &amp;wish.vote,</span>
+<span id="L35">    )?)</span>
+<span id="L36">}</span>
+<span id="L37"></span>
+<span id="L38">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L39">pub struct Instance {</span>
+<span id="L40">    pub genesis: Hash,</span>
+<span id="L41">    pub anchor: Hash,</span>
+<span id="L42">    /// Height of the block being certified, either a sealed mining block or the first PoS child.</span>
+<span id="L43">    pub height: u64,</span>
+<span id="L44">}</span>
+<span id="L45">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L46">pub struct Prepared {</span>
+<span id="L47">    pub view: u64,</span>
+<span id="L48">    pub value: Proposal,</span>
+<span id="L49">    pub votes: Vec&lt;Vote&gt;,</span>
+<span id="L50">}</span>
+<span id="L51">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L52">pub struct Promise {</span>
+<span id="L53">    pub locked: Option&lt;Prepared&gt;,</span>
+<span id="L54">    pub vote: Vote,</span>
+<span id="L55">}</span>
+<span id="L56">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L57">pub struct NewView {</span>
+<span id="L58">    pub promises: Vec&lt;Promise&gt;,</span>
+<span id="L59">}</span>
+<span id="L60"></span>
+<span id="L61">/// Alternate transport representation for a retry whose promises repeatedly</span>
+<span id="L62">/// cite the same certified view/value. Each signature still covers its original</span>
+<span id="L63">/// statement and every referenced prepare certificate is independently checked.</span>
+<span id="L64">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode)]</span>
+<span id="L65">pub struct CompactNewView {</span>
+<span id="L66">    locks: Vec&lt;Prepared&gt;,</span>
+<span id="L67">    promises: Vec&lt;(Option&lt;u8&gt;, Vote)&gt;,</span>
+<span id="L68">}</span>
+<span id="L69"></span>
+<span id="L70">impl CompactNewView {</span>
+<span id="L71">    pub fn from_promises(new_view: NewView) -&gt; Checked&lt;Self&gt; {</span>
+<span id="L72">        if new_view.promises.len() &gt; MAX_VALIDATORS {</span>
+<span id="L73">            return Err(&quot;too many checkpoint promises&quot;);</span>
+<span id="L74">        }</span>
+<span id="L75">        let mut locks: Vec&lt;Prepared&gt; = Vec::new();</span>
+<span id="L76">        let mut promises = Vec::with_capacity(new_view.promises.len());</span>
+<span id="L77">        for promise in new_view.promises {</span>
+<span id="L78">            let index = promise.locked.map(|lock| {</span>
+<span id="L79">                let pos = locks</span>
+<span id="L80">                    .iter()</span>
+<span id="L81">                    .position(|p| p.view == lock.view &amp;&amp; p.value == lock.value);</span>
+<span id="L82">                pos.unwrap_or_else(|| {</span>
+<span id="L83">                    locks.push(lock);</span>
+<span id="L84">                    locks.len() - 1</span>
+<span id="L85">                }) as u8</span>
+<span id="L86">            });</span>
+<span id="L87">            promises.push((index, promise.vote));</span>
+<span id="L88">        }</span>
+<span id="L89">        Ok(Self { locks, promises })</span>
+<span id="L90">    }</span>
+<span id="L91">}</span>
+<span id="L92"></span>
+<span id="L93">pub enum ViewProof&lt;&#x27;a&gt; {</span>
+<span id="L94">    Legacy(&amp;&#x27;a NewView),</span>
+<span id="L95">    Compact(&amp;&#x27;a CompactNewView),</span>
+<span id="L96">}</span>
+<span id="L97"></span>
+<span id="L98">impl&lt;&#x27;a&gt; From&lt;&amp;&#x27;a NewView&gt; for ViewProof&lt;&#x27;a&gt; {</span>
+<span id="L99">    fn from(proof: &amp;&#x27;a NewView) -&gt; Self {</span>
+<span id="L100">        Self::Legacy(proof)</span>
+<span id="L101">    }</span>
+<span id="L102">}</span>
+<span id="L103"></span>
+<span id="L104">impl&lt;&#x27;a&gt; From&lt;&amp;&#x27;a CompactNewView&gt; for ViewProof&lt;&#x27;a&gt; {</span>
+<span id="L105">    fn from(proof: &amp;&#x27;a CompactNewView) -&gt; Self {</span>
+<span id="L106">        Self::Compact(proof)</span>
+<span id="L107">    }</span>
+<span id="L108">}</span>
+<span id="L109">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L110">pub struct Certificate {</span>
+<span id="L111">    pub prepared: Prepared,</span>
+<span id="L112">    pub commits: Vec&lt;Vote&gt;,</span>
+<span id="L113">}</span>
+<span id="L114"></span>
+<span id="L115">/// Authorization by the source electorate to adopt this already-certified</span>
+<span id="L116">/// first checkpoint on another election history. The host resolves and</span>
+<span id="L117">/// replays both election states before using their committees.</span>
+<span id="L118">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L119">pub struct Ratification {</span>
+<span id="L120">    pub source: Instance,</span>
+<span id="L121">    pub target_anchor: Hash,</span>
+<span id="L122">    pub target: Proposal,</span>
+<span id="L123">}</span>
+<span id="L124"></span>
+<span id="L125">impl Ratification {</span>
+<span id="L126">    fn validate(&amp;self) -&gt; Checked&lt;()&gt; {</span>
+<span id="L127">        check_value(&amp;self.source, &amp;self.target)?;</span>
+<span id="L128">        if self.source.anchor == self.target_anchor {</span>
+<span id="L129">            return Err(&quot;ratification requires different source and target elections&quot;);</span>
+<span id="L130">        }</span>
+<span id="L131">        Ok(())</span>
+<span id="L132">    }</span>
+<span id="L133"></span>
+<span id="L134">    pub fn target_instance(&amp;self) -&gt; Instance {</span>
+<span id="L135">        Instance {</span>
+<span id="L136">            anchor: self.target_anchor,</span>
+<span id="L137">            ..self.source.clone()</span>
+<span id="L138">        }</span>
+<span id="L139">    }</span>
+<span id="L140">}</span>
+<span id="L141"></span>
+<span id="L142">#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, Serialize, Deserialize)]</span>
+<span id="L143">pub struct RatificationCertificate {</span>
+<span id="L144">    pub statement: Ratification,</span>
+<span id="L145">    pub votes: Vec&lt;Vote&gt;,</span>
+<span id="L146">}</span>
+<span id="L147"></span>
+<span id="L148">#[derive(Clone, Copy)]</span>
+<span id="L149">pub struct Committee&lt;&#x27;a&gt; {</span>
+<span id="L150">    /// True when each elected signing key has one vote. Members retain their raw backing.</span>
+<span id="L151">    pub equal_votes: bool,</span>
+<span id="L152">    pub members: &amp;&#x27;a [(Account, u64)],</span>
+<span id="L153">    pub min_signers: u32,</span>
+<span id="L154">    pub min_stake: u64,</span>
+<span id="L155">}</span>
+<span id="L156"></span>
+<span id="L157">type Checked&lt;T&gt; = Result&lt;T, &amp;&#x27;static str&gt;;</span>
+<span id="L158"></span>
+<span id="L159">impl Committee&lt;&#x27;_&gt; {</span>
+<span id="L160">    pub(crate) fn voting_power(&amp;self, backing: u64) -&gt; u128 {</span>
+<span id="L161">        if self.equal_votes {</span>
+<span id="L162">            u128::from(backing &gt; 0)</span>
+<span id="L163">        } else {</span>
+<span id="L164">            u128::from(backing)</span>
+<span id="L165">        }</span>
+<span id="L166">    }</span>
+<span id="L167">    fn member(&amp;self, a: Account) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L168">        if self</span>
+<span id="L169">            .members</span>
+<span id="L170">            .iter()</span>
+<span id="L171">            .any(|(id, weight)| *id == a &amp;&amp; *weight &gt; 0)</span>
+<span id="L172">        {</span>
+<span id="L173">            Ok(a)</span>
+<span id="L174">        } else {</span>
+<span id="L175">            Err(&quot;checkpoint signer is not elected&quot;)</span>
+<span id="L176">        }</span>
+<span id="L177">    }</span>
+<span id="L178"></span>
+<span id="L179">    fn check_size(&amp;self, n: usize) -&gt; Checked&lt;()&gt; {</span>
+<span id="L180">        if self.members.is_empty()</span>
+<span id="L181">            || self.members.len() &gt; MAX_VALIDATORS</span>
+<span id="L182">            || self.min_signers == 0</span>
+<span id="L183">            || n &lt; self.min_signers as usize</span>
+<span id="L184">            || n &gt; self.members.len()</span>
+<span id="L185">        {</span>
+<span id="L186">            return Err(&quot;invalid checkpoint quorum size&quot;);</span>
+<span id="L187">        }</span>
+<span id="L188">        Ok(())</span>
+<span id="L189">    }</span>
+<span id="L190"></span>
+<span id="L191">    /// Count already authenticated, distinct members for this checkpoint statement.</span>
+<span id="L192">    pub fn quorum(&amp;self, voters: &amp;[Account]) -&gt; Checked&lt;()&gt; {</span>
+<span id="L193">        self.check_size(voters.len())?;</span>
+<span id="L194">        let mut weights = BTreeMap::new();</span>
+<span id="L195">        let mut total = 0u128;</span>
+<span id="L196">        for &amp;(id, weight) in self.members {</span>
+<span id="L197">            if weight == 0 || weights.insert(id, weight).is_some() {</span>
+<span id="L198">                return Err(&quot;invalid checkpoint electorate&quot;);</span>
+<span id="L199">            }</span>
+<span id="L200">            total += u128::from(weight);</span>
+<span id="L201">        }</span>
+<span id="L202">        let mut signed = 0u128;</span>
+<span id="L203">        for id in voters {</span>
+<span id="L204">            signed += u128::from(</span>
+<span id="L205">                weights</span>
+<span id="L206">                    .remove(id)</span>
+<span id="L207">                    .ok_or(&quot;duplicate or unelected checkpoint voter&quot;)?,</span>
+<span id="L208">            );</span>
+<span id="L209">        }</span>
+<span id="L210">        let (signed_power, total_power) = if self.equal_votes {</span>
+<span id="L211">            (voters.len() as u128, self.members.len() as u128)</span>
+<span id="L212">        } else {</span>
+<span id="L213">            (signed, total)</span>
+<span id="L214">        };</span>
+<span id="L215">        if signed &lt; u128::from(self.min_stake) || signed_power * 3 &lt;= total_power * 2 {</span>
+<span id="L216">            return Err(&quot;insufficient checkpoint voting stake&quot;);</span>
+<span id="L217">        }</span>
+<span id="L218">        Ok(())</span>
+<span id="L219">    }</span>
+<span id="L220">}</span>
+<span id="L221"></span>
+<span id="L222">fn check_value(instance: &amp;Instance, value: &amp;Proposal) -&gt; Checked&lt;()&gt; {</span>
+<span id="L223">    if instance.height &lt; 2 || instance.genesis != value.genesis || instance.height != value.height {</span>
+<span id="L224">        return Err(&quot;checkpoint value belongs to another chain or height&quot;);</span>
+<span id="L225">    }</span>
+<span id="L226">    Ok(())</span>
+<span id="L227">}</span>
+<span id="L228"></span>
+<span id="L229">fn vote_bytes(instance: &amp;Instance, view: u64, value: &amp;Proposal) -&gt; Vec&lt;u8&gt; {</span>
+<span id="L230">    (instance, view, value).encode()</span>
+<span id="L231">}</span>
+<span id="L232"></span>
+<span id="L233">fn promise_bytes(instance: &amp;Instance, view: u64, locked: Option&lt;&amp;Prepared&gt;) -&gt; Vec&lt;u8&gt; {</span>
+<span id="L234">    // A promise authenticates the certified view and value. Any valid signer</span>
+<span id="L235">    // subset for the same prepare statement is interchangeable evidence.</span>
+<span id="L236">    (instance, view, locked.map(|p| (p.view, &amp;p.value))).encode()</span>
+<span id="L237">}</span>
+<span id="L238"></span>
+<span id="L239">pub fn retry_leader(view: u64, committee: &amp;Committee&lt;&#x27;_&gt;) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L240">    let keys = committee</span>
+<span id="L241">        .members</span>
+<span id="L242">        .iter()</span>
+<span id="L243">        .map(|(a, _)| *a)</span>
+<span id="L244">        .collect::&lt;BTreeSet&lt;_&gt;&gt;();</span>
+<span id="L245">    if keys.is_empty() || keys.len() &gt; MAX_VALIDATORS || keys.len() != committee.members.len() {</span>
+<span id="L246">        return Err(&quot;invalid checkpoint electorate&quot;);</span>
+<span id="L247">    }</span>
+<span id="L248">    Ok(*keys</span>
+<span id="L249">        .iter()</span>
+<span id="L250">        .nth((view % keys.len() as u64) as usize)</span>
+<span id="L251">        .expect(&quot;bounded leader index&quot;))</span>
+<span id="L252">}</span>
+<span id="L253"></span>
+<span id="L254">pub fn check_leader(</span>
+<span id="L255">    instance: &amp;Instance,</span>
+<span id="L256">    view: u64,</span>
+<span id="L257">    value: &amp;Proposal,</span>
+<span id="L258">    vote: &amp;Vote,</span>
+<span id="L259">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L260">) -&gt; Checked&lt;()&gt; {</span>
+<span id="L261">    check_elected_leader(instance, view, value, vote, retry_leader(view, committee)?)</span>
+<span id="L262">}</span>
+<span id="L263"></span>
+<span id="L264">pub(crate) fn check_elected_leader(</span>
+<span id="L265">    instance: &amp;Instance,</span>
+<span id="L266">    view: u64,</span>
+<span id="L267">    value: &amp;Proposal,</span>
+<span id="L268">    vote: &amp;Vote,</span>
+<span id="L269">    expected: Account,</span>
+<span id="L270">) -&gt; Checked&lt;()&gt; {</span>
+<span id="L271">    check_value(instance, value)?;</span>
+<span id="L272">    if verify_signature(LEADER, &amp;vote_bytes(instance, view, value), vote)? != expected {</span>
+<span id="L273">        return Err(&quot;wrong checkpoint view leader&quot;);</span>
+<span id="L274">    }</span>
+<span id="L275">    Ok(())</span>
+<span id="L276">}</span>
+<span id="L277"></span>
+<span id="L278">fn phase_vote(</span>
+<span id="L279">    domain: &amp;[u8],</span>
+<span id="L280">    instance: &amp;Instance,</span>
+<span id="L281">    view: u64,</span>
+<span id="L282">    value: &amp;Proposal,</span>
+<span id="L283">    vote: &amp;Vote,</span>
+<span id="L284">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L285">) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L286">    check_value(instance, value)?;</span>
+<span id="L287">    committee.member(verify_signature(</span>
+<span id="L288">        domain,</span>
+<span id="L289">        &amp;vote_bytes(instance, view, value),</span>
+<span id="L290">        vote,</span>
+<span id="L291">    )?)</span>
+<span id="L292">}</span>
+<span id="L293"></span>
+<span id="L294">pub fn check_prepare_vote(</span>
+<span id="L295">    instance: &amp;Instance,</span>
+<span id="L296">    view: u64,</span>
+<span id="L297">    value: &amp;Proposal,</span>
+<span id="L298">    vote: &amp;Vote,</span>
+<span id="L299">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L300">) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L301">    phase_vote(PREPARE, instance, view, value, vote, committee)</span>
+<span id="L302">}</span>
+<span id="L303">pub fn check_commit_vote(</span>
+<span id="L304">    instance: &amp;Instance,</span>
+<span id="L305">    view: u64,</span>
+<span id="L306">    value: &amp;Proposal,</span>
+<span id="L307">    vote: &amp;Vote,</span>
+<span id="L308">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L309">) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L310">    phase_vote(COMMIT, instance, view, value, vote, committee)</span>
+<span id="L311">}</span>
+<span id="L312"></span>
+<span id="L313">fn certificate_voters(</span>
+<span id="L314">    domain: &amp;[u8],</span>
+<span id="L315">    instance: &amp;Instance,</span>
+<span id="L316">    view: u64,</span>
+<span id="L317">    value: &amp;Proposal,</span>
+<span id="L318">    votes: &amp;[Vote],</span>
+<span id="L319">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L320">) -&gt; Checked&lt;Vec&lt;Account&gt;&gt; {</span>
+<span id="L321">    check_value(instance, value)?;</span>
+<span id="L322">    committee.check_size(votes.len())?;</span>
+<span id="L323">    let bytes = vote_bytes(instance, view, value);</span>
+<span id="L324">    let voters = votes</span>
+<span id="L325">        .iter()</span>
+<span id="L326">        .map(|v| verify_signature(domain, &amp;bytes, v))</span>
+<span id="L327">        .collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()?;</span>
+<span id="L328">    committee.quorum(&amp;voters)?;</span>
+<span id="L329">    Ok(voters)</span>
+<span id="L330">}</span>
+<span id="L331"></span>
+<span id="L332">pub fn check_prepared(</span>
+<span id="L333">    instance: &amp;Instance,</span>
+<span id="L334">    prepared: &amp;Prepared,</span>
+<span id="L335">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L336">) -&gt; Checked&lt;()&gt; {</span>
+<span id="L337">    certificate_voters(</span>
+<span id="L338">        PREPARE,</span>
+<span id="L339">        instance,</span>
+<span id="L340">        prepared.view,</span>
+<span id="L341">        &amp;prepared.value,</span>
+<span id="L342">        &amp;prepared.votes,</span>
+<span id="L343">        committee,</span>
+<span id="L344">    )</span>
+<span id="L345">    .map(|_| ())</span>
+<span id="L346">}</span>
+<span id="L347"></span>
+<span id="L348">pub fn check_commit(</span>
+<span id="L349">    instance: &amp;Instance,</span>
+<span id="L350">    cert: &amp;Certificate,</span>
+<span id="L351">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L352">) -&gt; Checked&lt;Vec&lt;Account&gt;&gt; {</span>
+<span id="L353">    check_prepared(instance, &amp;cert.prepared, committee)?;</span>
+<span id="L354">    certificate_voters(</span>
+<span id="L355">        COMMIT,</span>
+<span id="L356">        instance,</span>
+<span id="L357">        cert.prepared.view,</span>
+<span id="L358">        &amp;cert.prepared.value,</span>
+<span id="L359">        &amp;cert.commits,</span>
+<span id="L360">        committee,</span>
+<span id="L361">    )</span>
+<span id="L362">}</span>
+<span id="L363"></span>
+<span id="L364">pub fn check_ratification_vote(</span>
+<span id="L365">    statement: &amp;Ratification,</span>
+<span id="L366">    vote: &amp;Vote,</span>
+<span id="L367">    source: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L368">) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L369">    statement.validate()?;</span>
+<span id="L370">    source.member(verify_signature(RATIFY, &amp;statement.encode(), vote)?)</span>
+<span id="L371">}</span>
+<span id="L372"></span>
+<span id="L373">/// The caller obtains identities from a verified target commit certificate.</span>
+<span id="L374">/// Measure the overlapping signers using only the *source* voting weights.</span>
+<span id="L375">pub fn check_ratification_overlap(</span>
+<span id="L376">    target_committers: &amp;[Account],</span>
+<span id="L377">    source: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L378">) -&gt; Checked&lt;()&gt; {</span>
+<span id="L379">    source.check_size(source.members.len())?;</span>
+<span id="L380">    if target_committers.len() &gt; MAX_VALIDATORS {</span>
+<span id="L381">        return Err(&quot;too many target committers&quot;);</span>
+<span id="L382">    }</span>
+<span id="L383">    let committers: BTreeSet&lt;_&gt; = target_committers.iter().copied().collect();</span>
+<span id="L384">    if committers.len() != target_committers.len() {</span>
+<span id="L385">        return Err(&quot;duplicate target committer&quot;);</span>
+<span id="L386">    }</span>
+<span id="L387">    let mut seen = BTreeSet::new();</span>
+<span id="L388">    let mut total = 0u128;</span>
+<span id="L389">    let mut overlap = 0u128;</span>
+<span id="L390">    for &amp;(account, weight) in source.members {</span>
+<span id="L391">        if weight == 0 || !seen.insert(account) {</span>
+<span id="L392">            return Err(&quot;invalid source electorate&quot;);</span>
+<span id="L393">        }</span>
+<span id="L394">        let power = source.voting_power(weight);</span>
+<span id="L395">        total += power;</span>
+<span id="L396">        if committers.contains(&amp;account) {</span>
+<span id="L397">            overlap += power;</span>
+<span id="L398">        }</span>
+<span id="L399">    }</span>
+<span id="L400">    if 3 * overlap &lt;= total {</span>
+<span id="L401">        return Err(&quot;target committers do not cover over one third of source backing&quot;);</span>
+<span id="L402">    }</span>
+<span id="L403">    Ok(())</span>
+<span id="L404">}</span>
+<span id="L405"></span>
+<span id="L406">pub fn check_ratification(</span>
+<span id="L407">    expected: &amp;Ratification,</span>
+<span id="L408">    cert: &amp;RatificationCertificate,</span>
+<span id="L409">    source: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L410">) -&gt; Checked&lt;Vec&lt;Account&gt;&gt; {</span>
+<span id="L411">    expected.validate()?;</span>
+<span id="L412">    if expected != &amp;cert.statement {</span>
+<span id="L413">        return Err(&quot;ratification does not match the locally verified elections and checkpoint&quot;);</span>
+<span id="L414">    }</span>
+<span id="L415">    source.check_size(cert.votes.len())?;</span>
+<span id="L416">    let bytes = expected.encode();</span>
+<span id="L417">    let voters = cert</span>
+<span id="L418">        .votes</span>
+<span id="L419">        .iter()</span>
+<span id="L420">        .map(|vote| verify_signature(RATIFY, &amp;bytes, vote))</span>
+<span id="L421">        .collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()?;</span>
+<span id="L422">    source.quorum(&amp;voters)?;</span>
+<span id="L423">    Ok(voters)</span>
+<span id="L424">}</span>
+<span id="L425"></span>
+<span id="L426">pub fn check_promise(</span>
+<span id="L427">    instance: &amp;Instance,</span>
+<span id="L428">    view: u64,</span>
+<span id="L429">    promise: &amp;Promise,</span>
+<span id="L430">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L431">) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L432">    let voter = promise_signer(</span>
+<span id="L433">        instance,</span>
+<span id="L434">        view,</span>
+<span id="L435">        promise.locked.as_ref(),</span>
+<span id="L436">        &amp;promise.vote,</span>
+<span id="L437">        committee,</span>
+<span id="L438">    )?;</span>
+<span id="L439">    if let Some(lock) = &amp;promise.locked {</span>
+<span id="L440">        check_prepared(instance, lock, committee)?;</span>
+<span id="L441">    }</span>
+<span id="L442">    Ok(voter)</span>
+<span id="L443">}</span>
+<span id="L444"></span>
+<span id="L445">fn promise_signer(</span>
+<span id="L446">    instance: &amp;Instance,</span>
+<span id="L447">    view: u64,</span>
+<span id="L448">    locked: Option&lt;&amp;Prepared&gt;,</span>
+<span id="L449">    vote: &amp;Vote,</span>
+<span id="L450">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L451">) -&gt; Checked&lt;Account&gt; {</span>
+<span id="L452">    if locked.is_some_and(|lock| lock.view &gt;= view) {</span>
+<span id="L453">        return Err(&quot;checkpoint lock must precede new view&quot;);</span>
+<span id="L454">    }</span>
+<span id="L455">    committee.member(verify_signature(</span>
+<span id="L456">        PROMISE,</span>
+<span id="L457">        &amp;promise_bytes(instance, view, locked),</span>
+<span id="L458">        vote,</span>
+<span id="L459">    )?)</span>
+<span id="L460">}</span>
+<span id="L461"></span>
+<span id="L462">pub fn required_value&lt;&#x27;a&gt;(</span>
+<span id="L463">    instance: &amp;Instance,</span>
+<span id="L464">    view: u64,</span>
+<span id="L465">    new_view: impl Into&lt;ViewProof&lt;&#x27;a&gt;&gt;,</span>
+<span id="L466">    committee: &amp;Committee&lt;&#x27;_&gt;,</span>
+<span id="L467">) -&gt; Checked&lt;Option&lt;Proposal&gt;&gt; {</span>
+<span id="L468">    let mut statements = Vec::new();</span>
+<span id="L469">    match new_view.into() {</span>
+<span id="L470">        ViewProof::Legacy(proof) =&gt; {</span>
+<span id="L471">            if proof.promises.len() &gt; MAX_VALIDATORS {</span>
+<span id="L472">                return Err(&quot;too many checkpoint promises&quot;);</span>
+<span id="L473">            }</span>
+<span id="L474">            for p in &amp;proof.promises {</span>
+<span id="L475">                statements.push((&amp;p.vote, p.locked.as_ref()));</span>
+<span id="L476">            }</span>
+<span id="L477">        }</span>
+<span id="L478">        ViewProof::Compact(proof) =&gt; {</span>
+<span id="L479">            if proof.promises.len() &gt; MAX_VALIDATORS || proof.locks.len() &gt; proof.promises.len() {</span>
+<span id="L480">                return Err(&quot;oversized checkpoint proof dictionary&quot;);</span>
+<span id="L481">            }</span>
+<span id="L482">            let mut used = BTreeSet::new();</span>
+<span id="L483">            for (index, vote) in &amp;proof.promises {</span>
+<span id="L484">                let lock = match index {</span>
+<span id="L485">                    Some(i) =&gt; {</span>
+<span id="L486">                        used.insert(*i);</span>
+<span id="L487">                        Some(</span>
+<span id="L488">                            proof</span>
+<span id="L489">                                .locks</span>
+<span id="L490">                                .get(*i as usize)</span>
+<span id="L491">                                .ok_or(&quot;unknown checkpoint lock index&quot;)?,</span>
+<span id="L492">                        )</span>
+<span id="L493">                    }</span>
+<span id="L494">                    None =&gt; None,</span>
+<span id="L495">                };</span>
+<span id="L496">                statements.push((vote, lock));</span>
+<span id="L497">            }</span>
+<span id="L498">            if used.len() != proof.locks.len() {</span>
+<span id="L499">                return Err(&quot;unused checkpoint lock&quot;);</span>
+<span id="L500">            }</span>
+<span id="L501">        }</span>
+<span id="L502">    }</span>
+<span id="L503">    if view == 0 &amp;&amp; statements.is_empty() {</span>
+<span id="L504">        return Ok(None);</span>
+<span id="L505">    }</span>
+<span id="L506">    committee.check_size(statements.len())?;</span>
+<span id="L507">    let mut voters = Vec::new();</span>
+<span id="L508">    let mut verified_locks = Vec::&lt;&amp;Prepared&gt;::new();</span>
+<span id="L509">    let mut highest: Option&lt;&amp;Prepared&gt; = None;</span>
+<span id="L510">    for (vote, locked) in statements {</span>
+<span id="L511">        voters.push(promise_signer(instance, view, locked, vote, committee)?);</span>
+<span id="L512">        if let Some(lock) = locked {</span>
+<span id="L513">            if !verified_locks</span>
+<span id="L514">                .iter()</span>
+<span id="L515">                .any(|p| core::ptr::eq(*p, lock) || *p == lock)</span>
+<span id="L516">            {</span>
+<span id="L517">                check_prepared(instance, lock, committee)?;</span>
+<span id="L518">                verified_locks.push(lock);</span>
+<span id="L519">            }</span>
+<span id="L520">            match highest {</span>
+<span id="L521">                Some(p) if p.view == lock.view &amp;&amp; p.value != lock.value =&gt; {</span>
+<span id="L522">                    return Err(&quot;conflicting prepare certificates in one view&quot;)</span>
+<span id="L523">                }</span>
+<span id="L524">                Some(p) if p.view &gt;= lock.view =&gt; (),</span>
+<span id="L525">                _ =&gt; highest = Some(lock),</span>
+<span id="L526">            }</span>
+<span id="L527">        }</span>
+<span id="L528">    }</span>
+<span id="L529">    committee.quorum(&amp;voters)?;</span>
+<span id="L530">    Ok(highest.map(|p| p.value.clone()))</span>
+<span id="L531">}</span>
+<span id="L532"></span>
+<span id="L533">#[cfg(feature = &quot;std&quot;)]</span>
+<span id="L534">mod journal;</span>
+<span id="L535"></span>
+<span id="L536">#[cfg(all(test, feature = &quot;std&quot;))]</span>
+<span id="L537">mod tests;</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

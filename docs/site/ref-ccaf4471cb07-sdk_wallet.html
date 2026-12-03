@@ -120,7 +120,7 @@
 <span id="L99">def local(wallet, *args, data=None):</span>
 <span id="L100">    if len(args) == 2 and hasattr(args[1], &quot;wallet_command&quot;):</span>
 <span id="L101">        return args[1].wallet_command(wallet, args[0], data)</span>
-<span id="L102">    if args and args[0] in (&quot;sign&quot;, &quot;accept&quot;, &quot;steward-sign&quot;, &quot;steward-accept&quot;) and isinstance(data, dict) and &quot;wallet_password&quot; not in data:</span>
+<span id="L102">    if args and args[0] in (&quot;sign&quot;, &quot;accept&quot;, &quot;steward-sign&quot;, &quot;steward-accept&quot;, &quot;work-sign&quot;) and isinstance(data, dict) and &quot;wallet_password&quot; not in data:</span>
 <span id="L103">        key = Path(args[1])</span>
 <span id="L104">        if key.stat().st_size != 32:</span>
 <span id="L105">            with key.open(&quot;rb&quot;) as infile:</span>

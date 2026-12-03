@@ -223,199 +223,216 @@
 <span id="L202">    genesis: &amp;[u8; 32],</span>
 <span id="L203">    payload: &amp;[u8],</span>
 <span id="L204">) -&gt; Result&lt;(Account, Vote)&gt; {</span>
-<span id="L205">    let seed = if file.len() == 32 {</span>
-<span id="L206">        &amp;file[..]</span>
-<span id="L207">    } else if file.starts_with(ML_MAGIC) {</span>
-<span id="L208">        let expected: Account = file[MAGIC.len()..PUBLIC_END].try_into()?;</span>
-<span id="L209">        let clear = unlock(file, password)?;</span>
-<span id="L210">        let signer = Signer::from_seed((&amp;*clear).try_into()?);</span>
-<span id="L211">        if signer.account() != expected {</span>
-<span id="L212">            return Err(&quot;encrypted wallet identity mismatch&quot;.into());</span>
-<span id="L213">        }</span>
-<span id="L214">        return Ok((expected, signer.sign_action(genesis, payload)));</span>
-<span id="L215">    } else {</span>
-<span id="L216">        return Err(&quot;an ML-DSA key is required&quot;.into());</span>
-<span id="L217">    };</span>
-<span id="L218">    let signer = Signer::from_seed(seed.try_into()?);</span>
-<span id="L219">    Ok((signer.account(), signer.sign_action(genesis, payload)))</span>
-<span id="L220">}</span>
-<span id="L221"></span>
-<span id="L222">fn unlock&lt;&#x27;a&gt;(file: &amp;&#x27;a mut [u8], password: &amp;str) -&gt; Result&lt;&amp;&#x27;a mut [u8]&gt; {</span>
-<span id="L223">    if password.is_empty() {</span>
-<span id="L224">        return Err(&quot;enter the wallet encryption password&quot;.into());</span>
-<span id="L225">    }</span>
-<span id="L226">    let (header, sealed) = file.split_at_mut(NONCE_END);</span>
-<span id="L227">    let key = cipher(password, &amp;header[PUBLIC_END..SALT_END])?;</span>
-<span id="L228">    let nonce = aead::Nonce::try_assume_unique_for_key(&amp;header[SALT_END..NONCE_END])</span>
-<span id="L229">        .map_err(|_| &quot;invalid wallet nonce&quot;)?;</span>
-<span id="L230">    key.open_in_place(nonce, aead::Aad::from(&amp;header[..PUBLIC_END]), sealed)</span>
-<span id="L231">        .map_err(|_| &quot;incorrect wallet password or damaged key file&quot;.into())</span>
-<span id="L232">}</span>
-<span id="L233"></span>
-<span id="L234">#[cfg(not(feature = &quot;historical-sr25519&quot;))]</span>
-<span id="L235">pub use sign_ml as sign;</span>
-<span id="L236"></span>
-<span id="L237">#[cfg(feature = &quot;historical-sr25519&quot;)]</span>
-<span id="L238">pub fn sign(</span>
-<span id="L239">    path: &amp;str,</span>
-<span id="L240">    password: &amp;str,</span>
-<span id="L241">    genesis: &amp;[u8; 32],</span>
-<span id="L242">    payload: &amp;[u8],</span>
-<span id="L243">) -&gt; Result&lt;(Account, Vote)&gt; {</span>
-<span id="L244">    let mut data = read_key(path)?;</span>
-<span id="L245">    if data.len() == 32 || data.starts_with(ML_MAGIC) {</span>
-<span id="L246">        return sign_ml_data(&amp;mut data, password, genesis, payload);</span>
-<span id="L247">    }</span>
-<span id="L248">    let expected: [u8; 32] = data[MAGIC.len()..PUBLIC_END].try_into()?;</span>
-<span id="L249">    let clear = unlock(&amp;mut data, password)?;</span>
-<span id="L250">    let pair =</span>
-<span id="L251">        sr25519::Pair::from_seed_slice(clear).map_err(|_| &quot;invalid encrypted signing key&quot;)?;</span>
-<span id="L252">    let public = pair.public().0;</span>
-<span id="L253">    if public != expected {</span>
-<span id="L254">        return Err(&quot;wallet public key does not match the encrypted signing key&quot;.into());</span>
-<span id="L255">    }</span>
-<span id="L256">    let signature = pair.sign(&amp;sr25519_action_payload(genesis, payload));</span>
-<span id="L257">    Ok((</span>
-<span id="L258">        sr25519_account(&amp;public),</span>
-<span id="L259">        Vote {</span>
-<span id="L260">            public_key: public.to_vec(),</span>
-<span id="L261">            signature: signature.0.to_vec(),</span>
-<span id="L262">        },</span>
-<span id="L263">    ))</span>
-<span id="L264">}</span>
-<span id="L265"></span>
-<span id="L266">#[cfg(test)]</span>
-<span id="L267">mod tests {</span>
-<span id="L268">    use super::*;</span>
-<span id="L269">    #[cfg(feature = &quot;historical-sr25519&quot;)]</span>
-<span id="L270">    use sp_core::crypto::DEV_PHRASE;</span>
-<span id="L271">    use std::os::unix::fs::PermissionsExt;</span>
-<span id="L272"></span>
-<span id="L273">    #[test]</span>
-<span id="L274">    fn encrypted_native_key_authenticates_identity_and_keeps_existing_files() {</span>
-<span id="L275">        let mut salt = [0; 16];</span>
-<span id="L276">        SystemRandom::new().fill(&amp;mut salt).unwrap();</span>
-<span id="L277">        let path = std::env::temp_dir().join(format!(&quot;silt-ml-wallet-{}&quot;, hex::encode(salt)));</span>
-<span id="L278">        let name = path.to_str().unwrap();</span>
-<span id="L279">        assert!(create_encrypted(&amp;path, &quot;&quot;).is_err());</span>
-<span id="L280">        assert!(!path.exists());</span>
-<span id="L281">        let id = create_encrypted(&amp;path, &quot;fixture password&quot;).unwrap();</span>
-<span id="L282">        let data = fs::read(&amp;path).unwrap();</span>
-<span id="L283">        assert_eq!(data.len(), NONCE_END + 32 + 16);</span>
-<span id="L284">        assert!(data.starts_with(ML_MAGIC));</span>
-<span id="L285">        assert_eq!(</span>
-<span id="L286">            fs::metadata(&amp;path).unwrap().permissions().mode() &amp; 0o777,</span>
-<span id="L287">            0o600</span>
-<span id="L288">        );</span>
-<span id="L289">        assert_eq!(inspect(name).unwrap(), id);</span>
-<span id="L290">        assert!(create_encrypted(&amp;path, &quot;new password&quot;).is_err());</span>
-<span id="L291">        assert_eq!(fs::read(&amp;path).unwrap(), data);</span>
-<span id="L292">        assert!(sign(name, &quot;&quot;, &amp;[1; 32], b&quot;transfer&quot;).is_err());</span>
-<span id="L293">        assert!(sign(name, &quot;incorrect&quot;, &amp;[1; 32], b&quot;transfer&quot;).is_err());</span>
-<span id="L294">        let (account, proof) = sign(name, &quot;fixture password&quot;, &amp;[1; 32], b&quot;transfer&quot;).unwrap();</span>
-<span id="L295">        assert_eq!(id[&quot;account&quot;], hex::encode(account));</span>
-<span id="L296">        assert_eq!(</span>
-<span id="L297">            silt_consensus::verify_action(&amp;[1; 32], b&quot;transfer&quot;, &amp;proof).unwrap(),</span>
-<span id="L298">            account</span>
-<span id="L299">        );</span>
-<span id="L300">        for index in [MAGIC.len(), NONCE_END, data.len() - 1] {</span>
-<span id="L301">            let mut bad = data.clone();</span>
-<span id="L302">            bad[index] ^= 1;</span>
-<span id="L303">            fs::write(&amp;path, bad).unwrap();</span>
-<span id="L304">            assert!(sign(name, &quot;fixture password&quot;, &amp;[1; 32], b&quot;transfer&quot;).is_err());</span>
-<span id="L305">        }</span>
-<span id="L306">        let legacy = path.with_extension(&quot;raw&quot;);</span>
-<span id="L307">        write_key(&amp;legacy, &amp;[11; 32]).unwrap();</span>
-<span id="L308">        let copied = path.with_extension(&quot;backup&quot;);</span>
-<span id="L309">        let original = inspect(legacy.to_str().unwrap()).unwrap();</span>
-<span id="L310">        assert!(verify_backup(legacy.to_str().unwrap(), &quot;unused&quot;).is_err());</span>
-<span id="L311">        let mut raw_prefix = [11; 32];</span>
-<span id="L312">        raw_prefix[..ML_MAGIC.len()].copy_from_slice(ML_MAGIC);</span>
-<span id="L313">        let prefix_path = path.with_extension(&quot;raw-prefix&quot;);</span>
-<span id="L314">        write_key(&amp;prefix_path, &amp;raw_prefix).unwrap();</span>
-<span id="L315">        assert!(verify_backup(prefix_path.to_str().unwrap(), &quot;unused&quot;).is_err());</span>
-<span id="L316">        fs::remove_file(prefix_path).unwrap();</span>
-<span id="L317">        assert_eq!(</span>
-<span id="L318">            protect_raw(legacy.to_str().unwrap(), &amp;copied, &quot;recovery&quot;).unwrap(),</span>
-<span id="L319">            original</span>
-<span id="L320">        );</span>
-<span id="L321">        assert!(protect_raw(legacy.to_str().unwrap(), &amp;copied, &quot;other&quot;).is_err());</span>
-<span id="L322">        assert!(verify_backup(copied.to_str().unwrap(), &quot;other&quot;).is_err());</span>
-<span id="L323">        assert_eq!(fs::read(&amp;legacy).unwrap(), [11; 32]);</span>
-<span id="L324">        fs::remove_file(legacy).unwrap();</span>
-<span id="L325">        fs::remove_file(copied).unwrap();</span>
-<span id="L326">        fs::remove_file(path).unwrap();</span>
-<span id="L327">    }</span>
-<span id="L328"></span>
-<span id="L329">    #[cfg(not(feature = &quot;historical-sr25519&quot;))]</span>
-<span id="L330">    #[test]</span>
-<span id="L331">    fn may_inspect_an_archived_public_identity_but_cannot_sign_with_it() {</span>
-<span id="L332">        let mut id = [0; 16];</span>
-<span id="L333">        SystemRandom::new().fill(&amp;mut id).unwrap();</span>
-<span id="L334">        let path = std::env::temp_dir().join(format!(&quot;silt-readonly-{}&quot;, hex::encode(id)));</span>
-<span id="L335">        let mut file = [0; FILE_LEN];</span>
-<span id="L336">        file[..MAGIC.len()].copy_from_slice(MAGIC);</span>
-<span id="L337">        file[MAGIC.len()..PUBLIC_END].fill(19);</span>
-<span id="L338">        write_key(&amp;path, &amp;file).unwrap();</span>
-<span id="L339">        let name = path.to_str().unwrap();</span>
-<span id="L340">        assert_eq!(inspect(name).unwrap(), sr_identity(&amp;[19; 32]));</span>
-<span id="L341">        assert_eq!(sign(name, &quot;unused&quot;, &amp;[1; 32], b&quot;pay&quot;).unwrap_err().to_string(), &quot;an ML-DSA key is required&quot;);</span>
-<span id="L342">        fs::remove_file(path).unwrap();</span>
-<span id="L343">    }</span>
-<span id="L344"></span>
-<span id="L345">    #[cfg(feature = &quot;historical-sr25519&quot;)]</span>
-<span id="L346">    #[test]</span>
-<span id="L347">    fn imports_standard_alice_and_protects_her_key_and_identity() {</span>
-<span id="L348">        let mut random = [0u8; 16];</span>
-<span id="L349">        SystemRandom::new().fill(&amp;mut random).unwrap();</span>
-<span id="L350">        let path = std::env::temp_dir().join(format!(&quot;silt-wallet-test-{}&quot;, hex::encode(random)));</span>
-<span id="L351">        let filename = path.to_str().unwrap();</span>
-<span id="L352">        assert!(import_sr(&quot;//Alice&quot;, &quot;pass&quot;, &amp;path).is_err());</span>
-<span id="L353">        assert!(!path.exists());</span>
-<span id="L354">        let uri = format!(&quot;{DEV_PHRASE}//Alice&quot;);</span>
-<span id="L355">        let id = import_sr(&amp;uri, &quot;wallet test password&quot;, &amp;path).unwrap();</span>
-<span id="L356">        assert_eq!(</span>
-<span id="L357">            id[&quot;public_key&quot;],</span>
-<span id="L358">            &quot;d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d&quot;</span>
-<span id="L359">        );</span>
-<span id="L360">        assert_eq!(</span>
-<span id="L361">            id[&quot;bittensor_address&quot;],</span>
-<span id="L362">            sp_core::sr25519::Pair::from_string(&quot;//Alice&quot;, None)</span>
-<span id="L363">                .unwrap()</span>
-<span id="L364">                .public()</span>
-<span id="L365">                .to_string()</span>
-<span id="L366">        );</span>
-<span id="L367">        assert_ne!(id[&quot;bittensor_address&quot;], id[&quot;address&quot;]);</span>
-<span id="L368">        assert_eq!(inspect(filename).unwrap(), id);</span>
-<span id="L369">        let data = fs::read(&amp;path).unwrap();</span>
-<span id="L370">        assert_eq!(data.len(), FILE_LEN);</span>
-<span id="L371">        assert_eq!(</span>
-<span id="L372">            fs::metadata(&amp;path).unwrap().permissions().mode() &amp; 0o777,</span>
-<span id="L373">            0o600</span>
-<span id="L374">        );</span>
-<span id="L375">        assert!(!data</span>
-<span id="L376">            .windows(DEV_PHRASE.len())</span>
-<span id="L377">            .any(|b| b == DEV_PHRASE.as_bytes()));</span>
-<span id="L378">        assert!(import_sr(&amp;uri, &quot;different&quot;, &amp;path).is_err());</span>
-<span id="L379">        assert!(sign(filename, &quot;wrong password&quot;, &amp;[2; 32], b&quot;example&quot;).is_err());</span>
-<span id="L380">        let (account, vote) = sign(filename, &quot;wallet test password&quot;, &amp;[2; 32], b&quot;example&quot;).unwrap();</span>
-<span id="L381">        assert_eq!(hex::encode(account), id[&quot;account&quot;].as_str().unwrap());</span>
-<span id="L382">        let public = sr25519::Public::from_raw(vote.public_key.try_into().unwrap());</span>
-<span id="L383">        let signature = sr25519::Signature::from_raw(vote.signature.try_into().unwrap());</span>
-<span id="L384">        assert!(sr25519::Pair::verify(</span>
-<span id="L385">            &amp;signature,</span>
-<span id="L386">            sr25519_action_payload(&amp;[2; 32], b&quot;example&quot;),</span>
-<span id="L387">            &amp;public</span>
-<span id="L388">        ));</span>
-<span id="L389">        assert!(!sr25519::Pair::verify(</span>
-<span id="L390">            &amp;signature,</span>
-<span id="L391">            sr25519_action_payload(&amp;[3; 32], b&quot;example&quot;),</span>
-<span id="L392">            &amp;public</span>
-<span id="L393">        ));</span>
-<span id="L394">        let mut corrupt = data.clone();</span>
-<span id="L395">        corrupt[MAGIC.len()] ^= 1;</span>
-<span id="L396">        fs::write(&amp;path, corrupt).unwrap();</span>
-<span id="L397">        assert!(sign(filename, &quot;wallet test password&quot;, &amp;[2; 32], b&quot;example&quot;).is_err());</span>
-<span id="L398">        fs::remove_file(path).unwrap();</span>
-<span id="L399">    }</span>
-<span id="L400">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L205">    checked_ml_seed(file, password, |seed| {</span>
+<span id="L206">        let signer = Signer::from_seed(seed);</span>
+<span id="L207">        Ok((signer.account(), (signer.account(), signer.sign_action(genesis, payload))))</span>
+<span id="L208">    })</span>
+<span id="L209">}</span>
+<span id="L210"></span>
+<span id="L211">pub fn with_work_seed&lt;T&gt;(</span>
+<span id="L212">    path: &amp;str,</span>
+<span id="L213">    password: &amp;str,</span>
+<span id="L214">    sign: impl FnOnce(&amp;[u8; 32]) -&gt; Result&lt;(Account, T)&gt;,</span>
+<span id="L215">) -&gt; Result&lt;T&gt; {</span>
+<span id="L216">    checked_ml_seed(&amp;mut read_key(path)?, password, sign)</span>
+<span id="L217">}</span>
+<span id="L218"></span>
+<span id="L219">fn checked_ml_seed&lt;T&gt;(</span>
+<span id="L220">    file: &amp;mut [u8],</span>
+<span id="L221">    password: &amp;str,</span>
+<span id="L222">    sign: impl FnOnce(&amp;[u8; 32]) -&gt; Result&lt;(Account, T)&gt;,</span>
+<span id="L223">) -&gt; Result&lt;T&gt; {</span>
+<span id="L224">    let (seed, expected) = if file.len() == 32 {</span>
+<span id="L225">        (&amp;*file, None)</span>
+<span id="L226">    } else if file.starts_with(ML_MAGIC) {</span>
+<span id="L227">        let expected: Account = file[ML_MAGIC.len()..PUBLIC_END].try_into()?;</span>
+<span id="L228">        (&amp;*unlock(file, password)?, Some(expected))</span>
+<span id="L229">    } else {</span>
+<span id="L230">        return Err(&quot;an ML-DSA key is required&quot;.into());</span>
+<span id="L231">    };</span>
+<span id="L232">    let (author, value) = sign(seed.try_into()?)?;</span>
+<span id="L233">    if expected.is_some_and(|id| id != author) {</span>
+<span id="L234">        return Err(&quot;encrypted wallet identity mismatch&quot;.into());</span>
+<span id="L235">    }</span>
+<span id="L236">    Ok(value)</span>
+<span id="L237">}</span>
+<span id="L238"></span>
+<span id="L239">fn unlock&lt;&#x27;a&gt;(file: &amp;&#x27;a mut [u8], password: &amp;str) -&gt; Result&lt;&amp;&#x27;a mut [u8]&gt; {</span>
+<span id="L240">    if password.is_empty() {</span>
+<span id="L241">        return Err(&quot;enter the wallet encryption password&quot;.into());</span>
+<span id="L242">    }</span>
+<span id="L243">    let (header, sealed) = file.split_at_mut(NONCE_END);</span>
+<span id="L244">    let key = cipher(password, &amp;header[PUBLIC_END..SALT_END])?;</span>
+<span id="L245">    let nonce = aead::Nonce::try_assume_unique_for_key(&amp;header[SALT_END..NONCE_END])</span>
+<span id="L246">        .map_err(|_| &quot;invalid wallet nonce&quot;)?;</span>
+<span id="L247">    key.open_in_place(nonce, aead::Aad::from(&amp;header[..PUBLIC_END]), sealed)</span>
+<span id="L248">        .map_err(|_| &quot;incorrect wallet password or damaged key file&quot;.into())</span>
+<span id="L249">}</span>
+<span id="L250"></span>
+<span id="L251">#[cfg(not(feature = &quot;historical-sr25519&quot;))]</span>
+<span id="L252">pub use sign_ml as sign;</span>
+<span id="L253"></span>
+<span id="L254">#[cfg(feature = &quot;historical-sr25519&quot;)]</span>
+<span id="L255">pub fn sign(</span>
+<span id="L256">    path: &amp;str,</span>
+<span id="L257">    password: &amp;str,</span>
+<span id="L258">    genesis: &amp;[u8; 32],</span>
+<span id="L259">    payload: &amp;[u8],</span>
+<span id="L260">) -&gt; Result&lt;(Account, Vote)&gt; {</span>
+<span id="L261">    let mut data = read_key(path)?;</span>
+<span id="L262">    if data.len() == 32 || data.starts_with(ML_MAGIC) {</span>
+<span id="L263">        return sign_ml_data(&amp;mut data, password, genesis, payload);</span>
+<span id="L264">    }</span>
+<span id="L265">    let expected: [u8; 32] = data[MAGIC.len()..PUBLIC_END].try_into()?;</span>
+<span id="L266">    let clear = unlock(&amp;mut data, password)?;</span>
+<span id="L267">    let pair =</span>
+<span id="L268">        sr25519::Pair::from_seed_slice(clear).map_err(|_| &quot;invalid encrypted signing key&quot;)?;</span>
+<span id="L269">    let public = pair.public().0;</span>
+<span id="L270">    if public != expected {</span>
+<span id="L271">        return Err(&quot;wallet public key does not match the encrypted signing key&quot;.into());</span>
+<span id="L272">    }</span>
+<span id="L273">    let signature = pair.sign(&amp;sr25519_action_payload(genesis, payload));</span>
+<span id="L274">    Ok((</span>
+<span id="L275">        sr25519_account(&amp;public),</span>
+<span id="L276">        Vote {</span>
+<span id="L277">            public_key: public.to_vec(),</span>
+<span id="L278">            signature: signature.0.to_vec(),</span>
+<span id="L279">        },</span>
+<span id="L280">    ))</span>
+<span id="L281">}</span>
+<span id="L282"></span>
+<span id="L283">#[cfg(test)]</span>
+<span id="L284">mod tests {</span>
+<span id="L285">    use super::*;</span>
+<span id="L286">    #[cfg(feature = &quot;historical-sr25519&quot;)]</span>
+<span id="L287">    use sp_core::crypto::DEV_PHRASE;</span>
+<span id="L288">    use std::os::unix::fs::PermissionsExt;</span>
+<span id="L289"></span>
+<span id="L290">    #[test]</span>
+<span id="L291">    fn encrypted_native_key_authenticates_identity_and_keeps_existing_files() {</span>
+<span id="L292">        let mut salt = [0; 16];</span>
+<span id="L293">        SystemRandom::new().fill(&amp;mut salt).unwrap();</span>
+<span id="L294">        let path = std::env::temp_dir().join(format!(&quot;silt-ml-wallet-{}&quot;, hex::encode(salt)));</span>
+<span id="L295">        let name = path.to_str().unwrap();</span>
+<span id="L296">        assert!(create_encrypted(&amp;path, &quot;&quot;).is_err());</span>
+<span id="L297">        assert!(!path.exists());</span>
+<span id="L298">        let id = create_encrypted(&amp;path, &quot;fixture password&quot;).unwrap();</span>
+<span id="L299">        let data = fs::read(&amp;path).unwrap();</span>
+<span id="L300">        assert_eq!(data.len(), NONCE_END + 32 + 16);</span>
+<span id="L301">        assert!(data.starts_with(ML_MAGIC));</span>
+<span id="L302">        assert_eq!(</span>
+<span id="L303">            fs::metadata(&amp;path).unwrap().permissions().mode() &amp; 0o777,</span>
+<span id="L304">            0o600</span>
+<span id="L305">        );</span>
+<span id="L306">        assert_eq!(inspect(name).unwrap(), id);</span>
+<span id="L307">        assert!(create_encrypted(&amp;path, &quot;new password&quot;).is_err());</span>
+<span id="L308">        assert_eq!(fs::read(&amp;path).unwrap(), data);</span>
+<span id="L309">        assert!(sign(name, &quot;&quot;, &amp;[1; 32], b&quot;transfer&quot;).is_err());</span>
+<span id="L310">        assert!(sign(name, &quot;incorrect&quot;, &amp;[1; 32], b&quot;transfer&quot;).is_err());</span>
+<span id="L311">        let (account, proof) = sign(name, &quot;fixture password&quot;, &amp;[1; 32], b&quot;transfer&quot;).unwrap();</span>
+<span id="L312">        assert_eq!(id[&quot;account&quot;], hex::encode(account));</span>
+<span id="L313">        assert_eq!(</span>
+<span id="L314">            silt_consensus::verify_action(&amp;[1; 32], b&quot;transfer&quot;, &amp;proof).unwrap(),</span>
+<span id="L315">            account</span>
+<span id="L316">        );</span>
+<span id="L317">        for index in [MAGIC.len(), NONCE_END, data.len() - 1] {</span>
+<span id="L318">            let mut bad = data.clone();</span>
+<span id="L319">            bad[index] ^= 1;</span>
+<span id="L320">            fs::write(&amp;path, bad).unwrap();</span>
+<span id="L321">            assert!(sign(name, &quot;fixture password&quot;, &amp;[1; 32], b&quot;transfer&quot;).is_err());</span>
+<span id="L322">        }</span>
+<span id="L323">        let legacy = path.with_extension(&quot;raw&quot;);</span>
+<span id="L324">        write_key(&amp;legacy, &amp;[11; 32]).unwrap();</span>
+<span id="L325">        let copied = path.with_extension(&quot;backup&quot;);</span>
+<span id="L326">        let original = inspect(legacy.to_str().unwrap()).unwrap();</span>
+<span id="L327">        assert!(verify_backup(legacy.to_str().unwrap(), &quot;unused&quot;).is_err());</span>
+<span id="L328">        let mut raw_prefix = [11; 32];</span>
+<span id="L329">        raw_prefix[..ML_MAGIC.len()].copy_from_slice(ML_MAGIC);</span>
+<span id="L330">        let prefix_path = path.with_extension(&quot;raw-prefix&quot;);</span>
+<span id="L331">        write_key(&amp;prefix_path, &amp;raw_prefix).unwrap();</span>
+<span id="L332">        assert!(verify_backup(prefix_path.to_str().unwrap(), &quot;unused&quot;).is_err());</span>
+<span id="L333">        fs::remove_file(prefix_path).unwrap();</span>
+<span id="L334">        assert_eq!(</span>
+<span id="L335">            protect_raw(legacy.to_str().unwrap(), &amp;copied, &quot;recovery&quot;).unwrap(),</span>
+<span id="L336">            original</span>
+<span id="L337">        );</span>
+<span id="L338">        assert!(protect_raw(legacy.to_str().unwrap(), &amp;copied, &quot;other&quot;).is_err());</span>
+<span id="L339">        assert!(verify_backup(copied.to_str().unwrap(), &quot;other&quot;).is_err());</span>
+<span id="L340">        assert_eq!(fs::read(&amp;legacy).unwrap(), [11; 32]);</span>
+<span id="L341">        fs::remove_file(legacy).unwrap();</span>
+<span id="L342">        fs::remove_file(copied).unwrap();</span>
+<span id="L343">        fs::remove_file(path).unwrap();</span>
+<span id="L344">    }</span>
+<span id="L345"></span>
+<span id="L346">    #[cfg(not(feature = &quot;historical-sr25519&quot;))]</span>
+<span id="L347">    #[test]</span>
+<span id="L348">    fn may_inspect_an_archived_public_identity_but_cannot_sign_with_it() {</span>
+<span id="L349">        let mut id = [0; 16];</span>
+<span id="L350">        SystemRandom::new().fill(&amp;mut id).unwrap();</span>
+<span id="L351">        let path = std::env::temp_dir().join(format!(&quot;silt-readonly-{}&quot;, hex::encode(id)));</span>
+<span id="L352">        let mut file = [0; FILE_LEN];</span>
+<span id="L353">        file[..MAGIC.len()].copy_from_slice(MAGIC);</span>
+<span id="L354">        file[MAGIC.len()..PUBLIC_END].fill(19);</span>
+<span id="L355">        write_key(&amp;path, &amp;file).unwrap();</span>
+<span id="L356">        let name = path.to_str().unwrap();</span>
+<span id="L357">        assert_eq!(inspect(name).unwrap(), sr_identity(&amp;[19; 32]));</span>
+<span id="L358">        assert_eq!(sign(name, &quot;unused&quot;, &amp;[1; 32], b&quot;pay&quot;).unwrap_err().to_string(), &quot;an ML-DSA key is required&quot;);</span>
+<span id="L359">        fs::remove_file(path).unwrap();</span>
+<span id="L360">    }</span>
+<span id="L361"></span>
+<span id="L362">    #[cfg(feature = &quot;historical-sr25519&quot;)]</span>
+<span id="L363">    #[test]</span>
+<span id="L364">    fn imports_standard_alice_and_protects_her_key_and_identity() {</span>
+<span id="L365">        let mut random = [0u8; 16];</span>
+<span id="L366">        SystemRandom::new().fill(&amp;mut random).unwrap();</span>
+<span id="L367">        let path = std::env::temp_dir().join(format!(&quot;silt-wallet-test-{}&quot;, hex::encode(random)));</span>
+<span id="L368">        let filename = path.to_str().unwrap();</span>
+<span id="L369">        assert!(import_sr(&quot;//Alice&quot;, &quot;pass&quot;, &amp;path).is_err());</span>
+<span id="L370">        assert!(!path.exists());</span>
+<span id="L371">        let uri = format!(&quot;{DEV_PHRASE}//Alice&quot;);</span>
+<span id="L372">        let id = import_sr(&amp;uri, &quot;wallet test password&quot;, &amp;path).unwrap();</span>
+<span id="L373">        assert_eq!(</span>
+<span id="L374">            id[&quot;public_key&quot;],</span>
+<span id="L375">            &quot;d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d&quot;</span>
+<span id="L376">        );</span>
+<span id="L377">        assert_eq!(</span>
+<span id="L378">            id[&quot;bittensor_address&quot;],</span>
+<span id="L379">            sp_core::sr25519::Pair::from_string(&quot;//Alice&quot;, None)</span>
+<span id="L380">                .unwrap()</span>
+<span id="L381">                .public()</span>
+<span id="L382">                .to_string()</span>
+<span id="L383">        );</span>
+<span id="L384">        assert_ne!(id[&quot;bittensor_address&quot;], id[&quot;address&quot;]);</span>
+<span id="L385">        assert_eq!(inspect(filename).unwrap(), id);</span>
+<span id="L386">        let data = fs::read(&amp;path).unwrap();</span>
+<span id="L387">        assert_eq!(data.len(), FILE_LEN);</span>
+<span id="L388">        assert_eq!(</span>
+<span id="L389">            fs::metadata(&amp;path).unwrap().permissions().mode() &amp; 0o777,</span>
+<span id="L390">            0o600</span>
+<span id="L391">        );</span>
+<span id="L392">        assert!(!data</span>
+<span id="L393">            .windows(DEV_PHRASE.len())</span>
+<span id="L394">            .any(|b| b == DEV_PHRASE.as_bytes()));</span>
+<span id="L395">        assert!(import_sr(&amp;uri, &quot;different&quot;, &amp;path).is_err());</span>
+<span id="L396">        assert!(sign(filename, &quot;wrong password&quot;, &amp;[2; 32], b&quot;example&quot;).is_err());</span>
+<span id="L397">        let (account, vote) = sign(filename, &quot;wallet test password&quot;, &amp;[2; 32], b&quot;example&quot;).unwrap();</span>
+<span id="L398">        assert_eq!(hex::encode(account), id[&quot;account&quot;].as_str().unwrap());</span>
+<span id="L399">        let public = sr25519::Public::from_raw(vote.public_key.try_into().unwrap());</span>
+<span id="L400">        let signature = sr25519::Signature::from_raw(vote.signature.try_into().unwrap());</span>
+<span id="L401">        assert!(sr25519::Pair::verify(</span>
+<span id="L402">            &amp;signature,</span>
+<span id="L403">            sr25519_action_payload(&amp;[2; 32], b&quot;example&quot;),</span>
+<span id="L404">            &amp;public</span>
+<span id="L405">        ));</span>
+<span id="L406">        assert!(!sr25519::Pair::verify(</span>
+<span id="L407">            &amp;signature,</span>
+<span id="L408">            sr25519_action_payload(&amp;[3; 32], b&quot;example&quot;),</span>
+<span id="L409">            &amp;public</span>
+<span id="L410">        ));</span>
+<span id="L411">        let mut corrupt = data.clone();</span>
+<span id="L412">        corrupt[MAGIC.len()] ^= 1;</span>
+<span id="L413">        fs::write(&amp;path, corrupt).unwrap();</span>
+<span id="L414">        assert!(sign(filename, &quot;wallet test password&quot;, &amp;[2; 32], b&quot;example&quot;).is_err());</span>
+<span id="L415">        fs::remove_file(path).unwrap();</span>
+<span id="L416">    }</span>
+<span id="L417">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

@@ -4,6 +4,22 @@ December 3, 2026 · SDK v20 audit and follow-up through the quantum-only v32 loc
 
 The invitation build completed a Docker handoff and a validator-outage rehearsal. A subsequent review found issues in validator restart behavior, branch lookup, signing clients and packaging. The results below identify what was verified on the corrected build and what remains open for public deployment.
 
+## Voting, timing and launch security on v32
+
+On a fresh five-node Docker network, three nominators backed the same validator, bringing its share to 1.65 of the elected 2.10 SILT. That validator stopped at block 50. The other three continued through block 68 and earned the signing rewards. The offline validator and its nominators kept their stake. After it returned, all five nodes agreed at block 74. [v32 outage, rewards and recovery](../substrate/localnet/verified-sdk-v32-stake-rewards.json)
+
+Earlier measurements document how these rules changed.
+
+| Question | Local test evidence |
+| --- | --- |
+| What happened under stake-weighted voting? | A validator with exactly one-third of the elected stake went offline and finality waited for its return. [v28 recovery](../substrate/localnet/verified-sdk-v28-exact-third-recovery.json) |
+| When did the four-seat committee tolerate this outage? | One vote per elected seat permitted the three smaller validators to finalize. Their rewards followed the stake behind the signers. [v30 quorum](../substrate/localnet/verified-sdk-v30-equal-votes.json) · [v31 rewards](../substrate/localnet/verified-sdk-v31-stake-rewards.json) |
+| How closely did blocks follow the three-second target? | Observers measured finalized block arrivals under light load at different committee sizes. A later timer experiment compared two scheduling policies on one host. [Four seats](../substrate/localnet/verified-sdk-v30-four-seat-timing.json) · [Seven seats](../substrate/localnet/verified-sdk-v30-seven-seat-timing.json) · [v31 control](../substrate/localnet/verified-sdk-v31-best-finality.json) · [v31 timing experiment](../substrate/localnet/cadence_rehearsal/verified-v31-pacer.json) |
+
+Three further rehearsals exercised the software people use around the chain. The release verifier accepted the node, wallet, runtime and genesis and refused a changed wallet. A fresh node synced through a bootnode using post-quantum authentication. An installed Chromium wallet connected over hybrid TLS and checked the pinned genesis. Its test HTTPS certificate used ECDSA. A public release still needs an independently distributed release-key fingerprint and a browser check against its actual host and certificates. [Release verification](../packages/silt-testnet/RELEASE-MANIFEST.md) · [Bootnode results](../substrate/localnet/verified-sdk-v32-public-bootstrap.json) · [Installed wallet results](../substrate/localnet/verified-sdk-v32-browser-rpc-transport.json)
+
+On a mutually authenticated, hybrid-encrypted link between two test workers, the grader signed the task “add 2 and 3” and the miner signed the answer “5” with their enrolled Silt work keys. Replaying the answer after reopening the grading journal was refused. The public grade commitment contained the hash, epoch and block height. The grader revealed the scores later. Subnets can adopt this worker protocol independently. [Signed job and finalized grades](../substrate/localnet/verified-sdk-v32-private-worker-link.json) · [Private miner and grader connection](../packages/silt-testnet/PRIVATE-WORK-TRANSPORT.md)
+
 ## Quantum-only account authorization
 
 A new `silt-pq` network accepts ML-DSA-65 account signatures from its first block. The runtime also verifies the signature inside a service acceptance when someone else pays to submit it. Chain validator votes and steward approvals already use ML-DSA-65. An upgrade from an old `silt-sdk` practice network cannot silently install this new runtime identity.

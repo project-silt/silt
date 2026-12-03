@@ -25,6 +25,7 @@
 <p>The current checkout packages these operations in <a href="ref-e33c3d427457-SILTCLI.html">siltcli</a>. The frozen RC1 image uses the individual commands below.</p>
 <p>After the first staking block, a funded holder can register a subnet, sponsor a worker's first submission and offer services priced in subnet grains. Workers and reviewers use their own accounts through the public RPC. <a href="ref-ded96aa4c47b-SDK-HOLDERS.html">SDK holder walkthrough</a></p>
 <h2 id="build-one-release-and-agree-on-genesis">Build one release and agree on genesis</h2>
+<p>For a distributed release, verify the node, wallet, runtime and genesis against the separately pinned release signing key before use. <a href="ref-4b7572cafebf-RELEASE-MANIFEST.html">Signed release verification</a></p>
 <p>Use Docker Buildx 0.10 or newer. The build records <code>SILT_REVISION</code> in the image and keeps the checkout’s Git location out of automatic attestations and image labels. <a href="https://docs.docker.com/build/building/variables/#buildx_git_info">Docker build variables</a></p>
 <p>Run from the release source root with Docker running.</p>
 <pre><code class="language-sh">SILT_REVISION=$(cat SOURCE_COMMIT 2&gt;/dev/null || git rev-parse HEAD)
