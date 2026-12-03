@@ -19,7 +19,7 @@
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>sdk_stocktensor.py</div><article><p class="source-path">Repository source</p><h1>sdk_stocktensor.py</h1><p><code>substrate/localnet/sdk_stocktensor.py</code></p><pre class="source-code"><code><span id="L1">&quot;&quot;&quot;Rehearse Stocktensor on a fresh Silt chain and verify the three participants&#x27; earned alpha.&quot;&quot;&quot;</span>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>sdk_stocktensor.py</div><article><p class="source-path">Repository source</p><h1>sdk_stocktensor.py</h1><p><code>substrate/localnet/sdk_stocktensor.py</code></p><pre class="source-code"><code><span id="L1">&quot;&quot;&quot;Rehearse Stocktensor on a fresh Silt chain and verify miner, validator, staker and owner alpha.&quot;&quot;&quot;</span>
 <span id="L2">import argparse</span>
 <span id="L3">from decimal import Decimal</span>
 <span id="L4">import hashlib</span>
@@ -202,139 +202,181 @@
 <span id="L181">    proceeds = hold(backer_id, withdraw[&quot;block&quot;]) - hold(backer_id, prior)</span>
 <span id="L182">    prior_stake = position(backer_id, pools[&quot;validator&quot;], prior)[&quot;stake&quot;]</span>
 <span id="L183">    remaining = position(backer_id, pools[&quot;validator&quot;], withdraw[&quot;block&quot;])[&quot;stake&quot;]</span>
-<span id="L184">    redemption = dict(parent=prior, priorStake=prior_stake, remaining=remaining,</span>
-<span id="L185">                      liquidBefore=hold(backer_id, prior), liquidAfter=hold(backer_id, withdraw[&quot;block&quot;]))</span>
-<span id="L186">    require(remaining == 0</span>
-<span id="L187">            and proceeds == prior_stake and proceeds &gt;= positions[&quot;staker&quot;][&quot;after&quot;] and proceeds &gt; PRINCIPAL,</span>
-<span id="L188">            &quot;backer did not redeem earnings and principal&quot;)</span>
-<span id="L189">    return dict(genesis=chain.genesis, image=meta[&quot;image&quot;], runtime=chain.call(&quot;state_getRuntimeVersion&quot;, block)[&quot;specVersion&quot;],</span>
-<span id="L190">                ticker=TICKER, netuid=netuid, upstream=work, gradeBinding=binding, hostWalletVersion=version(&quot;bittensor-wallet&quot;),</span>
-<span id="L191">                registrationBurnGrains=10**9, receipts=receipts, owner=operator[&quot;address&quot;], staker=backer[&quot;address&quot;],</span>
-<span id="L192">                roles={role: {k: row[k] for k in (&quot;uid&quot;, &quot;hotkey&quot;, &quot;coldkey&quot;, &quot;staking_address&quot;)}</span>
-<span id="L193">                       for role, row in roster.items()},</span>
-<span id="L194">                payout=dict(height=height, hash=block, parent=parent, through=last[&quot;through&quot;], issued=last[&quot;issued&quot;],</span>
-<span id="L195">                            minerAward=mined, grossValidatorDividend=gross, ownerAward=owner,</span>
-<span id="L196">                            positionDeltas=deltas, positions=positions, backerDeposit=PRINCIPAL, backerWithdrawal=proceeds,</span>
-<span id="L197">                            redemption=redemption,</span>
-<span id="L198">                            alphaCustody=custody[&quot;subnets&quot;][TICKER], bids=0, asks=0))</span>
-<span id="L199"></span>
-<span id="L200"></span>
-<span id="L201">def verify_receipt(receipt):</span>
-<span id="L202">    &quot;&quot;&quot;Replay the off-chain work and arithmetic. Canonical block checks require the live node.&quot;&quot;&quot;</span>
-<span id="L203">    from bittensor_wallet import Keypair</span>
-<span id="L204">    from stocktensor_v11 import replay, SOURCE</span>
-<span id="L205"></span>
-<span id="L206">    work, binding = receipt[&quot;upstream&quot;], receipt[&quot;gradeBinding&quot;]</span>
-<span id="L207">    miner, validator = (receipt[&quot;roles&quot;][role] for role in (&quot;miner&quot;, &quot;validator&quot;))</span>
-<span id="L208">    grade, payout = receipt[&quot;receipts&quot;][&quot;grade&quot;], receipt[&quot;payout&quot;]</span>
-<span id="L209">    bundle = work[&quot;bundle&quot;]</span>
-<span id="L210">    digest = replay(bundle)</span>
-<span id="L211">    require(work[&quot;source&quot;] == SOURCE and work[&quot;sdk&quot;] == &quot;11.1.0&quot; and</span>
-<span id="L212">            digest == work[&quot;verification&quot;] and work[&quot;commitment&quot;] == f&quot;stx1:{bundle[&#x27;epoch&#x27;]}:{digest}&quot;,</span>
-<span id="L213">            &quot;signed bundle, commitment, SDK or source mismatch&quot;)</span>
-<span id="L214">    require(bundle[&quot;netuid&quot;] == receipt[&quot;netuid&quot;] and bundle[&quot;validator&quot;] == validator[&quot;hotkey&quot;] and</span>
-<span id="L215">            set(bundle[&quot;weights&quot;]) == {miner[&quot;hotkey&quot;]} and</span>
-<span id="L216">            Decimal(bundle[&quot;weights&quot;][miner[&quot;hotkey&quot;]]) == Decimal(str(work[&quot;score&quot;])) &gt; 0 and</span>
-<span id="L217">            work[&quot;weights&quot;] == [[miner[&quot;uid&quot;], work[&quot;score&quot;]]], &quot;grade does not match the signed bundle&quot;)</span>
-<span id="L218">    if &quot;grade&quot; in work or &quot;directoryBlock&quot; in work:</span>
-<span id="L219">        require(work.get(&quot;grade&quot;) == grade and work.get(&quot;directoryBlock&quot;) == work[&quot;serve&quot;][&quot;block&quot;],</span>
-<span id="L220">                &quot;worker acknowledgement does not match the recorded directory and finalized grade&quot;)</span>
-<span id="L221">    statement = grade_statement(receipt[&quot;genesis&quot;], receipt[&quot;netuid&quot;], validator[&quot;hotkey&quot;], miner[&quot;hotkey&quot;],</span>
-<span id="L222">                                miner[&quot;uid&quot;], work, grade)</span>
-<span id="L223">    require(binding[&quot;statement&quot;] == statement and Keypair(ss58_address=validator[&quot;hotkey&quot;]).verify(</span>
-<span id="L224">            signed_bytes(statement), bytes.fromhex(binding[&quot;signature&quot;])),</span>
-<span id="L225">            &quot;invalid validator signature binding grade to chain&quot;)</span>
-<span id="L226">    verify_payout(receipt)</span>
-<span id="L227"></span>
-<span id="L228"></span>
-<span id="L229">def verify_payout(receipt):</span>
-<span id="L230">    &quot;&quot;&quot;Recompute epoch splits, custody and stake/redemption changes from public observations.&quot;&quot;&quot;</span>
-<span id="L231">    payout, txs = receipt[&quot;payout&quot;], receipt[&quot;receipts&quot;]</span>
-<span id="L232">    work, grade = receipt[&quot;upstream&quot;], txs[&quot;grade&quot;]</span>
-<span id="L233">    require(txs[&quot;fund_backer_alpha&quot;][&quot;height&quot;] &lt; txs[&quot;back_validator&quot;][&quot;height&quot;] &lt; work[&quot;serve&quot;][&quot;height&quot;]</span>
-<span id="L234">            &lt; grade[&quot;height&quot;] &lt;= payout[&quot;height&quot;] &lt; txs[&quot;redeem_backer&quot;][&quot;height&quot;],</span>
-<span id="L235">            &quot;backing, work, grade and payout must be in order&quot;)</span>
-<span id="L236">    deltas = payout[&quot;positionDeltas&quot;]</span>
-<span id="L237">    for role in (&quot;miner&quot;, &quot;validator&quot;, &quot;staker&quot;):</span>
-<span id="L238">        position = payout[&quot;positions&quot;][role]</span>
-<span id="L239">        require(position[&quot;after&quot;] - position[&quot;before&quot;] == deltas[role] &gt; 0, &quot;unearned role balance&quot;)</span>
-<span id="L240">    issued = payout[&quot;issued&quot;]</span>
-<span id="L241">    require(issued == TEMPO * 250_000_000 and</span>
-<span id="L242">            payout[&quot;minerAward&quot;] == deltas[&quot;miner&quot;] == issued * 41 // 100 and</span>
-<span id="L243">            payout[&quot;grossValidatorDividend&quot;] == issued * 41 // 100 and payout[&quot;ownerAward&quot;] == issued * 18 // 100 and</span>
-<span id="L244">            abs(deltas[&quot;validator&quot;] + deltas[&quot;staker&quot;] - payout[&quot;grossValidatorDividend&quot;]) &lt;= 2,</span>
-<span id="L245">            &quot;epoch payout differs from the STOCK allocation&quot;)</span>
-<span id="L246">    pos = payout[&quot;positions&quot;][&quot;staker&quot;]</span>
-<span id="L247">    principal = payout[&quot;backerDeposit&quot;]</span>
-<span id="L248">    require(pos[&quot;principal&quot;] == principal == PRINCIPAL and</span>
-<span id="L249">            pos[&quot;earnedBefore&quot;] == max(0, pos[&quot;before&quot;] - principal) and</span>
-<span id="L250">            pos[&quot;earnedAfter&quot;] == max(0, pos[&quot;after&quot;] - principal) and pos[&quot;earnedAfter&quot;] &gt; pos[&quot;earnedBefore&quot;],</span>
-<span id="L251">            &quot;staker earnings do not reconcile with the original principal&quot;)</span>
-<span id="L252">    amount = payout[&quot;backerWithdrawal&quot;]</span>
-<span id="L253">    redeem = payout.get(&quot;redemption&quot;)</span>
-<span id="L254">    if redeem is not None:</span>
-<span id="L255">        require(redeem[&quot;remaining&quot;] == 0 and redeem[&quot;priorStake&quot;] &gt;= pos[&quot;after&quot;] and</span>
-<span id="L256">                amount == redeem[&quot;priorStake&quot;] == redeem[&quot;liquidAfter&quot;] - redeem[&quot;liquidBefore&quot;],</span>
-<span id="L257">                &quot;withdrawal does not equal the redeemed position&quot;)</span>
-<span id="L258">        if payout[&quot;height&quot;] + 1 == txs[&quot;redeem_backer&quot;][&quot;height&quot;]:</span>
-<span id="L259">            require(redeem[&quot;parent&quot;] == payout[&quot;hash&quot;] and redeem[&quot;priorStake&quot;] == pos[&quot;after&quot;],</span>
-<span id="L260">                    &quot;redemption parent differs from its immediately preceding payout&quot;)</span>
-<span id="L261">    else:</span>
-<span id="L262">        # Earlier recordings omit the redemption snapshot. Adjacent finalized</span>
-<span id="L263">        # blocks are the only case in which that amount is already recoverable.</span>
-<span id="L264">        require(txs[&quot;redeem_backer&quot;][&quot;height&quot;] == payout[&quot;height&quot;] + 1 and amount == pos[&quot;after&quot;],</span>
-<span id="L265">                &quot;unknown redemption amount after later activity&quot;)</span>
-<span id="L266">    custody = payout[&quot;alphaCustody&quot;]</span>
-<span id="L267">    circulating = sum(custody[key] for key in (&quot;liquid&quot;, &quot;asks&quot;, &quot;tasks&quot;, &quot;services&quot;, &quot;staked&quot;))</span>
-<span id="L268">    require(custody[&quot;circulating&quot;] == circulating == custody[&quot;issued&quot;] - custody[&quot;burned&quot;]</span>
-<span id="L269">            and custody[&quot;issued&quot;] &gt;= issued and payout[&quot;bids&quot;] == payout[&quot;asks&quot;] == 0,</span>
-<span id="L270">            &quot;custody, circulating alpha and issuance differ&quot;)</span>
-<span id="L271"></span>
-<span id="L272"></span>
-<span id="L273">def build_evidence(chain, node_image, block):</span>
-<span id="L274">    from stocktensor_v11 import IMAGE as worker_image</span>
-<span id="L275"></span>
-<span id="L276">    def docker(*args):</span>
-<span id="L277">        return subprocess.check_output([&quot;docker&quot;, *args], text=True, timeout=60).strip()</span>
-<span id="L278"></span>
-<span id="L279">    # Hash actual :code via RPC; separately compare the Wasm packaged with the selected image.</span>
-<span id="L280">    code = chain.call(&quot;state_getStorage&quot;, &quot;0x3a636f6465&quot;, block)</span>
-<span id="L281">    require(isinstance(code, str) and code.startswith(&quot;0x&quot;), &quot;runtime Wasm absent from anchored state&quot;)</span>
-<span id="L282">    digest = hashlib.sha256(bytes.fromhex(code[2:])).hexdigest()</span>
-<span id="L283">    checksums = docker(&quot;run&quot;, &quot;--rm&quot;, &quot;--pull=never&quot;, &quot;--network&quot;, &quot;none&quot;, node_image, &quot;sha256sum&quot;,</span>
-<span id="L284">                       &quot;/usr/local/bin/silt-sdk-node&quot;, &quot;/usr/local/share/silt/runtime.wasm&quot;).splitlines()</span>
-<span id="L285">    require(checksums[1].split()[0] == digest, &quot;image Wasm differs from the running chain&quot;)</span>
-<span id="L286">    return dict(genesis=chain.genesis, runtimeWasmSha256=digest, nodeSha256=checksums[0].split()[0],</span>
-<span id="L287">                imageId=docker(&quot;image&quot;, &quot;inspect&quot;, &quot;--format&quot;, &quot;{{.Id}}&quot;, node_image),</span>
-<span id="L288">                workerImageId=docker(&quot;image&quot;, &quot;inspect&quot;, &quot;--format&quot;, &quot;{{.Id}}&quot;, worker_image))</span>
-<span id="L289"></span>
-<span id="L290"></span>
-<span id="L291">def run(image, wallet, out, worker):</span>
-<span id="L292">    os.umask(0o077)</span>
-<span id="L293">    with tempfile.TemporaryDirectory(prefix=&quot;silt-external-subnet-&quot;) as folder:</span>
-<span id="L294">        home = Path(folder).resolve() / &quot;chain&quot;</span>
-<span id="L295">        with practice_node(home, image, Path(wallet).resolve()) as (chain, operator, meta):</span>
-<span id="L296">            result = exercise(chain, operator, home, meta, worker)</span>
-<span id="L297">            result[&quot;artifacts&quot;] = build_evidence(chain, image, chain.genesis)</span>
-<span id="L298">    verify_receipt(result)</span>
-<span id="L299">    with Path(out).open(&quot;x&quot;) as f:</span>
-<span id="L300">        json.dump(result, f, indent=2, allow_nan=False)</span>
-<span id="L301">        f.write(&quot;\n&quot;)</span>
-<span id="L302">    print(&quot;Verified miner, validator and separate holder earned alpha&quot;, flush=True)</span>
-<span id="L303"></span>
+<span id="L184">    def book_counts(at):</span>
+<span id="L185">        orders = query(&quot;Book&quot;, at)</span>
+<span id="L186">        return {side: len(orders[side]) for side in (&quot;bids&quot;, &quot;asks&quot;)}</span>
+<span id="L187">    books = {&quot;before&quot;: book_counts(prior), &quot;after&quot;: book_counts(withdraw[&quot;block&quot;])}</span>
+<span id="L188">    require(all(count == 0 for snapshot in books.values() for count in snapshot.values()),</span>
+<span id="L189">            &quot;unstaking must return spendable STOCK with both sides of the book empty&quot;)</span>
+<span id="L190">    redemption = dict(book=books, parent=prior, priorStake=prior_stake, remaining=remaining,</span>
+<span id="L191">                      liquidBefore=hold(backer_id, prior), liquidAfter=hold(backer_id, withdraw[&quot;block&quot;]))</span>
+<span id="L192">    require(remaining == 0</span>
+<span id="L193">            and proceeds == prior_stake and proceeds &gt;= positions[&quot;staker&quot;][&quot;after&quot;] and proceeds &gt; PRINCIPAL,</span>
+<span id="L194">            &quot;backer did not redeem earnings and principal&quot;)</span>
+<span id="L195">    if &quot;launch&quot; in meta:</span>
+<span id="L196">        next_height = withdraw[&quot;height&quot;] + 1</span>
+<span id="L197">        wait_for(chain.head, lambda tip: tip[0] &gt;= next_height, &quot;free STOCK after unstaking&quot;)</span>
+<span id="L198">        next_block = chain.call(&quot;chain_getBlockHash&quot;, next_height)</span>
+<span id="L199">        retained = dict(height=next_height, block=next_block, liquid=hold(backer_id, next_block),</span>
+<span id="L200">                        staked=position(backer_id, pools[&quot;validator&quot;], next_block)[&quot;stake&quot;])</span>
+<span id="L201">        require(chain.call(&quot;chain_getHeader&quot;, next_block)[&quot;parentHash&quot;] == withdraw[&quot;block&quot;]</span>
+<span id="L202">                and retained[&quot;liquid&quot;] == redemption[&quot;liquidAfter&quot;] and retained[&quot;staked&quot;] == 0,</span>
+<span id="L203">                &quot;unstaked STOCK did not remain free at the next finalized block&quot;)</span>
+<span id="L204">        redemption[&quot;nextBlock&quot;] = retained</span>
+<span id="L205">    return dict(genesis=chain.genesis, image=meta[&quot;image&quot;], runtime=chain.call(&quot;state_getRuntimeVersion&quot;, block)[&quot;specVersion&quot;],</span>
+<span id="L206">                ticker=TICKER, netuid=netuid, upstream=work, gradeBinding=binding, hostWalletVersion=version(&quot;bittensor-wallet&quot;),</span>
+<span id="L207">                registrationBurnGrains=10**9, receipts=receipts, owner=operator[&quot;address&quot;], staker=backer[&quot;address&quot;],</span>
+<span id="L208">                roles={role: {k: row[k] for k in (&quot;uid&quot;, &quot;hotkey&quot;, &quot;coldkey&quot;, &quot;staking_address&quot;)}</span>
+<span id="L209">                       for role, row in roster.items()},</span>
+<span id="L210">                payout=dict(height=height, hash=block, parent=parent, through=last[&quot;through&quot;], issued=last[&quot;issued&quot;],</span>
+<span id="L211">                            minerAward=mined, grossValidatorDividend=gross, ownerAward=owner,</span>
+<span id="L212">                            positionDeltas=deltas, positions=positions, backerDeposit=PRINCIPAL, backerWithdrawal=proceeds,</span>
+<span id="L213">                            redemption=redemption,</span>
+<span id="L214">                            alphaCustody=custody[&quot;subnets&quot;][TICKER], bids=0, asks=0))</span>
+<span id="L215"></span>
+<span id="L216"></span>
+<span id="L217">def verify_receipt(receipt):</span>
+<span id="L218">    &quot;&quot;&quot;Replay the off-chain work and arithmetic. Canonical block checks require the live node.&quot;&quot;&quot;</span>
+<span id="L219">    from bittensor_wallet import Keypair</span>
+<span id="L220">    from stocktensor_v11 import replay, SOURCE</span>
+<span id="L221"></span>
+<span id="L222">    work, binding = receipt[&quot;upstream&quot;], receipt[&quot;gradeBinding&quot;]</span>
+<span id="L223">    miner, validator = (receipt[&quot;roles&quot;][role] for role in (&quot;miner&quot;, &quot;validator&quot;))</span>
+<span id="L224">    grade = receipt[&quot;receipts&quot;][&quot;grade&quot;]</span>
+<span id="L225">    bundle = work[&quot;bundle&quot;]</span>
+<span id="L226">    digest = replay(bundle)</span>
+<span id="L227">    require(work[&quot;source&quot;] == SOURCE and work[&quot;sdk&quot;] == &quot;11.1.0&quot; and</span>
+<span id="L228">            digest == work[&quot;verification&quot;] and work[&quot;commitment&quot;] == f&quot;stx1:{bundle[&#x27;epoch&#x27;]}:{digest}&quot;,</span>
+<span id="L229">            &quot;signed bundle, commitment, SDK or source mismatch&quot;)</span>
+<span id="L230">    require(bundle[&quot;netuid&quot;] == receipt[&quot;netuid&quot;] and bundle[&quot;validator&quot;] == validator[&quot;hotkey&quot;] and</span>
+<span id="L231">            set(bundle[&quot;weights&quot;]) == {miner[&quot;hotkey&quot;]} and</span>
+<span id="L232">            Decimal(bundle[&quot;weights&quot;][miner[&quot;hotkey&quot;]]) == Decimal(str(work[&quot;score&quot;])) &gt; 0 and</span>
+<span id="L233">            work[&quot;weights&quot;] == [[miner[&quot;uid&quot;], work[&quot;score&quot;]]], &quot;grade does not match the signed bundle&quot;)</span>
+<span id="L234">    if &quot;grade&quot; in work or &quot;directoryBlock&quot; in work:</span>
+<span id="L235">        require(work.get(&quot;grade&quot;) == grade and work.get(&quot;directoryBlock&quot;) == work[&quot;serve&quot;][&quot;block&quot;],</span>
+<span id="L236">                &quot;worker acknowledgement does not match the recorded directory and finalized grade&quot;)</span>
+<span id="L237">    statement = grade_statement(receipt[&quot;genesis&quot;], receipt[&quot;netuid&quot;], validator[&quot;hotkey&quot;], miner[&quot;hotkey&quot;],</span>
+<span id="L238">                                miner[&quot;uid&quot;], work, grade)</span>
+<span id="L239">    require(binding[&quot;statement&quot;] == statement and Keypair(ss58_address=validator[&quot;hotkey&quot;]).verify(</span>
+<span id="L240">            signed_bytes(statement), bytes.fromhex(binding[&quot;signature&quot;])),</span>
+<span id="L241">            &quot;invalid validator signature binding grade to chain&quot;)</span>
+<span id="L242">    if receipt.get(&quot;launch&quot;) or receipt[&quot;runtime&quot;] == 28:</span>
+<span id="L243">        launch = receipt[&quot;launch&quot;]</span>
+<span id="L244">        require(receipt[&quot;runtime&quot;] == 28 and launch[&quot;genesis&quot;] == receipt[&quot;genesis&quot;] == receipt[&quot;artifacts&quot;][&quot;genesis&quot;]</span>
+<span id="L245">                and launch[&quot;minimumLaunchValidators&quot;] == len(launch[&quot;electedStakeGrains&quot;]) == 4</span>
+<span id="L246">                and all(stake &gt; 0 for stake in launch[&quot;electedStakeGrains&quot;].values())</span>
+<span id="L247">                and launch[&quot;minimumSigners&quot;] == 3 and launch[&quot;agreeingNodes&quot;] == 5</span>
+<span id="L248">                and launch[&quot;electionHeight&quot;] &lt; launch[&quot;finalMiningHeight&quot;]</span>
+<span id="L249">                and launch[&quot;firstStakingHeight&quot;] == launch[&quot;finalMiningHeight&quot;] + 1 &lt; receipt[&quot;receipts&quot;][&quot;register&quot;][&quot;height&quot;],</span>
+<span id="L250">                &quot;expected a common four-validator v28 handoff before subnet registration&quot;)</span>
+<span id="L251">    verify_payout(receipt)</span>
+<span id="L252"></span>
+<span id="L253"></span>
+<span id="L254">def verify_payout(receipt):</span>
+<span id="L255">    &quot;&quot;&quot;Recompute epoch splits, custody and stake/redemption changes from public observations.&quot;&quot;&quot;</span>
+<span id="L256">    payout, txs = receipt[&quot;payout&quot;], receipt[&quot;receipts&quot;]</span>
+<span id="L257">    work, grade = receipt[&quot;upstream&quot;], txs[&quot;grade&quot;]</span>
+<span id="L258">    require(txs[&quot;fund_backer_alpha&quot;][&quot;height&quot;] &lt; txs[&quot;back_validator&quot;][&quot;height&quot;] &lt; work[&quot;serve&quot;][&quot;height&quot;]</span>
+<span id="L259">            &lt; grade[&quot;height&quot;] &lt;= payout[&quot;height&quot;] &lt; txs[&quot;redeem_backer&quot;][&quot;height&quot;],</span>
+<span id="L260">            &quot;backing, work, grade and payout must be in order&quot;)</span>
+<span id="L261">    deltas = payout[&quot;positionDeltas&quot;]</span>
+<span id="L262">    for role in (&quot;miner&quot;, &quot;validator&quot;, &quot;staker&quot;):</span>
+<span id="L263">        position = payout[&quot;positions&quot;][role]</span>
+<span id="L264">        require(position[&quot;after&quot;] - position[&quot;before&quot;] == deltas[role] &gt; 0, &quot;unearned role balance&quot;)</span>
+<span id="L265">    issued = payout[&quot;issued&quot;]</span>
+<span id="L266">    require(issued == TEMPO * 250_000_000 and</span>
+<span id="L267">            payout[&quot;minerAward&quot;] == deltas[&quot;miner&quot;] == issued * 41 // 100 and</span>
+<span id="L268">            payout[&quot;grossValidatorDividend&quot;] == issued * 41 // 100 and payout[&quot;ownerAward&quot;] == issued * 18 // 100 and</span>
+<span id="L269">            abs(deltas[&quot;validator&quot;] + deltas[&quot;staker&quot;] - payout[&quot;grossValidatorDividend&quot;]) &lt;= 2,</span>
+<span id="L270">            &quot;epoch payout differs from the STOCK allocation&quot;)</span>
+<span id="L271">    pos = payout[&quot;positions&quot;][&quot;staker&quot;]</span>
+<span id="L272">    principal = payout[&quot;backerDeposit&quot;]</span>
+<span id="L273">    require(pos[&quot;principal&quot;] == principal == PRINCIPAL and</span>
+<span id="L274">            pos[&quot;earnedBefore&quot;] == max(0, pos[&quot;before&quot;] - principal) and</span>
+<span id="L275">            pos[&quot;earnedAfter&quot;] == max(0, pos[&quot;after&quot;] - principal) and pos[&quot;earnedAfter&quot;] &gt; pos[&quot;earnedBefore&quot;],</span>
+<span id="L276">            &quot;staker earnings do not reconcile with the original principal&quot;)</span>
+<span id="L277">    amount = payout[&quot;backerWithdrawal&quot;]</span>
+<span id="L278">    redeem = payout.get(&quot;redemption&quot;)</span>
+<span id="L279">    if receipt[&quot;runtime&quot;] == 28:</span>
+<span id="L280">        require(redeem and redeem.get(&quot;book&quot;) == {</span>
+<span id="L281">                &quot;before&quot;: {&quot;bids&quot;: 0, &quot;asks&quot;: 0}, &quot;after&quot;: {&quot;bids&quot;: 0, &quot;asks&quot;: 0}},</span>
+<span id="L282">                &quot;expected an empty order book before and after unstaking&quot;)</span>
+<span id="L283">        held = redeem.get(&quot;nextBlock&quot;)</span>
+<span id="L284">        require(held and held[&quot;height&quot;] == txs[&quot;redeem_backer&quot;][&quot;height&quot;] + 1</span>
+<span id="L285">                and held[&quot;liquid&quot;] == redeem[&quot;liquidAfter&quot;] and held[&quot;staked&quot;] == 0,</span>
+<span id="L286">                &quot;unstaked alpha did not remain in the free balance&quot;)</span>
+<span id="L287">    if redeem is not None:</span>
+<span id="L288">        require(redeem[&quot;remaining&quot;] == 0 and redeem[&quot;priorStake&quot;] &gt;= pos[&quot;after&quot;] and</span>
+<span id="L289">                amount == redeem[&quot;priorStake&quot;] == redeem[&quot;liquidAfter&quot;] - redeem[&quot;liquidBefore&quot;],</span>
+<span id="L290">                &quot;withdrawal does not equal the redeemed position&quot;)</span>
+<span id="L291">        if payout[&quot;height&quot;] + 1 == txs[&quot;redeem_backer&quot;][&quot;height&quot;]:</span>
+<span id="L292">            require(redeem[&quot;parent&quot;] == payout[&quot;hash&quot;] and redeem[&quot;priorStake&quot;] == pos[&quot;after&quot;],</span>
+<span id="L293">                    &quot;redemption parent differs from its immediately preceding payout&quot;)</span>
+<span id="L294">    else:</span>
+<span id="L295">        # Earlier recordings omit the redemption snapshot. Adjacent finalized</span>
+<span id="L296">        # blocks are the only case in which that amount is already recoverable.</span>
+<span id="L297">        require(txs[&quot;redeem_backer&quot;][&quot;height&quot;] == payout[&quot;height&quot;] + 1 and amount == pos[&quot;after&quot;],</span>
+<span id="L298">                &quot;unknown redemption amount after later activity&quot;)</span>
+<span id="L299">    custody = payout[&quot;alphaCustody&quot;]</span>
+<span id="L300">    circulating = sum(custody[key] for key in (&quot;liquid&quot;, &quot;asks&quot;, &quot;tasks&quot;, &quot;services&quot;, &quot;staked&quot;))</span>
+<span id="L301">    require(custody[&quot;circulating&quot;] == circulating == custody[&quot;issued&quot;] - custody[&quot;burned&quot;]</span>
+<span id="L302">            and custody[&quot;issued&quot;] &gt;= issued and payout[&quot;bids&quot;] == payout[&quot;asks&quot;] == 0,</span>
+<span id="L303">            &quot;custody, circulating alpha and issuance differ&quot;)</span>
 <span id="L304"></span>
-<span id="L305">if __name__ == &quot;__main__&quot;:</span>
-<span id="L306">    if len(sys.argv) == 3 and sys.argv[1] == &quot;--verify-receipt&quot;:</span>
-<span id="L307">        verify_receipt(json.loads(Path(sys.argv[2]).read_text()))</span>
-<span id="L308">        print(&quot;Verified the signed forecast bundle, signed Silt grade binding and payout arithmetic.&quot;)</span>
-<span id="L309">        sys.exit(0)</span>
-<span id="L310">    from stocktensor_v11 import worker</span>
-<span id="L311">    parser = argparse.ArgumentParser(description=__doc__)</span>
-<span id="L312">    parser.add_argument(&quot;--image&quot;, required=True, help=&quot;Local Silt node image&quot;)</span>
-<span id="L313">    parser.add_argument(&quot;--wallet&quot;, type=Path, required=True, help=&quot;silt-wallet, next to silt-custody&quot;)</span>
-<span id="L314">    parser.add_argument(&quot;--output&quot;, type=Path, required=True, help=&quot;New file for the public receipt&quot;)</span>
-<span id="L315">    args = parser.parse_args()</span>
-<span id="L316">    require(not args.output.exists(), &quot;choose a new output file&quot;)</span>
-<span id="L317">    require(args.wallet.is_file() and args.wallet.with_name(&quot;silt-custody&quot;).is_file(),</span>
-<span id="L318">            &quot;build the host wallet and custody binaries first&quot;)</span>
-<span id="L319">    run(args.image, args.wallet, args.output, worker)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>
+<span id="L305"></span>
+<span id="L306">def build_evidence(chain, node_image, block):</span>
+<span id="L307">    from stocktensor_v11 import IMAGE as worker_image</span>
+<span id="L308"></span>
+<span id="L309">    def docker(*args):</span>
+<span id="L310">        return subprocess.check_output([&quot;docker&quot;, *args], text=True, timeout=60).strip()</span>
+<span id="L311"></span>
+<span id="L312">    # Hash actual :code via RPC; separately compare the Wasm packaged with the selected image.</span>
+<span id="L313">    code = chain.call(&quot;state_getStorage&quot;, &quot;0x3a636f6465&quot;, block)</span>
+<span id="L314">    require(isinstance(code, str) and code.startswith(&quot;0x&quot;), &quot;runtime Wasm absent from anchored state&quot;)</span>
+<span id="L315">    digest = hashlib.sha256(bytes.fromhex(code[2:])).hexdigest()</span>
+<span id="L316">    checksums = docker(&quot;run&quot;, &quot;--rm&quot;, &quot;--pull=never&quot;, &quot;--network&quot;, &quot;none&quot;, node_image, &quot;sha256sum&quot;,</span>
+<span id="L317">                       &quot;/usr/local/bin/silt-sdk-node&quot;, &quot;/usr/local/share/silt/runtime.wasm&quot;).splitlines()</span>
+<span id="L318">    require(checksums[1].split()[0] == digest, &quot;image Wasm differs from the running chain&quot;)</span>
+<span id="L319">    return dict(genesis=chain.genesis, runtimeWasmSha256=digest, nodeSha256=checksums[0].split()[0],</span>
+<span id="L320">                imageId=docker(&quot;image&quot;, &quot;inspect&quot;, &quot;--format&quot;, &quot;{{.Id}}&quot;, node_image),</span>
+<span id="L321">                workerImageId=docker(&quot;image&quot;, &quot;inspect&quot;, &quot;--format&quot;, &quot;{{.Id}}&quot;, worker_image))</span>
+<span id="L322"></span>
+<span id="L323"></span>
+<span id="L324">def run(image, wallet, out, worker, *, four_validator_v28=False):</span>
+<span id="L325">    os.umask(0o077)</span>
+<span id="L326">    with tempfile.TemporaryDirectory(prefix=&quot;silt-external-subnet-&quot;) as folder:</span>
+<span id="L327">        home = Path(folder).resolve() / &quot;chain&quot;</span>
+<span id="L328">        if four_validator_v28:</span>
+<span id="L329">            from sdk_funded_localnet import launch_funded_localnet</span>
+<span id="L330">            node = launch_funded_localnet(home, image, Path(wallet).resolve(), expected_version=28)</span>
+<span id="L331">        else:</span>
+<span id="L332">            node = practice_node(home, image, Path(wallet).resolve())</span>
+<span id="L333">        with node as (chain, operator, meta):</span>
+<span id="L334">            result = exercise(chain, operator, home, meta, worker)</span>
+<span id="L335">            result[&quot;artifacts&quot;] = build_evidence(chain, meta[&quot;image&quot;], chain.genesis)</span>
+<span id="L336">            if four_validator_v28:</span>
+<span id="L337">                result[&quot;launch&quot;] = meta[&quot;launch&quot;]</span>
+<span id="L338">    verify_receipt(result)</span>
+<span id="L339">    with Path(out).open(&quot;x&quot;) as f:</span>
+<span id="L340">        json.dump(result, f, indent=2, allow_nan=False)</span>
+<span id="L341">        f.write(&quot;\n&quot;)</span>
+<span id="L342">    print(&quot;Verified miner, validator, staker and owner earned alpha, and unstaked alpha returned to the staker.&quot;, flush=True)</span>
+<span id="L343"></span>
+<span id="L344"></span>
+<span id="L345">if __name__ == &quot;__main__&quot;:</span>
+<span id="L346">    if len(sys.argv) == 3 and sys.argv[1] == &quot;--verify-receipt&quot;:</span>
+<span id="L347">        verify_receipt(json.loads(Path(sys.argv[2]).read_text()))</span>
+<span id="L348">        print(&quot;Verified the signed forecast bundle, signed Silt grade binding and payout arithmetic.&quot;)</span>
+<span id="L349">        sys.exit(0)</span>
+<span id="L350">    from stocktensor_v11 import worker</span>
+<span id="L351">    parser = argparse.ArgumentParser(description=__doc__)</span>
+<span id="L352">    parser.add_argument(&quot;--image&quot;, required=True, help=&quot;Local Silt node image&quot;)</span>
+<span id="L353">    parser.add_argument(&quot;--four-validator-v28&quot;, action=&quot;store_true&quot;,</span>
+<span id="L354">                        help=&quot;launch four funded validators and one observer, require v28 NPoS at registration&quot;)</span>
+<span id="L355">    parser.add_argument(&quot;--wallet&quot;, type=Path, required=True, help=&quot;silt-wallet, next to silt-custody&quot;)</span>
+<span id="L356">    parser.add_argument(&quot;--output&quot;, type=Path, required=True, help=&quot;New file for the public receipt&quot;)</span>
+<span id="L357">    args = parser.parse_args()</span>
+<span id="L358">    require(not args.output.exists(), &quot;choose a new output file&quot;)</span>
+<span id="L359">    require(args.wallet.is_file() and args.wallet.with_name(&quot;silt-custody&quot;).is_file(),</span>
+<span id="L360">            &quot;build the host wallet and custody binaries first&quot;)</span>
+<span id="L361">    run(args.image, args.wallet, args.output, worker, four_validator_v28=args.four_validator_v28)</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

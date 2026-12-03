@@ -113,7 +113,10 @@ class Node:
     blocks_pruning = "archive"
     state_pruning = "archive"
 
-    def __init__(self, index, run, image, stack, networks, subnets, raw, label):
+    def __init__(self, index, run, image, stack, networks, subnets, raw, label, *, observer_port=None):
+        require(observer_port is None or index == 4, "only the observer may publish RPC")
+        self.observer_port = observer_port
+        self.endpoint = f"http://127.0.0.1:{observer_port or 9944}"
         self.index = index
         self.side = 0 if index < 2 else 1
         self.name = f"{run}-{index}"
@@ -135,6 +138,7 @@ class Node:
             networks[self.side],
             "--ip",
             self.local,
+            *(["-p", f"127.0.0.1:{observer_port}:{observer_port}"] if observer_port else []),
             "--mount",
             f"type=volume,source={volume},target={DATA}",
             image,
@@ -176,7 +180,7 @@ class Node:
                 "-c",
                 RPC_SCRIPT,
                 CLIENTS,
-                RPC,
+                self.endpoint,
                 method,
                 stdin=json.dumps(params),
             )
@@ -189,7 +193,7 @@ class Node:
                 "-c",
                 QUERY,
                 CLIENTS,
-                RPC,
+                self.endpoint,
                 self.genesis,
                 block,
                 stdin=json.dumps(what),
@@ -212,7 +216,9 @@ class Node:
             "--listen-addr",
             "/ip4/0.0.0.0/tcp/30333",
             "--rpc-port",
-            "9944",
+            str(self.observer_port or 9944),
+            *(["--rpc-external", "--rpc-methods", "safe", "--rpc-cors", self.endpoint]
+              if self.observer_port else []),
             "--no-telemetry",
             "--no-mdns",
             "--allow-private-ip",
@@ -278,7 +284,7 @@ class Node:
         script = Path(__file__).with_name("sdk_checkpoints.py").read_text()
         try:
             view = json.loads(
-                self.inside("python3", "-c", script, CLIENTS, RPC, timeout=90)
+                self.inside("python3", "-c", script, CLIENTS, self.endpoint, timeout=90)
             )
             return {"node": self.index, **view}
         except (RuntimeError, ValueError) as err:
@@ -301,7 +307,7 @@ class Node:
                 "python3",
                 CLIENTS + "/sdk_custody.py",
                 "--rpc",
-                RPC,
+                self.endpoint,
                 "--height",
                 str(h),
                 "--decoder",
@@ -311,12 +317,13 @@ class Node:
         )
 
 
-def boot_network(stack, run, label):
+def boot_network(stack, run, label, *, publish_observer=False):
     names = []
     nets = []
     for suffix in ("left", "right", "shared"):
         name = run + "-" + suffix
-        docker("network", "create", "--internal", "--label", label, name)
+        internal = [] if publish_observer and suffix == "right" else ["--internal"]
+        docker("network", "create", *internal, "--label", label, name)
         stack.callback(docker, "network", "rm", name)
         cfg = json.loads(docker("network", "inspect", name))[0]["IPAM"]["Config"]
         net = next(

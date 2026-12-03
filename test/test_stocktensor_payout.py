@@ -17,6 +17,20 @@ class RecordedPayout(unittest.TestCase):
     def test_finalized_record_and_lifetime_earnings(self):
         verify_payout(self.receipt)
 
+    def test_v28_unstake_stays_liquid_on_an_empty_book(self):
+        record = json.loads((ROOT / "substrate/localnet/verified-sdk-v28-stocktensor.json").read_text())
+        verify_payout(record)
+        for path in (("book", "before", "bids"), ("book", "after", "asks"),
+                     ("nextBlock", "liquid"), ("nextBlock", "staked")):
+            with self.subTest(field=path):
+                changed = copy.deepcopy(record)
+                view = changed["payout"]["redemption"]
+                for key in path[:-1]:
+                    view = view[key]
+                view[path[-1]] += 1
+                with self.assertRaises(ValueError):
+                    verify_payout(changed)
+
     def test_reject_inconsistent_business_records(self):
         fields = [
             ("payout", "positions", "staker", "principal"),

@@ -10,6 +10,8 @@ The earliest qualifying election is at block 371,200. Miners then produce anothe
 
 After the switch, three of four elected validators can keep finalizing blocks if their signatures represent **strictly more than two-thirds of all elected backing** and meet the network’s minimum signing stake. With four equally backed validators, the other three represent 75%. If they fall short of either stake requirement, finality waits for enough signing stake to return.
 
+On a five-node localnet, one validator held exactly one-third of the elected backing. When that operator stopped, the other three held at finalized block 49. When it returned, all five nodes agreed through block 55. Each of the six new blocks paid 0.25 SILT once. A single operator with that much backing can interrupt transfers, trades and unstaking while it is offline. Operators can reduce this risk by spreading backing and running validators on independent machines. [One-third outage and recovery receipt](../substrate/localnet/verified-sdk-v28-exact-third-recovery.json)
+
 A public mainnet release still needs a genesis hash, stake requirements, mining parameters and join information. [SILT tokenomics and handoff parameters](tokenomics.md)
 
 ## What a node does

@@ -1,4 +1,4 @@
-"""Rehearse Stocktensor on a fresh Silt chain and verify the three participants' earned alpha."""
+"""Rehearse Stocktensor on a fresh Silt chain and verify miner, validator, staker and owner alpha."""
 import argparse
 from decimal import Decimal
 import hashlib
@@ -181,11 +181,27 @@ def exercise(chain, operator, home, meta, worker):
     proceeds = hold(backer_id, withdraw["block"]) - hold(backer_id, prior)
     prior_stake = position(backer_id, pools["validator"], prior)["stake"]
     remaining = position(backer_id, pools["validator"], withdraw["block"])["stake"]
-    redemption = dict(parent=prior, priorStake=prior_stake, remaining=remaining,
+    def book_counts(at):
+        orders = query("Book", at)
+        return {side: len(orders[side]) for side in ("bids", "asks")}
+    books = {"before": book_counts(prior), "after": book_counts(withdraw["block"])}
+    require(all(count == 0 for snapshot in books.values() for count in snapshot.values()),
+            "unstaking must return spendable STOCK with both sides of the book empty")
+    redemption = dict(book=books, parent=prior, priorStake=prior_stake, remaining=remaining,
                       liquidBefore=hold(backer_id, prior), liquidAfter=hold(backer_id, withdraw["block"]))
     require(remaining == 0
             and proceeds == prior_stake and proceeds >= positions["staker"]["after"] and proceeds > PRINCIPAL,
             "backer did not redeem earnings and principal")
+    if "launch" in meta:
+        next_height = withdraw["height"] + 1
+        wait_for(chain.head, lambda tip: tip[0] >= next_height, "free STOCK after unstaking")
+        next_block = chain.call("chain_getBlockHash", next_height)
+        retained = dict(height=next_height, block=next_block, liquid=hold(backer_id, next_block),
+                        staked=position(backer_id, pools["validator"], next_block)["stake"])
+        require(chain.call("chain_getHeader", next_block)["parentHash"] == withdraw["block"]
+                and retained["liquid"] == redemption["liquidAfter"] and retained["staked"] == 0,
+                "unstaked STOCK did not remain free at the next finalized block")
+        redemption["nextBlock"] = retained
     return dict(genesis=chain.genesis, image=meta["image"], runtime=chain.call("state_getRuntimeVersion", block)["specVersion"],
                 ticker=TICKER, netuid=netuid, upstream=work, gradeBinding=binding, hostWalletVersion=version("bittensor-wallet"),
                 registrationBurnGrains=10**9, receipts=receipts, owner=operator["address"], staker=backer["address"],
@@ -205,7 +221,7 @@ def verify_receipt(receipt):
 
     work, binding = receipt["upstream"], receipt["gradeBinding"]
     miner, validator = (receipt["roles"][role] for role in ("miner", "validator"))
-    grade, payout = receipt["receipts"]["grade"], receipt["payout"]
+    grade = receipt["receipts"]["grade"]
     bundle = work["bundle"]
     digest = replay(bundle)
     require(work["source"] == SOURCE and work["sdk"] == "11.1.0" and
@@ -223,6 +239,15 @@ def verify_receipt(receipt):
     require(binding["statement"] == statement and Keypair(ss58_address=validator["hotkey"]).verify(
             signed_bytes(statement), bytes.fromhex(binding["signature"])),
             "invalid validator signature binding grade to chain")
+    if receipt.get("launch") or receipt["runtime"] == 28:
+        launch = receipt["launch"]
+        require(receipt["runtime"] == 28 and launch["genesis"] == receipt["genesis"] == receipt["artifacts"]["genesis"]
+                and launch["minimumLaunchValidators"] == len(launch["electedStakeGrains"]) == 4
+                and all(stake > 0 for stake in launch["electedStakeGrains"].values())
+                and launch["minimumSigners"] == 3 and launch["agreeingNodes"] == 5
+                and launch["electionHeight"] < launch["finalMiningHeight"]
+                and launch["firstStakingHeight"] == launch["finalMiningHeight"] + 1 < receipt["receipts"]["register"]["height"],
+                "expected a common four-validator v28 handoff before subnet registration")
     verify_payout(receipt)
 
 
@@ -251,6 +276,14 @@ def verify_payout(receipt):
             "staker earnings do not reconcile with the original principal")
     amount = payout["backerWithdrawal"]
     redeem = payout.get("redemption")
+    if receipt["runtime"] == 28:
+        require(redeem and redeem.get("book") == {
+                "before": {"bids": 0, "asks": 0}, "after": {"bids": 0, "asks": 0}},
+                "expected an empty order book before and after unstaking")
+        held = redeem.get("nextBlock")
+        require(held and held["height"] == txs["redeem_backer"]["height"] + 1
+                and held["liquid"] == redeem["liquidAfter"] and held["staked"] == 0,
+                "unstaked alpha did not remain in the free balance")
     if redeem is not None:
         require(redeem["remaining"] == 0 and redeem["priorStake"] >= pos["after"] and
                 amount == redeem["priorStake"] == redeem["liquidAfter"] - redeem["liquidBefore"],
@@ -288,18 +321,25 @@ def build_evidence(chain, node_image, block):
                 workerImageId=docker("image", "inspect", "--format", "{{.Id}}", worker_image))
 
 
-def run(image, wallet, out, worker):
+def run(image, wallet, out, worker, *, four_validator_v28=False):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="silt-external-subnet-") as folder:
         home = Path(folder).resolve() / "chain"
-        with practice_node(home, image, Path(wallet).resolve()) as (chain, operator, meta):
+        if four_validator_v28:
+            from sdk_funded_localnet import launch_funded_localnet
+            node = launch_funded_localnet(home, image, Path(wallet).resolve(), expected_version=28)
+        else:
+            node = practice_node(home, image, Path(wallet).resolve())
+        with node as (chain, operator, meta):
             result = exercise(chain, operator, home, meta, worker)
-            result["artifacts"] = build_evidence(chain, image, chain.genesis)
+            result["artifacts"] = build_evidence(chain, meta["image"], chain.genesis)
+            if four_validator_v28:
+                result["launch"] = meta["launch"]
     verify_receipt(result)
     with Path(out).open("x") as f:
         json.dump(result, f, indent=2, allow_nan=False)
         f.write("\n")
-    print("Verified miner, validator and separate holder earned alpha", flush=True)
+    print("Verified miner, validator, staker and owner earned alpha, and unstaked alpha returned to the staker.", flush=True)
 
 
 if __name__ == "__main__":
@@ -310,10 +350,12 @@ if __name__ == "__main__":
     from stocktensor_v11 import worker
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True, help="Local Silt node image")
+    parser.add_argument("--four-validator-v28", action="store_true",
+                        help="launch four funded validators and one observer, require v28 NPoS at registration")
     parser.add_argument("--wallet", type=Path, required=True, help="silt-wallet, next to silt-custody")
     parser.add_argument("--output", type=Path, required=True, help="New file for the public receipt")
     args = parser.parse_args()
     require(not args.output.exists(), "choose a new output file")
     require(args.wallet.is_file() and args.wallet.with_name("silt-custody").is_file(),
             "build the host wallet and custody binaries first")
-    run(args.image, args.wallet, args.output, worker)
+    run(args.image, args.wallet, args.output, worker, four_validator_v28=args.four_validator_v28)
