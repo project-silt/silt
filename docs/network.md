@@ -4,6 +4,12 @@ Silt is a universal incentive layer for any kind of task. Participants share one
 
 **SILT** is the native currency. It pays for securing the shared chain and serves as the currency in which every alpha token is traded. For example, a chain validator can earn SILT for confirming a block that contains a researcher's submission. The researcher can earn the research subnet's alpha if the submission meets its rules. These payments come from separate issuance schedules.
 
+## What is public, and what stays private?
+
+Anyone running a node can check transfers, balances and open orders on the public ledger. Your wallet signs a transaction to authorize it, and an elected chain validator signs to confirm a block. Either signature can be checked publicly while its private key stays with its owner. The recommended wallet and the chain's validator keys use ML-DSA-65.
+
+Encryption protects the wallet file on your device and can protect the connection you use to reach a node. Ordinary public peer discovery uses classical cryptography. Operators can also set up a private peer connection with post-quantum authentication. [Wallet guide](browser-wallet.md) · [Node and wallet connections](../packages/silt-testnet/TRANSPORT-SECURITY.md)
+
 ## Who earns which token?
 
 | Activity | How the reward is earned | Currency |

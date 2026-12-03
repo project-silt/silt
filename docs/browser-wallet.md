@@ -2,6 +2,8 @@
 
 Silt Wallet is a browser extension for holding SILT and subnet tokens, staking and trading in the Alpha Market. Built from Talisman, it keeps accounts in a password-protected vault shared by the toolbar popup and the full-page dashboard. Creating or restoring an account works offline. Reading a balance or submitting a transaction requires a connection to a Silt node.
 
+**We strongly recommend a new quantum-resistant Silt account for holding SILT and alpha.** Choose **Create a new account** to use ML-DSA-65. Importing a Bittensor account keeps its classical sr25519 signing key. A vault password protects either key on this device. [Move an existing Silt account to ML-DSA-65](bittensor-pilot.md#move-an-existing-silt-account-to-ml-dsa-65)
+
 ## Install the extension and create an account
 
 1. In Brave, open `brave://extensions`. In Chrome, open `chrome://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select the folder containing the built `manifest.json`. The wallet’s default build writes `apps/extension/dist/chrome-mv3` inside the wallet repository, or `tools/silt-wallet/apps/extension/dist/chrome-mv3` in a recursive chain checkout. For a source checkout, follow the build instructions first. [Wallet build guide](../tools/silt-wallet/SILT.md)
@@ -23,7 +25,7 @@ For an unpacked installation, rebuild into the same directory after a source upd
 
 A watch-only account can inspect the ledger and share a receiving address. Its **Send** control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
 
-The installed extension was tested in disposable Brave profiles for new-account creation, recovery, classical Bittensor import and watch-only receiving. [Browser test results](../substrate/localnet/verified-sdk-v31-wallet-labels.json)
+In a clean Brave profile, the wallet showed the recommendation before account creation and explained classical signing before Bittensor import. The browser test also exercised recovery and watch-only receiving. [Browser test results](../substrate/localnet/verified-wallet-pq-guidance.json)
 
 ## Connect to a network
 

@@ -4,7 +4,7 @@ Start with one task that the existing subnet already knows how to serve and scor
 
 The example uses an unused ticker, PILOT, a ten-block Yuma scoring period and a 41% miner, 41% validator, 18% owner split. It needs a finalized Silt NPoS network with subnet registration open. A local practice network or an operator-provided invitation network is sufficient. Subnet operators can share an existing Silt node.
 
-Already using a Bittensor key on Silt? [Move an existing account or operator to ML-DSA-65](#move-an-existing-silt-account-to-ml-dsa-65).
+For subnet owners and stakers, we recommend a new quantum-resistant Silt account for funds and permissions. An existing worker can keep its Bittensor work key when its software requires it. [Move an existing account or operator to ML-DSA-65](#move-an-existing-silt-account-to-ml-dsa-65).
 
 ## Start here with your own subnet
 

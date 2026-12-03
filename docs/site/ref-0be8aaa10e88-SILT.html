@@ -25,7 +25,7 @@
 <ol>
 <li>Open <code>brave://extensions</code> or <code>chrome://extensions</code>. Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, then select <strong>apps/extension/dist/chrome-mv3</strong> in the wallet checkout.</li>
 <li>The welcome tab opens automatically on first install. Select <strong>Get Started</strong>, then choose and confirm a password. This password unlocks the vault on this device.</li>
-<li>Choose <strong>Create a new account</strong>. Reveal the 24 recovery words, record them privately in order, and answer the backup check. These words recover the default quantum-resistant Silt account on a new installation.</li>
+<li>We recommend <strong>Create a new account</strong> for holding SILT and subnet alpha. The account signs transactions with quantum-resistant ML-DSA-65. Reveal the 24 recovery words, record them privately in order, and answer the backup check. These words recover the default quantum-resistant Silt account on a new installation.</li>
 <li>Open the wallet. <strong>Receive</strong> shows the address where you can receive SILT and subnet alpha. Use the toolbar icon for the popup or open the dashboard for a full browser tab.</li>
 <li>In the Silt portfolio, open the network settings. Choose <strong>Personal localnet</strong> (port 9944) or <strong>Private testnet</strong> (port 19945). On the first connection, compare the genesis hash with your node. Use <code>./silt-testnet status --json</code> for the private network. Each endpoint remembers its own verified genesis. The same Silt address can have different balances on each chain. <a href="https://github.com/project-silt/silt/blob/main/packages/silt-testnet/PRIVATE-NETWORK.md">Five-node testnet walkthrough</a></li>
 </ol>
@@ -37,7 +37,7 @@
 <ul>
 <li><strong>A Silt recovery phrase</strong> restores the same quantum-resistant account. Choose a password for the new installation.</li>
 <li><strong>An encrypted Silt wallet backup</strong> can move a supported account from the earlier wallet. Enter the backup’s password to open the file and the new wallet’s password to protect the imported account.</li>
-<li><strong>A Bittensor recovery phrase</strong> imports an sr25519 signing key. Supply the original derivation path and optional phrase passphrase if you used them. <strong>Receive on Silt</strong> shows the address that owns funds on Silt. Expand <strong>Linked Bittensor identity</strong> to see the original Substrate address. The same key controls the Silt account.</li>
+<li><strong>A Bittensor recovery phrase</strong> imports an sr25519 signing key. Supply the original derivation path and optional phrase passphrase if you used them. <strong>Receive on Silt</strong> shows the address that owns funds on Silt. Expand <strong>Linked Bittensor identity</strong> to see the original Substrate address. Importing preserves the classical signing key. For future deposits, you can create a separate quantum-resistant Silt account.</li>
 <li><strong>Watch a Silt address</strong> in Add Account lets you follow a CLI wallet’s public address without transferring a key. Your existing CLI wallet continues to sign for it.</li>
 </ul>
 <p>For a Silt signing account, export its encrypted backup from the individual account menu. Talisman’s bulk JSON export covers its polkadot.js-compatible accounts. A raw CLI <code>wallet.key</code> and an encrypted Silt wallet JSON are different file formats.</p>

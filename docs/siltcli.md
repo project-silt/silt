@@ -4,6 +4,8 @@ Use `siltcli` to manage accounts, mine SILT, run a chain validator, nominate a v
 
 ## Create an account offline
 
+**We recommend `wallet create` for anyone receiving SILT or alpha for the first time.** It makes a quantum-resistant ML-DSA-65 account. Use Bittensor import or linking when you need an existing classical identity. Both kinds of address can begin with 5. The wallet’s signing method tells you how the funds are protected.
+
 Run these commands from the Silt checkout in a terminal. You need Python 3.9 or later and the matching native `silt-wallet` binary on your path or supplied through `SILT_WALLET_BIN`. The checkout launcher also recognizes binaries installed by the project's local tooling. Running a standalone miner or validator additionally requires `silt-sdk-node`. [Build and package instructions](../packages/silt-testnet/SDK-OPERATORS.md)
 
 ```sh

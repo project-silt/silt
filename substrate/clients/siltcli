@@ -488,7 +488,7 @@ def parse_args():
     wd = sub.add_parser("withdraw", help="collect previously queued SILT")
     wallet = sub.add_parser("wallet", help="create, import or inspect a named wallet")
     w = wallet.add_subparsers(dest="wallet_action", required=True)
-    create = w.add_parser("create", help="create a new ML-DSA-65 wallet offline")
+    create = w.add_parser("create", help="create the recommended quantum-resistant Silt wallet (ML-DSA-65) offline")
     create.add_argument("--unencrypted", action="store_true", help="create a raw seed for disposable tests or a legacy signer")
     backup = w.add_parser("encrypt-backup", help="make a protected copy of a historical raw ML-DSA wallet")
     backup.add_argument("--output", type=Path, help="new file; default wallet.encrypted-backup beside wallet.key")
@@ -497,9 +497,13 @@ def parse_args():
     for command, help_text in [("approve-release", "sign a reviewed release proposal offline"),
                                ("accept-steward", "accept a reviewed incoming steward appointment offline")]:
         w.add_parser(command, help=help_text).add_argument("request", type=Path, help="reviewed proposal JSON")
-    imported = w.add_parser("import-bittensor", help="import an existing sr25519 mnemonic or secret URI offline")
+    compatibility = ("Bittensor compatibility uses classical sr25519 signing. "
+                     "For a new Silt account, use siltcli wallet create for quantum-resistant ML-DSA-65 signing.")
+    imported = w.add_parser("import-bittensor", help="import an existing classical sr25519 key offline",
+                            description=compatibility)
     imported.add_argument("--expect-address", help="check the derived Bittensor SS58 address before saving")
-    linked = w.add_parser("link-bittensor", help="sign with an existing Bittensor wallet directory")
+    linked = w.add_parser("link-bittensor", help="use an existing classical Bittensor key in its wallet directory",
+                          description=compatibility)
     linked.add_argument("--wallet.name", "--wallet-name", dest="bittensor_name", required=True,
                         help="name of the Bittensor wallet")
     linked.add_argument("--wallet.hotkey", "--wallet-hotkey", dest="bittensor_hotkey",
@@ -627,9 +631,11 @@ def main():
         result = create_wallet(args, args.wallet_action == "import-bittensor",
                                args.wallet_action == "link-bittensor") if created else public_wallet(args)
         if result["scheme"] == BITTENSOR_SCHEME:
-            message = (f"{result['name']}  ·  Bittensor key (sr25519)\n"
+            message = (f"{result['name']}  ·  Bittensor key (classical sr25519)\n"
                        f"Silt receiving address  {result['address']}\nBittensor address       {result['bittensor_address']}\n"
                        f"Silt CLI recipient      bittensor:{result['bittensor_address']}")
+            if created:
+                message += "\nFor new funds, we recommend a quantum-resistant account. Create one with siltcli --account NEW_NAME wallet create."
         else:
             message = f"{result['name']}  ·  Quantum-resistant ({SCHEME})\nReceiving address  {result['address']}"
         if args.wallet_action == "link-bittensor":
