@@ -1,16 +1,16 @@
 # Audit and launch readiness
 
-December 3, 2026 · v32 candidate and results from earlier versions
+December 3, 2026 · Localnet tests and launch readiness
 
-The v32 results cover fresh local networks with quantum-resistant accounts and one vote per elected validator. Each historical rehearsal names the version it tested. Public deployment still requires an authenticated release and tests on independently operated infrastructure.
+The latest local tests cover quantum-resistant accounts and one vote per elected validator. Each historical rehearsal names the version it tested. Public deployment still requires an authenticated release and tests on independently operated infrastructure.
 
-## Voting, timing and launch security on v32
+## Voting, timing and launch security
 
-On a fresh five-node Docker network, three nominators backed the same validator, bringing its share to 1.65 of the elected 2.10 SILT. That validator stopped at block 50. The other three continued through block 68 and earned the signing rewards. The offline validator and its nominators kept their stake. After it returned, all five nodes agreed at block 74. [v32 outage, rewards and recovery](../substrate/localnet/verified-sdk-v32-stake-rewards.json)
+On a fresh five-node Docker network, three nominators backed the same validator, bringing its share to 1.65 of the elected 2.10 SILT. That validator stopped at block 50. The other three continued through block 68 and earned the signing rewards. The offline validator and its nominators kept their stake. After it returned, all five nodes agreed at block 74. [Outage, rewards and recovery](../substrate/localnet/verified-sdk-v32-stake-rewards.json)
 
-A separate shared-clock localnet trial skipped one three-second slot when the expected proposer went offline. The other three finalized the pending height, and the observer measured a 6.35-second gap. Every measured height paid once. [Missed-turn rehearsal](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md) · [Stock v32 per-block record](../substrate/localnet/cadence_rehearsal/verified-v32-stock-missed-turn.json) · [Shared schedule per-block record](../substrate/localnet/cadence_rehearsal/verified-v32-shared-slots-missed-turn.json)
+A separate shared-clock localnet trial skipped one three-second slot when the expected proposer went offline. The other three finalized the pending height, and the observer measured a 6.35-second gap. Every measured height paid once. [Missed-turn rehearsal](../substrate/localnet/cadence_rehearsal/MISSED-TURN.md) · [Standard timer per-block record](../substrate/localnet/cadence_rehearsal/verified-v32-stock-missed-turn.json) · [Shared schedule per-block record](../substrate/localnet/cadence_rehearsal/verified-v32-shared-slots-missed-turn.json)
 
-Earlier measurements document how these rules changed.
+The following comparison records historical test configurations.
 
 | Question | Local test evidence |
 | --- | --- |

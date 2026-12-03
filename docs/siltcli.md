@@ -61,7 +61,7 @@ The bond reserves part of your balance for the validator election. Leave room fo
 
 With the first funded election at block 20, mining ends at block 32 and staking rewards begin at block 33 once the elected signer certifies the handoff. Check the consensus phase, finalized height, election and recent signing certificate. The best height is the tip of the branch the node currently follows. The finalized height shows how far the network has certified that history. These example heights and the 0.15 SILT bond belong to the personal practice profile. [Launch guide](launch.md) · [Supply and handoff parameters](tokenomics.md)
 
-The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys. Separate signing keys are supported from v31 and are the default for a fresh v32 validator.
+The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address.
 
 After the handoff, run `./siltcli localnet rotate-session` to authorize a new online key with the staking wallet. The current validator keeps signing until `status --json` shows the requested ID under `account.signingKey`. Then run `./siltcli localnet validate` again. It restarts with the active key and the existing chain database. Check for a newly finalized block and an observed signature. The earlier key file and signing history stay on disk. A standalone operator uses `siltcli rotate-session`, then restarts the signer with `--session-key FILE` pointing at the returned `sessionFile` once the replacement activates. This procedure also works for a previously funded validator whose original spending key was its signer. The original spending key keeps control of that account.
 
@@ -77,7 +77,7 @@ Once the practice chain finalizes staking blocks, create a second account and se
 
 Copy the chosen **staking address** from `validators` into the variable below. The nominator signs from `backer`. Its wallet can then stay offline.
 
-The validator list shows how much SILT the election assigned to each validator and how much its signature counts toward finalizing a block. On a fresh four-validator v32 localnet, each validator has one of four votes, even when the amounts of backing differ.
+The validator list shows how much SILT the election assigned to each validator and how much its signature counts toward finalizing a block. With four elected validators, each validator has one of four votes, even when the amounts of backing differ.
 
 ```sh
 VALIDATOR='paste the elected staking address here'
@@ -95,9 +95,7 @@ Use `unstake` on a network where instant native exits are active. One signed tra
 ./siltcli localnet --account backer stake
 ```
 
-Fresh personal localnets use the quantum-only v32 runtime. Existing networks keep the runtime pinned to their state. On v28, `unbond 0.05` starts a 32-block wait (about 96 seconds at the three-second target). Once the election releases the backing and `stake` shows it as withdrawable, `withdraw` moves it to the wallet. That can take longer if the committee is retained. On an upgraded chain the CLI checks whether instant exits have actually activated. Once active, an amount already in the old queue can be collected in one `withdraw` transaction.
-
-During mining on v32, a nominator can request the same exit. Its inclusion is provisional until the chain finalizes that mining history. A founding validator must keep the self-bond already committed to the handoff.
+During mining, a nominator can request the same exit. Its inclusion is provisional until the chain finalizes that mining history. A founding validator must keep the self-bond already committed to the handoff.
 
 A validator can use `unstake AMOUNT --self-bond`. The chain releases an accepted exit in the same transaction. If the exit would leave too few sufficiently self-funded validators to secure the next committee, the validator keeps its bond and can try again once replacement backing is ready. A rejected transaction can still incur a fee. A validator that is still elected should keep signing through the handoff to its successor. Ordinary nominators can exit without providing a replacement. An existing signing allocation can still earn its last checkpoint reward after the principal is spendable.
 

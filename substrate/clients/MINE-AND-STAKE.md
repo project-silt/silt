@@ -2,22 +2,22 @@
 
 On a fresh Silt chain, miners earn the first SILT by producing proof-of-work blocks. A miner can keep that SILT, send it to another account or bond some to become a chain validator. After the handoff to nominated proof of stake (NPoS), elected validators sign blocks and can share rewards with people who nominate them. Both roles earn SILT.
 
-If your existing personal localnet already shows **PoS** and you want to try nominating, keep its current settings and jump to [Stake from a second wallet](#stake-from-a-second-wallet). Each saved localnet retains its original genesis, port and Docker image ID. Changing the image tag in your shell affects new chains only. The recorded run below used a fresh v20 home.
+If your existing personal localnet already shows **PoS** and you want to try nominating, keep its current settings and jump to [Stake from a second wallet](#stake-from-a-second-wallet). Each saved localnet retains its original genesis, port and Docker image ID. Changing the image tag in your shell affects new chains only.
 
 ## Start a private practice chain
 
 You need Docker running, Python 3.9 or later, and a terminal in the Silt repository root. Run `./siltcli localnet --help` there to check the launcher. Docker supplies both the wallet and the node for this exercise. Select a fresh practice directory and a free local port. If the directory below already contains `localnet.json`, choose another name to start from block zero. In a new terminal, select the intended home again before running any wallet commands. Without that setting the launcher uses `~/.silt/localnet`.
 
 ```sh
-export SILT_LOCALNET_HOME="$HOME/.silt/mining-practice-v29"
+export SILT_LOCALNET_HOME="$HOME/.silt/mining-practice"
 export SILT_LOCALNET_PORT=19944
-export SILT_LOCALNET_IMAGE=silt-sdk:instant-exit-v29
+unset SILT_LOCALNET_IMAGE
 ./siltcli localnet up
 ./siltcli localnet wallet create
 ./siltcli localnet status
 ```
 
-`up` uses the local v31 candidate image or builds it from this checkout if missing. It prints the RPC endpoint and genesis hash, the fingerprint of this chain. New wallets default to quantum-resistant ML-DSA-65. Save a private offline backup of the key file at the path printed by `wallet create`. Choose a wallet password at the hidden prompt and save it separately. Use `wallet show` when returning to an existing wallet.
+`up` uses the checkout’s default node image or builds it from this checkout if missing. It prints the RPC endpoint and genesis hash, the fingerprint of this chain. New wallets sign with ML-DSA-65. Save a private offline backup of the key file at the path printed by `wallet create`. Choose a wallet password at the hidden prompt and save it separately. Use `wallet show` when returning to an existing wallet.
 
 ## Mine eight blocks
 
@@ -51,7 +51,7 @@ The earliest funded election here is block 20. If `election` says it is waiting,
 
 The same node keeps mining while its elected key begins signing checkpoints. With a funded election at 20, the last mining block is **32** and the first staking block is **33**. A later election moves that boundary later. In `status`, look for **PoS**, an advancing **Finalized block**, **Elected** and an observed signature. The operator’s own bond is enough for this seat. A nominator is optional.
 
-The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys. Separate signing keys are supported from v31 and are the default for a fresh v32 validator.
+The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys.
 
 ## Stake from a second wallet
 
@@ -76,11 +76,11 @@ VALIDATOR='paste the elected staking address here'
 
 With one signer, a 0.15 SILT self-bond and 0.05 SILT in active backing from this wallet, the backer supplies one quarter of the stake. Its share of a 0.25 SILT block reward is **0.0625 SILT**. Transaction fees can also contribute to a payout.
 
-The v32 runtime has capacity for 1,024 funded SILT staking positions on the test network. One validator bond uses one position. One nomination uses one position even when it backs several validators. Someone doing both uses two. The chain reserves room for its configured validator seats as nominations arrive. If all positions for your role are occupied, you can try again after someone fully unbonds. Existing participants can add stake, change nomination targets and leave. This limit bounds the work of each chain election and SILT payout. Subnet alpha staking has its own accounting.
+The runtime has capacity for 1,024 funded SILT staking positions on the test network. One validator bond uses one position. One nomination uses one position even when it backs several validators. Someone doing both uses two. The chain reserves room for its configured validator seats as nominations arrive. If all positions for your role are occupied, you can try again after someone fully unbonds. Existing participants can add stake, change nomination targets and leave. This limit bounds the work of each chain election and SILT payout. Subnet alpha staking has its own accounting.
 
 ### Unstake your nomination
 
-On a fresh v32 personal localnet, one transaction makes the nominated SILT spendable. Leave enough SILT in the wallet for its fee.
+On a fresh personal localnet, one transaction makes the nominated SILT spendable. Leave enough SILT in the wallet for its fee.
 
 ```sh
 ./siltcli localnet --account backer unstake 0.05

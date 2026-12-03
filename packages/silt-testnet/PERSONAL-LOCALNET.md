@@ -75,7 +75,7 @@ A funded election updates the active backing every 16 staking blocks on this loc
 
 ## Withdraw a nomination
 
-On a fresh v32 localnet, run `./silt-localnet --account backer cli unstake 0.05`. Once the transaction finalizes, that SILT is spendable. Check it with `./silt-localnet --account backer cli stake`. A running validator can still earn its last checkpoint reward for the previous allocation.
+Run `./silt-localnet --account backer cli unstake 0.05`. Once the transaction finalizes, that SILT is spendable. Check it with `./silt-localnet --account backer cli stake`. A running validator can still earn its last checkpoint reward for the previous allocation.
 
 ### Historical two-step exit through v28
 
@@ -116,10 +116,10 @@ silt_image=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["i
 docker image tag "$silt_image" "silt-sdk:keep-${silt_image#sha256:}"
 ```
 
-Fresh personal localnets use the quantum-only v32 runtime. Chain rewards go to signers and their backers. Subnet validators can assign miner weight to the permanent alpha burn target. Each existing localnet keeps its original genesis and image. To try v32 alongside it, use a fresh directory and a free port in a separate terminal.
+New personal localnets require quantum-resistant accounts. Chain rewards go to signers and their backers. Subnet validators can assign miner weight to the permanent alpha burn target. Each existing localnet keeps its original genesis and image. To start another network alongside it, use a fresh directory and a free port in a separate terminal.
 
 ```sh
-export SILT_LOCALNET_HOME="$HOME/.silt/localnet-v32" SILT_LOCALNET_PORT=9945
+export SILT_LOCALNET_HOME="$HOME/.silt/localnet-practice" SILT_LOCALNET_PORT=9945
 ./silt-localnet up
 ```
 
@@ -129,7 +129,7 @@ This creates a new chain with an empty ledger. Its first staking block pays the 
 
 ## Move to a shared testnet
 
-A shared testnet starts from one new raw genesis distributed to every node. Use the multi-operator guide to generate it, compare its hash, give validators reachable peer addresses and agree on the same funded election block. The packaged rehearsal has four seats and needs three signatures. On fresh v32, each seat has one vote and any three minimum self-bonds cover the fixed signing floor. Operators must authenticate the first election manifest with each other. The personal launcher trusts the one node you control.
+A shared testnet starts from one new raw genesis distributed to every node. Use the multi-operator guide to generate it, compare its hash, give validators reachable peer addresses and agree on the same funded election block. The packaged rehearsal has four seats and needs three signatures. Each seat has one vote and any three minimum self-bonds cover the fixed signing floor. Operators must authenticate the first election manifest with each other. The personal launcher trusts the one node you control.
 
 Testnet balances start from the new genesis. Give wallet users a reachable RPC endpoint and the independently verified testnet genesis. Keep operator keys, vote journals and node databases private. [Shared testnet operator guide](SDK-OPERATORS.md) · [Personal mining and signer restart receipt](../../substrate/localnet/verified-personal-localnet.json)
 
