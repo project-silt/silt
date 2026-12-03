@@ -2,6 +2,10 @@
 
 A release signature binds a release identifier, the expected block-zero hash, and the names, lengths and SHA-256 hashes of the files being distributed. The signer uses an offline ML-DSA-65 release key. Node operators and wallet users can verify a staged release without contacting Silt or starting the node.
 
+## Establish trust for the first release
+
+The fingerprint identifies the public key that can approve Silt downloads. Before the first public launch, the publisher generates a dedicated release key offline using the commands below and keeps an encrypted backup. Publish the public key and signed files. Give operators the **full fingerprint** and intended release identifier separately, for example by calling a known operator at a number they already trust. Operators record that fingerprint and compare it when they verify the download. GitHub Pages and a repository managed by the same GitHub account share a point of failure. The local rehearsal used a disposable key.
+
 ## Operator verification
 
 Obtain the verifier from a previously trusted checkout or independently verified source. Use a trusted Node.js installation with ML-DSA-65 support (tested with Node 26.5). An unverified download must never supply the only copy of the verifier, the expected release identifier or the trusted key fingerprint.

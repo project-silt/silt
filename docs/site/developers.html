@@ -56,7 +56,7 @@ PY
 <p>Expected output is <code>33 8000000000 250000000 1000000</code>. At that practice height, PoW had issued 8 SILT, NPoS had issued 0.25 SILT and the fee was 0.001 SILT. These numbers describe the archived chain. <a href="ref-4572ec61e476-verified-sdk-v20-testnet-reconnect.html">SDK v20 receipt</a></p>
 <h2 id="pallets-and-transactions">Pallets and transactions</h2>
 <p>On a steward-enabled network, release tools read the finalized authority and proposal from <code>SiltTransactions</code>. Anyone can relay two offline signatures approving a release or roster change. Incoming stewards use their own keys to confirm a roster change before activation. These operations have a separate signing format from a holder's payment or grading transaction. <a href="ref-fb5846d06008-RELEASE-STEWARDS.html#inspect-a-finalized-committee-and-draft-a-handoff">Read the current stewards and inspect a proposal</a></p>
-<p>The v20 SDK runtime registers three FRAME pallets. JavaScript tooling commonly lowercases the first letter of a pallet name and converts call names to camel case.</p>
+<p>The v32 SDK runtime registers three FRAME pallets. JavaScript tooling commonly lowercases the first letter of a pallet name and converts call names to camel case.</p>
 <table>
 <thead>
 <tr>
@@ -75,7 +75,7 @@ PY
 </tr>
 <tr>
 <td><code>SiltTransactions</code> (2)</td>
-<td>The public transaction wrapper <code>submit</code> (call 1) and the block producer's mandatory <code>begin</code> (call 0) and <code>begin_pos</code> (call 2).</td>
+<td>The public transaction wrapper <code>submit</code> (call 1) and the block producer's mandatory <code>begin</code> (call 0) and <code>begin_pos</code> (call 2). Release and steward operations occupy calls 3–6 on supported profiles.</td>
 </tr>
 </tbody>
 </table>

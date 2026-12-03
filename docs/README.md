@@ -2,6 +2,8 @@
 
 [Read the published handbook](https://project-silt.github.io/docs/) or [open the offline website](site/index.html) from the checkout. The offline copy works without Docker. The Markdown guides below can also be read on GitHub.
 
+The launch and tokenomics guides describe the v32 candidate tested on fresh local networks. Historical rehearsals name the version used.
+
 Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md#start-here-with-your-own-subnet) starts with the owner, miner, validator and staker roles. It includes a v11 worker example, the integration changes each SDK family needs, and the account and payout checks to make before inviting participants.
 
 - [How Silt works](network.md)

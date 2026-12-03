@@ -51,7 +51,7 @@ The earliest funded election here is block 20. If `election` says it is waiting,
 
 The same node keeps mining while its elected key begins signing checkpoints. With a funded election at 20, the last mining block is **32** and the first staking block is **33**. A later election moves that boundary later. In `status`, look for **PoS**, an advancing **Finalized block**, **Elected** and an observed signature. The operator’s own bond is enough for this seat. A nominator is optional.
 
-The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys. First bonding with a separate signer requires v31.
+The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address. Older saved networks retain their original runtime and existing keys. Separate signing keys are supported from v31 and are the default for a fresh v32 validator.
 
 ## Stake from a second wallet
 
@@ -76,11 +76,11 @@ VALIDATOR='paste the elected staking address here'
 
 With one signer, a 0.15 SILT self-bond and 0.05 SILT in active backing from this wallet, the backer supplies one quarter of the stake. Its share of a 0.25 SILT block reward is **0.0625 SILT**. Transaction fees can also contribute to a payout.
 
-SDK v20 has capacity for 1,024 funded SILT staking positions on the test network. One validator bond uses one position. One nomination uses one position even when it backs several validators. Someone doing both uses two. The chain reserves room for its configured validator seats as nominations arrive. If all positions for your role are occupied, you can try again after someone fully unbonds. Existing participants can add stake, change nomination targets and leave. This limit bounds the work of each chain election and SILT payout. Subnet alpha staking has its own accounting.
+The v32 runtime has capacity for 1,024 funded SILT staking positions on the test network. One validator bond uses one position. One nomination uses one position even when it backs several validators. Someone doing both uses two. The chain reserves room for its configured validator seats as nominations arrive. If all positions for your role are occupied, you can try again after someone fully unbonds. Existing participants can add stake, change nomination targets and leave. This limit bounds the work of each chain election and SILT payout. Subnet alpha staking has its own accounting.
 
 ### Unstake your nomination
 
-On an activated v29 personal localnet, one transaction makes the nominated SILT spendable. Leave enough SILT in the wallet for its fee.
+On a fresh v32 personal localnet, one transaction makes the nominated SILT spendable. Leave enough SILT in the wallet for its fee.
 
 ```sh
 ./siltcli localnet --account backer unstake 0.05

@@ -53,13 +53,13 @@ Expected output is `33 8000000000 250000000 1000000`. At that practice height, P
 
 On a steward-enabled network, release tools read the finalized authority and proposal from `SiltTransactions`. Anyone can relay two offline signatures approving a release or roster change. Incoming stewards use their own keys to confirm a roster change before activation. These operations have a separate signing format from a holder's payment or grading transaction. [Read the current stewards and inspect a proposal](../substrate/clients/RELEASE-STEWARDS.md#inspect-a-finalized-committee-and-draft-a-handoff)
 
-The v20 SDK runtime registers three FRAME pallets. JavaScript tooling commonly lowercases the first letter of a pallet name and converts call names to camel case.
+The v32 SDK runtime registers three FRAME pallets. JavaScript tooling commonly lowercases the first letter of a pallet name and converts call names to camel case.
 
 | Pallet and index | What a client will find |
 | --- | --- |
 | `System` (0) | FRAME system state and events, including extrinsic status. |
 | `Silt` (1) | Chain storage including parameters, committee and launch state. This pallet defines storage only. |
-| `SiltTransactions` (2) | The public transaction wrapper `submit` (call 1) and the block producer's mandatory `begin` (call 0) and `begin_pos` (call 2). |
+| `SiltTransactions` (2) | The public transaction wrapper `submit` (call 1) and the block producer's mandatory `begin` (call 0) and `begin_pos` (call 2). Release and steward operations occupy calls 3–6 on supported profiles. |
 
 A wallet sends `SiltTransactions.submit(SignedTx)`. The outer Substrate extrinsic uses the bare format. Silt verifies the **inner signature**, nonce and action against the chain. Application operations live inside that action. For example, `Paid → Market → Immediate` is a price-limited immediate trade and `Paid → Epoch` contains subnet scoring operations. Subtensor's `subtensorModule` extrinsics and the usual `balances.transfer` and `staking.nominate` call paths are absent from this runtime. [Runtime declaration](../substrate/runtime/src/lib.rs) · [Submit and block-stage calls](../substrate/runtime/src/sdk.rs) · [Economic call families](../substrate/runtime/src/economy.rs)
 

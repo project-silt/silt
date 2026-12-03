@@ -1,6 +1,6 @@
 # Preview an invitation-only mining window
 
-The private Docker network uses a short mining rehearsal. This separate input illustrates more time for invited participants to install the miner, acquire practice SILT and register their own candidacies. It is an offline configuration example. Picking a start date, endpoints and public operating parameters is a later launch decision.
+This page reproduces a historical v20, stake-weighted invitation profile. For the current v32 four-validator voting rule, see the [launch guide](../../docs/launch.md). The private Docker network uses a short mining rehearsal. This separate input illustrates more time for invited participants to install the miner, acquire practice SILT and register their own candidacies. It is an offline configuration example. Picking a start date, endpoints and public operating parameters is a later launch decision.
 
 | Event if four candidates fund on time | Earliest block | At a three-second average |
 | --- | ---: | ---: |

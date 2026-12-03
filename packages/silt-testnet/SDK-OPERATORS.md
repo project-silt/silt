@@ -25,7 +25,7 @@ docker run --rm --network none --mount "type=bind,src=$PWD/packages/silt-testnet
 shasum -a 256 silt-raw.json
 ```
 
-Distribute the **same raw spec** and compare its checksum over an authenticated channel. It contains the actual runtime Wasm. The supplied rehearsal parameters target three-second blocks, have four seats and mature mining rewards after one block. Each elected candidate needs at least 0.15 SILT of its own. A certificate needs three signers, at least 0.45 SILT and strictly more than two-thirds of elected backing. The earliest funded election is height 20 and the earliest terminal mining block is 32. If funding arrives late the handoff moves with the funded election. Public mining distribution, maturity, seat count and stake requirements need independent measurements before mainnet.
+Distribute the **same raw spec** and compare its checksum over an authenticated channel. It contains the actual runtime Wasm. The supplied rehearsal parameters target three-second blocks, have four seats and mature mining rewards after one block. Each elected candidate needs at least 0.15 SILT of its own. On the fresh v32 four-seat network, any three elected validators can certify a block. Each has one vote. Their minimum self-bonds cover the fixed 0.45 SILT signing floor. The historical v29 runtime also required more than two-thirds of elected backing. The earliest funded election is height 20 and the earliest terminal mining block is 32. If funding arrives late the handoff moves with the funded election. Public mining distribution, maturity, seat count and stake requirements need independent measurements before mainnet.
 
 If you change the mining window or state-pruning depth, keep the successor election's state available through the first staking block. The node reads that state to verify which validators can sign the handoff. The Docker rehearsal uses archive state and an eight-block gap between the election snapshot and the last mined block.
 
@@ -75,18 +75,18 @@ BUILDX_GIT_INFO=0 BUILDX_GIT_LABELS=0 docker build --build-arg SILT_SOURCE_COMMI
 
 ## Rehearse the mainnet handoff rules
 
-For a fresh network with immediate SILT unstaking, build the v29 operator. The live rehearsal starts four chain validators and an observer with disposable identities. It checks immediate spending by a nominator and the validator self-bond protection. Set `demo_dir` and build the native wallet tools as in the [Stocktensor rehearsal](../../docs/bittensor-pilot.md#reproduce-the-stocktensor-run).
+Fresh networks use v32. The following commands reproduce the historical v29 immediate-unstake rehearsal. The live rehearsal starts four chain validators and an observer with disposable identities. It checks immediate spending by a nominator and the validator self-bond protection. Set `demo_dir` and build the native wallet tools as in the [Stocktensor rehearsal](../../docs/bittensor-pilot.md#reproduce-the-stocktensor-run).
 
 ```sh
 docker build --target default-operator --build-arg SILT_BUILD_LAUNCH_QUORUM=true --build-arg SILT_BUILD_INSTANT_EXIT=true -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:instant-exit-v29 .
 python3 substrate/localnet/sdk_instant_exit.py --image silt-sdk:instant-exit-v29 --wallet "$demo_dir/tools/release/silt-wallet" --output "$demo_dir/instant-exit.json"
 ```
 
-Fresh personal localnets use this image by default. For a fresh five-node private network, set `SILT_TESTNET_IMAGE=silt-sdk:instant-exit-v29` before the first `./silt-testnet up`. Existing installations use their recorded image and genesis. An upgrade of a running network goes through its own release authorization. [Native staking and withdrawals](../../docs/siltcli.md#nominate-and-withdraw-silt)
+Fresh personal and five-node Docker networks default to `silt-sdk:quantum-accounts-v32`. Run `./silt-testnet up` for the current five-node network. Existing installations use their recorded image and genesis. An upgrade of a running network goes through its own release authorization. [Native staking and withdrawals](../../docs/siltcli.md#nominate-and-withdraw-silt)
 
-The v28 runtime accepts a separate founding validator count. The [mainnet candidate parameters](../../substrate/sdk-node/chain-specs/mainnet-candidate.json) fix the earliest last mining block at 400,000, with four elected validators required to schedule the handoff and a minimum of three signers per certificate. Operators supply the remaining genesis inputs when building a candidate with `silt-sdk-node build-spec --mainnet-candidate --parameters <genesis-inputs.json> --runtime-wasm <runtime.wasm>`.
+The founding validator count was introduced in v28 and remains part of v32. The [mainnet candidate parameters](../../substrate/sdk-node/chain-specs/mainnet-candidate.json) fix the earliest last mining block at 400,000, with four elected validators required to schedule the handoff and a minimum of three signers per certificate. Operators supply the remaining genesis inputs when building a candidate with `silt-sdk-node build-spec --mainnet-candidate --parameters <genesis-inputs.json> --runtime-wasm <runtime.wasm>`.
 
-To test the same quorum rules on a shorter clock, run the following from the project root with Docker running:
+To reproduce the original v28 test of the four-validator launch threshold on a shorter clock, run the following from the project root with Docker running:
 
 ```sh
 docker build --target operator --build-arg SILT_BUILD_LAUNCH_QUORUM=true -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:launch-quorum-v28 .
@@ -97,18 +97,17 @@ The rehearsal starts four candidate nodes and one observer on isolated Docker ne
 
 ## Test a popular validator going offline
 
-The v30 localnet candidate gives each elected chain validator one vote. Run this from the candidate checkout with Docker and the host `silt-wallet` used in the rehearsal above. The script creates four fresh validators and three separate wallets. Each wallet nominates 0.5 SILT to the same validator. After it starts earning, the script stops that validator, observes the other three across an election, brings it back and compares the nodes’ finalized history and reward payments.
+The v32 localnet candidate gives each elected chain validator one vote. Build the v32 node and the matching host wallet from the candidate checkout. Set `demo_dir` to a fresh working directory for the build and receipt. The script creates four fresh validators and three separate wallets. Each wallet nominates 0.5 SILT to the same validator. After it starts earning, the script stops that validator, observes the other three across an election, brings it back and compares the nodes’ finalized history and reward payments.
 
 ```sh
-docker build --target default-operator \
-  --build-arg SILT_BUILD_LAUNCH_QUORUM=true --build-arg SILT_BUILD_INSTANT_EXIT=true \
-  --build-arg SILT_BUILD_EQUAL_VOTES=true -f packages/silt-testnet/docker/SDK.Dockerfile \
-  -t silt-sdk:equal-votes-v30 .
-python3 substrate/localnet/sdk_equal_votes.py --version 30 --image silt-sdk:equal-votes-v30 \
-  --wallet "$demo_dir/tools/release/silt-wallet" --output "$demo_dir/v30-outage.json"
+demo_dir=$(mktemp -d)
+cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml --target-dir "$demo_dir/tools"
+docker build --target default-operator -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:quantum-accounts-v32 .
+python3 substrate/localnet/sdk_equal_votes.py --version 32 --image silt-sdk:quantum-accounts-v32 \
+  --wallet "$demo_dir/tools/release/silt-wallet" --output "$demo_dir/v32-outage.json"
 ```
 
-For the stake-weighted comparison, run the same script with `--version 29 --image silt-sdk:instant-exit-v29` and a separate output path. On a v30 node, `siltcli validators` reports each validator’s active SILT backing and its share of the checkpoint votes. An existing chain needs compatible node binaries and an authorized runtime upgrade before it can use the new voting rule.
+For the stake-weighted comparison, run the same script with `--version 29 --image silt-sdk:instant-exit-v29` and a separate output path. On a v32 node, `siltcli validators` reports each validator’s active SILT backing and its share of the checkpoint votes. An existing chain needs compatible node binaries and an authorized runtime upgrade before it can use the new voting rule.
 
 For a fresh network with four or more seats, the minimum signer count must be smaller than the seat count. The minimum self-bond multiplied by the minimum signer count must cover the absolute signing-stake floor. The genesis builder checks both settings. On an existing network whose settings fail either check, upgrading to v30 preserves stake-weighted voting. The CLI reads the rule at the chosen block so operators can verify which rule is active.
 
@@ -132,7 +131,7 @@ silt-sdk-node --chain /chain/silt-raw.json --base-path /data/node --database par
   --mine-to "$SILT_ADDRESS" --validator-key /data/operator.key --bootnodes "$BOOTNODE"
 ```
 
-A boot node helps peers find one another. Checkpoint ballots travel only between directly connected peers. To finalize a block, the leader must collect enough votes in each voting phase from its own signer and connected elected validators. The votes must meet the minimum signer count, the minimum signing stake, and strictly more than two-thirds of the elected backing. An observer can relay blocks but cannot forward votes.
+A boot node helps peers find one another. Checkpoint ballots travel only between directly connected peers. To finalize a block, the leader must collect enough votes in each voting phase from its own signer and connected elected validators. On v32 the signers must cover strictly more than two-thirds of the elected seats and meet the configured minimum signer count and fixed signing-stake floor. An observer can relay blocks but cannot forward votes.
 
 With SDK v14, each staking block credits the signatures for the preceding checkpoint. The runtime verifies them against the elected keys and backing that applied to that checkpoint. It divides the full subsidy and fees among those signers and their backers. The allocation uses whole grains, with remainder grains assigned deterministically. The burn counter does not change for a missed vote. The validator and its nominators keep their full principal.
 

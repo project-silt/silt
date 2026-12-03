@@ -58,13 +58,13 @@ A buy on GAMMA/SILT uses one book. A path payment from GAMMA to VECTOR uses two 
 
 ## How many orders fit in a pair?
 
-**On v22 a better bid can enter even when 1,024 bids are already open.** The new buyer gets the place its price deserves. Every earlier trader keeps their funded order and its original time priority. The same rule applies to asks. At an equal price the oldest order fills first. Prices and order IDs determine placement across the entire book. [Rehearsal and measurements](../substrate/localnet/PAGED_MARKET.md)
+**On v32 a better bid can enter even when 1,024 bids are already open.** The new buyer gets the place its price deserves. Every earlier trader keeps their funded order and its original time priority. The same rule applies to asks. At an equal price the oldest order fills first. Prices and order IDs determine placement across the entire book. [Rehearsal and measurements](../substrate/localnet/PAGED_MARKET.md)
 
 Orders are stored in small pages as each pair grows. Adding another page preserves the existing quotes and their escrow. The chain can stop reading once it has found enough liquidity to satisfy a trade. The wallet shows the first page, offers navigation to deeper prices and lists the account's own orders separately. All pages in one view refer to the same finalized block.
 
 A single trade can settle up to **256 standing orders per leg** and examine up to **1,024**. One large ask can fill a purchase in one match. Buying the same quantity from 300 small asks would take at least two executions. Each receives its own price protection. Own quotes can use the inspection budget without providing liquidity. An immediate order can take the available prefix if it meets the signed minimum. Exact payments need both legs to succeed together. A signed call that fails after inclusion can still pay a fee. [Matching rules](../substrate/runtime/src/market.rs) · [Wallet order types](browser-wallet.md)
 
-**Earlier networks.** Runtime v20 has 256 places per side and v21 has 1,024. Both use a fixed-size book. On a full side, selling into existing bids can succeed while placing a better resting bid can fail. V22 stores new offers without a fixed per-side slot limit. Each additional offer still occupies chain storage and must fund its quantity and transaction fee. [Earlier capacity rehearsal](../substrate/localnet/MARKET_CAPACITY.md)
+**Earlier networks.** Runtime v20 has 256 places per side and v21 has 1,024. Both use a fixed-size book. On a full side, selling into existing bids can succeed while placing a better resting bid can fail. The paged book introduced in v22 stores new offers without a fixed per-side slot limit. Each additional offer still occupies chain storage and must fund its quantity and transaction fee. [Earlier capacity rehearsal](../substrate/localnet/MARKET_CAPACITY.md)
 
 To measure a pair, count individual orders at a finalized block. The displayed depth chart groups orders at the same price, so its row count can be much smaller. The following example reads VECTOR/SILT using the Python client. [Connect to a finalized snapshot](developers.md#read-a-finalized-snapshot)
 
@@ -76,7 +76,7 @@ for side in ("Buy", "Sell"):
     print(height, side, page["total"], page["next"])
 ```
 
-On v22, operators can track the number of resting orders, the disk space their node uses and how often trades reach the per-execution limit. Several orders can share a price. Trade volume and the number of visible price levels each describe a different part of market activity.
+Operators can track the number of resting orders, the disk space their node uses and how often trades reach the per-execution limit. Several orders can share a price. Trade volume and the number of visible price levels each describe a different part of market activity.
 
 ## Use staking income for recurring buys
 

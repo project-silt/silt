@@ -1,6 +1,6 @@
 # Grading limits and automatic reveals
 
-SDK v18 lets an editable subnet owner change three grading limits. Changes take effect after the open reward period settles. The starting values are zero minimum, 65,535 maximum share, and zero cooldown. Frozen subnets keep their settings. The following policy requires two registered targets, caps each target at approximately half of the submitted weight, and allows a new submission every eight blocks.
+On v32 an editable subnet owner can change three grading limits. Changes take effect after the open reward period settles. The starting values are zero minimum, 65,535 maximum share, and zero cooldown. Frozen subnets keep their settings. The following policy requires two registered targets, caps each target at approximately half of the submitted weight, and allows a new submission every eight blocks.
 
 ```sh
 siltcli --account owner subnet schedule-grade-policy VECTOR \
@@ -39,7 +39,7 @@ siltcli --account validator subnet timed-weights VECTOR --scores-file grades.jso
 siltcli subnet timed-grade VECTOR --operator "$VALIDATOR_STAKING_ADDRESS"
 ```
 
-A worker using `SiltSubtensor.set_weights(...)` or its async equivalent can keep the same call. With public grading it publishes the row directly. Once the owner enables commit/reveal on SDK v18 it encrypts and commits the row automatically. `commit_reveal_enabled(netuid, block=height)` reads the active policy. Workers managing their own salting and reveal timing can use the explicit `commit_weights` and `reveal_weights` methods. Direct public submissions require the owner to turn commit/reveal off and wait for activation.
+A worker using `SiltSubtensor.set_weights(...)` or its async equivalent can keep the same call. With public grading it publishes the row directly. Once the owner enables commit/reveal it encrypts and commits the row automatically. `commit_reveal_enabled(netuid, block=height)` reads the active policy. Workers managing their own salting and reveal timing can use the explicit `commit_weights` and `reveal_weights` methods. Direct public submissions require the owner to turn commit/reveal off and wait for activation.
 
 Wait for the owner change to become active before sending the first grade. The wallet generates 32 random salt bytes and encrypts the exact row for a future drand Quicknet round. The signed transaction publishes the ciphertext and hash. Each validator can have one encrypted row pending per mechanism. Add `--mechanism 1` to the submission, inspection and relay commands to address the second mechanism. A relay with its own funded account can decrypt and deliver the preimage during the allowed epoch. The runtime checks the validator's original authorization, hash, policy, active permit and UID registrations. A relayer racing an already finalized reveal cannot collect another payout or spend a second transaction fee on that reveal.
 
@@ -56,16 +56,16 @@ Run it under your usual process supervisor or build the optional Docker sidecar.
 
 ```sh
 docker build -f packages/silt-testnet/docker/TimedRelay.Dockerfile \
-  --build-arg SILT_SDK_IMAGE=silt-sdk:subnet-v18 -t silt-timed-relay:18 .
+  --build-arg SILT_SDK_IMAGE=silt-sdk:quantum-accounts-v32 -t silt-timed-relay:32 .
 docker run -d --restart unless-stopped --name vector-relay --network "$SILT_DOCKER_NETWORK" \
-  --mount "type=bind,src=$RELAY_WALLET_HOME,dst=/wallet,readonly" silt-timed-relay:18 \
+  --mount "type=bind,src=$RELAY_WALLET_HOME,dst=/wallet,readonly" silt-timed-relay:32 \
   --home /wallet --rpc "$SILT_RPC" --genesis "$SILT_GENESIS" --account relay \
   subnet relay-grades VECTOR --operator "$VALIDATOR_STAKING_ADDRESS"
 ```
 
 The relay pays the ordinary transaction fee. Its normal fee options include sponsorship and a price-limited alpha sale into funded bids. `--once` performs a single scan. A disconnected operator can pass `--pulse-directory PATH` and deliver genuine Quicknet `<round>.json` files from its own source.
 
-**Availability and confidentiality.** The wallet estimates a future beacon round from Silt's three-second target. Beacon time advances by wall clock and Silt reveal windows advance by settled epochs. Chain delays can make the ciphertext decryptable before Silt accepts it. A validator publishing a custom envelope can also choose a public past round or disclose its own scores. The chain enforces the reveal epoch and the signed grade hash. A dropped pulse, unavailable relayer or an unusually fast epoch can let the reveal window expire. The previous valid grade then follows the ordinary activity and scoring rules. The subnet continues to settle. A drand threshold controls early decryption, and drand's BLS timelock uses classical cryptography. ML-DSA remains the default Silt account signature. Subtensor imports beacon pulses and decrypts inside its runtime. Silt uses the same beacon with permissionless preimage delivery and independent on-chain authorization. [drand security model](https://docs.drand.love/docs/timelock-encryption/) · [Upstream encrypted submissions](https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/subnets/weights.rs) · [Bittensor binding](https://pypi.org/project/bittensor-core/0.1.14/)
+**Availability and confidentiality.** The wallet estimates a future beacon round from Silt's three-second target. Beacon time advances by wall clock and Silt reveal windows advance by settled epochs. Chain delays can make the ciphertext decryptable before Silt accepts it. A validator publishing a custom envelope can also choose a public past round or disclose its own scores. The chain enforces the reveal epoch and the signed grade hash. A dropped pulse, unavailable relayer or an unusually fast epoch can let the reveal window expire. The previous valid grade then follows the ordinary activity and scoring rules. The subnet continues to settle. A drand threshold controls early decryption, and drand's BLS timelock uses classical cryptography. All v32 chain transactions require an ML-DSA-65 account signature. Subtensor imports beacon pulses and decrypts inside its runtime. Silt uses the same beacon with permissionless preimage delivery and independent on-chain authorization. [drand security model](https://docs.drand.love/docs/timelock-encryption/) · [Upstream encrypted submissions](https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/subnets/weights.rs) · [Bittensor binding](https://pypi.org/project/bittensor-core/0.1.14/)
 
 ## Localnet result
 

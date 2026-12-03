@@ -19,7 +19,7 @@ Block 42,000,000 still earns 0.25 SILT. Block 42,000,001 earns 0.125. Each halvi
 
 ## How votes and block rewards work
 
-**Each elected validator on a fresh v32 chain has one vote.** With four elected seats, three validators signing the same checkpoint can finalize it. Two cannot. A validator can have most of the elected stake and still cast only one vote. Stake influences who gets elected and how the signing validators and their nominators share SILT rewards.
+**On v29, voting power followed elected SILT backing. On a fresh v32 chain, each elected validator has one vote.** With four elected seats, three validators signing the same checkpoint can finalize it. Two cannot. A validator can have most of the elected stake and still cast only one vote. Stake influences who gets elected and how the signing validators and their nominators share SILT rewards.
 
 In a fresh v32 four-validator localnet, one validator had 1.65 of the 2.10 SILT backing the committee. At block 50 all four signed. Of the 0.25 SILT reward, that validator earned 0.017857143 SILT for its own 0.15 SILT bond. Its three nominators received another 0.178571428 SILT between them. Together they earned 78.57% of the reward and the validator cast one of the four votes. When it went offline, the other three continued finalizing and received the whole reward. [Reward accounting](../substrate/runtime/src/sdk/participation.rs) · [v32 reward and outage test](../substrate/localnet/verified-sdk-v32-stake-rewards.json)
 
@@ -47,7 +47,7 @@ The v32 checkpoint also checks a fixed minimum amount of signing stake. For comm
 
 ## Getting staked SILT back
 
-On the v29 candidate, a nominator can return SILT to their spendable balance in the transaction that unstakes it. The transaction still needs a fee and a block. During mining that block is provisional. After NPoS takes over, wait for the block to finalize before treating it as settled.
+On v32, a nominator can return SILT to their spendable balance in the transaction that unstakes it. The transaction still needs a fee and a block. During mining that block is provisional. After NPoS takes over, wait for the block to finalize before treating it as settled.
 
 Validators secure the next committee with their own bonds. An accepted self-bond exit also pays out in the same transaction. If that bond is still needed for the agreed mining handoff or for a sufficiently funded successor, the validator keeps the bond and can try again once the network is ready. The current committee finishes the checkpoints it was elected to sign. A holder can see a final signing reward from that election after the principal is already spendable. During a fallback that uses only validator self-bonds, nominations can be idle until the next eligible election.
 

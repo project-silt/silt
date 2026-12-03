@@ -1,8 +1,8 @@
 # Audit and launch readiness
 
-December 3, 2026 · SDK v20 audit and follow-up through the quantum-only v32 localnet
+December 3, 2026 · v32 candidate and results from earlier versions
 
-The invitation build completed a Docker handoff and a validator-outage rehearsal. A subsequent review found issues in validator restart behavior, branch lookup, signing clients and packaging. The results below identify what was verified on the corrected build and what remains open for public deployment.
+The v32 results cover fresh local networks with quantum-resistant accounts and one vote per elected validator. Earlier sections are labeled by the version actually tested. Public deployment still requires an authenticated release and tests on independently operated infrastructure.
 
 ## Voting, timing and launch security on v32
 

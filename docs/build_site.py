@@ -274,7 +274,7 @@ def main():
     (SITE / "repository.html").write_text(frame("repository", "Repository files", detail))
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
     cards = [("tokenomics","SILT tokenomics","Follow issuance from the first mining reward through the handoff to staking and the first halving."),
-             ("launch","Nodes and mainnet launch","Learn how peers find each other, who produces blocks and what keeps a chain running."),
+             ("launch","Nodes and mainnet launch","Follow the v32 launch candidate from mining to one vote per elected validator."),
              ("alpha-markets","The Alpha Market","Choose an alpha/SILT pair, read its order book and place a trade."),
              ("subnet-guide","Subnet participation","Register a subnet, submit work, grade results or back a validator."),
              ("siltcli","Use siltcli","Create an account, mine SILT and check staking rewards from a terminal."),
