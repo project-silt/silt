@@ -108,7 +108,7 @@ test('review uses finalized NPoS state, exact native fee, nonce and alpha lot', 
   await assert.rejects(reviewPlan(call, configure), /NPoS/);
   state.pos = true;
   state.version = 10;
-  await assert.rejects(reviewPlan(call, configure), /v11/);
+  await assert.rejects(reviewPlan(call, configure), /supported Silt runtime/);
   for (const version of [12, 13, 14, 15]) {
     state.version = version;
     assert.equal((await reviewPlan(call, configure)).fee, String(fee));

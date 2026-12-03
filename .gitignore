@@ -42,3 +42,4 @@ control.token
 secret_ed25519
 mnemonic.txt
 seed.txt
+/dist/siltcli/*.whl

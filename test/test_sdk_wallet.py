@@ -219,7 +219,9 @@ class SigningVersionTests(unittest.TestCase):
         for name, version, scheme, allowed in (
                 ("silt-pq", 32, "ML-DSA-65", True), ("silt-pq", 32, "sr25519", False),
                 ("silt-pq", 32, "ed25519", False), ("silt-pq", 31, "ML-DSA-65", False),
-                ("silt-sdk", 32, "ML-DSA-65", False), ("silt-pq", 33, "ML-DSA-65", False)):
+                ("silt-sdk", 32, "ML-DSA-65", False), ("silt-pq", 33, "ML-DSA-65", True),
+                ("silt-pq", 33, "sr25519", False), ("silt-sdk", 33, "ML-DSA-65", False),
+                ("silt-pq", 34, "ML-DSA-65", False)):
             chain.call = Mock(return_value={"specName": name, "specVersion": version, "transactionVersion": 1})
             key = {"scheme": scheme, "account": "21" * 32}
             with self.subTest(name=name, version=version, scheme=scheme):

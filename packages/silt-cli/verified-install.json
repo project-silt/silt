@@ -1,0 +1,29 @@
+{
+  "wheel": "project_silt_cli-0.1.0rc1-py3-none-macosx_11_0_arm64.whl",
+  "sha256": "c880ce8f36a76f936486cb5711d2ceef157f7761892a58e82cb69264aa005ec7",
+  "host": "arm64",
+  "macOS": "27.2.1",
+  "python": "3.9.6",
+  "nativeSha256": {
+    "silt-wallet": "90ba0d53df72dabff868a6fac881f982f7348a6cc49543edae3ff03e2a89442e",
+    "silt-custody": "534207c883f1dd2871b3488c08d7dcc621e07e5128cddac344e9e0611ea042d7"
+  },
+  "offlineInstallation": true,
+  "encryptedRestore": true,
+  "incorrectPasswordRejected": true,
+  "addressRoundTrip": true,
+  "custodyDecoder": true,
+  "network": {
+    "chain": "Silt Testnet",
+    "genesis": "0x80a5e34d0218ad799cff09a951217d75e5655d93aa57ddb1ded364ce32db3ac0",
+    "finalized": {
+      "height": 46,
+      "hash": "0x2a55f5bd2f529b4020d9acb32898fb2381cb7d0493441a5094fdba3e148873de"
+    },
+    "phase": "PoS",
+    "specVersion": 33,
+    "signingRule": "equalSeats",
+    "seats": 4,
+    "wrongGenesisRejected": true
+  }
+}

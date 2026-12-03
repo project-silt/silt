@@ -240,7 +240,7 @@ test("stale cancellation or newly crossing passive order are rejected before bro
   s.pos=false;
   await assert.rejects(reviewTrade(call,args),/NPoS/);
   s.pos=true;s.version=32;
-  await assert.rejects(reviewTrade(call,args),/v11 through v32/);
+  await assert.rejects(reviewTrade(call,args),/supported Silt runtime/);
   assert.deepEqual(s.sent,[]);
 });
 

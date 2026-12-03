@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 
 MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_EXTRINSIC_BYTES = 1024 * 1024
-MAX_SDK_VERSION = 32
+MAX_SDK_VERSION = 33
 PQ_SPEC_NAME = "silt-pq"
 # A finalized block may also contain the dedicated 3 MiB runtime-upgrade
 # call, with its compact code length, call and extrinsic envelope.

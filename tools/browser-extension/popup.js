@@ -425,7 +425,7 @@ function renderPlan() {
   if (!p) say("Create or watch an account to see its purchase plan.");
   else if (!s) say("Connect a Silt node to read the account’s plan.");
   else if (!s.pos) say("Reward purchases open after the first finalized NPoS block.");
-  else if (!supportsRuntime(s.version)) say("Reward purchases require Silt SDK v11 through v32.");
+  else if (!supportsRuntime(s.version)) say("Reward purchases require a supported Silt runtime.");
   else {
     rows.push(textElement("h2",plan ? plan.ticker + " purchase plan" : "No active purchase plan"));
     if (plan) {

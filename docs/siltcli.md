@@ -2,6 +2,8 @@
 
 Use `siltcli` to manage accounts, mine SILT, run a chain validator, nominate a validator and stake subnet tokens. Account creation works offline. The CLI connects to a Silt node to read balances or submit transactions.
 
+On an Apple Silicon Mac you can install the local package in a Python virtual environment. It includes the native wallet and custody tools. Run installed commands as `siltcli`; the checkout examples below use `./siltcli`. The Docker localnet and testnet launchers run from the source checkout. [Install and check the local wheel](../packages/silt-cli/README.md)
+
 ## Create an account offline
 
 Use `wallet create` for your Silt account. Fresh Silt chains require ML-DSA-65 signatures. A shared address prefix is only an encoding convention.
