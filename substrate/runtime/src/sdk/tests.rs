@@ -93,6 +93,7 @@ fn parent_commits(height: u32, electorate: &[(Account, u64)], signers: &[&Signer
         height: instance.height,
     };
     let committee = Committee {
+        equal_votes: participation::parent_equal_votes(height, &spec).unwrap(),
         members: electorate,
         min_signers: spec.min_signers,
         min_stake: spec.min_signing_stake,
@@ -735,15 +736,15 @@ fn parent_commit_quorum_filters_split_backing_and_preserves_reward_grains() {
         let mut reversed = commits.clone();
         reversed.as_mut().swap(0, 1);
         assert!(verify(reversed).is_err());
-        // Three valid signatures satisfy the count alone. Raising the absent
-        // validator's backing to exactly a third makes the quorum insufficient.
+        // Give the missing signer exactly one third of the backing. The same
+        // three commits meet the equal-seat rule and fail the older weighted rule.
         let mut no_supermajority = accounting_before.clone();
         no_supermajority
             .get_mut(&keys[3])
             .unwrap()
             .insert(keys[3], 90);
         Elected::<Runtime>::put(no_supermajority);
-        assert!(verify(commits.clone()).is_err());
+        assert_eq!(verify(commits.clone()).is_ok(), cfg!(feature = "equal-votes-v30"));
         Elected::<Runtime>::put(&accounting_before);
         assert!(participation::verify(11, 1, commits.clone(), &spec).is_err());
         assert!(participation::verify(12, 0, commits.clone(), &spec).is_err());
@@ -1002,5 +1003,39 @@ fn pow_exits_return_principal_charge_the_miner_fee_and_preserve_both_founding_sn
         assert_eq!(PosIssued::<Runtime>::get(),subsidy(10));
         assert!(!staking::instant::mining());
         assert!(call::<_,bool>("SiltStakeExitApi_active",&()));
+    });
+}
+
+#[cfg(feature = "equal-votes-v30")]
+#[test]
+fn equal_votes_activate_at_the_electorate_and_do_not_reinterpret_previous_certificates() {
+    let spec = Genesis { seats: 4, min_signers: 3, min_signing_stake: 300, ..config() };
+    assert!(configuration(&spec).is_ok());
+    let invalid_floor = Genesis { min_signing_stake: 301, ..spec.clone() };
+    let unanimity = Genesis { min_signers: 4, ..spec.clone() };
+    assert!(configuration(&invalid_floor).is_err());
+    assert!(configuration(&unanimity).is_err());
+    sp_io::TestExternalities::new_empty().execute_with(|| {
+        // An incompatible historical config is still executable after a code upgrade.
+        participation::activate_equal_votes(&invalid_floor, 50);
+        assert!(!participation::equal_at(51));
+        // A compatible chain starts using seats for the ballot whose electorate is 51.
+        participation::activate_equal_votes(&spec, 51);
+        participation::activate_equal_votes(&spec, 99);
+        assert!(!participation::equal_at(50));
+        assert!(participation::equal_at(51));
+        FirstElection::<Runtime>::put(3);
+        BootstrapHeight::<Runtime>::put(3);
+        assert!(!participation::parent_equal_votes(52, &spec).unwrap());
+        assert!(participation::parent_equal_votes(53, &spec).unwrap());
+    });
+    sp_io::TestExternalities::new_empty().execute_with(|| {
+        FirstElection::<Runtime>::put(3);
+        BootstrapHeight::<Runtime>::put(3);
+        AnchoredLaunch::<Runtime>::put(true);
+        participation::activate_equal_votes(&spec, 7); // after the block-six snapshot
+        assert!(!participation::parent_equal_votes(10, &spec).unwrap()); // terminal 9
+        assert!(!participation::parent_equal_votes(11, &spec).unwrap()); // first PoS 10
+        assert!(participation::parent_equal_votes(12, &spec).unwrap());
     });
 }

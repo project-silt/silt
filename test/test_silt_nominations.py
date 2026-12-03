@@ -39,6 +39,7 @@ class Node:
         self.reads = []
         self.version = 10
         self.immediate = False
+        self.vote_rule = "0x00"
 
     def head(self, finalized):
         return 51, BLOCK
@@ -49,6 +50,8 @@ class Node:
         if method == "state_getRuntimeVersion":
             return {"specName": "silt-sdk", "specVersion": self.version}
         if method == "state_call":
+            if args == ("SiltFinalityApi_equal_votes", "0x", BLOCK):
+                return self.vote_rule
             assert args == ("SiltStakeExitApi_active", "0x", BLOCK)
             return "0x01" if self.immediate else "0x00"
         assert method == "state_getStorage"
@@ -93,6 +96,27 @@ class NominationsTests(unittest.TestCase):
         with patch.object(nominations, "consensus", return_value=observed):
             row, = nominations.validators(self.chain)["validators"]
         self.assertFalse(row["canNominate"])
+
+    def test_checkpoint_vote_display_uses_the_rule_at_the_elected_snapshot(self):
+        self.chain.version = 30
+        committee = {STASH.hex(): 70, SIGNER.hex(): 10, OWNER.hex(): 10, OTHER.hex(): 10}
+        rows = [(bytes.fromhex(key), [(bytes.fromhex(key), stake)]) for key, stake in committee.items()]
+        self.chain.wire = encode_exposures(rows)
+        self.chain.accounts = {key: position(key=key, bond=owners[0][1]) for key, owners in rows}
+        with patch.object(nominations, "consensus", return_value={"committee": committee, "pos": True}):
+            legacy = nominations.validators(self.chain)
+            self.assertEqual(legacy["totalVoteWeight"], 100)
+            self.assertIn("70.00% of signing power", nominations.format_validators(legacy))
+            self.chain.vote_rule = "0x01"
+            equal = nominations.validators(self.chain)
+            self.assertEqual(equal["signingRule"], "equalSeats")
+            self.assertEqual(equal["totalVoteWeight"], 4)
+            self.assertEqual([row["voteWeight"] for row in equal["validators"]], [1, 1, 1, 1])
+            self.assertEqual(equal["validators"][0]["backingGrains"], 70)
+            self.assertIn("1 of 4 signing votes", nominations.format_validators(equal))
+            self.chain.vote_rule = "0x02"
+            with self.assertRaisesRegex(ValueError, "invalid checkpoint voting rule"):
+                nominations.validators(self.chain)
 
     def test_requested_target_and_active_allocation_survive_independent_changes(self):
         self.chain.wire = encode_exposures([(STASH, [(OWNER, 7)]), (OTHER, [(OWNER, 3)])])

@@ -75,6 +75,14 @@ sp_api::decl_runtime_apis! {
     pub trait SiltStakeExitApi { fn active() -> bool; }
 }
 
+#[cfg(feature = "finality-wire")]
+sp_api::decl_runtime_apis! {
+    pub trait SiltFinalityApi {
+        /// Rule applicable to a checkpoint whose signing electorate comes from this state.
+        fn equal_votes() -> bool;
+    }
+}
+
 macro_rules! sdk_version {
     ($version:tt) => {
 #[sp_version::runtime_version]
@@ -102,8 +110,10 @@ sdk_version!(26);
 sdk_version!(27);
 #[cfg(all(feature = "launch-quorum-v28", not(feature = "instant-exit-v29")))]
 sdk_version!(28);
-#[cfg(feature = "instant-exit-v29")]
+#[cfg(all(feature = "instant-exit-v29", not(feature = "equal-votes-v30")))]
 sdk_version!(29);
+#[cfg(feature = "equal-votes-v30")]
+sdk_version!(30);
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 
@@ -244,6 +254,10 @@ impl transactions::Config for Runtime {}
 
 fn configuration(spec: &Genesis) -> Result<RuntimeGenesisConfig, String> {
     spec.validate()?;
+    #[cfg(feature = "equal-votes-v30")]
+    if !participation::supports_equal_votes(spec) {
+        return Err("a full committee of at least four must tolerate one offline validator using the other validators' minimum self-bonds".into());
+    }
     if !spec.economy
         || !spec.sessions
         || !spec.anchored_launch
@@ -265,6 +279,8 @@ fn configuration(spec: &Genesis) -> Result<RuntimeGenesisConfig, String> {
 }
 
 fn write_genesis(spec: &Genesis) {
+    #[cfg(feature = "equal-votes-v30")]
+    participation::activate_equal_votes(spec, 0);
     #[cfg(feature = "instant-exit-v29")]
     staking::instant::initialize_genesis();
     transactions::Enabled::<Runtime>::put(true);
@@ -450,6 +466,8 @@ fn initialize(header: &Header) -> ExtrinsicInclusionMode {
     input.logs.retain(|item| !matches!(item, DigestItem::RuntimeEnvironmentUpdated));
     System::initialize(header.number(), header.parent_hash(), &input);
     if System::last_runtime_upgrade_spec_version() != VERSION.spec_version {
+        #[cfg(feature = "equal-votes-v30")]
+        participation::activate_equal_votes(&Params::<Runtime>::get(), *header.number());
         frame_system::LastRuntimeUpgrade::<Runtime>::put(frame_system::LastRuntimeUpgradeInfo::from(VERSION));
     }
     begin_ledger(*header.number()).expect("valid ledger parent");
@@ -774,6 +792,10 @@ sp_api::impl_runtime_apis! {
     #[cfg(feature = "instant-exit-v29")]
     impl self::SiltStakeExitApi<Block> for Runtime {
         fn active() -> bool { staking::instant::active() }
+    }
+    #[cfg(feature = "finality-wire")]
+    impl self::SiltFinalityApi<Block> for Runtime {
+        fn equal_votes() -> bool { participation::equal_at(System::block_number()) }
     }
     impl self::SiltApi<Block> for Runtime {
         fn consensus_state() -> ConsensusState { consensus_state() }

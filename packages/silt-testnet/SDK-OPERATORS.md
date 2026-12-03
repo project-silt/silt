@@ -93,6 +93,25 @@ python3 substrate/localnet/sdk_launch_quorum.py --image silt-sdk:launch-quorum-v
 
 The rehearsal starts four candidate nodes and one observer on isolated Docker networks. Three candidates bond first. After the original cutoff passes, the fourth bonds and the nodes agree on the election checkpoint. After NPoS begins, the test stops one signer and checks the remaining three validators’ signatures, finalized block hashes, and cumulative issuance. The result file records the heights and hashes observed during that run.
 
+## Test a popular validator going offline
+
+The v30 localnet candidate gives each elected chain validator one vote. Run this from the candidate checkout with Docker and the host `silt-wallet` used in the rehearsal above. The script creates four fresh validators and three separate wallets. Each wallet nominates 0.5 SILT to the same validator. After it starts earning, the script stops that validator, observes the other three across an election, brings it back and compares the nodes’ finalized history and reward payments.
+
+```sh
+docker build --target default-operator \
+  --build-arg SILT_BUILD_LAUNCH_QUORUM=true --build-arg SILT_BUILD_INSTANT_EXIT=true \
+  --build-arg SILT_BUILD_EQUAL_VOTES=true -f packages/silt-testnet/docker/SDK.Dockerfile \
+  -t silt-sdk:equal-votes-v30 .
+python3 substrate/localnet/sdk_equal_votes.py --version 30 --image silt-sdk:equal-votes-v30 \
+  --wallet "$demo_dir/tools/release/silt-wallet" --output "$demo_dir/v30-outage.json"
+```
+
+For the stake-weighted comparison, run the same script with `--version 29 --image silt-sdk:instant-exit-v29` and a separate output path. On a v30 node, `siltcli validators` reports each validator’s active SILT backing and its share of the checkpoint votes. An existing chain needs compatible node binaries and an authorized runtime upgrade before it can use the new voting rule.
+
+For a fresh network with four or more seats, the minimum signer count must be smaller than the seat count. The minimum self-bond multiplied by the minimum signer count must cover the absolute signing-stake floor. The genesis builder checks both settings. On an existing network whose settings fail either check, upgrading to v30 preserves stake-weighted voting. The CLI reads the rule at the chosen block so operators can verify which rule is active.
+
+In the upgrade rehearsal, all nodes ran the new host binary with the original v29 Wasm. One validator held 75% of the backing. Stopping it held the v29 chain at block 48. It returned before the nodes installed v30 at block 51. Block 53 was the first checkpoint using equal votes. The same validator then went offline again, and the other three finalized through 58. A fresh archive node replayed the change from genesis and agreed with the other five on block 61. [Upgrade and replay results](../../substrate/localnet/verified-sdk-v29-v30-equal-votes-upgrade.json)
+
 ## Start an operator
 
 The examples below use the executables from the image. Mount a private data directory writable only by the operator at `/data` and the agreed spec read-only at `/chain/silt-raw.json`. Keep the whole data directory on durable storage. Set up the peer connection with the other operators' reachable multiaddresses. The default RPC port is 9944 and the peer port is 30333. Use the local RPC endpoint for wallet commands.

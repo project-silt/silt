@@ -44,6 +44,7 @@ impl Network {
             replicas.push(Replica::new(Signer::from_seed(&[id; 32]), dir).unwrap());
         }
         let ctx = Context {
+            equal_votes: false,
             instance: Instance {
                 genesis: [17; 32],
                 anchor: [8; 32],

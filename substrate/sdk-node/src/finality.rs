@@ -325,6 +325,7 @@ mod tests {
 
 fn context(ballot: &Ballot) -> Context {
     Context {
+        equal_votes: ballot.equal_votes,
         instance: ballot.instance.clone(),
         members: ballot.members.clone(),
         min_signers: ballot.min_signers,

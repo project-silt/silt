@@ -17,6 +17,7 @@ pub const MAX_WIRE_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Context {
+    pub equal_votes: bool,
     pub instance: Instance,
     pub members: Vec<(Account, u64)>,
     pub min_signers: u32,
@@ -46,6 +47,7 @@ impl Context {
 
     pub fn committee(&self) -> Committee<'_> {
         Committee {
+            equal_votes: self.equal_votes,
             members: &self.members,
             min_signers: self.min_signers,
             min_stake: self.min_stake,

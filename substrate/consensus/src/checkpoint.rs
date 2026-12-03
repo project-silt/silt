@@ -147,6 +147,8 @@ pub struct RatificationCertificate {
 
 #[derive(Clone, Copy)]
 pub struct Committee<'a> {
+    /// True when each elected signing key has one vote. Members retain their raw backing.
+    pub equal_votes: bool,
     pub members: &'a [(Account, u64)],
     pub min_signers: u32,
     pub min_stake: u64,
@@ -155,6 +157,13 @@ pub struct Committee<'a> {
 type Checked<T> = Result<T, &'static str>;
 
 impl Committee<'_> {
+    pub(crate) fn voting_power(&self, backing: u64) -> u128 {
+        if self.equal_votes {
+            u128::from(backing > 0)
+        } else {
+            u128::from(backing)
+        }
+    }
     fn member(&self, a: Account) -> Checked<Account> {
         if self
             .members
@@ -198,7 +207,12 @@ impl Committee<'_> {
                     .ok_or("duplicate or unelected checkpoint voter")?,
             );
         }
-        if signed < u128::from(self.min_stake) || signed * 3 <= total * 2 {
+        let (signed_power, total_power) = if self.equal_votes {
+            (voters.len() as u128, self.members.len() as u128)
+        } else {
+            (signed, total)
+        };
+        if signed < u128::from(self.min_stake) || signed_power * 3 <= total_power * 2 {
             return Err("insufficient checkpoint voting stake");
         }
         Ok(())
@@ -377,9 +391,10 @@ pub fn check_ratification_overlap(
         if weight == 0 || !seen.insert(account) {
             return Err("invalid source electorate");
         }
-        total += u128::from(weight);
+        let power = source.voting_power(weight);
+        total += power;
         if committers.contains(&account) {
-            overlap += u128::from(weight);
+            overlap += power;
         }
     }
     if 3 * overlap <= total {

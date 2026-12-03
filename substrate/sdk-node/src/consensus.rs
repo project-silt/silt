@@ -9,7 +9,7 @@ use silt_consensus::{
     Proposal,
 };
 use silt_runtime::{
-    sdk::{ConsensusState, SiltApi},
+    sdk::{ConsensusState, SiltApi, SiltFinalityApi},
     Account, Header,
 };
 use sp_api::{Core, ProvideRuntimeApi};
@@ -131,6 +131,7 @@ mod work_tests {
 /// The same fork-specific anchor and signing electorate are used for local signing
 /// and verification of peer certificates. Only a certificate may advance finality.
 pub struct Ballot {
+    pub equal_votes: bool,
     pub instance: Instance,
     pub members: Vec<(Account, u64)>,
     pub min_signers: u32,
@@ -407,7 +408,14 @@ impl ImportVerifier {
             self.ancestor(branch, electorate)?
         };
         let voting = self.state(electorate_hash)?;
+        // Both current and replayed ballots use the rules of their electorate's state.
+        // When upgrading, this can differ from the version on the chain tip.
+        let api = self.client.runtime_api();
+        let version = api.version(electorate_hash).map_err(|e| e.to_string())?;
+        let equal_votes = version.spec_version >= 30
+            && api.equal_votes(electorate_hash).map_err(|e| e.to_string())?;
         Ok(Ballot {
+            equal_votes,
             instance: Instance {
                 genesis: info.genesis_hash.0,
                 anchor: anchor_hash.0,
@@ -447,6 +455,7 @@ impl ImportVerifier {
             &ballot.instance,
             &cert,
             &Committee {
+                equal_votes: ballot.equal_votes,
                 members: &ballot.members,
                 min_signers: ballot.min_signers,
                 min_stake: ballot.min_stake,
@@ -469,6 +478,7 @@ impl ImportVerifier {
         let actual = self.ballot_context(parent)?;
         if actual.instance != ballot.instance
             || actual.members != ballot.members
+            || actual.equal_votes != ballot.equal_votes
             || actual.mined != ballot.mined
             || candidate.value
                 != (Proposal {

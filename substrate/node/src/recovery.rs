@@ -39,6 +39,7 @@ fn read(
     // Re-derive the displayed accounts from the actual signed votes. A
     // receiving peer always uses its own electorate when authorizing import.
     let committee = Committee {
+        equal_votes: false,
         members: &members,
         min_signers: chain.config.min_signers,
         min_stake: chain.config.min_signing_stake,
@@ -92,6 +93,7 @@ pub fn obtain(
         (c.members.to_vec(), c.min_signers, c.min_stake)
     };
     let c = Committee {
+        equal_votes: false,
         members: &members,
         min_signers,
         min_stake,

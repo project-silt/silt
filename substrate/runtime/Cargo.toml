@@ -40,6 +40,8 @@ release-stewards-v27 = ["release-stewards-v26"]
 # Require an independently configurable founding electorate during the PoW handoff.
 launch-quorum-v28 = ["release-stewards-v27"]
 instant-exit-v29 = ["launch-quorum-v28"]
+finality-wire = ["sdk"]
+equal-votes-v30 = ["instant-exit-v29", "finality-wire"]
 # Use a shorter genesis notice only in the disposable build.
 localnet-steward-notice = ["release-stewards-v26"]
 # Compiles the separate Wasm used by the accelerated orderbook purchase rehearsal.

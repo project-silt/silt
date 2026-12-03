@@ -81,6 +81,7 @@ impl Chain {
                     previous
                 };
                 let committee = Committee {
+                    equal_votes: false,
                     members: &consensus.committee,
                     min_signers: 1,
                     min_stake: 100,

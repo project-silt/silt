@@ -69,6 +69,8 @@ Once the practice chain finalizes staking blocks, create a second account and se
 
 Copy the chosen **staking address** from `validators` into the variable below. The nominator signs from `backer`. Its wallet can then stay offline.
 
+The validator list shows how much SILT the election assigned to each validator and how much its signature counts toward finalizing a block. On a four-validator localnet running the v30 equal-vote rule, each validator has one of four votes, even when the amounts of backing differ.
+
 ```sh
 VALIDATOR='paste the elected staking address here'
 ./siltcli localnet --account backer nominate 0.05 "$VALIDATOR"

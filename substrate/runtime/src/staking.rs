@@ -374,6 +374,7 @@ fn report(genesis: &[u8; 32], height: u32, p: &Conflict) -> Result<()> {
     }
     let members: Vec<_> = voters.iter().map(|(_, key)| (*key, 1)).collect();
     let committee = Committee {
+        equal_votes: false,
         members: &members,
         min_signers: 1,
         min_stake: 1,

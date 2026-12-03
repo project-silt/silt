@@ -1,6 +1,7 @@
 """Create a disposable NPoS localnet with four elected validators and one funded wallet."""
 from contextlib import contextmanager, ExitStack
 import hashlib
+import itertools
 import json
 import secrets
 import socket
@@ -15,9 +16,10 @@ from silt_cli_status import consensus, status
 
 @contextmanager
 def launch_funded_localnet(home, image, wallet, *, expected_version, before_election=None, after_election=None,
-                          scheduled_upgrade=None):
+                          scheduled_upgrade=None, genesis_image=None):
     home.mkdir(mode=0o700, parents=True)
     image = docker("image", "inspect", "--format", "{{.Id}}", image)
+    genesis_image = docker("image", "inspect", "--format", "{{.Id}}", genesis_image) if genesis_image else image
     parameters = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     parameters.update(difficulty=600_000, min_launch_validators=4)
     if before_election:
@@ -30,7 +32,7 @@ def launch_funded_localnet(home, image, wallet, *, expected_version, before_elec
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     raw = home / "raw.json"
-    raw.write_text(docker("run", "--pull=never", "--rm", "--network", "none", "-i", image,
+    raw.write_text(docker("run", "--pull=never", "--rm", "--network", "none", "-i", genesis_image,
                           "silt-sdk-node", "build-spec", "--parameters", "/dev/stdin", "--runtime-wasm",
                           "/usr/local/share/silt/runtime.wasm", input_text=json.dumps(parameters)) + "\n")
     run = "silt-funded-" + secrets.token_hex(6)
@@ -95,4 +97,13 @@ def launch_funded_localnet(home, image, wallet, *, expected_version, before_elec
         funded = chain.wait(signed, height, parent=block)
         require(funded["receipt"] and funded["receipt"]["error"] is None,
                 "could not fund the independent subnet owner from mined SILT")
-        yield chain, owner, dict(image=image, launch=launch, validators=operators, observer=observer)
+
+        indices = itertools.count(len(nodes))
+
+        def start_archive_observer():
+            peer = Node(next(indices), run, image, stack, networks, subnets, raw, label)
+            peer.genesis, peer.anchor, peer.peers = genesis, observer.anchor, nodes
+            return peer.start()
+
+        yield chain, owner, dict(image=image, genesisImage=genesis_image, launch=launch,
+                                 validators=operators, observer=observer, startArchiveObserver=start_archive_observer)

@@ -89,6 +89,58 @@ pub(super) fn remember_snapshot(height: u32, spec: &Genesis) {
     }
 }
 
+// The upgrade-height block is still signed under its parent's rules. Store the
+// first electorate height under the new policy so a child can verify a reward
+// proof signed under older rules, including across a rotation.
+#[cfg(feature = "equal-votes-v30")]
+#[frame_support::storage_alias(verbatim)]
+type EqualVotesFrom = StorageValue<SiltParticipation, u32>;
+
+#[cfg(feature = "equal-votes-v30")]
+pub(super) fn supports_equal_votes(spec: &Genesis) -> bool {
+    // Every eligible validator's self-bond is allocated entirely to its own seat.
+    // Any set meeting the count minimum can therefore also meet the economic floor.
+    let guaranteed = u128::from(spec.min_self_bond) * u128::from(spec.min_signers);
+    spec.seats < 4 || (spec.min_signers < u32::from(spec.seats)
+        && guaranteed >= u128::from(spec.min_signing_stake))
+}
+
+#[cfg(feature = "equal-votes-v30")]
+pub(super) fn activate_equal_votes(spec: &Genesis, height: u32) {
+    if supports_equal_votes(spec) && !EqualVotesFrom::exists() {
+        EqualVotesFrom::put(height);
+    }
+}
+
+#[cfg(feature = "finality-wire")]
+pub(super) fn equal_at(height: u32) -> bool {
+    #[cfg(feature = "equal-votes-v30")]
+    { EqualVotesFrom::get().is_some_and(|first| height >= first) }
+    #[cfg(not(feature = "equal-votes-v30"))]
+    { let _ = height; false }
+}
+
+#[cfg(feature = "equal-votes-v30")]
+pub(super) fn parent_equal_votes(height: u32, spec: &Genesis) -> Result<bool, &'static str> {
+    let parent = height.checked_sub(1).ok_or("missing parent")?;
+    let electorate = match terminal_height(spec) {
+        // The snapshot signs the terminal PoW block and the first PoS block.
+        Some(end) if parent == end || parent.checked_sub(1) == Some(end) => {
+            let offset = FirstElection::<Runtime>::get()
+                .and_then(|first| first.checked_sub(BootstrapHeight::<Runtime>::get()))
+                .ok_or("missing funded election")?;
+            spec.snapshot_height.checked_add(offset).ok_or("snapshot overflow")?
+        }
+        _ => parent.checked_sub(1).ok_or("missing parent electorate")?,
+    };
+    Ok(equal_at(electorate))
+}
+
+#[cfg(not(feature = "equal-votes-v30"))]
+pub(super) fn parent_equal_votes(_: u32, _: &Genesis) -> Result<bool, &'static str> {
+    Ok(false)
+}
+
 fn current_exposure() -> Exposures {
     Elected::<Runtime>::get()
         .into_iter()
@@ -155,6 +207,7 @@ pub(super) fn verify(
         .map(|(&key, owners)| (key, owners.values().sum()))
         .collect();
     let committee = Committee {
+        equal_votes: parent_equal_votes(height, spec)?,
         members: &members,
         min_signers: spec.min_signers,
         min_stake: spec.min_signing_stake,

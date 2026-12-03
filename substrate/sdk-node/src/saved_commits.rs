@@ -150,6 +150,7 @@ mod tests {
         };
         let keys: Vec<_> = (1..=4).map(|n| Signer::from_seed(&[n; 32])).collect();
         let ctx = Context {
+            equal_votes: false,
             instance: Instance {
                 genesis: [1; 32],
                 anchor: [2; 32],

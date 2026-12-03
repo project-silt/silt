@@ -194,6 +194,7 @@ fn conflicting_checkpoint_evidence_is_bound_to_instance_view_phase_and_historica
         };
         let members = [(offender, 100)];
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 1,
             min_stake: 50,

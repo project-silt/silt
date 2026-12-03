@@ -50,6 +50,7 @@ impl Fixture {
     }
     fn c(&self) -> Committee<'_> {
         Committee {
+            equal_votes: false,
             members: &self.roster,
             min_signers: 3,
             min_stake: 300,
@@ -208,6 +209,7 @@ fn leader_and_quorum_are_tied_to_ledger_instance_view_and_backing() {
     let mut roster = f.roster.clone();
     roster[3].1 = 150;
     let c = Committee {
+        equal_votes: false,
         members: &roster,
         min_signers: 3,
         min_stake: 1,
@@ -354,6 +356,7 @@ fn independent_processes_can_commit_to_only_one_first_election() {
         let bytes = fs::read(&path).unwrap();
         let (instance, prepared, members) = Input::decode_all(&mut &bytes[..]).unwrap();
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 3,
             min_stake: 300,
@@ -560,6 +563,7 @@ fn recovery_seed_counts_only_distinct_source_weight_and_requires_over_one_third(
     let outsider = [222; 32];
     let members = [(keys[0], 2), (keys[1], 1), (keys[2], 3)];
     let source = Committee {
+        equal_votes: false,
         members: &members,
         min_signers: 2,
         min_stake: 1,
@@ -604,6 +608,7 @@ fn full_committee_retry_shares_certificates_and_authenticates_every_promise() {
     let keys: Vec<_> = (1..=64).map(|id| Signer::from_seed(&[id; 32])).collect();
     let roster: Vec<_> = keys.iter().map(|k| (k.account(), 1)).collect();
     let committee = Committee {
+        equal_votes: false,
         members: &roster,
         min_signers: 1,
         min_stake: 1,
@@ -740,4 +745,24 @@ fn ordinary_vote_recovers_from_interrupted_staging_without_overwriting_history()
         let b = scope.spawn(|| sign(f.b.clone()));
         assert_ne!(a.join().unwrap(), b.join().unwrap());
     });
+}
+
+#[test]
+fn equal_finality_separates_seat_count_from_economic_backing() {
+    let members = [([1; 32], 1_650), ([2; 32], 150), ([3; 32], 150), ([4; 32], 150)];
+    let elected = Committee { members: &members, min_signers: 3, min_stake: 450, equal_votes: true };
+    for skipped in 0..4 {
+        let rest: Vec<_> = members.iter().enumerate()
+            .filter(|(i, _)| *i != skipped).map(|(_, m)| m.0).collect();
+        assert!(elected.quorum(&rest).is_ok());
+    }
+    let small = &[[2; 32], [3; 32], [4; 32]];
+    assert!(Committee { equal_votes: false, ..elected }.quorum(small).is_err());
+    assert!(Committee { min_stake: 451, ..elected }.quorum(small).is_err());
+    assert!(elected.quorum(&[[1; 32], [2; 32], [2; 32]]).is_err());
+    assert!(Committee { min_signers: 1, ..elected }.quorum(&[[1; 32], [2; 32]]).is_err());
+    let three = Committee { members: &members[..3], min_signers: 1, min_stake: 1, ..elected };
+    assert!(three.quorum(&[[1; 32], [2; 32]]).is_err()); // exactly two thirds
+    assert!(check_ratification_overlap(&[[1; 32]], &elected).is_err());
+    assert!(check_ratification_overlap(&[[3; 32], [4; 32]], &elected).is_ok());
 }

@@ -754,6 +754,7 @@ impl Chain {
 
     pub fn electorate(&self) -> Result<Committee<'_>> {
         Ok(Committee {
+            equal_votes: false,
             members: &self.state(self.next_slot().electorate)?.ledger.committee,
             min_signers: self.config.min_signers,
             min_stake: self.config.min_signing_stake,
@@ -1251,6 +1252,7 @@ mod tests {
         // must independently decide whether the signer is actually eligible.
         let members = [(signer.account(), 100u64)];
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 1,
             min_stake: 10,
@@ -1720,6 +1722,7 @@ mod tests {
         // derives the source weights from its own blocks and rejects that signature.
         let fake_members = [(b.account(), 10)];
         let fake = Committee {
+            equal_votes: false,
             members: &fake_members,
             min_signers: 1,
             min_stake: 10,

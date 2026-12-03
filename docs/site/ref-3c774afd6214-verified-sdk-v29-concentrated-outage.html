@@ -1,0 +1,209 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>verified-sdk-v29-concentrated-outage.json · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>verified-sdk-v29-concentrated-outage.json</div><article><p class="source-path">Repository source</p><h1>verified-sdk-v29-concentrated-outage.json</h1><p><code>substrate/localnet/verified-sdk-v29-concentrated-outage.json</code></p><pre class="source-code"><code><span id="L1">{</span>
+<span id="L2">  &quot;scope&quot;: &quot;Fresh local Docker chain with four elected signers, three nominator wallets and an archive observer.&quot;,</span>
+<span id="L3">  &quot;runtimeVersion&quot;: 29,</span>
+<span id="L4">  &quot;image&quot;: &quot;sha256:e4767cd07f2db90047d23f8636419768eb13b19d96386a22517265871c9ec905&quot;,</span>
+<span id="L5">  &quot;runtimeWasmSha256&quot;: &quot;210751a627edd6858ad8cd223edbbd3cd5a0bbb3698c46c153e0420173ae4e0b&quot;,</span>
+<span id="L6">  &quot;launch&quot;: {</span>
+<span id="L7">    &quot;genesis&quot;: &quot;0x1eaa57b9b77e5e222bd59d51ffa59f1b6f0573b1c4ad4fd6a81c1f65382db323&quot;,</span>
+<span id="L8">    &quot;rawSpecSha256&quot;: &quot;84da0a046d4ea3d91bdcc13521dfcd2eeb6a13f96cbe1b25c94831f9da3758ae&quot;,</span>
+<span id="L9">    &quot;minimumLaunchValidators&quot;: 4,</span>
+<span id="L10">    &quot;minimumSigners&quot;: 3,</span>
+<span id="L11">    &quot;electionHeight&quot;: 20,</span>
+<span id="L12">    &quot;electionHash&quot;: &quot;0xb9f09dd6ad12a29a97800f9707ca7c5d2095685f1fba4e136d3f5d1022d38866&quot;,</span>
+<span id="L13">    &quot;electedStakeGrains&quot;: {</span>
+<span id="L14">      &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;: 150000000,</span>
+<span id="L15">      &quot;5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897&quot;: 150000000,</span>
+<span id="L16">      &quot;24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7&quot;: 150000000,</span>
+<span id="L17">      &quot;cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4&quot;: 150000000</span>
+<span id="L18">    },</span>
+<span id="L19">    &quot;finalMiningHeight&quot;: 32,</span>
+<span id="L20">    &quot;firstStakingHeight&quot;: 33,</span>
+<span id="L21">    &quot;firstStakingHash&quot;: &quot;0x02a16bc31cb49fc429f2314df05b59370f02bc7dcf04316298fed22aa177de82&quot;,</span>
+<span id="L22">    &quot;agreeingNodes&quot;: 5</span>
+<span id="L23">  },</span>
+<span id="L24">  &quot;target&quot;: &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;,</span>
+<span id="L25">  &quot;deposits&quot;: {</span>
+<span id="L26">    &quot;af3696b07c5ba7363408a477d1b39161dee8ececf70c85b11ccc9513480b4693&quot;: {</span>
+<span id="L27">      &quot;funding&quot;: {</span>
+<span id="L28">        &quot;height&quot;: 35,</span>
+<span id="L29">        &quot;block&quot;: &quot;0x02d2a1f56ad14869f63d500738bbeef55fb43719f4f3db44406f2cd8cd4a7a7c&quot;,</span>
+<span id="L30">        &quot;txId&quot;: &quot;f88d3c477c07a9f9521b7f33dc0368ac95c68b3d46e9e50e1077fc791d5467dc&quot;,</span>
+<span id="L31">        &quot;extrinsicHash&quot;: &quot;0x95a0cd158e5e5b8099122c497b6d184e14affb3799e84fa3e7023bd8abac2cf4&quot;,</span>
+<span id="L32">        &quot;feeGrains&quot;: 1000000,</span>
+<span id="L33">        &quot;nonce&quot;: 0</span>
+<span id="L34">      },</span>
+<span id="L35">      &quot;nomination&quot;: {</span>
+<span id="L36">        &quot;height&quot;: 36,</span>
+<span id="L37">        &quot;block&quot;: &quot;0x7ce8b7d3004e1988d129b48ebae997b66409376361b98b32ff5c80c14b5a15bc&quot;,</span>
+<span id="L38">        &quot;txId&quot;: &quot;12b9f208f8cbccbba4bfcc18c1d657dd7345aeac0ea49e813d67da2f2f3da18b&quot;,</span>
+<span id="L39">        &quot;extrinsicHash&quot;: &quot;0x1d8517581c8b1ba33aae04b5c0dbcb4e7e229ba90e8eb8c2194ae0f1df28548e&quot;,</span>
+<span id="L40">        &quot;feeGrains&quot;: 1000000,</span>
+<span id="L41">        &quot;nonce&quot;: 0</span>
+<span id="L42">      }</span>
+<span id="L43">    },</span>
+<span id="L44">    &quot;70df68686c2fb775dde237b253c8783b6eb71bae0e5479bb8d4482a0414fff67&quot;: {</span>
+<span id="L45">      &quot;funding&quot;: {</span>
+<span id="L46">        &quot;height&quot;: 37,</span>
+<span id="L47">        &quot;block&quot;: &quot;0xbf7aeea6721aaac4306eefb1387382766ff2834453ef9ba291640316b47f3129&quot;,</span>
+<span id="L48">        &quot;txId&quot;: &quot;118790cea9db12b562a3b2523ac733c743a0bc4e4cfa878428f83564c24653f2&quot;,</span>
+<span id="L49">        &quot;extrinsicHash&quot;: &quot;0xd2575a0ea72429f33511b43b0fb0920a2e608eb9578f982fa8fef26f4a2e0126&quot;,</span>
+<span id="L50">        &quot;feeGrains&quot;: 1000000,</span>
+<span id="L51">        &quot;nonce&quot;: 1</span>
+<span id="L52">      },</span>
+<span id="L53">      &quot;nomination&quot;: {</span>
+<span id="L54">        &quot;height&quot;: 38,</span>
+<span id="L55">        &quot;block&quot;: &quot;0x4aec2b43d3200d2ff39af1798f876a4de66b6b8747482c9dcd7e4df1b7b5befc&quot;,</span>
+<span id="L56">        &quot;txId&quot;: &quot;592c8344f1111424848aeae122bd950de968c50b74aa96629f8233a8ecdb8ce6&quot;,</span>
+<span id="L57">        &quot;extrinsicHash&quot;: &quot;0xcfbae48074ee71b20d92e94817ace1e77150c72ffa2ba0fbe8d41677788d3cd3&quot;,</span>
+<span id="L58">        &quot;feeGrains&quot;: 1000000,</span>
+<span id="L59">        &quot;nonce&quot;: 0</span>
+<span id="L60">      }</span>
+<span id="L61">    },</span>
+<span id="L62">    &quot;63143cf5a7ce27990cca509fb2ab92ae9737691eefc0a0879696a6a194311681&quot;: {</span>
+<span id="L63">      &quot;funding&quot;: {</span>
+<span id="L64">        &quot;height&quot;: 39,</span>
+<span id="L65">        &quot;block&quot;: &quot;0xbffe6bcc93e3dd6d512655ba83b75fedaa723fc555e7092125744eb52ca90406&quot;,</span>
+<span id="L66">        &quot;txId&quot;: &quot;5df91a7f1c471d46e39a7d13e4ea78a020175acc0f7ea0bf8112a04d2c0c29d5&quot;,</span>
+<span id="L67">        &quot;extrinsicHash&quot;: &quot;0x32e73410d09ee4051cafe90f312fdc43d5dfca4397fe3e6d572778211df94bd9&quot;,</span>
+<span id="L68">        &quot;feeGrains&quot;: 1000000,</span>
+<span id="L69">        &quot;nonce&quot;: 2</span>
+<span id="L70">      },</span>
+<span id="L71">      &quot;nomination&quot;: {</span>
+<span id="L72">        &quot;height&quot;: 40,</span>
+<span id="L73">        &quot;block&quot;: &quot;0x3bea563564cb2ad995d8595f86b60610e91db61cb81f0aac37684fe4429a6e5e&quot;,</span>
+<span id="L74">        &quot;txId&quot;: &quot;9945c4a2e258f7fd9f26c01e14ac697a8cf77d6a11819fa43a1e9b405d8c38f6&quot;,</span>
+<span id="L75">        &quot;extrinsicHash&quot;: &quot;0x80fa481bac9d58244c86cdd840e0be57e95c604c5f449dd508c561a784f8930f&quot;,</span>
+<span id="L76">        &quot;feeGrains&quot;: 1000000,</span>
+<span id="L77">        &quot;nonce&quot;: 0</span>
+<span id="L78">      }</span>
+<span id="L79">    }</span>
+<span id="L80">  },</span>
+<span id="L81">  &quot;enrolledPayout&quot;: {</span>
+<span id="L82">    &quot;height&quot;: 50,</span>
+<span id="L83">    &quot;block&quot;: &quot;0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf&quot;,</span>
+<span id="L84">    &quot;creditGrains&quot;: {</span>
+<span id="L85">      &quot;af3696b07c5ba7363408a477d1b39161dee8ececf70c85b11ccc9513480b4693&quot;: 59523809,</span>
+<span id="L86">      &quot;70df68686c2fb775dde237b253c8783b6eb71bae0e5479bb8d4482a0414fff67&quot;: 59523809,</span>
+<span id="L87">      &quot;63143cf5a7ce27990cca509fb2ab92ae9737691eefc0a0879696a6a194311681&quot;: 59523810</span>
+<span id="L88">    }</span>
+<span id="L89">  },</span>
+<span id="L90">  &quot;electorate&quot;: {</span>
+<span id="L91">    &quot;block&quot;: &quot;0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf&quot;,</span>
+<span id="L92">    &quot;session&quot;: {</span>
+<span id="L93">      &quot;firstPosHeight&quot;: 33,</span>
+<span id="L94">      &quot;installedGeneration&quot;: 1</span>
+<span id="L95">    },</span>
+<span id="L96">    &quot;backingGrains&quot;: {</span>
+<span id="L97">      &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;: 1650000000,</span>
+<span id="L98">      &quot;24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7&quot;: 150000000,</span>
+<span id="L99">      &quot;5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897&quot;: 150000000,</span>
+<span id="L100">      &quot;cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4&quot;: 150000000</span>
+<span id="L101">    },</span>
+<span id="L102">    &quot;votingRule&quot;: &quot;stakeWeighted&quot;,</span>
+<span id="L103">    &quot;voteUnits&quot;: {</span>
+<span id="L104">      &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;: 1650000000,</span>
+<span id="L105">      &quot;24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7&quot;: 150000000,</span>
+<span id="L106">      &quot;5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897&quot;: 150000000,</span>
+<span id="L107">      &quot;cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4&quot;: 150000000</span>
+<span id="L108">    },</span>
+<span id="L109">    &quot;minimumSigners&quot;: 3,</span>
+<span id="L110">    &quot;minimumSigningStakeGrains&quot;: 450000000</span>
+<span id="L111">  },</span>
+<span id="L112">  &quot;cliValidators&quot;: {</span>
+<span id="L113">    &quot;height&quot;: 50,</span>
+<span id="L114">    &quot;block&quot;: &quot;0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf&quot;,</span>
+<span id="L115">    &quot;rule&quot;: &quot;stakeWeighted&quot;,</span>
+<span id="L116">    &quot;totalVoteWeight&quot;: 2100000000,</span>
+<span id="L117">    &quot;voteWeights&quot;: {</span>
+<span id="L118">      &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;: 1650000000,</span>
+<span id="L119">      &quot;24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7&quot;: 150000000,</span>
+<span id="L120">      &quot;5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897&quot;: 150000000,</span>
+<span id="L121">      &quot;cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4&quot;: 150000000</span>
+<span id="L122">    },</span>
+<span id="L123">    &quot;backingGrains&quot;: {</span>
+<span id="L124">      &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;: 1650000000,</span>
+<span id="L125">      &quot;24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7&quot;: 150000000,</span>
+<span id="L126">      &quot;5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897&quot;: 150000000,</span>
+<span id="L127">      &quot;cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4&quot;: 150000000</span>
+<span id="L128">    }</span>
+<span id="L129">  },</span>
+<span id="L130">  &quot;outage&quot;: {</span>
+<span id="L131">    &quot;stoppedByHeight&quot;: 50,</span>
+<span id="L132">    &quot;elapsedSeconds&quot;: 18.13,</span>
+<span id="L133">    &quot;heldFinalizedHeight&quot;: 50,</span>
+<span id="L134">    &quot;heldFinalizedHash&quot;: &quot;0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf&quot;</span>
+<span id="L135">  },</span>
+<span id="L136">  &quot;restart&quot;: {</span>
+<span id="L137">    &quot;bestAtRestart&quot;: 50,</span>
+<span id="L138">    &quot;agreeingNodes&quot;: 5,</span>
+<span id="L139">    &quot;samePeerIdentity&quot;: true,</span>
+<span id="L140">    &quot;returnedSignerPayment&quot;: {</span>
+<span id="L141">      &quot;height&quot;: 52,</span>
+<span id="L142">      &quot;block&quot;: &quot;0xfae6068f3eb8176465fb653d4b297f0fd38375bd9f4b7cd4a0b40950f198bd91&quot;,</span>
+<span id="L143">      &quot;creditGrains&quot;: {</span>
+<span id="L144">        &quot;af3696b07c5ba7363408a477d1b39161dee8ececf70c85b11ccc9513480b4693&quot;: 59523809,</span>
+<span id="L145">        &quot;70df68686c2fb775dde237b253c8783b6eb71bae0e5479bb8d4482a0414fff67&quot;: 59523809,</span>
+<span id="L146">        &quot;63143cf5a7ce27990cca509fb2ab92ae9737691eefc0a0879696a6a194311681&quot;: 59523810</span>
+<span id="L147">      },</span>
+<span id="L148">      &quot;signers&quot;: [</span>
+<span id="L149">        &quot;1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538&quot;,</span>
+<span id="L150">        &quot;24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7&quot;,</span>
+<span id="L151">        &quot;5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897&quot;,</span>
+<span id="L152">        &quot;cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4&quot;</span>
+<span id="L153">      ]</span>
+<span id="L154">    },</span>
+<span id="L155">    &quot;blocks&quot;: [</span>
+<span id="L156">      {</span>
+<span id="L157">        &quot;height&quot;: 51,</span>
+<span id="L158">        &quot;block&quot;: &quot;0x27c0ac694e878552bf7cfc931ae06f0af3fb6049025978aa86861cddf44ebb5c&quot;,</span>
+<span id="L159">        &quot;posIssuedGrains&quot;: 4750000000</span>
+<span id="L160">      },</span>
+<span id="L161">      {</span>
+<span id="L162">        &quot;height&quot;: 52,</span>
+<span id="L163">        &quot;block&quot;: &quot;0xfae6068f3eb8176465fb653d4b297f0fd38375bd9f4b7cd4a0b40950f198bd91&quot;,</span>
+<span id="L164">        &quot;posIssuedGrains&quot;: 5000000000</span>
+<span id="L165">      },</span>
+<span id="L166">      {</span>
+<span id="L167">        &quot;height&quot;: 53,</span>
+<span id="L168">        &quot;block&quot;: &quot;0xc64a1d359f09457f1efa2cf2eaa0efa120e99d379e3936c1ce722e7d5de2e76e&quot;,</span>
+<span id="L169">        &quot;posIssuedGrains&quot;: 5250000000</span>
+<span id="L170">      },</span>
+<span id="L171">      {</span>
+<span id="L172">        &quot;height&quot;: 54,</span>
+<span id="L173">        &quot;block&quot;: &quot;0x111235d28fbeece1ce7321a0834520ca78852cce7faaaae9fd0a2dab5d1feed2&quot;,</span>
+<span id="L174">        &quot;posIssuedGrains&quot;: 5500000000</span>
+<span id="L175">      },</span>
+<span id="L176">      {</span>
+<span id="L177">        &quot;height&quot;: 55,</span>
+<span id="L178">        &quot;block&quot;: &quot;0x1f6f66f2f0eb88cf28cb383e7bb2bff33619dd2449b607c755721e085257fd7b&quot;,</span>
+<span id="L179">        &quot;posIssuedGrains&quot;: 5750000000</span>
+<span id="L180">      },</span>
+<span id="L181">      {</span>
+<span id="L182">        &quot;height&quot;: 56,</span>
+<span id="L183">        &quot;block&quot;: &quot;0xd7a51b7ce3de23e5a33c0bab9f390cc0e9b4a1860afef48a826bbbbeeb9d5e9f&quot;,</span>
+<span id="L184">        &quot;posIssuedGrains&quot;: 6000000000</span>
+<span id="L185">      }</span>
+<span id="L186">    ]</span>
+<span id="L187">  }</span>
+<span id="L188">}</span></code></pre></article><footer><a href="notices.html">Licenses and notices</a></footer></main></div></body></html>

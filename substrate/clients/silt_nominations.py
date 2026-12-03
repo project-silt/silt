@@ -69,7 +69,16 @@ def validators(chain):
     signers = {row["signingAccount"]: row["backingGrains"] for row in rows}
     require(len(signers) == len(rows) and signers == state["committee"],
             "elected allocations disagree with the signing committee")
-    return {**report, "phase": "PoS" if state["pos"] else "PoW", "validators": rows}
+    equal = False
+    if report["specVersion"] >= 30:
+        wire = chain.call("state_call", "SiltFinalityApi_equal_votes", "0x", block)
+        require(wire in ("0x00", "0x01"), "invalid checkpoint voting rule from node")
+        equal = wire == "0x01"
+    for row in rows:
+        row["voteWeight"] = 1 if equal else row["backingGrains"]
+    return {**report, "phase": "PoS" if state["pos"] else "PoW", "validators": rows,
+            "signingRule": "equalSeats" if equal else "stakeWeighted",
+            "totalVoteWeight": sum(row["voteWeight"] for row in rows)}
 
 
 def instant_exits(chain, block, version):
@@ -124,7 +133,11 @@ def format_validators(report):
         lines.append("No elected validators at this block.")
     for row in rows:
         availability = "open for nominations" if row["canNominate"] else "unavailable for nomination"
-        lines.append(f"{row['address']}  {silt_amount(row['backingGrains'])} active backing  ({availability})")
+        if report["signingRule"] == "equalSeats":
+            votes = f"1 of {report['totalVoteWeight']} signing votes"
+        else:
+            votes = f"{row['voteWeight'] * 100 / report['totalVoteWeight']:.2f}% of signing power"
+        lines.append(f"{row['address']}  {silt_amount(row['backingGrains'])} active backing  ·  {votes}  ({availability})")
         if row["signingAccount"] != row["account"]:
             lines.append(f"  Signing key   {row['signingAddress']}")
     return "\n".join(lines)

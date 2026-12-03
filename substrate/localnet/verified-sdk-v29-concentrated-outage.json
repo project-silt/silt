@@ -1,0 +1,188 @@
+{
+  "scope": "Fresh local Docker chain with four elected signers, three nominator wallets and an archive observer.",
+  "runtimeVersion": 29,
+  "image": "sha256:e4767cd07f2db90047d23f8636419768eb13b19d96386a22517265871c9ec905",
+  "runtimeWasmSha256": "210751a627edd6858ad8cd223edbbd3cd5a0bbb3698c46c153e0420173ae4e0b",
+  "launch": {
+    "genesis": "0x1eaa57b9b77e5e222bd59d51ffa59f1b6f0573b1c4ad4fd6a81c1f65382db323",
+    "rawSpecSha256": "84da0a046d4ea3d91bdcc13521dfcd2eeb6a13f96cbe1b25c94831f9da3758ae",
+    "minimumLaunchValidators": 4,
+    "minimumSigners": 3,
+    "electionHeight": 20,
+    "electionHash": "0xb9f09dd6ad12a29a97800f9707ca7c5d2095685f1fba4e136d3f5d1022d38866",
+    "electedStakeGrains": {
+      "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538": 150000000,
+      "5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897": 150000000,
+      "24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7": 150000000,
+      "cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4": 150000000
+    },
+    "finalMiningHeight": 32,
+    "firstStakingHeight": 33,
+    "firstStakingHash": "0x02a16bc31cb49fc429f2314df05b59370f02bc7dcf04316298fed22aa177de82",
+    "agreeingNodes": 5
+  },
+  "target": "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538",
+  "deposits": {
+    "af3696b07c5ba7363408a477d1b39161dee8ececf70c85b11ccc9513480b4693": {
+      "funding": {
+        "height": 35,
+        "block": "0x02d2a1f56ad14869f63d500738bbeef55fb43719f4f3db44406f2cd8cd4a7a7c",
+        "txId": "f88d3c477c07a9f9521b7f33dc0368ac95c68b3d46e9e50e1077fc791d5467dc",
+        "extrinsicHash": "0x95a0cd158e5e5b8099122c497b6d184e14affb3799e84fa3e7023bd8abac2cf4",
+        "feeGrains": 1000000,
+        "nonce": 0
+      },
+      "nomination": {
+        "height": 36,
+        "block": "0x7ce8b7d3004e1988d129b48ebae997b66409376361b98b32ff5c80c14b5a15bc",
+        "txId": "12b9f208f8cbccbba4bfcc18c1d657dd7345aeac0ea49e813d67da2f2f3da18b",
+        "extrinsicHash": "0x1d8517581c8b1ba33aae04b5c0dbcb4e7e229ba90e8eb8c2194ae0f1df28548e",
+        "feeGrains": 1000000,
+        "nonce": 0
+      }
+    },
+    "70df68686c2fb775dde237b253c8783b6eb71bae0e5479bb8d4482a0414fff67": {
+      "funding": {
+        "height": 37,
+        "block": "0xbf7aeea6721aaac4306eefb1387382766ff2834453ef9ba291640316b47f3129",
+        "txId": "118790cea9db12b562a3b2523ac733c743a0bc4e4cfa878428f83564c24653f2",
+        "extrinsicHash": "0xd2575a0ea72429f33511b43b0fb0920a2e608eb9578f982fa8fef26f4a2e0126",
+        "feeGrains": 1000000,
+        "nonce": 1
+      },
+      "nomination": {
+        "height": 38,
+        "block": "0x4aec2b43d3200d2ff39af1798f876a4de66b6b8747482c9dcd7e4df1b7b5befc",
+        "txId": "592c8344f1111424848aeae122bd950de968c50b74aa96629f8233a8ecdb8ce6",
+        "extrinsicHash": "0xcfbae48074ee71b20d92e94817ace1e77150c72ffa2ba0fbe8d41677788d3cd3",
+        "feeGrains": 1000000,
+        "nonce": 0
+      }
+    },
+    "63143cf5a7ce27990cca509fb2ab92ae9737691eefc0a0879696a6a194311681": {
+      "funding": {
+        "height": 39,
+        "block": "0xbffe6bcc93e3dd6d512655ba83b75fedaa723fc555e7092125744eb52ca90406",
+        "txId": "5df91a7f1c471d46e39a7d13e4ea78a020175acc0f7ea0bf8112a04d2c0c29d5",
+        "extrinsicHash": "0x32e73410d09ee4051cafe90f312fdc43d5dfca4397fe3e6d572778211df94bd9",
+        "feeGrains": 1000000,
+        "nonce": 2
+      },
+      "nomination": {
+        "height": 40,
+        "block": "0x3bea563564cb2ad995d8595f86b60610e91db61cb81f0aac37684fe4429a6e5e",
+        "txId": "9945c4a2e258f7fd9f26c01e14ac697a8cf77d6a11819fa43a1e9b405d8c38f6",
+        "extrinsicHash": "0x80fa481bac9d58244c86cdd840e0be57e95c604c5f449dd508c561a784f8930f",
+        "feeGrains": 1000000,
+        "nonce": 0
+      }
+    }
+  },
+  "enrolledPayout": {
+    "height": 50,
+    "block": "0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf",
+    "creditGrains": {
+      "af3696b07c5ba7363408a477d1b39161dee8ececf70c85b11ccc9513480b4693": 59523809,
+      "70df68686c2fb775dde237b253c8783b6eb71bae0e5479bb8d4482a0414fff67": 59523809,
+      "63143cf5a7ce27990cca509fb2ab92ae9737691eefc0a0879696a6a194311681": 59523810
+    }
+  },
+  "electorate": {
+    "block": "0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf",
+    "session": {
+      "firstPosHeight": 33,
+      "installedGeneration": 1
+    },
+    "backingGrains": {
+      "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538": 1650000000,
+      "24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7": 150000000,
+      "5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897": 150000000,
+      "cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4": 150000000
+    },
+    "votingRule": "stakeWeighted",
+    "voteUnits": {
+      "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538": 1650000000,
+      "24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7": 150000000,
+      "5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897": 150000000,
+      "cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4": 150000000
+    },
+    "minimumSigners": 3,
+    "minimumSigningStakeGrains": 450000000
+  },
+  "cliValidators": {
+    "height": 50,
+    "block": "0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf",
+    "rule": "stakeWeighted",
+    "totalVoteWeight": 2100000000,
+    "voteWeights": {
+      "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538": 1650000000,
+      "24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7": 150000000,
+      "5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897": 150000000,
+      "cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4": 150000000
+    },
+    "backingGrains": {
+      "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538": 1650000000,
+      "24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7": 150000000,
+      "5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897": 150000000,
+      "cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4": 150000000
+    }
+  },
+  "outage": {
+    "stoppedByHeight": 50,
+    "elapsedSeconds": 18.13,
+    "heldFinalizedHeight": 50,
+    "heldFinalizedHash": "0x0a4f9c9b74b7eaf4c76b212ef8c6ccca8844d0ee121c1af71ffaaa5720d974cf"
+  },
+  "restart": {
+    "bestAtRestart": 50,
+    "agreeingNodes": 5,
+    "samePeerIdentity": true,
+    "returnedSignerPayment": {
+      "height": 52,
+      "block": "0xfae6068f3eb8176465fb653d4b297f0fd38375bd9f4b7cd4a0b40950f198bd91",
+      "creditGrains": {
+        "af3696b07c5ba7363408a477d1b39161dee8ececf70c85b11ccc9513480b4693": 59523809,
+        "70df68686c2fb775dde237b253c8783b6eb71bae0e5479bb8d4482a0414fff67": 59523809,
+        "63143cf5a7ce27990cca509fb2ab92ae9737691eefc0a0879696a6a194311681": 59523810
+      },
+      "signers": [
+        "1a0851fa4c224dc38810d8d8f884db83231072b7f387ff575da7d24610b48538",
+        "24c77bfc43cba6a30a600746f2a0b061f334ef949b3bcbd74ffb80b77a6c79a7",
+        "5b941300e75039513b4f4fb58c788047783183ee19effff8ae57dddb0633c897",
+        "cf5281fb34f3e5865f4e9c030b07665d3239d477fd7ba35c8d68271c917ab4c4"
+      ]
+    },
+    "blocks": [
+      {
+        "height": 51,
+        "block": "0x27c0ac694e878552bf7cfc931ae06f0af3fb6049025978aa86861cddf44ebb5c",
+        "posIssuedGrains": 4750000000
+      },
+      {
+        "height": 52,
+        "block": "0xfae6068f3eb8176465fb653d4b297f0fd38375bd9f4b7cd4a0b40950f198bd91",
+        "posIssuedGrains": 5000000000
+      },
+      {
+        "height": 53,
+        "block": "0xc64a1d359f09457f1efa2cf2eaa0efa120e99d379e3936c1ce722e7d5de2e76e",
+        "posIssuedGrains": 5250000000
+      },
+      {
+        "height": 54,
+        "block": "0x111235d28fbeece1ce7321a0834520ca78852cce7faaaae9fd0a2dab5d1feed2",
+        "posIssuedGrains": 5500000000
+      },
+      {
+        "height": 55,
+        "block": "0x1f6f66f2f0eb88cf28cb383e7bb2bff33619dd2449b607c755721e085257fd7b",
+        "posIssuedGrains": 5750000000
+      },
+      {
+        "height": 56,
+        "block": "0xd7a51b7ce3de23e5a33c0bab9f390cc0e9b4a1860afef48a826bbbbeeb9d5e9f",
+        "posIssuedGrains": 6000000000
+      }
+    ]
+  }
+}

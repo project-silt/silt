@@ -224,7 +224,7 @@
 <span id="L203">        chain.query = Mock(return_value={&quot;nonce&quot;: 3})</span>
 <span id="L204">        for version, scheme in ((10, &quot;ml-dsa-65&quot;), (20, &quot;ml-dsa-65&quot;), (16, &quot;sr25519&quot;),</span>
 <span id="L205">                                (23, &quot;sr25519&quot;), (24, &quot;ml-dsa-65&quot;), (28, &quot;ml-dsa-65&quot;), (28, &quot;sr25519&quot;),</span>
-<span id="L206">                                (29, &quot;ml-dsa-65&quot;), (29, &quot;sr25519&quot;)):</span>
+<span id="L206">                                (29, &quot;ml-dsa-65&quot;), (29, &quot;sr25519&quot;), (30, &quot;ml-dsa-65&quot;), (30, &quot;sr25519&quot;)):</span>
 <span id="L207">            with self.subTest(version=version, scheme=scheme):</span>
 <span id="L208">                chain.call = Mock(return_value={&quot;specName&quot;: &quot;silt-sdk&quot;, &quot;specVersion&quot;: version, &quot;transactionVersion&quot;: 1})</span>
 <span id="L209">                quote = chain.prepare(None, {&quot;Bond&quot;: {&quot;amount&quot;: 1}}, snapshot=(8, &quot;pinned&quot;),</span>
@@ -238,7 +238,7 @@
 <span id="L217">        chain.head = Mock(return_value=(8, &quot;pinned&quot;))</span>
 <span id="L218">        chain.query, chain.submit = Mock(), Mock()</span>
 <span id="L219">        known = {&quot;specName&quot;: &quot;silt-sdk&quot;, &quot;specVersion&quot;: 21, &quot;transactionVersion&quot;: 1}</span>
-<span id="L220">        for change in ({&quot;specName&quot;: &quot;other&quot;}, {&quot;specVersion&quot;: 30}, {&quot;specVersion&quot;: 9},</span>
+<span id="L220">        for change in ({&quot;specName&quot;: &quot;other&quot;}, {&quot;specVersion&quot;: 31}, {&quot;specVersion&quot;: 9},</span>
 <span id="L221">                       {&quot;transactionVersion&quot;: 2}, {&quot;transactionVersion&quot;: True}, {&quot;transactionVersion&quot;: None}):</span>
 <span id="L222">            chain.call = Mock(return_value={**known, **change})</span>
 <span id="L223">            for action in ({&quot;Transfer&quot;: {&quot;to&quot;: [0] * 32, &quot;amount&quot;: 1}},</span>
