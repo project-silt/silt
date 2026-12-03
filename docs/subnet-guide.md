@@ -33,7 +33,9 @@ The burn replay shows what happens when the subnet pauses its task. Both validat
 
 During proof-of-work mining you can prepare your task and grading rules. To register the subnet, wait until the chain finalizes its first nominated proof-of-stake (NPoS) block. [Network launch](launch.md)
 
-For this example, set `SILT_RPC` and `SILT_GENESIS` to the endpoint and genesis hash of a practice network that has passed that milestone. Use funded signing accounts in the same wallet directory. The example assumes the ticker VECTOR is available. On an existing network, choose an unused ticker and check the registration quote before signing. [Account and network setup](siltcli.md)
+The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
+
+For this example, set `SILT_RPC` and `SILT_GENESIS` to the endpoint and genesis hash of a practice network that has passed that milestone. Use funded signing accounts in the same wallet directory. The example assumes the ticker VECTOR is available. Check the registration quote before signing. [Account and network setup](siltcli.md)
 
 ```sh
 ./siltcli subnets list

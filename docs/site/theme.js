@@ -11,8 +11,12 @@
     } else {
       delete root.dataset.theme;
     }
-    const select = document.getElementById("appearance");
-    if (select) select.value = explicit ? value : "system";
+    const preference = explicit ? value : "system";
+    const radio = document.querySelector(`#appearance input[value="${preference}"]`);
+    if (radio) radio.checked = true;
+    // Pages cached from the previous release still have the dropdown.
+    const dropdown = document.querySelector("select#appearance");
+    if (dropdown) dropdown.value = preference;
   }
 
   function restore() {
@@ -26,11 +30,11 @@
   // Apply the saved choice before the first stylesheet is loaded.
   restore();
   document.addEventListener("DOMContentLoaded", () => {
-    const select = document.getElementById("appearance");
-    if (!select) return;
+    const picker = document.getElementById("appearance");
+    if (!picker) return;
     restore();
-    select.addEventListener("change", () => {
-      const value = select.value;
+    picker.addEventListener("change", event => {
+      const value = event.target.value;
       apply(value);
       try {
         if (value === "system") localStorage.removeItem(key);

@@ -91,27 +91,81 @@ header {
   margin-left: 0.35rem;
 }
 .appearance {
+  --switch-rule: #718774;
+  --switch-icon: #d1ded1;
+  --switch-hover: #354e3d;
+  --switch-selected: #d9e6a4;
+  --switch-on-selected: #1a2b21;
+  --switch-focus: #efd093;
   display: inline-flex;
+  position: relative;
+  flex: none;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.125rem;
+  min-inline-size: 0;
+  border: 1px solid var(--switch-rule);
+  border-radius: 2rem;
 }
-.appearance select {
-  appearance: none;
+.appearance .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.theme-option {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.theme-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
-  min-height: 2.4rem;
-  padding: 0.3rem 1.65rem 0.3rem 0.7rem;
-  border: 1px solid #718774;
-  border-radius: 0.45rem;
-  color: #f2f6ed;
-  color-scheme: dark;
-  background: #253d31 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23d1ded1' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.55rem center / 0.65rem;
+}
+.theme-option svg {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.56rem;
+  border-radius: 50%;
+  color: var(--switch-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.theme-option:hover svg { background: var(--switch-hover); }
+.theme-option input:checked + svg {
+  background: var(--switch-selected);
+  color: var(--switch-on-selected);
+}
+.theme-option input:focus-visible + svg {
+  outline: 2px solid var(--switch-focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .theme-option svg { width: 2.75rem; height: 2.75rem; padding: 0.81rem; }
 }
 @media (forced-colors: active) {
-  .appearance select {
-    appearance: auto;
-    background-image: none;
+  .appearance {
+    --switch-rule: ButtonText;
+    --switch-icon: ButtonText;
+    --switch-hover: ButtonFace;
+    --switch-selected: Highlight;
+    --switch-on-selected: HighlightText;
+    --switch-focus: Highlight;
   }
+  .theme-option svg { forced-color-adjust: none; }
 }
 .search {
   position: relative;
@@ -468,13 +522,6 @@ article img {
   display: none !important;
 }
 @media (max-width: 70rem) {
-  .appearance > span {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
   .layout {
     grid-template-columns: 13rem minmax(0, 1fr);
   }
