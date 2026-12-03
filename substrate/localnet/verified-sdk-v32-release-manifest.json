@@ -1,0 +1,16 @@
+{
+  "scope": "Local disposable artifacts and signing key; no public release or production trust anchor.",
+  "release": "silt-v32-rehearsal-linux-arm64",
+  "imageId": "sha256:eea063d756403cb94b09560a58b82593db83b1987de0d02098f7143edd4921ab",
+  "genesisHash": "0xd2271e1293f9ee224ff38db55035fd934170bfa3ba3b1e8daaa0945fdb119104",
+  "manifestSha256": "9e77ae8e315ad9ae2397d74a45ed4c530c412adcdd102cc897a497c18e3879e7",
+  "nodeSha256": "a991d07b6fcc343687dce59d0bf70287290cf04c0b20cdc704bf45774fa73421",
+  "runtimeSha256": "156950f0d8ae4651449a0ca0fa03861e6d0ddefc9b08d2b332a50d7bb80f1805",
+  "rawSpecSha256": "e9e9e234b41b329e97e66e58d00743827c06984c869cf24bdc5b5f50782c50e7",
+  "walletInventorySha256": "caafc00d8af8a6603d5e6a0be005ac432d9999565299d7419b80c9095565db3c",
+  "files": 111,
+  "walletFiles": 108,
+  "algorithm": "ML-DSA-65",
+  "opensslSignedNodeVerified": true,
+  "changedWalletRejected": true
+}

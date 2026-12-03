@@ -1,0 +1,61 @@
+# Verify a Silt release before installing it
+
+A release signature binds a release identifier, the expected block-zero hash, and the names, lengths and SHA-256 hashes of the files being distributed. The signer uses an offline ML-DSA-65 release key. Node operators and wallet users can verify a staged release without contacting Silt or starting the node.
+
+## Operator verification
+
+Obtain the verifier from a previously trusted checkout or independently verified source. Use a trusted Node.js installation with ML-DSA-65 support (tested with Node 26.5). An unverified download must never supply the only copy of the verifier, the expected release identifier or the trusted key fingerprint.
+
+1. Obtain the expected release identifier and release key fingerprint through an authenticated independent channel. For example, agree on the fingerprint in person with a known operator and record it for later releases. A fingerprint is the 64 lowercase hexadecimal characters of SHA-256 over the public key's DER SubjectPublicKeyInfo. The public PEM file can travel with the download because the verifier checks it against this pin.
+2. Download the artifacts into a private staging directory. Keep the signed manifest, detached signature and public key beside the artifact directory. For an unpacked wallet, put the complete extension tree inside the artifact directory. Close programs that write there. Set the two shell variables below using the expected values you obtained independently.
+3. Run the command from a trusted Silt checkout. On success it prints the release identifier, file count and expected genesis hash.
+
+```sh
+node packages/silt-testnet/release_manifest.mjs verify \
+  --bundle downloads/artifacts --manifest downloads/release.json \
+  --signature downloads/release.sig --public-key downloads/release-public.pem \
+  --pin "$TRUSTED_RELEASE_KEY_SHA256" --release "$EXPECTED_RELEASE"
+```
+
+If the network already has an independently known genesis hash, add `--expected-genesis "$EXPECTED_GENESIS_HASH"` to check it too. Install the verified copies from that directory. If the downloadable node is a Docker image archive, verify before loading it. If the wallet is an unpacked extension, select exactly the verified wallet directory in the browser. If it is an archive, verify before extracting into an empty directory under your control. Reloading a browser-store build follows its own distribution and trust process.
+
+Start the verified node with the signed raw chain specification and compare the block-zero hash from its local `chain_getBlockHash(0)` RPC with the verifier's output. The manifest signs the entire specification, including any embedded bootnodes. Include separately distributed bootnode lists or election anchors in the signed artifact directory and check that you select the entry for your network. A later anchor or bootnode update needs its own authenticated release or separately agreed verification. Authenticating a published bootnode address establishes who published it. Peers on a live connection still need their own authentication and block verification.
+
+If a fingerprint or release identifier differs, obtain an authenticated correction before installation. A release-key change needs an independently confirmed new pin. After a suspected key compromise, use the original independent channel to revoke the old pin and confirm the replacement and intended release.
+
+## Publisher procedure
+
+Assign a unique identifier to each immutable release, including its target network and platform. The release signing key has a separate purpose from chain validator keys and runtime upgrade stewards. On an offline machine with OpenSSL 3.5 or later, generate a dedicated encrypted key, back it up securely, export its public half, and record the fingerprint with multiple operators.
+
+```sh
+umask 077
+openssl genpkey -algorithm ML-DSA-65 -aes-256-cbc -out release-private.pem
+openssl pkey -in release-private.pem -pubout -out release-public.pem
+node packages/silt-testnet/release_manifest.mjs fingerprint --public-key release-public.pem
+```
+
+Stage the accepted node binary or its distributable image archive, the exact runtime Wasm, the wallet directory or its distributable archive, and the raw genesis specification. Supply their four distinct top-level names to the verifier. The inventory also covers additional files in the artifact directory. Use portable filenames and regular files. Keep private keys outside all release directories.
+
+Here the artifact directory contains `silt-sdk-node`, `runtime.wasm`, `wallet/`, and `silt-raw.json`. Set `EXPECTED_RELEASE` to the reviewed release identifier and `GENESIS_HASH` to the hash seen on the accepted network. Generate the manifest from the approved local artifacts, review the snapshot and sign the exact manifest bytes offline. OpenSSL prompts for the encrypted key's passphrase.
+
+```sh
+node packages/silt-testnet/release_manifest.mjs prepare \
+  --bundle downloads/artifacts --release "$EXPECTED_RELEASE" --genesis-hash "$GENESIS_HASH" \
+  --node silt-sdk-node --runtime runtime.wasm --wallet wallet --genesis silt-raw.json \
+  > downloads/release.json
+openssl pkeyutl -sign -rawin -inkey release-private.pem \
+  -in downloads/release.json -out downloads/release.sig
+```
+
+Copy only the public key to `downloads/release-public.pem`. Run the operator verification against the final staged files before distribution. Release hashes attest to the bytes the signer reviewed. Code review, reproducible builds, archival recovery, and runtime-upgrade voting each supply separate assurance. [Operator build and acceptance](SDK-OPERATORS.md) · [Runtime upgrade stewards](../../substrate/clients/RELEASE-STEWARDS.md)
+
+## Local evidence
+
+A disposable v32 rehearsal signed the accepted Linux ARM64 node, Wasm runtime, raw genesis and the complete browser-accepted wallet directory. OpenSSL created the signature and the independent Node.js verifier accepted all 111 files. Adding one byte to the staged wallet's background script caused verification to fail. No production signing key was created. [Recorded rehearsal](../../substrate/localnet/verified-sdk-v32-release-manifest.json) · [Rehearsal script](../../substrate/localnet/sdk_release_manifest.py)
+
+Run the isolated signature and artifact tests with `node --test test/release-manifest.test.mjs`. To repeat the full rehearsal with the accepted Docker image installed, point the runner at the exact wallet build recorded in the [browser acceptance result](../../substrate/localnet/verified-browser-quantum-accounts-v32.json). It works in a fresh temporary directory and discards the practice signing key.
+
+```sh
+python3 substrate/localnet/sdk_release_manifest.py --wallet-dir "$ACCEPTED_WALLET_DIR" \
+  --output /tmp/silt-release-check.json
+```

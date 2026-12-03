@@ -10,6 +10,8 @@ After the first staking block, a funded holder can register a subnet, sponsor a 
 
 ## Build one release and agree on genesis
 
+For a distributed release, verify the node, wallet, runtime and genesis against the separately pinned release signing key before use. [Signed release verification](RELEASE-MANIFEST.md)
+
 Use Docker Buildx 0.10 or newer. The build records `SILT_REVISION` in the image and keeps the checkout’s Git location out of automatic attestations and image labels. [Docker build variables](https://docs.docker.com/build/building/variables/#buildx_git_info)
 
 Run from the release source root with Docker running.
