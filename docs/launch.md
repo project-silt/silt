@@ -60,7 +60,18 @@ In a separate five-node test of the four-validator launch rule, mining continued
 
 **During staking**, the v30 and v31 candidates require more than two-thirds of elected seats to sign. Each seat gets one vote. Each signing validator and its nominators earn SILT in proportion to their elected backing. Earlier profiles count signing stake toward finality. Observers can help others sync. New candidates can sign once elected. A node joining at this stage needs the network's authenticated election anchor as well as its specification and a reachable peer. Wallets use a node's RPC endpoint to read balances and submit signed transactions. Public wallet access can use HTTPS on a separate observer so validator RPC stays private. [Joining from separate machines](../packages/silt-testnet/SEPARATE-HOSTS.md)
 
-The three-second block target leaves time for proposals and votes to travel between nodes. With seven validators on local Docker, an observer saw finality every 3.38 seconds on average. Adding 40 milliseconds of outgoing delay to each validator raised that average to 4.14 seconds. [Four-seat sample](../substrate/localnet/verified-sdk-v30-four-seat-timing.json) · [Seven-seat sample](../substrate/localnet/verified-sdk-v30-seven-seat-timing.json) · [How to measure your network](../packages/silt-testnet/TRANSPORT-SECURITY.md#measure-finalized-block-times)
+**Three seconds is a target.** During mining, the next block arrives when someone finds a valid proof of work. During staking, a block becomes final when enough elected validators have signed it. If too few are reachable, the chain waits. A wallet reports finality when its node receives and checks the proof.
+
+The v31 validator starts a three-second timer when it first sees the next staking height. After that wait, the leader proposes the block and collects votes. An experimental node counted time spent on the previous block toward the next interval. The previous block still had to be final and the new block still needed its own signatures.
+
+| Four validators on local Docker | Average time between finalized blocks on v31 | Average with the experimental timer |
+| --- | ---: | ---: |
+| No added delay | 3.39 seconds | 3.06 seconds |
+| 40 ms of added outgoing delay per validator | 3.84 seconds | 3.06 seconds |
+
+Each average covers 24 consecutive intervals. All five nodes agreed at the end of each sample. The experimental node paid the scheduled reward at every sampled height. Network loss, busy blocks and independent machines can produce different results. [Current node measurements](../substrate/localnet/verified-sdk-v31-best-finality.json) · [Experimental measurements](../substrate/localnet/cadence_rehearsal/verified-v31-pacer.json) · [Reproduce the experiment](../substrate/localnet/cadence_rehearsal/README.md) · [Four- and seven-seat timing](../packages/silt-testnet/TRANSPORT-SECURITY.md#measure-finalized-block-times)
+
+Earlier v30 runs provide reference timings at two committee sizes. [Four-seat sample](../substrate/localnet/verified-sdk-v30-four-seat-timing.json) · [Seven-seat sample](../substrate/localnet/verified-sdk-v30-seven-seat-timing.json)
 
 ## Publishing and approving upgrades
 

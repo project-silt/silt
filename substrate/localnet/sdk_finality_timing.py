@@ -1,4 +1,4 @@
-"""Time observed NPoS finality on a disposable Docker chain or across supplied RPC hosts."""
+"""Measure the arrival of best and finalized heads at an NPoS observer."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -31,6 +31,38 @@ def head(endpoint):
     return int(rpc(endpoint, "chain_getHeader", [block])["number"], 16), block
 
 
+def compare_heads(observed, best_windows):
+    """Compare consecutive finalized hashes with first sightings of those hashes as best."""
+    rows = []
+    best_intervals, lags, upper_bounds = [], [], []
+    for previous, current in zip(observed, observed[1:]):
+        height, block, final_low, final_high, read_seconds = current
+        row = dict(height=height, block=block, intervalSeconds=round(final_high-previous[3], 4),
+                   rpcReadSeconds=round(read_seconds, 4), bestIntervalSeconds=None,
+                   bestToFinalSeconds=None, bestToFinalRangeSeconds=None)
+        best = best_windows.get(block)
+        prior_best = best_windows.get(previous[1])
+        if best and best[0] is not None:
+            if prior_best and prior_best[0] is not None and best[1] > prior_best[1]:
+                row["bestIntervalSeconds"] = round(best[1] - prior_best[1], 4)
+                best_intervals.append(row["bestIntervalSeconds"])
+            # An older best may reappear after an intervening fork. A finalization
+            # clearly preceding the first observed best is an unmeasurable lag.
+            if final_low is not None and best[0] <= final_high:
+                low = max(0, final_low - best[1])
+                high = max(0, final_high - best[0])
+                estimate = min(high, max(low, final_high - best[1]))
+                row["bestToFinalSeconds"] = round(estimate, 4)
+                row["bestToFinalRangeSeconds"] = [round(low, 4), round(high, 4)]
+                lags.append(row["bestToFinalSeconds"])
+                upper_bounds.append(row["bestToFinalRangeSeconds"][1])
+        rows.append(row)
+    return rows, dict(canonicalBestIntervals=len(best_intervals), matchedBestToFinalBlocks=len(lags),
+                      canonicalBestArrivalSeconds=summary(best_intervals) if best_intervals else None,
+                      bestToFinalSeconds=summary(lags) if lags else None,
+                      bestToFinalUpperBoundSeconds=summary(upper_bounds) if upper_bounds else None)
+
+
 def measure(endpoints, genesis, samples, poll):
     require(len(set(endpoints)) == len(endpoints), "duplicate observer URL")
     require(all(rpc(url, "chain_getBlockHash", [0]) == genesis for url in endpoints), "observer genesis mismatch")
@@ -41,23 +73,40 @@ def measure(endpoints, genesis, samples, poll):
     state.optional_height()
     require(state.flag(), "start the measurement after the first NPoS block")
     seats = state.length(64)
-    # Start the clock on an observed transition, never halfway through an interval.
-    rows = []
-    previous = first
-    previous_time = None
+    # Query both heads directly. Timestamp each response before fetching any header. A
+    # transition seen between polls is bracketed by the prior request and this response.
+    observed = []
+    best_windows = {}
+    last_best_start = last_final_start = None
+    prev_height, prev_hash = first, first_hash
     deadline = time.monotonic() + max(120, 15 * samples)
-    while len(rows) < samples:
-        previous_query = time.monotonic()
-        height, block = head(primary)
-        now = time.monotonic()
-        require(now < deadline, "timed out collecting consecutive finalized block arrivals")
-        if height != previous:
-            require(height == previous + 1, "observer skipped a finalized height; rerun with a faster observer")
-            if previous_time is not None:
-                rows.append(dict(height=height, block=block, intervalSeconds=round(now-previous_time, 4),
-                                 rpcReadSeconds=round(now-previous_query, 4)))
-            previous, previous_time = height, now
+    while len(observed) < samples + 1:
+        best_start = time.monotonic()
+        best = rpc(primary, "chain_getBlockHash", [])
+        best_end = time.monotonic()
+        best_windows.setdefault(best, (last_best_start, best_end))
+        final_start = time.monotonic()
+        final = rpc(primary, "chain_getFinalizedHead", [])
+        final_end = time.monotonic()
+        require(final_end < deadline, "timed out collecting consecutive finalized block arrivals")
+        if final != prev_hash:
+            height = int(rpc(primary, "chain_getHeader", [final])["number"], 16)
+            require(height == prev_height + 1, "observer missed a finalized height or changed history")
+            observed.append((height, final, last_final_start, final_end, final_end-final_start))
+            prev_height, prev_hash = height, final
+        last_best_start, last_final_start = best_start, final_start
         time.sleep(poll)
+
+    # If finality changed between the last two RPCs, give the observer a final chance
+    # to see the same best tip. Keep missing best samples explicit if a tip was skipped.
+    best = rpc(primary, "chain_getBlockHash", [])
+    best_windows.setdefault(best, (last_best_start, time.monotonic()))
+    rows, timing = compare_heads(observed, best_windows)
+    canonical = {entry[1] for entry in observed}
+    other_heights = [int(rpc(primary, "chain_getHeader", [block])["number"], 16)
+                     for block in best_windows.keys() - canonical]
+    timing["otherBestTipsAtSampledHeights"] = sum(rows[0]["height"] <= h <= rows[-1]["height"]
+                                                   for h in other_heights)
     # Fetch large proofs after timing to keep proof transfer out of the sampling interval.
     for row in rows:
         signed = rpc(primary, "chain_getBlock", [row["block"]])
@@ -72,6 +121,7 @@ def measure(endpoints, genesis, samples, poll):
             hashes = pool.map(lambda row: rpc(url, "chain_getBlockHash", [row["height"]]), rows)
             require(list(hashes) == [row["block"] for row in rows], "observer finalized a different history")
     return dict(genesis=genesis, seats=seats, observerCount=len(endpoints), pollSeconds=poll,
+                headObservations=timing,
                 intervals=len(rows), finalizedArrivalSeconds=summary([r["intervalSeconds"] for r in rows]),
                 certificateBytes=summary([r["certificateBytes"] for r in rows]), blocks=rows)
 
@@ -95,7 +145,7 @@ print(json.dumps(links))
                              image, "python3", "-c", script, str(delay)))
 
 
-def local(home, args):
+def local(home, args, audit_phase=None):
     seats = args.seats
     run = "silt-cadence-" + secrets.token_hex(6)
     label = "org.silt.localnet.run=" + run
@@ -148,6 +198,8 @@ def local(home, args):
             require(common_hash(nodes, tip["height"]) == tip["block"], "finality disagreement")
             result.update(validatorEgressDelayMs=delay, shapedInterfaceCount=sum(map(len, links)) if delay else 0,
                           agreeingNodes=len(nodes))
+            if audit_phase is not None:
+                audit_phase(result, observer, parameters)
             phases.append(result)
             print(seats, "validators,", delay, "ms added,", result["finalizedArrivalSeconds"], flush=True)
         return dict(scope="Separate containers on one local Docker Engine", nodeImage=image,

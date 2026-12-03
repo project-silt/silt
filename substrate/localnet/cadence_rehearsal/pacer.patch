@@ -1,0 +1,21 @@
+--- a/substrate/sdk-node/src/finality.rs
++++ b/substrate/sdk-node/src/finality.rs
+@@ -2,0 +3,3 @@
++#[path = "cadence_trial.rs"]
++mod cadence_trial;
++
+@@ -117 +120 @@
+-    cadence: Mutex<Option<(u64, Instant)>>,
++    cadence: Mutex<cadence_trial::Pacer>,
+@@ -243 +246 @@
+-            cadence: Mutex::new(None),
++            cadence: Mutex::default(),
+@@ -262,7 +265 @@
+-        if current
+-            .as_ref()
+-            .is_none_or(|(height, _)| *height != ballot.instance.height)
+-        {
+-            *current = Some((ballot.instance.height, Instant::now()));
+-        }
+-        if current.as_ref().unwrap().1.elapsed() < Duration::from_secs(3) {
++        if !current.ready(ballot.instance.height, Instant::now()) {

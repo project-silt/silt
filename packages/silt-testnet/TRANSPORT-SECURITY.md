@@ -42,6 +42,8 @@ Three seconds is Silt’s target. A wallet observes a finalized block after the 
 
 The median finalized proof occupied 36,969 bytes with four seats and 63,294 bytes with seven. A four-seat v31 run on the same host averaged 3.33 seconds without added delay and 3.81 seconds with it. [v31 observations](../../substrate/localnet/verified-sdk-v31-four-seat-timing.json) These samples cover one computer, short runs and light traffic. Cross-host performance, loss, route changes and sustained user traffic need field measurements. [Four-seat observations](../../substrate/localnet/verified-sdk-v30-four-seat-timing.json) · [Seven-seat observations](../../substrate/localnet/verified-sdk-v30-seven-seat-timing.json)
 
+The timing runner also tracks when the first observer sees each hash as its best block and as its finalized block. In a four-seat v31 run, all 48 sampled blocks appeared in both views within polling uncertainty. A Silt validator can work on a candidate before the public RPC exposes it. An observer measures when the result reaches that node. Measuring proposal preparation or either voting phase requires timestamps inside the validator. [Best and finalized head observations](../../substrate/localnet/verified-sdk-v31-best-finality.json)
+
 To collect comparable measurements after NPoS begins on authorized separate hosts, use reachable observer RPC endpoints with access to the sampled proofs. The first endpoint supplies arrival times. All endpoints must agree on each sampled hash. Run from additional observation sites to compare when finality arrives there.
 
 ```sh

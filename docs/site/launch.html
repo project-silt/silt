@@ -80,7 +80,31 @@
 <p><strong>During mining</strong>, the network can begin with one operator. If the only miner goes offline, block production and issuance pause. The miner can resume from its saved chain database. Another connected miner can keep producing blocks during the outage. An observer can preserve a copy of the history.</p>
 <p><strong>At the handoff</strong>, a qualifying election fixes the final mining height. If too few validators are online to certify that block, mining stops at the cutoff and the chain waits there for the required signatures. Four validators running on one machine can all go offline together.</p>
 <p><strong>During staking</strong>, the v30 and v31 candidates require more than two-thirds of elected seats to sign. Each seat gets one vote. Each signing validator and its nominators earn SILT in proportion to their elected backing. Earlier profiles count signing stake toward finality. Observers can help others sync. New candidates can sign once elected. A node joining at this stage needs the network's authenticated election anchor as well as its specification and a reachable peer. Wallets use a node's RPC endpoint to read balances and submit signed transactions. Public wallet access can use HTTPS on a separate observer so validator RPC stays private. <a href="ref-3e40a75aee93-SEPARATE-HOSTS.html">Joining from separate machines</a></p>
-<p>The three-second block target leaves time for proposals and votes to travel between nodes. With seven validators on local Docker, an observer saw finality every 3.38 seconds on average. Adding 40 milliseconds of outgoing delay to each validator raised that average to 4.14 seconds. <a href="ref-9a055c73f2b4-verified-sdk-v30-four-seat-timing.html">Four-seat sample</a> · <a href="ref-ebd8f6f8555a-verified-sdk-v30-seven-seat-timing.html">Seven-seat sample</a> · <a href="ref-f52a335e065b-TRANSPORT-SECURITY.html#measure-finalized-block-times">How to measure your network</a></p>
+<p><strong>Three seconds is a target.</strong> During mining, the next block arrives when someone finds a valid proof of work. During staking, a block becomes final when enough elected validators have signed it. If too few are reachable, the chain waits. A wallet reports finality when its node receives and checks the proof.</p>
+<p>The v31 validator starts a three-second timer when it first sees the next staking height. After that wait, the leader proposes the block and collects votes. An experimental node counted time spent on the previous block toward the next interval. The previous block still had to be final and the new block still needed its own signatures.</p>
+<table>
+<thead>
+<tr>
+<th>Four validators on local Docker</th>
+<th style="text-align:right">Average time between finalized blocks on v31</th>
+<th style="text-align:right">Average with the experimental timer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No added delay</td>
+<td style="text-align:right">3.39 seconds</td>
+<td style="text-align:right">3.06 seconds</td>
+</tr>
+<tr>
+<td>40 ms of added outgoing delay per validator</td>
+<td style="text-align:right">3.84 seconds</td>
+<td style="text-align:right">3.06 seconds</td>
+</tr>
+</tbody>
+</table>
+<p>Each average covers 24 consecutive intervals. All five nodes agreed at the end of each sample. The experimental node paid the scheduled reward at every sampled height. Network loss, busy blocks and independent machines can produce different results. <a href="ref-7c346b74c2b7-verified-sdk-v31-best-finality.html">Current node measurements</a> · <a href="ref-e435ae6aa690-verified-v31-pacer.html">Experimental measurements</a> · <a href="ref-3d74bfaf008b-README.html">Reproduce the experiment</a> · <a href="ref-f52a335e065b-TRANSPORT-SECURITY.html#measure-finalized-block-times">Four- and seven-seat timing</a></p>
+<p>Earlier v30 runs provide reference timings at two committee sizes. <a href="ref-9a055c73f2b4-verified-sdk-v30-four-seat-timing.html">Four-seat sample</a> · <a href="ref-ebd8f6f8555a-verified-sdk-v30-seven-seat-timing.html">Seven-seat sample</a></p>
 <h2 id="publishing-and-approving-upgrades">Publishing and approving upgrades</h2>
 <p>The Silt GitHub organization is a place to publish the source, signed release tag, reproducible build instructions, runtime Wasm, its hash and the migration rehearsal. Anyone can use these to review the proposed change. Nodes recognize the upgrade authorization encoded in their existing runtime. A change to GitHub organization membership has no effect on those permissions. Existing compatible nodes execute an approved runtime upgrade from the chain itself. A release that changes the networking software or requires new host functions also needs operators to install a compatible node binary before activation.</p>
 <p><strong>For a chain launched with release stewards</strong>, genesis names three ML-DSA accounts. Once NPoS is running, two current stewards can sign a proposal committing to the chain, current roster generation, current and successor runtime versions, exact Wasm hash and earliest activation block. Publish the source and Wasm before collecting approvals so people can review them. The production-policy runtime requires at least 57,600 produced blocks of notice from inclusion, about 48 hours at three seconds per block. After the delay, anyone can deliver the approved bytes. The same threshold and notice apply to replacing stewards. Each incoming signer must prove control of their own key for that specific proposal. Two current stewards can cancel a pending proposal before activation. <a href="ref-fb5846d06008-RELEASE-STEWARDS.html">Offline signing and rotation guide</a></p>

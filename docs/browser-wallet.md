@@ -25,7 +25,7 @@ For an unpacked installation, rebuild into the same directory after a source upd
 
 A watch-only account can inspect the ledger and share a receiving address. Its **Send** control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
 
-In a clean Brave profile, the wallet showed the recommendation before account creation and explained classical signing before Bittensor import. The browser test also exercised recovery and watch-only receiving. [Browser test results](../substrate/localnet/verified-wallet-pq-guidance.json)
+In a clean Brave profile, the wallet showed the recommendation before account creation and explained classical signing before Bittensor import. The browser test also exercised recovery and watch-only receiving. [Browser test results](../substrate/localnet/verified-wallet-pq-guidance.json) · [Earlier signing-label test](../substrate/localnet/verified-sdk-v31-wallet-labels.json)
 
 ## Connect to a network
 
