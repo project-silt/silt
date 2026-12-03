@@ -25,6 +25,8 @@ For an unpacked installation, rebuild into the same directory after a source upd
 
 A watch-only account can inspect the ledger and share a receiving address. Its **Send** control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
 
+In a fresh Brave profile the v32 wallet restored the same ML-DSA address, signed a transfer on a local NPoS chain and paid a fee from GAMMA while holding zero SILT. With an empty order book it stopped before signing. A funded bid then covered the fee and the recipient received one grain of GAMMA. Upgrading a historical profile kept its address available for identification and disabled its signing and deposit controls. [Verified browser and localnet results](../substrate/localnet/verified-browser-quantum-accounts-v32.json)
+
 Earlier wallet builds supported classical accounts on historical practice chains. Keep their original backups for recovery on those networks. The new chain has a separate genesis. [Historical browser test](../substrate/localnet/verified-wallet-pq-guidance.json)
 
 ## Connect to a network
