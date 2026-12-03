@@ -11,6 +11,7 @@ historical-sr25519 = []
 
 [dependencies]
 codec = { package = "parity-scale-codec", version = "3.7.5" }
+fips204 = { version = "=0.4.6", default-features = false, features = ["ml-dsa-65"] }
 hex = "0.4"
 ring = "0.17.14"
 serde = { version = "1", features = ["derive"] }

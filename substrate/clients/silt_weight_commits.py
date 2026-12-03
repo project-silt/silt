@@ -2,6 +2,9 @@
 import hashlib
 import json
 import operator
+import os
+import secrets
+import tempfile
 from pathlib import Path
 
 from sdk_wallet import PQ_SPEC_NAME, local, require
@@ -73,3 +76,31 @@ def fields_from_file(file, hotkey):
     require(isinstance(doc,dict) and set(doc) == {'uids','weights','salt','version_key'},
             'reveal JSON requires uids, weights, salt, version_key')
     return reveal_fields(hotkey, doc['uids'], doc['weights'], doc['salt'], doc['version_key'])
+
+
+def prepare_reveal_file(scores_file, output):
+    """Persist a complete, private preimage before a validator can commit its hash."""
+    with Path(scores_file).open("rb") as source:
+        raw = source.read(65_537)
+    require(len(raw) <= 65_536, "scores file exceeds 64 KiB")
+    scores = json.loads(raw)
+    require(isinstance(scores, dict) and set(scores) == {"uids", "weights", "version_key"}
+            and type(scores["version_key"]) is int and all(
+                isinstance(scores[k], list) and all(type(v) is int for v in scores[k])
+                for k in ("uids", "weights")), "scores JSON requires integer uids, weights and version_key")
+    salt = [secrets.randbits(16) for _ in range(16)]
+    reveal_fields(bytes(32), scores["uids"], scores["weights"], salt, scores["version_key"])
+    data = json.dumps({**scores, "salt": salt}, separators=(",", ":")).encode("ascii")
+    require(len(data) <= 65_536, "prepared reveal exceeds 64 KiB")
+    target = Path(output)
+    with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".silt-reveal-") as staged:
+        staged.write(data)
+        staged.flush()
+        os.fsync(staged.fileno())
+        os.link(staged.name, target)
+        directory = os.open(target.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    return {"file": str(target)}

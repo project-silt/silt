@@ -1,6 +1,7 @@
 //! Offline holder commands. JSON enters on stdin; no command connects to a node.
 mod keys;
 mod stewards;
+mod work;
 
 use codec::{DecodeAll, Encode};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -213,6 +214,8 @@ fn run(args: Vec<String>) -> Result<Value> {
             let req: PasswordInput = input()?;
             keys::verify_backup(path, &zeroize::Zeroizing::new(req.password))
         }
+        ["work-sign", path] => work::sign(path, limited_input(65536)?),
+        ["work-verify"] => work::verify(limited_input(16384)?),
         ["session-proof", path] => {
             let req: SessionProofInput = input()?;
             let genesis = hash(&req.genesis)?;
@@ -282,7 +285,7 @@ fn run(args: Vec<String>) -> Result<Value> {
             let purchase = match *kind { "offer" => false, "order" => true, _ => return Err("expected offer or order".into()) };
             Ok(json!(hex::encode(services::object_id(&hash(genesis)?, &raw_account(account)?, nonce.parse()?, purchase))))
         }
-        _ => Err("use keygen-encrypted FILE, protect-legacy RAW NEW_FILE, verify-backup FILE, keygen-session FILE, session-proof FILE, keygen FILE, address FILE, decode-address ADDRESS, encode-addresses, sign FILE, query-encode, query-decode, hash-call, accept FILE, service-id GENESIS ACCOUNT NONCE offer|order, steward-genesis, steward-inspect, steward-sign FILE, steward-accept FILE, steward-assemble, steward-execute-rotation PROPOSAL_HASH, steward-hash-code WASM, steward-storage or steward-decode-state".into()),
+        _ => Err("use keygen-encrypted FILE, protect-legacy RAW NEW_FILE, verify-backup FILE, keygen-session FILE, session-proof FILE, work-sign FILE, work-verify, keygen FILE, address FILE, decode-address ADDRESS, encode-addresses, sign FILE, query-encode, query-decode, hash-call, accept FILE, service-id GENESIS ACCOUNT NONCE offer|order, steward-genesis, steward-inspect, steward-sign FILE, steward-accept FILE, steward-assemble, steward-execute-rotation PROPOSAL_HASH, steward-hash-code WASM, steward-storage or steward-decode-state".into()),
     }
 }
 fn main() {

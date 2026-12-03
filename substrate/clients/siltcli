@@ -558,6 +558,10 @@ def main():
             owner = chain.account(args.address) if args.address else list(bytes.fromhex(public_wallet(args)["account"]))
         result = silt_market_pages.read_page(chain, args, owner)
         message = None if args.json else silt_market_pages.format_page(result)
+    elif args.command == "subnet" and args.op == "prepare-reveal":
+        from silt_weight_commits import prepare_reveal_file
+        result = prepare_reveal_file(args.scores_file, args.output)
+        message = "Private reveal saved at " + result["file"]
     elif args.command == "subnet":
         signing = args.op not in silt_subnet.READS
         needs_identity = signing or (args.op in ("position", "destination", "buy-plan") and not args.address)

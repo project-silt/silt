@@ -10,6 +10,24 @@ siltcli subnet grade-policy VECTOR
 
 Coverage counts distinct registered UIDs. A listed zero counts toward coverage, the requested minimum is clipped to the occupied population, and a single self-weight is exempt from coverage and the share limit. The virtual burn UID contributes to the share calculation and takes no place in coverage. A commitment consumes the validator's cooldown. Revealing it consumes no additional cooldown. Each mechanism has its own last-submission height. Stock Bittensor validators can read the active values using the adapter’s `min_allowed_weights`, `max_weight_limit` and `weights_rate_limit` methods. The current Subtensor runtime fixes the maximum share at 65,535. Silt exposes a stricter share as an owner option. [Upstream minimum](https://www.bittensor.com/docs/hyperparameters/min-allowed-weights) · [Maximum share](https://www.bittensor.com/docs/hyperparameters/max-weights-limit) · [Cooldown](https://www.bittensor.com/docs/hyperparameters/weights-rate-limit)
 
+## Keep grades private until the validator reveals them
+
+A manual commitment puts only a hash on-chain. The validator keeps the exact row and its random salt privately until the reveal window. This path has no external beacon or encrypted grade payload. The transaction reveals the scores and salt publicly when submitted, including to nodes that receive it before finalization. The validator must be online to reveal on time.
+
+After the owner enables commit/reveal and the policy activates, put the intended UIDs and integer weights in a file accessible only to the grading service. The example input for UID 3 is `{"uids":[3],"weights":[65535],"version_key":0}`. From the subnet client, run:
+
+```sh
+siltcli subnet prepare-reveal --scores-file grades.json --output reveal.json
+siltcli --account grader subnet commit-weights VECTOR --reveal-file reveal.json
+siltcli subnet weight-commitments VECTOR --validator "$SILT_GRADER"
+# Run in the scheduled reveal epoch, using the same key and file.
+siltcli --account grader subnet reveal-weights VECTOR --reveal-file reveal.json
+```
+
+Preparation is offline. It creates an owner-only file with 256 fresh random salt bits, refuses to overwrite a previous file and prints only its location. Keep this file on private storage until its reveal has finalized. Losing it loses the grade. Changing the row, recreating the salt or selecting another mechanism changes the commitment. Use the same `--mechanism` on the commit and reveal when grading a secondary mechanism. A subnet participant who can read a private input or reveal file can learn the scores immediately.
+
+Use explicit manual commands if secrecy until reveal matters. The timed route below posts encrypted data publicly and relies on the classical BLS-based drand Quicknet beacon. A future quantum attacker might read those grades early. The normal adapter's `set_weights` selects the timed route on an enabled subnet. Each grader controls what it releases through its own worker or monitoring systems. [ML-DSA authentication for worker messages](PRIVATE-WORK.md)
+
 ## Submit once and let the validator go offline
 
 The owner enables a reveal period as for a manual commitment. A validator prepares a local JSON file, for example `{"uids":[1,2],"weights":[10,10],"version_key":0}`. Keep that file private until grading opens. Install the Bittensor cryptography binding in the Python environment running `siltcli`. New operators can install `bittensor-core==0.1.14` on Python 3.10 or later. The existing `bittensor-drand==1.3.0` binding also works for older worker environments.

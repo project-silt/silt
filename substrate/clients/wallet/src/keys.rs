@@ -202,21 +202,38 @@ fn sign_ml_data(
     genesis: &[u8; 32],
     payload: &[u8],
 ) -> Result<(Account, Vote)> {
-    let seed = if file.len() == 32 {
-        &file[..]
+    checked_ml_seed(file, password, |seed| {
+        let signer = Signer::from_seed(seed);
+        Ok((signer.account(), (signer.account(), signer.sign_action(genesis, payload))))
+    })
+}
+
+pub fn with_work_seed<T>(
+    path: &str,
+    password: &str,
+    sign: impl FnOnce(&[u8; 32]) -> Result<(Account, T)>,
+) -> Result<T> {
+    checked_ml_seed(&mut read_key(path)?, password, sign)
+}
+
+fn checked_ml_seed<T>(
+    file: &mut [u8],
+    password: &str,
+    sign: impl FnOnce(&[u8; 32]) -> Result<(Account, T)>,
+) -> Result<T> {
+    let (seed, expected) = if file.len() == 32 {
+        (&*file, None)
     } else if file.starts_with(ML_MAGIC) {
-        let expected: Account = file[MAGIC.len()..PUBLIC_END].try_into()?;
-        let clear = unlock(file, password)?;
-        let signer = Signer::from_seed((&*clear).try_into()?);
-        if signer.account() != expected {
-            return Err("encrypted wallet identity mismatch".into());
-        }
-        return Ok((expected, signer.sign_action(genesis, payload)));
+        let expected: Account = file[ML_MAGIC.len()..PUBLIC_END].try_into()?;
+        (&*unlock(file, password)?, Some(expected))
     } else {
         return Err("an ML-DSA key is required".into());
     };
-    let signer = Signer::from_seed(seed.try_into()?);
-    Ok((signer.account(), signer.sign_action(genesis, payload)))
+    let (author, value) = sign(seed.try_into()?)?;
+    if expected.is_some_and(|id| id != author) {
+        return Err("encrypted wallet identity mismatch".into());
+    }
+    Ok(value)
 }
 
 fn unlock<'a>(file: &'a mut [u8], password: &str) -> Result<&'a mut [u8]> {

@@ -2949,6 +2949,7 @@ dependencies = [
 name = "silt-wallet"
 version = "0.1.0"
 dependencies = [
+ "fips204",
  "hex",
  "parity-scale-codec",
  "ring",

@@ -99,7 +99,7 @@ def extrinsic_bytes(wire, *, limit=MAX_EXTRINSIC_BYTES):
 def local(wallet, *args, data=None):
     if len(args) == 2 and hasattr(args[1], "wallet_command"):
         return args[1].wallet_command(wallet, args[0], data)
-    if args and args[0] in ("sign", "accept", "steward-sign", "steward-accept") and isinstance(data, dict) and "wallet_password" not in data:
+    if args and args[0] in ("sign", "accept", "steward-sign", "steward-accept", "work-sign") and isinstance(data, dict) and "wallet_password" not in data:
         key = Path(args[1])
         if key.stat().st_size != 32:
             with key.open("rb") as infile:

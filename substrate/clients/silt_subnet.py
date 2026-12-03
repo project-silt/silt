@@ -243,6 +243,9 @@ def arguments(parser, amount):
     commands = parser.add_parser("subnet", aliases=["subnets"], help="stake alpha, score subnet miners, or buy alpha with future SILT earnings")
     commands.set_defaults(command="subnet")
     group = commands.add_subparsers(dest="op", required=True)
+    private = group.add_parser("prepare-reveal", help="prepare an owner-only salted grade file offline")
+    private.add_argument("--scores-file", required=True, help="private JSON with uids, weights, version_key")
+    private.add_argument("--output", required=True, help="new private file to retain until reveal")
     for name, help_text in {
         "custody-offer": "inspect a pending subnet owner or linked operator handover",
         "offer-custody": "offer your existing role to a new ML-DSA-65 custody account",

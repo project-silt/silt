@@ -197,14 +197,10 @@ By default the validator publishes its scores immediately. On v16 an editable su
 
 SDK v18 also supports minimum grading coverage, a maximum share per UID, a submission cooldown, and encrypted scores that an independent relay can reveal while the validator is offline. See the [grading policy and automatic reveal guide](TIMED-GRADES.md).
 
-Prepare the reveal data privately. In this example the validator intends to give miner UID 3 its full weight. Substitute the intended miner’s current UID. The file holds the exact integer weights and 128 bits of random salt, and is created with owner-only permissions.
+Prepare a private `grades.json` with the exact scoring data, for example `{"uids":[3],"weights":[65535],"version_key":0}`. The offline command writes a new owner-only file with a fresh 256-bit salt. Keep both files on private storage.
 
 ```sh
-python3 - <<'PY'
-import json, os, secrets
-with open(os.open("vector-reveal.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-    json.dump(dict(uids=[3], weights=[65535], salt=[secrets.randbits(16) for _ in range(8)], version_key=0), f)
-PY
+siltcli subnet prepare-reveal --scores-file grades.json --output vector-reveal.json
 siltcli --account validator subnet commit-weights VECTOR --reveal-file vector-reveal.json
 siltcli --json subnet weight-commitments VECTOR --validator "$VALIDATOR"
 # In the reveal epoch, use the same account and file.

@@ -1,5 +1,7 @@
 # Silt participant clients
 
+Subnet teams can use [signed jobs and answers](PRIVATE-WORK.md) to authenticate off-chain work with the enrolled ML-DSA-65 hotkeys and [manual commit/reveal](TIMED-GRADES.md) to keep grade rows private until publication.
+
 For the SDK testnet, follow the [holder walkthrough](../../packages/silt-testnet/SDK-HOLDERS.md) to register a subnet, earn its token and purchase a service. The [SDK wallet reference](SDK-WALLET.md) describes the signer, transaction format and parallel round rules.
 
 ## Buy and deliver a file on the historical v8 host
