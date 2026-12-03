@@ -253,12 +253,13 @@ def rehearse(home, image, wallet, version):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", type=int, choices=(29, 30, 31), default=30, help="v29 runs the weighted negative control")
+    parser.add_argument("--version", type=int, choices=(29, 30, 31, 32), default=32, help="v29 runs the weighted negative control")
     parser.add_argument("--image", help="override the version's default local Docker image")
     parser.add_argument("--wallet", type=Path, required=True, help="path to the native silt-wallet executable")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    image = args.image or {29: "silt-sdk:instant-exit-v29", 30: "silt-sdk:equal-votes-v30", 31: "silt-sdk:key-migration-v31"}[args.version]
+    image = args.image or {29: "silt-sdk:instant-exit-v29", 30: "silt-sdk:equal-votes-v30", 31: "silt-sdk:key-migration-v31",
+                           32: "silt-sdk:quantum-accounts-v32"}[args.version]
     with tempfile.TemporaryDirectory() as temp:
         receipt = rehearse(Path(temp) / "chain", image, args.wallet.resolve(), args.version)
     args.output.write_text(json.dumps(receipt, indent=2) + "\n")
