@@ -10,7 +10,6 @@ from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from shutil import copyfile
-from collections import deque
 from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt
@@ -34,8 +33,6 @@ PAGES = [
 # and pinned reproduction commands in the audit record or linked archives.
 SOURCE = {DOCS / (slug + ".md"): slug + ".html" for slug, _, _ in PAGES}
 SOURCE[ROOT / "OVERVIEW.md"] = "litepaper.html"
-for report in ("audit-protocol", "audit-clients", "audit-reference"):
-    SOURCE[DOCS / (report + ".md")] = report + ".html"
 READER = MarkdownIt("commonmark", {"html": False}).enable("table")
 NOTICES = {
     ROOT / "LICENSE": ("silt-license.txt", "Silt license"),
@@ -87,13 +84,22 @@ def reference_id(path):
     return "ref-" + hashlib.sha256(relative.encode()).hexdigest()[:12]
 
 
+def source_url(relative, ref="main", wallet_ref="main"):
+    wallet = Path("tools/silt-wallet")
+    repository, branch, path = "silt", ref, relative
+    if relative == wallet or wallet in relative.parents:
+        repository, branch, path = "wallet", wallet_ref, relative.relative_to(wallet)
+    base = f"https://github.com/project-silt/{repository}"
+    if path == Path("."):
+        return base + "/tree/" + branch
+    kind = "tree" if (ROOT / relative).is_dir() else "blob"
+    return f"{base}/{kind}/{branch}/{quote(path.as_posix())}"
+
+
 def collect():
-    docs = dict(SOURCE)
-    files, checkout = {}, set()
-    parsed = {}
-    todo = deque(docs)
-    while todo:
-        page = todo.popleft()
+    guides = dict(SOURCE)
+    media, checkout, parsed = {}, set(), {}
+    for page in guides:
         tokens = READER.parse(page.read_text(encoding="utf-8"))
         parsed[page] = tokens
         for token in tokens:
@@ -103,27 +109,39 @@ def collect():
                     if attr == "src":
                         raise ValueError(f"Embed a local image in {page.name}")
                     continue
-                if target in docs or target == SITE / "index.html":
+                if target in guides or target == SITE / "index.html" or target in NOTICES:
                     continue
                 if not target.exists():
                     raise ValueError(f"Missing reference in {page.relative_to(ROOT)}: {url.path}")
-                if target.suffix.lower() == ".md" and target.is_file():
-                    docs[target] = reference_id(target) + "-" + target.stem + ".html"
-                    todo.append(target)
-                elif target.is_file() and (page in SOURCE or attr == "src"):
-                    if target.suffix in {".svg", ".png"}:
-                        files[target] = reference_id(target) + target.suffix
-                    elif target.suffix in {".json", ".js", ".ts", ".py", ".rs", ".mjs", ".toml", ".txt", ".sh"} or (not target.suffix and target.read_bytes()[:2] == b"#!"):
-                        files[target] = reference_id(target) + "-" + target.stem + ".html"
-                    else:
-                        checkout.add(target)
+                if attr == "src":
+                    if target.suffix not in {".svg", ".png"}:
+                        raise ValueError(f"Unsupported image in {page.name}")
+                    media[target] = reference_id(target) + target.suffix
                 else:
                     checkout.add(target)
-    checkout -= docs.keys() | files.keys() | NOTICES.keys()
-    return docs, files, checkout, parsed
+    return guides, media, checkout, parsed
 
 
-def render(path, tokens, destinations, checkout, source_anchors):
+def keep_published_links():
+    # Bookmarks to technical evidence keep pointing to the material originally published.
+    previous = json.loads((DOCS / "published-references.json").read_text())
+    targets = {name: source_url(Path(relative), snapshot["chain"], snapshot["wallet"])
+               for snapshot in previous for name, relative in snapshot["references"].items()}
+    for alias in ("audit-protocol", "audit-clients", "audit-reference"):
+        targets[alias + ".html"] = "review.html"
+    for name, url in targets.items():
+        if not re.fullmatch(r"(?:ref-[a-zA-Z0-9_-]+|audit-(?:protocol|clients|reference))\.html", name):
+            raise ValueError(f"Invalid handbook permalink: {name}")
+        safe_url = escape(url, quote=True)
+        page = (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Silt documentation</title>'
+                f'<meta http-equiv="refresh" content="0;url={safe_url}"><p><a href="{safe_url}">'
+                f'Open the referenced Silt document</a></p>'
+                f'<script>location.replace({json.dumps(url)} + location.hash)</script></html>')
+        (SITE / name).write_text(page)
+    return set(targets)
+
+
+def render(path, tokens, destinations, checkout):
     title, toc, body, counts = "", [], [], {}
     for index, token in enumerate(tokens):
         if token.type == "heading_open":
@@ -145,14 +163,9 @@ def render(path, tokens, destinations, checkout, source_anchors):
             target = project_target(path, url)
             if target is None:
                 continue
-            if target in checkout:
-                child.attrSet(attr, "repository.html#" + reference_id(target))
-                continue
             fragment = unquote(url.fragment)
-            if re.fullmatch(r"L[1-9][0-9]*", fragment):
-                source_anchors.setdefault(target, set()).add(int(fragment[1:]))
-            if fragment.startswith("L") and fragment[1:].isdigit() and target.suffix == ".md":
-                name = reference_id(target) + "-source.html"
+            if target in checkout or (target in SOURCE and re.fullmatch(r"L[1-9][0-9]*", fragment)):
+                name = source_url(target.relative_to(ROOT))
             else:
                 name = destinations[target] if url.path else ""
             child.attrSet(attr, name + ("#" + quote(fragment, safe="-_") if fragment else ""))
@@ -245,37 +258,23 @@ def main():
     for p, filename in notice_files.items():
         copyfile(p, SITE / filename)
     listing = "".join(f'<li><a href="{name}">{label}</a></li>' for name, label in NOTICES.values())
-    detail = '<article><h1>Licenses and notices</h1><p>These notices accompany the project documentation and source excerpts in this handbook.</p><ul>' + listing + '</ul></article>'
+    detail = '<article><h1>Licenses and notices</h1><p>These notices accompany the project documentation.</p><ul>' + listing + '</ul></article>'
     (SITE / "notices.html").write_text(frame("notices", "Licenses and notices", detail))
-    anchors = {}
-    rendered = {p: render(p, parsed[p], links, checkout, anchors) for p in docs}
     entries = []
     for p, filename in docs.items():
-        title, toc, body, preview = rendered[p]
+        title, toc, body, preview = render(p, parsed[p], links, checkout)
         title = title or p.stem
         slug = filename[:-5]
-        if p not in SOURCE:
-            body = '<p class="source-path">Repository guide · <code>' + escape(p.relative_to(ROOT).as_posix()) + '</code></p>' + body
         (SITE / filename).write_text(frame(slug, title, "<article>" + body + "</article>", toc))
-        if p in SOURCE:
-            entries.append({"title": title if slug != "litepaper" else "Silt litepaper", "url": filename, "text": preview, "sections": toc})
-    sources = {**files, **{p: reference_id(p) + "-source.html" for p in anchors if p.suffix == ".md"}}
-    for p, filename in sources.items():
-        if p.suffix in {".svg", ".png"}:
-            copyfile(p, SITE / filename)
-            continue
-        source = p.read_text(encoding="utf-8").splitlines()
-        if anchors.get(p) and max(anchors[p]) > len(source):
-            raise ValueError(f"Invalid source line reference in {p.relative_to(ROOT)}")
-        lines = "\n".join(f'<span id="L{n}">{escape(value)}</span>' for n,value in enumerate(source, 1))
-        path = escape(p.relative_to(ROOT).as_posix())
-        detail = f'<article><p class="source-path">Repository source</p><h1>{escape(p.name)}</h1><p><code>{path}</code></p><pre class="source-code"><code>{lines}</code></pre></article>'
-        (SITE / filename).write_text(frame("source", p.name, detail))
+        entries.append({"title": title if slug != "litepaper" else "Silt litepaper", "url": filename, "text": preview, "sections": toc})
+    for p, filename in files.items():
+        copyfile(p, SITE / filename)
     records = "".join(f'<li id="{reference_id(p)}"><code>{escape(p.relative_to(ROOT).as_posix())}</code></li>' for p in sorted(checkout))
-    detail = '<article><h1>Files in the Silt checkout</h1><p>Open the highlighted path from the root of your Silt checkout. This index covers the older releases, test fixtures and source files cited by the technical guides. The offline handbook bundles the guides and the current audit’s source references.</p><ul class="checkout-list">' + records + '</ul></article>'
+    detail = '<article><h1>Source files</h1><p>Paths are relative to the chain checkout. Each guide links directly to its sources on GitHub.</p><ul class="checkout-list">' + records + '</ul></article>'
     (SITE / "repository.html").write_text(frame("repository", "Repository files", detail))
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
-    cards = [("tokenomics","SILT tokenomics","Follow issuance from the first mining reward through the handoff to staking and the first halving."),
+    cards = [("bittensor-pilot","Bring a Bittensor subnet","Connect your miner and validator, grade a job and check who earned alpha."),
+             ("tokenomics","SILT tokenomics","Follow issuance from the first mining reward through the handoff to staking and the first halving."),
              ("launch","Nodes and mainnet launch","See how mining starts, validators take over and subnets open."),
              ("alpha-markets","The Alpha Market","Choose an alpha/SILT pair, read its order book and place a trade."),
              ("subnet-guide","Subnet participation","Register a subnet, submit work, grade results or back a validator."),
@@ -285,11 +284,12 @@ def main():
     home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt is a universal incentive layer for any kind of task. SILT pays for securing the shared chain. Each subnet rewards its contributors in its own alpha token.</p><a class="cta" href="network.html">How Silt works</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
-    expected = set(links.values()) | set(sources.values()) | {"notices.html","repository.html","silt.svg","docs.js","docs.css","theme.js","search-index.js","index.html"}
+    expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","docs.css","theme.js","search-index.js","index.html"}
+    expected.update(keep_published_links())
     for f in SITE.iterdir():
         if f.name not in expected and f.is_file() and f.name.startswith("ref-"): f.unlink()
     count = check_site(expected)
-    print(f"Built {len(SOURCE)} guides and {len(docs) - len(SOURCE) + len(files)} supporting references. Checked {count} local links and fragments.")
+    print(f"Built {len(SOURCE)} guides with {len(checkout)} repository references. Checked {count} local links and fragments.")
 
 if __name__ == "__main__":
     main()
