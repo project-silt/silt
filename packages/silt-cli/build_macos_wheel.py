@@ -7,10 +7,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 from native_notices import build_native_notices
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "packages/silt-testnet"))
+from check_public_sources import Review
+
 PROJECT = "project_silt_cli"
 NATIVE = ("silt-wallet", "silt-custody")
 CLIENT_FILES = (
@@ -36,16 +40,38 @@ def platform_floor(path):
     linked = subprocess.check_output(["otool", "-L", path], text=True).splitlines()[1:]
     if not linked or any(not line.lstrip().startswith(("/usr/lib/", "/System/Library/Frameworks/")) for line in linked):
         raise ValueError(f"{path.name} links outside the macOS system libraries")
+    # Apple debug maps can retain private build-volume or temporary paths even when Rust remaps source names.
+    symbols = subprocess.check_output(["nm", "-ap", path])
+    if re.search(rb"\s(?:OSO|SO) /", symbols):
+        raise ValueError(f"{path.name} contains an absolute debug-map path. Strip the release copy before signing it.")
     major, *rest = map(int, match[1].split("."))
     # macOS 11+ wheel tags admit all minor versions of the named major.
     return max(11, major + int(any(rest)))
+
+
+def publish_checked_wheel(archive, output):
+    review = Review()
+    review.distribution(archive)
+    if review.findings:
+        categories = sorted({issue["category"] for issue in review.findings})
+        raise ValueError("Wheel privacy check failed: " + ", ".join(categories))
+
+    # Release builders can receive helpers made by a different user or on another host.
+    home_path = re.compile(rb"(?:/(?:Users|home)/|[a-z]:[\\/]Users[\\/])[^\\/\x00-\x1f]{1,255}[\\/]", re.I)
+    with ZipFile(archive) as contents:
+        for name in NATIVE:
+            if home_path.search(contents.read(f"{PROJECT}/bin/{name}")):
+                raise ValueError(f"{name} contains a home-directory path. Rebuild it with source path remapping.")
+    destination = output / archive.name
+    os.replace(archive, destination)
+    return destination
 
 
 def build(native, output, version, rust_library_notices=None):
     if not re.fullmatch(r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:rc[1-9]\d*)?", version):
         raise ValueError("expected a three-part release version, optionally followed by rcN")
     output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=output.resolve()) as tmp:
         tree = Path(tmp) / "wheel"
         package = tree / PROJECT
         client = package / "client"
@@ -82,8 +108,8 @@ def build(native, output, version, rust_library_notices=None):
             shutil.copyfile(ROOT / name, info / name)
         build_native_notices(ROOT, info / "third-party", rust_library_notices)
         env = {**os.environ, "SOURCE_DATE_EPOCH": os.environ.get("SOURCE_DATE_EPOCH", "315532800")}
-        subprocess.run([sys.executable, "-m", "wheel", "pack", "-d", output.resolve(), tree], check=True, env=env)
-        return output / f"{PROJECT}-{version}-{tag}.whl"
+        subprocess.run([sys.executable, "-m", "wheel", "pack", "-d", tmp, tree], check=True, env=env)
+        return publish_checked_wheel(Path(tmp) / f"{PROJECT}-{version}-{tag}.whl", output)
 
 
 if __name__ == "__main__":
