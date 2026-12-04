@@ -168,6 +168,9 @@ async fn mine(
         return Ok(None);
     }
     let now = now_millis()?;
+    if !super::consensus::mining_open(now, state.mining_start_ms) {
+        return Ok(None);
+    }
     let time = now.max(
         state
             .last_timestamp

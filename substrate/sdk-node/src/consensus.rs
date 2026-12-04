@@ -76,6 +76,19 @@ pub(crate) fn work_key(hash: H256) -> Vec<u8> {
     (b"silt-sdk/work/v1", hash).encode()
 }
 
+/// Check the announced opening against this node's clock. Header clock drift
+/// tolerance applies only once mining has opened.
+pub(crate) fn mining_open(now: u64, opening: u64) -> bool {
+    now >= opening
+}
+
+#[test]
+fn genesis_start_is_independent_of_header_clock_tolerance() {
+    assert!(!mining_open(9_999, 10_000));
+    assert!(mining_open(10_000, 10_000));
+    assert!(mining_open(10_001, 10_000));
+}
+
 fn target_work(difficulty: u32) -> Result<u128, String> {
     if difficulty == 0 {
         return Err("zero mining difficulty".into());
@@ -568,9 +581,11 @@ impl ImportVerifier {
         };
         let (timestamp, difficulty) =
             <(u64, u32)>::decode_all(&mut &data[..]).map_err(|e| e.to_string())?;
-        if difficulty != state.next_difficulty
+        let now = now_millis()?;
+        if !mining_open(now, state.mining_start_ms)
+            || difficulty != state.next_difficulty
             || timestamp <= state.last_timestamp
-            || timestamp > now_millis()?.saturating_add(6_000)
+            || timestamp > now.saturating_add(6_000)
         {
             return Err("incorrect mining difficulty or timestamp".into());
         }

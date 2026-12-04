@@ -22,7 +22,7 @@ ARG SILT_BUILD_LAUNCH_QUORUM=current
 ARG SILT_BUILD_INSTANT_EXIT=false
 ARG SILT_BUILD_EQUAL_VOTES=false
 ARG SILT_BUILD_KEY_MIGRATION=false
-ARG SILT_BUILD_ALIGNED_SLOTS=false
+ARG SILT_BUILD_ALIGNED_SLOTS=auto
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
 ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
@@ -55,7 +55,8 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
         *) echo "key migration requires the equal-vote build" >&2; exit 1 ;; \
     esac; \
     case "$SILT_BUILD_ALIGNED_SLOTS/$runtime_features" in \
-        false/*) ;; true/quantum-accounts-v32) runtime_features=aligned-slots-v33 ;; \
+        auto/quantum-accounts-v32|true/quantum-accounts-v32) runtime_features=aligned-slots-v33 ;; \
+        auto/*|false/*) ;; \
         *) echo "shared slots require the current quantum account profile" >&2; exit 1 ;; \
     esac; \
     find substrate -type f -exec touch {} + \
@@ -65,6 +66,8 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
         --manifest-path substrate/runtime/Cargo.toml --no-default-features --features "$runtime_features" --crate-type cdylib \
         -- -C link-arg=--export=__heap_base \
+    && cargo build --locked --release --manifest-path substrate/consensus/Cargo.toml --example miner_benchmark \
+    && install -D /target/release/examples/miner_benchmark /out/bin/silt-miner-benchmark \
     && install -D /target/release/silt-sdk-node /out/bin/silt-sdk-node \
     && install -D /target/release/silt-wallet /out/bin/silt-wallet \
     && install -D /target/release/silt-custody /out/bin/silt-custody \
@@ -140,7 +143,7 @@ RUN set -eu; \
 
 FROM scratch AS peer
 ARG SILT_SOURCE_COMMIT=working-tree
-LABEL org.opencontainers.image.title="Silt testnet peer" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
+LABEL org.opencontainers.image.title="Silt peer" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
 COPY --from=peer-files /peer/ /
 COPY LICENSE NOTICE substrate/sdk-node/vendor/LICENSE-libp2p /usr/share/doc/silt/
 ENV HOME=/data
@@ -151,7 +154,7 @@ CMD ["--help"]
 
 FROM operator-base AS operator
 ARG SILT_SOURCE_COMMIT=working-tree
-LABEL org.opencontainers.image.title="Silt SDK testnet" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
+LABEL org.opencontainers.image.title="Silt operator" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
 COPY --from=http-backport /tmp/http-client.py /usr/lib/python3.13/http/client.py
 COPY LICENSE NOTICE substrate/sdk-node/vendor/LICENSE-libp2p packages/silt-testnet/patches/LICENSE-Python /usr/share/doc/silt/
 RUN python3 -m compileall -q -f /usr/lib/python3.13/http/client.py

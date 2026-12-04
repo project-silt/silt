@@ -14,9 +14,10 @@ pub fn build(spec: &Genesis, wasm: Vec<u8>) -> Result<GenericChainSpec, String> 
 }
 
 pub fn build_from_parameters(parameters: Value, wasm: Vec<u8>) -> Result<GenericChainSpec, String> {
-    Ok(local_spec(
+    Ok(named_spec(
         parameters,
         wasm,
+        ChainType::Local,
         "Silt Testnet",
         "silt-sdk-testnet",
         "silt-sdk",
@@ -29,13 +30,42 @@ pub fn build_mainnet_candidate(
     parameters: Value,
     wasm: Vec<u8>,
 ) -> Result<GenericChainSpec, String> {
-    Ok(local_spec(
+    Ok(named_spec(
         mainnet_parameters(parameters)?,
         wasm,
+        ChainType::Local,
         "Silt Mainnet Candidate",
         "silt-mainnet-candidate",
         "silt-mainnet-candidate",
     ))
+}
+
+// Genesis commits the actual runtime bytes. Pin the reviewed artifact so a
+// practice build with shorter notice or different consensus cannot seed mainnet.
+const MAINNET_WASM: &str = "0x80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc";
+
+pub fn build_mainnet(parameters: Value, wasm: Vec<u8>) -> Result<GenericChainSpec, String> {
+    let hash = sp_core::bytes::to_hex(&sp_io::hashing::sha2_256(&wasm), false);
+    if hash != MAINNET_WASM {
+        return Err(format!("unexpected mainnet genesis runtime SHA-256: {hash}"));
+    }
+    let parameters = live_parameters(parameters)?;
+    Ok(named_spec(parameters, wasm, ChainType::Live, "Silt", "silt-mainnet", "silt-mainnet"))
+}
+
+fn live_parameters(input: Value) -> Result<Value, String> {
+    let mut parameters = mainnet_parameters(input)?;
+    let fields = parameters.as_object_mut().expect("validated object");
+    if fields.get("seats").is_some_and(|s| s.as_u64() != Some(4)) {
+        return Err("Silt mainnet starts with four validator seats".into());
+    }
+    fields.insert("seats".into(), Value::from(4));
+    if !fields.contains_key("release_stewards") || fields.contains_key("scheduled_upgrade") {
+        return Err("mainnet requires three release stewards and no preauthorized upgrade".into());
+    }
+    // The raw builder executes the pinned Wasm, which checks the steward
+    // identities and notice, positive parameters, equal-vote backing and supply.
+    Ok(parameters)
 }
 
 fn mainnet_parameters(mut parameters: Value) -> Result<Value, String> {
@@ -53,9 +83,10 @@ fn mainnet_parameters(mut parameters: Value) -> Result<Value, String> {
     Ok(parameters)
 }
 
-fn local_spec(
+fn named_spec(
     parameters: Value,
     wasm: Vec<u8>,
+    chain_type: ChainType,
     name: &str,
     id: &str,
     protocol: &str,
@@ -67,7 +98,7 @@ fn local_spec(
     GenericChainSpec::builder(&wasm, Default::default())
         .with_name(name)
         .with_id(id)
-        .with_chain_type(ChainType::Local)
+        .with_chain_type(chain_type)
         .with_protocol_id(protocol)
         .with_properties(properties)
         .with_genesis_config(parameters)
@@ -106,6 +137,20 @@ mod tests {
             conflict[key] = Value::Null;
             assert!(mainnet_parameters(conflict).unwrap_err().contains(key));
         }
+    }
+
+    #[test]
+    fn live_genesis_rejects_unknown_code_and_requires_the_founding_policy() {
+        let policy = json!({"release_stewards": {"members": [], "notice_blocks": 57600}});
+        assert_eq!(live_parameters(policy.clone()).unwrap()["seats"], 4);
+        for (key, value) in [("seats", json!(5)), ("scheduled_upgrade", json!({})),
+                             ("pow_blocks", json!(32)), ("min_launch_validators", json!(3))] {
+            let mut bad = policy.clone();
+            bad[key] = value;
+            assert!(live_parameters(bad).is_err());
+        }
+        assert!(live_parameters(json!({})).is_err());
+        assert!(build_mainnet(policy, vec![0]).is_err());
     }
 
     #[test]

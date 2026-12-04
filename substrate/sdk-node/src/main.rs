@@ -39,6 +39,9 @@ enum Command {
         /// Supply the remaining genesis parameters for an offline candidate.
         #[arg(long)]
         mainnet_candidate: bool,
+        /// Build the public Silt chain using the reviewed runtime and launch policy.
+        #[arg(long, conflicts_with = "mainnet_candidate")]
+        mainnet: bool,
         #[arg(long)]
         parameters: PathBuf,
         #[arg(long)]
@@ -114,6 +117,7 @@ fn main() -> sc_cli::Result<()> {
     }
     if let Some(Command::BuildSpec {
         mainnet_candidate,
+        mainnet,
         parameters,
         runtime_wasm,
     }) = &cli.command
@@ -121,7 +125,9 @@ fn main() -> sc_cli::Result<()> {
         let spec = serde_json::from_slice(&std::fs::read(parameters)?)
             .map_err(|e| sc_cli::Error::Input(e.to_string()))?;
         let wasm = std::fs::read(runtime_wasm)?;
-        let chain = if *mainnet_candidate {
+        let chain = if *mainnet {
+            chain_spec::build_mainnet(spec, wasm)?
+        } else if *mainnet_candidate {
             chain_spec::build_mainnet_candidate(spec, wasm)?
         } else {
             chain_spec::build_from_parameters(spec, wasm)?
