@@ -427,7 +427,7 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r3")
+    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r4")
     parser.add_argument("--wallet", required=True, type=Path)
     parser.add_argument("--split-seconds", default=30, type=int)
     parser.add_argument("--delay-ms", type=int, default=70)

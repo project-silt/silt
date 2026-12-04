@@ -11,18 +11,24 @@ from unittest.mock import patch
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
-    parser.add_argument("--old", required=True, help="legacy r1 operator image")
+    parser.add_argument("--old", required=True, help="existing operator image")
     parser.add_argument("--new", required=True, help="upgraded operator image")
     parser.add_argument("--wallet", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--observer", choices=("old", "new"), default="old",
+                        help="choose the observer binary independently of the four validators")
+    parser.add_argument("--observer-offline-blocks", type=int, default=0, metavar="N",
+                        help="stop the observer for at least N finalized blocks before submitting transfers (0–16)")
     parser.add_argument("--max-transfers", type=int, default=24)
     args = parser.parse_args()
     if not 4 <= args.max_transfers <= 80:
         parser.error("choose 4–80 transfers")
+    if not 0 <= args.observer_offline_blocks <= 16:
+        parser.error("choose 0–16 offline observer blocks")
     localnet = args.repo.resolve() / "substrate/localnet"
     sys.path[:0] = [str(localnet / "cadence_rehearsal"), str(localnet), str(localnet.parent / "clients")]
     import sdk_funded_localnet as fixture
-    from sdk_docker import CLIENTS, REWARD, docker, parallel, require
+    from sdk_docker import CLIENTS, REWARD, STOP, docker, parallel, require
     from sdk_wallet import extrinsic_bytes, local
     from run import image_facts
     from missed_turn import agree, certificate, shared_slot
@@ -35,9 +41,10 @@ def main():
         parser.error("use a fresh report path")
     node_class = fixture.Node
 
+    expected = [new, old, old, old, new if args.observer == "new" else old]
+
     def mixed(index, run_name, image, *positionals, **kwargs):
-        # Exactly one upgraded elected key; the old observer is independent of the new node.
-        chosen = new if index == 0 else old
+        chosen = expected[index]
         return node_class(index, run_name, chosen["image"], *positionals, **kwargs)
 
     report = dict(images={"old": old, "new": new}, scope="fresh four-validator Docker localnet; all online",
@@ -47,7 +54,6 @@ def main():
             home = Path(tmp) / "network"
             with fixture.launch_funded_localnet(home, new["image"], args.wallet.resolve(), expected_version=33) as (chain, owner, meta):
                 nodes = [*meta["validators"], meta["observer"]]
-                expected = [new, old, old, old, old]
                 running = parallel(nodes, lambda n: (
                     docker("inspect", "--format", "{{.Image}}", n.name),
                     n.inside("sha256sum", "/usr/local/bin/silt-sdk-node").split()[0],
@@ -58,7 +64,7 @@ def main():
                 upgraded = nodes[0].account
                 legacy = set(ordered) - {upgraded}
                 report.update(genesis=chain.genesis, launch=meta["launch"], upgradedValidator=upgraded,
-                              legacyValidators=sorted(legacy), observer="legacy")
+                              legacyValidators=sorted(legacy), observer="upgraded" if args.observer == "new" else "legacy")
                 recipient = local(chain.wallet, "keygen", home / "recipient.key")["account"]
                 key = home / "wallets/accounts/operator/wallet.key"
                 sender = owner["account"]
@@ -68,6 +74,25 @@ def main():
                 before = chain.query(account(sender), anchor)
                 recipient_before = chain.query(account(recipient), anchor)["free"]
                 require(sender not in ordered and recipient not in ordered, "test users must be independent")
+                if args.observer_offline_blocks:
+                    observer = nodes[4]
+                    validators = nodes[:4]
+                    require(agree(nodes, stable) == anchor, "missing common pre-outage checkpoint")
+                    observer.inside("python3", "-c", STOP)
+                    observer.inside("python3", "-c", CHECK_RPC_STOPPED, observer.endpoint)
+                    # Sample the validators after shutdown. All subsequent heights
+                    # through target were produced while the observer process was gone.
+                    start = max(parallel(validators, lambda n: n.final()))
+                    target = start + args.observer_offline_blocks
+                    offline_hash = agree(validators, target)
+                    observer.inside("python3", "-c", CHECK_RPC_STOPPED, observer.endpoint)
+                    observer.start()
+                    require(agree(nodes, target) == offline_hash, "observer missed the offline checkpoint")
+                    report["scope"] = "four online validators; one observer restarted with its persisted database"
+                    report["observerCatchup"] = dict(anchorHeight=stable, anchorHash=anchor,
+                        finalizedAfterShutdown=start, firstOfflineHeight=start + 1,
+                        lastOfflineHeight=target, offlineCheckpoint=offline_hash,
+                        offlineBlocksChecked=args.observer_offline_blocks, samePeerIdAfterRestart=True)
                 amount = 10_000_000
                 for i in range(args.max_transfers):
                     since, parent = chain.head()
@@ -112,13 +137,21 @@ def main():
                 expected_recipient = recipient_before + len(transfers) * amount
                 terminal = meta["launch"]["finalMiningHeight"]
                 args_for_peer = [chain.genesis, stable, anchor, final_height, agreed, terminal, REWARD,
-                                 transfers, sender, recipient, expected_sender, expected_recipient, before["nonce"] + len(transfers)]
+                                 transfers, sender, recipient, expected_sender, expected_recipient,
+                                 before["nonce"] + len(transfers), bool(args.observer_offline_blocks)]
                 def read_peer(n):
                     rows = n.inside("python3", "-c", AUDIT_PEER, CLIENTS, n.endpoint,
                                     stdin=json.dumps(args_for_peer), timeout=180)
                     return json.loads(rows)
                 receipts = parallel(nodes, read_peer)
                 require(all(r == receipts[0] for r in receipts), "node-by-node finalized history or receipts differ")
+                if args.observer_offline_blocks:
+                    offline_row = next(row for row in receipts[0] if row[0] == target)
+                    require(offline_row[1] == offline_hash and transfers[0]["height"] > target,
+                            "catch-up checkpoint or first post-restart transfer mismatch")
+                    report["observerCatchup"].update(offlineStateRoot=offline_row[4],
+                        offlinePowIssuedGrains=terminal * REWARD, offlinePosIssuedGrains=offline_row[3],
+                        firstConfirmedTransfer=transfers[0], checkedHeightsIncludingTransfers=len(receipts[0]))
                 report["agreement"] = dict(nodes=len(nodes), height=final_height, hash=agreed,
                     finalizedHistories=[digest(r) for r in receipts], checkedTransfers=len(transfers),
                     endingSenderGrains=expected_sender, endingRecipientGrains=expected_recipient)
@@ -133,11 +166,21 @@ def main():
     print(json.dumps(report["agreement"]))
 
 
+CHECK_RPC_STOPPED = """
+import errno, socket, sys
+from urllib.parse import urlsplit
+addr = urlsplit(sys.argv[1])
+with socket.socket() as s:
+    s.settimeout(2)
+    assert s.connect_ex((addr.hostname, addr.port)) == errno.ECONNREFUSED, "observer RPC is still available"
+"""
+
+
 AUDIT_PEER = """
 import collections, hashlib, json, sys
 sys.path.insert(0, sys.argv[1])
 from sdk_wallet import Chain, extrinsic_bytes
-(genesis, first, anchor, last, last_hash, terminal, reward, transfers, sender, recipient, sf, rf, nonce) = json.load(sys.stdin)
+(genesis, first, anchor, last, last_hash, terminal, reward, transfers, sender, recipient, sf, rf, nonce, roots) = json.load(sys.stdin)
 c = Chain("silt-wallet", sys.argv[2], genesis)
 assert c.head()[0] >= last
 def account(who):
@@ -163,7 +206,9 @@ for h in range(first + 1, last + 1):
         ids.append(ext)
     supply = c.query("Supply", block)
     assert supply["pow"] == terminal * reward and supply["pos"] == (h - terminal) * reward
-    history.append([h,block,ids,supply["pos"]])
+    row = [h,block,ids,supply["pos"]]
+    if roots: row.append(body["header"]["stateRoot"])
+    history.append(row)
     previous = block
 assert previous == last_hash and set(seen) == set(target) and all(n == 1 for n in seen.values())
 assert c.query(account(sender),last_hash)["free"] == sf and c.query(account(sender),last_hash)["nonce"] == nonce

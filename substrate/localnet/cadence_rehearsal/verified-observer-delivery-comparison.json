@@ -1,0 +1,1894 @@
+{
+  "scope": "Four elected validators, one archive observer and two trading accounts. All times are milliseconds. The RPC client records its observation after reading the finalized header. No browser extension was timed.",
+  "statistics": "Each run reports block 47 separately. Subsequent distributions include one observation per later audited height. P95 is the nearest-rank quantile. The observed head height records whether the RPC poll first saw this block or a later descendant. Unknown observation paths are included in elapsed-time distributions whenever the two timestamps exist. A named delivery path identifies the unique verified application import observed before the archive database advanced. Background SDK synchronization can race this path. The clock error bounds describe alignment. Network and polling variability are captured by the observed timings.",
+  "pooledByBuild": {
+    "control": {
+      "block47CertificateToWalletMs": [
+        2830.6,
+        1488.6
+      ],
+      "subsequentCertificateToWalletMs": {
+        "measured": 26,
+        "missing": 0,
+        "median": 2076.1,
+        "p95": 3311.2,
+        "maximum": 4224.0
+      },
+      "subsequentDeliveryPathCounts": {
+        "full": 17,
+        "pull": 5,
+        "unknown": 4
+      }
+    },
+    "candidate": {
+      "block47CertificateToWalletMs": [
+        612.9,
+        774.7
+      ],
+      "subsequentCertificateToWalletMs": {
+        "measured": 22,
+        "missing": 0,
+        "median": 796.8,
+        "p95": 1796.2,
+        "maximum": 3517.3
+      },
+      "subsequentDeliveryPathCounts": {
+        "cached_commit": 14,
+        "cached_pull": 7,
+        "unknown": 1
+      }
+    }
+  },
+  "groups": {
+    "control": [
+      {
+        "source": "control-a.json",
+        "receiptSha256": "aa0afce417285fbd886f442c5fff65068c0c13eb94dcbcd4a2f8b965e9cd7d19",
+        "nodeBinarySha256": "95a268eead60310e78e61e8a648887c34fb197c6e399b98749c579323ac76e0f",
+        "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+        "ledger": {
+          "firstHeight": 43,
+          "lastHeight": 60,
+          "blocks": 18,
+          "successfulBuys": 90,
+          "splitBuys": 20,
+          "splitBuyWalletWaitMs": {
+            "median": 38637.75,
+            "maximum": 50212.6
+          },
+          "rewardGrains": 4500000000,
+          "feeGrains": 90000000,
+          "signerCreditGrains": 4590000000,
+          "duplicateResubmissionsRejected": 2,
+          "agreeingNodes": 5,
+          "finalizedLedgerSha256": "072a20741fba3bd35d5fe1df548c264f8e97c3f25c8da963e20bd23dc2cb650a",
+          "marketReplicaSha256": "1400009d838774d66a3d9a0bd32c633a8061912f45c26f83365451f98addef7f",
+          "ordersByPhaseAndSide": {
+            "healthy": {
+              "left": 2,
+              "right": 2
+            },
+            "applying impairment": {
+              "left": 1,
+              "right": 1
+            },
+            "impaired": {
+              "left": 2,
+              "right": 2
+            },
+            "disconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "isolated": {
+              "left": 10,
+              "right": 10
+            },
+            "reconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "reconnected with impairment": {
+              "left": 19,
+              "right": 19
+            },
+            "continuing trades after recovery": {
+              "left": 9,
+              "right": 9
+            }
+          }
+        },
+        "network": {
+          "partitionMode": "ingress-filter",
+          "continuousQueueEvidence": {
+            "interfaces": 8,
+            "observations": 7,
+            "stableConfiguration": true,
+            "nondecreasingCounters": true,
+            "firstObserverFinalityRelativeToReleaseMs": [
+              11413.1,
+              11715.4
+            ],
+            "filterRemovalWindowWidthMs": 302.3
+          },
+          "delayMs": 70,
+          "jitterMs": 25,
+          "lossPercent": 2,
+          "validatorInterfaces": 8,
+          "additionalDrops": 1329,
+          "additionalPackets": 76613,
+          "stableIsolationSeconds": 30,
+          "physicalIsolationMs": 33131.5,
+          "targetProducerSlotMs": 3000,
+          "isolatedAtHeight": 46,
+          "additionalDropsPerQueue": {
+            "validator-0/eth0": 92,
+            "validator-0/eth1": 220,
+            "validator-1/eth0": 102,
+            "validator-1/eth1": 218,
+            "validator-2/eth0": 143,
+            "validator-2/eth1": 180,
+            "validator-3/eth0": 175,
+            "validator-3/eth1": 199
+          }
+        },
+        "firstRecovered": {
+          "height": 47,
+          "finalizedBlock": "0x9d68c6fbb6907fc46eb0a1c220de2947d658333382ec27f700117b509257bdd0",
+          "signedBuys": 8,
+          "headHeightAtObservation": 47,
+          "deliveryPath": "pull",
+          "originalPullRequestPath": null,
+          "winningPullStartedBeforeCache": null,
+          "importsRequestedBeforeDatabase": 1,
+          "receivedPacketTypes": {
+            "full": 1,
+            "pull": 1
+          },
+          "publicationBytes": 90231,
+          "certificateToWalletMs": 2830.6,
+          "alignmentUncertaintyMs": 28.49,
+          "completionAfterReconnectionMs": {
+            "lower": 11413.1,
+            "upper": 11715.4
+          },
+          "proposerAfterFilterRemovalMs": 8582.5,
+          "phasesMs": {
+            "certificateToDispatch": null,
+            "dispatchToObserver": null,
+            "pullRequestToReply": null,
+            "observerPullWait": 0.048,
+            "observerVerify": 3.818,
+            "verifiedToDatabase": 13.046,
+            "importRequestedToDatabase": 12.992,
+            "databaseToHeadRpc": 108.3,
+            "headRpcToHeader": 2.698,
+            "databaseToWallet": 111.0,
+            "walletToTradeScan": 7.056,
+            "certificateToWallet": 2830.6
+          },
+          "phaseUncertaintyMs": {
+            "certificateToDispatch": null,
+            "dispatchToObserver": null,
+            "pullRequestToReply": null,
+            "observerPullWait": 0,
+            "observerVerify": 0,
+            "verifiedToDatabase": 0,
+            "importRequestedToDatabase": 0,
+            "databaseToHeadRpc": 25.31,
+            "headRpcToHeader": 0,
+            "databaseToWallet": 25.31,
+            "walletToTradeScan": 0,
+            "certificateToWallet": 28.49
+          },
+          "eventsFromFilterRemoval": [
+            {
+              "event": "local_certified",
+              "node": 0,
+              "atMs": 8582.5,
+              "alignmentMs": 28.49,
+              "monoUs": 90518257
+            },
+            {
+              "event": "publication_sent",
+              "node": 0,
+              "peer": 4,
+              "path": "full",
+              "bytes": 90231,
+              "atMs": 8582.6,
+              "alignmentMs": 28.49,
+              "monoUs": 90518329
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 0,
+              "path": "pull",
+              "bytes": 90231,
+              "atMs": 11285.2,
+              "alignmentMs": 25.31,
+              "monoUs": 93221165
+            },
+            {
+              "event": "observer_pull_handled",
+              "node": 4,
+              "peer": 0,
+              "path": "pull",
+              "bytes": 0,
+              "atMs": 11285.3,
+              "alignmentMs": 25.31,
+              "monoUs": 93221213
+            },
+            {
+              "event": "observer_verified",
+              "node": 4,
+              "peer": 0,
+              "path": "import",
+              "bytes": 31704,
+              "atMs": 11289.1,
+              "alignmentMs": 25.31,
+              "monoUs": 93225031
+            },
+            {
+              "event": "observer_import_requested",
+              "node": 4,
+              "peer": 0,
+              "path": "block",
+              "bytes": 0,
+              "atMs": 11289.1,
+              "alignmentMs": 25.31,
+              "monoUs": 93225085
+            },
+            {
+              "event": "database_advanced",
+              "node": 4,
+              "atMs": 11302.1,
+              "alignmentMs": 25.31,
+              "monoUs": 93238077
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 0,
+              "path": "full",
+              "bytes": 90231,
+              "atMs": 12304.6,
+              "alignmentMs": 25.31,
+              "monoUs": 94240511
+            }
+          ]
+        },
+        "subsequentCertificateToWalletMs": {
+          "measured": 13,
+          "missing": 0,
+          "median": 1904.2,
+          "p95": 3104.0,
+          "maximum": 3104.0
+        },
+        "recoveredPathCounts": {
+          "full": 9,
+          "pull": 5
+        },
+        "postReconnectionHeights": [
+          {
+            "height": 47,
+            "finalizedBlock": "0x9d68c6fbb6907fc46eb0a1c220de2947d658333382ec27f700117b509257bdd0",
+            "signedBuys": 8,
+            "headHeightAtObservation": 47,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2830.6,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 48,
+            "finalizedBlock": "0x45bad895a2adb02dc41a8e5507d5ebc2806bdbc670c1e031257ee9e6b8f7e4f1",
+            "signedBuys": 8,
+            "headHeightAtObservation": 48,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 1730.2,
+            "alignmentUncertaintyMs": 30.68
+          },
+          {
+            "height": 49,
+            "finalizedBlock": "0xb9b96d77ac9aeb26cf330bdb6c6bcaf25f410a14507b2e90ee91eb42464283b0",
+            "signedBuys": 8,
+            "headHeightAtObservation": 49,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2372.1,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 50,
+            "finalizedBlock": "0x6cef981128cabbe8df01908579c533694427cac76d5de4d4cf157a8cab72ce04",
+            "signedBuys": 8,
+            "headHeightAtObservation": 50,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2640.1,
+            "alignmentUncertaintyMs": 26.01
+          },
+          {
+            "height": 51,
+            "finalizedBlock": "0x32f5efee06408bfab13dd10eac6940c84cebae1349abeb1d2526bd76a1cd6d24",
+            "signedBuys": 8,
+            "headHeightAtObservation": 51,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 95498,
+            "certificateToWalletMs": 2758.7,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 52,
+            "finalizedBlock": "0xbf797b6d39c470b7e626190e629df76b4bad87a7197a779dbf34865e39b27250",
+            "signedBuys": 8,
+            "headHeightAtObservation": 52,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 3104.0,
+            "alignmentUncertaintyMs": 30.68
+          },
+          {
+            "height": 53,
+            "finalizedBlock": "0xf578f40b45d36c831a9eea83f00bf53cf49441aecae5e5e46d697fba9ccbb780",
+            "signedBuys": 8,
+            "headHeightAtObservation": 53,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 2
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2367.8,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 54,
+            "finalizedBlock": "0x2926c0d75870609670b9a4c13b86c566c2a48bf7eab6d4f745674c4909e02dbf",
+            "signedBuys": 8,
+            "headHeightAtObservation": 54,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 1904.2,
+            "alignmentUncertaintyMs": 26.01
+          },
+          {
+            "height": 55,
+            "finalizedBlock": "0x4d502b263bf610fe4fe71087e44fdd78f4234e1f8b04e9bd8638485300c31200",
+            "signedBuys": 8,
+            "headHeightAtObservation": 55,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 95498,
+            "certificateToWalletMs": 2193.1,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 56,
+            "finalizedBlock": "0xd42de3044ac7f3282ae023072d424f3a8eee36d078fbf8eafedd2518dbc5f9ed",
+            "signedBuys": 8,
+            "headHeightAtObservation": 56,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 1768.2,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 57,
+            "finalizedBlock": "0x568076241731e151c1b5ab6e4f3d2bb6302f62dd2005e9ebd562fe904c44aef1",
+            "signedBuys": 2,
+            "headHeightAtObservation": 57,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 58359,
+            "certificateToWalletMs": 1337.7,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 58,
+            "finalizedBlock": "0x26b1771906ef7a2fcf40b9d5c3de0b9bf8067b903ba0bf3093296b547b485158",
+            "signedBuys": 0,
+            "headHeightAtObservation": 58,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 47733,
+            "certificateToWalletMs": 1007.0,
+            "alignmentUncertaintyMs": 26.01
+          },
+          {
+            "height": 59,
+            "finalizedBlock": "0x8c546882755166919d5123a59bcf6e9302e9663987700148a232df021a2f071b",
+            "signedBuys": 0,
+            "headHeightAtObservation": 59,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 47733,
+            "certificateToWalletMs": 1602.3,
+            "alignmentUncertaintyMs": 28.49
+          },
+          {
+            "height": 60,
+            "finalizedBlock": "0x80dfc85e6d4511d3f88078a3d57d4fef5bedbe61e8eeea64d091417ba954d44a",
+            "signedBuys": 0,
+            "headHeightAtObservation": 60,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 47733,
+            "certificateToWalletMs": 1213.3,
+            "alignmentUncertaintyMs": 28.49
+          }
+        ]
+      },
+      {
+        "source": "control-b.json",
+        "receiptSha256": "632ff81c543f7d85f239c7f52cd826df2192a15f4ceea105683a968edff43568",
+        "nodeBinarySha256": "95a268eead60310e78e61e8a648887c34fb197c6e399b98749c579323ac76e0f",
+        "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+        "ledger": {
+          "firstHeight": 43,
+          "lastHeight": 60,
+          "blocks": 18,
+          "successfulBuys": 90,
+          "splitBuys": 20,
+          "splitBuyWalletWaitMs": {
+            "median": 44466.8,
+            "maximum": 63516.3
+          },
+          "rewardGrains": 4500000000,
+          "feeGrains": 90000000,
+          "signerCreditGrains": 4590000000,
+          "duplicateResubmissionsRejected": 2,
+          "agreeingNodes": 5,
+          "finalizedLedgerSha256": "a337913e5d9bdf2122f3135b1483a844a35ef95a2128f94f91e1d3f54ff24f0c",
+          "marketReplicaSha256": "88c585b123716f21f1d61f192b33c9f1d6f4f4a3a20fed965e9ca7f0bedda0f9",
+          "ordersByPhaseAndSide": {
+            "healthy": {
+              "left": 2,
+              "right": 2
+            },
+            "impaired": {
+              "left": 3,
+              "right": 3
+            },
+            "disconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "isolated": {
+              "left": 10,
+              "right": 10
+            },
+            "reconnecting": {
+              "left": 2,
+              "right": 2
+            },
+            "reconnected with impairment": {
+              "left": 20,
+              "right": 20
+            },
+            "continuing trades after recovery": {
+              "left": 7,
+              "right": 7
+            }
+          }
+        },
+        "network": {
+          "partitionMode": "ingress-filter",
+          "continuousQueueEvidence": {
+            "interfaces": 8,
+            "observations": 7,
+            "stableConfiguration": true,
+            "nondecreasingCounters": true,
+            "firstObserverFinalityRelativeToReleaseMs": [
+              9452.4,
+              9770.7
+            ],
+            "filterRemovalWindowWidthMs": 318.3
+          },
+          "delayMs": 70,
+          "jitterMs": 25,
+          "lossPercent": 2,
+          "validatorInterfaces": 8,
+          "additionalDrops": 1223,
+          "additionalPackets": 72136,
+          "stableIsolationSeconds": 30,
+          "physicalIsolationMs": 33029.1,
+          "targetProducerSlotMs": 3000,
+          "isolatedAtHeight": 46,
+          "additionalDropsPerQueue": {
+            "validator-0/eth0": 94,
+            "validator-0/eth1": 216,
+            "validator-1/eth0": 68,
+            "validator-1/eth1": 209,
+            "validator-2/eth0": 167,
+            "validator-2/eth1": 165,
+            "validator-3/eth0": 139,
+            "validator-3/eth1": 165
+          }
+        },
+        "firstRecovered": {
+          "height": 47,
+          "finalizedBlock": "0x5c791ff2d521cf7a067e8051198d7f2a8599462c10539872e87d5604407dfca1",
+          "signedBuys": 2,
+          "headHeightAtObservation": 47,
+          "deliveryPath": "pull",
+          "originalPullRequestPath": null,
+          "winningPullStartedBeforeCache": null,
+          "importsRequestedBeforeDatabase": 1,
+          "receivedPacketTypes": {
+            "full": 1,
+            "pull": 1
+          },
+          "publicationBytes": 63624,
+          "certificateToWalletMs": 1488.6,
+          "alignmentUncertaintyMs": 26.27,
+          "completionAfterReconnectionMs": {
+            "lower": 9452.4,
+            "upper": 9770.7
+          },
+          "proposerAfterFilterRemovalMs": 7963.8,
+          "phasesMs": {
+            "certificateToDispatch": null,
+            "dispatchToObserver": null,
+            "pullRequestToReply": null,
+            "observerPullWait": 0.104,
+            "observerVerify": 3.7,
+            "verifiedToDatabase": 8.331,
+            "importRequestedToDatabase": 8.311,
+            "databaseToHeadRpc": 34.2,
+            "headRpcToHeader": 1.673,
+            "databaseToWallet": 35.9,
+            "walletToTradeScan": 5.881,
+            "certificateToWallet": 1488.6
+          },
+          "phaseUncertaintyMs": {
+            "certificateToDispatch": null,
+            "dispatchToObserver": null,
+            "pullRequestToReply": null,
+            "observerPullWait": 0,
+            "observerVerify": 0,
+            "verifiedToDatabase": 0,
+            "importRequestedToDatabase": 0,
+            "databaseToHeadRpc": 27.29,
+            "headRpcToHeader": 0,
+            "databaseToWallet": 27.29,
+            "walletToTradeScan": 0,
+            "certificateToWallet": 26.27
+          },
+          "eventsFromFilterRemoval": [
+            {
+              "event": "local_certified",
+              "node": 1,
+              "atMs": 7963.8,
+              "alignmentMs": 26.27,
+              "monoUs": 89658899
+            },
+            {
+              "event": "publication_sent",
+              "node": 1,
+              "peer": 4,
+              "path": "full",
+              "bytes": 63624,
+              "atMs": 7964.0,
+              "alignmentMs": 26.27,
+              "monoUs": 89659118
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 1,
+              "path": "pull",
+              "bytes": 63624,
+              "atMs": 9404.4,
+              "alignmentMs": 27.29,
+              "monoUs": 91103331
+            },
+            {
+              "event": "observer_pull_handled",
+              "node": 4,
+              "peer": 1,
+              "path": "pull",
+              "bytes": 0,
+              "atMs": 9404.5,
+              "alignmentMs": 27.29,
+              "monoUs": 91103435
+            },
+            {
+              "event": "observer_verified",
+              "node": 4,
+              "peer": 1,
+              "path": "import",
+              "bytes": 36969,
+              "atMs": 9408.2,
+              "alignmentMs": 27.29,
+              "monoUs": 91107135
+            },
+            {
+              "event": "observer_import_requested",
+              "node": 4,
+              "peer": 1,
+              "path": "block",
+              "bytes": 0,
+              "atMs": 9408.2,
+              "alignmentMs": 27.29,
+              "monoUs": 91107155
+            },
+            {
+              "event": "database_advanced",
+              "node": 4,
+              "atMs": 9416.5,
+              "alignmentMs": 27.29,
+              "monoUs": 91115466
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 1,
+              "path": "full",
+              "bytes": 63624,
+              "atMs": 10703.8,
+              "alignmentMs": 27.29,
+              "monoUs": 92402771
+            }
+          ]
+        },
+        "subsequentCertificateToWalletMs": {
+          "measured": 13,
+          "missing": 0,
+          "median": 2125.9,
+          "p95": 4224.0,
+          "maximum": 4224.0
+        },
+        "recoveredPathCounts": {
+          "full": 8,
+          "pull": 2,
+          "unknown": 4
+        },
+        "postReconnectionHeights": [
+          {
+            "height": 47,
+            "finalizedBlock": "0x5c791ff2d521cf7a067e8051198d7f2a8599462c10539872e87d5604407dfca1",
+            "signedBuys": 2,
+            "headHeightAtObservation": 47,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 63624,
+            "certificateToWalletMs": 1488.6,
+            "alignmentUncertaintyMs": 26.27
+          },
+          {
+            "height": 48,
+            "finalizedBlock": "0x59c044070ca3291f0857bb11e51eeb32741d40b1b15999cb09aab58830a737b0",
+            "signedBuys": 8,
+            "headHeightAtObservation": 48,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1
+            },
+            "publicationBytes": 95498,
+            "certificateToWalletMs": 1636.4,
+            "alignmentUncertaintyMs": 26.66
+          },
+          {
+            "height": 49,
+            "finalizedBlock": "0x0e785b9b57d1834e2bff90e8afc6a54a1474b2a6923c9e6969e9e9054aa41dab",
+            "signedBuys": 8,
+            "headHeightAtObservation": 49,
+            "deliveryPath": "unknown",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 0,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": null,
+            "certificateToWalletMs": 3311.2,
+            "alignmentUncertaintyMs": 26.06
+          },
+          {
+            "height": 50,
+            "finalizedBlock": "0x61d6495467b4a1dca696f9010f54e5b57117f738d5c795412121c7d06dde0ee5",
+            "signedBuys": 8,
+            "headHeightAtObservation": 50,
+            "deliveryPath": "pull",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2026.3,
+            "alignmentUncertaintyMs": 28.78
+          },
+          {
+            "height": 51,
+            "finalizedBlock": "0x6245f2b97c59ed53e2eeb7bd3e28f9c7f49d4b19196b797b6f6f971b8b782e89",
+            "signedBuys": 8,
+            "headHeightAtObservation": 51,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1
+            },
+            "publicationBytes": 95498,
+            "certificateToWalletMs": 2299.0,
+            "alignmentUncertaintyMs": 26.27
+          },
+          {
+            "height": 52,
+            "finalizedBlock": "0xb586443fbd065b7fb6ee996b3e1ea7e38846c3ee3c89b09f182c122f1465ae4e",
+            "signedBuys": 8,
+            "headHeightAtObservation": 52,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2890.2,
+            "alignmentUncertaintyMs": 26.66
+          },
+          {
+            "height": 53,
+            "finalizedBlock": "0x68aa45b057511cb4c42f18352bf57cb37febb98fa96f285498583a9dcf258ca6",
+            "signedBuys": 8,
+            "headHeightAtObservation": 53,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 1516.4,
+            "alignmentUncertaintyMs": 26.06
+          },
+          {
+            "height": 54,
+            "finalizedBlock": "0xc895d30205e389323cece7199706e5d26c8a70757fd736693faeee2241f712ba",
+            "signedBuys": 8,
+            "headHeightAtObservation": 54,
+            "deliveryPath": "unknown",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 0,
+            "receivedPacketTypes": {
+              "full": 1
+            },
+            "publicationBytes": null,
+            "certificateToWalletMs": 3172.7,
+            "alignmentUncertaintyMs": 26.06
+          },
+          {
+            "height": 55,
+            "finalizedBlock": "0x33401cd6ab417963e6e12e13870729cecbf3c4848f634339c22c88e183c0b8f2",
+            "signedBuys": 8,
+            "headHeightAtObservation": 55,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 90231,
+            "certificateToWalletMs": 2125.9,
+            "alignmentUncertaintyMs": 26.27
+          },
+          {
+            "height": 56,
+            "finalizedBlock": "0x31137aac300620b10f2a995f110262fd93e5ba00a429adf77ba0df979134eb0f",
+            "signedBuys": 8,
+            "headHeightAtObservation": 56,
+            "deliveryPath": "unknown",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 0,
+            "receivedPacketTypes": {
+              "full": 1
+            },
+            "publicationBytes": null,
+            "certificateToWalletMs": 2943.9,
+            "alignmentUncertaintyMs": 26.66
+          },
+          {
+            "height": 57,
+            "finalizedBlock": "0xac282be2446d2f4f9a50c0015d776fa3b75903335f07673df52ee16aca4effe2",
+            "signedBuys": 8,
+            "headHeightAtObservation": 57,
+            "deliveryPath": "unknown",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 0,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 2
+            },
+            "publicationBytes": null,
+            "certificateToWalletMs": 4224.0,
+            "alignmentUncertaintyMs": 26.66
+          },
+          {
+            "height": 58,
+            "finalizedBlock": "0x72257b8b4be8001b59412e94b23c79e476045a2fa2ca13cf67c11da7f4c853df",
+            "signedBuys": 0,
+            "headHeightAtObservation": 58,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 52998,
+            "certificateToWalletMs": 1391.3,
+            "alignmentUncertaintyMs": 28.78
+          },
+          {
+            "height": 59,
+            "finalizedBlock": "0xde63fea13f5a041066e4e3771256f1a76ac9039f0d140f172a9ba23453b55474",
+            "signedBuys": 0,
+            "headHeightAtObservation": 59,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 2
+            },
+            "publicationBytes": 58267,
+            "certificateToWalletMs": 1552.5,
+            "alignmentUncertaintyMs": 28.78
+          },
+          {
+            "height": 60,
+            "finalizedBlock": "0x44b1acd56dd1013c7f394550da14ea8f4a2968c68bf9c6c063bac07cd113f509",
+            "signedBuys": 0,
+            "headHeightAtObservation": 60,
+            "deliveryPath": "full",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "full": 1,
+              "pull": 1
+            },
+            "publicationBytes": 53002,
+            "certificateToWalletMs": 1062.4,
+            "alignmentUncertaintyMs": 26.66
+          }
+        ]
+      }
+    ],
+    "candidate": [
+      {
+        "source": "release-a.json",
+        "receiptSha256": "87cd1ebe7b7d39e06493d876a418692f9ab69d5074d8f66bbc9ac09206f3d3a9",
+        "nodeBinarySha256": "7914e5975f66fb32c1fbb34578e11c0baa5205f4031f14dd8f82b1d76bf517b9",
+        "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+        "ledger": {
+          "firstHeight": 43,
+          "lastHeight": 58,
+          "blocks": 16,
+          "successfulBuys": 74,
+          "splitBuys": 20,
+          "splitBuyWalletWaitMs": {
+            "median": 30761.25,
+            "maximum": 46667.9
+          },
+          "rewardGrains": 4000000000,
+          "feeGrains": 74000000,
+          "signerCreditGrains": 4074000000,
+          "duplicateResubmissionsRejected": 2,
+          "agreeingNodes": 5,
+          "finalizedLedgerSha256": "eb860908dc59b133a6d1308fa8d1a2bc491deba6b3122567023ef8dec9125bef",
+          "marketReplicaSha256": "56ec3cc381822e6af1e37853511764141c77ad8158c2d6abde5517ed7afa9188",
+          "ordersByPhaseAndSide": {
+            "healthy": {
+              "left": 2,
+              "right": 2
+            },
+            "impaired": {
+              "left": 3,
+              "right": 3
+            },
+            "disconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "isolated": {
+              "left": 10,
+              "right": 10
+            },
+            "reconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "reconnected with impairment": {
+              "left": 15,
+              "right": 15
+            },
+            "continuing trades after recovery": {
+              "left": 5,
+              "right": 5
+            }
+          }
+        },
+        "network": {
+          "partitionMode": "ingress-filter",
+          "continuousQueueEvidence": {
+            "interfaces": 8,
+            "observations": 7,
+            "stableConfiguration": true,
+            "nondecreasingCounters": true,
+            "firstObserverFinalityRelativeToReleaseMs": [
+              6630.8,
+              6914.8
+            ],
+            "filterRemovalWindowWidthMs": 284.0
+          },
+          "delayMs": 70,
+          "jitterMs": 25,
+          "lossPercent": 2,
+          "validatorInterfaces": 8,
+          "additionalDrops": 1118,
+          "additionalPackets": 62741,
+          "stableIsolationSeconds": 30,
+          "physicalIsolationMs": 33007.0,
+          "targetProducerSlotMs": 3000,
+          "isolatedAtHeight": 46,
+          "additionalDropsPerQueue": {
+            "validator-0/eth0": 73,
+            "validator-0/eth1": 177,
+            "validator-1/eth0": 60,
+            "validator-1/eth1": 210,
+            "validator-2/eth0": 145,
+            "validator-2/eth1": 173,
+            "validator-3/eth0": 134,
+            "validator-3/eth1": 146
+          }
+        },
+        "firstRecovered": {
+          "height": 47,
+          "finalizedBlock": "0x6efffccee76c0f04bd9fcb00c8713b214243b3b36e22641f27fea74cd2c57fbf",
+          "signedBuys": 8,
+          "headHeightAtObservation": 47,
+          "deliveryPath": "cached_commit",
+          "originalPullRequestPath": null,
+          "winningPullStartedBeforeCache": null,
+          "importsRequestedBeforeDatabase": 1,
+          "receivedPacketTypes": {
+            "cached_commit": 1,
+            "cached_pull": 1
+          },
+          "publicationBytes": 15933,
+          "certificateToWalletMs": 612.9,
+          "alignmentUncertaintyMs": 31.06,
+          "completionAfterReconnectionMs": {
+            "lower": 6630.8,
+            "upper": 6914.8
+          },
+          "proposerAfterFilterRemovalMs": 6017.9,
+          "phasesMs": {
+            "certificateToDispatch": 0.211,
+            "dispatchToObserver": 566.4,
+            "pullRequestToReply": null,
+            "observerPullWait": null,
+            "observerVerify": 1.598,
+            "verifiedToDatabase": 9.332,
+            "importRequestedToDatabase": 9.321,
+            "databaseToHeadRpc": 34.0,
+            "headRpcToHeader": 1.386,
+            "databaseToWallet": 35.4,
+            "walletToTradeScan": 5.351,
+            "certificateToWallet": 612.9
+          },
+          "phaseUncertaintyMs": {
+            "certificateToDispatch": 0,
+            "dispatchToObserver": 59.16,
+            "pullRequestToReply": null,
+            "observerPullWait": null,
+            "observerVerify": 0,
+            "verifiedToDatabase": 0,
+            "importRequestedToDatabase": 0,
+            "databaseToHeadRpc": 28.1,
+            "headRpcToHeader": 0,
+            "databaseToWallet": 28.1,
+            "walletToTradeScan": 0,
+            "certificateToWallet": 31.06
+          },
+          "eventsFromFilterRemoval": [
+            {
+              "event": "observer_pull_requested",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_pull",
+              "bytes": 74,
+              "atMs": 4732.1,
+              "alignmentMs": 28.1,
+              "monoUs": 90792734
+            },
+            {
+              "event": "local_certified",
+              "node": 1,
+              "atMs": 6017.9,
+              "alignmentMs": 31.06,
+              "monoUs": 90402122
+            },
+            {
+              "event": "publication_sent",
+              "node": 1,
+              "peer": 4,
+              "path": "cached_commit",
+              "bytes": 15933,
+              "atMs": 6018.1,
+              "alignmentMs": 31.06,
+              "monoUs": 90402333
+            },
+            {
+              "event": "observer_cached",
+              "node": 4,
+              "peer": 1,
+              "path": "commit",
+              "bytes": 58418,
+              "atMs": 6075.9,
+              "alignmentMs": 28.1,
+              "monoUs": 92136508
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_commit",
+              "bytes": 15933,
+              "atMs": 6584.5,
+              "alignmentMs": 28.1,
+              "monoUs": 92645157
+            },
+            {
+              "event": "observer_verified",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_commit",
+              "bytes": 31704,
+              "atMs": 6586.1,
+              "alignmentMs": 28.1,
+              "monoUs": 92646755
+            },
+            {
+              "event": "observer_import_requested",
+              "node": 4,
+              "peer": 1,
+              "path": "block",
+              "bytes": 0,
+              "atMs": 6586.1,
+              "alignmentMs": 28.1,
+              "monoUs": 92646766
+            },
+            {
+              "event": "database_advanced",
+              "node": 4,
+              "atMs": 6595.4,
+              "alignmentMs": 28.1,
+              "monoUs": 92656087
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_pull",
+              "bytes": 15933,
+              "atMs": 6943.4,
+              "alignmentMs": 28.1,
+              "monoUs": 93004034,
+              "requestMonoUs": 90792734
+            },
+            {
+              "event": "observer_pull_handled",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_pull",
+              "bytes": 0,
+              "atMs": 6943.4,
+              "alignmentMs": 28.1,
+              "monoUs": 93004059
+            }
+          ]
+        },
+        "subsequentCertificateToWalletMs": {
+          "measured": 11,
+          "missing": 0,
+          "median": 676.0,
+          "p95": 1796.2,
+          "maximum": 1796.2
+        },
+        "recoveredPathCounts": {
+          "cached_commit": 7,
+          "cached_pull": 5
+        },
+        "postReconnectionHeights": [
+          {
+            "height": 47,
+            "finalizedBlock": "0x6efffccee76c0f04bd9fcb00c8713b214243b3b36e22641f27fea74cd2c57fbf",
+            "signedBuys": 8,
+            "headHeightAtObservation": 47,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 612.9,
+            "alignmentUncertaintyMs": 31.06
+          },
+          {
+            "height": 48,
+            "finalizedBlock": "0xe55fc619244e46004905697ea44b0fefc94917571cf542c46e11ba3ae9e7dde3",
+            "signedBuys": 8,
+            "headHeightAtObservation": 48,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 1796.2,
+            "alignmentUncertaintyMs": 31.56
+          },
+          {
+            "height": 49,
+            "finalizedBlock": "0xe1301d59a217ef6df6877a56f9c74106a27b38bae3438536358bceb02d205089",
+            "signedBuys": 8,
+            "headHeightAtObservation": 49,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 973.1,
+            "alignmentUncertaintyMs": 30.57
+          },
+          {
+            "height": 50,
+            "finalizedBlock": "0x86e0f7bcec890cb016bf3cdbac2a7e6c200ccf6775c2976c9b5bf7d3cb6b4c4e",
+            "signedBuys": 8,
+            "headHeightAtObservation": 50,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 676.0,
+            "alignmentUncertaintyMs": 28.4
+          },
+          {
+            "height": 51,
+            "finalizedBlock": "0x99994d192d2ae87d532c98fb9608a989746da6879c0d36ba85abe5bbe1bc39f3",
+            "signedBuys": 8,
+            "headHeightAtObservation": 51,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 914.6,
+            "alignmentUncertaintyMs": 28.4
+          },
+          {
+            "height": 52,
+            "finalizedBlock": "0x8117067604b21386f38752e5ba4fce9f8348d0d2b7ef2d1802bbf3dfe8efa178",
+            "signedBuys": 8,
+            "headHeightAtObservation": 52,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 618.7,
+            "alignmentUncertaintyMs": 31.56
+          },
+          {
+            "height": 53,
+            "finalizedBlock": "0xc03a0283dd4731572c7cf4216f600ec2eaf05883b0706f2799cb2cca6c473d9b",
+            "signedBuys": 8,
+            "headHeightAtObservation": 53,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 1323.6,
+            "alignmentUncertaintyMs": 30.57
+          },
+          {
+            "height": 54,
+            "finalizedBlock": "0x7ef891b8b36183b725ffeeeb9f47fd168fecb35bb7e4b7632ecd3b10c16bbde0",
+            "signedBuys": 8,
+            "headHeightAtObservation": 54,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_pull": 1,
+              "full": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 1359.9,
+            "alignmentUncertaintyMs": 30.57
+          },
+          {
+            "height": 55,
+            "finalizedBlock": "0xafad78ff99bfaba40a1582c565636abf335904ada57a0600a3f7e36e3b64b2dc",
+            "signedBuys": 2,
+            "headHeightAtObservation": 55,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 670.8,
+            "alignmentUncertaintyMs": 31.06
+          },
+          {
+            "height": 56,
+            "finalizedBlock": "0x65cf766901088f72a3c9bcf1b499618c78cf11af0cef4debf2bc1fee2f792134",
+            "signedBuys": 0,
+            "headHeightAtObservation": 56,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 21198,
+            "certificateToWalletMs": 622.1,
+            "alignmentUncertaintyMs": 31.56
+          },
+          {
+            "height": 57,
+            "finalizedBlock": "0x5b173dcea8f5268bd211b5721324bf95fa7fdd03b4716d94d99b7712117b00d1",
+            "signedBuys": 0,
+            "headHeightAtObservation": 57,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 424.2,
+            "alignmentUncertaintyMs": 30.57
+          },
+          {
+            "height": 58,
+            "finalizedBlock": "0x3bfa419d63665ab20dc68acc24794cad79f67a6dc4a9264064c0f0cb9dbf6683",
+            "signedBuys": 0,
+            "headHeightAtObservation": 58,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 555.3,
+            "alignmentUncertaintyMs": 28.4
+          }
+        ]
+      },
+      {
+        "source": "release-b.json",
+        "receiptSha256": "05b47e97893e548aab2eda362121771235588d44340e576d2931127aea916911",
+        "nodeBinarySha256": "7914e5975f66fb32c1fbb34578e11c0baa5205f4031f14dd8f82b1d76bf517b9",
+        "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+        "ledger": {
+          "firstHeight": 43,
+          "lastHeight": 58,
+          "blocks": 16,
+          "successfulBuys": 74,
+          "splitBuys": 20,
+          "splitBuyWalletWaitMs": {
+            "median": 31754.15,
+            "maximum": 46875.7
+          },
+          "rewardGrains": 4000000000,
+          "feeGrains": 74000000,
+          "signerCreditGrains": 4074000000,
+          "duplicateResubmissionsRejected": 2,
+          "agreeingNodes": 5,
+          "finalizedLedgerSha256": "fabf5bc48ac003da381ed310b06c1002112cc613d6a7c7651bf0ed040b2fa38e",
+          "marketReplicaSha256": "4add9e4c8ec72b65a865a0d1b4e14a714f91dc2dbceab5b6f90d2cebba62fed1",
+          "ordersByPhaseAndSide": {
+            "healthy": {
+              "left": 2,
+              "right": 2
+            },
+            "impaired": {
+              "left": 3,
+              "right": 3
+            },
+            "disconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "isolated": {
+              "left": 10,
+              "right": 10
+            },
+            "reconnecting": {
+              "left": 1,
+              "right": 1
+            },
+            "reconnected with impairment": {
+              "left": 16,
+              "right": 16
+            },
+            "continuing trades after recovery": {
+              "left": 4,
+              "right": 4
+            }
+          }
+        },
+        "network": {
+          "partitionMode": "ingress-filter",
+          "continuousQueueEvidence": {
+            "interfaces": 8,
+            "observations": 7,
+            "stableConfiguration": true,
+            "nondecreasingCounters": true,
+            "firstObserverFinalityRelativeToReleaseMs": [
+              8493.0,
+              8841.4
+            ],
+            "filterRemovalWindowWidthMs": 348.4
+          },
+          "delayMs": 70,
+          "jitterMs": 25,
+          "lossPercent": 2,
+          "validatorInterfaces": 8,
+          "additionalDrops": 1080,
+          "additionalPackets": 57872,
+          "stableIsolationSeconds": 30,
+          "physicalIsolationMs": 33107.5,
+          "targetProducerSlotMs": 3000,
+          "isolatedAtHeight": 46,
+          "additionalDropsPerQueue": {
+            "validator-0/eth0": 68,
+            "validator-0/eth1": 200,
+            "validator-1/eth0": 83,
+            "validator-1/eth1": 183,
+            "validator-2/eth0": 116,
+            "validator-2/eth1": 145,
+            "validator-3/eth0": 127,
+            "validator-3/eth1": 158
+          }
+        },
+        "firstRecovered": {
+          "height": 47,
+          "finalizedBlock": "0x467e8a2f80851e5eb0d1f02fab60b38311f0251d95b4f772f91818b9eb6de957",
+          "signedBuys": 8,
+          "headHeightAtObservation": 47,
+          "deliveryPath": "cached_commit",
+          "originalPullRequestPath": null,
+          "winningPullStartedBeforeCache": null,
+          "importsRequestedBeforeDatabase": 1,
+          "receivedPacketTypes": {
+            "cached_commit": 1,
+            "cached_pull": 1
+          },
+          "publicationBytes": 21198,
+          "certificateToWalletMs": 774.7,
+          "alignmentUncertaintyMs": 34.04,
+          "completionAfterReconnectionMs": {
+            "lower": 8493.0,
+            "upper": 8841.4
+          },
+          "proposerAfterFilterRemovalMs": 7718.3,
+          "phasesMs": {
+            "certificateToDispatch": 0.24,
+            "dispatchToObserver": 633.8,
+            "pullRequestToReply": null,
+            "observerPullWait": null,
+            "observerVerify": 3.795,
+            "verifiedToDatabase": 12.43,
+            "importRequestedToDatabase": 12.41,
+            "databaseToHeadRpc": 122.9,
+            "headRpcToHeader": 1.624,
+            "databaseToWallet": 124.5,
+            "walletToTradeScan": 7.065,
+            "certificateToWallet": 774.7
+          },
+          "phaseUncertaintyMs": {
+            "certificateToDispatch": 0,
+            "dispatchToObserver": 64.32,
+            "pullRequestToReply": null,
+            "observerPullWait": null,
+            "observerVerify": 0,
+            "verifiedToDatabase": 0,
+            "importRequestedToDatabase": 0,
+            "databaseToHeadRpc": 30.28,
+            "headRpcToHeader": 0,
+            "databaseToWallet": 30.28,
+            "walletToTradeScan": 0,
+            "certificateToWallet": 34.04
+          },
+          "eventsFromFilterRemoval": [
+            {
+              "event": "observer_cached",
+              "node": 4,
+              "peer": 1,
+              "path": "commit",
+              "bytes": 58418,
+              "atMs": 7234.8,
+              "alignmentMs": 30.28,
+              "monoUs": 89341663
+            },
+            {
+              "event": "local_certified",
+              "node": 1,
+              "atMs": 7718.3,
+              "alignmentMs": 34.04,
+              "monoUs": 88222225
+            },
+            {
+              "event": "publication_sent",
+              "node": 1,
+              "peer": 4,
+              "path": "cached_commit",
+              "bytes": 21198,
+              "atMs": 7718.5,
+              "alignmentMs": 34.04,
+              "monoUs": 88222465
+            },
+            {
+              "event": "observer_pull_requested",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_pull",
+              "bytes": 210,
+              "atMs": 7946.5,
+              "alignmentMs": 30.28,
+              "monoUs": 90053391
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_commit",
+              "bytes": 21198,
+              "atMs": 8352.3,
+              "alignmentMs": 30.28,
+              "monoUs": 90459127
+            },
+            {
+              "event": "observer_verified",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_commit",
+              "bytes": 36969,
+              "atMs": 8356.1,
+              "alignmentMs": 30.28,
+              "monoUs": 90462922
+            },
+            {
+              "event": "observer_import_requested",
+              "node": 4,
+              "peer": 1,
+              "path": "block",
+              "bytes": 0,
+              "atMs": 8356.1,
+              "alignmentMs": 30.28,
+              "monoUs": 90462942
+            },
+            {
+              "event": "database_advanced",
+              "node": 4,
+              "atMs": 8368.5,
+              "alignmentMs": 30.28,
+              "monoUs": 90475352
+            },
+            {
+              "event": "observer_packet",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_pull",
+              "bytes": 21198,
+              "atMs": 11339.4,
+              "alignmentMs": 30.28,
+              "monoUs": 93446292,
+              "requestMonoUs": 90053391
+            },
+            {
+              "event": "observer_pull_handled",
+              "node": 4,
+              "peer": 1,
+              "path": "cached_pull",
+              "bytes": 0,
+              "atMs": 11339.4,
+              "alignmentMs": 30.28,
+              "monoUs": 93446310
+            }
+          ]
+        },
+        "subsequentCertificateToWalletMs": {
+          "measured": 11,
+          "missing": 0,
+          "median": 806.3,
+          "p95": 3517.3,
+          "maximum": 3517.3
+        },
+        "recoveredPathCounts": {
+          "cached_commit": 9,
+          "cached_pull": 2,
+          "unknown": 1
+        },
+        "postReconnectionHeights": [
+          {
+            "height": 47,
+            "finalizedBlock": "0x467e8a2f80851e5eb0d1f02fab60b38311f0251d95b4f772f91818b9eb6de957",
+            "signedBuys": 8,
+            "headHeightAtObservation": 47,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 21198,
+            "certificateToWalletMs": 774.7,
+            "alignmentUncertaintyMs": 34.04
+          },
+          {
+            "height": 48,
+            "finalizedBlock": "0x792d378d7e553eb5442e5fa5478dac72a163c3a2fa458fd362aad3c45daa81ef",
+            "signedBuys": 8,
+            "headHeightAtObservation": 48,
+            "deliveryPath": "unknown",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 0,
+            "receivedPacketTypes": {
+              "cached_pull": 1,
+              "full": 1
+            },
+            "publicationBytes": null,
+            "certificateToWalletMs": 3517.3,
+            "alignmentUncertaintyMs": 34.04
+          },
+          {
+            "height": 49,
+            "finalizedBlock": "0xa5e3d3b437d7a7d8b799d3512955b3960452e10615d0560648afe1f466717d54",
+            "signedBuys": 8,
+            "headHeightAtObservation": 49,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 1687.4,
+            "alignmentUncertaintyMs": 39.7
+          },
+          {
+            "height": 50,
+            "finalizedBlock": "0x5a5e2bda095d9c9489a4e2cfece8ba660ff11f41efde14027712261980a53787",
+            "signedBuys": 8,
+            "headHeightAtObservation": 50,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 487.2,
+            "alignmentUncertaintyMs": 28.39
+          },
+          {
+            "height": 51,
+            "finalizedBlock": "0x9a8f2ed96433807eb6c35a024acc0a0c826c54c90b10282f78939ee4d21b4f99",
+            "signedBuys": 8,
+            "headHeightAtObservation": 51,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 614.8,
+            "alignmentUncertaintyMs": 34.04
+          },
+          {
+            "height": 52,
+            "finalizedBlock": "0x7adea317e8b2ff9eb5a458a2226b19b91e70815279854fd4180bf67019335c3c",
+            "signedBuys": 8,
+            "headHeightAtObservation": 52,
+            "deliveryPath": "cached_pull",
+            "originalPullRequestPath": "cached_pull",
+            "winningPullStartedBeforeCache": true,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 1171.9,
+            "alignmentUncertaintyMs": 39.41
+          },
+          {
+            "height": 53,
+            "finalizedBlock": "0x4e8a07a91de2e1a3250e0bc70f6f634a82bc4ec48fe1385ce223a4d3d584d02f",
+            "signedBuys": 8,
+            "headHeightAtObservation": 53,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 1585.1,
+            "alignmentUncertaintyMs": 39.41
+          },
+          {
+            "height": 54,
+            "finalizedBlock": "0xa015d8c8aad6b2e181793d7ab60d4099c97850a3d1523e400976761be1bc6563",
+            "signedBuys": 8,
+            "headHeightAtObservation": 54,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 872.1,
+            "alignmentUncertaintyMs": 28.39
+          },
+          {
+            "height": 55,
+            "finalizedBlock": "0xc5c01641e97c6b9160d71b40a17509c0fbf89e3a085e4880640edaac50d9a694",
+            "signedBuys": 2,
+            "headHeightAtObservation": 55,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 806.3,
+            "alignmentUncertaintyMs": 28.39
+          },
+          {
+            "height": 56,
+            "finalizedBlock": "0x741ae58fb07608be19f3c3500d24020f9acddd337cd283c96f6aed4066182bd0",
+            "signedBuys": 0,
+            "headHeightAtObservation": 56,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 519.0,
+            "alignmentUncertaintyMs": 39.41
+          },
+          {
+            "height": 57,
+            "finalizedBlock": "0xc37d859319ddf07aa744d929b9e27283e0150d9c3ec7e1cfc68d8339d22e5edf",
+            "signedBuys": 0,
+            "headHeightAtObservation": 57,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 787.3,
+            "alignmentUncertaintyMs": 39.7
+          },
+          {
+            "height": 58,
+            "finalizedBlock": "0xaf5fd3adf66cf4cf2710fb5fbae935a3208c3a372b53d934092b5844cbb3f50c",
+            "signedBuys": 0,
+            "headHeightAtObservation": 58,
+            "deliveryPath": "cached_commit",
+            "originalPullRequestPath": null,
+            "winningPullStartedBeforeCache": null,
+            "importsRequestedBeforeDatabase": 1,
+            "receivedPacketTypes": {
+              "cached_commit": 1,
+              "cached_pull": 1
+            },
+            "publicationBytes": 15933,
+            "certificateToWalletMs": 503.8,
+            "alignmentUncertaintyMs": 28.39
+          }
+        ]
+      }
+    ]
+  },
+  "excludedSetupAttempts": [
+    {
+      "source": "stock-repeat.json",
+      "receiptSha256": "22eb1aed18a3b4cfb93a0c7511ca4a00f58b1a8db6a28c88c75a417e2648102d",
+      "reportedHeights": [
+        47,
+        47,
+        46,
+        46,
+        46
+      ],
+      "reason": "The network did not isolate at the required shared finalized height 46."
+    }
+  ]
+}

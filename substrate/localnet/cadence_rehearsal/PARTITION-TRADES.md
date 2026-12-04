@@ -37,6 +37,8 @@ A separate compatibility run put one updated validator alongside three validator
 
 ## Where the recovery time goes
 
+For measurements from the moment a proposer has its final signatures to the moment a wallet can read the block, see the [observer delivery rehearsal](OBSERVER-DELIVERY.md).
+
 Once the two pairs can communicate, three validators still need to agree on the same block. The proposer first gathers signed replies about any proposal a validator already promised to keep. It can then recover that proposal or build a fresh one. The validators verify the proposed block, sign it in two rounds, and send the resulting certificate to the observer that serves wallets. A wallet can see the first recovered block while some orders from the outage are still queued.
 
 In a traced run with the original networking settings, the observer saw block 47 at **22.32 seconds**. The first recorded signed recovery request crossed between the pairs at **13.91 seconds**. The proposer had enough replies to determine which block it could propose at **16.60 seconds**. Its block was ready at **17.53 seconds**, it verified the final certificate at **20.20 seconds**, and the observer reported finality **2.12 seconds** later. Earlier replies were outside the original tracer’s coverage.
