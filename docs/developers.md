@@ -2,6 +2,12 @@
 
 An explorer can use standard Substrate RPC to follow blocks and read metadata. Applications use the Silt runtime API to read balances, subnets, staking positions and the order book for each alpha/SILT pair. Both interfaces run on the same node. Obtain the expected genesis hash from a trusted network announcement or operator. Check it and the runtime version when connecting.
 
+## Public mainnet endpoints
+
+Send JSON-RPC requests to `https://rpc.siltnetwork.org/`. Connect to `wss://rpc.siltnetwork.org/ws` for subscriptions or to inspect extrinsics and events in Polkadot.js Apps. Siltapp also offers an indexed history API for mining credits, unlock heights, signed transaction receipts and direct transfers. Request `GET /history/v1/status` first to see the indexed tip, the finalized height and whether the results are stale. [Open Polkadot.js Apps](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer) · [History API and pagination](https://github.com/project-silt/siltapp/blob/main/history/README.md)
+
+For example, `GET /history/v1/blocks/1` returns the first miner credit and its unlock height. `GET /history/v1/accounts/{address}` returns the account’s mining totals and an activity page. A mined block can still be provisional after its reward has matured. [Live first-block response](https://rpc.siltnetwork.org/history/v1/blocks/1) · [Live index status](https://rpc.siltnetwork.org/history/v1/status)
+
 ## Read a finalized snapshot
 
 With the matching `silt-wallet` codec on your PATH, the Python client handles the SCALE encoding and verifies the RPC genesis. Set `SILT_RPC` and `SILT_GENESIS` for your network. Run from the repository root. This example needs a running node and uses public data only.

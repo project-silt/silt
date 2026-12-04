@@ -1,6 +1,10 @@
-# Mainnet launch assurance
+# Mainnet verification
 
-The reviewed software can start a chain at zero supply, distribute SILT through mining, and hand block production to four elected validators. The tests below ran on local infrastructure. A founder still has to prepare and sign the actual genesis, provide reachable peers and an HTTPS wallet endpoint, and verify a fresh installation from a second machine. [Founder’s launch instructions](launch.md)
+Silt mainnet opened on December 4, 2026 with zero SILT and proof-of-work mining. Its signed founding release contains the chain specification and mining node. The first accepted block earned 0.25 SILT and its reward matured at block 101. The public checks below took place during mining. The validator handoff, subnet payouts and trading checks used local networks. [Signed founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64) · [First mainnet block](https://siltapp.io/#explorer/1)
+
+## Public observer and history
+
+A fresh node on an external Linux runner started with an empty database and synced using the cloud archive observer as its only peer. It checked the known hash at block 3,613 and followed blocks 3,649 through 3,651. The hashes at both ends of that interval matched the founding miner. The runner could reach the public peer port while the raw RPC and history service ports were closed to it. Siltapp reads account and mining history through the public HTTPS gateway. Either published bootnode can serve the signed chain’s history to a new participant. [External node check](https://github.com/project-silt/silt/actions/runs/47443282746) · [Join through either peer](join.md#sync-an-observer) · [History service status](https://rpc.siltnetwork.org/history/v1/status)
 
 ## Mining, finality and rewards
 
@@ -16,9 +20,9 @@ In the Stocktensor migration, an upstream miner served forecasts and an upstream
 
 ## Wallet and CLI
 
-The installed browser extension created, backed up and restored a quantum-resistant account. Browser transactions exercised chain nomination, subnet staking, funded limit orders and automatic purchase plans. With zero SILT, a sender sold 0.01 GAMMA into a funded bid to pay for a one-grain transfer. With an empty book the wallet stopped before signing. Nonce and balances stayed intact. The CLI installed into a fresh Apple Silicon environment, recovered an encrypted wallet and followed a four-seat chain. [Browser transaction results](../substrate/localnet/verified-wallet-portfolio.json) · [Using siltcli](siltcli.md)
+On a local network, the browser extension created, backed up and restored a quantum-resistant account. Browser transactions exercised chain nomination, subnet staking, funded limit orders and automatic purchase plans. With zero SILT, a sender sold 0.01 GAMMA into a funded bid to pay for a one-grain transfer. With an empty book the wallet stopped before signing. Nonce and balances stayed intact. The CLI installed into a fresh Apple Silicon environment, recovered an encrypted wallet and followed a four-seat chain. [Browser transaction results](../substrate/localnet/verified-wallet-portfolio.json) · [Using siltcli](siltcli.md)
 
-The browser checked the expected genesis over HTTPS and rejected a mismatched genesis or certificate. That rehearsal used a disposable hostname and certificate authority. Repeat it against the actual public endpoint and the wallet built for that genesis before distributing the wallet. [Transport results](../substrate/localnet/verified-wallet-mainnet-profile-transport.json)
+In a separate transport rehearsal, the browser rejected a mismatched genesis or certificate. The signed mainnet wallet pins the founding genesis and connects to the public HTTPS endpoint. Users can verify its checksum signature before loading it into Chrome. [Transport rehearsal](../substrate/localnet/verified-wallet-mainnet-profile-transport.json) · [Signed wallet releases](https://github.com/project-silt/wallet/releases/latest)
 
 ## Changing release signers
 
@@ -28,8 +32,6 @@ A runtime upgrade requires two of the three stewards to approve the exact code h
 
 The reviewed operator uses Debian’s patched OpenSSL. The inventory found no installed package with a newer security fix available in the tracker snapshot. The operator image still matched 130 open tracker entries and two with undetermined status. The smaller peer library inventory matched 23 open entries. These are package-level findings. Their counts do not measure how many are reachable through Silt. Four RustSec vulnerability entries match libraries in the node’s normal dependency graph. The browser extension retains two package notices whose affected code paths are absent from the bundle. Refresh the inventories before signing a release. [Builds and dependency scopes](../packages/mainnet/audit.json) · [Wallet dependency review](../tools/silt-wallet/SILT-DEPENDENCIES.json)
 
-## Before opening the network
+## Remaining checks
 
-We signed and verified a 114-file distribution for a disposable genesis, loaded its operator image and checked that its wallet identified the same network. A fresh peer joined through the advertised bootnode and independently synchronized the miner’s eighth block. Both nodes ran on one host. [Signed release and peer results](../packages/mainnet/verified-release-operator.json)
-
-Publish the signed artifacts, bootnode address and opening terms in time for other operators to verify them. Have someone on another connection verify the release-key fingerprint through an independent channel, sync from the advertised bootnode, and check genesis and wallet balances. Restore a backup and confirm the node resumes with its original identity. Public wide-area operation, independent security review and sustained real-world load remain outstanding. A private one-host rehearsal cannot establish those results. [Prepare and launch mainnet](launch.md) · [Security reporting](../SECURITY.md)
+At the December 4 check, mainnet’s first funded election and first finalized staking block were still ahead. Siltapp shows the current consensus phase. Sustained public trading load and an independent security review remain open. Operators should also rehearse restoring their own node identity and signing state before they validate. [Live network status](https://siltapp.io/#explorer) · [Handoff procedure](launch.md#bond-compare-the-election-and-switch-to-staking) · [Security reporting](../SECURITY.md)

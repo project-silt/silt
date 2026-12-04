@@ -6,8 +6,8 @@ Create an ML-DSA-65 Silt account to receive SILT or alpha on Silt. A password en
 
 ## Install the extension and create an account
 
-1. In Brave, open `brave://extensions`. In Chrome, open `chrome://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select the folder containing the built `manifest.json`. Use the wallet identified in the signed chain release for mainnet. The wallet’s default local build writes `apps/extension/dist/chrome-mv3` inside the wallet repository, or `tools/silt-wallet/apps/extension/dist/chrome-mv3` in a recursive chain checkout. For a source checkout, build it for the intended network first. [Verify a release](../packages/silt-testnet/RELEASE-MANIFEST.md) · [Wallet build guide](../tools/silt-wallet/SILT.md)
-2. In the welcome tab, select **Get Started**. Choose a password and confirm it. This password unlocks the vault on this browser profile.
+1. Download the wallet ZIP, checksum, checksum signature and public key from the wallet release. Compare the public-key fingerprint with a copy obtained through an independent channel. Follow the release’s verification commands, then extract the verified ZIP. In desktop Chrome 131 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. [Latest signed wallet and verification commands](https://github.com/project-silt/wallet/releases/latest)
+2. In the welcome tab, select **Get Started**. Choose a password and confirm it. To follow an existing mining account, choose **Watch a Silt address** when you reach account setup, paste its public receiving address and open its portfolio. To create an account that can sign, continue below.
 3. Choose **Create a new account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses ML-DSA-65. Someone who knows the recovery words can restore and spend from it.
 4. Open **Receive** and copy the address under **Receive on Silt**. The same address receives SILT and subnet alpha. In the toolbar popup choose **Fullscreen** to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.
 5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore Silt recovery phrase**. Compare the complete receiving address with the first profile before funding either one.
@@ -21,7 +21,7 @@ For an unpacked installation, verify the release and replace or rebuild the file
 | New Silt account | **Create a new account** | The 24 Silt recovery words recreate its ML-DSA-65 receiving address. |
 | Existing Silt browser account | **Restore Silt recovery phrase** or **Import encrypted Silt backup** | Restore with the phrase, or supply the encrypted Silt JSON and its backup password. The new vault has its own password. |
 | Moving from Bittensor | **Create a new account** | Share the new Silt receiving address. Your Finney account and balances stay on Finney. |
-| Wallet created with siltcli | Under **Add Account**, choose **Watch a Silt address** | Paste the public Silt address from `wallet show`. The CLI holds the signing key. CLI key files and browser backups use different formats. |
+| Wallet created with siltcli | Choose **Watch a Silt address** during setup or under **Add Account** | Paste the public receiving address from `wallet show`. The account’s private key stays with the CLI. The encrypted backup import screen also links to the watch-only form. |
 
 A watch-only account can inspect the ledger and share a receiving address. Its **Send** control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
 
@@ -31,7 +31,7 @@ In the mainnet wallet, open the gear in the Silt portfolio. **Silt mainnet** sho
 
 To use your own node on this computer, choose **Personal localnet** for port 9944 or **Custom local node** for another loopback port. Compare its genesis hash with the startup output. The wallet saves the accepted hash separately for each endpoint. An address has a separate balance on each chain.
 
-During PoW, the wallet can display provisional mining balances. Use siltcli to run a miner or bond as a validator candidate. The browser’s transaction forms open after the first finalized NPoS block. [Mine and nominate with siltcli](siltcli.md) · [Chain launch](launch.md)
+During PoW, a watch-only account or a signing account can show its free SILT and pending mining rewards. Wallet transaction signing opens after the first finalized NPoS block. Use the node to mine and siltcli for supported PoW transactions, including bonding as a validator candidate. [Mine and nominate with siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
 
 ## Send and pay a fee with alpha
 
@@ -43,13 +43,15 @@ Review the amount to send, maximum alpha that can be sold for the fee, minimum s
 
 | Page | What you can do |
 | --- | --- |
-| **Assets** | See spendable, bonded, nominated, unbonding and pending mining SILT, plus a selected subnet token balance. |
+| **Assets** | **Free balance** is available to spend. **Bonded** is a validator’s own stake. **Nominated** is SILT backing a validator. **Pending mining rewards** shows the total awaiting maturity and the next unlock amount and height. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition. |
 | **Markets** | Select an alpha/SILT trading pair to see its funded bids and asks. **Buy now** quotes the available asks for your quantity and shows the highest price you will sign for. **Place bid** and **Place ask** let you post at a chosen price. **Cancel order** releases the unfilled funds after finalization. |
 | **Staking** | Select SILT to nominate a chain validator or unstake. Unstaking a nomination makes its SILT spendable in the included transaction. A validator’s own exit must leave the required funded candidates available. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
 | **Rewards** | Review miner emissions and task bounties in the selected subnet's token for the finalized block range shown. **Lower bound** means the wallet could confirm only part of the range. The figures apply to that range. |
 | **Plans** | Choose an alpha token and **Set purchase plan**. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. **Cancel purchase plan** ends future buys. |
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
+
+SILT chain-staking rewards go to your free balance by default. To increase your stake, nominate or bond the additional SILT. Mainnet has no automatic restaking setting. A purchase plan can separately direct part of your future SILT rewards toward buying a selected subnet token. [Chain staking and reward accounting](tokenomics.md#how-votes-and-block-rewards-work)
 
 Mining and chain validation run in a separate node process. A miner can direct its block rewards to the wallet address shown under **Receive**. [Mine and nominate with siltcli](siltcli.md)
 

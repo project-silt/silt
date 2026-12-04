@@ -1,6 +1,6 @@
 # Join Silt mainnet
 
-You can follow the chain in a browser, run an observer, or use your CPU to mine during proof of work. The founding release includes the Linux ARM64 Docker node, the command-line wallet and an unpacked browser extension. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. [Founding release on GitHub](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64) · [Open the block explorer](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer)
+Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can follow its blocks and look up a public receiving address in Siltapp. To sync or mine, the signed founding release includes a Linux ARM64 Docker node and command-line wallet. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. [Explore mainnet blocks](https://siltapp.io/#explorer) · [Look up an account](https://siltapp.io/#accounts) · [Founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64)
 
 ## Network details
 
@@ -13,6 +13,8 @@ You can follow the chain in a browser, run an observer, or use your CPU to mine 
 | Explorer WebSocket | `wss://rpc.siltnetwork.org/ws` |
 | Founding bootnode | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS` |
 | Archive observer bootnode | `/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn` |
+
+Polkadot.js Apps can also inspect a block, its extrinsics and events through the public WebSocket. [Open the Polkadot.js explorer](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer)
 
 Mining starts with a subsidy of **0.25 SILT** per accepted block. A miner can spend a block reward after **100 additional blocks**. A prospective chain validator must bond at least **10 SILT**. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. [Issuance and handoff](tokenomics.md)
 
@@ -43,7 +45,7 @@ node release-verifier.mjs verify --mainnet-genesis \
   --pin "$PIN" --release "$RELEASE" --expected-genesis "$GENESIS"
 ```
 
-Look for `Verified silt-mainnet-v1-linux-arm64` and the block-zero hash above before loading the software. To use just the browser wallet, open Chrome’s extensions page, enable Developer mode, and select **Load unpacked** → **downloads/artifacts/wallet**. Select **Silt mainnet** in the wallet. [Wallet account creation, backup and staking](browser-wallet.md)
+Look for `Verified silt-mainnet-v1-linux-arm64` and the block-zero hash above before loading the node. For the browser wallet alone, download the latest signed Silt Wallet ZIP. Follow its signature and checksum instructions, extract it, then select the folder containing `manifest.json` under **Load unpacked** in Chrome. [Silt Wallet releases](https://github.com/project-silt/wallet/releases/latest) · [Wallet setup and backups](browser-wallet.md)
 
 ## Sync an observer
 
@@ -120,5 +122,7 @@ docker run --rm --network container:silt-peer --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly" "$SILT_IMAGE" \
   siltcli --home /wallet --account miner --genesis "$GENESIS" status
 ```
+
+To check a payout in a browser, paste the miner’s public receiving address into **Accounts** in Siltapp. Its history shows the mined block, the credited amount and the unlock height. The first block earned 0.25 SILT, which became spendable at block 101. Before a checkpoint is finalized, the mining history can change. [Account history](https://siltapp.io/#accounts) · [The first mined block](https://siltapp.io/#explorer/1)
 
 Four funded validators must be elected and certify the handoff before NPoS begins. Block 400,000 is the earliest final mining block. Once staking blocks are being produced, elected signers and their nominators earn SILT. [Validator and nominator commands](siltcli.md)

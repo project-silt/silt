@@ -2,6 +2,8 @@
 
 Port one task before inviting miners. Keep the miner’s job handler, the validator’s scoring rule and the data they exchange. Replace the code that discovers participants, publishes endpoints and sends weights. The new subnet receives its own Silt netuid, roster and alpha token. Each participant starts with a new Silt account. Their Finney balances, stake, UIDs and keys stay on Finney.
 
+During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Mainnet registration opens after the first finalized NPoS block. The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://siltapp.io/#subnets/recorded/SN1)
+
 ## Start here with your own subnet
 
 | Role | What changes on Silt | What to verify |
@@ -59,10 +61,27 @@ Save each participant’s UID, hotkey, coldkey and `staking_address` from the fi
 
 Run the existing miner server. An Axon/Dendrite subnet can keep its Synapse and handlers. A v11 subnet can keep its own HTTP server, client and scorer. Connect those processes to Silt for chain operations. If the worker still signs HTTP messages with a Bittensor key, authenticate the association between that key and the enrolled Silt work key. The Stocktensor example below has both sides sign the mapping for a particular genesis, netuid, finalized roster and UID. An advertised IP address alone does not establish that link. [Python adapter examples](../substrate/clients/SUBTENSOR-COMPAT.md#use-the-python-client)
 
-Send a real job, verify its signed answer and run the subnet’s scorer. Reread the finalized metagraph before grading because a UID can change hands. For a public-weight Yuma subnet where a single miner earned the full score, the validator can submit:
+On the miner’s machine, set `MINER_IP` to its reachable service IP and `MINER_PORT` to the port where its worker is listening. Publish the endpoint with the enrolled **miner work key**. If the worker already publishes its endpoint with `serve_axon`, read back that announcement.
 
 ```sh
-./siltcli --account work subnet weights PILOT "${MINER_UID}=100"
+./siltcli --account work subnet serve-axon --netuid "$NETUID" --ip "$MINER_IP" --port "$MINER_PORT"
+```
+
+On the validator’s machine, set `MINER_HOT` to the miner’s public Silt work address. Read the finalized row and compare its hotkey, custody address, IP and port with the miner’s announcement. Then send one job to that endpoint through the subnet’s normal client, verify the signed response and run the scoring rule.
+
+```sh
+./siltcli --json subnets metagraph --netuid "$NETUID" |
+  jq -e --arg hot "$MINER_HOT" '.neurons[] | select(.hotkey == $hot) | {uid, hotkey, coldkey, axon}'
+```
+
+A UID can change hands. Immediately before sending weights, resolve the miner’s UID again and require the endpoint that answered the job. Set `MINER_IP` and `MINER_PORT` on the validator to that verified IP and port. This example gives the full score to one miner on a public-weight Yuma subnet. The `work` account here is the **validator’s** signing key.
+
+```sh
+MINER_UID=$(./siltcli --json subnets metagraph --netuid "$NETUID" |
+  jq -er --arg hot "$MINER_HOT" --arg ip "$MINER_IP" --argjson port "$MINER_PORT" '
+    [.neurons[] | select(.hotkey == $hot and .axon.ip == $ip and .axon.port == $port)]
+    | if length == 1 then .[0].uid else error("Miner or endpoint changed") end') &&
+  ./siltcli --account work subnet weights PILOT "${MINER_UID}=100"
 ./siltcli subnet epoch PILOT
 ```
 
