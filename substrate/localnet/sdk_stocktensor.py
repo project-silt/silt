@@ -303,6 +303,9 @@ def verify_receipt(receipt, wallet=None):
                 and launch["firstStakingHeight"] == launch["finalMiningHeight"] + 1 < receipt["receipts"]["register"]["height"],
                 "expected a common four-validator handoff before subnet registration")
     verify_payout(receipt)
+    if "quietSubnet" in receipt:
+        from siltapp_subnet_evidence import verify_observations
+        verify_observations(receipt)
 
 
 def verify_payout(receipt):
@@ -385,7 +388,7 @@ def build_evidence(chain, node_image, block):
                 workerImageId=docker("image", "inspect", "--format", "{{.Id}}", worker_image))
 
 
-def run(image, wallet, out, worker, *, funded_runtime=None):
+def run(image, wallet, out, worker, *, funded_runtime=None, explorer=False):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="silt-external-subnet-") as folder:
         home = Path(folder).resolve() / "chain"
@@ -395,10 +398,15 @@ def run(image, wallet, out, worker, *, funded_runtime=None):
         else:
             node = practice_node(home, image, Path(wallet).resolve())
         with node as (chain, operator, meta):
+            if explorer:
+                print(f"Disposable explorer observer {chain.endpoint}, genesis {chain.genesis}", flush=True)
             result = exercise(chain, operator, home, meta, worker)
             result["artifacts"] = build_evidence(chain, meta["image"], chain.genesis)
             if funded_runtime is not None:
                 result["launch"] = meta["launch"]
+            if explorer:
+                from siltapp_subnet_evidence import observe
+                observe(chain, result, home, meta)
     verify_receipt(result, wallet)
     with Path(out).open("x") as f:
         json.dump(result, f, indent=2, allow_nan=False)
@@ -413,6 +421,7 @@ if __name__ == "__main__":
     parser.add_argument("--image", help="local Silt node image")
     parser.add_argument("--four-validator-v28", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--four-validators", action="store_true", help="use the current four-validator localnet")
+    parser.add_argument("--explorer", action="store_true", help="also record block-level explorer observations and an idle subnet")
     parser.add_argument("--wallet", type=Path, help="silt-wallet, next to silt-custody")
     parser.add_argument("--output", type=Path, help="new file for the public receipt")
     args = parser.parse_args()
@@ -425,5 +434,7 @@ if __name__ == "__main__":
         require(not args.output.exists(), "choose a new output file")
         require(args.wallet.is_file() and args.wallet.with_name("silt-custody").is_file(),
                 "build the host wallet and custody binaries first")
+        require(not args.explorer or args.four_validators, "explorer evidence needs the four-validator rehearsal")
         run(args.image, args.wallet, args.output, worker,
-            funded_runtime=33 if args.four_validators else (28 if args.four_validator_v28 else None))
+            funded_runtime=33 if args.four_validators else (28 if args.four_validator_v28 else None),
+            explorer=args.explorer)
