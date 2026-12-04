@@ -1,0 +1,130 @@
+{
+  "scope": "Installed Brave extension and independently queried finalized state on one disposable Docker node. Balances are in grains. The rewards screen rendered. This account did not mine a subnet task.",
+  "walletSource": "e287082fb0e708901231d52d6912af2a6ed01155",
+  "operatorImage": "sha256:33aa4cc1d25eb8f870e76f9dcabe3f8e36ba76b5e1913b2bc2e3b0b3cae91fcb",
+  "creation": {
+    "default": "ML-DSA-65",
+    "words": 24,
+    "backupChallenge": true,
+    "passwordConfirmation": true
+  },
+  "recoveredInSecondProfile": true,
+  "lock": {
+    "wrongPasswordDenied": true,
+    "correctPasswordOpenedPortfolio": true
+  },
+  "accountPolicy": {
+    "classicalImportAbsent": true,
+    "historicalBackupRefused": true,
+    "signingScheme": "ML-DSA-65"
+  },
+  "runtime": {
+    "specName": "silt-pq",
+    "specVersion": 33
+  },
+  "transfer": {
+    "genesis": "0xfe2d64d19b93fa816da508c63408062376ff00b8b39fd6c656b3fd9d899afa68",
+    "recipientCredit": 99000000,
+    "senderAfter": {
+      "height": 40,
+      "block": "0x127c4003a8f6a7d149cc07a1b85d71ce4501860f793ae2d3d1938ace61686db3",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 0
+    }
+  },
+  "alphaFees": {
+    "emptyBookBlockedBeforeSigning": true,
+    "before": {
+      "height": 44,
+      "block": "0x028a12f4ee3be690e5816072c9ada4183db1cf4ec153f94048e999c8f81d5f94",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 100000001
+    },
+    "afterRefusal": {
+      "height": 44,
+      "block": "0x028a12f4ee3be690e5816072c9ada4183db1cf4ec153f94048e999c8f81d5f94",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 100000001
+    },
+    "afterFundedBid": {
+      "height": 46,
+      "block": "0x4f1d97514e978b2484c4923f56ad05f90c457765399690df107ad84958dda966",
+      "free": 0,
+      "nonce": 2,
+      "alpha": 90000000
+    },
+    "recipientGrains": 1
+  },
+  "portfolio": {
+    "finalizedOperations": 11,
+    "receipts": [
+      {
+        "operation": "nominate",
+        "height": 48,
+        "nonce": 3
+      },
+      {
+        "operation": "configure",
+        "height": 50,
+        "nonce": 4
+      },
+      {
+        "operation": "cancel",
+        "height": 51,
+        "nonce": 5
+      },
+      {
+        "operation": "unbond",
+        "height": 53,
+        "nonce": 6
+      },
+      {
+        "operation": "delegate",
+        "height": 55,
+        "nonce": 7
+      },
+      {
+        "operation": "undelegate",
+        "height": 58,
+        "nonce": 8
+      },
+      {
+        "operation": "ask",
+        "height": 60,
+        "nonce": 9
+      },
+      {
+        "operation": "cancelOrder",
+        "height": 62,
+        "nonce": 10
+      },
+      {
+        "operation": "buy",
+        "height": 65,
+        "nonce": 11
+      },
+      {
+        "operation": "bid",
+        "height": 69,
+        "nonce": 12
+      },
+      {
+        "operation": "cancelOrder",
+        "height": 72,
+        "nonce": 13
+      }
+    ],
+    "endingAlphaStake": 0,
+    "endingNomination": 0,
+    "endingOpenOrders": 0
+  },
+  "watchOnly": {
+    "addressDisplayed": true,
+    "signingDisabled": true
+  },
+  "manifestSha256": "e1d292c06a249b4b8ecbddcdc5d1da16d4334bb6e9d665ac7a5966228ccde2fb",
+  "inventorySha256": "e6d8b21eed124c3ad3c9b4464fd93d2aaf11f79ae33b37d91b7c7ef069f57796"
+}

@@ -39,12 +39,15 @@ export async function publicWalletPage(context, extension, endpoint) {
 
 export async function connectPreset(dashboard, endpoint, genesis) {
   await dashboard.locator('#silt-network').click();
-  await dashboard.locator('#silt-network-preset').selectOption({ label: 'Public testnet' });
+  const preset = dashboard.locator('#silt-network-preset');
+  await preset.selectOption({ value: endpoint.href });
+  const profile = await preset.locator('option:checked').textContent();
+  assert.ok(['Silt mainnet', 'Public testnet'].includes(profile), 'expected a pinned public network');
   assert.equal(await dashboard.locator('#silt-genesis').inputValue(), genesis);
   assert.equal(await dashboard.locator('#silt-genesis').getAttribute('readonly'), '');
   await dashboard.locator('#silt-connect').click();
   await dashboard.locator('#silt-connect').waitFor({ state: 'hidden' });
   const active = await dashboard.evaluate(async () => (await chrome.storage.local.get('silt:network'))['silt:network']);
   assert.deepEqual(active, { endpoint: endpoint.href, genesis });
-  return active;
+  return { ...active, profile };
 }

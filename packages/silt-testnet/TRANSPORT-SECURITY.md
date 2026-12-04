@@ -31,52 +31,43 @@ For a private deployment with an ML-DSA-65 root and server certificate, add `--c
 
 Run the gateway in the observer's network namespace and bind its RPC listener to loopback with `--rpc-methods safe`. Give the wallet its operator-approved origin in the node’s CORS configuration. In the HAProxy template set `@LISTEN@` to the listener IP and `@RPC_HOST@` to the public DNS name. Supply the hostname's certificate chain and private key to HAProxy as `/link/identity.pem`. The template accepts the configured HTTP host and forwards it to the loopback RPC. TLS 1.3 and the single allowed X25519MLKEM768 group ensure a classical-only client fails the handshake. Use an HAProxy/OpenSSL build supporting this group and validate the filled config with `haproxy -c -f CONFIG` before serving traffic. [Gateway template](wallet-rpc-tls.cfg.in)
 
-Set `SILT_TESTNET_RPC` and `SILT_TESTNET_GENESIS` to the endpoint and authenticated genesis when building the public wallet profile. The ordinary localnet extension has loopback permissions only. From the chain checkout, run the following with the wallet dependencies installed. Set `SILT_CHROMIUM` to the Chrome or Brave executable and `SILT_EXTENSION` to the compiled public profile directory. Use a browser build that supports unpacked extensions. [Wallet build](../../tools/silt-wallet/SILT.md)
+Set `SILT_MAINNET_RPC` and `SILT_MAINNET_GENESIS` to the release endpoint and authenticated genesis when building the mainnet wallet. The ordinary localnet extension has loopback permissions only. From the chain checkout, run the following with the wallet dependencies installed. Set `SILT_CHROMIUM` to the Chrome or Brave executable and `SILT_EXTENSION` to the compiled public profile directory. Use a browser build that supports unpacked extensions. [Wallet build](../../tools/silt-wallet/SILT.md)
 
 ```sh
 node packages/silt-testnet/check_browser_rpc.mjs --browser "$SILT_CHROMIUM" \
-  --endpoint "$SILT_TESTNET_RPC" --genesis "$SILT_TESTNET_GENESIS" --extension "$SILT_EXTENSION"
+  --endpoint "$SILT_MAINNET_RPC" --genesis "$SILT_MAINNET_GENESIS" --extension "$SILT_EXTENSION"
 ```
 
-This opens a new temporary browser profile, creates an unfunded wallet, selects the compiled **Public testnet** preset, and checks the endpoint and genesis saved by the dashboard. It verifies the manifest's host permissions and `connect-src` policy. It reads the negotiated TLS group from Chromium’s network diagnostics. The browser uses its normal certificate verification throughout. Omit `--extension` to test only the current wallet network module, or use `--wallet-root DIR` when the wallet checkout lives elsewhere. [Browser probe](check_browser_rpc.mjs)
+This opens a new temporary browser profile, creates an unfunded wallet, selects the compiled **Silt mainnet** preset, and checks the endpoint and genesis saved by the dashboard. It verifies the manifest's host permissions and `connect-src` policy. It reads the negotiated TLS group from Chromium’s network diagnostics. The browser uses its normal certificate verification throughout. Omit `--extension` to test only the current wallet network module, or use `--wallet-root DIR` when the wallet checkout lives elsewhere. [Browser probe](check_browser_rpc.mjs)
 
-On the local v32 rehearsal, the installed extension selected the pinned genesis. All observed wallet responses negotiated TLS 1.3 with X25519MLKEM768. The temporary server certificate was ECDSA. Its authentication therefore remains classical, while the session has hybrid key exchange. The tests also rejected an untrusted CA, a wrong hostname, a mismatched genesis, a classical-only endpoint under the operator's acceptance check, and a classical-only client at the hybrid listener. Repeat the installed-wallet check against the actual public certificate, DNS and deployed build. [Chromium and gateway receipt](../../substrate/localnet/verified-sdk-v32-browser-rpc-transport.json)
+The installed mainnet-profile extension connected to a disposable observer over TLS 1.3 with X25519MLKEM768 and confirmed its pinned genesis. The temporary server certificate used ECDSA, so server authentication in this rehearsal was classical. An untrusted CA, a different hostname, a mismatched genesis and a server offering only classical key exchange were rejected. Repeat the browser check with the public certificate, DNS and distributed wallet before announcing the endpoint. [Browser and gateway results](../../substrate/localnet/verified-wallet-mainnet-profile-transport.json)
 
 ### Repeat the isolated browser rehearsal
 
-The following commands assume the local v32 operator image and wallet checkout with its dependencies installed. The first run obtains the disposable genesis from the real node. To repeat the installed-wallet test, build the wallet in a separate checkout with `SILT_TESTNET_RPC=https://rpc.silt.test` and `SILT_TESTNET_GENESIS` equal to the first result's `accepted.genesis`, then rerun the Python command with `--extension PATH_TO_THAT_BUILD`. The private CA is trusted only inside the disposable browser container. DNS and the observer stay inside the internal Docker network.
+The following commands assume the local operator image and the wallet checkout with its dependencies installed. The first run obtains the disposable genesis from the real node. To repeat the installed-wallet test, build the wallet in a separate checkout with `SILT_MAINNET_RPC=https://rpc.silt.test` and `SILT_MAINNET_GENESIS` equal to the first result's `accepted.genesis`, then rerun the Python command with `--extension PATH_TO_THAT_BUILD`. The private CA is trusted only inside the disposable browser container. DNS and the observer stay inside the internal Docker network.
 
 ```sh
-docker build -t silt-test:browser-rpc-v32 -f packages/silt-testnet/docker/BrowserTransportLab.Dockerfile packages/silt-testnet/docker
+docker build -t silt-test:browser-rpc -f packages/silt-testnet/docker/BrowserTransportLab.Dockerfile packages/silt-testnet/docker
 docker build -t silt-test:transport -f packages/silt-testnet/docker/TransportLab.Dockerfile packages/silt-testnet/docker
-python3 substrate/localnet/sdk_browser_rpc_transport.py --output /tmp/silt-browser-rpc.json
+python3 substrate/localnet/sdk_browser_rpc_transport.py --browser-image silt-test:browser-rpc --output /tmp/silt-browser-rpc.json
 ```
 
 ## Connect two enrolled peers privately
 
 Bind the native listener to loopback. Configure the node with `--reserved-only` and the expected remote peer ID through the local gateway. Expose only the mutually authenticated gateway port to the other operator. Each direction gets its own remote address, expected DNS name and trusted certificate authority. The test uses a different CA per peer so that trusting one peer does not enroll another. In production, issue individual credentials, keep CA private keys offline, and remove a compromised trust entry and close existing sessions before reconnecting. Public discovery still uses the native connection.
 
-The following commands run an isolated two-peer rehearsal from the repository root using the v30 image already built locally. The test credentials are temporary. The test stops one gateway, observes the follower staying at block 4, restores the connection and checks both nodes agree on block 8.
+The following commands run an isolated two-peer rehearsal from the repository root. Set `SILT_OPERATOR_IMAGE` to the local operator image you want to verify. The test credentials are temporary. The test stops one gateway, observes the follower staying at block 4, restores the connection and checks both nodes agree on block 8.
 
 ```sh
 docker build -t silt-test:transport -f packages/silt-testnet/docker/TransportLab.Dockerfile packages/silt-testnet/docker
-python3 substrate/localnet/sdk_private_peer_tls.py --output /tmp/silt-private-peers.json
+python3 substrate/localnet/sdk_private_peer_tls.py --image "$SILT_OPERATOR_IMAGE" --output /tmp/silt-private-peers.json
 ```
 
 [Gateway configuration](private-peer-tls.cfg.in) · [Peer sync results](../../substrate/localnet/verified-sdk-v30-private-peer-tls.json) · [libp2p Noise specification](https://github.com/libp2p/specs/blob/master/noise/README.md)
 
 ## Measure finalized block times
 
-Three seconds is Silt’s target. A wallet observes a finalized block after the validators exchange their signatures and a node receives the proof. These local v30 samples measured 24 consecutive finalized arrivals per condition. Each condition finished with agreement between all validators and an observer. The added delay applied to outgoing validator interfaces in Docker.
-
-| Elected validators | Average with no added delay | Average with 40 ms added | 95th percentile with delay |
-| --- | ---: | ---: | ---: |
-| 4 | 3.32 s | 3.84 s | 4.04 s |
-| 7 | 3.38 s | 4.14 s | 4.56 s |
-
-The median finalized proof occupied 36,969 bytes with four seats and 63,294 bytes with seven. A four-seat v31 run on the same host averaged 3.33 seconds without added delay and 3.81 seconds with it. [v31 observations](../../substrate/localnet/verified-sdk-v31-four-seat-timing.json) These samples cover one computer, short runs and light traffic. Cross-host performance, loss, route changes and sustained user traffic need field measurements. [Four-seat observations](../../substrate/localnet/verified-sdk-v30-four-seat-timing.json) · [Seven-seat observations](../../substrate/localnet/verified-sdk-v30-seven-seat-timing.json)
-
-The timing runner also tracks when the first observer sees each hash as its best block and as its finalized block. In a four-seat v31 run, all 48 sampled blocks appeared in both views within polling uncertainty. A Silt validator can work on a candidate before the public RPC exposes it. An observer measures when the result reaches that node. Measuring proposal preparation or either voting phase requires timestamps inside the validator. [Best and finalized head observations](../../substrate/localnet/verified-sdk-v31-best-finality.json)
+NPoS gives a proposer a turn every three seconds. A wallet reads a block through its observer after the votes arrive and the observer verifies the certificate. Network delay, missed turns and the wallet’s own refresh interval can all increase the time between submission and a visible receipt. In two four-validator Docker rehearsals with continuous 2% packet loss, the first block after a split reached the wallet RPC 0.61 and 0.77 seconds after the proposer verified its certificate. [Observer delivery measurements](../../substrate/localnet/cadence_rehearsal/OBSERVER-DELIVERY.md)
 
 To collect comparable measurements after NPoS begins on authorized separate hosts, use reachable observer RPC endpoints with access to the sampled proofs. The first endpoint supplies arrival times. All endpoints must agree on each sampled hash. Run from additional observation sites to compare when finality arrives there.
 

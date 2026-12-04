@@ -1,4 +1,4 @@
-"""Run the wallet's own RPC handshake in Chromium against a v32 node behind the hybrid TLS gateway."""
+"""Run the wallet's own RPC handshake in Chromium against a Silt node behind the hybrid TLS gateway."""
 import argparse
 import json
 from contextlib import ExitStack
@@ -67,8 +67,8 @@ def exercise(home, args):
 
         genesis = wait("loopback genesis", lambda: rpc("chain_getBlockHash", [0]))
         version = rpc("state_getRuntimeVersion", [genesis])
-        if (version["specName"], version["specVersion"]) != ("silt-pq", 32):
-            raise ValueError("this rehearsal requires the quantum-only v32 chain")
+        if version["specName"] != "silt-pq" or version["specVersion"] not in (32, 33):
+            raise ValueError("this rehearsal needs a supported quantum-only Silt runtime")
 
         def probe(host=DNS, pin=genesis, trust=True, rejected=None, installed=False):
             setup = ('mkdir -p /root/.pki/nssdb && certutil -N --empty-password -d sql:/root/.pki/nssdb && '
@@ -125,7 +125,7 @@ def exercise(home, args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", default="silt-sdk:quantum-accounts-v32")
+    parser.add_argument("--image", default="silt:launch-operator")
     parser.add_argument("--proxy-image", default="silt-test:transport")
     parser.add_argument("--browser-image", default="silt-test:browser-rpc-v32")
     parser.add_argument("--extension", type=Path, help="unpacked Silt public-profile wallet built for this DNS and genesis")
