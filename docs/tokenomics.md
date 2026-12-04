@@ -41,7 +41,7 @@ A staking block pays its subsidy and fees according to the eligible signatures f
 
 Chain-staking earnings credit the recipient’s free SILT by default. For example, if you nominate 100 SILT and earn 10, you have 100 nominated and 10 free before fees. You can nominate the 10 in a separate transaction. Mainnet does not currently compound SILT automatically. An optional purchase plan can reserve a share of future rewards for alpha buys. [Reward distribution](../substrate/runtime/src/reward_buy.rs)
 
-A nominator can unstake SILT into spendable balance in one transaction. It still takes a block and a fee. A validator can remove its self-bond when the network’s funded successor and handoff checks allow the exit. Unstaking alpha returns that subnet token directly to the holder’s free balance. It only needs a trade if the holder wants another currency. [Staking commands](siltcli.md)
+A nominator’s unstaked SILT becomes spendable in the transaction that unstakes it. The transaction still needs a block and a fee. Rewards use the backing recorded when the committee was elected. A nominator who unstakes during that committee’s term can still receive payments for its eligible signatures. The next election uses the updated stake. A validator can remove its self-bond when the network’s funded successor and handoff checks allow the exit. Unstaking alpha returns that subnet token directly to the holder’s free balance. A trade is needed only to convert it to another currency. [Staking commands](siltcli.md)
 
 ## Issuance, burns and subnet alpha
 
