@@ -44,8 +44,19 @@ def exercise(chain, operator, home, meta, worker):
     backer_id = list(bytes.fromhex(backer["account"]))
     actors = {role: demo_wallet(role, home / "participants") for role in ("miner", "validator")}
     receipts = {}
-    cold_accounts = {role: chain.account("bittensor:" + wallet.coldkeypub.ss58_address) for role, wallet in actors.items()}
-    hot_accounts = {role: chain.account("bittensor:" + wallet.hotkey.ss58_address) for role, wallet in actors.items()}
+    quantum = chain.call("state_getRuntimeVersion", chain.genesis)["specName"] == "silt-pq"
+    keys = {}
+    addresses = {}
+    if quantum:
+        for role in actors:
+            keys[role] = {purpose: home / f"{role}-{purpose}.key" for purpose in ("custody", "work")}
+            addresses[role] = {purpose: local(chain.wallet, "keygen", path)["address"]
+                               for purpose, path in keys[role].items()}
+        cold_accounts = {role: chain.account(pair["custody"]) for role, pair in addresses.items()}
+        hot_accounts = {role: chain.account(pair["work"]) for role, pair in addresses.items()}
+    else:
+        cold_accounts = {role: chain.account("bittensor:" + wallet.coldkeypub.ss58_address) for role, wallet in actors.items()}
+        hot_accounts = {role: chain.account("bittensor:" + wallet.hotkey.ss58_address) for role, wallet in actors.items()}
     all_accounts = [bytes.fromhex(operator["account"]), backer_id, *cold_accounts.values(), *hot_accounts.values()]
     require(len({bytes(account) for account in all_accounts}) == 6,
             "every role and every work signer needs a distinct identity")
@@ -84,15 +95,30 @@ def exercise(chain, operator, home, meta, worker):
     netuid = query("Netuid", reg["block"])
     require(netuid == 1 and query("Subnet", reg["block"])["subnet"]["registration_burn"] == 10**9,
             "incorrect pilot registration")
+    reg_parent = chain.call("chain_getHeader", reg["block"])["parentHash"]
+    owner_account = {"Account": {"account": list(bytes.fromhex(operator["account"]))}}
+    registration = dict(parent=reg_parent, ownerBefore=chain.query(owner_account, reg_parent)["free"],
+                        ownerAfter=chain.query(owner_account, reg["block"])["free"],
+                        burnedBefore=chain.query("Supply", reg_parent)["burned"],
+                        burnedAfter=chain.query("Supply", reg["block"])["burned"], fee=reg["receipt"]["fee"])
+    require(registration["burnedAfter"] - registration["burnedBefore"] == 10**9 and
+            registration["ownerBefore"] - registration["ownerAfter"] == 10**9 + registration["fee"],
+            "the registration burn or separate fee is missing from finalized state")
     for role, wallet in actors.items():
-        retain(role + "_enroll", transport.register(wallet, netuid).receipt)
+        if quantum:
+            retain(role + "_authorize", paid(keys[role]["custody"], "Epoch", "PrepareHotkey",
+                                             dict(asset=ASSET, hotkey=hot_accounts[role], operator=None)))
+            enrollment = transport.register(keys[role]["work"], netuid, custody_address=addresses[role]["custody"])
+        else:
+            enrollment = transport.register(wallet, netuid)
+        retain(role + "_enroll", enrollment.receipt)
 
     def ready():
         height, block = chain.head()
         graph = subnet_graph(chain, netuid, height, block)
         rows = {row["hotkey"]: row for row in graph["neurons"]}
         if all(row["stake_grains"] and row["validator_permit"] for row in rows.values()) and len(rows) == 2:
-            return {role: rows[w.hotkey.ss58_address] for role, w in actors.items()}
+            return {role: rows[addresses[role]["work"] if quantum else w.hotkey.ss58_address] for role, w in actors.items()}
 
     roster = wait_for(ready, bool, "alpha-backed roster")
     pools = {role: chain.account(row["staking_address"]) for role, row in roster.items()}
@@ -114,11 +140,23 @@ def exercise(chain, operator, home, meta, worker):
                 signed_work["miner_hotkey"] == actors["miner"].hotkey.ss58_address and
                 signed_work["validator_hotkey"] == actors["validator"].hotkey.ss58_address,
                 "unexpected Stocktensor miner or validator")
-        submitted = transport.set_weights(actors["validator"], netuid, [signed_work["miner_uid"]], [score])
+        height, block = chain.head()
+        current = subnet_graph(chain, netuid, height, block)["neurons"]
+        latest = {participant["uid"]: participant for participant in current}
+        for role, row in roster.items():
+            uid = row["uid"]
+            require(uid in latest and latest[uid]["hotkey"] == row["hotkey"] and latest[uid]["coldkey"] == row["coldkey"],
+                    f"{role} UID changed before grade submission")
+        require(latest[roster["validator"]["uid"]]["validator_permit"], "validator lost its grading permit")
+        signer = keys["validator"]["work"] if quantum else actors["validator"]
+        submitted = transport.set_weights(signer, netuid, [signed_work["miner_uid"]], [score])
         retain("grade", submitted.receipt)
         return receipts["grade"]
 
-    work = worker(transport, netuid, actors["miner"], actors["validator"], submit_grade=submit_grade)
+    options = {"submit_grade": submit_grade}
+    if quantum:
+        options["enrollment"] = dict(keys=keys, roster=roster, transports=actors, directory=home)
+    work = worker(transport, netuid, actors["miner"], actors["validator"], **options)
     grade = receipts.get("grade")
     require(grade is not None and work["grade"] == grade, "Stocktensor validator lacks its finalized grade receipt")
     require(stake["height"] < work["serve"]["height"] < grade["height"] and
@@ -128,9 +166,9 @@ def exercise(chain, operator, home, meta, worker):
     statement = grade_statement(chain.genesis, netuid, key.ss58_address, work["miner_hotkey"],
                                 work["miner_uid"], work, grade)
     binding = dict(statement=statement, signature=key.sign(signed_bytes(statement)).hex())
-    graph = transport.metagraph(netuid, lite=False, block=grade["height"])
-    require(graph.W[roster["validator"]["uid"], work["miner_uid"]] == 1, "final weight row differs from the grade")
     epoch = query("SubnetEpoch", grade["block"])
+    grade_row = epoch["members"][roster["validator"]["uid"]]["weights"]
+    require(grade_row == [[work["miner_uid"], 65535]], "final weight row differs from the grade")
     deadline = epoch["through"] + TEMPO
     print(f"Real result graded at {grade['height']}, checking next settled epoch", flush=True)
     block, parent, header, last = settled_epoch(chain, query, deadline)
@@ -202,9 +240,16 @@ def exercise(chain, operator, home, meta, worker):
                 and retained["liquid"] == redemption["liquidAfter"] and retained["staked"] == 0,
                 "unstaked STOCK did not remain free at the next finalized block")
         redemption["nextBlock"] = retained
+        if quantum:
+            cli_result = json.loads(subprocess.check_output(
+                [*cli, "subnet", "balance", TICKER, "--address", backer["address"]], text=True, timeout=30))
+            require(cli_result["height"] >= next_height and cli_result["balance"] == retained["liquid"]
+                    and chain.call("chain_getBlockHash", cli_result["height"]) == cli_result["block"],
+                    "CLI spendable balance differs from the finalized unstake")
+            redemption["cliBalance"] = cli_result
     return dict(genesis=chain.genesis, image=meta["image"], runtime=chain.call("state_getRuntimeVersion", block)["specVersion"],
                 ticker=TICKER, netuid=netuid, upstream=work, gradeBinding=binding, hostWalletVersion=version("bittensor-wallet"),
-                registrationBurnGrains=10**9, receipts=receipts, owner=operator["address"], staker=backer["address"],
+                registrationBurnGrains=10**9, registration=registration, receipts=receipts, owner=operator["address"], staker=backer["address"],
                 roles={role: {k: row[k] for k in ("uid", "hotkey", "coldkey", "staking_address")}
                        for role, row in roster.items()},
                 payout=dict(height=height, hash=block, parent=parent, through=last["through"], issued=last["issued"],
@@ -214,13 +259,22 @@ def exercise(chain, operator, home, meta, worker):
                             alphaCustody=custody["subnets"][TICKER], bids=0, asks=0))
 
 
-def verify_receipt(receipt):
+def verify_receipt(receipt, wallet=None):
     """Replay the off-chain work and arithmetic. Canonical block checks require the live node."""
     from bittensor_wallet import Keypair
     from stocktensor_v11 import replay, SOURCE
 
     work, binding = receipt["upstream"], receipt["gradeBinding"]
     miner, validator = (receipt["roles"][role] for role in ("miner", "validator"))
+    if receipt["runtime"] >= 32:
+        from stocktensor_identity import statement as enrollment_statement, verify as verify_identity
+        require(wallet is not None, "the Silt wallet binary is required to replay ML-DSA work signatures")
+        transport_keys = {role: work[role + "_hotkey"] for role in ("miner", "validator")}
+        expected = enrollment_statement(receipt["genesis"], receipt["netuid"], work["serve"]["block"],
+                                        receipt["roles"], transport_keys)
+        verify_identity(wallet, expected, work["transportBinding"])
+        miner = {**miner, "hotkey": transport_keys["miner"]}
+        validator = {**validator, "hotkey": transport_keys["validator"]}
     grade = receipt["receipts"]["grade"]
     bundle = work["bundle"]
     digest = replay(bundle)
@@ -239,21 +293,27 @@ def verify_receipt(receipt):
     require(binding["statement"] == statement and Keypair(ss58_address=validator["hotkey"]).verify(
             signed_bytes(statement), bytes.fromhex(binding["signature"])),
             "invalid validator signature binding grade to chain")
-    if receipt.get("launch") or receipt["runtime"] == 28:
+    if receipt.get("launch") or receipt["runtime"] >= 28:
         launch = receipt["launch"]
-        require(receipt["runtime"] == 28 and launch["genesis"] == receipt["genesis"] == receipt["artifacts"]["genesis"]
+        require(receipt["runtime"] in (28, 33) and launch["genesis"] == receipt["genesis"] == receipt["artifacts"]["genesis"]
                 and launch["minimumLaunchValidators"] == len(launch["electedStakeGrains"]) == 4
                 and all(stake > 0 for stake in launch["electedStakeGrains"].values())
                 and launch["minimumSigners"] == 3 and launch["agreeingNodes"] == 5
                 and launch["electionHeight"] < launch["finalMiningHeight"]
                 and launch["firstStakingHeight"] == launch["finalMiningHeight"] + 1 < receipt["receipts"]["register"]["height"],
-                "expected a common four-validator v28 handoff before subnet registration")
+                "expected a common four-validator handoff before subnet registration")
     verify_payout(receipt)
 
 
 def verify_payout(receipt):
     """Recompute epoch splits, custody and stake/redemption changes from public observations."""
     payout, txs = receipt["payout"], receipt["receipts"]
+    if receipt["runtime"] >= 32:
+        reg = receipt["registration"]
+        burn = receipt["registrationBurnGrains"]
+        require(burn == 10**9 and reg["fee"] > 0 and reg["burnedAfter"] - reg["burnedBefore"] == burn
+                and reg["ownerBefore"] - reg["ownerAfter"] == burn + reg["fee"],
+                "registration fee and burn do not reconcile")
     work, grade = receipt["upstream"], txs["grade"]
     require(txs["fund_backer_alpha"]["height"] < txs["back_validator"]["height"] < work["serve"]["height"]
             < grade["height"] <= payout["height"] < txs["redeem_backer"]["height"],
@@ -276,7 +336,7 @@ def verify_payout(receipt):
             "staker earnings do not reconcile with the original principal")
     amount = payout["backerWithdrawal"]
     redeem = payout.get("redemption")
-    if receipt["runtime"] == 28:
+    if receipt["runtime"] >= 28:
         require(redeem and redeem.get("book") == {
                 "before": {"bids": 0, "asks": 0}, "after": {"bids": 0, "asks": 0}},
                 "expected an empty order book before and after unstaking")
@@ -284,6 +344,10 @@ def verify_payout(receipt):
         require(held and held["height"] == txs["redeem_backer"]["height"] + 1
                 and held["liquid"] == redeem["liquidAfter"] and held["staked"] == 0,
                 "unstaked alpha did not remain in the free balance")
+    if receipt["runtime"] >= 32:
+        readback = redeem.get("cliBalance")
+        require(readback and readback["height"] >= held["height"] and readback.get("block")
+                and readback["balance"] == redeem["liquidAfter"], "CLI free alpha differs from the redeemed position")
     if redeem is not None:
         require(redeem["remaining"] == 0 and redeem["priorStake"] >= pos["after"] and
                 amount == redeem["priorStake"] == redeem["liquidAfter"] - redeem["liquidBefore"],
@@ -321,21 +385,21 @@ def build_evidence(chain, node_image, block):
                 workerImageId=docker("image", "inspect", "--format", "{{.Id}}", worker_image))
 
 
-def run(image, wallet, out, worker, *, four_validator_v28=False):
+def run(image, wallet, out, worker, *, funded_runtime=None):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="silt-external-subnet-") as folder:
         home = Path(folder).resolve() / "chain"
-        if four_validator_v28:
+        if funded_runtime is not None:
             from sdk_funded_localnet import launch_funded_localnet
-            node = launch_funded_localnet(home, image, Path(wallet).resolve(), expected_version=28)
+            node = launch_funded_localnet(home, image, Path(wallet).resolve(), expected_version=funded_runtime)
         else:
             node = practice_node(home, image, Path(wallet).resolve())
         with node as (chain, operator, meta):
             result = exercise(chain, operator, home, meta, worker)
             result["artifacts"] = build_evidence(chain, meta["image"], chain.genesis)
-            if four_validator_v28:
+            if funded_runtime is not None:
                 result["launch"] = meta["launch"]
-    verify_receipt(result)
+    verify_receipt(result, wallet)
     with Path(out).open("x") as f:
         json.dump(result, f, indent=2, allow_nan=False)
         f.write("\n")
@@ -343,19 +407,23 @@ def run(image, wallet, out, worker, *, four_validator_v28=False):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--verify-receipt":
-        verify_receipt(json.loads(Path(sys.argv[2]).read_text()))
-        print("Verified the signed forecast bundle, signed Silt grade binding and payout arithmetic.")
-        sys.exit(0)
     from stocktensor_v11 import worker
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", required=True, help="Local Silt node image")
-    parser.add_argument("--four-validator-v28", action="store_true",
-                        help="launch four funded validators and one observer, require v28 NPoS at registration")
-    parser.add_argument("--wallet", type=Path, required=True, help="silt-wallet, next to silt-custody")
-    parser.add_argument("--output", type=Path, required=True, help="New file for the public receipt")
+    parser.add_argument("--verify-receipt", type=Path, help="offline replay of signed forecasts and accounting")
+    parser.add_argument("--image", help="local Silt node image")
+    parser.add_argument("--four-validator-v28", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--four-validators", action="store_true", help="use the current four-validator localnet")
+    parser.add_argument("--wallet", type=Path, help="silt-wallet, next to silt-custody")
+    parser.add_argument("--output", type=Path, help="new file for the public receipt")
     args = parser.parse_args()
-    require(not args.output.exists(), "choose a new output file")
-    require(args.wallet.is_file() and args.wallet.with_name("silt-custody").is_file(),
-            "build the host wallet and custody binaries first")
-    run(args.image, args.wallet, args.output, worker, four_validator_v28=args.four_validator_v28)
+    if args.verify_receipt:
+        verify_receipt(json.loads(args.verify_receipt.read_text()), args.wallet or os.environ.get("SILT_WALLET_BIN", "silt-wallet"))
+        print("Verified the signed forecast bundle, enrollment, finalized grade binding and payout arithmetic.")
+    else:
+        require(args.image and args.wallet and args.output, "provide --image, --wallet and --output")
+        require(not (args.four_validators and args.four_validator_v28), "choose one localnet profile")
+        require(not args.output.exists(), "choose a new output file")
+        require(args.wallet.is_file() and args.wallet.with_name("silt-custody").is_file(),
+                "build the host wallet and custody binaries first")
+        run(args.image, args.wallet, args.output, worker,
+            funded_runtime=33 if args.four_validators else (28 if args.four_validator_v28 else None))

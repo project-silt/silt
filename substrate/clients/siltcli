@@ -564,7 +564,7 @@ def main():
         message = "Private reveal saved at " + result["file"]
     elif args.command == "subnet":
         signing = args.op not in silt_subnet.READS
-        needs_identity = signing or (args.op in ("position", "destination", "buy-plan") and not args.address)
+        needs_identity = signing or (args.op in ("balance", "position", "destination", "buy-plan") and not args.address)
         identity = public_wallet(args) if needs_identity else None
         result = silt_subnet.run(args, chain_for(args, signing=signing),
                                  identity["account"] if identity else None,

@@ -31,6 +31,22 @@ class RecordedPayout(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify_payout(changed)
 
+    def test_current_stake_exit_and_registration_burn_match_cli_readbacks(self):
+        name = "verified-stocktensor-migration.json"
+        record = json.loads((ROOT / "substrate/localnet" / name).read_text())
+        verify_payout(record)
+        for path in (("payout", "redemption", "cliBalance", "balance"),
+                     ("payout", "redemption", "book", "after", "asks"),
+                     ("registration", "ownerAfter"), ("registration", "burnedAfter")):
+            with self.subTest(field=path):
+                changed = copy.deepcopy(record)
+                view = changed
+                for key in path[:-1]:
+                    view = view[key]
+                view[path[-1]] += 1
+                with self.assertRaises(ValueError):
+                    verify_payout(changed)
+
     def test_reject_inconsistent_business_records(self):
         fields = [
             ("payout", "positions", "staker", "principal"),

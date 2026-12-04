@@ -137,7 +137,7 @@ class SiltRound:
     async def set_commitment(self, netuid, text):
         check(netuid == self.netuid and self.commitment is None, "unexpected commitment intent")
         self.commitment = text
-        return False  # The receipt preserves this intent. Silt v20 has no text-anchor call.
+        return False  # The receipt preserves this intent. The Silt adapter stores this audit commitment off chain.
 
 
 async def verify(bundle):

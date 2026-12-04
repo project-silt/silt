@@ -49,7 +49,7 @@ def parse_scores(value):
     return sorted(rows)
 
 
-READS = {"custody-offer", "grade-policy", "timed-grade", "mechanisms", "children", "roster-policy", "uid-limits", "weights-version", "weight-commitments", "validators", "position", "epoch", "buy-plan", "destination", "metagraph", "list"}
+READS = {"custody-offer", "grade-policy", "timed-grade", "mechanisms", "children", "roster-policy", "uid-limits", "weights-version", "weight-commitments", "validators", "balance", "position", "epoch", "buy-plan", "destination", "metagraph", "list"}
 
 def mechanism_split(value):
     """Percentages with two decimal places; leftover u16 parts go to the first mechanism."""
@@ -210,6 +210,8 @@ def format_result(args, result):
         if result["next_after"]:
             lines.append(f"Next page: --after {result['next_after']}")
         return "\n".join(lines)
+    if args.op == "balance":
+        return f"Spendable   {tokens(result['balance'])} {bytes(args.ticker).decode()}   (finalized block {result['height']})"
     if args.op == "position":
         unit = bytes(args.ticker).decode()
         return f"Redeemable {tokens(result['stake'])} {unit}\nNet staking earnings {tokens(result['earned'])} {unit}"
@@ -265,6 +267,7 @@ def arguments(parser, amount):
         "mode": "schedule a scoring mode for your editable epoch subnet",
         "cancel-mode": "cancel a pending change to this subnet's scoring mode",
         "validators": "show a page of subnet validators, stake and commissions",
+        "balance": "show spendable subnet alpha at a finalized block",
         "position": "show your redeemable subnet stake and earnings",
         "commission": "register or set your subnet validator commission",
         "stake": "delegate a subnet's spendable alpha",
@@ -424,7 +427,7 @@ def arguments(parser, amount):
         if name == "validators":
             p.add_argument("--after", help="continuation cursor as a public account")
             p.add_argument("--limit", type=int, default=32)
-        if name in ("position", "buy-plan", "destination"):
+        if name in ("balance", "position", "buy-plan", "destination"):
             p.add_argument("--address", help="inspect this public account")
         if name not in READS:
             fees = p.add_mutually_exclusive_group()
@@ -629,8 +632,11 @@ def run(args, chain, own=None, key=None):
             uid, permitted = roster.get(bytes(account), (None, False))
             statuses.append({"uid": uid, "permitted": permitted, "last_dividend": dividends.get(bytes(account))})
         return {**page, "epoch_mode": next(iter(mode)) if isinstance(mode, dict) else mode, "epoch_status": statuses}
-    if op in ("position", "destination", "buy-plan"):
+    if op in ("balance", "position", "destination", "buy-plan"):
         who = chain.account(args.address or own)
+        if op == "balance":
+            holding = chain.query({"Holding": dict(base, account=who)}, block)
+            return dict(height=height, block=block, balance=holding["balance"])
         if op == "position":
             return chain.query({"SubnetPosition": dict(base, holder=who, validator=chain.account(args.validator))}, block)
         if op == "destination":

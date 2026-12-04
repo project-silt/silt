@@ -34,6 +34,18 @@ class SubnetCliTests(unittest.TestCase):
         silt_subnet.run(self.args(text), self.chain, own="holder", key="wallet.key")
         return self.chain.send.call_args.args[1]["Paid"]
 
+    def test_free_alpha_balance_uses_the_finalized_block_and_never_signs(self):
+        for option, expected in (("", "own"), (" --address public", "public")):
+            with self.subTest(option=option):
+                self.chain.query.return_value = {"balance": 7, "registered_miner": True}
+                args = self.args("balance SCI" + option)
+                result = silt_subnet.run(args, self.chain, own="own")
+                self.chain.account.assert_called_with(expected)
+                self.chain.query.assert_called_with({"Holding": {"asset": list(b"SCI"), "account": [7] * 32}}, "finalized")
+                self.assertEqual(result, {"height": 20, "block": "finalized", "balance": 7})
+                self.assertIn("0.000000007 SCI", silt_subnet.format_result(args, result))
+                self.chain.send.assert_not_called()
+
     def test_custody_handover_commands_keep_stable_operator_and_distinct_consent(self):
         self.chain.call.return_value["specVersion"] = 30
         with self.assertRaisesRegex(ValueError, "v31"):

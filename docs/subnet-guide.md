@@ -1,10 +1,8 @@
 # Subnet participation and rewards
 
-An existing Bittensor team can follow the [v11 Stocktensor example](bittensor-pilot.md#a-working-v11-example-with-stocktensor) from its first signed task to a finalized payout for the miner, grading validator and independent staker.
-
 A subnet defines a task and pays people to do it. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
 
-For a team that already runs a Bittensor subnet, start with one existing job and follow it from a miner's signed answer to the backer's first alpha withdrawal. The pilot guide includes separate steps for the owner, miner and grading validator. [Bring a Bittensor subnet to Silt](bittensor-pilot.md)
+For a team that already runs a Bittensor subnet, start with one existing job and follow it from a miner's signed answer to the backer's first alpha withdrawal. The migration guide includes a working Stocktensor example and separate instructions for each role. [Bring a Bittensor subnet to Silt](bittensor-pilot.md)
 
 | Role | What the participant does | Where earnings come from |
 | --- | --- | --- |
@@ -18,16 +16,9 @@ The same person can hold several roles. Running a chain node alone does not perf
 
 ## Grading work on VECTOR
 
-VECTOR is an example subnet for grading arithmetic answers. The repository includes its signed results and finalized payouts from a local test network. The first command replays the recorded job with Python 3. The second also verifies the task signatures with Node.js 24.8 or later. Run both from the repository root.
+Suppose VECTOR pays miners to answer arithmetic questions. Its worker release defines the input format, a response deadline and the answer format. Graders know the expected answer. They reject missing or invalid responses and translate the accepted results into weights for the miners who supplied them. For four equally valuable questions, answers worth four points and one point can yield a row with weights in a 4-to-1 ratio. Yuma combines the validators’ rows and backing to determine the final distribution.
 
-```sh
-python3 substrate/localnet/graded_work_replay.py
-python3 substrate/localnet/graded_work_replay.py substrate/localnet/verified-sdk-vector-burn.json --verify-signatures
-```
-
-The owner set four addition questions. One miner handled negative numbers and got all four right. Another only added positive numbers and got one right. Two subnet validators checked the answers off chain and signed their scores on chain. A holder had staked 0.1 VECTOR with one validator. The amount the holder could withdraw grew by 0.339340435 VECTOR during the graded period. The replay reports an earlier warm-up dividend separately.
-
-The burn replay shows what happens when the subnet pauses its task. Both validators assigned their miner scores to `burn`. A new miner enrolled and earned zero in three successive periods. Each burned 0.82 VECTOR, and validator dividends continued. When grading resumed, the new miner got 4/4 and earned 0.364443827 VECTOR at block 102. The burned 2.46 VECTOR stayed burned. [Job and receipts](../substrate/localnet/GRADED_WORK.md)
+At the end of a period, compare the miner awards, validator dividends and owner payment with the finalized epoch. Inspect the backer’s redeemable stake before and after that block. This connects a real grading decision to the tokens each participant receives. For signed requests and verified payouts using an external project’s own workers, see the [Stocktensor migration](bittensor-pilot.md#a-working-v11-example-with-stocktensor).
 
 ## Who can see the work and the scores?
 
@@ -77,7 +68,7 @@ A permit controls whose weights are accepted or used under the selected policy. 
 | YumaLiquid | Uses Yuma with adaptive smoothing of scoring bonds. These bonds record scoring history. The subnet token trades in its usual alpha/SILT pair. |
 | Null | The highest-stake eligible UID supplies the miner scores, with an earlier UID winning an equal-stake tie. With no usable row the miner budget is shared equally across registered UIDs. Positive stake receives proportional validator dividends. |
 
-In the initial issuance era, an eligible eight-block epoch has **8 × 0.25 = 2 VECTOR** available. A 41% miner, 41% validator, 18% owner split gives 0.82 VECTOR to the miner budget, 0.82 to the validator budget before commission, and 0.36 to the owner. These are totals for the entire period. Each subnet's block-based schedule has its own age, a 42,000,000-block halving interval and a maximum of 21 million alpha. Burns permanently reduce what exists. An empty roster can let an interval expire. Legacy task rounds have a different rule and use a single block allowance when accepted.
+In the initial issuance era, an eligible eight-block epoch has **8 × 0.25 = 2 VECTOR** available. A 41% miner, 41% validator, 18% owner split gives 0.82 VECTOR to the miner budget, 0.82 to the validator budget before commission, and 0.36 to the owner. These are totals for the entire period. Each subnet's block-based schedule has its own age, a 42,000,000-block halving interval and a maximum of 21 million alpha. Burns permanently reduce what exists. An empty roster can let an interval expire. Task-based reward rounds use a single block allowance when accepted.
 
 Look at the epoch payout for actual income. A metagraph emission score is a display metric and can differ from wallet credits, particularly with custom splits. Epoch miner income normally compounds at the miner's own staking destination. A miner can direct future income to a registered validator with `./siltcli subnet set-destination VECTOR "$VALIDATOR"`. Populate `VALIDATOR` with its Silt staking address.
 
@@ -90,10 +81,11 @@ The validator publishes its commission. A holder can inspect the validator, stak
 ./siltcli subnet validators VECTOR
 ./siltcli --account backer subnet stake VECTOR "$VALIDATOR" 0.1
 ./siltcli --account backer subnet position VECTOR "$VALIDATOR"
-./siltcli --account backer subnet withdraw VECTOR "$VALIDATOR" all
+./siltcli --account backer subnet unstake VECTOR "$VALIDATOR" all
+./siltcli --account backer subnet balance VECTOR
 ```
 
-The example validator sets a 10% take on its gross dividend. Remaining dividends compound for holders in proportion to their shares, including any stake the validator owns. Use `subnet switch VECTOR "$VALIDATOR" "$NEXT_VALIDATOR" all` to move the backing directly. A withdrawal returns the subnet's own alpha and needs no buyer. The signed transaction still needs a fee. Current runtimes can release redeemable stake when an epoch payout is delayed and credit a holder's outstanding dividend when it settles. [Paying fees from alpha](alpha-markets.md)
+The example validator sets a 10% take on its gross dividend. Remaining dividends compound for holders in proportion to their shares, including any stake the validator owns. Use `subnet switch VECTOR "$VALIDATOR" "$NEXT_VALIDATOR" all` to move the backing directly. A withdrawal returns the subnet's own alpha and needs no buyer. The signed transaction still needs a fee. If an epoch payout is delayed, the runtime can release redeemable stake and credit the holder’s outstanding dividend when the period settles. [Paying fees from alpha](alpha-markets.md)
 
 ## Pause grading or migrate an existing subnet
 

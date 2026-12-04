@@ -11,6 +11,7 @@ import uuid
 
 from compat_axon import _docker, _tx
 from sdk_wallet import require
+from silt_subtensor import subnet_graph
 
 IMAGE = "silt-stocktensor-worker:0bd6b69"
 SOURCE = "0bd6b6913620322c631a12f8c22701c486b299c2"
@@ -26,22 +27,46 @@ def _args(wallet, network, output):
             "--mount", f"type=bind,src={Path(wallet.hotkey_file.path).resolve()},dst=/keys/practice/hotkeys/worker,readonly"]
 
 
-def _discover(transport, netuid, miner, started):
+def _discover(transport, netuid, miner, started, enrollment):
     require(started["hotkey"] == miner.hotkey.ss58_address, "miner announced a different hotkey")
     axon = SimpleNamespace(external_ip=started["ip"], external_port=started["port"], wallet=miner)
-    served = _tx(transport.serve_axon(netuid, axon, version=0, protocol=4))
-    graph = transport.metagraph(netuid, block=served["height"])
-    uid = graph.hotkeys.index(started["hotkey"])
-    require(graph.coldkeys[uid] == miner.coldkeypub.ss58_address and
-            (graph.axons[uid].ip, graph.axons[uid].port) == (started["ip"], started["port"]),
+    signer = enrollment["keys"]["miner"]["work"] if enrollment else miner
+    served = _tx(transport.serve_axon(netuid, axon, wallet=signer, version=0, protocol=4))
+    directory = subnet_graph(transport.chain, netuid, served["height"], served["block"])["neurons"]
+    by_hotkey = {row["hotkey"]: row for row in directory}
+    hot = enrollment["roster"]["miner"]["hotkey"] if enrollment else started["hotkey"]
+    cold = enrollment["roster"]["miner"]["coldkey"] if enrollment else miner.coldkeypub.ss58_address
+    participant = by_hotkey[hot]
+    uid = participant["uid"]
+    endpoint = participant["axon"]
+    require(participant["coldkey"] == cold and endpoint and
+            (endpoint["ip"], endpoint["port"]) == (started["ip"], started["port"]),
             "finalized directory does not identify the running miner")
+    mapped = {}
+    binding = None
+    if enrollment:
+        from stocktensor_identity import ROLES, statement, bind
+        rows = enrollment["roster"]
+        actors = enrollment["transports"]
+        transport_keys = {role: actors[role].hotkey.ss58_address for role in ROLES}
+        for role, row in rows.items():
+            current = by_hotkey.get(row["hotkey"])
+            require(current and current["uid"] == row["uid"] and current["coldkey"] == row["coldkey"],
+                    "Silt enrollment changed before worker discovery")
+            mapped[row["hotkey"]] = transport_keys[role]
+        manifest = statement(transport.chain.genesis, netuid, served["block"], rows, transport_keys)
+        keys = {role: enrollment["keys"][role]["work"] for role in ROLES}
+        binding = bind(transport.chain.wallet, enrollment["directory"], manifest, keys, actors)
     neurons = []
-    for index, key in enumerate(graph.hotkeys):
-        endpoint = graph.axons[index]
-        address = f"{endpoint.ip}:{endpoint.port}" if endpoint.port else None
-        neurons.append(dict(uid=index, hotkey=key, endpoint=address,
-                            validator_permit=bool(graph.validator_permit[index])))
-    return uid, served, dict(netuid=netuid, neurons=neurons, directory_block=served["block"])
+    for participant in directory:
+        key = participant["hotkey"]
+        if enrollment and key not in mapped:
+            continue
+        endpoint = participant["axon"]
+        address = f"{endpoint['ip']}:{endpoint['port']}" if endpoint else None
+        neurons.append(dict(uid=participant["uid"], hotkey=mapped.get(key, key), endpoint=address,
+                            validator_permit=participant["validator_permit"]))
+    return uid, served, dict(netuid=netuid, neurons=neurons, directory_block=served["block"]), binding
 
 
 def replay(bundle):
@@ -103,7 +128,7 @@ def _submit_while_running(validator_job, validator_out, callback_dir, validate, 
     return observed
 
 
-def worker(transport, netuid, miner_wallet, validator_wallet, *, submit_grade):
+def worker(transport, netuid, miner_wallet, validator_wallet, *, submit_grade, enrollment=None):
     require(urlparse(transport.chain_endpoint).hostname in ("localhost", "127.0.0.1", "::1"),
             "this rehearsal requires a loopback node")
     network = "silt-stock-" + uuid.uuid4().hex
@@ -124,7 +149,7 @@ def worker(transport, netuid, miner_wallet, validator_wallet, *, submit_grade):
                 while not started.is_file():
                     require(time.monotonic() < deadline, "Stocktensor miner did not start")
                     time.sleep(.1)
-                uid, served, snapshot = _discover(transport, netuid, miner_wallet, json.loads(started.read_text()))
+                uid, served, snapshot, binding = _discover(transport, netuid, miner_wallet, json.loads(started.read_text()), enrollment)
                 def validate(request):
                     _check_request(request, snapshot, uid, miner_wallet.hotkey.ss58_address, validator_wallet.hotkey.ss58_address)
 
@@ -140,4 +165,6 @@ def worker(transport, netuid, miner_wallet, validator_wallet, *, submit_grade):
                 _docker("stop", "--time", "2", miner_container)
         finally:
             _docker("network", "rm", network)
+    if binding:
+        result["transportBinding"] = binding
     return dict(**result, serve=served, commitmentStorage="public off-chain receipt")
