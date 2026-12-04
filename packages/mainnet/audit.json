@@ -16,6 +16,13 @@
       "requirement": "project-silt-cli==1.0.0rc1",
       "sha256": "9cb50609216f9b3878a578c1e52600db2bbc78effcb58e0c9a615db753e47e54",
       "distribution": "Built and tested locally. A signed mainnet release is separate."
+    },
+    "operator": {
+      "platform": "linux/arm64",
+      "founderProfileImageId": "sha256:7d55d7e083fd5eb5de890693c42754bb67cefe5169e64bc790daa99a3c3b3b10",
+      "startupAndHandoffImageId": "sha256:ef3463c5351299d0e22a67355a059186b35647c9dc3c82f198b3dbd9ec83ab5a",
+      "nativeComponentsIdentical": true,
+      "cliChange": "The founder profile changes CLI help text only relative to the startup and handoff rehearsal."
     }
   },
   "rust": {
@@ -2514,5 +2521,22 @@
     },
     "trackerInterpretation": "Open and undetermined entries are included regardless of reachability. A snapshot with no newer security fix available is not a declaration that the installed system is free of vulnerabilities."
   },
-  "walletDependencyReview": "https://github.com/project-silt/wallet/blob/e287082fb0e708901231d52d6912af2a6ed01155/SILT-DEPENDENCIES.json"
+  "walletDependencyReview": "https://github.com/project-silt/wallet/blob/e287082fb0e708901231d52d6912af2a6ed01155/SILT-DEPENDENCIES.json",
+  "verification": {
+    "nativeRustTests": {
+      "consensus": 27,
+      "runtime": 177,
+      "node": 39
+    },
+    "browserWalletUnitTests": 1532,
+    "bittensorWorkerUpstreamTests": 130,
+    "signedWalletPortfolioActionsFinalized": 11,
+    "site": {
+      "primaryGuides": 11,
+      "viewportCases": 36
+    },
+    "independentWideAreaMainnet": false,
+    "productionReleaseSigned": false,
+    "productionGenesisPublished": false
+  }
 }
