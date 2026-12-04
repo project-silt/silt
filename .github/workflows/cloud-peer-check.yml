@@ -1,0 +1,72 @@
+name: External observer acceptance
+on:
+  push:
+    branches: [codex/founding-observer-amd64]
+    paths: [.github/workflows/cloud-peer-check.yml, .github/scripts/check-cloud-peer.py]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      CLOUD_PEER: 12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn
+      REF_HEIGHT: "3613"
+      REF_HASH: "0x2e9bb6650f1560752f346b29f7230188bf4b5ce42be2c4e4568128aad96df048"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the exact tested node and founding specification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/project-silt/silt/actions/artifacts/15896738107/zip > /tmp/candidate.zip
+          echo '7ff235dfcc31f5296cdded928672d5d7acf41d71a857ff4ef1d22adae8083f7a  /tmp/candidate.zip' | sha256sum -c -
+          unzip -p /tmp/candidate.zip silt-sdk-node > /tmp/silt-sdk-node
+          echo 'c027650dc7838639b5fc0afc425cda06a19f99afd38a312e40297fbd62d2d7d9  /tmp/silt-sdk-node' | sha256sum -c -
+          chmod 755 /tmp/silt-sdk-node
+          curl --fail --location --retry 2 -so /tmp/founding.tgz https://github.com/project-silt/silt/releases/download/silt-mainnet-v1-linux-arm64/silt-mainnet-v1-linux-arm64.tar.gz
+          echo 'c005a39227d9fb427a5d7a74b1db5610d7a1d4f9343caca31a695e9caf7f66ca  /tmp/founding.tgz' | sha256sum -c -
+          member=$(tar tzf /tmp/founding.tgz | grep -E '(^|/)silt-mainnet[.]raw[.]json$')
+          tar -xOzf /tmp/founding.tgz "$member" > /tmp/genesis.json
+          echo '39d5a1a2cc7bbf0c27b4b3ac5940b21222399ed8b44032ab8e70d9381a6622a3  /tmp/genesis.json' | sha256sum -c -
+      - name: Check intended service exposure on the owned observer
+        run: |
+          python3 - <<'PY'
+          import socket
+          import concurrent.futures
+          host = "137.184.226.45"
+          def reachable(port):
+              try:
+                  with socket.create_connection((host, port), 5):
+                      return True
+              except (TimeoutError, ConnectionRefusedError):
+                  return False
+          with concurrent.futures.ThreadPoolExecutor() as pool:
+              ports = [30334, 9944, 8796, 8080, 8443]
+              exposure = dict(zip(ports, pool.map(reachable, ports)))
+          print(exposure)
+          assert exposure == {30334: True, 9944: False, 8796: False, 8080: False, 8443: False}
+          PY
+      - name: Sync a fresh observer exclusively through the new cloud peer
+        run: |
+          set -euo pipefail
+          command -v socat || { sudo apt-get -qq update && sudo apt-get -qq install -y socat; }
+          # The node sees only loopback. Its single reserved connection passes through a
+          # Unix socket to exactly one public TCP peer. No inbound ports are published.
+          sudo ip netns add silt-join
+          sudo ip -n silt-join link set lo up
+          sudo ip -n silt-join link show
+          socat UNIX-LISTEN:/tmp/silt-join.sock,fork TCP4:137.184.226.45:30334 &
+          bridge=$!
+          trap 'kill "$bridge" 2>/dev/null || true; tail -25 /tmp/join.log || true' EXIT
+          sudo ip netns exec silt-join socat TCP4-LISTEN:31334,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/tmp/silt-join.sock &
+          sudo ip netns exec silt-join /tmp/silt-sdk-node --chain /tmp/genesis.json --base-path /tmp/empty-observer \
+            --database paritydb --sync full --rpc-port 9944 --rpc-methods safe \
+            --listen-addr /ip4/127.0.0.1/tcp/30333 --no-mdns --no-telemetry --no-prometheus \
+            --allow-private-ip --reserved-only --reserved-nodes "/ip4/127.0.0.1/tcp/31334/p2p/$CLOUD_PEER" > /tmp/join.log 2>&1 &
+          sudo ip netns exec silt-join env "CLOUD_PEER=$CLOUD_PEER" "REF_HEIGHT=$REF_HEIGHT" "REF_HASH=$REF_HASH" python3 .github/scripts/check-cloud-peer.py
+          cat /tmp/cloud-peer-result.json >> "$GITHUB_STEP_SUMMARY"
