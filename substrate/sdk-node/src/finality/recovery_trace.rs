@@ -5,7 +5,7 @@ use std::{sync::{Mutex, OnceLock}, time::{Instant, SystemTime, UNIX_EPOCH}};
 
 const TARGET: &str = "silt::recovery";
 
-fn wall_us() -> u128 {
+pub(crate) fn wall_us() -> u128 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_micros())
 }
 
@@ -53,7 +53,22 @@ pub(super) fn start(request: &Request) -> Option<Instant> {
     Some(started)
 }
 
+fn monotonic_us() -> u128 {
+    static ORIGIN: OnceLock<Instant> = OnceLock::new();
+    ORIGIN.get_or_init(Instant::now).elapsed().as_micros()
+}
+
+pub(super) fn delivery(event: &str, path: &str, height: u64, hash: H256, peer: &PeerId, bytes: usize) {
+    log::debug!(target: TARGET, "event={} height={} hash={:#x} path={} peer={} bytes={} unix_us={} mono_us={}",
+                event, height, hash, path, peer, bytes, wall_us(), monotonic_us());
+}
+
+pub(crate) fn database_advanced(height: u32, hash: H256) {
+    log::debug!(target: TARGET, "event=database_advanced height={} hash={:#x} unix_us={} mono_us={}",
+                height, hash, wall_us(), monotonic_us());
+}
+
 pub(super) fn certified(height: u64, view: u64, hash: [u8; 32], started: Instant) {
-    log::debug!(target: TARGET, "event=local_certified height={} view={} hash={:#x} elapsed_us={} unix_us={}",
-                height, view, H256(hash), started.elapsed().as_micros(), wall_us());
+    log::debug!(target: TARGET, "event=local_certified height={} view={} hash={:#x} elapsed_us={} unix_us={} mono_us={}",
+                height, view, H256(hash), started.elapsed().as_micros(), wall_us(), monotonic_us());
 }

@@ -100,6 +100,7 @@ impl ImportVerifier {
         checked_finalized: H256,
         clear_pending: bool,
     ) -> Result<(), String> {
+        let mut advanced = false;
         self.client
             .lock_import_and_run(|op| -> sp_blockchain::Result<()> {
                 let info = self.client.info();
@@ -121,13 +122,18 @@ impl ImportVerifier {
                     // fork or retains a best descendant in this transaction.
                     // The database permits only one mark_head per operation.
                     self.client.apply_finality(op, hash, Some(proof), true)?;
+                    advanced = true;
                 }
                 if clear_pending {
                     op.op.insert_aux([(PENDING.to_vec(), None)])?;
                 }
                 Ok(())
             })
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        if advanced {
+            crate::finality::recovery_trace::database_advanced(height, hash);
+        }
+        Ok(())
     }
 }
 

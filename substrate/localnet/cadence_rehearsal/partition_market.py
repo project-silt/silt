@@ -15,12 +15,13 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "clients")]
 from sdk_docker import parallel, require, wait
 from sdk_funded_localnet import launch_funded_localnet
-from sdk_wallet import extrinsic_bytes
+from sdk_wallet import extrinsic_bytes, normalize_hash
 from run import image_facts
 from partition_audit import audit_finalized
 from partition_links import PartitionLinks, queue_continuity
 from partition_trades import prepare_market
 from recovery_timeline import calibrate, measured
+from observer_delivery import measure_delivery
 from recovery_sockets import SocketSampler
 
 
@@ -41,15 +42,26 @@ def launch_thread(stack, task):
 
 
 class Arrivals:
-    def __init__(self, chain, start, wanted):
+    def __init__(self, chain, start, wanted, *, trace=False):
         self.chain, self.height, self.wanted = chain, start, wanted
         self.trades = {}
         self.blocks = {}
         self.observed_ns = {}
+        self.trace = trace
+        self.polls = {}
 
     def collect(self, stop):
         while not stop.is_set():
-            tip, tip_hash = self.chain.head()
+            if self.trace:
+                # The same two RPCs as Chain.head; time each original request.
+                poll_start = time.monotonic_ns()
+                tip_hash = normalize_hash(self.chain.call("chain_getFinalizedHead"))
+                hash_seen = time.monotonic_ns()
+                header = self.chain.call("chain_getHeader", tip_hash)
+                require(header, "node lacks the requested head header")
+                tip = int(header["number"], 16)
+            else:
+                tip, tip_hash = self.chain.head()
             seen = time.monotonic_ns()
             for h in range(self.height + 1, tip + 1):
                 block = tip_hash if h == tip else self.chain.call("chain_getBlockHash", h)
@@ -64,6 +76,9 @@ class Arrivals:
                     if key in self.wanted:
                         require(key not in self.trades, "trade executed twice")
                         self.trades[key] = (h, block, seen)
+                if self.trace:
+                    self.polls[h] = dict(start=poll_start, hash=hash_seen, header=seen,
+                                         scan=time.monotonic_ns(), reportedHeight=tip)
             self.height = tip
             stop.wait(0.12)
 
@@ -125,7 +140,7 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
         if continuous_loss_split:
             progress["networkBeforeIsolation"] = links.prepare_filters()
         wanted = {s["extrinsic_hash"] for batch in market.signed for s in batch}
-        arrivals = Arrivals(chain, start, wanted)
+        arrivals = Arrivals(chain, start, wanted, trace=recovery_timeline)
         rows, submitted, phases = [], [], []
         progress.update(firstParent=anchor, firstHeight=start+1, phaseChanges=phases)
         cleanup.callback(links.clear)
@@ -404,6 +419,7 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
             report["tcpRetryProfile"] = progress["tcpRetryProfile"]
         if calibration:
             report["recoveryTimeline"] = measured(report, nodes, calibration, parallel)
+            report["observerDelivery"] = measure_delivery(report, nodes, arrivals.polls, parallel)
         if sockets:
             report["socketRecovery"] = sockets.finish(report)
         return report

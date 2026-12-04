@@ -1,7 +1,7 @@
 //! The SDK request/response protocol carries ballots, retained proposals and
 //! completed proofs. Peer identity never supplies voting weight.
 mod pool_prepare;
-mod recovery_trace;
+pub(crate) mod recovery_trace;
 use crate::{
     consensus::{Ballot, ImportVerifier, ENGINE},
     journal_retention::Retention,
@@ -814,9 +814,17 @@ impl Host {
         let proof = cert.encode();
         self.verifier
             .verify_certificate(&block.header, &proof, mined)?;
+        if self.voter.is_none() {
+            recovery_trace::delivery("observer_verified", "import", u64::from(h), hash, &peer, proof.len());
+        }
         let justifications = Justifications::from((ENGINE, proof));
         let mut imports = self.imports.lock().map_err(|e| e.to_string())?;
-        if client.header(hash).map_err(|e| e.to_string())?.is_some() {
+        let known = client.header(hash).map_err(|e| e.to_string())?.is_some();
+        if self.voter.is_none() {
+            recovery_trace::delivery("observer_import_requested", if known { "justification" } else { "block" },
+                                     u64::from(h), hash, &peer, 0);
+        }
+        if known {
             imports.import_justifications(peer, hash, h, justifications);
         } else {
             imports.import_blocks(
@@ -968,7 +976,13 @@ impl Host {
                 if receipt_request && answer.0.len() > 5400 {
                     return None;
                 }
-                Some((peer, driver::decode_wire::<Response>(&answer.0).ok()?))
+                let decoded = driver::decode_wire::<Response>(&answer.0).ok()?;
+                if self.voter.is_none() {
+                    if let Response::Proof(c, _) = &decoded {
+                        recovery_trace::delivery("observer_packet", "pull", c.value.height, H256(c.value.hash), &peer, answer.0.len());
+                    }
+                }
+                Some((peer, decoded))
             });
         }
         let mut replies = vec![];
@@ -1016,7 +1030,10 @@ impl Host {
         let mut pending = FuturesUnordered::new();
         for (peer, _) in peers {
             let (tx, rx) = oneshot::channel();
-            if hints.get(&peer) != Some(&value) {
+            let hinted = hints.get(&peer) == Some(&value);
+            recovery_trace::delivery("publication_sent", if hinted { "stored" } else { "full" }, value.height,
+                                     H256(value.hash), &peer, if hinted { compact.len() } else { packet.len() });
+            if !hinted {
                 self.network.start_request(peer, self.protocol.clone(), packet.as_ref().clone(),
                                            None, tx, IfDisconnected::ImmediateError);
                 continue;
@@ -1036,6 +1053,8 @@ impl Host {
                 if let Ok(Ok(answer)) = reply {
                     if needs_full_body(&answer, &publish) {
                         let (tx, _rx) = oneshot::channel();
+                        recovery_trace::delivery("publication_sent", "full_fallback", value.height,
+                                                 H256(value.hash), &peer, packet.len());
                         network.start_request(peer, legacy.clone(), packet.as_ref().clone(), None,
                                               tx, IfDisconnected::ImmediateError);
                     }
@@ -1526,6 +1545,16 @@ pub(crate) fn start(
         async move {
             while let Ok(req) = p.receiver.recv().await {
                 let message = driver::decode_wire::<Message>(&req.payload);
+                if inbound.voter.is_none() && log::log_enabled!(target: "silt::recovery", log::Level::Debug) {
+                    let published = match &message {
+                        Ok(Message::Publish(_, cert)) => Some(("full", &cert.prepared.value)),
+                        Ok(Message::PublishStored(cert)) => Some(("stored", &cert.prepared.value)),
+                        _ => None,
+                    };
+                    if let Some((path, value)) = published {
+                        recovery_trace::delivery("observer_packet", path, value.height, H256(value.hash), &req.peer, req.payload.len());
+                    }
+                }
                 #[cfg(feature = "localnet-delayed-commit")]
                 let delayed = match &message {
                     Ok(Message::Ballot(Request::Commit { prepared, .. }) | Message::CommitStored(_, prepared)) => {
@@ -1588,6 +1617,9 @@ pub(crate) fn start(
                         if let Ok(replies) = observer.broadcast(Message::Proof(h)).await {
                             for (peer, reply) in replies {
                                 if let Response::Proof(c, cert) = reply {
+                                    if observer.voter.is_none() {
+                                        recovery_trace::delivery("observer_pull_handled", "pull", c.value.height, H256(c.value.hash), &peer, 0);
+                                    }
                                     if observer.accept(c, cert, peer).is_ok() {
                                         break;
                                     }
