@@ -5,23 +5,32 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import secrets
 import subprocess
 import sys
 import tempfile
 
 
-def verify(wheel, rpc, genesis):
+def verify(wheel, rpc, genesis, *, index_url=None, version=None, sha256=None):
     with tempfile.TemporaryDirectory(prefix="silt-cli-install-") as tmp:
         home = Path(tmp)
         venv = home / "venv"
         env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "SILTCLI_HOME": str(home / "client-home"),
-               "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+               "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_CONFIG_FILE": os.devnull}
         subprocess.run([sys.executable, "-m", "venv", venv], cwd=home, env=env, check=True)
         python = venv / "bin/python"
-        subprocess.run([python, "-m", "pip", "--isolated", "--disable-pip-version-check", "install",
-                        "--no-cache-dir", "--no-index", "--no-deps", wheel], cwd=home, env=env, check=True,
-                       stdout=sys.stderr)
+        install = [python, "-m", "pip", "--isolated", "--disable-pip-version-check", "install",
+                   "--no-cache-dir", "--no-deps", "--only-binary=:all:"]
+        if index_url:
+            if not re.fullmatch(r"[A-Za-z0-9.+!]+", version or "") or not re.fullmatch(r"[a-f0-9]{64}", sha256 or ""):
+                raise ValueError("index installs require a release version and a lowercase SHA-256 digest")
+            requirement = home / "release.txt"
+            requirement.write_text(f"project-silt-cli=={version} --hash=sha256:{sha256}\n")
+            install += ["--index-url", index_url, "--require-hashes", "-r", requirement]
+        else:
+            install += ["--no-index", wheel]
+        subprocess.run(install, cwd=home, env=env, check=True, stdout=sys.stderr)
         cli = venv / "bin/siltcli"
 
         def call(*args, password=None, expect_success=True):
@@ -65,9 +74,12 @@ def verify(wheel, rpc, genesis):
                                                      cwd=home, env=env))
         if decoded["account"] != wallet["account"] or not prefixes:
             raise ValueError("native helpers failed their account or storage decoding checks")
-        report = dict(wheel=wheel.name, sha256=hashlib.sha256(wheel.read_bytes()).hexdigest(),
-                      host=platform.machine(), macOS=platform.mac_ver()[0], python=platform.python_version(),
-                      nativeSha256=helpers, offlineInstallation=True, encryptedRestore=True,
+        if venv.resolve() not in installed.resolve().parents:
+            raise ValueError("CLI package loaded from outside the fresh environment")
+        source = (dict(indexURL=index_url, requirement=f"project-silt-cli=={version}", sha256=sha256)
+                  if index_url else dict(wheel=wheel.name, sha256=hashlib.sha256(wheel.read_bytes()).hexdigest()))
+        report = dict(**source, host=platform.machine(), macOS=platform.mac_ver()[0], python=platform.python_version(),
+                      nativeSha256=helpers, offlineInstallation=not index_url, encryptedRestore=True,
                       incorrectPasswordRejected=True, addressRoundTrip=True, custodyDecoder=True)
         if rpc:
             status = json.loads(call("--rpc", rpc, "--genesis", genesis, "--json", "status"))
@@ -75,8 +87,10 @@ def verify(wheel, rpc, genesis):
             validators = json.loads(call("--rpc", rpc, "--genesis", genesis, "--json", "validators"))
             if status.get("genesis") != genesis or validators["genesis"] != genesis:
                 raise ValueError("installed client saw a different genesis")
+            if status["account"]["id"] != wallet["account"] or status["account"]["freeGrains"] != 0:
+                raise ValueError("network status did not show the new unfunded account")
             report["network"].update(specVersion=validators["specVersion"], signingRule=validators["signingRule"],
-                                     seats=len(validators["validators"]))
+                                     seats=len(validators["validators"]), newWalletFreeGrains=status["account"]["freeGrains"])
             wrong_genesis = genesis[:-1] + ("0" if genesis[-1] != "0" else "1")
             call("--rpc", rpc, "--genesis", wrong_genesis, "--json", "status", expect_success=False)
             report["network"]["wrongGenesisRejected"] = True
@@ -85,10 +99,18 @@ def verify(wheel, rpc, genesis):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("wheel", type=Path)
+    parser.add_argument("wheel", type=Path, nargs="?", help="install directly from a local wheel")
+    parser.add_argument("--index-url", help="install by project name using this package index")
+    parser.add_argument("--version", help="exact published version for an index install")
+    parser.add_argument("--sha256", help="trusted digest of the published wheel for this platform")
     parser.add_argument("--rpc")
     parser.add_argument("--genesis")
     args = parser.parse_args()
     if bool(args.rpc) != bool(args.genesis):
         parser.error("--rpc and --genesis must be provided together")
-    print(json.dumps(verify(args.wheel.resolve(), args.rpc, args.genesis), indent=2))
+    if bool(args.wheel) == bool(args.index_url):
+        parser.error("supply either a local wheel or --index-url")
+    if not args.index_url and (args.version or args.sha256):
+        parser.error("--version and --sha256 apply to index installs")
+    print(json.dumps(verify(args.wheel.resolve() if args.wheel else None, args.rpc, args.genesis,
+                            index_url=args.index_url, version=args.version, sha256=args.sha256), indent=2))

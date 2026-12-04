@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from native_notices import build_native_notices
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -40,7 +41,7 @@ def platform_floor(path):
     return max(11, major + int(any(rest)))
 
 
-def build(native, output, version):
+def build(native, output, version, rust_library_notices=None):
     if not re.fullmatch(r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:rc[1-9]\d*)?", version):
         raise ValueError("expected a three-part release version, optionally followed by rcN")
     output.mkdir(parents=True, exist_ok=True)
@@ -66,11 +67,20 @@ def build(native, output, version):
         (info / "METADATA").write_text(
             f"Metadata-Version: 2.1\nName: project-silt-cli\nVersion: {version}\n"
             "Summary: Silt command-line wallet and network client\nRequires-Python: >=3.9\n"
-            "License: Apache-2.0\nProject-URL: Source, https://github.com/project-silt/silt\n"
+            "License: Apache-2.0 (Silt code); bundled third-party notices included\n"
+            "Project-URL: Source, https://github.com/project-silt/silt\n"
+            "Project-URL: Documentation, https://project-silt.github.io/docs/\n"
+            "Description-Content-Type: text/markdown\n\n"
+            "# Silt CLI\n\n"
+            "Create an encrypted Silt wallet and connect to a Silt node to check balances, "
+            "staking and chain status. This release supports Python 3.9 or later on Apple Silicon Macs. "
+            "Run `siltcli --help` after installation. "
+            "[Silt documentation](https://project-silt.github.io/docs/)\n"
         )
         (info / "entry_points.txt").write_text("[console_scripts]\nsiltcli = project_silt_cli:main\n")
         for name in ("LICENSE", "NOTICE"):
             shutil.copyfile(ROOT / name, info / name)
+        build_native_notices(ROOT, info / "third-party", rust_library_notices)
         env = {**os.environ, "SOURCE_DATE_EPOCH": os.environ.get("SOURCE_DATE_EPOCH", "315532800")}
         subprocess.run([sys.executable, "-m", "wheel", "pack", "-d", output.resolve(), tree], check=True, env=env)
         return output / f"{PROJECT}-{version}-{tag}.whl"
@@ -81,5 +91,7 @@ if __name__ == "__main__":
     parser.add_argument("--native-bin-dir", required=True, type=Path, help="matching release silt-wallet and silt-custody")
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--rust-library-notices", type=Path,
+                        help="COPYRIGHT-library.html from the matching rustc, if absent from its sysroot")
     args = parser.parse_args()
-    print(build(args.native_bin_dir, args.output, args.version))
+    print(build(args.native_bin_dir, args.output, args.version, args.rust_library_notices))

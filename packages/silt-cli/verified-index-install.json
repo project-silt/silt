@@ -1,0 +1,39 @@
+{
+  "indexURL": "http://127.0.0.1:55244/simple/",
+  "requirement": "project-silt-cli==0.1.0rc2",
+  "sha256": "5aff49465548a7b2020df0423ede4794daa61c1821385eca586a556c9ac59ab6",
+  "host": "arm64",
+  "macOS": "27.2.1",
+  "python": "3.9.6",
+  "nativeSha256": {
+    "silt-wallet": "90ba0d53df72dabff868a6fac881f982f7348a6cc49543edae3ff03e2a89442e",
+    "silt-custody": "534207c883f1dd2871b3488c08d7dcc621e07e5128cddac344e9e0611ea042d7"
+  },
+  "offlineInstallation": false,
+  "encryptedRestore": true,
+  "incorrectPasswordRejected": true,
+  "addressRoundTrip": true,
+  "custodyDecoder": true,
+  "network": {
+    "chain": "Silt Testnet",
+    "genesis": "0x80a5e34d0218ad799cff09a951217d75e5655d93aa57ddb1ded364ce32db3ac0",
+    "finalized": {
+      "height": 35,
+      "hash": "0x4432c8184448f733aa18daac2086170c41405b2fe3165a35814473d76c2313d8"
+    },
+    "phase": "PoS",
+    "specVersion": 33,
+    "signingRule": "equalSeats",
+    "seats": 4,
+    "newWalletFreeGrains": 0,
+    "wrongGenesisRejected": true
+  },
+  "installSource": "Disposable loopback simple index",
+  "nodeImage": "sha256:c97113252d23508219ed64d0ce4e63fcc72dd27a7617d12a2ef58797e7741e2d",
+  "freshUserEnvironment": true,
+  "wheel": "project_silt_cli-0.1.0rc2-py3-none-macosx_11_0_arm64.whl",
+  "httpPaths": [
+    "/simple/project-silt-cli/",
+    "/packages/project_silt_cli-0.1.0rc2-py3-none-macosx_11_0_arm64.whl"
+  ]
+}
