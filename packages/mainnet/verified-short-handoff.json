@@ -1,6 +1,6 @@
 {
   "scope": "Four validator nodes and an archive observer on one local Docker host.",
-  "image": "sha256:33aa4cc1d25eb8f870e76f9dcabe3f8e36ba76b5e1913b2bc2e3b0b3cae91fcb",
+  "image": "sha256:ef3463c5351299d0e22a67355a059186b35647c9dc3c82f198b3dbd9ec83ab5a",
   "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
   "rawSpecSha256": "b7482e583707f0ab9192da938d00d79bdb28e2c67fa8164a2f3c64097c035083",
   "parameters": {
@@ -24,7 +24,7 @@
   "threeFunded": [
     {
       "height": 20,
-      "block": "0xffc1ee5e766c624738634bc238143be6430b15bd8cd3e4c11332b071e6ff9298",
+      "block": "0x5824faab787d9b59e59f408136beb9dba4dbe714907b98cc7eefa58af97268ae",
       "firstElection": null,
       "cutoff": null,
       "bonds": [
@@ -38,7 +38,7 @@
     },
     {
       "height": 32,
-      "block": "0xc112a50fa7ae106ee232f40949d58d92e369324478a42ca6ca33dfb5f7106033",
+      "block": "0xc257aa90cde8e6459fcb5911c176a38979fa726d007bd42a4b15a6489ff7a7cc",
       "firstElection": null,
       "cutoff": null,
       "bonds": [
@@ -52,7 +52,7 @@
     },
     {
       "height": 34,
-      "block": "0xbd3b5bab5be991e7c7373572aeb231293ee49b488f15c53e29c8d39c856bc9aa",
+      "block": "0xc349569b1c6e58298f4a94977e4dd0f241ea4ac3b3f6ff74903c4e5b779dab38",
       "firstElection": null,
       "cutoff": null,
       "bonds": [
@@ -72,84 +72,84 @@
     "terminalMiningHeight": null
   },
   "election": {
-    "height": 35,
-    "hash": "0xcd729ed7f535f1663d8512d4c7cd27f801c598c5306b13406f25f0100d81e6df",
-    "cutoff": 47,
+    "height": 36,
+    "hash": "0x0915324101692dfb6226b6a964b6b1d9fcde4d91ff8c0848d0f8b2024d3452a2",
+    "cutoff": 48,
     "committee": {
-      "11e6338b991b6320624b2dac6c8edeff857ae264ebf31609eb883778126a27d2": 200000000,
-      "42af7f6765872b0555972bdd937ef00fa6f696ae468fe100e0ab34a0d2603cdf": 200000000,
-      "5d09b00c5b91906b56b58bbbfa920485d0a4c0a794f340526d30d13480219bef": 200000000,
-      "d950d62e187c7d37bbd20fadeebcba2dc18941f6bc1fbde661165276110be4c3": 200000000
+      "6b4ed17dcbcefba7b62fb10d9d85717357e9a6c5d054b2f575adc93250d298f7": 200000000,
+      "794d0634dc7fd4bd308be6d78a2e97f84ea007d536bf0a3e1226054688ae6819": 200000000,
+      "7cba6da2cd708c108c27785f278a12e39d3e41fa1a1e9b51c3543b76f3dcc5d8": 200000000,
+      "f27d6507fca108571125ead24bf0ed8c44e408c2cb143533d3565971cfac2cbd": 200000000
     }
   },
   "handoff": {
     "lastMined": {
-      "height": 47,
-      "block": "0x6f550add99feac11402ab753804ad6daee4af1ce9759262b1cdb7ec941a162c1",
-      "powGrains": 11750000000,
+      "height": 48,
+      "block": "0x8f92c3a13bc52c5524c1b0c0344032e78ae9434fe1a65ee2310fd8f0fc9c17ce",
+      "powGrains": 12000000000,
       "posGrains": 0
     },
     "firstStaked": {
-      "height": 48,
-      "block": "0x6904b5565c368e8306ee09aba4905533351b802c7ab565d2e6f20a8ee6f12b41",
+      "height": 49,
+      "block": "0x99138c8d4c940d435737f72e63d5f3e364d8a6136ed22fa28b553117959c76ee",
       "signers": [
-        "11e6338b991b6320624b2dac6c8edeff857ae264ebf31609eb883778126a27d2",
-        "42af7f6765872b0555972bdd937ef00fa6f696ae468fe100e0ab34a0d2603cdf",
-        "5d09b00c5b91906b56b58bbbfa920485d0a4c0a794f340526d30d13480219bef",
-        "d950d62e187c7d37bbd20fadeebcba2dc18941f6bc1fbde661165276110be4c3"
+        "6b4ed17dcbcefba7b62fb10d9d85717357e9a6c5d054b2f575adc93250d298f7",
+        "794d0634dc7fd4bd308be6d78a2e97f84ea007d536bf0a3e1226054688ae6819",
+        "7cba6da2cd708c108c27785f278a12e39d3e41fa1a1e9b51c3543b76f3dcc5d8",
+        "f27d6507fca108571125ead24bf0ed8c44e408c2cb143533d3565971cfac2cbd"
       ],
-      "powGrains": 11750000000,
+      "powGrains": 12000000000,
       "posGrains": 250000000
     }
   },
   "outage": {
-    "offlineAccount": "5d09b00c5b91906b56b58bbbfa920485d0a4c0a794f340526d30d13480219bef",
+    "offlineAccount": "f27d6507fca108571125ead24bf0ed8c44e408c2cb143533d3565971cfac2cbd",
     "stoppedByHeight": 49,
     "finalizedByNodes": 4,
     "blocks": [
       {
         "height": 51,
-        "block": "0x628592603efc58a15b69b427f40195dca68ea2b98b304b35a920f7bd90f4e992",
+        "block": "0xa60b0cd2f50f405f14aa7634b55a0c29fb08940bb2fda6aa5172364b0a15f3d2",
         "signers": [
-          "11e6338b991b6320624b2dac6c8edeff857ae264ebf31609eb883778126a27d2",
-          "42af7f6765872b0555972bdd937ef00fa6f696ae468fe100e0ab34a0d2603cdf",
-          "d950d62e187c7d37bbd20fadeebcba2dc18941f6bc1fbde661165276110be4c3"
+          "6b4ed17dcbcefba7b62fb10d9d85717357e9a6c5d054b2f575adc93250d298f7",
+          "794d0634dc7fd4bd308be6d78a2e97f84ea007d536bf0a3e1226054688ae6819",
+          "7cba6da2cd708c108c27785f278a12e39d3e41fa1a1e9b51c3543b76f3dcc5d8"
         ],
-        "powGrains": 11750000000,
-        "posGrains": 1000000000
+        "powGrains": 12000000000,
+        "posGrains": 750000000
       },
       {
         "height": 52,
-        "block": "0xc13355ef1295f3d33ddfe1eeeadf58b1c5b3ec39522f0394c44b433410359e88",
+        "block": "0x2fb1a7f5fda6d8f4734cca091f115ff41f41a62fb8eebecb5b396b4f4c9f71b2",
         "signers": [
-          "11e6338b991b6320624b2dac6c8edeff857ae264ebf31609eb883778126a27d2",
-          "42af7f6765872b0555972bdd937ef00fa6f696ae468fe100e0ab34a0d2603cdf",
-          "d950d62e187c7d37bbd20fadeebcba2dc18941f6bc1fbde661165276110be4c3"
+          "6b4ed17dcbcefba7b62fb10d9d85717357e9a6c5d054b2f575adc93250d298f7",
+          "794d0634dc7fd4bd308be6d78a2e97f84ea007d536bf0a3e1226054688ae6819",
+          "7cba6da2cd708c108c27785f278a12e39d3e41fa1a1e9b51c3543b76f3dcc5d8"
         ],
-        "powGrains": 11750000000,
-        "posGrains": 1250000000
+        "powGrains": 12000000000,
+        "posGrains": 1000000000
       },
       {
         "height": 66,
-        "block": "0x97220d46d7099b4597937dca788bd0d5d776e5bb139a531f471b1940684ddb38",
+        "block": "0x7d823642ee17db14bfa50bfd6b4947bd84cc505bdd051080e63839a5d6225ab5",
         "signers": [
-          "11e6338b991b6320624b2dac6c8edeff857ae264ebf31609eb883778126a27d2",
-          "42af7f6765872b0555972bdd937ef00fa6f696ae468fe100e0ab34a0d2603cdf",
-          "d950d62e187c7d37bbd20fadeebcba2dc18941f6bc1fbde661165276110be4c3"
+          "6b4ed17dcbcefba7b62fb10d9d85717357e9a6c5d054b2f575adc93250d298f7",
+          "794d0634dc7fd4bd308be6d78a2e97f84ea007d536bf0a3e1226054688ae6819",
+          "7cba6da2cd708c108c27785f278a12e39d3e41fa1a1e9b51c3543b76f3dcc5d8"
         ],
-        "powGrains": 11750000000,
-        "posGrains": 4750000000
+        "powGrains": 12000000000,
+        "posGrains": 4500000000
       },
       {
         "height": 67,
-        "block": "0xa75788a7ab49281075997178f36011107cd14080756da5dd4e104c3ac8b232df",
+        "block": "0x5150b01c46c3a2a36f43844b39ee35da9e2d86f0fc76653425cc0f8f31ee9425",
         "signers": [
-          "11e6338b991b6320624b2dac6c8edeff857ae264ebf31609eb883778126a27d2",
-          "42af7f6765872b0555972bdd937ef00fa6f696ae468fe100e0ab34a0d2603cdf",
-          "d950d62e187c7d37bbd20fadeebcba2dc18941f6bc1fbde661165276110be4c3"
+          "6b4ed17dcbcefba7b62fb10d9d85717357e9a6c5d054b2f575adc93250d298f7",
+          "794d0634dc7fd4bd308be6d78a2e97f84ea007d536bf0a3e1226054688ae6819",
+          "7cba6da2cd708c108c27785f278a12e39d3e41fa1a1e9b51c3543b76f3dcc5d8"
         ],
-        "powGrains": 11750000000,
-        "posGrains": 5000000000
+        "powGrains": 12000000000,
+        "posGrains": 4750000000
       }
     ]
   }
