@@ -12,6 +12,9 @@ from pathlib import Path
 
 CODE_KEY = "0x3a636f6465"
 GRAINS = 1_000_000_000
+FIRST_ELECTION = 371_200
+INITIAL_SUBSIDY = GRAINS // 4
+BOND_FEE = 1_000_000  # Pinned genesis runtime, economy::BASE_FEE.
 
 
 def opening_ms(value):
@@ -99,17 +102,24 @@ def read_genesis(chain):
                 process.wait()
 
 
+def check_founding_bonds(bond, maturity):
+    # An operator can submit from a spendable balance on the parent of the
+    # election block. Each mining reward has just one payout address. Allow four
+    # direct miners to cover their own bond and fee without transfers or reusing fees.
+    mature_at_parent = max(0, FIRST_ELECTION - 1 - maturity)
+    rewards_per_validator = (bond + BOND_FEE + INITIAL_SUBSIDY - 1) // INITIAL_SUBSIDY
+    if bond <= 0 or 4 * rewards_per_validator > mature_at_parent:
+        raise ValueError("allow four miners to cover their own self-bond and fee before the earliest election")
+
+
 def prepare(args):
     launch = opening_ms(args.start)
     bond = bond_grains(args.self_bond)
-    if not 1 <= args.difficulty <= 2**32 - 1 or not 0 < args.maturity < 371_200:
+    if not 1 <= args.difficulty <= 2**32 - 1 or not 0 < args.maturity < FIRST_ELECTION:
         raise ValueError(
             "difficulty must fit positive u32 and maturity must precede the earliest election"
         )
-    if bond == 0 or 4 * bond > (371_200 - args.maturity) * (GRAINS // 4):
-        raise ValueError(
-            "first four self-bonds must be fundable from mature mining rewards by the earliest election"
-        )
+    check_founding_bonds(bond, args.maturity)
     stewards = json.loads(args.stewards.read_text())
     if not isinstance(stewards, dict) or set(stewards) != {"release_stewards"}:
         raise ValueError(

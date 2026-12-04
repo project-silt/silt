@@ -1,0 +1,35 @@
+{
+  "scope": "Local Docker on Apple Silicon with disposable keys and a practice genesis. No public network was launched.",
+  "operatorPlatform": "linux/arm64",
+  "joinedPeer": {
+    "scope": "Separate local containers on isolated bridge using full-height Live genesis.",
+    "canonicalHeight": 8,
+    "canonicalHash": "0xf7214c14c6d0136df0e2d18bb3abc72db6afff5642af5922509d019145b916cf",
+    "genesisHash": "0x8f9477512e889678f26461ee04b01dd8eccea92d38cf33062a82dd2bf6ce3bee",
+    "followerPeers": 1,
+    "explicitDnsBootnode": true
+  },
+  "signedRelease": {
+    "publicProfileGenesisAndEndpointPresentInWallet": true,
+    "verifiedFiles": 114,
+    "operatorImageIdAfterArchiveLoad": "sha256:ef3463c5351299d0e22a67355a059186b35647c9dc3c82f198b3dbd9ec83ab5a",
+    "signedOperatorArchiveSha256": "9a73c0a767c07ca7e37b752e55e5a4f3c0fad46a1177c28f894a01bf7b499005",
+    "foundingGenesisHash": "0x8f9477512e889678f26461ee04b01dd8eccea92d38cf33062a82dd2bf6ce3bee",
+    "verifiedWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+    "releaseSignature": "OpenSSL ML-DSA-65 over exact release.json, verified independently by Node.js with the public-key fingerprint and expected genesis",
+    "walletSourceCommit": "e287082fb0e708901231d52d6912af2a6ed01155",
+    "walletEndpointScope": "Reserved .invalid hostname used to compile the release profile. Public HTTPS and DNS are deployment checks."
+  },
+  "foundingStewards": {
+    "genesisHash": "0x8f9477512e889678f26461ee04b01dd8eccea92d38cf33062a82dd2bf6ce3bee",
+    "productionNotice": 57600,
+    "foundingThreshold": 2,
+    "rosterSize": 3,
+    "shortNoticeRefused": true,
+    "powSubmissionDeferred": true,
+    "rotationSignaturesVerified": 2,
+    "incomingAcceptanceVerified": true,
+    "runtimeUpgradeCodeHashMatched": true,
+    "scope": "Full-height production mining policy. Encrypted accounts prepared two approvals and incoming consent offline. On-chain activation is rehearsed separately after NPoS with a shortened notice."
+  }
+}

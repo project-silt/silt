@@ -33,7 +33,7 @@ python3 packages/mainnet/prepare.py --image "$SILT_IMAGE" \
 export GENESIS=$(jq -er .genesisHash "$SILT_HOME/public/genesis-report.json")
 ```
 
-The preparation tool checks that the first four bonds could be funded by the earliest election under the chosen maturity. It checks the reviewed runtime fingerprint, constructs the live chain specification and opens it on an offline observer to read block zero. The output contains the public raw spec, runtime Wasm, chosen inputs and genesis report. Keep the original spec. Regenerating it with a different start, difficulty or steward changes the chain.
+The preparation tool checks that four miners could each earn a spendable self-bond plus its 0.001 SILT fee by the block before the earliest election. It counts whole 0.25 SILT mining rewards for each payout address. Actual election timing depends on who mines, acquires SILT and submits a bond. It checks the reviewed runtime fingerprint, constructs the live chain specification and opens it on an offline observer to read block zero. The output contains the public raw spec, runtime Wasm, chosen inputs and genesis report. Keep the original spec. Regenerating it with a different start, difficulty or steward changes the chain.
 
 Start the founding node as an observer to obtain its persistent peer identity. These shell functions use Docker, Python 3.9 or newer, and `jq`. The spending wallet is available only to the CLI. The node mounts an initially empty directory for its future validator signing key.
 
@@ -94,6 +94,16 @@ silt status
 
 Look for a rising best height and a mining reward awaiting maturity. Before the first checkpoint the best chain is provisional. If the sole miner goes offline, no blocks or rewards accrue. Restart on its original disk to continue from the same history. A newcomer runs the same node with the verified raw spec and `--bootnodes "$BOOTNODE"`. It can observe or add `--mine-to` with its own receiving address. [CLI guide](siltcli.md)
 
+To join with Docker on a different host, verify the signed downloads, load the operator image and set `SILT_IMAGE` to its ID from the release report. Create the directories and define `start_silt`, `silt` and `rpc` as above. Set `GENESIS` and `BOOTNODE` from the verified release. An observer joining during the mining phase can then run the following commands. After the switch, add `--election-anchor "$ANCHOR"` to `start_silt` using the published election height and hash.
+
+```sh
+mkdir -p "$SILT_HOME/public"
+cp downloads/artifacts/silt-mainnet.raw.json "$SILT_HOME/public/"
+start_silt --bootnodes "$BOOTNODE"
+rpc system_health '[]'
+test "$(rpc chain_getBlockHash '[0]')" = "$GENESIS"
+```
+
 A participant who has installed the native node and CLI can mine from their terminal. Set `BOOTNODE` to the published multiaddress, keep the raw specification on disk, and leave the mining process running. In a second terminal, `siltcli --genesis "$GENESIS" status` shows the local account and head. Once NPoS is active, a new observer or validator also supplies the published election anchor.
 
 ```sh
@@ -132,7 +142,7 @@ After the switch, the mining flag stops searching for work automatically. Eligib
 
 ## Publishing and approving upgrades
 
-Two of the three founding stewards can approve an exact successor runtime. A proposal specifies the chain, roster generation, runtime versions, code hash and activation height. The production notice period is at least 57,600 produced blocks, about two days at target. An incoming steward must prove possession of its own key. Publish the source and candidate Wasm before collecting approvals. Network protocol or host changes also require operators to install compatible node software. [Offline approvals and steward rotation](../substrate/clients/RELEASE-STEWARDS.md)
+Stewards can inspect the roster and prepare proposals during mining. The chain accepts on-chain approvals after the first NPoS block. Two of the three founding stewards can then approve an exact successor runtime. A proposal specifies the chain, roster generation, runtime versions, code hash and activation height. The production notice period is at least 57,600 produced blocks, about two days at target. An incoming steward must prove possession of its own key. Publish the source and candidate Wasm before collecting approvals. Network protocol or host changes also require operators to install compatible node software. [Offline approvals and steward rotation](../substrate/clients/RELEASE-STEWARDS.md)
 
 Back up the stopped validator’s database, signing journal, peer identity, session key and election anchor together. Start only one live signer for a given key. A pruned observer can serve current balances; a new node replaying from genesis needs archival peers. [Pruning and disk measurements](../substrate/localnet/MARKET_DISK.md) · [Current launch assurance](review.md)
 

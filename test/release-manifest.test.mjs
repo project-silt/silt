@@ -70,3 +70,33 @@ test("an independently pinned release signature covers the exact distributed set
   assert.equal(readFileSync(signature).length, 3309)
   assert.equal(verify().status, 0)
 })
+
+test("a founding release must ship the code and block zero from the same mainnet preparation", t => {
+  const root = mkdtempSync(join(tmpdir(), "silt-genesis-release-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const wasm = Buffer.from("practice runtime")
+  const spec = { id: "silt-mainnet", protocolId: "silt-mainnet", chainType: "Live",
+    properties: { tokenSymbol: "SILT", tokenDecimals: 9, ss58Format: 42 },
+    genesis: { raw: { top: { "0x3a636f6465": "0x" + wasm.toString("hex") } } } }
+  const sha = data => createHash("sha256").update(data).digest("hex")
+  const prepare = () => spawnSync(process.execPath, [verifier, "prepare", "--mainnet-genesis", "--bundle", root,
+    "--node", "node", "--runtime", "runtime.wasm", "--wallet", "wallet.zip", "--genesis", "mainnet.json",
+    "--genesis-hash", genesis, "--release", "silt-mainnet-practice"], { encoding: "utf8" })
+  const stage = (declaredGenesis, runtime) => {
+    writeFileSync(join(root, "node"), "node")
+    writeFileSync(join(root, "wallet.zip"), "wallet")
+    writeFileSync(join(root, "runtime.wasm"), runtime)
+    writeFileSync(join(root, "mainnet.json"), JSON.stringify(spec))
+    writeFileSync(join(root, "genesis-report.json"), JSON.stringify({ genesisHash: declaredGenesis,
+      rawSpecSha256: sha(JSON.stringify(spec)), runtimeSha256: sha(runtime) }))
+  }
+  stage(genesis, wasm)
+  assert.equal(prepare().status, 0)
+  stage("0x" + "cc".repeat(32), wasm)
+  assert.match(prepare().stderr, /Genesis report differs/)
+  stage(genesis, Buffer.from("another reviewed binary"))
+  assert.match(prepare().stderr, /differs from the code embedded/)
+  spec.chainType = "Local"
+  stage(genesis, wasm)
+  assert.match(prepare().stderr, /Expected a Silt mainnet/)
+})

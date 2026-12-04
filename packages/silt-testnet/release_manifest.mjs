@@ -89,6 +89,22 @@ async function smallFile(path, limit) {
   return readFile(path)
 }
 
+async function verifyMainnetGenesis(bundle, inventory) {
+  const { artifacts, files, genesisHash } = inventory
+  const digest = role => files.find(file => file.path === artifacts[role]).sha256
+  const report = JSON.parse(await smallFile(join(bundle, "genesis-report.json"), 1024 * 1024))
+  requireValue(report.genesisHash === genesisHash && report.rawSpecSha256 === digest("genesis")
+    && report.runtimeSha256 === digest("runtime"), "Genesis report differs from the release genesis, raw spec or runtime")
+  const spec = JSON.parse(await smallFile(join(bundle, artifacts.genesis), 64 * 1024 * 1024))
+  requireValue(spec.id === "silt-mainnet" && spec.chainType === "Live" && spec.protocolId === "silt-mainnet"
+    && spec.properties?.tokenSymbol === "SILT" && spec.properties?.tokenDecimals === 9
+    && spec.properties?.ss58Format === 42, "Expected a Silt mainnet raw specification")
+  const embedded = spec.genesis?.raw?.top?.["0x3a636f6465"]
+  requireValue(typeof embedded === "string" && embedded.length % 2 === 0 && /^0x[0-9a-fA-F]+$/.test(embedded), "Missing genesis runtime code")
+  requireValue(createHash("sha256").update(Buffer.from(embedded.slice(2), "hex")).digest("hex") === digest("runtime"),
+    "Distributed runtime differs from the code embedded at genesis")
+}
+
 async function main() {
   const [mode, ...argv] = process.argv.slice(2)
   const fields = {
@@ -98,10 +114,14 @@ async function main() {
   }[mode]
   requireValue(Array.isArray(fields), "Use prepare, fingerprint or verify. See RELEASE-MANIFEST.md for the arguments.")
   const accepted = mode === "verify" ? [...fields, "expected-genesis"] : fields
-  const { values } = parseArgs({ args: argv, options: Object.fromEntries(accepted.map(name => [name, { type: "string" }])) })
+  const options = Object.fromEntries(accepted.map(name => [name, { type: "string" }]))
+  if (mode !== "fingerprint") options["mainnet-genesis"] = { type: "boolean" }
+  const { values } = parseArgs({ args: argv, options })
   for (const name of fields) requireValue(values[name], "Expected --" + name)
   if (mode === "prepare") {
-    process.stdout.write(await manifest(values.bundle, values.release, values["genesis-hash"], values))
+    const bytes = await manifest(values.bundle, values.release, values["genesis-hash"], values)
+    if (values["mainnet-genesis"]) await verifyMainnetGenesis(values.bundle, JSON.parse(bytes))
+    process.stdout.write(bytes)
     return
   }
   const { pin, key } = await publicKey(values["public-key"])
@@ -120,6 +140,7 @@ async function main() {
   }
   const expected = await manifest(values.bundle, values.release, data.genesisHash, data.artifacts)
   requireValue(bytes.equals(expected), "Artifact inventory differs from the signed release")
+  if (values["mainnet-genesis"]) await verifyMainnetGenesis(values.bundle, data)
   console.log("Verified %s (%d files). Genesis %s", data.release, data.files.length, data.genesisHash)
 }
 
