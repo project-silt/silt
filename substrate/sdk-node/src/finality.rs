@@ -1,6 +1,8 @@
 //! The SDK request/response protocol carries ballots, retained proposals and
 //! completed proofs. Peer identity never supplies voting weight.
+mod observer_commit;
 mod pool_prepare;
+use observer_commit::{CommitPublication, ObserverCommit};
 pub(crate) mod recovery_trace;
 use crate::{
     consensus::{Ballot, ImportVerifier, ENGINE},
@@ -112,6 +114,8 @@ enum Message {
     PoolPrepare(PoolPrepare),
     #[codec(index = 8)]
     PayoutPrepare(PoolPrepare<H256>),
+    #[codec(index = 9)]
+    PublishFromCommit(CommitPublication),
 }
 #[derive(Encode, Decode)]
 enum Response {
@@ -130,7 +134,8 @@ pub(crate) fn protocol(
     let name: ProtocolName = format!("/{genesis:x}/silt/checkpoint/1").into();
     let compact = compact_protocol_name(&name);
     let (tx, rx) = async_channel::bounded(32);
-    for protocol in [&name, &compact] {
+    let cached_commit = observer_protocol_name(&name);
+    for protocol in [&name, &compact, &cached_commit] {
         net.add_request_response_protocol(
             <Litep2pNetworkBackend as NetworkBackend<Block, H256>>::request_response_config(
                 protocol.clone(), vec![], MAX_WIRE_BYTES as u64, MAX_WIRE_BYTES as u64,
@@ -550,6 +555,8 @@ struct Host {
     imports: Mutex<Box<dyn ImportQueueService<Block>>>,
     voter: Option<Voter>,
     retained: Retained<Client>,
+    observer_commit: Mutex<ObserverCommit>,
+    observer_protocol: ProtocolName,
 }
 
 enum Replies {
@@ -846,8 +853,33 @@ impl Host {
         self.handle(Message::Ballot(request), peer)
     }
 
+    fn cache_observer_commit(&self, instance: Instance, prepared: Prepared, candidate: Candidate, peer: &PeerId) -> Result<Response> {
+        let ballot = self.current()?;
+        if ballot.mined || ballot.instance != instance || candidate.value.parent != instance.anchor
+            || self.verifier.slot_floor(H256(instance.anchor))?.is_none()
+        {
+            return Ok(Response::Received);
+        }
+        let hash = H256(candidate.value.hash);
+        let bytes = candidate.body.len();
+        let stored = self.observer_commit.lock().map_err(|e| e.to_string())?.remember(candidate, prepared, |body, proof| {
+            silt_consensus::checkpoint::check_prepared(&instance, proof, &context(&ballot).committee())
+                .map_err(str::to_owned)?;
+            self.verifier.validate_candidate(body, &ballot, false)?;
+            Ok(())
+        })?;
+        if stored {
+            recovery_trace::delivery("observer_cached", "commit", instance.height, hash, peer, bytes);
+        }
+        // A body held by a nonvoter contributes no signature to any quorum.
+        Ok(Response::Received)
+    }
+
     fn handle(&self, message: Message, peer: PeerId) -> Result<Response> {
         match message {
+            Message::Ballot(Request::Commit { instance, prepared, candidate }) if self.voter.is_none() => {
+                self.cache_observer_commit(instance, prepared, candidate, &peer)
+            }
             Message::Ballot(r) => {
                 let reply = self.ballot_reply(&r);
                 if let (Some(_), Err(error)) = (&self.voter, &reply) {
@@ -899,6 +931,14 @@ impl Host {
                     return Ok(Response::NeedBody);
                 };
                 let candidate = Candidate { value: value.clone(), body };
+                self.accept(candidate, cert, peer)?;
+                Ok(Response::Received)
+            }
+            Message::PublishFromCommit(short) => {
+                let restored = self.observer_commit.lock().map_err(|e| e.to_string())?.restore(short);
+                let Some((candidate, cert)) = restored else { return Ok(Response::NeedBody) };
+                // A cache hit just reconstructs wire bytes. All commit signatures, the
+                // finalized ancestry, and the full block import are checked as usual.
                 self.accept(candidate, cert, peer)?;
                 Ok(Response::Received)
             }
@@ -1020,6 +1060,7 @@ impl Host {
     async fn dispatch_publication(&self, c: Candidate, cert: Certificate, hints: &BTreeMap<PeerId, Proposal>) -> Result<usize> {
         let value = c.value.clone();
         let compact = Message::PublishStored(cert.clone()).encode();
+        let from_commit = Message::PublishFromCommit(CommitPublication::from_certificate(&cert)).encode();
         let packet = Arc::new(Message::Publish(c, cert).encode());
         if packet.len() > MAX_WIRE_BYTES {
             return Err("overlarge checkpoint packet".into());
@@ -1031,33 +1072,39 @@ impl Host {
         for (peer, _) in peers {
             let (tx, rx) = oneshot::channel();
             let hinted = hints.get(&peer) == Some(&value);
-            recovery_trace::delivery("publication_sent", if hinted { "stored" } else { "full" }, value.height,
-                                     H256(value.hash), &peer, if hinted { compact.len() } else { packet.len() });
-            if !hinted {
-                self.network.start_request(peer, self.protocol.clone(), packet.as_ref().clone(),
-                                           None, tx, IfDisconnected::ImmediateError);
-                continue;
-            }
+            let (protocol, short, path) = if hinted {
+                (&publish, &compact, "stored")
+            } else {
+                (&self.observer_protocol, &from_commit, "cached_commit")
+            };
+            recovery_trace::delivery("publication_sent", path, value.height,
+                                     H256(value.hash), &peer, short.len());
             self.network.start_request(
-                peer, publish.clone(), compact.clone(), Some((packet.as_ref().clone(), self.protocol.clone())),
+                peer, protocol.clone(), short.clone(), Some((packet.as_ref().clone(), self.protocol.clone())),
                 tx, IfDisconnected::ImmediateError,
             );
-            pending.push(async move { (peer, rx.await) });
+            let protocol = protocol.clone();
+            pending.push(async move { (peer, protocol, rx.await) });
         }
         // First flight was enqueued for every peer. Observe cache misses off the
         // proposing path, so the next height never waits for publication replies.
         let network = self.network.clone();
         let legacy = self.protocol.clone();
         tokio::spawn(async move {
-            while let Some((peer, reply)) = pending.next().await {
-                if let Ok(Ok(answer)) = reply {
-                    if needs_full_body(&answer, &publish) {
-                        let (tx, _rx) = oneshot::channel();
-                        recovery_trace::delivery("publication_sent", "full_fallback", value.height,
-                                                 H256(value.hash), &peer, packet.len());
-                        network.start_request(peer, legacy.clone(), packet.as_ref().clone(), None,
-                                              tx, IfDisconnected::ImmediateError);
-                    }
+            while let Some((peer, protocol, reply)) = pending.next().await {
+                let resend = match reply {
+                    Ok(Ok(answer)) => needs_full_body(&answer, &protocol),
+                    // A timeout, stream reset or lost cache-miss reply can
+                    // obscure whether the first flight arrived. Retry once
+                    // using a self-contained, idempotent publication.
+                    _ => true,
+                };
+                if resend {
+                    let (tx, _rx) = oneshot::channel();
+                    recovery_trace::delivery("publication_sent", "full_fallback", value.height,
+                                             H256(value.hash), &peer, packet.len());
+                    network.start_request(peer, legacy.clone(), packet.as_ref().clone(), None,
+                                          tx, IfDisconnected::ImmediateError);
                 }
             }
         });
@@ -1245,6 +1292,12 @@ fn observe_reply<P: Ord>(
 
 fn peers_holding<P: Copy + Ord>(hints: &BTreeMap<P, Proposal>, value: &Proposal) -> BTreeSet<P> {
     hints.iter().filter_map(|(peer, proposal)| (proposal == value).then_some(*peer)).collect()
+}
+
+// A legacy peer negotiates the original self-contained Publish when it lacks
+// this version. Never send a newly indexed message on its old protocol.
+fn observer_protocol_name(legacy: &ProtocolName) -> ProtocolName {
+    format!("{legacy}/observer-commit/1").into()
 }
 
 fn compact_protocol_name(legacy: &ProtocolName) -> ProtocolName {
@@ -1528,6 +1581,8 @@ pub(crate) fn start(
     let retained = Retained::new(p.verifier.client.clone());
     let host = Arc::new(Host {
         retained,
+        observer_commit: Mutex::new(ObserverCommit::default()),
+        observer_protocol: observer_protocol_name(&p.protocol),
         verifier: p.verifier,
         pool: p.pool,
         network: p.network,
@@ -1549,6 +1604,7 @@ pub(crate) fn start(
                     let published = match &message {
                         Ok(Message::Publish(_, cert)) => Some(("full", &cert.prepared.value)),
                         Ok(Message::PublishStored(cert)) => Some(("stored", &cert.prepared.value)),
+                        Ok(Message::PublishFromCommit(short)) => Some(("cached_commit", &short.value)),
                         _ => None,
                     };
                     if let Some((path, value)) = published {
