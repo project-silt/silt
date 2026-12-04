@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operate a Silt wallet, miner, validator or nominator on a local or test network."""
+"""Manage a Silt account, mine during launch, nominate a validator or check finalized subnet activity."""
 import argparse
 import json
 import os
@@ -470,7 +470,7 @@ def parse_args():
     nom.add_argument("amount", type=amount_grains, help="additional SILT to stake, e.g. 0.25")
     nom.add_argument("targets", nargs="+", help="one to 16 validator staking addresses")
     nom.add_argument("--replace-targets", action="store_true", help="also reassign your existing nomination to these targets")
-    unstake = sub.add_parser("unstake", help="return SILT to your spendable balance in one transaction on an instant-exit network")
+    unstake = sub.add_parser("unstake", help="return nominated SILT to your spendable balance")
     unbond = sub.add_parser("unbond", help="unstake SILT using the connected chain's rules, including legacy queued exits")
     for exit_command in (unstake, unbond):
         exit_command.add_argument("amount", type=amount_grains, help="SILT to unstake")
