@@ -18,6 +18,7 @@ Wallet-file encryption protects a backup. Connection encryption protects data in
 | Validate the chain or nominate a validator | The elected validator signs and its signature is included in the rewarded proof. Its backers share in the reward. | SILT |
 | Complete or grade subnet work | Meet the subnet's admission and scoring rules | That subnet's alpha |
 | Back a subnet validator | Stake that subnet's alpha and earn a share of the validator's dividends after commission | That subnet's alpha |
+| Own a subnet | Receive the owner share when the subnet pays out. The owner can set that share to zero. | That subnet's alpha |
 
 A chain validator confirms the shared history. A subnet validator grades work under one subnet's rules. An operator can do either job or both. [Subnet participation](subnet-guide.md)
 

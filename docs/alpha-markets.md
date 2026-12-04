@@ -4,7 +4,7 @@ The Alpha Market is Silt's on-chain exchange. Each subnet token has one trading 
 
 Participants supply the bids and asks. There are no liquidity pools or protocol deposits. New SILT pays for chain security. When a pair has no funded orders on the opposite side, a trader can post an offer and wait for a counterparty.
 
-Each subnet has a permanent number (its **netuid**) and an alpha ticker. In the Stocktensor local pilot, **SN1 · STOCK** meant subnet 1 on that Silt network, and its trading pair was **STOCK/SILT**. If someone gives you a subnet number, run `./siltcli subnets list` on the same network to find the ticker, then select that ticker in Markets. [Stocktensor pilot record](../substrate/localnet/verified-sdk-v25-stocktensor.json)
+Each subnet has a permanent number (its **netuid**) and an alpha ticker. In the Stocktensor local pilot, **SN1 · STOCK** meant subnet 1 on that Silt network, and its trading pair was **STOCK/SILT**. If someone gives you a subnet number, run `./siltcli subnets list` on the same network to find the ticker, then select that ticker in Markets. [Worked subnet migration](bittensor-pilot.md)
 
 Subnet registration opens after the chain finalizes its first nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. [Network launch](launch.md)
 

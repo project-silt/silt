@@ -16,7 +16,7 @@ siltcli --account steward wallet show --json | jq '{account,address}' > steward-
 
 Build the offline executable from a reviewed checkout with `cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml --bin silt-wallet`. Put it on the signing device. The remaining commands use `silt-wallet` on the executable search path.
 
-Before confirming a founding account, restore its seed from its independent backup on a clean offline device. Run `silt-wallet address restored.key` and compare both public fields with the original output. The command derives the ML-DSA public identity from the restored seed. Each founding steward should confirm their identity directly with the others. Genesis checks the three identifiers and their ordering. It cannot verify that anyone retained their seeds.
+Before confirming a founding account, restore its seed from its independent backup on a clean offline device. Restore the named account directory into a separate wallet home. Run `siltcli --home "$RESTORED_HOME" --account steward wallet verify-backup` and enter the password. Compare the public identity with the original export before using that account in genesis. Each founding steward should confirm their identity directly with the others. Genesis checks the three identifiers and their ordering. It cannot verify that anyone retained their seeds.
 
 Collect the three public exports and assemble them offline.
 

@@ -1,6 +1,8 @@
-# Silt prototype audit
+# Silt engineering audit records
 
-**Fresh-chain account policy (v32).** Silt account transactions on a fresh genesis require ML-DSA-65. The paired live test verified that a funded classical signer could spend on v31 and was rejected with zero fee and nonce change on v32. Existing historical practice chains use a separate runtime identity. [Account policy and verification](docs/review.md#quantum-only-account-authorization) · [Five-node results](substrate/localnet/verified-sdk-v32-quantum-accounts.json)
+For the current operator guidance, dependency findings and limits of the launch rehearsals, see [Mainnet launch assurance](docs/review.md). Historical records below identify the builds they exercised.
+
+**Fresh-chain account policy (v32).** Silt account transactions on a fresh genesis require ML-DSA-65. The paired live test verified that a funded classical signer could spend on v31 and was rejected with zero fee and nonce change on v32. Existing historical practice chains use a separate runtime identity. [Account policy and verification](docs/review.md#wallet-and-cli) · [Five-node results](substrate/localnet/verified-sdk-v32-quantum-accounts.json)
 
 
 **Four validators to start the handoff.** In a five-node SDK v28 Docker rehearsal, three eligible candidates with 0.60 SILT bonded could not schedule a handoff at blocks 20, 32 or 34. A fourth bond at block 35 qualified the election. The last mining block was 47 and the first staking block was 48. After one of the four signers went offline, the other three and an observer agreed through finalized block 66. Cumulative issuance there was 11.75 SILT for mining and 4.75 SILT for staking. This used four equal bonds on one host. [Measured heights and signatures](substrate/localnet/verified-sdk-v28-launch-quorum.json) · [Repeat the rehearsal](packages/silt-testnet/SDK-OPERATORS.md#rehearse-the-mainnet-handoff-rules)

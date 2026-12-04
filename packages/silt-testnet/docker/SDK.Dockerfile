@@ -108,12 +108,13 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS operator-base
 RUN --mount=from=toolchain,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/bootstrap-ca.pem,readonly \
     sed -i \
-        -e 's|^URIs: http://deb.debian.org/debian$|URIs: https://snapshot.debian.org/archive/debian/20261201T180000Z|' \
-        -e 's|^URIs: http://deb.debian.org/debian-security$|URIs: https://snapshot.debian.org/archive/debian-security/20261201T180000Z|' \
+        -e 's|^URIs: http://deb.debian.org/debian$|URIs: https://snapshot.debian.org/archive/debian/20261204T073000Z|' \
+        -e 's|^URIs: http://deb.debian.org/debian-security$|URIs: https://snapshot.debian.org/archive/debian-security/20261204T073000Z|' \
         /etc/apt/sources.list.d/debian.sources \
     && apt-get -o Acquire::https::CaInfo=/tmp/bootstrap-ca.pem -o Acquire::Check-Valid-Until=false update \
     && apt-get -o Acquire::https::CaInfo=/tmp/bootstrap-ca.pem -y dist-upgrade \
     && apt-get -o Acquire::https::CaInfo=/tmp/bootstrap-ca.pem install -y --no-install-recommends python3 ca-certificates \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge '3.5.10-1~deb13u1' \
     && rm -rf /var/lib/apt/lists/*
 
 # PSF-2026-47. Drop this backport when the pinned Debian interpreter includes

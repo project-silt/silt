@@ -10,9 +10,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 LINUX = "aarch64-unknown-linux-gnu"
 BUILDS = (
-    ("node", "substrate/sdk-node", LINUX, []),
+    ("node", "substrate/sdk-node", LINUX, ["--features", "steward-wire"]),
+    ("node-linux-x86_64", "substrate/sdk-node", "x86_64-unknown-linux-gnu", ["--features", "steward-wire"]),
     ("wallet", "substrate/clients/wallet", LINUX, []),
-    ("runtime", "substrate/runtime", "wasm32v1-none", ["--no-default-features", "--features", "sdk"]),
+    ("wallet-macos-arm64", "substrate/clients/wallet", "aarch64-apple-darwin", []),
+    ("runtime", "substrate/runtime", "wasm32v1-none", ["--no-default-features", "--features", "aligned-slots-v33"]),
     ("browser-wallet-crypto", "substrate/clients/browser-wallet-crypto", "wasm32v1-none", []),
 )
 

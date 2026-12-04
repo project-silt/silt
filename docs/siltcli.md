@@ -1,133 +1,86 @@
 # Use siltcli
 
-Use `siltcli` to manage accounts, mine SILT, run a chain validator, nominate a validator and stake subnet tokens. Account creation works offline. The CLI connects to a Silt node to read balances or submit transactions.
+Use the CLI to create a spending account, mine to a receiving address, run an elected validator, nominate a validator or stake a subnet's alpha. If you only want to hold or trade tokens, you can use the [browser wallet](browser-wallet.md).
 
-On an Apple Silicon Mac, install the CLI in a Python virtual environment and activate it. The package includes the wallet and custody tools. Run `siltcli --account learner wallet create` from any directory. To check the network, run `siltcli --rpc "$SILT_RPC" --genesis "$SILT_GENESIS" --account learner status` using the endpoint and genesis hash from your node operator. Only the operator needs to start a node. The examples below use `./siltcli` for people running the CLI directly from a checkout. [Package installation and network setup](../packages/silt-cli/README.md)
+## Install and create an account
 
-## Create an account offline
-
-Use `wallet create` for your Silt account. Fresh Silt chains require ML-DSA-65 signatures. A shared address prefix is only an encoding convention.
-
-Run these commands from the Silt checkout in a terminal. You need Python 3.9 or later and the matching native `silt-wallet` binary on your path or supplied through `SILT_WALLET_BIN`. The checkout launcher also recognizes binaries installed by the project's local tooling. Running a standalone miner or validator additionally requires `silt-sdk-node`. [Build and package instructions](../packages/silt-testnet/SDK-OPERATORS.md)
+Start from the verified release source. The checkout launcher needs Python 3.9 or later, `silt-wallet` and its companion `silt-custody`. Put the native tools on your path or point `SILT_WALLET_BIN` at the wallet binary. Mining and validating also require `silt-sdk-node`. The Apple Silicon wheel packages the CLI and the native wallet tools together. When using an installed wheel, replace `./siltcli` below with `siltcli`. [Mainnet build and release](launch.md) · [CLI packaging](../packages/silt-cli/README.md)
 
 ```sh
-./siltcli --help
-./siltcli --account learner wallet create
-./siltcli --account learner wallet show
-./siltcli wallet list
+./siltcli --account miner wallet create
+./siltcli --account miner wallet show
+./siltcli --account miner wallet verify-backup
 ```
 
-`learner` is a local nickname. Choose an unused nickname when creating a wallet. The receiving address can be shared with anyone. The account uses ML-DSA-65 and a generic Substrate prefix-42 address. Choose a password at the hidden prompt. Keep the named account directory in an offline backup and save the password separately. Both are needed to sign. Reading your balance and mining to your public address require only the public account record.
+Choose a password at the hidden prompt. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. The default wallet home is `~/.siltcli`. To use a different directory, put `--home PATH` before the command. `miner` is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.
 
-Standalone accounts default to `~/.siltcli`. To keep practice accounts separate, place `--home PATH` before `--account` on each command. The personal Docker launcher has its own account directory. An account with the same nickname in each directory can have a different address. Compare `wallet show` before funding it.
+## Connect to the right network
 
-A Bittensor operator needs a new Silt receiving address. Keep the original Bittensor key for Finney. To recover an account on a historical Silt practice chain, use the historical codec and the `legacy-wallet` commands with that chain's pinned genesis and RPC. [Account and hotkey guide](../substrate/clients/SUBTENSOR-COMPAT.md)
-
-For a wallet created with an older CLI, run `siltcli wallet encrypt-backup`. This writes and verifies a new encrypted copy of the same account in `wallet.encrypted-backup`. The old bearer seed still works, and anyone with it can spend. Restore the encrypted copy as `wallet.key` beside its matching `account.json` in a separate wallet home, then use `siltcli wallet verify-backup` there. If the old key is also an elected validator signer, complete a session-key rotation before taking it offline.
-
-## Choose the chain
-
-| Network | Command from the checkout | Connection |
-| --- | --- | --- |
-| Personal one-validator Docker practice chain | `./siltcli localnet status` | Uses this launcher's saved genesis, endpoint and wallets. |
-| Private five-node Docker testnet | `./siltcli testnet status` | Uses the private network's saved configuration. |
-| Standalone wallet with a supplied RPC | `./siltcli --rpc "$SILT_RPC" --genesis "$SILT_GENESIS" status` | Obtain the RPC endpoint and agreed genesis hash from the network operator. |
-
-The standalone CLI accepts `SILT_RPC` and `SILT_GENESIS` as environment variables. The genesis hash identifies the chain's first block. Obtain the expected hash from the network operator before signing. Commands beginning with `./siltcli` assume a terminal in the repository root.
-
-## Mine, then validate on a practice network
-
-The commands below target a **fresh personal practice network**. An existing NPoS chain resumes in NPoS. To repeat the mining phase alongside an existing installation, select a new directory with `SILT_LOCALNET_HOME` and a free `SILT_LOCALNET_PORT` first. Select the same directory each time you return. Docker must be running. [Fresh practice network setup](../substrate/clients/MINE-AND-STAKE.md)
+Set `SILT_RPC` to your node's endpoint and `SILT_GENESIS` to the block-zero hash in the authenticated release. Check the whole hash. The address prefix and the name shown by an RPC server can be the same on two different networks.
 
 ```sh
-./siltcli localnet up
-./siltcli localnet wallet create
-./siltcli localnet mine --until 8
-./siltcli localnet status
+./siltcli --account miner status
 ```
 
-Mining runs in the background and stops at the absolute height you specify. Wait until the best block reaches 8. In this practice profile, a miner winning all eight blocks has **1.75 SILT spendable and 0.25 SILT pending**. Each block pays 0.25 SILT and the newest reward matures in the following block. Three seconds is an average PoW target. A miner can work with just the public payout address. The owner uses the private key to spend or bond those earnings.
+During early mining the best height can increase while finalized height stays at zero. The CLI labels provisional observations. After the handoff, use finalized height and the signing status to check progress.
+
+## Mine during the PoW window
+
+Obtain the shared raw specification and bootnode address from the release. Set `SILT_RAW_SPEC` and `SILT_BOOTNODE` accordingly. Run a node with a persistent data directory. The first operator creates and announces a bootnode using the [launch procedure](launch.md).
 
 ```sh
-./siltcli localnet mine
-./siltcli localnet bond 0.15
-./siltcli localnet election
+./siltcli --account miner mine --chain "$SILT_RAW_SPEC" \
+  --base-path "$HOME/silt-node" -- --bootnodes "$SILT_BOOTNODE"
 ```
 
-The bond reserves part of your balance for the validator election. Leave room for the transaction fee. Keep mining and repeat `election` until it shows the funded election with a height and hash. The earliest election in this practice profile is block 20. On this **single-operator localnet**, start the elected signer with the following command.
+The miner tries proofs continuously. A winning block pays 0.25 SILT initially. The reward becomes spendable after the mining maturity set at genesis. The miner needs the public payout address. Spending or bonding those coins requires the encrypted wallet. If you stop the miner, restart with the same specification and data directory. Another miner can continue while yours is offline.
+
+## Become a chain validator
+
+In a second terminal, point the CLI at the running node and check `status`. Once you have the minimum **spendable** self-bond plus the fee, set `SELF_BOND` to your amount in SILT.
 
 ```sh
-./siltcli localnet validate
-./siltcli localnet status
+./siltcli --account miner bond "$SELF_BOND"
+./siltcli --account miner election
+./siltcli --account miner status
 ```
 
-With the first funded election at block 20, mining ends at block 32 and staking rewards begin at block 33 once the elected signer certifies the handoff. Check the consensus phase, finalized height, election and recent signing certificate. The best height is the tip of the branch the node currently follows. The finalized height shows how far the network has certified that history. These example heights and the 0.15 SILT bond belong to the personal practice profile. [Launch guide](launch.md) · [Supply and handoff parameters](tokenomics.md)
-
-The first validator bond from an encrypted account also authorizes a separate ML-DSA-65 signing key. On a fresh personal localnet, the CLI generates `validator-session.key` beside the encrypted `wallet.key`. The validator container mounts only the session key. Keep this online key private and back it up securely. It can sign consensus votes while the spending wallet stays locked. Rewards belong to the staking address.
-
-After the handoff, run `./siltcli localnet rotate-session` to authorize a new online key with the staking wallet. The current validator keeps signing until `status --json` shows the requested ID under `account.signingKey`. Then run `./siltcli localnet validate` again. It restarts with the active key and the existing chain database. Check for a newly finalized block and an observed signature. The earlier key file and signing history stay on disk. A standalone operator uses `siltcli rotate-session`, then restarts the signer with `--session-key FILE` pointing at the returned `sessionFile` once the replacement activates. This procedure also works for a previously funded validator whose original spending key was its signer. The original spending key keeps control of that account.
-
-## Nominate and withdraw SILT
-
-Once the practice chain finalizes staking blocks, create a second account and send it some SILT from the funded operator. Run the first two commands once. Repeating the transfer sends more SILT.
+Bonding makes the account a candidate. The first bond from an encrypted account authorizes a separate online session key. The spending key can stay offline while the session key signs. When the funded election appears, compare its height and hash with the other operators. Only after agreeing, set `SILT_ANCHOR` to the full `HEIGHT:0xHASH` value. Stop your mining process cleanly and restart it with the same database:
 
 ```sh
-./siltcli localnet --account backer wallet create
-./siltcli localnet transfer 0.10 --to-account backer
-./siltcli localnet validators
+./siltcli --account miner mine --as-validator --election-anchor "$SILT_ANCHOR" \
+  --chain "$SILT_RAW_SPEC" --base-path "$HOME/silt-node" -- --bootnodes "$SILT_BOOTNODE"
 ```
 
-Copy the chosen **staking address** from `validators` into the variable below. The nominator signs from `backer`. Its wallet can then stay offline.
+This runs both jobs during the overlap. The node ends mining when the chain's handoff completes. Check `status` for NPoS, increasing finalized height and a recent signature. Four funded seats are required to start the transition. With four elected seats, three can finalize. A two-and-two split waits for a quorum. Keep one active process per signing key and retain its database and signing journal together. [Election and rewards](tokenomics.md)
 
-The validator list shows how much SILT the election assigned to each validator and how much its signature counts toward finalizing a block. With four elected validators, each validator has one of four votes, even when the amounts of backing differ.
+## Nominate and unstake SILT
+
+An ordinary nominator needs a funded Silt account and a connected CLI. Read the elected list, choose the validator's **staking address**, and leave enough SILT for the fee. In this example `backer` is an account you have already created and funded. The amounts are in whole SILT.
 
 ```sh
-VALIDATOR='paste the elected staking address here'
-./siltcli localnet --account backer nominate 0.05 "$VALIDATOR"
-./siltcli localnet --account backer stake
-./siltcli localnet --account backer rewards
+./siltcli --account backer validators
+./siltcli --account backer nominate 1 "$VALIDATOR_ADDRESS"
+./siltcli --account backer stake
+./siltcli --account backer rewards
+./siltcli --account backer unstake 1
 ```
 
-`stake` shows the nomination, the part currently backing the elected committee, and amounts unlocking. `rewards` reads credits over finalized blocks. New backing can take an election to activate. A missed signature can reduce the reward while the principal stays bonded.
+An accepted unstake makes that SILT spendable in the same transaction. New backing may take an election to earn rewards. A validator missing from the rewarded proof earns nothing for that checkpoint, and its nominators keep their principal. A validator removing its own backing uses `unstake AMOUNT --self-bond`. An exit that would leave too little eligible backing can be refused. Wait for another candidate to qualify before retrying.
 
-Use `unstake` on a network where instant native exits are active. One signed transaction returns the nominated amount to your spendable SILT balance. You can then transfer it, use it for fees, or stake again. Leave enough spendable SILT for the transaction fee. A network that has paused needs to resume finalizing before the unstake can complete.
+## Hold or stake alpha
+
+Registration opens after the first finalized staking block. Each subnet has a numeric ID, a ticker and its own alpha balances. For an existing GAMMA subnet, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
 
 ```sh
-./siltcli localnet --account backer unstake 0.05
-./siltcli localnet --account backer stake
+./siltcli --account backer subnet balance GAMMA
+./siltcli subnet validators GAMMA
+./siltcli --account backer subnet stake GAMMA "$SUBNET_VALIDATOR" 1
+./siltcli --account backer subnet position GAMMA "$SUBNET_VALIDATOR"
+./siltcli --account backer subnet unstake GAMMA "$SUBNET_VALIDATOR" all
+./siltcli --account backer subnet balance GAMMA
 ```
 
-During mining, a nominator can request the same exit. Its inclusion is provisional until the chain finalizes that mining history. A founding validator must keep the self-bond already committed to the handoff.
+Redemption returns the same alpha to your free balance, including when the order book is empty. The transaction still needs a fee source. A fee paid by selling alpha needs funded bids. See the [Alpha Market](alpha-markets.md) for prices, lot sizes and fees, and the [subnet migration guide](bittensor-pilot.md) for a complete worked example.
 
-A validator can use `unstake AMOUNT --self-bond`. The chain releases an accepted exit in the same transaction. If the exit would leave too few sufficiently self-funded validators to secure the next committee, the validator keeps its bond and can try again once replacement backing is ready. A rejected transaction can still incur a fee. A validator that is still elected should keep signing through the handoff to its successor. Ordinary nominators can exit without providing a replacement. An existing signing allocation can still earn its last checkpoint reward after the principal is spendable.
-
-On a four-validator localnet, a nominator reclaimed 1.50 SILT at block 73 and transferred it at block 74. One validator then reclaimed its self-bond. The next validator’s exit would have left only two funded validators, so its bond stayed in place. The remaining three finalized through block 90. [Localnet unstaking and balance checks](../substrate/localnet/verified-sdk-v29-instant-exit.json)
-
-## Use subnet alpha
-
-Choose a registered subnet ticker from `subnet list` and its validator's Silt staking address from `subnet validators`. The example uses a subnet named GAMMA and a funded account named `backer` on the personal practice network.
-
-```sh
-./siltcli localnet subnet list
-./siltcli localnet subnet validators GAMMA
-ALPHA_VALIDATOR='paste the subnet validator address here'
-./siltcli localnet --account backer subnet stake GAMMA "$ALPHA_VALIDATOR" 1
-./siltcli localnet --account backer subnet position GAMMA "$ALPHA_VALIDATOR"
-./siltcli localnet --account backer subnet unstake GAMMA "$ALPHA_VALIDATOR" all
-```
-
-Staking GAMMA requires spendable GAMMA. Subnet validator dividends accrue in GAMMA, subject to commission. A direct alpha withdrawal returns the subnet token. If the fee is paid in SILT, the withdrawal can work with an empty order book. An alpha-funded fee requires sufficient bids in the fee token's pair. Inspect `./siltcli subnet withdraw --help` for the fee limits and `--fee-from-stake` option. [Alpha Market](alpha-markets.md) · [Subnet guide](subnet-guide.md)
-
-For a purchase plan, `./siltcli subnet set-buy-plan --help` shows the percentage, price ceiling and spending cap. The CLI ceiling is in **SILT grains per lot** of the selected pair. The browser wallet displays prices per whole alpha. Read the pair’s lot size before entering a number. Use `subnet buy-plan` to inspect the current plan and `subnet cancel-buy-plan` to end it. [Browser wallet](browser-wallet.md)
-
-To browse the funded GAMMA/SILT book or check your own standing orders, run
-
-```sh
-./siltcli localnet market book GAMMA --side bid
-./siltcli localnet market book GAMMA --side ask
-./siltcli localnet --account backer market orders GAMMA
-```
-
-Each row has a durable order ID, a price in SILT grains per market lot and a remaining quantity in alpha grains. Each command reads one finalized snapshot. Append the `--at` and `--after` values printed under the table to get the next page at the same block. Choose a page size from 1 to 64 with `--limit`. Submit a fresh command without the cursor to see current orders.
-
-When you finish a personal practice session, `./siltcli localnet stop` preserves the chain and wallets. `./siltcli localnet up` resumes that saved network later.
+For a disposable practice network, use the [personal Docker guide](../packages/silt-testnet/PERSONAL-LOCALNET.md). Keep practice wallets and chain data in their own directory.
