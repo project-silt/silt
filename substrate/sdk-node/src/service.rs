@@ -90,7 +90,7 @@ pub fn run(
         H256,
         Litep2pNetworkBackend,
     >::new(&config.network, config.prometheus_registry().cloned());
-    let (protocol, receiver) = finality::protocol(&mut net_config, client.info().genesis_hash);
+    let (protocol, compact_protocol, receiver) = finality::protocol(&mut net_config, client.info().genesis_hash);
     let metrics =
         <Litep2pNetworkBackend as NetworkBackend<Block, H256>>::register_notification_metrics(
             config.prometheus_registry(),
@@ -123,6 +123,7 @@ pub fn run(
             sync: sync_service.clone(),
             max_blocks_per_request: config.network.max_blocks_per_request,
             protocol,
+            compact_protocol,
             receiver,
             imports: voter_queue,
         },

@@ -46,7 +46,7 @@ def settled_event(receipt, index):
 
 
 def prepare_market(chain, home, count_per_side=32):
-    require(1 <= count_per_side <= 100, "select 1–100 trade nonces per side")
+    require(1 <= count_per_side <= 200, "select 1–200 trade nonces per side")
     key = home / "wallets/accounts/operator/wallet.key"
     keys = [home / f"trade-buyer-{i}.key" for i in range(2)]
     maker = local(chain.wallet, "address", key)["account"]
@@ -69,11 +69,14 @@ def prepare_market(chain, home, count_per_side=32):
     send(paid("Subnet", "Register", id=ASSET, lot_size=LOT, fixed=True, bootstrap_miner=None,
               max_burn=supply["next_registration"],
               rules={"policy": "Dot", "admission": "Open", "split": {"miner": 10000, "reviewers": 0, "owner": 0}}))
-    send(paid("Subnet", "Open", id=ASSET, version=1, worker=raw_account(maker),
-              deadline=chain.head()[0] + 32, assignment={"Dot": {"left": [2], "right": [3]}},
-              bounty=0, fee_per_vote=0))
-    minted = send(paid("Subnet", "Submit", id=ASSET, task=1, output={"Integer": 6}))
-    assets = chain.query({"Holding": {"asset": ASSET, "account": raw_account(maker)}}, minted)
+    for task in (1, 2):
+        send(paid("Subnet", "Open", id=ASSET, version=1, worker=raw_account(maker),
+                  deadline=chain.head()[0] + 32, assignment={"Dot": {"left": [2], "right": [3]}},
+                  bounty=0, fee_per_vote=0))
+        minted = send(paid("Subnet", "Submit", id=ASSET, task=task, output={"Integer": 6}))
+        assets = chain.query({"Holding": {"asset": ASSET, "account": raw_account(maker)}}, minted)
+        if assets["balance"] >= escrow:
+            break
     require(assets["balance"] >= escrow, "maker did not earn enough alpha for the funded ask")
     ask = send(paid("Market", "Place", asset=ASSET, side="Sell", quantity=escrow, price=PRICE))
     market = TradeMarket(maker, buyers, fee, setup)

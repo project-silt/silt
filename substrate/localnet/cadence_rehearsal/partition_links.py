@@ -126,6 +126,7 @@ class PartitionLinks:
         # Restore impairment on the two newly attached shared interfaces. Existing
         # queues keep both settings and counters, including both right-side nodes.
         report['interfacesAfterReattach'] = self._devices('apply')
+        stamp(report, 'queuesRestored')
         report.update(self._topology(split=False))
         stamp(report, 'verified')
         return report

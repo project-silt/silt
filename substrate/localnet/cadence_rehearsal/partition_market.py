@@ -75,10 +75,28 @@ def summary(rows):
     return dict(trades=len(values), minMs=min(values), medianMs=statistics.median(values), maxMs=max(values))
 
 
-def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_percent, require_impaired_recovery):
+def failed_node_observation(node):
+    result = dict(node=node.index)
+    try:
+        block = node.rpc("chain_getFinalizedHead")
+        result.update(finalizedHash=block, height=int(node.rpc("chain_getHeader", block)["number"], 16),
+                      connectedPeers=node.rpc("system_health")["peers"])
+        result["pendingTradeHashes"] = [wire_hash(x) for x in node.rpc("author_pendingExtrinsics")]
+    except Exception as error:
+        result["unavailable"] = type(error).__name__
+    return result
+
+
+def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_percent,
+             require_impaired_recovery, sustain_impairment=False, split_height=None, progress=None):
+    progress = {} if progress is None else progress
     binaries = image_facts(image)
-    with launch_funded_localnet(home, image, wallet, expected_version=33) as (chain, _, meta):
-        market = prepare_market(chain, home, count_per_side=96)
+    progress.update(binaries=binaries, sustainedImpairment=sustain_impairment,
+                    delayMs=delay_ms, jitterMs=jitter_ms, lossPercent=loss_percent,
+                    requestedIsolationSeconds=split_seconds, requestedSplitHeight=split_height)
+    with launch_funded_localnet(home, image, wallet, expected_version=33) as (chain, _, meta), ExitStack() as cleanup:
+        # Fund the entire stream up front, including the bounded wait for lossy recovery.
+        market = prepare_market(chain, home, count_per_side=180 if sustain_impairment else 96)
         validators, observer = meta["validators"], meta["observer"]
         nodes = [*validators, observer]
         ingress = [validators[0], validators[2]]
@@ -91,6 +109,31 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
         wanted = {s["extrinsic_hash"] for batch in market.signed for s in batch}
         arrivals = Arrivals(chain, start, wanted)
         rows, submitted, phases = [], [], []
+        progress.update(firstParent=anchor, firstHeight=start+1, phaseChanges=phases)
+        cleanup.callback(links.clear)
+
+        def capture_failure(error_type, _value, _traceback):
+            if error_type is None:
+                return
+            progress.update(auditPassed=False, acknowledgedTradeCount=len(rows),
+                            observationHeight=arrivals.height,
+                            failureObservedMs=ms(time.monotonic_ns()),
+                            nodesAtFailure=parallel(nodes, failed_node_observation))
+            trades = []
+            for row in rows:
+                item = row.copy()
+                arrival = arrivals.trades.get(item["hash"])
+                if arrival:
+                    height, block, seen = arrival
+                    item.update(height=height, block=block, seenFinalMs=ms(seen))
+                trades.append(item)
+            progress["trades"] = trades
+            try:
+                progress["countersAtFailure"] = links.counters()
+            except Exception as error:
+                progress["countersUnavailable"] = type(error).__name__
+
+        cleanup.push(capture_failure)
         def phase(name):
             phases.append(dict(name=name, startMs=ms(time.monotonic_ns())))
             print(name, flush=True)
@@ -110,13 +153,17 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                     if stop.wait(max(0, next_pair - time.monotonic())):
                         return
                     pair = [senders.submit(place, i, s) for i, s in enumerate((a,b))]
-                    rows.extend(f.result() for f in pair)
-                    submitted.extend((a,b))
+                    # A bilateral send can succeed on one side before the other encounters an error.
+                    for f, signed in zip(pair, (a, b)):
+                        if f.exception() is None:
+                            rows.append(f.result())
+                            submitted.append(signed)
+                    for f in pair:
+                        f.result()
                     next_pair = max(next_pair + 3, time.monotonic())
                 raise RuntimeError("workload ran out of funded orders")
 
         with ExitStack() as jobs:
-            jobs.callback(links.clear)
             _, monitor = launch_thread(jobs, arrivals.collect)
             phase("healthy")
             send_stop, sending = launch_thread(jobs, send)
@@ -128,26 +175,47 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                 check_workers()
                 return sum(r["hash"] in arrivals.trades for r in rows if r["phase"] == label) >= count
 
+            def await_work(label, predicate, timeout):
+                progress["pendingCheck"] = label
+                until = time.monotonic() + timeout
+                while time.monotonic() < until:
+                    check_workers()
+                    if predicate():
+                        progress.pop("pendingCheck", None)
+                        return
+                    time.sleep(0.2)
+                raise TimeoutError(label)
+
             def hold(seconds):
                 until = time.monotonic() + seconds
                 while time.monotonic() < until:
                     check_workers()
                     time.sleep(min(0.25, max(0, until - time.monotonic())))
 
-            wait("healthy trades finalized", lambda: filled("healthy", 6), 100)
+            baseline_trades = 6 if split_height is None else 4
+            await_work("healthy trades finalized", lambda: filled("healthy", baseline_trades), 100)
             phase("applying impairment")
             impaired = links.impair()
+            progress["impairment"] = impaired
             phase("impaired")
-            # End the phase by elapsed time even if consensus is slow under loss.
-            hold(24)
+            if split_height is None:
+                # End the phase by elapsed time even if consensus is slow under loss.
+                hold(24)
+            else:
+                await_work("all five nodes finalized the requested split height",
+                           lambda: min(parallel(nodes, lambda n: n.final())) >= split_height, 120)
             phase("disconnecting")
             partition = links.split()
+            progress["partition"] = partition
             require(any(dev["drops"] > 0 for devices in partition["beforeDetachCounters"].values()
                         for dev in devices), "no packet drops measured on the impaired validators")
             phase("isolated")
             frozen = record_heads(nodes)
             frozen_heights = parallel(nodes, lambda n: int(n.rpc("chain_getHeader", frozen[n.index])["number"], 16))
+            if split_height is not None:
+                require(frozen_heights == [split_height] * len(nodes), "split missed its requested finalized height")
             samples = []
+            progress.update(frozenNodeHashes=frozen, frozenHeights=frozen_heights, frozenSamples=samples)
             deadline = time.monotonic() + split_seconds
             while time.monotonic() < deadline:
                 check_workers()
@@ -166,27 +234,46 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                         f"isolated {name} orders did not stay exclusively in the local pool")
                 pool_proof[name] = sorted(local)
             require(record_heads(nodes) == frozen, "finality moved before reconnection")
+            progress["isolatedLocalPoolTradeHashes"] = pool_proof
             phase("reconnecting")
             heal_start = time.monotonic_ns()
             restored = links.heal()
+            progress["heal"] = restored
             phase("reconnected with impairment")
             hold(30)
-            if require_impaired_recovery:
-                wait("entire isolated backlog finalized while packet loss remained active",
+            if sustain_impairment:
+                # Wait for a fixed prefix while both buyers keep placing later orders.
+                # Requiring the entire live queue to be empty would move the goalposts.
+                recovery_prefix = list(rows)
+                require(all(sum(r["phase"] == "reconnected with impairment" and r["side"] == side
+                                for r in recovery_prefix) >= 3 for side in ("left", "right")),
+                        "recovery requires fresh orders from both buyers")
+                progress["recoveryPrefixTrades"] = len(recovery_prefix)
+                await_work("pre-split, isolated and post-heal prefix finalized under sustained impairment",
+                           lambda: all(r["hash"] in arrivals.trades for r in recovery_prefix), 120)
+                phase("continuing trades after recovery")
+                await_work("additional bilateral buys finalized under sustained impairment",
+                           lambda: all(any(r["phase"] == "continuing trades after recovery" and r["side"] == side
+                                           and r["hash"] in arrivals.trades for r in rows)
+                                       for side in ("left", "right")), 45)
+            elif require_impaired_recovery:
+                await_work("entire isolated backlog finalized while packet loss remained active",
                      lambda: all(r["hash"] in arrivals.trades for r in isolated_rows)
                      and filled("reconnected with impairment", 4), 90)
-            phase("removing impairment")
-            counters = links.counters()
-            cleared = links.clear()
-            phase("restored")
-            wait("restored trades finalized", lambda: filled("restored", 6), 150)
+            if not sustain_impairment:
+                phase("removing impairment")
+                counters = links.counters()
+                cleared = links.clear()
+                phase("restored")
+                await_work("restored trades finalized", lambda: filled("restored", 6), 150)
             send_stop.set()
             sending.result(timeout=20)
+            sending_stopped = ms(time.monotonic_ns())
             def all_arrived():
                 if monitor.done():
                     monitor.result()
                 return all(r["hash"] in arrivals.trades for r in rows)
-            wait("every acknowledged trade finalized without resubmitting", all_arrived, 180)
+            await_work("every acknowledged trade finalized without resubmitting", all_arrived, 180)
             for row in rows:
                 height, block, seen = arrivals.trades[row["hash"]]
                 row.update(height=height, block=block, seenFinalMs=ms(seen),
@@ -194,6 +281,9 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                 require(row["waitMs"] >= 0, "finality predates submission")
             resumed_height = max(frozen_heights) + 1
             require(resumed_height in arrivals.observed_ns, "missing arrival time for first restored block")
+            if sustain_impairment:
+                require(arrivals.observed_ns[resumed_height] >= restored["queuesRestoredMonotonicNs"],
+                        "first post-split finality preceded verification of restored packet loss")
             resume_ms = round((arrivals.observed_ns[resumed_height] - restored["linksChangedMonotonicNs"]) / 1e6, 1)
             require(all(r["seenFinalMs"] >= ms(heal_start) for r in rows if r["phase"]=="isolated"),
                     "fully isolated trade finalized before reconnection")
@@ -215,8 +305,10 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                     raise RuntimeError("finalized trade resubmission accepted")
             tip = chain.head()[0]
             end = tip + 3
-            wait("three more finalized heights after duplicate checks", lambda: arrivals.height >= end)
+            progress.update(replayCheckHeight=tip, duplicateResubmissions=retries)
+            await_work("three more finalized heights after duplicate checks", lambda: arrivals.height >= end, 150)
         wait("all five nodes reached the audit endpoint", lambda: min(parallel(nodes, lambda n: n.final())) >= end)
+        progress["pendingCheck"] = "all-five-node market and reward audit"
         print("Verifying every finalized height, reward and fill on five nodes", flush=True)
         accounting = audit_finalized(chain, meta, start+1, end)
         market_audit = market.audit(chain, start+1, end, submitted)
@@ -224,6 +316,18 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                 "canonical transaction count differs from acknowledged trades and audited fills")
         replicas = parallel(nodes, lambda n: market.audit_replica(n, start+1, end, submitted))
         require(len({json.dumps(x, sort_keys=True) for x in replicas}) == 1, "replica market audits differ")
+        progress.pop("pendingCheck", None)
+        audit_completed = time.monotonic_ns()
+        if sustain_impairment:
+            counters = links.counters()
+            before = restored["interfacesAfterReattach"]
+            require(all(len(devices) == 2 for devices in counters.values()) and len(counters) == 4,
+                    "missing impairment on a validator before completing the audit")
+            def drops(snapshot):
+                return sum(dev["drops"] for devices in snapshot.values() for dev in devices)
+            require(drops(counters) > drops(before), "no further packet drops after reconnection")
+            cleared = links.clear()
+            require(cleared["startedMonotonicNs"] >= audit_completed, "impairment removed before the audit finished")
         by_phase = {p["name"]: summary([r for r in rows if r["phase"] == p["name"]])
                     for p in phases if any(r["phase"] == p["name"] for r in rows)}
         return dict(scope="Disposable single-host Docker network, four elected validators and an archive observer.",
@@ -231,7 +335,11 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                     ingressValidatorIndices=[0,2], phaseChanges=phases, submitPairIntervalMs=3000, observerPollMs=120,
                     measuredFrom="Start of local RPC submission to first observation of finalized inclusion at the archive observer.",
                     impairment=impaired, partition=partition, heal=restored, countersBeforeClear=counters, clear=cleared,
-                    stableIsolationSeconds=split_seconds, requiredImpairedRecovery=require_impaired_recovery,
+                    stableIsolationSeconds=split_seconds, requestedSplitHeight=split_height,
+                    requiredImpairedRecovery=require_impaired_recovery or sustain_impairment,
+                    sustainedImpairment=sustain_impairment, sendingStoppedMs=sending_stopped, auditPassed=True,
+                    auditCompletedMs=ms(audit_completed), impairmentClearingStartedMs=ms(cleared["startedMonotonicNs"]),
+                    replayCheckHeight=tip,
                     firstRestoredHeight=resumed_height,
                     firstFinalityAfterLinksReturnedMs=resume_ms, frozenHeights=frozen_heights, frozenNodeHashes=frozen,
                     frozenSamples=samples, isolatedLocalPoolTradeHashes=pool_proof, healStartedMs=ms(heal_start),
@@ -241,7 +349,7 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r1")
+    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r2")
     parser.add_argument("--wallet", required=True, type=Path)
     parser.add_argument("--split-seconds", default=30, type=int)
     parser.add_argument("--delay-ms", type=int, default=70)
@@ -249,6 +357,9 @@ def main():
     parser.add_argument("--loss-percent", type=float, default=2)
     parser.add_argument("--require-impaired-recovery", action="store_true",
                         help="require the isolated backlog to finalize before removing network impairment")
+    parser.add_argument("--split-height", type=int, help="isolate the pairs at this exact finalized height")
+    parser.add_argument("--sustain-impairment", action="store_true",
+                        help="keep packet loss active through all trades, replay checks, later blocks and five-node audits")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.split_seconds < 15 or args.split_seconds > 65:
@@ -257,10 +368,20 @@ def main():
         parser.error("choose 1–500 ms delay, smaller nonnegative jitter and loss above 0% and at most 10%")
     if args.output.exists():
         parser.error("use a fresh report path")
-    with tempfile.TemporaryDirectory(prefix="silt-partition-trades-") as tmp:
-        report = rehearse(Path(tmp)/"network", args.image, args.wallet.resolve(), args.split_seconds,
-                          delay_ms=args.delay_ms, jitter_ms=args.jitter_ms, loss_percent=args.loss_percent,
-                          require_impaired_recovery=args.require_impaired_recovery)
+    progress = {}
+    try:
+        with tempfile.TemporaryDirectory(prefix="silt-partition-trades-") as tmp:
+            report = rehearse(Path(tmp)/"network", args.image, args.wallet.resolve(), args.split_seconds,
+                              delay_ms=args.delay_ms, jitter_ms=args.jitter_ms, loss_percent=args.loss_percent,
+                              require_impaired_recovery=args.require_impaired_recovery,
+                              sustain_impairment=args.sustain_impairment, split_height=args.split_height, progress=progress)
+    except Exception as error:
+        # RPC errors can contain entire packets or local paths. Publish public ledger observations only.
+        progress.update(status="incomplete", auditPassed=False, failureType=type(error).__name__)
+        with args.output.open("x") as f:
+            json.dump(progress, f, indent=2)
+            f.write("\n")
+        raise
     with args.output.open("x") as f:
         json.dump(report, f, indent=2)
         f.write("\n")

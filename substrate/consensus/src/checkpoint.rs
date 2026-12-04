@@ -266,7 +266,7 @@ pub fn check_leader(
     check_elected_leader(instance, view, value, vote, retry_leader(view, committee)?)
 }
 
-pub(crate) fn check_elected_leader(
+pub fn check_elected_leader(
     instance: &Instance,
     view: u64,
     value: &Proposal,

@@ -8,7 +8,7 @@ From the repository root, build the SDK node with the aligned-slot runtime. All 
 
 ```sh
 docker build --target default-operator --build-arg SILT_BUILD_ALIGNED_SLOTS=true \
-  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:aligned-slots-v33-r1 .
+  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:aligned-slots-v33-r2 .
 ```
 
 For a repeat run on a prepared offline development host, use the same build stage with its previously verified toolchain image, matching operator userspace, and populated Cargo cache. The image tags below identify the local rehearsal inputs. Check the image and binary hashes against the rehearsal record. Keep an existing network’s pinned images available. Offline compilation requires the dependency cache for the native and Wasm targets.
@@ -18,7 +18,7 @@ docker build --network=none --target cached-operator \
   --build-arg SILT_TOOLCHAIN_BASE=silt-sdk-toolchain:snapshot-20261123 \
   --build-arg SILT_CACHED_OPERATOR_BASE=silt-sdk:quantum-accounts-v32 \
   --build-arg CARGO_NET_OFFLINE=true --build-arg SILT_BUILD_ALIGNED_SLOTS=true \
-  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:aligned-slots-v33-r1 .
+  -f packages/silt-testnet/docker/SDK.Dockerfile -t silt-sdk:aligned-slots-v33-r2 .
 ```
 
 ## Build the released node

@@ -7,14 +7,35 @@ Two buys are submitted every three seconds, one to a validator on each side. The
 1. Start with a healthy mesh and verify that trades settle.
 2. Add 70 ms of outbound delay with 25 ms of jitter and 2% random packet loss on all four validators. Measure TCP round trips and count packets the queues actually drop.
 3. Disconnect the two left validators from the shared bridge. The right side keeps two validators and the nonvoting observer. Check all directed peer routes and the local pending orders on both sides.
-4. Reconnect the bridge with packet impairment still active. Then clear the impairment and let the submitted orders settle.
-5. Send one already-finalized trade from each side to the opposite side again. Check the response and audit three further heights.
+4. Reconnect the bridge and reapply the same packet-loss settings to the two interfaces Docker recreates. In the sustained-loss run, both buyers keep submitting while the orders from the split fill and new orders from each buyer settle.
+5. Wait for every acknowledged trade, resend one already-finalized trade from each side to the opposite side, and audit three further heights. Keep impairment active until all five nodes finish their accounting checks.
 
 A trade's wait runs from the start of its submission to the first time the observer reports its inclusion in a finalized block. The observer polls every 120 ms. A wallet can receive an acknowledgement while its trade is still pending.
 
 At every audited height each node checks its finalized ancestry, proof and reward record. The audit also reconciles the buyers' and seller's balances, order escrow, fees, exact signed transactions, receipts and account nonces. Each node reads back its own market history. The checks use the archives on all five containers.
 
-## Measured results
+## Why the validators stalled at block 46
+
+On the previous node, all five machines reached block 46. After they reconnected, validators logged 16 rejections for block 47 because proposals reached them after their three-second slots. The replacement producer had stamped its proposed block before asking other validators which block they could safely sign. Gathering those replies and transmitting the queued trades used up the proposal window. [Control run and validator diagnostics](stalled-proposal-control.json)
+
+The replacement producer now collects those signed replies first. If they establish that an earlier block was locked, it recovers that exact block. Otherwise it builds a fresh block in an open slot. Peers can reconstruct it using trades already in their transaction pool and signatures already in the parent certificate. They request the full data whenever their local copy differs or is missing. Each validator verifies and stores the complete block before voting. A two-against-two split still leaves both sides one signature short of finality. [Coordinator logic](../../consensus/src/driver.rs) · [Block reconstruction](../../sdk-node/src/finality/pool_prepare.rs)
+
+## Recovery with 2% packet loss throughout
+
+Both fresh local Docker networks ran four elected validators and an archive observer. Buyers on opposite sides each submitted one fully funded buy every three seconds, including during the split and while the backlog cleared. All eight validator network interfaces had their loss settings verified again after Docker restored the bridge. The first recovered block in each run was observed after that verification.
+
+| Run | Last block during split | Physical split | First finality after reconnection | Wait for split trades, median (longest) | Trades filled | Audited heights |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Block 46](verified-sustained-market-recovery.json) | 46 | 34.2 s | 17.7 s | 50.1 s (70.0 s) | 94 | 43–61 |
+| [Repeat](verified-sustained-market-recovery-repeat.json) | 49 | 32.1 s | 23.7 s | 67.3 s (89.7 s) | 116 | 43–65 |
+
+Across the two runs, all five nodes independently agreed on 210 successful fills and 42 finalized heights. Each height issued 0.25 SILT. Validator balances received 10.5 SILT in new rewards plus 0.210 SILT in existing transaction fees. Each buyer paid once per fill. Both runs resent two already-filled orders through the opposite side and audited three more blocks. Each replay was refused.
+
+These measurements cover one host, a funded resting ask and two buyers. Three seconds is a proposal slot. A wallet waits for a quorum to finalize the block that includes its trade.
+
+A separate compatibility run put one updated validator alongside three validators and an observer running the previous node binary. All five agreed through block 38. The updated producer finalized a signed transfer with legacy validators, and a legacy producer finalized a signed transfer with the updated validator. The runtime Wasm hash was identical on both binaries. [Mixed-operator ledger and signatures](verified-market-recovery-mixed-operators.json) · [Compatibility test](mixed_operator_compat.py)
+
+## Earlier operator measurements
 
 **30 ms delay, 10 ms jitter and 0.5% packet loss.** Both pairs and the observer stayed on block 51. The physical split lasted 31.997 seconds. With loss still active, block 52 became final 5.584 seconds after the bridge returned. All 20 orders submitted during isolation filled before the impairment was removed. They waited 10.8–37.8 seconds, with a median of 24.3 seconds. The healthy median was 2.2 seconds and the median for orders submitted during the connected, impaired phase was 3.9 seconds. All 72 trades filled once. At each of 28 audited heights the validators’ spendable balances matched their signing rewards, totaling 7.000 SILT of issuance plus 0.072 SILT in fees. [All trade timings and five-node readbacks](verified-market-partition-lossy-recovery.json)
 
@@ -30,7 +51,9 @@ Build the [operator image](../../../packages/silt-testnet/docker/README.md) and 
 
 ```sh
 python3 substrate/localnet/cadence_rehearsal/partition_market.py \
-  --wallet "$SILT_WALLET_BIN" --split-seconds 30 --output trade-partition.json
+  --wallet "$SILT_WALLET_BIN" --split-seconds 30 --sustain-impairment --output sustained-trades.json
+python3 substrate/localnet/cadence_rehearsal/partition_market.py \
+  --wallet "$SILT_WALLET_BIN" --split-height 46 --sustain-impairment --output block-46-trades.json
 python3 substrate/localnet/cadence_rehearsal/partition_market.py \
   --wallet "$SILT_WALLET_BIN" --delay-ms 30 --jitter-ms 10 --loss-percent 0.5 \
   --require-impaired-recovery --output trade-partition-lighter-loss.json

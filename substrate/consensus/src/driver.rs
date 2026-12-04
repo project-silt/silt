@@ -304,7 +304,31 @@ pub async fn certify(
     ctx: &Context,
     view: u64,
     leader: &Signer,
-    mut candidate: Candidate,
+    candidate: Candidate,
+    network: &mut impl PeerRound,
+) -> Result<(Certificate, Candidate)> {
+    certify_with(ctx, view, leader, Some(candidate.value.clone()),
+                 std::future::ready(Ok(candidate)), network).await
+}
+
+/// In a timed retry the next block's slot is chosen after the authenticated
+/// promises arrive. A required lock bypasses fresh authoring entirely.
+pub async fn certify_fresh(
+    ctx: &Context,
+    view: u64,
+    leader: &Signer,
+    build: impl Future<Output = Result<Candidate>>,
+    network: &mut impl PeerRound,
+) -> Result<(Certificate, Candidate)> {
+    certify_with(ctx, view, leader, None, build, network).await
+}
+
+async fn certify_with(
+    ctx: &Context,
+    view: u64,
+    leader: &Signer,
+    available: Option<Proposal>,
+    build: impl Future<Output = Result<Candidate>>,
     network: &mut impl PeerRound,
 ) -> Result<(Certificate, Candidate)> {
     let inst = &ctx.instance;
@@ -326,14 +350,16 @@ pub async fn certify(
         .await?
     };
     let proof = CompactNewView::from_promises(NewView { promises })?;
-    if let Some(required) = checkpoint::required_value(inst, view, &proof, &c)? {
-        if required != candidate.value {
-            candidate = network.recover(&required).await?;
-            if candidate.value != required {
+    let candidate = match checkpoint::required_value(inst, view, &proof, &c)? {
+        Some(required) if available.as_ref() != Some(&required) => {
+            let recovered = network.recover(&required).await?;
+            if recovered.value != required {
                 return Err("recovered the wrong prepared block".into());
             }
+            recovered
         }
-    }
+        _ => build.await?,
+    };
     let value = &candidate.value;
     let prepare = Request::Prepare {
         instance: inst.clone(),

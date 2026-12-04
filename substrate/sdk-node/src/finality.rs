@@ -1,5 +1,6 @@
 //! The SDK request/response protocol carries ballots, retained proposals and
 //! completed proofs. Peer identity never supplies voting weight.
+mod pool_prepare;
 use crate::{
     consensus::{Ballot, ImportVerifier, ENGINE},
     journal_retention::Retention,
@@ -20,8 +21,10 @@ use sc_network::{
     ProtocolName,
 };
 use sc_network_sync::SyncingService;
+use sc_transaction_pool_api::InPoolTransaction;
+use pool_prepare::PoolPrepare;
 use silt_consensus::{
-    checkpoint::{Certificate, Wish},
+    checkpoint::{Certificate, Instance, Prepared, Wish},
     driver::{self, Candidate, Context, PeerRound, Replica, Reply, Request, MAX_WIRE_BYTES},
     Proposal, Signer, Vote,
 };
@@ -101,6 +104,13 @@ enum Message {
     Proof(u32),
     Publish(Candidate, Certificate),
     SavedCommit(CommitId),
+    CommitStored(Instance, Prepared),
+    #[codec(index = 6)]
+    PublishStored(Certificate),
+    #[codec(index = 7)]
+    PoolPrepare(PoolPrepare),
+    #[codec(index = 8)]
+    PayoutPrepare(PoolPrepare<H256>),
 }
 #[derive(Encode, Decode)]
 enum Response {
@@ -109,25 +119,25 @@ enum Response {
     Proof(Candidate, Certificate),
     Received,
     SavedCommit(Option<Vote>),
+    NeedBody,
 }
 
 pub(crate) fn protocol(
     net: &mut sc_network::config::FullNetworkConfiguration<Block, H256, Litep2pNetworkBackend>,
     genesis: H256,
-) -> (ProtocolName, async_channel::Receiver<IncomingRequest>) {
+) -> (ProtocolName, ProtocolName, async_channel::Receiver<IncomingRequest>) {
     let name: ProtocolName = format!("/{genesis:x}/silt/checkpoint/1").into();
+    let compact = compact_protocol_name(&name);
     let (tx, rx) = async_channel::bounded(32);
-    net.add_request_response_protocol(
-        <Litep2pNetworkBackend as NetworkBackend<Block, H256>>::request_response_config(
-            name.clone(),
-            vec![],
-            MAX_WIRE_BYTES as u64,
-            MAX_WIRE_BYTES as u64,
-            Duration::from_secs(3),
-            Some(tx),
-        ),
-    );
-    (name, rx)
+    for protocol in [&name, &compact] {
+        net.add_request_response_protocol(
+            <Litep2pNetworkBackend as NetworkBackend<Block, H256>>::request_response_config(
+                protocol.clone(), vec![], MAX_WIRE_BYTES as u64, MAX_WIRE_BYTES as u64,
+                Duration::from_secs(3), Some(tx.clone()),
+            ),
+        );
+    }
+    (name, compact, rx)
 }
 
 struct Voter {
@@ -135,6 +145,21 @@ struct Voter {
     leader: Signer,
     // Each signer observes its own three-second interval before authorizing the next staking height.
     cadence: Mutex<Option<(u64, Instant)>>,
+    last_entered_wish: Mutex<Option<(Instance, u64, Instant)>>,
+}
+
+const ENTERED_WISH_RELAY_INTERVAL: Duration = Duration::from_secs(2);
+
+fn wish_relay_due(
+    last: Option<&(Instance, u64, Instant)>,
+    instance: &Instance,
+    entered: u64,
+    wished: u64,
+    now: Instant,
+) -> bool {
+    entered != wished || last.is_none_or(|(previous, view, sent)| {
+        previous != instance || *view != wished || now.duration_since(*sent) >= ENTERED_WISH_RELAY_INTERVAL
+    })
 }
 
 impl Voter {
@@ -261,6 +286,7 @@ impl Voter {
             signing: Mutex::new((replica, retention)),
             leader,
             cadence: Mutex::new(None),
+            last_entered_wish: Mutex::new(None),
         };
         {
             let guard = voter.signing.lock().map_err(|e| e.to_string())?;
@@ -295,6 +321,23 @@ impl Voter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unchanged_entered_wish_repeats_periodically_and_pending_wishes_send_immediately() {
+        let instance = Instance { genesis: [1; 32], anchor: [2; 32], height: 47 };
+        let start = Instant::now();
+        let view = silt_consensus::checkpoint::FIRST_LOGICAL_VIEW;
+        let sent = (instance.clone(), view, start);
+        assert!(wish_relay_due(None, &instance, view, view, start));
+        let next_tick = start + Duration::from_millis(250);
+        assert!(!wish_relay_due(Some(&sent), &instance, view, view, next_tick));
+        assert!(wish_relay_due(Some(&sent), &instance, 0, view, next_tick));
+        assert!(wish_relay_due(Some(&sent), &instance, view, view + 1, next_tick));
+        assert!(wish_relay_due(Some(&sent), &instance, view + 1, view + 1, next_tick));
+        let other = Instance { anchor: [3; 32], ..instance.clone() };
+        assert!(wish_relay_due(Some(&sent), &other, view, view, next_tick));
+        assert!(wish_relay_due(Some(&sent), &instance, view, view, start + ENTERED_WISH_RELAY_INTERVAL));
+    }
 
     #[test]
     fn certified_proposer_can_take_its_next_turn_while_receipts_are_held() {
@@ -459,6 +502,7 @@ struct Host {
     sync: Arc<SyncingService<Block>>,
     max_blocks_per_request: u32,
     protocol: ProtocolName,
+    compact_protocol: ProtocolName,
     imports: Mutex<Box<dyn ImportQueueService<Block>>>,
     voter: Option<Voter>,
     retained: Retained<Client>,
@@ -504,11 +548,7 @@ impl Host {
         let value = &cert.prepared.value;
         // Import already authenticated the stored certificate. Optional recovery
         // supplements it and cannot hold up a valid quorum if discovery fails.
-        let mut votes: BTreeMap<_, _> = cert
-            .commits
-            .into_iter()
-            .map(|vote| (silt_consensus::account_id(&vote.public_key), vote))
-            .collect();
+        let mut votes = pool_prepare::sorted_commits(cert.commits);
         let original = votes.len();
         if version >= 13 {
             if let Ok(ballot) = self.verifier.reward_parent_ballot(value) {
@@ -520,8 +560,8 @@ impl Host {
                     }
                 }
                 if votes.len() < ctx.members.len() {
-                    let gather = self.responses(Message::SavedCommit(id), |r| {
-                        if let Some(Response::SavedCommit(Some(vote))) = r {
+                    let gather = self.responses(Message::SavedCommit(id), None, None, |r| {
+                        if let Some((_, Response::SavedCommit(Some(vote)))) = r {
                             saved_commits::include(&mut votes, &ctx, value, view, vote);
                         }
                         if votes.len() == ctx.members.len() {
@@ -538,6 +578,10 @@ impl Host {
             }
         }
         signed_stage_extrinsic(view, votes.into_values().collect()).map_err(str::to_owned)
+    }
+
+    fn certified_payout(&self, parent: H256) -> Option<sp_runtime::OpaqueExtrinsic> {
+        pool_prepare::certified_payout(parent, self.parent_certificate(parent).ok()??)
     }
 
     fn parent_certificate(&self, parent: H256) -> Result<Option<Certificate>> {
@@ -562,7 +606,7 @@ impl Host {
             .ballot_context(self.verifier.client.info().best_hash)
     }
 
-    async fn candidate(&self, b: &Ballot, slot_floor: Option<u64>) -> Result<Candidate> {
+    async fn candidate(&self, b: &Ballot, slot_floor: Option<u64>, retry_view: Option<u64>) -> Result<Candidate> {
         let client = &self.verifier.client;
         let h = u32::try_from(b.instance.height).map_err(|e| e.to_string())?;
         let block = if b.mined {
@@ -578,12 +622,27 @@ impl Host {
             let inherent = self.staking_inherent(parent).await?;
             let (digest, transaction_deadline) = match slot_floor {
                 Some(floor) => {
-                    let started = Instant::now();
-                    let slot = slots::author_slot(floor, crate::consensus::now_millis()?)?;
+                    let slot = if retry_view.is_some() {
+                        // Retain this view's promises if their last reply just
+                        // missed the authoring window. The voter checks its view
+                        // and the receiver's actual arrival slot during Prepare.
+                        tokio::time::timeout(Duration::from_millis(slots::SLOT_MS), async {
+                            loop {
+                                let now = crate::consensus::now_millis()?;
+                                slots::check_child(floor, slots::slot_at(now))?;
+                                if let Ok(slot) = slots::author_slot(floor, now) {
+                                    break Ok::<_, String>(slot);
+                                }
+                                tokio::time::sleep(Duration::from_millis(50)).await;
+                            }
+                        }).await.map_err(|_| "timed out waiting for the next authoring window")??
+                    } else {
+                        slots::author_slot(floor, crate::consensus::now_millis()?)?
+                    };
                     let digest = Digest { logs: vec![DigestItem::PreRuntime(slots::ENGINE, slot.encode())] };
                     // Leave time for peer delivery and signatures. A transaction already
                     // executing can finish after this soft authoring limit.
-                    (digest, Some(started + Duration::from_millis(250)))
+                    (digest, Some(Instant::now() + Duration::from_millis(250)))
                 }
                 None => (Digest::default(), None),
             };
@@ -594,6 +653,7 @@ impl Host {
                 inherent,
                 digest,
                 transaction_deadline,
+                retry_view.map(mining::retry_tx_budget),
             )?
         };
         Ok(candidate_for(client, block))
@@ -723,6 +783,17 @@ impl Host {
         Ok(())
     }
 
+    fn prepare_from_pool(&self, short: PoolPrepare, peer: PeerId) -> Result<Response> {
+        let request = short.restore(
+            |hash| self.pool.ready_transaction(hash).map(|entry| entry.data().clone()),
+            |xt| self.pool.hash_of(xt),
+        )?;
+        let Some(request) = request else { return Ok(Response::NeedBody) };
+        // Verify the reconstructed block, both roots, reward signatures and
+        // arrival slot through the same journaled ballot path as a full Prepare.
+        self.handle(Message::Ballot(request), peer)
+    }
+
     fn handle(&self, message: Message, peer: PeerId) -> Result<Response> {
         match message {
             Message::Ballot(r) => {
@@ -738,10 +809,45 @@ impl Host {
                 }
                 Ok(Response::Ballot(reply?))
             }
+            Message::PoolPrepare(short) => {
+                if self.voter.is_none() { return Ok(Response::Received); }
+                short.check_leader(&context(&self.current()?))?;
+                self.prepare_from_pool(short, peer)
+            }
+            Message::PayoutPrepare(short) => {
+                if self.voter.is_none() { return Ok(Response::Received); }
+                let ctx = context(&self.current()?);
+                short.check_leader(&ctx)?;
+                let restored = short.materialize(|parent| self.certified_payout(parent));
+                pool_prepare::record_payout_hit(ctx.instance.height, restored.is_some());
+                let Some(short) = restored else { return Ok(Response::NeedBody) };
+                self.prepare_from_pool(short, peer)
+            }
+            Message::CommitStored(instance, prepared) => {
+                if self.voter.is_none() {
+                    return Ok(Response::Received);
+                }
+                let stored = self.retained.load(&prepared.value)?;
+                let Some(request) = restore_commit(instance, prepared, stored) else {
+                    return Ok(Response::NeedBody);
+                };
+                // Run exactly the ordinary Commit: validates the certificate, executes
+                // the stored block, checks its slot/parent and persists a signed vote.
+                self.handle(Message::Ballot(request), peer)
+            }
             Message::SavedCommit(id) => {
                 Ok(Response::SavedCommit(id.lookup(&*self.verifier.client)?))
             }
             Message::Recover(value) => Ok(Response::Body(self.recover(&value)?)),
+            Message::PublishStored(cert) => {
+                let value = &cert.prepared.value;
+                let Some(body) = self.retained.load(value)? else {
+                    return Ok(Response::NeedBody);
+                };
+                let candidate = Candidate { value: value.clone(), body };
+                self.accept(candidate, cert, peer)?;
+                Ok(Response::Received)
+            }
             Message::Publish(c, cert) => {
                 self.accept(c, cert, peer)?;
                 Ok(Response::Received)
@@ -773,8 +879,11 @@ impl Host {
     async fn responses(
         &self,
         message: Message,
-        mut progress: impl FnMut(Option<&Response>) -> Replies + Send,
+        compact_message: Option<Message>,
+        compact_recipients: Option<&BTreeSet<PeerId>>,
+        mut progress: impl FnMut(Option<(PeerId, &Response)>) -> Replies + Send,
     ) -> Result<Vec<(PeerId, Response)>> {
+        let compact = compact_message.map(|m| (self.compact_protocol.clone(), m.encode()));
         let bytes = message.encode();
         let receipt_request = matches!(message, Message::SavedCommit(_));
         if bytes.len() > MAX_WIRE_BYTES {
@@ -785,18 +894,29 @@ impl Host {
         let limit = if receipt_request { 64 } else { usize::MAX };
         for (peer, _) in peers.into_iter().take(limit) {
             let packet = bytes.clone();
+            let compact = compact.as_ref()
+                .filter(|_| compact_recipients.is_none_or(|recipients| recipients.contains(&peer)))
+                .cloned();
             requests.push(async move {
-                let answer = self
-                    .network
-                    .request(
-                        peer,
-                        self.protocol.clone(),
-                        packet,
-                        None,
-                        IfDisconnected::ImmediateError,
-                    )
-                    .await
-                    .ok()?;
+                let full = |packet| self.network.request(
+                    peer, self.protocol.clone(), packet, None, IfDisconnected::ImmediateError,
+                );
+                let answer = match compact {
+                    None => full(packet).await.ok()?,
+                    Some((protocol, short)) => {
+                        // The SDK negotiates with this individual peer. On an old node the
+                        // fallback is the original message on the original protocol.
+                        let result = self.network.request(
+                            peer, protocol.clone(), short,
+                            Some((packet.clone(), self.protocol.clone())), IfDisconnected::ImmediateError,
+                        ).await.ok()?;
+                        if needs_full_body(&result, &protocol) {
+                            full(packet).await.ok()?
+                        } else {
+                            result
+                        }
+                    }
+                };
                 // Only one ML-DSA-65 key/signature and its SCALE framing fit
                 // in a receipt response. Avoid decoding large unrelated proofs.
                 if receipt_request && answer.0.len() > 5400 {
@@ -826,7 +946,7 @@ impl Host {
             };
             let Some(reply) = next else { break };
             if let Some(r) = reply {
-                state = progress(Some(&r.1));
+                state = progress(Some((r.0, &r.1)));
                 replies.push(r);
             }
         }
@@ -834,7 +954,7 @@ impl Host {
     }
 
     async fn broadcast(&self, message: Message) -> Result<Vec<(PeerId, Response)>> {
-        self.responses(message, |_| Replies::Waiting).await
+        self.responses(message, None, None, |_| Replies::Waiting).await
     }
 
     async fn dispatch(&self, message: Message) -> Result<Vec<oneshot::Receiver<NetworkReply>>> {
@@ -845,11 +965,67 @@ impl Host {
         })
     }
 
-    async fn relay_retry_wish(&self, voter: &Voter, ctx: &Context, wish: Wish) -> Result<u64> {
+    async fn dispatch_publication(&self, c: Candidate, cert: Certificate, hints: &BTreeMap<PeerId, Proposal>) -> Result<usize> {
+        let value = c.value.clone();
+        let compact = Message::PublishStored(cert.clone()).encode();
+        let packet = Arc::new(Message::Publish(c, cert).encode());
+        if packet.len() > MAX_WIRE_BYTES {
+            return Err("overlarge checkpoint packet".into());
+        }
+        let publish = self.compact_protocol.clone();
+        let peers = self.sync.peers_info().await.map_err(|e| e.to_string())?;
+        let count = peers.len();
+        let mut pending = FuturesUnordered::new();
+        for (peer, _) in peers {
+            let (tx, rx) = oneshot::channel();
+            if hints.get(&peer) != Some(&value) {
+                self.network.start_request(peer, self.protocol.clone(), packet.as_ref().clone(),
+                                           None, tx, IfDisconnected::ImmediateError);
+                continue;
+            }
+            self.network.start_request(
+                peer, publish.clone(), compact.clone(), Some((packet.as_ref().clone(), self.protocol.clone())),
+                tx, IfDisconnected::ImmediateError,
+            );
+            pending.push(async move { (peer, rx.await) });
+        }
+        // First flight was enqueued for every peer. Observe cache misses off the
+        // proposing path, so the next height never waits for publication replies.
+        let network = self.network.clone();
+        let legacy = self.protocol.clone();
+        tokio::spawn(async move {
+            while let Some((peer, reply)) = pending.next().await {
+                if let Ok(Ok(answer)) = reply {
+                    if needs_full_body(&answer, &publish) {
+                        let (tx, _rx) = oneshot::channel();
+                        network.start_request(peer, legacy.clone(), packet.as_ref().clone(), None,
+                                              tx, IfDisconnected::ImmediateError);
+                    }
+                }
+            }
+        });
+        Ok(count)
+    }
+
+    async fn relay_retry_wish(&self, voter: &Voter, ctx: &Context, entered: u64, wish: Wish) -> Result<u64> {
         let target = wish.view;
-        // Enqueue delivery to everyone before reading the first answer. Peers
-        // still catching up receive our wish even if we already entered its view.
+        let due = wish_relay_due(
+            voter.last_entered_wish.lock().map_err(|e| e.to_string())?.as_ref(),
+            &ctx.instance, entered, target, Instant::now(),
+        );
+        // Inbound Wish requests still receive our signed reply immediately.
+        // Once our quorum entered, periodically rebroadcast for lagging peers.
+        if !due {
+            if u64::from(self.verifier.client.info().finalized_number) >= ctx.instance.height {
+                return Err("checkpoint already finalized".into());
+            }
+            return voter.guarded(&self.verifier.client, ctx, |r| r.retry_view(ctx, None));
+        }
         let pending = self.dispatch(Message::Ballot(Request::Wish(ctx.instance.clone(), wish))).await?;
+        if entered == target && !pending.is_empty() {
+            *voter.last_entered_wish.lock().map_err(|e| e.to_string())? =
+                Some((ctx.instance.clone(), target, Instant::now()));
+        }
         let replies: FuturesUnordered<_> = pending.into_iter().map(|receive| async move {
                 let (bytes, _) = receive.await.ok()?.ok()?;
                 match driver::decode_wire(&bytes).ok()? {
@@ -979,11 +1155,137 @@ fn prepare_can_finish_validation_across_a_slot_boundary() {
     assert!(check_received_prepare(10, finished, true).is_ok());
 }
 
-struct Round<'a>(&'a Host);
+// Only a verified ballot for this proposal hints that this peer retained its bytes.
+// The peer identifier decides how to deliver the block. It contributes no votes.
+fn observe_reply<P: Ord>(
+    hints: &mut BTreeMap<P, Proposal>, peer: P, ctx: &Context, request: &Request, reply: &Reply,
+) -> Option<[u8; 32]> {
+    let signer = verified_member(ctx, request, reply)?;
+    match request {
+        Request::Prepare { candidate, .. } => { hints.insert(peer, candidate.value.clone()); }
+        Request::Commit { prepared, .. } => { hints.insert(peer, prepared.value.clone()); }
+        _ => {}
+    }
+    Some(signer)
+}
+
+fn peers_holding<P: Copy + Ord>(hints: &BTreeMap<P, Proposal>, value: &Proposal) -> BTreeSet<P> {
+    hints.iter().filter_map(|(peer, proposal)| (proposal == value).then_some(*peer)).collect()
+}
+
+fn compact_protocol_name(legacy: &ProtocolName) -> ProtocolName {
+    format!("{legacy}/compact/1").into()
+}
+
+fn needs_full_body(answer: &(Vec<u8>, ProtocolName), compact_protocol: &ProtocolName) -> bool {
+    &answer.1 == compact_protocol && answer.0 == Response::NeedBody.encode()
+}
+
+fn restore_commit(instance: Instance, prepared: Prepared, stored: Option<Vec<u8>>) -> Option<Request> {
+    let candidate = Candidate { value: prepared.value.clone(), body: stored? };
+    Some(Request::Commit { instance, candidate, prepared })
+}
+
+#[cfg(test)]
+#[test]
+fn publication_hints_require_an_exact_authenticated_prepare_or_commit() {
+    use silt_consensus::checkpoint::{CompactNewView, NewView};
+    let dir = tempfile::tempdir().unwrap();
+    let key = Signer::from_seed(&[5; 32]);
+    let instance = Instance { genesis: [1; 32], anchor: [2; 32], height: 48 };
+    let ctx = Context {
+        equal_votes: true, min_signers: 1, min_stake: 1,
+        members: vec![(key.account(), 1)], instance: instance.clone(),
+    };
+    let value = Proposal { genesis: instance.genesis, parent: instance.anchor, height: 48, hash: [3; 32] };
+    let promise = key.promise(dir.path(), &instance, 0).unwrap();
+    let mut hints = BTreeMap::new();
+    assert!(observe_reply(&mut hints, 1, &ctx, &Request::Promise(instance.clone(), 0), &Reply::Promise(promise.clone())).is_some());
+    assert!(hints.is_empty());
+    let proof = CompactNewView::from_promises(NewView { promises: vec![promise] }).unwrap();
+    let vote = key.prepare(dir.path(), &instance, 0, &value, &proof, &ctx.committee()).unwrap();
+    let candidate = Candidate { value: value.clone(), body: vec![1] };
+    let prepare = Request::Prepare {
+        instance: instance.clone(), view: 0, candidate: candidate.clone(),
+        proof, leader: key.endorse_view(&instance, 0, &value),
+    };
+    let prepared = Prepared { view: 0, value: value.clone(), votes: vec![vote.clone()] };
+    let commit = key.commit_checkpoint(dir.path(), &instance, &prepared, &ctx.committee()).unwrap();
+    let request = Request::Commit { instance, candidate, prepared };
+    assert!(observe_reply(&mut hints, 2, &ctx, &prepare, &Reply::Vote(commit.clone())).is_none());
+    assert!(observe_reply(&mut hints, 3, &ctx, &prepare, &Reply::Vote(vote)).is_some());
+    assert!(observe_reply(&mut hints, 4, &ctx, &request, &Reply::Vote(commit)).is_some());
+    assert_eq!(hints, BTreeMap::from([(3, value.clone()), (4, value.clone())]));
+    assert_ne!(hints.get(&3), Some(&Proposal { hash: [9;32], ..value }));
+}
+
+#[cfg(test)]
+#[test]
+fn compact_commit_targets_only_peers_that_confirmed_this_exact_proposal() {
+    let value = Proposal { genesis: [1; 32], parent: [2; 32], height: 48, hash: [3; 32] };
+    let other = Proposal { hash: [4; 32], ..value.clone() };
+    let hints = BTreeMap::from([(1, value.clone()), (2, other), (3, value.clone())]);
+    let eligible = peers_holding(&hints, &value);
+    assert_eq!(eligible, BTreeSet::from([1, 3]));
+    assert!(!eligible.contains(&4), "a signer missing Prepare must receive a full Commit immediately");
+    assert!(peers_holding(&hints, &Proposal { parent: [7; 32], ..value }).is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn compact_publication_preserves_the_certificate_and_negotiates_separately() {
+    let value = Proposal { genesis: [1;32], parent: [2;32], height: 48, hash: [3;32] };
+    let prepared = Prepared { view: 7, value: value.clone(), votes: vec![] };
+    let cert = Certificate { prepared, commits: vec![] };
+    let candidate = Candidate { value, body: vec![4; 1000] };
+    let full = Message::Publish(candidate.clone(), cert.clone()).encode();
+    let compact = Message::PublishStored(cert.clone()).encode();
+    assert_eq!(full[0], 3);
+    assert_eq!(compact[0], 6);
+    assert!(compact.len() < full.len());
+    let Message::PublishStored(recovered) = driver::decode_wire::<Message>(&compact).unwrap() else { panic!() };
+    assert_eq!(Message::Publish(candidate, recovered).encode(), full);
+    let old: ProtocolName = "/genesis/silt/checkpoint/1".into();
+    let publish = compact_protocol_name(&old);
+    assert_ne!(publish, old);
+    assert!(needs_full_body(&(Response::NeedBody.encode(), publish.clone()), &publish));
+}
+
+#[cfg(test)]
+#[test]
+fn compact_commit_restores_exact_request_or_asks_for_its_body() {
+    let instance = Instance { genesis: [1; 32], anchor: [2; 32], height: 48 };
+    let value = Proposal { genesis: instance.genesis, parent: instance.anchor, height: instance.height, hash: [3; 32] };
+    let prepared = Prepared { view: 1 << 40, value: value.clone(), votes: vec![] };
+    let body = vec![17; 1000];
+    let full = Message::Ballot(Request::Commit { instance: instance.clone(),
+        candidate: Candidate { value, body: body.clone() }, prepared: prepared.clone() }).encode();
+    let compact = Message::CommitStored(instance.clone(), prepared.clone()).encode();
+    assert!(compact.len() < full.len());
+    assert_eq!(full[0], 0, "legacy ballot discriminant changed");
+    assert!(restore_commit(instance.clone(), prepared.clone(), None).is_none());
+    let Message::CommitStored(i, p) = driver::decode_wire::<Message>(&compact).unwrap() else { panic!() };
+    let rebuilt = restore_commit(i, p, Some(body)).unwrap();
+    assert_eq!(Message::Ballot(rebuilt).encode(), full);
+    let old: ProtocolName = "/legacy".into();
+    let new: ProtocolName = "/compact".into();
+    assert!(needs_full_body(&(Response::NeedBody.encode(), new.clone()), &new));
+    assert!(!needs_full_body(&(Response::NeedBody.encode(), old), &new));
+    assert!(!needs_full_body(&(Response::Received.encode(), new.clone()), &new));
+    let mut malformed = Response::NeedBody.encode();
+    malformed.push(0);
+    assert!(!needs_full_body(&(malformed, new.clone()), &new));
+}
+
+struct Round<'a> {
+    host: &'a Host,
+    compact_ballots: bool,
+    body_hints: BTreeMap<PeerId, Proposal>,
+}
 impl PeerRound for Round<'_> {
     async fn exchange(&mut self, r: Request) -> Result<Vec<Reply>> {
-        let own = self.0.ballot_reply(&r).ok();
-        let ctx = context(&self.0.current()?);
+        let own = self.host.ballot_reply(&r).ok();
+        let ctx = context(&self.host.current()?);
         let mut seen: BTreeSet<_> = own
             .as_ref()
             .and_then(|reply| verified_member(&ctx, &r, reply))
@@ -995,19 +1297,29 @@ impl PeerRound for Round<'_> {
                 .is_ok()
         };
         let collect_commits = matches!(&r, Request::Commit { .. })
-            && self
-                .0
-                .signed_payouts(self.0.verifier.client.info().finalized_hash)?;
+            && self.host.signed_payouts(self.host.verifier.client.info().finalized_hash)?;
         if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
             return Ok(own.into_iter().collect());
         }
         // One absent or slow peer must not consume the entire coordinator view
         // after a distinct, authenticated quorum has already responded.
-        let all = self
-            .0
-            .responses(Message::Ballot(r.clone()), |reply| {
-                if let Some(Response::Ballot(reply)) = reply {
-                    if let Some(account) = verified_member(&ctx, &r, reply) {
+        let short = match (&r, self.compact_ballots) {
+            (Request::Prepare { .. }, true) =>
+                PoolPrepare::packet(&r, |xt| self.host.pool.hash_of(xt), |parent| self.host.certified_payout(parent)),
+            (Request::Commit { instance, prepared, .. }, true) =>
+                Some(Message::CommitStored(instance.clone(), prepared.clone())),
+            _ => None,
+        };
+        // A peer that has not acknowledged this Prepare needs the full Commit
+        // on the first flight. Quorum may end collection before it can ask again.
+        let recipients = match &short {
+            Some(Message::CommitStored(_, prepared)) => Some(peers_holding(&self.body_hints, &prepared.value)),
+            _ => None,
+        };
+        let all = self.host
+            .responses(Message::Ballot(r.clone()), short, recipients.as_ref(), |reply| {
+                if let Some((peer, Response::Ballot(reply))) = reply {
+                    if let Some(account) = observe_reply(&mut self.body_hints, peer, &ctx, &r, reply) {
                         seen.insert(account);
                     }
                 }
@@ -1029,16 +1341,14 @@ impl PeerRound for Round<'_> {
             .collect())
     }
     async fn recover(&mut self, p: &Proposal) -> Result<Candidate> {
-        if let Ok(c) = self.0.recover(p) {
+        if let Ok(c) = self.host.recover(p) {
             return Ok(c);
         }
-        for (_, r) in self.0.broadcast(Message::Recover(p.clone())).await? {
+        for (_, r) in self.host.broadcast(Message::Recover(p.clone())).await? {
             if let Response::Body(c) = r {
                 if c.value == *p
-                    && self
-                        .0
-                        .verifier
-                        .validate_candidate(&c, &self.0.current()?, false)
+                    && self.host.verifier
+                        .validate_candidate(&c, &self.host.current()?, false)
                         .is_ok()
                 {
                     return Ok(c);
@@ -1062,7 +1372,7 @@ async fn step(host: &Host) -> Result<()> {
     let (mut view, wish) = v.guarded(&host.verifier.client, &ctx, |r| r.tick(&ctx))?;
     if let Some(wish) = wish {
         if slot_floor.is_some() {
-            view = host.relay_retry_wish(v, &ctx, wish).await?;
+            view = host.relay_retry_wish(v, &ctx, view, wish).await?;
         } else {
             for (_, reply) in host
                 .broadcast(Message::Ballot(Request::Wish(ctx.instance.clone(), wish)))
@@ -1075,20 +1385,32 @@ async fn step(host: &Host) -> Result<()> {
         }
     }
     if ctx.leader(view)? == v.leader.account() {
-        let proposal = host.candidate(&b, slot_floor).await?;
         let start = Instant::now();
-        let (cert, c) = driver::certify(&ctx, view, &v.leader, proposal, &mut Round(host)).await?;
+        let mut round = Round { host, compact_ballots: slot_floor.is_some(), body_hints: BTreeMap::new() };
+        let (cert, c) = if round.compact_ballots && view != 0 {
+            let fresh = async {
+                let promises_ms = start.elapsed().as_millis();
+                let c = host.candidate(&b, slot_floor, Some(view)).await?;
+                log::debug!(target: "silt::finality",
+                            "Fresh retry height={} view={} promises_ms={} build_and_window_ms={} block_bytes={}",
+                            ctx.instance.height, view, promises_ms, start.elapsed().as_millis() - promises_ms, c.body.len());
+                Ok(c)
+            };
+            driver::certify_fresh(&ctx, view, &v.leader, fresh, &mut round).await?
+        } else {
+            let proposal = host.candidate(&b, slot_floor, None).await?;
+            driver::certify(&ctx, view, &v.leader, proposal, &mut round).await?
+        };
         host.accept(c.clone(), cert.clone(), host.network.local_peer_id())?;
-        let publication = Message::Publish(c, cert);
         if slot_floor.is_some() {
             // This certificate has already passed both voting phases and the
             // import verifier. The very next height may select this same
             // proposer. Receivers can also request a missed proof on catch-up.
-            let receipts = host.dispatch(publication).await?;
+            let peers = host.dispatch_publication(c, cert, &round.body_hints).await?;
             log::debug!(target: "silt::finality", "Queued certified height={} view={} peers={} elapsed_ms={}",
-                        ctx.instance.height, view, receipts.len(), start.elapsed().as_millis());
+                        ctx.instance.height, view, peers, start.elapsed().as_millis());
         } else {
-            host.broadcast(publication).await?;
+            host.broadcast(Message::Publish(c, cert)).await?;
         }
     }
     Ok(())
@@ -1101,6 +1423,7 @@ pub(crate) struct Tasks {
     pub sync: Arc<SyncingService<Block>>,
     pub max_blocks_per_request: u32,
     pub protocol: ProtocolName,
+    pub compact_protocol: ProtocolName,
     pub receiver: async_channel::Receiver<IncomingRequest>,
     pub imports: Box<dyn ImportQueueService<Block>>,
 }
@@ -1123,6 +1446,7 @@ pub(crate) fn start(
         sync: p.sync,
         max_blocks_per_request: p.max_blocks_per_request,
         protocol: p.protocol,
+        compact_protocol: p.compact_protocol,
         imports: Mutex::new(p.imports),
         voter,
     });
@@ -1135,7 +1459,7 @@ pub(crate) fn start(
                 let message = driver::decode_wire::<Message>(&req.payload);
                 #[cfg(feature = "localnet-delayed-commit")]
                 let delayed = match &message {
-                    Ok(Message::Ballot(Request::Commit { prepared, .. })) => {
+                    Ok(Message::Ballot(Request::Commit { prepared, .. }) | Message::CommitStored(_, prepared)) => {
                         let height = prepared.value.height;
                         std::fs::read_to_string("/silt/delay-commit-heights").ok()
                             .filter(|file| file.lines().any(|row| row.trim().parse::<u64>() == Ok(height)))
@@ -1143,9 +1467,10 @@ pub(crate) fn start(
                     }
                     _ => None,
                 };
-                let result = message
-                    .and_then(|m| inbound.handle(m, req.peer))
-                    .map(|r| r.encode())
+                let result = message.and_then(|m| inbound.handle(m, req.peer));
+                #[cfg(feature = "localnet-delayed-commit")]
+                let delayed = delayed.filter(|_| matches!(&result, Ok(Response::Ballot(Reply::Vote(_)))));
+                let result = result.map(|r| r.encode())
                     .and_then(|r| {
                         (r.len() <= MAX_WIRE_BYTES)
                             .then_some(r)
@@ -1159,7 +1484,7 @@ pub(crate) fn start(
                 // Only the explicit localnet fixture delays the original reply.
                 // The real vote has already been recorded; serve reads concurrently.
                 #[cfg(feature = "localnet-delayed-commit")]
-                if let Some(h) = delayed.filter(|_| response.result.is_ok()) {
+                if let Some(h) = delayed {
                     log::info!(target: "silt::finality", "Delayed original commit reply height={h}");
                     tokio::spawn(async move {
                         tokio::time::sleep(Duration::from_millis(1200)).await;
