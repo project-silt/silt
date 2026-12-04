@@ -317,7 +317,7 @@ def rotate_session(args, identity):
 
 
 def bond(args, identity):
-    require(identity.get("scheme") != BITTENSOR_SCHEME, "a chain validator self-bond requires an ML-DSA-65 wallet; an sr25519 holder can nominate")
+    require(identity.get("scheme") != BITTENSOR_SCHEME, "a chain validator self-bond requires an ML-DSA-65 Silt wallet")
     chain = chain_for(args, signing=True)
     key = signing_key(args, identity)
     # Before staking begins the newest spendable mining rewards may be provisional.
@@ -334,7 +334,7 @@ def bond(args, identity):
     encrypted = key.stat().st_size != 32 if isinstance(key, Path) else False
     if account["stake"]["bonded"] == 0 and (session_key is not None or encrypted):
         require(preview["spec_version"] >= 31,
-                "a first bond with separate validator keys requires Silt v31; ordinary wallets can nominate on earlier networks")
+                "this network does not support a separate validator signing key on the first bond")
         session_key = session_key or wallet_dir(args) / "validator-session.key"
         if not session_key.exists():
             local(args.wallet_bin, "keygen-session", session_key)
