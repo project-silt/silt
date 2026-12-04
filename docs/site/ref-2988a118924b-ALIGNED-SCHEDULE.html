@@ -71,12 +71,50 @@
 <p>On the final candidate all five nodes agreed on <strong>99 consecutive heights and consecutive slots</strong> from block 43 through 141. The validator with the adjusted clock signed all 99 final certificates. Block 139 included the entire 32-transfer burst. The 99 heights issued <strong>24.75 SILT</strong>. The wallets paid <strong>0.034 SILT</strong> in fees for 34 transfers. The four validators’ spendable balances rose by exactly <strong>24.784 SILT</strong> in total.</p>
 <p>Both schedules used every slot in the 96 matched intervals with the validator online. The observer's median time from the start of a slot to finality was about 1.2 seconds on the control and 2.0 seconds on the final candidate. The candidate waits for its proposal window to give other validators time to enter the slot. These local trials establish accounting and agreement under the measured conditions. They do not establish faster observed finality or a lower field miss rate. <a href="repository.html#ref-1c1356017c5e">Control per-height record</a> · <a href="ref-367e58267515-verified-aligned-live-offset.html">Final candidate per-height record</a></p>
 <p>In a separate run we stopped the validator scheduled to propose block 42. One turn went unused. Three validators finalized the height in the first recovery round, <strong>6.009 seconds</strong> after its parent. Its child paid only those three for signing it. The returning validator signed block 45, and all five nodes agreed at block 49. Each of the 15 audited heights paid once. <a href="ref-4348ecfa4805-verified-aligned-missed-turn.html">Missing proposer and restored signer</a></p>
+<p>In a longer outage, one of the four validators stayed offline throughout blocks 42–73. The other three finalized all 32 blocks in 119.881 seconds, averaging 3.746 seconds per block. The absent validator was due to propose eight times. Each time, one three-second turn passed empty before a replacement finalized the block. The other 24 heights used consecutive slots. A signed transfer of 0.01 SILT finalized in recovery block 58, 6.129 seconds after its parent. The 32 blocks issued 8 SILT and distributed the 0.001 SILT transfer fee. The returning validator signed block 74. Through block 78 all five nodes independently reported the same hash and reward credits for each measured height. <a href="repository.html#ref-1fd58e9df23d">Sustained outage and transfer record</a></p>
 <p>An intermediate build with the same Wasm also completed the matched run. The final host checks a fresh ballot against its arrival time and limits the time a proposer spends starting optional transactions. The table reports the final executable. A build shared the Docker host during part of the control and intermediate measurements. <a href="repository.html#ref-f6a6095584ff">Intermediate host record</a></p>
+<h2 id="recovery-with-a-slow-observer">Recovery with a slow observer</h2>
+<p>This trial adds a sixth node. It receives blocks and has no vote. Its outbound network traffic takes an extra 1.7 seconds. A separate observer on a fast connection measures finality. After six baseline intervals, one elected validator goes offline. A funded wallet sends a transfer during the outage. The runner checks the slow observer's connections when the transfer finalizes. All six nodes must ultimately agree on the entire measured block and reward history.</p>
+<p>On the original node, the five fully observed intervals with every validator online had a median of 11.836 seconds. During the eight-height outage the longest interval was 54.151 seconds. The validators sometimes waited for the slow observer when exchanging retry messages and announcing an already finalized block. They also depended on a background network task to clear locally finalized proposal data before signing the next proposal. The corrected node can authenticate a retry quorum, announce the certificate to peers, and clear one bounded page of locally finalized data without waiting for that observer. <a href="repository.html#ref-b9e4f8ffa0d3">Original node</a> · <a href="repository.html#ref-066395b7c08a">Intermediate node with expedited retry and announcement</a></p>
+<p>With the corrected node, the same five fully observed baseline intervals had a median of <strong>3.033 seconds</strong>. With one validator offline throughout heights 45–56, all nine online proposers delivered in their assigned turn. The three replacement blocks arrived <strong>6.358, 5.892 and 5.988 seconds</strong> after their respective parents. Each used one extra slot. The 12 heights issued <strong>3 SILT</strong>, and a 0.01 SILT transfer finalized at height 51 with a 0.001 SILT fee. During restart, one more turn went empty at height 57, which included the returning validator’s signature. Heights 58–61 then used consecutive slots. All six nodes returned matching hashes and reward histories through height 61. The observer’s first snapshot can occur partway through a block, so the baseline interval summaries omit its first partial measurement. <a href="ref-fead2e194dd4-verified-slow-observer-recovery.html">Corrected node, per-height payments and timing checks</a></p>
+<p>All tests ran in local Docker. Part of the original measurement overlapped a build. The durations are examples from these runs. The corrected run also checks the slot and proposer for every height from the baseline through the outage. The runtime Wasm was identical across all three binaries.</p>
 <h2 id="conditions-and-checks">Conditions and checks</h2>
 <p>Each validator adds 100 ms of outbound delay on both peer interfaces. Five TCP round trips between validators confirm that the delay is active. One validator starts with its wall clock 350 ms ahead. After it reconnects, the runner waits eight additional finalized heights, then observes 48 intervals. It switches the same running process to 350 ms behind and observes another 48 intervals. A readback from inside the node confirms the two offsets and the same process ID at reversal. Its monotonic timeout clock stays untouched.</p>
 <p>During each phase, a separate funded wallet sends 0.01 SILT to another account. On the final candidate, a 32-transfer burst follows those two windows while the slow clock and network delay remain active. The runner requires final inclusion and checks the sender’s successive nonces, both account balances and each fee. Each finalized height must extend the previous hash and advance the slot. The runner independently checks its two voting phases, scheduled issuance and actual per-signer reward split. A payment’s fee is credited alongside that height’s subsidy. All five nodes independently read back every measured block hash and all four reward credits.</p>
 <p>The observer polls every 50 ms. The encoded slot number locates the scheduled three-second interval. The time between two finalized arrivals also includes block construction, voting and network delivery. All nodes share one Docker host. The burst tests a short period of transfer activity.</p>
 <h2 id="reproduce">Reproduce</h2>
+<h3 id="compare-two-public-networks">Compare two public networks</h3>
+<p>On December 3, 2026, each of these pairs of consecutive blocks spanned one unused slot. The canonical headers contain the slot numbers. The timestamp calls in the blocks give the elapsed time.</p>
+<table>
+<thead>
+<tr>
+<th>Network</th>
+<th style="text-align:right">Slot duration</th>
+<th>Parent and child</th>
+<th style="text-align:right">Time between block timestamps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bittensor Finney</td>
+<td style="text-align:right">12 s</td>
+<td><a href="https://taostats.io/block/9640558/extrinsics">9,640,558</a> → <a href="https://taostats.io/block/9640559/extrinsics">9,640,559</a></td>
+<td style="text-align:right">24 s</td>
+</tr>
+<tr>
+<td>Polkadot relay chain</td>
+<td style="text-align:right">6 s</td>
+<td><a href="https://polkadot.subscan.io/block/34148241">34,148,241</a> → <a href="https://polkadot.subscan.io/block/34148242">34,148,242</a></td>
+<td style="text-align:right">12 s</td>
+</tr>
+</tbody>
+</table>
+<p>Finney uses Aura to schedule block producers. Polkadot’s BABE gives each slot a secondary author as well as any primary authors selected by lottery. A scheduled author still has to deliver its block. GRANDPA finalizes blocks separately. These two examples establish that a turn can go unused on either mainnet. The cause of each gap and the moment an observer saw finality are unknown. The Silt outage measurement above times when its observer saw successive blocks become final. <a href="https://github.com/RaoFoundation/subtensor/blob/main/runtime/src/lib.rs">Bittensor runtime</a> · <a href="https://developers.polkadot.com/blog/polkadot-consensus-part-3-babe/">Polkadot’s description of BABE</a> · <a href="https://wiki.polkadot.com/learn/learn-consensus/">Polkadot consensus and finality</a></p>
+<p>Run the verifier from the repository root. Each command checks both header hashes, the parent and child heights, the slots and the timestamps against the public RPC. Omit <code>--online</code> to verify the saved records offline. <a href="repository.html#ref-8a0c3a76527a">Finney record</a> · <a href="repository.html#ref-cea3132438ad">Polkadot record</a></p>
+<pre><code class="language-sh">python3 substrate/localnet/cadence_rehearsal/check_finney_slot.py --network finney --online
+python3 substrate/localnet/cadence_rehearsal/check_finney_slot.py --network polkadot --online
+</code></pre>
+<h3 id="reproduce-the-silt-runs">Reproduce the Silt runs</h3>
 <p>From the repository root, use the earlier shared-slot fixture for the control and the aligned-slot operator image for the candidate. Build the final candidate using the <a href="ref-d8b8012c9ccc-README.html">operator build instructions</a>. Select fresh output paths. The wallet and custody binaries must be in the same host directory. The <code>silt-test:local-netem</code> helper uses iproute2 as described in the <a href="ref-04610bae54c5-SHARED-SLOT-SOAK.html">earlier soak rehearsal</a>.</p>
 <pre><code class="language-sh">python3 substrate/localnet/cadence_rehearsal/shared_soak.py \
   --runtime-version 32 --image silt-sdk:shared-slots-v32 --live-switch \
@@ -89,9 +127,22 @@ python3 substrate/localnet/cadence_rehearsal/shared_soak.py \
 python3 substrate/localnet/cadence_rehearsal/missed_turn.py \
   --runtime-version 33 --image silt-sdk:aligned-slots-v33-final --wallet &quot;$SILT_WALLET_BIN&quot; \
   --output missed-turn.json
+python3 substrate/localnet/cadence_rehearsal/missed_turn.py \
+  --runtime-version 33 --image silt-sdk:aligned-slots-v33 --wallet &quot;$SILT_WALLET_BIN&quot; \
+  --offline-blocks 32 --transfer --output sustained-outage.json
+</code></pre>
+<p>To exercise the slow observer, use the same earlier image for that peer in both runs. The final command checks that each online proposer's block used its turn and that replacing an offline proposer cost at most one empty turn. It also records the heights of any exceptions.</p>
+<pre><code class="language-sh">python3 substrate/localnet/cadence_rehearsal/missed_turn.py \
+  --runtime-version 33 --image silt-sdk:aligned-slots-v33 --wallet &quot;$SILT_WALLET_BIN&quot; \
+  --slow-observer-image silt-sdk:aligned-slots-v33 --slow-observer-ms 1700 \
+  --offline-blocks 8 --transfer --output observer-control.json
+python3 substrate/localnet/cadence_rehearsal/missed_turn.py \
+  --runtime-version 33 --image silt-sdk:aligned-slots-v33-r1 --wallet &quot;$SILT_WALLET_BIN&quot; \
+  --slow-observer-image silt-sdk:aligned-slots-v33 --slow-observer-ms 1700 \
+  --offline-blocks 12 --transfer --expect-only-offline-misses --output observer-recovery.json
 </code></pre>
 <p>To check compatibility, start a network with the earlier runtime and join it with the current node after its first staking blocks. The test compares each finalized block, its state root and cumulative issuance across the handoff. <a href="ref-09e62ca84d2d-verified-aligned-legacy-replay.html">Replay record</a></p>
 <pre><code class="language-sh">python3 substrate/localnet/cadence_rehearsal/replay_unslotted.py \
   --wallet &quot;$SILT_WALLET_BIN&quot; --output existing-network.json
 </code></pre>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#measured-results">Measured results</a><a href="#conditions-and-checks">Conditions and checks</a><a href="#reproduce">Reproduce</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#measured-results">Measured results</a><a href="#recovery-with-a-slow-observer">Recovery with a slow observer</a><a href="#conditions-and-checks">Conditions and checks</a><a href="#reproduce">Reproduce</a></aside></div></body></html>

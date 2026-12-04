@@ -93,7 +93,7 @@ def main():
     parser.add_argument("--version", help="exact version to request from TestPyPI")
     parser.add_argument("--sha256", help="expected release wheel digest")
     parser.add_argument("--wallet-bin", type=Path, help="operator wallet override; defaults to helpers in the pinned wheel")
-    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33", help="operator's local Docker image")
+    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r1", help="operator's local Docker image")
     parser.add_argument("--output", type=Path, required=True, help="new JSON verification record")
     args = parser.parse_args()
     if args.output.exists():

@@ -58,9 +58,9 @@ On a five-node practice network, mining continued past the short profile’s nom
 
 During NPoS, a validator proposes the next block and the others check and sign it. A wallet shows the block as **final** once its node has verified enough signatures. If a proposal starts at 12:00:03 and enough signatures reach your node at 12:00:04, your payment becomes final there at 12:00:04. Actual network delays vary.
 
-Fresh personal and private testnets use the same three-second clock once staking starts. Every validator sees the same numbered turns. The proposer starts 0.8 to 1.55 seconds into its turn so that a small difference between clocks is less likely to make peers reject an early proposal. Each new block must use a later turn than its parent. A turn can pass empty if the proposer is offline or too few signatures arrive. The next producer can then finish the pending height. Each produced height earns one subsidy.
+On fresh personal and private testnets, the validators take turns proposing a block. A new turn starts every three seconds. If the assigned validator is offline, the others briefly wait for its proposal because a slow connection can look the same as an outage. Once enough validators agree to move on, a replacement can propose the next block. The turn that went empty adds no block and pays no reward.
 
-For example, the scheduled turns can begin at 12:00:00, 12:00:03 and 12:00:06. A wallet may receive the corresponding finalized blocks at slightly different intervals as the signatures travel. A saved network keeps the schedule selected at its genesis. [Timing measurements and missed proposer rehearsal](../substrate/localnet/cadence_rehearsal/ALIGNED-SCHEDULE.md)
+For someone sending a payment, a missed turn means extra waiting. In one local test, a validator went offline just before it was due to propose. The next block became final about six seconds after its parent. The other three validators signed it, and it earned the usual block reward once. A saved network keeps the schedule selected at its genesis. [Timing measurements, outage tests and mainnet comparisons](../substrate/localnet/cadence_rehearsal/ALIGNED-SCHEDULE.md)
 
 ## Publishing and approving upgrades
 

@@ -1,0 +1,43 @@
+{
+  "network": "Polkadot relay chain",
+  "rpc": "https://rpc.polkadot.io",
+  "genesis": "0x91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3",
+  "observed_utc": "2026-12-04",
+  "slot_duration_ms": 6000,
+  "blocks": [
+    {
+      "hash": "0xda7505da6af9b28ec0eeb4c1673cf5f57f8282f4dbf0e32c692e6c7bef6a75de",
+      "header": {
+        "parentHash": "0x6ad44c1b8710e03279ab1a24a4c6c4fb02f8f62d5e7f82dd5f3638d165b33957",
+        "number": "0x2090f91",
+        "stateRoot": "0x7724701beb9a5db54f2fbefdd8258609189651291bc1c5cc579d2bc19affbb71",
+        "extrinsicsRoot": "0xba77ee312780ac403f2e4ed5376aae8099afd47151afa89a60dfe29b3fca83d4",
+        "digest": {
+          "logs": [
+            "0x0642414245b50103320100001f41d811000000007285fd2478be7fe61155a59c00304232a782744fb5be2335f9d355bcebb9d16413d6631aea07dcb9180310877286e89ada6c11d2653bd9891883fb6c4c6a8502c3e008775bcb2a1a11eb4903eb32ef712c8923ccd620ebfa536aa235ddc29505",
+            "0x044245454684033c1a0197b3b8046195fdfdd35dc6f310d0dd7d57335e25a319d5e6f4e5aedeb6",
+            "0x054241424501015c92d409fee5974ac8cb6b5ab532e7478af55565f770e3920627b820ced3db32baeb44d9ba2cfed5387066f895ed153953a691c2fe62321e03e996b37d75738a"
+          ]
+        }
+      },
+      "timestamp_extrinsic": "0x280503000b9046763ca201"
+    },
+    {
+      "hash": "0x8cbef119eb16d6f60ee14024db01ab8da44d91d2c18c7146c907bba97438f390",
+      "header": {
+        "parentHash": "0xda7505da6af9b28ec0eeb4c1673cf5f57f8282f4dbf0e32c692e6c7bef6a75de",
+        "number": "0x2090f92",
+        "stateRoot": "0xbfdc27059fceb3d1469c6218f8745246de7ef39c34ffb142252e351ca0415cbd",
+        "extrinsicsRoot": "0xf8757194c612fd41ce414e25fbee36c86be684d77c25153bd2a4b81a38e00242",
+        "digest": {
+          "logs": [
+            "0x0642414245b50103940000002141d81100000000a8c07d0e77aaf5431595b1732876c1c75abdc33d74943cac41aa036eb9b9c0055e4ccce6db76ee36300afbbf682717d938da53b098001e816cf7b36570af8f02fc414523ea07215f2f03d54f5faf7cba0263880b2f8937f304cd1cd18044ac09",
+            "0x044245454684030e56799b961a77add1a48fa55a70bc359004d6f474e0884bfbdb5055afa100af",
+            "0x054241424501011254a83cc0a7b0b53918f0c95747810a1dfe444b6589a7709d9bd94cc182681aab0545d139145bf18aa92b8b048f3c752fbe77475368040dcbe2e532d49a1d84"
+          ]
+        }
+      },
+      "timestamp_extrinsic": "0x280503000b7075763ca201"
+    }
+  ]
+}

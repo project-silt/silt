@@ -1,0 +1,14 @@
+{
+  "originalImage": "sha256:eea063d756403cb94b09560a58b82593db83b1987de0d02098f7143edd4921ab",
+  "joiningImage": "sha256:2ff9806d2e6e6fe842fe1723d0288b1bad55ffcc5b103354d38807ead34e1bf5",
+  "genesis": "0xd2271e1293f9ee224ff38db55035fd934170bfa3ba3b1e8daaa0945fdb119104",
+  "originalRuntime": 32,
+  "terminalMiningHeight": 32,
+  "finalizedBeforeJoin": 37,
+  "checkedThrough": 40,
+  "matchedHeights": 41,
+  "matchedFinalizedHash": "0x2992a75933cdbd955d44496a0a175c9618a60e91d73307740e0db3e0cec4154f",
+  "matchedStateRoot": "0xf19c6798bdd0d5a10888dac799b7f3e9d5fb48f3784cc98773c9234846c13524",
+  "finalPowGrains": 8000000000,
+  "finalPosGrains": 2000000000
+}

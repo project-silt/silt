@@ -25,6 +25,11 @@ pub struct Context {
 }
 
 impl Context {
+    fn checked_wish(&self, wish: &Wish) -> Result<(Account, u64)> {
+        let signer = checkpoint::check_wish(&self.instance, wish, &self.committee())?;
+        Ok((signer, wish.view))
+    }
+
     /// Rotate the coordinator by height and on a quorum-authorized retry. The
     /// proposer has no authority to finalize independently of the elected voters.
     pub fn leader(&self, view: u64) -> Result<Account> {
@@ -119,7 +124,7 @@ impl Replica {
         self.signer.checkpoint_journal_digest(&self.dir, instance)
     }
 
-    fn advance(&mut self, ctx: &Context, wish: Option<&Wish>) -> Result<&ViewClock> {
+    fn advance(&mut self, ctx: &Context, verified_wish: Option<(Account, u64)>) -> Result<&ViewClock> {
         if !ctx
             .members
             .iter()
@@ -131,8 +136,8 @@ impl Replica {
         let floor = self.signer.promised_view(&self.dir, inst)?.unwrap_or(0);
         let clock =
             ViewClock::current(&mut self.clock, inst, floor, Some(&self.signer), &self.dir)?;
-        if let Some(wish) = wish {
-            clock.receive(wish, &ctx.committee())?;
+        if let Some((who, view)) = verified_wish {
+            clock.record(who, view);
         }
         clock.tick(&self.dir, &self.signer, &ctx.committee())?;
         Ok(clock)
@@ -146,8 +151,15 @@ impl Replica {
 
     /// Process a verified peer's returned wish even when it arrives between scheduler ticks.
     pub fn receive_wish(&mut self, ctx: &Context, wish: &Wish) -> Result<()> {
-        self.advance(ctx, Some(wish))?;
+        self.advance(ctx, Some(ctx.checked_wish(wish)?))?;
         Ok(())
+    }
+
+    /// Only authenticated external replies enter the tally. Errors advancing
+    /// the local signing journal still propagate to the caller.
+    pub fn retry_view(&mut self, ctx: &Context, reply: Option<&Wish>) -> Result<u64> {
+        let verified = reply.and_then(|wish| ctx.checked_wish(wish).ok());
+        Ok(self.advance(ctx, verified)?.view)
     }
 
     /// The callback checks the entire block and its parent, local slot/clock,
@@ -169,7 +181,10 @@ impl Replica {
         }
         let c = ctx.committee();
         match request {
-            Request::Wish(_, wish) => Ok(Reply::Wish(self.advance(ctx, Some(wish))?.own.clone())),
+            Request::Wish(_, wish) => {
+                let verified = ctx.checked_wish(wish)?;
+                Ok(Reply::Wish(self.advance(ctx, Some(verified))?.own.clone()))
+            }
             Request::Promise(_, view) => {
                 if *view < checkpoint::FIRST_LOGICAL_VIEW || self.advance(ctx, None)?.view != *view
                 {

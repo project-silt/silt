@@ -10,7 +10,7 @@ use crate::{
     Block,
 };
 use codec::{Decode, DecodeAll, Encode};
-use futures::{stream::FuturesUnordered, StreamExt};
+use futures::{channel::oneshot, stream::FuturesUnordered, StreamExt};
 use sc_client_api::{AuxStore, BlockBackend};
 use sc_consensus::import_queue::ImportQueueService;
 use sc_network::{
@@ -21,7 +21,7 @@ use sc_network::{
 };
 use sc_network_sync::SyncingService;
 use silt_consensus::{
-    checkpoint::Certificate,
+    checkpoint::{Certificate, Wish},
     driver::{self, Candidate, Context, PeerRound, Replica, Reply, Request, MAX_WIRE_BYTES},
     Proposal, Signer, Vote,
 };
@@ -40,6 +40,25 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 type Result<T> = std::result::Result<T, String>;
+type NetworkReply = std::result::Result<(Vec<u8>, ProtocolName), sc_network::RequestFailure>;
+
+// start_request queues the packet immediately. The channel carries only the
+// eventual answer. The Litep2p backend sends a queued request even if the
+// caller subsequently drops its answer receiver.
+fn queue_packets<P>(
+    peers: impl Iterator<Item = P>,
+    packet: Vec<u8>,
+    mut send: impl FnMut(P, Vec<u8>, oneshot::Sender<NetworkReply>),
+) -> Result<Vec<oneshot::Receiver<NetworkReply>>> {
+    if packet.len() > MAX_WIRE_BYTES {
+        return Err("overlarge checkpoint packet".into());
+    }
+    Ok(peers.map(|peer| {
+        let (tx, rx) = oneshot::channel();
+        send(peer, packet.clone(), tx);
+        rx
+    }).collect())
+}
 
 #[derive(Encode, Decode, PartialEq, Eq)]
 struct JournalWitness {
@@ -276,6 +295,80 @@ impl Voter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn certified_proposer_can_take_its_next_turn_while_receipts_are_held() {
+        use silt_consensus::checkpoint::{Instance, FIRST_LOGICAL_VIEW};
+        let mut ctx = Context {
+            equal_votes: true, min_stake: 3, min_signers: 3,
+            members: [1, 2, 3, 4].map(|i| ([i; 32], 1)).into(),
+            instance: Instance { genesis: [1; 32], anchor: [2; 32], height: 42 },
+        };
+        let replacement = ctx.leader(FIRST_LOGICAL_VIEW).unwrap();
+        let mut delivered = Vec::new();
+        let mut held = Vec::new();
+        let bytes = b"already verified certificate at height 42".to_vec();
+        let receipts = queue_packets(0..5, bytes.clone(), |peer, body, tx| {
+            delivered.push((peer, body));
+            held.push(tx);
+        }).unwrap();
+        drop(receipts);
+        ctx.instance.height += 1;
+        assert_eq!(ctx.leader(0).unwrap(), replacement);
+        assert_eq!(delivered, (0..5).map(|peer| (peer, bytes.clone())).collect::<Vec<_>>());
+        assert_eq!(held.len(), 5);
+    }
+
+    #[test]
+    fn retry_uses_authenticated_quorum_without_waiting_for_a_slow_observer() {
+        use futures::channel::mpsc;
+        use silt_consensus::checkpoint::{Instance, FIRST_LOGICAL_VIEW};
+        let rt = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        rt.block_on(async {
+            let dirs = [(); 4].map(|_| tempfile::tempdir().unwrap());
+            let keys = [1, 2, 3, 4].map(|seed| Signer::from_seed(&[seed; 32]));
+            let ctx = Context {
+                instance: Instance { genesis: [1; 32], anchor: [2; 32], height: 42 },
+                members: keys.iter().map(|key| (key.account(), 1)).collect(),
+                equal_votes: true,
+                min_signers: 3,
+                min_stake: 3,
+            };
+            let target = FIRST_LOGICAL_VIEW;
+            let wishes: [Wish; 4] = std::array::from_fn(|i| {
+                keys[i].checkpoint_wish(dirs[i].path(), &ctx.instance, target).unwrap()
+            });
+            let voter = || Replica::new(Signer::from_seed(&[1; 32]), dirs[0].path().into()).unwrap();
+            let mut replica = voter();
+            let (tx, replies) = mpsc::unbounded();
+            // The source stays connected until after the decision. Duplicated
+            // replies from one voter and an empty observer reply cannot rotate.
+            tx.unbounded_send(None).unwrap();
+            let other_height = Instance { height: 43, ..ctx.instance.clone() };
+            let irrelevant = keys[2].checkpoint_wish(dirs[2].path(), &other_height, target).unwrap();
+            tx.unbounded_send(Some(irrelevant)).unwrap();
+            tx.unbounded_send(Some(wishes[1].clone())).unwrap();
+            tx.unbounded_send(Some(wishes[1].clone())).unwrap();
+            let mut decide = Box::pin(wait_for_retry_view(replies, target, |reply|
+                replica.retry_view(&ctx, reply)));
+            assert!(tokio::time::timeout(Duration::from_millis(50), &mut decide).await.is_err());
+            tx.unbounded_send(Some(wishes[2].clone())).unwrap();
+            let view = tokio::time::timeout(Duration::from_secs(1), decide).await.unwrap().unwrap();
+            assert_eq!(view, target);
+            assert_ne!(ctx.leader(view).unwrap(), ctx.leader(0).unwrap());
+
+            // A separate receiver might never return any wishes at all. The
+            // same wait also notices a quorum learned on the inbound path.
+            let new_replica = Mutex::new(voter());
+            let mut inbound = Box::pin(wait_for_retry_view(futures::stream::pending(), target, |reply|
+                new_replica.lock().unwrap().retry_view(&ctx, reply)));
+            assert!(tokio::time::timeout(Duration::from_millis(50), &mut inbound).await.is_err());
+            for w in &wishes[1..3] {
+                new_replica.lock().unwrap().receive_wish(&ctx, w).unwrap();
+            }
+            assert_eq!(tokio::time::timeout(Duration::from_secs(1), inbound).await.unwrap().unwrap(), target);
+        });
+    }
 
     #[test]
     fn rewound_checkpoint_requests_the_missing_forward_fork() {
@@ -578,7 +671,8 @@ impl Host {
                 }
                 // The SDK database stores the executed, exact bytes before the signing
                 // journal can emit a vote. A retried coordinator can fetch these bytes.
-                self.retained.remember(candidate)
+                let finalized = shared.then(|| self.verifier.client.info().finalized_number);
+                self.retained.remember(candidate, finalized)
             })
         })?;
         if let (Request::Commit { prepared, .. }, Reply::Vote(vote)) = (request, &reply) {
@@ -631,7 +725,19 @@ impl Host {
 
     fn handle(&self, message: Message, peer: PeerId) -> Result<Response> {
         match message {
-            Message::Ballot(r) => Ok(Response::Ballot(self.ballot_reply(&r)?)),
+            Message::Ballot(r) => {
+                let reply = self.ballot_reply(&r);
+                if let (Some(_), Err(error)) = (&self.voter, &reply) {
+                    match &r {
+                        Request::Prepare { instance, view, .. } =>
+                            log::debug!(target: "silt::finality", "Prepare deferred height={} view={} reason={error}", instance.height, view),
+                        Request::Commit { instance, prepared, .. } =>
+                            log::debug!(target: "silt::finality", "Commit deferred height={} view={} reason={error}", instance.height, prepared.view),
+                        _ => {}
+                    }
+                }
+                Ok(Response::Ballot(reply?))
+            }
             Message::SavedCommit(id) => {
                 Ok(Response::SavedCommit(id.lookup(&*self.verifier.client)?))
             }
@@ -731,6 +837,34 @@ impl Host {
         self.responses(message, |_| Replies::Waiting).await
     }
 
+    async fn dispatch(&self, message: Message) -> Result<Vec<oneshot::Receiver<NetworkReply>>> {
+        let peers = self.sync.peers_info().await.map_err(|e| e.to_string())?;
+        queue_packets(peers.into_iter().map(|(peer, _)| peer), message.encode(), |peer, bytes, tx| {
+            self.network.start_request(peer, self.protocol.clone(), bytes, None, tx,
+                                       IfDisconnected::ImmediateError)
+        })
+    }
+
+    async fn relay_retry_wish(&self, voter: &Voter, ctx: &Context, wish: Wish) -> Result<u64> {
+        let target = wish.view;
+        // Enqueue delivery to everyone before reading the first answer. Peers
+        // still catching up receive our wish even if we already entered its view.
+        let pending = self.dispatch(Message::Ballot(Request::Wish(ctx.instance.clone(), wish))).await?;
+        let replies: FuturesUnordered<_> = pending.into_iter().map(|receive| async move {
+                let (bytes, _) = receive.await.ok()?.ok()?;
+                match driver::decode_wire(&bytes).ok()? {
+                    Response::Ballot(Reply::Wish(wish)) => wish,
+                    _ => None,
+                }
+        }).collect();
+        wait_for_retry_view(replies, target, |reply| {
+            if u64::from(self.verifier.client.info().finalized_number) >= ctx.instance.height {
+                return Err("checkpoint already finalized".into());
+            }
+            voter.guarded(&self.verifier.client, ctx, |r| r.retry_view(ctx, reply))
+        }).await
+    }
+
     async fn request_competing_tips(&self) {
         let info = self.verifier.client.info();
         if let Ok(peers) = self.sync.peers_info().await {
@@ -758,6 +892,25 @@ impl Host {
             }
         }
     }
+}
+
+// The inbound request handler can advance the same replica independently.
+// Look again even if a connected observer is still holding its reply.
+async fn wait_for_retry_view(
+    mut replies: impl futures::Stream<Item = Option<Wish>> + Unpin,
+    target: u64,
+    mut update: impl FnMut(Option<&Wish>) -> Result<u64>,
+) -> Result<u64> {
+    let mut view = update(None)?;
+    while view < target {
+        let reply = match tokio::time::timeout(Duration::from_millis(250), replies.next()).await {
+            Ok(Some(reply)) => reply,
+            Ok(None) => break,
+            Err(_) => None,
+        };
+        view = update(reply.as_ref())?;
+    }
+    Ok(view)
 }
 
 fn fork_download_needed(best: u32, finalized: u32, peer: u32, max_blocks: u32) -> bool {
@@ -906,22 +1059,37 @@ async fn step(host: &Host) -> Result<()> {
     } else {
         v.due(&b)?;
     }
-    let (view, wish) = v.guarded(&host.verifier.client, &ctx, |r| r.tick(&ctx))?;
+    let (mut view, wish) = v.guarded(&host.verifier.client, &ctx, |r| r.tick(&ctx))?;
     if let Some(wish) = wish {
-        for (_, reply) in host
-            .broadcast(Message::Ballot(Request::Wish(ctx.instance.clone(), wish)))
-            .await?
-        {
-            if let Response::Ballot(Reply::Wish(Some(w))) = reply {
-                let _ = v.guarded(&host.verifier.client, &ctx, |r| r.receive_wish(&ctx, &w));
+        if slot_floor.is_some() {
+            view = host.relay_retry_wish(v, &ctx, wish).await?;
+        } else {
+            for (_, reply) in host
+                .broadcast(Message::Ballot(Request::Wish(ctx.instance.clone(), wish)))
+                .await?
+            {
+                if let Response::Ballot(Reply::Wish(Some(w))) = reply {
+                    let _ = v.guarded(&host.verifier.client, &ctx, |r| r.receive_wish(&ctx, &w));
+                }
             }
         }
     }
     if ctx.leader(view)? == v.leader.account() {
         let proposal = host.candidate(&b, slot_floor).await?;
+        let start = Instant::now();
         let (cert, c) = driver::certify(&ctx, view, &v.leader, proposal, &mut Round(host)).await?;
         host.accept(c.clone(), cert.clone(), host.network.local_peer_id())?;
-        host.broadcast(Message::Publish(c, cert)).await?;
+        let publication = Message::Publish(c, cert);
+        if slot_floor.is_some() {
+            // This certificate has already passed both voting phases and the
+            // import verifier. The very next height may select this same
+            // proposer. Receivers can also request a missed proof on catch-up.
+            let receipts = host.dispatch(publication).await?;
+            log::debug!(target: "silt::finality", "Queued certified height={} view={} peers={} elapsed_ms={}",
+                        ctx.instance.height, view, receipts.len(), start.elapsed().as_millis());
+        } else {
+            host.broadcast(publication).await?;
+        }
     }
     Ok(())
 }

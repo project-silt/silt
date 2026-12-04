@@ -25,7 +25,7 @@ MODE = "org.silt.personal.mode"
 META = DATA / "localnet.json"
 RAW = DATA / "chain.json"
 STAGED_RAW = DATA / ".initial-chain.json"
-DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33"
+DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33-r1"
 
 
 def docker(*args, capture=True, stdin=None):

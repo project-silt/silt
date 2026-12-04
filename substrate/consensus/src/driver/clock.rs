@@ -75,7 +75,7 @@ impl ViewClock {
         Ok(())
     }
 
-    fn record(&mut self, who: Account, view: u64) {
+    pub(super) fn record(&mut self, who: Account, view: u64) {
         let previous = self.seen.entry(who).or_default();
         *previous = (*previous).max(view);
     }

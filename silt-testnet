@@ -25,7 +25,7 @@ PARAMS = HOME_DIR / "parameters.json"
 RAW = HOME_DIR / "chain.json"
 NET = "silt-private-net"
 LABEL = "org.silt.private.instance"
-DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33"
+DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33-r1"
 ROLES = ("v1", "v2", "v3", "v4", "observer")
 KEY = "/silt/cli/accounts/operator/wallet.key"
 MESH_ARGS = [
@@ -141,7 +141,7 @@ def initialize():
     image = docker("image", "inspect", "--format", "{{.Id}}", tag)
     params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     params["mining_start_ms"] = int(time.time() * 1000)
-    if tag in (DEFAULT_IMAGE, "silt-sdk:quantum-accounts-v32"):
+    if tag in (DEFAULT_IMAGE, "silt-sdk:aligned-slots-v33", "silt-sdk:quantum-accounts-v32"):
         params["min_launch_validators"] = 4
     write_json(PARAMS, params)
     raw = json.loads(
