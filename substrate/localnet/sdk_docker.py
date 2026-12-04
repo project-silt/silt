@@ -109,11 +109,27 @@ def rehearse_market_capacity(all_nodes, cold, count):
     return depth
 
 
+def tcp_retry_settings(cap_ms):
+    if cap_ms is None:
+        return {}
+    if cap_ms not in (1000, 4000):
+        raise ValueError("Choose a tested TCP retry cap of 1000 or 4000 milliseconds.")
+    return {"net.ipv4.tcp_rto_max_ms": str(cap_ms), "net.ipv4.tcp_retries2": "255"}
+
+
+def tcp_retry_flags(cap_ms):
+    flags = []
+    for key, value in tcp_retry_settings(cap_ms).items():
+        flags.extend(["--sysctl", f"{key}={value}"])
+    return flags
+
+
 class Node:
+    log_filter = None
     blocks_pruning = "archive"
     state_pruning = "archive"
 
-    def __init__(self, index, run, image, stack, networks, subnets, raw, label, *, observer_port=None, validator=None):
+    def __init__(self, index, run, image, stack, networks, subnets, raw, label, *, observer_port=None, validator=None, tcp_retry_cap_ms=None):
         self.validator = index < 4 if validator is None else validator
         require(observer_port is None or not self.validator, "only an observer may publish RPC")
         self.observer_port = observer_port
@@ -137,6 +153,7 @@ class Node:
             label,
             "--network",
             networks[self.side],
+            *tcp_retry_flags(tcp_retry_cap_ms),
             "--ip",
             self.local,
             *(["-p", f"127.0.0.1:{observer_port}:{observer_port}"] if observer_port else []),
@@ -231,6 +248,8 @@ class Node:
             "--sync",
             "full",
         ]
+        if self.log_filter:
+            args.extend(["--log", self.log_filter])
         for p in self.peers:
             args.extend(
                 ["--reserved-nodes", f"/ip4/{self.addr(p)}/tcp/30333/p2p/{p.id}"]

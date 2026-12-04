@@ -35,6 +35,39 @@ These measurements cover one host, a funded resting ask and two buyers. Three se
 
 A separate compatibility run put one updated validator alongside three validators and an observer running the previous node binary. All five agreed through block 38. The updated producer finalized a signed transfer with legacy validators, and a legacy producer finalized a signed transfer with the updated validator. The runtime Wasm hash was identical on both binaries. [Mixed-operator ledger and signatures](verified-market-recovery-mixed-operators.json) · [Compatibility test](mixed_operator_compat.py)
 
+## Where the recovery time goes
+
+Once the two pairs can communicate, three validators still need to agree on the same block. The proposer first gathers signed replies about any proposal a validator already promised to keep. It can then recover that proposal or build a fresh one. The validators verify the proposed block, sign it in two rounds, and send the resulting certificate to the observer that serves wallets. A wallet can see the first recovered block while some orders from the outage are still queued.
+
+In a traced run with the original networking settings, the observer saw block 47 at **22.32 seconds**. The first recorded signed recovery request crossed between the pairs at **13.91 seconds**. The proposer had enough replies to determine which block it could propose at **16.60 seconds**. Its block was ready at **17.53 seconds**, it verified the final certificate at **20.20 seconds**, and the observer reported finality **2.12 seconds** later. Earlier replies were outside the original tracer’s coverage.
+
+Reconnecting a bridge restores a route. An existing TCP connection may still be waiting to resend data lost during the outage. In one control the first observed payload on an established cross-pair connection arrived about nine seconds into recovery. In the 22.32-second control, an existing connection received some payload around the first second. TCP also carries gossip and queued transactions, so seeing a working connection leaves open when a useful vote will reach the next proposer.
+
+The shorter-retry Docker profile caps the wait before Linux retransmits. The updated validator can also process a signed reply while another peer is slow. It limits each peer to one outstanding recovery request and processes the cryptography and journal write on a single background worker per validator. The next proposal still needs the usual signed quorums. The three-second slot is the normal opportunity to propose a block. The time to recover quorum and deliver a certificate depends on the connection, queued work and where the next proposal falls on the slot clock.
+
+Each row is a separate four-validator run. All five nodes agreed on block 46 during the split. Wallet times run from restoration to the observer’s first report of block 47. Both buyers kept submitting during the outage.
+
+| Operator and TCP settings | Split method | Proposer verified certificate | Observer saw finality | Trades | Rewarded blocks |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Stock operator and network | Bridge | Unmeasured | 20.13 s | 106 | 20 |
+| Stock operator with timing enabled | Bridge | 20.20 s | 22.32 s | 110 | 21 |
+| Stock operator, one-second TCP cap | Bridge | 10.20 s | 13.12 s | 80 | 17 |
+| Stock operator, one-second cap, repeat | Bridge | 5.11 s | 7.68 s | 76 | 16 |
+| Background replies, one-second cap, pilot | Bridge | 6.98 s | 9.09 s | 82 | 17 |
+| Background replies, four-second cap, pilot | Bridge | 8.58 s | 11.55 s | 68 | 15 |
+| Bounded reply worker, one-second cap | Bridge | 8.29 s | 10.77 s | 78 | 16 |
+| Bounded reply worker, one-second cap, repeat | Bridge | 6.62 s | 8.09 s | 96 | 19 |
+| Stock operator and network | Traffic filters | 21.60 s | 23.75 s | 90 | 18 |
+| Bounded reply worker, one-second cap | Traffic filters | 6.41 s | 9.00 s | 78 | 16 |
+
+Bridge runs physically detached two Docker interfaces, then reapplied the configured impairment on those interfaces after reattachment. In the traffic-filter runs, all eight original delay/loss queues remained active across isolation, release and settlement. The trace records the host time interval during which connectivity was restored. Random loss, the proposer selected for the retry and alignment to the slot clock varied between runs. The measurements cover separate local networks on one host. [Per-run timing, queue and accounting evidence](verified-partition-recovery-comparison.json)
+
+In the continuous-loss comparison, the interval from restoring connectivity to wallet-visible finality was **23.75–24.10 seconds** on the control and **9.00–9.33 seconds** on the updated operator. The range comes from the controller timing how long it took to remove all five filters. Measured from the end of removal, the updated validators accepted the first observed signed cross-group request at **1.87 seconds**, verified the proposed block’s final certificate at **6.41 seconds**, and the observer reported block 47 at **9.00 seconds**. The last trade submitted during isolation finalized at **32.55 seconds**. All 78 acknowledged trades and 16 block rewards reconciled across all five nodes in this run.
+
+The two bridge trials with shorter retries alone reached the observer in 7.68 and 13.12 seconds. The bridge trials of the final validator build using that profile reached it in 8.09 and 10.77 seconds. Those ranges overlap. This sample supports shorter TCP retries under these Docker conditions and leaves the independent timing benefit of processing replies in the background unresolved.
+
+A separate healthy run with the updated operator had a median observed block interval of **3.02 seconds** over five intervals. An offline proposer’s turn produced a **5.94-second** gap, and all five nodes agreed again at block 54. One updated validator also completed three transfers alongside three older validators and an older observer using the same runtime.
+
 ## Earlier operator measurements
 
 **30 ms delay, 10 ms jitter and 0.5% packet loss.** Both pairs and the observer stayed on block 51. The physical split lasted 31.997 seconds. With loss still active, block 52 became final 5.584 seconds after the bridge returned. All 20 orders submitted during isolation filled before the impairment was removed. They waited 10.8–37.8 seconds, with a median of 24.3 seconds. The healthy median was 2.2 seconds and the median for orders submitted during the connected, impaired phase was 3.9 seconds. All 72 trades filled once. At each of 28 audited heights the validators’ spendable balances matched their signing rewards, totaling 7.000 SILT of issuance plus 0.072 SILT in fees. [All trade timings and five-node readbacks](verified-market-partition-lossy-recovery.json)
@@ -57,4 +90,35 @@ python3 substrate/localnet/cadence_rehearsal/partition_market.py \
 python3 substrate/localnet/cadence_rehearsal/partition_market.py \
   --wallet "$SILT_WALLET_BIN" --delay-ms 30 --jitter-ms 10 --loss-percent 0.5 \
   --require-impaired-recovery --output trade-partition-lighter-loss.json
+```
+
+### Measure the recovery interval
+
+To keep packet loss active at the instant the network reunites, add `--continuous-loss-split` to the timed command below. This mode cuts traffic between the two groups with ingress filters while their interfaces remain attached. It verifies all directed routes before the split, during isolation and after recovery. The receipt records the time range in which the filters were removed and checks the identity, delay, loss settings and cumulative counters of all eight validator queues through the final ledger audit.
+
+Build the operator from the same checkout as the runner. Pass its image tag and enable event recording on the four validators and observer.
+
+```sh
+python3 substrate/localnet/cadence_rehearsal/partition_market.py \
+  --image "$SILT_OPERATOR_IMAGE" --wallet "$SILT_WALLET_BIN" --split-height 46 \
+  --sustain-impairment --recovery-timeline --output block-46-timed.json
+python3 substrate/localnet/cadence_rehearsal/recovery_timeline.py --receipt block-46-timed.json
+```
+
+Time zero is when both detached interfaces have rejoined the shared bridge, or when the controller confirms every ingress filter has been removed. The report records when all directed TCP probes succeeded, when a validator first accepted an authenticated request from a validator in the other half, and when the coordinator collected each quorum for the block that finalized. The wallet observation distinguishes the first finalized trade from the first and last trades submitted during isolation. Each node samples its clock against the host before and after the workload. The receipt includes the time alignment uncertainty and leaves unobserved phases blank. Wishes can also arrive in replies. The request marker leaves those replies unmeasured. A separate marker includes authenticated replies when all four validators report that they recorded them. A peer can enter a view before the bridge returns, so some offsets can be negative.
+
+Use `--recovery-sockets` on the same command to include kernel TCP measurements and the calibrated timeline. Four read-only helpers sample the established validator connections every 350 ms during isolation and recovery. Their reports show how long queued bytes waited, each connection’s retransmission timer, and when its receive and acknowledgment counters first advanced. These counters cover all peer traffic. The consensus timeline identifies when a validator processed a ballot. The wallet measures when a finalized trade became visible. Three seconds is the producer’s slot target.
+
+```sh
+python3 substrate/localnet/cadence_rehearsal/recovery_sockets.py --receipt block-46-timed.json
+```
+
+To analyze older runs with separately recorded sockets, append `--samples path/to/archive` to the command. The archive must contain the four matching `tcp-N.json` files. Older traces sampled the guest wall clock without measuring its offset from the host, so their cross-clock estimates carry extra uncertainty.
+
+A comparison can be rebuilt from full receipts and their original socket samples. Run the audit against the directory containing those artifacts. It verifies the recorded input hashes, reconstructs the finalized ledger digest, reconciles every signed buy with its fill and fee, and checks issuance at each audited height. Results keep physical bridge removal and ingress filtering in separate groups.
+
+```sh
+python3 substrate/localnet/cadence_rehearsal/recovery_comparison.py \
+  --source-dir "$SILT_REHEARSAL_ARTIFACTS" \
+  --verify substrate/localnet/cadence_rehearsal/verified-partition-recovery-comparison.json
 ```

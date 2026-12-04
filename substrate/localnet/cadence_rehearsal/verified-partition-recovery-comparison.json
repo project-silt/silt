@@ -1,0 +1,1079 @@
+{
+  "schema": 1,
+  "scope": "One Docker host, four validator processes and one observer; independent fresh chains.",
+  "interpretation": "A three-second slot is a production opportunity. Observer times include propagation and polling. Cross-half request markers omit replies. TCP counters include every kind of validator traffic. A socket interval crossing zero leaves delivery time relative to reattachment uncertain. Uncalibrated intervals do not include host/guest clock error. Missing measurements are null.",
+  "runs": [
+    {
+      "label": "r2-tcp",
+      "sourcesSha256": {
+        "silt-latency-r2-tcp.json": "84ea409d8660fd32315aac8d419c4e9cc984384d6884ed03f4a0b22cdb4facfd",
+        "silt-latency-r2-tcp-trace/node-0.log": "3d45dd9cd2dda19891bee714b785aec4edba1d939f3f059715696ce6eda23bd9",
+        "silt-latency-r2-tcp-trace/node-1.log": "c2e687a2def103ad1c7f494a48aed9225f1854fa7458b50bbdbd8b420b770941",
+        "silt-latency-r2-tcp-trace/node-2.log": "9f14bbddc6f55e2737311d79f8c4bf840320ca6139095e6795d666ff54dbed32",
+        "silt-latency-r2-tcp-trace/node-3.log": "73ad792a81eb97af3f50b638472270f121feea9cf99a5e2299c4e078da0c1f38",
+        "silt-latency-r2-tcp-trace/node-4.log": "c28ba1ae32a99005b96f81a5d3109c674606fd33ee9df057d1c3dea480761e66",
+        "silt-latency-r2-tcp-trace/tcp-0.json": "e9fadba48a066ac005db35abd1d98ad90339897a207193a3fcbe242d2ba94634",
+        "silt-latency-r2-tcp-trace/tcp-1.json": "3296c3adfcc0ba3de5926e3ea3cfed586e48641a64c687f4560b4847ad300ba4",
+        "silt-latency-r2-tcp-trace/tcp-2.json": "0b3041bdccc163632b65058e0d854514d3c8732f1991b26db51cb3580a706937",
+        "silt-latency-r2-tcp-trace/tcp-3.json": "348f5b63997268c16212efe0866dda533da3fe80b2173a08e3ac4be06d5252c1"
+      },
+      "nodeBinarySha256": "7bbecf54b032da05d9b3bed0b537d698fc56368c94d508eb4d5b0d0b1289f604",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1479,
+        "additionalPackets": 80644,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 35105.7,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": null
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 323.3,
+        "allTcpRoutesVerified": 4898.0,
+        "firstFinalizedBlock": 20127.5,
+        "firstFinalizedTrade": 20127.5,
+        "firstIsolatedTrade": 25262.7,
+        "allIsolatedTrades": 50218.1,
+        "firstCrossHalfRequestAccepted": null,
+        "firstCrossHalfWishRequestAccepted": null,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningViewFirstObserved": null,
+        "winningCoordinatorRoundStarted": null,
+        "winningPromiseQuorum": null,
+        "winningProposalReady": null,
+        "winningPrepareQuorum": null,
+        "winningCommitQuorum": null,
+        "winningLocalCertificateVerified": null,
+        "localCertificateToObserverMs": null
+      },
+      "coordinator": {
+        "uncalibratedCoordinatorQueue": [
+          {
+            "node": "node-3",
+            "height": 47,
+            "view": 1099511627776,
+            "queuedMs": 18770.0,
+            "roundMs": 5767,
+            "roundStartMs": 13003.0
+          }
+        ]
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            8958.0,
+            9316.6
+          ],
+          "earliestObservedAtNode": 2,
+          "peer": 1,
+          "observedDeltaBytes": 166313
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            8904.3,
+            9258.8
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 3,
+          "observedDeltaBytes": 5792
+        },
+        "calibrated": false,
+        "source": "reconstructed from four raw socket captures",
+        "allEightReceivedByIntervalMs": [
+          11368.3,
+          11722.1
+        ],
+        "baselineRtoRangeMs": [
+          21632,
+          22976
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 62,
+        "blocks": 20,
+        "successfulBuys": 106,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 53494.95,
+          "maximum": 72065.0
+        },
+        "rewardGrains": 5000000000,
+        "feeGrains": 106000000,
+        "signerCreditGrains": 5106000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "c91fffd07dcc0d33a42f9990489b82357ae11d62606a542429b5a8b2c033da4e",
+        "marketReplicaSha256": "eff8880e4bee4ff9ce7eb33cc87d540446499e3098a3addec399d2a030191ba5"
+      }
+    },
+    {
+      "label": "traced-control",
+      "sourcesSha256": {
+        "silt-latency-traced-control.json": "cc1cc03accb6d5c81d9f9d2bea5273c067d8a50a89631b95c6594f79ab09d0f6",
+        "silt-latency-traced-control-sockets/tcp-0.json": "d8ad11cd2bcbd03a91650183e57a2c5c817e9a11c68bc1c15d0321ca42dcaedc",
+        "silt-latency-traced-control-sockets/tcp-1.json": "ddc1d35575de59be12194e2c2ebfcf0c8172fbdba2c86ae4058d5896ee56d087",
+        "silt-latency-traced-control-sockets/tcp-2.json": "5abd2e52188c250fed8c03f145b681170b5564f16a7cd36f2836be40ad099950",
+        "silt-latency-traced-control-sockets/tcp-3.json": "0c861bfad9207b8e8fd2f73a3109af7dda6003ffba56e16b47815889d1079d45"
+      },
+      "nodeBinarySha256": "fe0facc4ed3f9cd785739220db415002062356426dc2bd572f570576c141b39e",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1649,
+        "additionalPackets": 94393,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32209.3,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": null
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 366.3,
+        "allTcpRoutesVerified": 3915.0,
+        "firstFinalizedBlock": 22319.9,
+        "firstFinalizedTrade": 22319.9,
+        "firstIsolatedTrade": 22319.9,
+        "allIsolatedTrades": 61080.2,
+        "firstCrossHalfRequestAccepted": 13914.7,
+        "firstCrossHalfWishRequestAccepted": 13914.7,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningCoordinatorRoundStarted": 14127.1,
+        "winningViewFirstObserved": 14127.1,
+        "winningPromiseQuorum": 16597.5,
+        "winningProposalReady": 17534.3,
+        "winningPrepareQuorum": 18504.8,
+        "winningCommitQuorum": 19840.7,
+        "winningLocalCertificateVerified": 20197.4,
+        "localCertificateToObserverMs": 2122.5
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 40.9,
+        "localWinningRoundElapsedMs": 6070.3,
+        "wishReplyTracingVoters": 0
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 7,
+        "endpointDirectionsWithAck": 7,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            731.8,
+            1172.1
+          ],
+          "earliestObservedAtNode": 2,
+          "peer": 0,
+          "observedDeltaBytes": 144
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            734.6,
+            1170.7
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 2,
+          "observedDeltaBytes": 144
+        },
+        "calibrated": true,
+        "source": "reconstructed from four raw socket captures",
+        "allEightReceivedByIntervalMs": null,
+        "baselineRtoRangeMs": [
+          331,
+          22912
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 63,
+        "blocks": 21,
+        "successfulBuys": 110,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 52994.3,
+          "maximum": 77782.3
+        },
+        "rewardGrains": 5250000000,
+        "feeGrains": 110000000,
+        "signerCreditGrains": 5360000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "176753a8db0a459ddd02298896e864108ea7388e19325596a3495b988a8b57e9",
+        "marketReplicaSha256": "a4f5ec89bbcaf8e6e197f2e603a417fc1c6b59ebaa5dd5abf8902afba8d7760c"
+      }
+    },
+    {
+      "label": "cap-only",
+      "sourcesSha256": {
+        "silt-latency-cap-only.json": "c85d1ec65d3ee1b81ec9fb53a2cc0d5f2413a39b98b25c65ab3c07617b2bf857",
+        "silt-latency-cap-only-trace/tcp-0.json": "03bd78f8f3b6309b324bb928df917dea2c3a142bbbb64c3b0325c3d4e94cf82d",
+        "silt-latency-cap-only-trace/tcp-1.json": "2e8cdb49dacbab9273694f0527dca025726695ceefdc9d3676cce86d9a953084",
+        "silt-latency-cap-only-trace/tcp-2.json": "34725d0b69ba74f563735f2fa132999a9e79494a0f83a29b2bc2bff7e17c3420",
+        "silt-latency-cap-only-trace/tcp-3.json": "f90699b0736e75101d44ebeacd5ed5b533a78660848e39bae24ae3562091875f"
+      },
+      "nodeBinarySha256": "fe0facc4ed3f9cd785739220db415002062356426dc2bd572f570576c141b39e",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1144,
+        "additionalPackets": 64023,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32281.1,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 1000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 348.5,
+        "allTcpRoutesVerified": 986.3,
+        "firstFinalizedBlock": 13123.0,
+        "firstFinalizedTrade": 13123.1,
+        "firstIsolatedTrade": 13123.1,
+        "allIsolatedTrades": 40703.7,
+        "firstCrossHalfRequestAccepted": 3197.8,
+        "firstCrossHalfWishRequestAccepted": 3197.8,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningCoordinatorRoundStarted": 5345.8,
+        "winningViewFirstObserved": 3369.3,
+        "winningPromiseQuorum": 5819.9,
+        "winningProposalReady": 7821.1,
+        "winningPrepareQuorum": 8988.8,
+        "winningCommitQuorum": 9844.7,
+        "winningLocalCertificateVerified": 10199.0,
+        "localCertificateToObserverMs": 2924.0
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 25.43,
+        "localWinningRoundElapsedMs": 4853.21,
+        "wishReplyTracingVoters": 0
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            -297.7,
+            125.1
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 2,
+          "observedDeltaBytes": 140
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            67.3,
+            477.1
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 2,
+          "observedDeltaBytes": 1448
+        },
+        "calibrated": true,
+        "source": "reconstructed from four raw socket captures",
+        "allEightReceivedByIntervalMs": [
+          772.5,
+          1181.8
+        ],
+        "baselineRtoRangeMs": [
+          1000,
+          1000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 59,
+        "blocks": 17,
+        "successfulBuys": 80,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 39440.600000000006,
+          "maximum": 57103.4
+        },
+        "rewardGrains": 4250000000,
+        "feeGrains": 80000000,
+        "signerCreditGrains": 4330000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "77089fea1d71bd2947ec2e71cdbeeb54ee1702d85c71a17329d4f7873f7607f2",
+        "marketReplicaSha256": "74774354eb3e14420c3c067bd18fb47ebb93ff4397ca7470fb06d789dac42f67"
+      }
+    },
+    {
+      "label": "combined-1s",
+      "sourcesSha256": {
+        "silt-latency-combined-1s.json": "983cee810eced064e24b7df0c7969ae911cd8e6126663e5a4ed871465aef7b71",
+        "silt-latency-combined-1s-trace/tcp-0.json": "00c25a8ecc6a633de7e1144e90c0ec5944b7fd247dbca20a53193c7a91802c25",
+        "silt-latency-combined-1s-trace/tcp-1.json": "449ef366007ef622f9594bebda9caa62e9a084f509b4505e6661749ded702573",
+        "silt-latency-combined-1s-trace/tcp-2.json": "824ba79cc3ff8e49b6d657f3f7f050e8046cbab040ee404d53e347bd6d1eb798",
+        "silt-latency-combined-1s-trace/tcp-3.json": "32005cac7572bbeb03bde37551f6282175d55502d0baddedb3e93b138c5dad5e"
+      },
+      "nodeBinarySha256": "a704ae635a33f243a6528f4defbed9f95ede3293208fde88b13d107adaa3cbed",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1195,
+        "additionalPackets": 70129,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32271.0,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 1000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 381.9,
+        "allTcpRoutesVerified": 1104.9,
+        "firstFinalizedBlock": 9090.5,
+        "firstFinalizedTrade": 9090.4,
+        "firstIsolatedTrade": 9090.4,
+        "allIsolatedTrades": 36318.6,
+        "firstCrossHalfRequestAccepted": 2091.9,
+        "firstCrossHalfWishRequestAccepted": 2091.9,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningCoordinatorRoundStarted": 2433.1,
+        "winningViewFirstObserved": 2406.1,
+        "winningPromiseQuorum": 3036.6,
+        "winningProposalReady": 4508.5,
+        "winningPrepareQuorum": 5634.9,
+        "winningCommitQuorum": 6618.5,
+        "winningLocalCertificateVerified": 6977.0,
+        "localCertificateToObserverMs": 2113.5
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 30.14,
+        "localWinningRoundElapsedMs": 4543.9,
+        "wishReplyTracingVoters": 0
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            349.1,
+            764.9
+          ],
+          "earliestObservedAtNode": 1,
+          "peer": 3,
+          "observedDeltaBytes": 24616
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            349.1,
+            764.9
+          ],
+          "earliestObservedAtNode": 1,
+          "peer": 2,
+          "observedDeltaBytes": 4344
+        },
+        "calibrated": true,
+        "source": "reconstructed from four raw socket captures",
+        "allEightReceivedByIntervalMs": [
+          1484.4,
+          1909.5
+        ],
+        "baselineRtoRangeMs": [
+          335,
+          1000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 59,
+        "blocks": 17,
+        "successfulBuys": 82,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 36455.5,
+          "maximum": 48442.2
+        },
+        "rewardGrains": 4250000000,
+        "feeGrains": 82000000,
+        "signerCreditGrains": 4332000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "da0dad6b8434e85060974d5b881a1d7666f249595ed3755280335ae3579158c4",
+        "marketReplicaSha256": "bf7b1aa15217148486041b7479dcb6f5941230828127711798b2997b0788acb9"
+      }
+    },
+    {
+      "label": "combined-4s",
+      "sourcesSha256": {
+        "silt-latency-combined-4s.json": "471a44ec1f86d007aa59a07ec05f6b3957b16f8bafef15fbb4ac2edbd0659aa8",
+        "silt-latency-combined-4s-trace/tcp-0.json": "0d77622c2867f97ca08adfd0e44a7aace1f96c926c7d98d5499712072592f6a5",
+        "silt-latency-combined-4s-trace/tcp-1.json": "657c36ff77556d415a102950c4aca9604110542906ddf3abcfebd9a2605618ad",
+        "silt-latency-combined-4s-trace/tcp-2.json": "0b3189a3db9627f75ea632af92c023385e17dde2e1601e4cc1107f99dbff5329",
+        "silt-latency-combined-4s-trace/tcp-3.json": "0b192de7df83681d406955542ca5c88f77932c22924c94e3846f1882fae2e57b"
+      },
+      "nodeBinarySha256": "a704ae635a33f243a6528f4defbed9f95ede3293208fde88b13d107adaa3cbed",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 861,
+        "additionalPackets": 52645,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32201.6,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 4000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 407.8,
+        "allTcpRoutesVerified": 2432.7,
+        "firstFinalizedBlock": 11552.1,
+        "firstFinalizedTrade": 11552.1,
+        "firstIsolatedTrade": 11552.1,
+        "allIsolatedTrades": 31583.7,
+        "firstCrossHalfRequestAccepted": 3704.6,
+        "firstCrossHalfWishRequestAccepted": 3704.6,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningCoordinatorRoundStarted": 4808.6,
+        "winningViewFirstObserved": 3854.6,
+        "winningPromiseQuorum": 5548.4,
+        "winningProposalReady": 6030.4,
+        "winningPrepareQuorum": 7273.8,
+        "winningCommitQuorum": 8224.0,
+        "winningLocalCertificateVerified": 8580.0,
+        "localCertificateToObserverMs": 2972.1
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 28.96,
+        "localWinningRoundElapsedMs": 3771.43,
+        "wishReplyTracingVoters": 0
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            1135.1,
+            1549.3
+          ],
+          "earliestObservedAtNode": 2,
+          "peer": 0,
+          "observedDeltaBytes": 1448
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            1115.5,
+            1543.9
+          ],
+          "earliestObservedAtNode": 1,
+          "peer": 3,
+          "observedDeltaBytes": 2902
+        },
+        "calibrated": true,
+        "source": "reconstructed from four raw socket captures",
+        "allEightReceivedByIntervalMs": [
+          2532.1,
+          2967.2
+        ],
+        "baselineRtoRangeMs": [
+          337,
+          4000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 57,
+        "blocks": 15,
+        "successfulBuys": 68,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 33467.4,
+          "maximum": 48105.9
+        },
+        "rewardGrains": 3750000000,
+        "feeGrains": 68000000,
+        "signerCreditGrains": 3818000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "fc1ff0fa9485a0875f446a3501d3eba784c29fe2fe5b4d467f22d81c323f364f",
+        "marketReplicaSha256": "facfa9dec3d7fb4d928fd2a7e0b1b513981733d2ca52de99c9b8030445892eb9"
+      }
+    },
+    {
+      "label": "cap-repeat",
+      "sourcesSha256": {
+        "silt-latency-cap-repeat.json": "9e6c058bb903a1467a266c36cba2d126003efab7f86c1b5380a5fc5798641709"
+      },
+      "nodeBinarySha256": "fe0facc4ed3f9cd785739220db415002062356426dc2bd572f570576c141b39e",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1046,
+        "additionalPackets": 60663,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32068.7,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 1000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 249.9,
+        "allTcpRoutesVerified": 2257.7,
+        "firstFinalizedBlock": 7684.7,
+        "firstFinalizedTrade": 7684.7,
+        "firstIsolatedTrade": 7684.7,
+        "allIsolatedTrades": 19472.4,
+        "firstCrossHalfRequestAccepted": 2083.2,
+        "firstCrossHalfWishRequestAccepted": 2083.2,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningCoordinatorRoundStarted": 2287.4,
+        "winningViewFirstObserved": 2101.7,
+        "winningPromiseQuorum": 2929.2,
+        "winningProposalReady": 3288.4,
+        "winningPrepareQuorum": 4169.4,
+        "winningCommitQuorum": 4749.1,
+        "winningLocalCertificateVerified": 5107.8,
+        "localCertificateToObserverMs": 2576.9
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 26.9,
+        "localWinningRoundElapsedMs": 2820.41,
+        "wishReplyTracingVoters": 0
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            -131.2,
+            282.6
+          ],
+          "earliestObservedAtNode": 3,
+          "peer": 0,
+          "observedDeltaBytes": 16108
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            -131.2,
+            282.6
+          ],
+          "earliestObservedAtNode": 3,
+          "peer": 0,
+          "observedDeltaBytes": 7270
+        },
+        "calibrated": true,
+        "source": "embedded sampler summary",
+        "allEightReceivedByIntervalMs": [
+          1642.5,
+          2057.5
+        ],
+        "baselineRtoRangeMs": [
+          343,
+          1000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 58,
+        "blocks": 16,
+        "successfulBuys": 76,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 27883.9,
+          "maximum": 40498.8
+        },
+        "rewardGrains": 4000000000,
+        "feeGrains": 76000000,
+        "signerCreditGrains": 4076000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "1547e9f5be8c6d29b2f417cd15ac15eb0b99251484060560f869eeae83839d04",
+        "marketReplicaSha256": "6fb7a7b0bd6c33298e7dcde58a142f93ebe76852d1bc4a5c55e02594836061da"
+      }
+    },
+    {
+      "label": "final-a",
+      "sourcesSha256": {
+        "silt-latency-final-a.json": "6416558e7978e611ed6d6274b7819c908b3aed10d090ee8fd4063562a002aa61"
+      },
+      "nodeBinarySha256": "dba579a952264e4e9e87b6db49a0cad753cb5472bcc499a2893b3e551da0b482",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 986,
+        "additionalPackets": 59629,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32056.9,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 1000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 266.6,
+        "allTcpRoutesVerified": 2278.2,
+        "firstFinalizedBlock": 10770.2,
+        "firstFinalizedTrade": 10770.2,
+        "firstIsolatedTrade": 10770.2,
+        "allIsolatedTrades": 28781.2,
+        "firstCrossHalfRequestAccepted": 2779.8,
+        "firstCrossHalfWishRequestAccepted": 2779.8,
+        "firstCrossHalfWishReplyAccepted": 2917.6,
+        "firstCrossHalfRequestOrReplyAccepted": 2779.8,
+        "firstCrossHalfWishRequestOrReplyAccepted": 2779.8,
+        "winningCoordinatorRoundStarted": 4119.6,
+        "winningViewFirstObserved": 3063.8,
+        "winningPromiseQuorum": 5050.8,
+        "winningProposalReady": 5838.4,
+        "winningPrepareQuorum": 7206.0,
+        "winningCommitQuorum": 7932.0,
+        "winningLocalCertificateVerified": 8288.6,
+        "localCertificateToObserverMs": 2481.6
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 23.89,
+        "localWinningRoundElapsedMs": 4169.03,
+        "wishReplyTracingVoters": 4
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            -124.6,
+            277.5
+          ],
+          "earliestObservedAtNode": 3,
+          "peer": 0,
+          "observedDeltaBytes": 113305
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            -124.4,
+            285.0
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 3,
+          "observedDeltaBytes": 6805
+        },
+        "calibrated": true,
+        "source": "embedded sampler summary",
+        "allEightReceivedByIntervalMs": [
+          932.3,
+          1346.3
+        ],
+        "baselineRtoRangeMs": [
+          340,
+          1000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 58,
+        "blocks": 16,
+        "successfulBuys": 78,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 34542.15,
+          "maximum": 51055.7
+        },
+        "rewardGrains": 4000000000,
+        "feeGrains": 78000000,
+        "signerCreditGrains": 4078000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "34d7dc33a6cbc684c339ab55b01cf20582a9c2c30cf0f6f11cc9676900c20dae",
+        "marketReplicaSha256": "225b96472e602ef4686c72524aaedd806217ae3ce21c73c915d62d7cda8df5ed"
+      }
+    },
+    {
+      "label": "final-b",
+      "sourcesSha256": {
+        "silt-latency-final-b.json": "f5e5815966b1f512ddbfb791db6607f30042b1900fb1e134d0913faa03b28c89"
+      },
+      "nodeBinarySha256": "dba579a952264e4e9e87b6db49a0cad753cb5472bcc499a2893b3e551da0b482",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "bridge-detach",
+        "continuousQueueEvidence": null,
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1571,
+        "additionalPackets": 85842,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 32079.0,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 1000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 261.7,
+        "allTcpRoutesVerified": 1065.8,
+        "firstFinalizedBlock": 8085.3,
+        "firstFinalizedTrade": 8085.3,
+        "firstIsolatedTrade": 19206.8,
+        "allIsolatedTrades": 38375.9,
+        "firstCrossHalfRequestAccepted": 2238.6,
+        "firstCrossHalfWishRequestAccepted": 2238.6,
+        "firstCrossHalfWishReplyAccepted": 2401.2,
+        "firstCrossHalfRequestOrReplyAccepted": 2238.6,
+        "firstCrossHalfWishRequestOrReplyAccepted": 2238.6,
+        "winningCoordinatorRoundStarted": 2393.5,
+        "winningViewFirstObserved": 2393.4,
+        "winningPromiseQuorum": 3988.4,
+        "winningProposalReady": 3993.5,
+        "winningPrepareQuorum": 5460.0,
+        "winningCommitQuorum": 6261.0,
+        "winningLocalCertificateVerified": 6620.5,
+        "localCertificateToObserverMs": 1464.8
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 58.64,
+        "localWinningRoundElapsedMs": 4227.03,
+        "wishReplyTracingVoters": 4
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            203.3,
+            672.4
+          ],
+          "earliestObservedAtNode": 3,
+          "peer": 0,
+          "observedDeltaBytes": 315
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            203.3,
+            672.4
+          ],
+          "earliestObservedAtNode": 3,
+          "peer": 0,
+          "observedDeltaBytes": 8316
+        },
+        "calibrated": true,
+        "source": "embedded sampler summary",
+        "allEightReceivedByIntervalMs": [
+          556.6,
+          1028.5
+        ],
+        "baselineRtoRangeMs": [
+          1000,
+          1000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 61,
+        "blocks": 19,
+        "successfulBuys": 96,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 42811.35,
+          "maximum": 57689.6
+        },
+        "rewardGrains": 4750000000,
+        "feeGrains": 96000000,
+        "signerCreditGrains": 4846000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "2fbce85d356257015ad56b89e9bdd6703fb4da6a3fbbcf221c81ded99a25c4ba",
+        "marketReplicaSha256": "afc010534978c2e774692455180fc97e2c9548b807c2a7f321c72483bbfefc2a"
+      }
+    },
+    {
+      "label": "strict-control",
+      "sourcesSha256": {
+        "silt-latency-strict-control.json": "e253734fab47747be2a8c887705fe8ad3a603da461160e83fa268365c985ceba"
+      },
+      "nodeBinarySha256": "fe0facc4ed3f9cd785739220db415002062356426dc2bd572f570576c141b39e",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "ingress-filter",
+        "continuousQueueEvidence": {
+          "interfaces": 8,
+          "observations": 7,
+          "stableConfiguration": true,
+          "nondecreasingCounters": true,
+          "firstObserverFinalityRelativeToReleaseMs": [
+            23753.4,
+            24099.2
+          ],
+          "filterRemovalWindowWidthMs": 345.8
+        },
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1116,
+        "additionalPackets": 64428,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 33152.0,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": null
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 258.1,
+        "allTcpRoutesVerified": 900.7,
+        "firstFinalizedBlock": 23753.4,
+        "firstFinalizedTrade": 23753.5,
+        "firstIsolatedTrade": 23753.5,
+        "allIsolatedTrades": 43566.4,
+        "firstCrossHalfRequestAccepted": 13247.6,
+        "firstCrossHalfWishRequestAccepted": 13247.6,
+        "firstCrossHalfWishReplyAccepted": null,
+        "firstCrossHalfRequestOrReplyAccepted": null,
+        "firstCrossHalfWishRequestOrReplyAccepted": null,
+        "winningCoordinatorRoundStarted": 16056.0,
+        "winningViewFirstObserved": 13390.7,
+        "winningPromiseQuorum": 16700.7,
+        "winningProposalReady": 18849.4,
+        "winningPrepareQuorum": 19676.6,
+        "winningCommitQuorum": 21597.1,
+        "winningLocalCertificateVerified": 21601.4,
+        "localCertificateToObserverMs": 2152.0
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 35.03,
+        "localWinningRoundElapsedMs": 5545.41,
+        "wishReplyTracingVoters": 0
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 7,
+        "endpointDirectionsWithAck": 7,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            9544.3,
+            9977.6
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 3,
+          "observedDeltaBytes": 2896
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            9544.3,
+            9977.6
+          ],
+          "earliestObservedAtNode": 0,
+          "peer": 3,
+          "observedDeltaBytes": 10020
+        },
+        "calibrated": true,
+        "source": "embedded sampler summary",
+        "allEightReceivedByIntervalMs": null,
+        "baselineRtoRangeMs": [
+          21376,
+          22336
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 60,
+        "blocks": 18,
+        "successfulBuys": 90,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 48587.05,
+          "maximum": 68462.1
+        },
+        "rewardGrains": 4500000000,
+        "feeGrains": 90000000,
+        "signerCreditGrains": 4590000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "73a029b15bc9a3150c71c0004496dd0c219eb585bd1ba6aa6afc6bef0d2cda3a",
+        "marketReplicaSha256": "e38e18d262a73158540a3014c34b53f4b355a09a700983ccec39f0cee1bfab0b"
+      }
+    },
+    {
+      "label": "strict-final",
+      "sourcesSha256": {
+        "silt-latency-strict-final.json": "9eaa8cd0d942c1563ba18e67ac7a420706da510549908e66578b0904778f5bfa"
+      },
+      "nodeBinarySha256": "dba579a952264e4e9e87b6db49a0cad753cb5472bcc499a2893b3e551da0b482",
+      "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+      "network": {
+        "partitionMode": "ingress-filter",
+        "continuousQueueEvidence": {
+          "interfaces": 8,
+          "observations": 7,
+          "stableConfiguration": true,
+          "nondecreasingCounters": true,
+          "firstObserverFinalityRelativeToReleaseMs": [
+            8995.3,
+            9327.8
+          ],
+          "filterRemovalWindowWidthMs": 332.5
+        },
+        "delayMs": 70,
+        "jitterMs": 25,
+        "lossPercent": 2,
+        "validatorInterfaces": 8,
+        "additionalDrops": 1086,
+        "additionalPackets": 63424,
+        "stableIsolationSeconds": 30,
+        "physicalIsolationMs": 33085.5,
+        "targetProducerSlotMs": 3000,
+        "isolatedAtHeight": 46,
+        "configuredTcpRetryCapMs": 1000
+      },
+      "timingsFromTrafficRestorationMs": {
+        "crossHalfTrafficRestored": 0.0,
+        "lossQueuesVerified": 305.2,
+        "allTcpRoutesVerified": 5127.8,
+        "firstFinalizedBlock": 8995.3,
+        "firstFinalizedTrade": 8995.3,
+        "firstIsolatedTrade": 8995.3,
+        "allIsolatedTrades": 32547.5,
+        "firstCrossHalfRequestAccepted": 1874.6,
+        "firstCrossHalfWishRequestAccepted": 1874.6,
+        "firstCrossHalfWishReplyAccepted": 1981.0,
+        "firstCrossHalfRequestOrReplyAccepted": 1874.6,
+        "firstCrossHalfWishRequestOrReplyAccepted": 1874.6,
+        "winningCoordinatorRoundStarted": 2019.3,
+        "winningViewFirstObserved": 1904.7,
+        "winningPromiseQuorum": 3457.9,
+        "winningProposalReady": 4041.6,
+        "winningPrepareQuorum": 4947.8,
+        "winningCommitQuorum": 6057.7,
+        "winningLocalCertificateVerified": 6412.7,
+        "localCertificateToObserverMs": 2582.6
+      },
+      "coordinator": {
+        "localCertificateClockEstimateMs": 43.01,
+        "localWinningRoundElapsedMs": 4393.39,
+        "wishReplyTracingVoters": 4
+      },
+      "tcp": {
+        "baselineEndpointDirections": 8,
+        "endpointDirectionsWithRx": 8,
+        "endpointDirectionsWithAck": 8,
+        "firstObservedPayloadReceived": {
+          "intervalMs": [
+            -383.2,
+            47.8
+          ],
+          "earliestObservedAtNode": 1,
+          "peer": 3,
+          "observedDeltaBytes": 110
+        },
+        "firstObservedAcknowledgment": {
+          "intervalMs": [
+            -43.1,
+            397.0
+          ],
+          "earliestObservedAtNode": 3,
+          "peer": 1,
+          "observedDeltaBytes": 8337
+        },
+        "calibrated": true,
+        "source": "embedded sampler summary",
+        "allEightReceivedByIntervalMs": [
+          673.6,
+          1101.8
+        ],
+        "baselineRtoRangeMs": [
+          1000,
+          1000
+        ]
+      },
+      "ledger": {
+        "firstHeight": 43,
+        "lastHeight": 58,
+        "blocks": 16,
+        "successfulBuys": 78,
+        "splitBuys": 20,
+        "splitBuyWalletWaitMs": {
+          "median": 33832.55,
+          "maximum": 47957.5
+        },
+        "rewardGrains": 4000000000,
+        "feeGrains": 78000000,
+        "signerCreditGrains": 4078000000,
+        "duplicateResubmissionsRejected": 2,
+        "agreeingNodes": 5,
+        "finalizedLedgerSha256": "887244ad6a35f4347f2c038b8f0352e92c4866fb833b98204af7939e07c1f526",
+        "marketReplicaSha256": "3cbd244b2f5d67f18aa4c32c1d5f8a1bf605d7788f528b18c34b5397c7490d41"
+      }
+    }
+  ],
+  "auditTotalsByPartitionMode": {
+    "bridge-detach": {
+      "successfulBuys": 696,
+      "blocks": 141,
+      "rewardGrains": 35250000000,
+      "feeGrains": 696000000,
+      "duplicateResubmissionsRejected": 16
+    },
+    "ingress-filter": {
+      "successfulBuys": 168,
+      "blocks": 34,
+      "rewardGrains": 8500000000,
+      "feeGrains": 168000000,
+      "duplicateResubmissionsRejected": 4
+    }
+  }
+}

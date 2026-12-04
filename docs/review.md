@@ -1,10 +1,12 @@
 # Audit and launch readiness
 
-December 3, 2026 · Localnet tests and launch readiness
+December 4, 2026 · Localnet tests and launch readiness
 
 The latest local tests cover quantum-resistant accounts and one vote per elected validator. Each historical rehearsal names the version it tested. Public deployment still requires an authenticated release and tests on independently operated infrastructure.
 
 ## Voting, timing and launch security
+
+At block 46, two fresh four-validator Docker trials using the shorter TCP retry profile and the updated node showed wallet-visible recovery in 8.09–10.77 seconds. An additional trial kept 2% loss active on the same eight queues throughout the exact moment of reconnection. The observer saw block 47 after 9.00 seconds on the updated node and 23.75 seconds in the corresponding control. [Measured recovery phases, fills and rewards](../substrate/localnet/cadence_rehearsal/PARTITION-TRADES.md#where-the-recovery-time-goes)
 
 Four validators split into two pairs while buyers kept trading. Both pairs paused at the same finalized block. After reconnection, packet loss stayed at 2% through settlement and all five nodes’ audits. The updated node recovered at block 47 in the exact-height test and also recovered in a second fresh run. Across the two trials, 210 trades each filled once and 42 blocks each paid one scheduled reward. The measured wait for a trade includes time spent in the split. [Recovery measurements and complete trade receipts](../substrate/localnet/cadence_rehearsal/PARTITION-TRADES.md)
 

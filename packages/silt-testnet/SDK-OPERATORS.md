@@ -8,6 +8,8 @@ The current checkout packages these operations in [siltcli](../../substrate/clie
 
 After the first staking block, a funded holder can register a subnet, sponsor a worker's first submission and offer services priced in subnet grains. Workers and reviewers use their own accounts through the public RPC. [SDK holder walkthrough](SDK-HOLDERS.md)
 
+Docker operators can select a shorter TCP retransmission interval for a fresh practice network. The operator guide explains the one-second and four-second profiles, connection lifetime during a prolonged outage, and which containers receive the setting. [Docker recovery profile](PRIVATE-NETWORK.md#shorter-tcp-retries-after-a-split)
+
 ## Build one release and agree on genesis
 
 For a distributed release, verify the node, wallet, runtime and genesis against the separately pinned release signing key before use. [Signed release verification](RELEASE-MANIFEST.md)

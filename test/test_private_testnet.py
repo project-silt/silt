@@ -26,6 +26,28 @@ launcher = load_tool("private_launcher", ROOT / "silt-testnet")
 personal = load_tool("personal_launcher", ROOT / "silt-localnet")
 
 
+class RetryProfile(unittest.TestCase):
+    def test_fresh_node_flags_and_persistent_network_resume(self):
+        self.assertEqual(launcher.tcp_retry_flags(None), [])
+        self.assertEqual(launcher.tcp_retry_flags(1000), [
+            "--sysctl", "net.ipv4.tcp_rto_max_ms=1000", "--sysctl", "net.ipv4.tcp_retries2=255"])
+        with self.assertRaises(ValueError):
+            launcher.tcp_retry_flags(100)
+        with tempfile.TemporaryDirectory() as directory:
+            meta = Path(directory) / "network.json"
+            meta.touch()
+            with patch.object(launcher, "META", meta), patch.object(launcher, "load") as load:
+                load.return_value = {"tcp_retry_cap_ms": 1000}
+                self.assertEqual(launcher.initialize(), load.return_value)
+                self.assertEqual(launcher.initialize(1000), load.return_value)
+                with self.assertRaisesRegex(ValueError, "saved TCP profile"):
+                    launcher.initialize(4000)
+                load.return_value = {}
+                self.assertEqual(launcher.initialize(), {})
+                with self.assertRaisesRegex(ValueError, "saved TCP profile"):
+                    launcher.initialize(1000)
+
+
 class PersonalWalletCommands(unittest.TestCase):
     def test_node_image_pin_survives_a_new_wallet_release(self):
         immutable = "sha256:" + "a1"*32

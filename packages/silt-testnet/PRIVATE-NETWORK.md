@@ -4,6 +4,12 @@ The five-node practice network runs four validators and one observer on a single
 
 A fresh practice network uses quantum-only accounts. The launcher preserves the original runtime and genesis when restarting an existing network. Generate a fresh Silt wallet address for deposits.
 
+## Shorter TCP retries after a split
+
+On a fresh Docker practice network, `./silt-testnet up --tcp-retry-cap-ms 1000` sets a one-second ceiling on the TCP retransmission timeout inside all five node containers. Actual delivery also depends on link availability and scheduling. The profile also raises the retry count to 255. Ordinary `./silt-testnet up` resumes with the saved settings. A fresh network started without the option uses the Docker kernel’s defaults.
+
+The setting affects every TCP connection in the node container. In a long outage it sends more retries. With a 200 ms minimum retransmission timeout, Linux’s model gives roughly four minutes before an established connection with unacknowledged data times out under this profile. Application timeouts can close it sooner. The four-second option, `--tcp-retry-cap-ms 4000`, gives roughly 17 minutes under the same assumptions. Both options require a kernel supporting `net.ipv4.tcp_rto_max_ms`. [Partition measurements](../../substrate/localnet/cadence_rehearsal/PARTITION-TRADES.md) · [Linux TCP settings](https://docs.kernel.org/networking/ip-sysctl.html#tcp-variables)
+
 ## Open your wallet
 
 1. Run `./silt-testnet status --json` from the project directory. Copy the private network’s genesis hash.

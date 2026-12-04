@@ -1,6 +1,7 @@
 //! The SDK request/response protocol carries ballots, retained proposals and
 //! completed proofs. Peer identity never supplies voting weight.
 mod pool_prepare;
+mod recovery_trace;
 use crate::{
     consensus::{Ballot, ImportVerifier, ENGINE},
     journal_retention::Retention,
@@ -48,18 +49,18 @@ type NetworkReply = std::result::Result<(Vec<u8>, ProtocolName), sc_network::Req
 // start_request queues the packet immediately. The channel carries only the
 // eventual answer. The Litep2p backend sends a queued request even if the
 // caller subsequently drops its answer receiver.
-fn queue_packets<P>(
+fn queue_packets<P: Copy>(
     peers: impl Iterator<Item = P>,
     packet: Vec<u8>,
     mut send: impl FnMut(P, Vec<u8>, oneshot::Sender<NetworkReply>),
-) -> Result<Vec<oneshot::Receiver<NetworkReply>>> {
+) -> Result<Vec<(P, oneshot::Receiver<NetworkReply>)>> {
     if packet.len() > MAX_WIRE_BYTES {
         return Err("overlarge checkpoint packet".into());
     }
     Ok(peers.map(|peer| {
         let (tx, rx) = oneshot::channel();
         send(peer, packet.clone(), tx);
-        rx
+        (peer, rx)
     }).collect())
 }
 
@@ -145,21 +146,51 @@ struct Voter {
     leader: Signer,
     // Each signer observes its own three-second interval before authorizing the next staking height.
     cadence: Mutex<Option<(u64, Instant)>>,
-    last_entered_wish: Mutex<Option<(Instance, u64, Instant)>>,
+    wish_relays: Mutex<BTreeMap<PeerId, WishDelivery>>,
+    wish_reply_worker: Arc<tokio::sync::Semaphore>,
 }
 
+const PENDING_WISH_RELAY_INTERVAL: Duration = Duration::from_secs(1);
 const ENTERED_WISH_RELAY_INTERVAL: Duration = Duration::from_secs(2);
 
-fn wish_relay_due(
-    last: Option<&(Instance, u64, Instant)>,
-    instance: &Instance,
-    entered: u64,
-    wished: u64,
-    now: Instant,
+struct WishDelivery {
+    sent: Instant,
+    pending: bool,
+}
+
+fn reserve_wish<P: Copy + Ord>(
+    deliveries: &mut BTreeMap<P, WishDelivery>, peer: P, now: Instant, interval: Duration,
 ) -> bool {
-    entered != wished || last.is_none_or(|(previous, view, sent)| {
-        previous != instance || *view != wished || now.duration_since(*sent) >= ENTERED_WISH_RELAY_INTERVAL
-    })
+    if deliveries.get(&peer).is_some_and(|last| last.pending || now.duration_since(last.sent) < interval) {
+        return false;
+    }
+    deliveries.insert(peer, WishDelivery { sent: now, pending: true });
+    true
+}
+
+// A burst of replies may arrive together. Wait for the single signing worker
+// asynchronously before allocating a blocking thread for journal and crypto work.
+async fn run_wish_callback(
+    worker: Arc<tokio::sync::Semaphore>,
+    work: impl FnOnce(Duration, Duration) -> Result<()> + Send + 'static,
+) -> Result<()> {
+    let queued = Instant::now();
+    let permit = worker.acquire_owned().await.map_err(|e| e.to_string())?;
+    let acquired = Instant::now();
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        work(acquired.duration_since(queued), acquired.elapsed())
+    }).await.map_err(|e| e.to_string())?
+}
+
+fn newer_wish_reply(bytes: &[u8], entered: u64) -> Option<Wish> {
+    // A single ML-DSA-65 wish occupies less than 5,400 bytes. Other responses
+    // have no part in view synchronization.
+    if bytes.len() > 5400 { return None; }
+    match driver::decode_wire::<Response>(bytes).ok()? {
+        Response::Ballot(Reply::Wish(Some(wish))) if wish.view > entered => Some(wish),
+        _ => None,
+    }
 }
 
 impl Voter {
@@ -286,7 +317,8 @@ impl Voter {
             signing: Mutex::new((replica, retention)),
             leader,
             cadence: Mutex::new(None),
-            last_entered_wish: Mutex::new(None),
+            wish_relays: Mutex::new(BTreeMap::new()),
+            wish_reply_worker: Arc::new(tokio::sync::Semaphore::new(1)),
         };
         {
             let guard = voter.signing.lock().map_err(|e| e.to_string())?;
@@ -323,20 +355,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unchanged_entered_wish_repeats_periodically_and_pending_wishes_send_immediately() {
-        let instance = Instance { genesis: [1; 32], anchor: [2; 32], height: 47 };
-        let start = Instant::now();
-        let view = silt_consensus::checkpoint::FIRST_LOGICAL_VIEW;
-        let sent = (instance.clone(), view, start);
-        assert!(wish_relay_due(None, &instance, view, view, start));
-        let next_tick = start + Duration::from_millis(250);
-        assert!(!wish_relay_due(Some(&sent), &instance, view, view, next_tick));
-        assert!(wish_relay_due(Some(&sent), &instance, 0, view, next_tick));
-        assert!(wish_relay_due(Some(&sent), &instance, view, view + 1, next_tick));
-        assert!(wish_relay_due(Some(&sent), &instance, view + 1, view + 1, next_tick));
-        let other = Instance { anchor: [3; 32], ..instance.clone() };
-        assert!(wish_relay_due(Some(&sent), &other, view, view, next_tick));
-        assert!(wish_relay_due(Some(&sent), &instance, view, view, start + ENTERED_WISH_RELAY_INTERVAL));
+    fn wish_callbacks_wait_off_executor_and_release_capacity_on_error() {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        runtime.block_on(async {
+            let worker = Arc::new(tokio::sync::Semaphore::new(1));
+            let reactor = std::thread::current().id();
+            let (started, ready) = oneshot::channel();
+            let (release, held) = std::sync::mpsc::channel();
+            let first = tokio::spawn(run_wish_callback(worker.clone(), move |_, _| {
+                assert_ne!(std::thread::current().id(), reactor);
+                started.send(()).unwrap();
+                held.recv_timeout(Duration::from_secs(5)).unwrap();
+                Err("rejected callback".into())
+            }));
+            tokio::time::timeout(Duration::from_secs(2), ready).await.unwrap().unwrap();
+            assert_eq!(worker.available_permits(), 0);
+            let second = run_wish_callback(worker.clone(), |_, _| Ok(()));
+            futures::pin_mut!(second);
+            assert!(futures::poll!(&mut second).is_pending());
+            release.send(()).unwrap();
+            assert_eq!(first.await.unwrap(), Err("rejected callback".into()));
+            assert_eq!(second.await, Ok(()));
+            assert_eq!(worker.available_permits(), 1);
+        });
+    }
+
+    #[test]
+    fn pending_wish_sends_are_bounded_per_peer_even_across_retries() {
+        let mut peers = BTreeMap::new();
+        let now = Instant::now();
+        let pending = PENDING_WISH_RELAY_INTERVAL;
+        let entered = ENTERED_WISH_RELAY_INTERVAL;
+        assert!(reserve_wish(&mut peers, 1, now, pending));
+        assert!(reserve_wish(&mut peers, 2, now, pending));
+        assert!(!reserve_wish(&mut peers, 1, now + entered, pending));
+        peers.get_mut(&2).unwrap().pending = false;
+        assert!(!reserve_wish(&mut peers, 2, now + pending / 2, pending));
+        assert!(reserve_wish(&mut peers, 2, now + pending, pending));
+        peers.get_mut(&2).unwrap().pending = false;
+        assert!(!reserve_wish(&mut peers, 2, now + pending * 2, entered));
+        assert!(reserve_wish(&mut peers, 2, now + pending + entered, entered));
     }
 
     #[test]
@@ -363,54 +421,40 @@ mod tests {
     }
 
     #[test]
-    fn retry_uses_authenticated_quorum_without_waiting_for_a_slow_observer() {
-        use futures::channel::mpsc;
-        use silt_consensus::checkpoint::{Instance, FIRST_LOGICAL_VIEW};
-        let rt = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
-        rt.block_on(async {
-            let dirs = [(); 4].map(|_| tempfile::tempdir().unwrap());
-            let keys = [1, 2, 3, 4].map(|seed| Signer::from_seed(&[seed; 32]));
-            let ctx = Context {
-                instance: Instance { genesis: [1; 32], anchor: [2; 32], height: 42 },
-                members: keys.iter().map(|key| (key.account(), 1)).collect(),
-                equal_votes: true,
-                min_signers: 3,
-                min_stake: 3,
+    fn delayed_wish_replies_advance_only_the_exact_authenticated_instance() {
+        use silt_consensus::checkpoint::FIRST_LOGICAL_VIEW;
+        let dirs = [(); 4].map(|_| tempfile::tempdir().unwrap());
+        let keys = [1, 2, 3, 4].map(|seed| Signer::from_seed(&[seed; 32]));
+        let ctx = Context {
+            instance: Instance { genesis: [1; 32], anchor: [2; 32], height: 42 },
+            members: keys.iter().map(|key| (key.account(), 1)).collect(),
+            equal_votes: true, min_signers: 3, min_stake: 3,
+        };
+        let mut replica = Replica::new(Signer::from_seed(&[1; 32]), dirs[0].path().into()).unwrap();
+        let mut entered = 0;
+        for target in [FIRST_LOGICAL_VIEW, FIRST_LOGICAL_VIEW + 1] {
+            let mut offer = |instance: &Instance, index: usize| {
+                let wish = keys[index].checkpoint_wish(dirs[index].path(), instance, target).unwrap();
+                let bytes = Response::Ballot(Reply::Wish(Some(wish))).encode();
+                let reply = newer_wish_reply(&bytes, entered).unwrap();
+                replica.respond(&ctx, &Request::Wish(ctx.instance.clone(), reply), |_, _| unreachable!())
             };
-            let target = FIRST_LOGICAL_VIEW;
-            let wishes: [Wish; 4] = std::array::from_fn(|i| {
-                keys[i].checkpoint_wish(dirs[i].path(), &ctx.instance, target).unwrap()
-            });
-            let voter = || Replica::new(Signer::from_seed(&[1; 32]), dirs[0].path().into()).unwrap();
-            let mut replica = voter();
-            let (tx, replies) = mpsc::unbounded();
-            // The source stays connected until after the decision. Duplicated
-            // replies from one voter and an empty observer reply cannot rotate.
-            tx.unbounded_send(None).unwrap();
-            let other_height = Instance { height: 43, ..ctx.instance.clone() };
-            let irrelevant = keys[2].checkpoint_wish(dirs[2].path(), &other_height, target).unwrap();
-            tx.unbounded_send(Some(irrelevant)).unwrap();
-            tx.unbounded_send(Some(wishes[1].clone())).unwrap();
-            tx.unbounded_send(Some(wishes[1].clone())).unwrap();
-            let mut decide = Box::pin(wait_for_retry_view(replies, target, |reply|
-                replica.retry_view(&ctx, reply)));
-            assert!(tokio::time::timeout(Duration::from_millis(50), &mut decide).await.is_err());
-            tx.unbounded_send(Some(wishes[2].clone())).unwrap();
-            let view = tokio::time::timeout(Duration::from_secs(1), decide).await.unwrap().unwrap();
-            assert_eq!(view, target);
-            assert_ne!(ctx.leader(view).unwrap(), ctx.leader(0).unwrap());
-
-            // A separate receiver might never return any wishes at all. The
-            // same wait also notices a quorum learned on the inbound path.
-            let new_replica = Mutex::new(voter());
-            let mut inbound = Box::pin(wait_for_retry_view(futures::stream::pending(), target, |reply|
-                new_replica.lock().unwrap().retry_view(&ctx, reply)));
-            assert!(tokio::time::timeout(Duration::from_millis(50), &mut inbound).await.is_err());
-            for w in &wishes[1..3] {
-                new_replica.lock().unwrap().receive_wish(&ctx, w).unwrap();
-            }
-            assert_eq!(tokio::time::timeout(Duration::from_secs(1), inbound).await.unwrap().unwrap(), target);
-        });
+            let other = Instance { height: 43, ..ctx.instance.clone() };
+            assert!(offer(&other, 2).is_err());
+            assert!(offer(&ctx.instance, 1).is_ok());
+            assert!(offer(&ctx.instance, 1).is_ok());
+            drop(offer);
+            assert_eq!(replica.tick(&ctx).unwrap().0, entered);
+            let wish = keys[2].checkpoint_wish(dirs[2].path(), &ctx.instance, target).unwrap();
+            let bytes = Response::Ballot(Reply::Wish(Some(wish))).encode();
+            let reply = newer_wish_reply(&bytes, entered).unwrap();
+            replica.respond(&ctx, &Request::Wish(ctx.instance.clone(), reply), |_, _| unreachable!()).unwrap();
+            entered = replica.tick(&ctx).unwrap().0;
+            assert_eq!(entered, target);
+            assert!(newer_wish_reply(&bytes, entered).is_none());
+        }
+        assert!(newer_wish_reply(&Response::Received.encode(), entered).is_none());
+        assert!(newer_wish_reply(&vec![0; 5401], entered).is_none());
     }
 
     #[test]
@@ -807,7 +851,9 @@ impl Host {
                         _ => {}
                     }
                 }
-                Ok(Response::Ballot(reply?))
+                let reply = reply?;
+                recovery_trace::accepted(&r, &peer);
+                Ok(Response::Ballot(reply))
             }
             Message::PoolPrepare(short) => {
                 if self.voter.is_none() { return Ok(Response::Received); }
@@ -957,14 +1003,6 @@ impl Host {
         self.responses(message, None, None, |_| Replies::Waiting).await
     }
 
-    async fn dispatch(&self, message: Message) -> Result<Vec<oneshot::Receiver<NetworkReply>>> {
-        let peers = self.sync.peers_info().await.map_err(|e| e.to_string())?;
-        queue_packets(peers.into_iter().map(|(peer, _)| peer), message.encode(), |peer, bytes, tx| {
-            self.network.start_request(peer, self.protocol.clone(), bytes, None, tx,
-                                       IfDisconnected::ImmediateError)
-        })
-    }
-
     async fn dispatch_publication(&self, c: Candidate, cert: Certificate, hints: &BTreeMap<PeerId, Proposal>) -> Result<usize> {
         let value = c.value.clone();
         let compact = Message::PublishStored(cert.clone()).encode();
@@ -1007,38 +1045,74 @@ impl Host {
         Ok(count)
     }
 
-    async fn relay_retry_wish(&self, voter: &Voter, ctx: &Context, entered: u64, wish: Wish) -> Result<u64> {
-        let target = wish.view;
-        let due = wish_relay_due(
-            voter.last_entered_wish.lock().map_err(|e| e.to_string())?.as_ref(),
-            &ctx.instance, entered, target, Instant::now(),
-        );
-        // Inbound Wish requests still receive our signed reply immediately.
-        // Once our quorum entered, periodically rebroadcast for lagging peers.
-        if !due {
-            if u64::from(self.verifier.client.info().finalized_number) >= ctx.instance.height {
-                return Err("checkpoint already finalized".into());
-            }
-            return voter.guarded(&self.verifier.client, ctx, |r| r.retry_view(ctx, None));
-        }
-        let pending = self.dispatch(Message::Ballot(Request::Wish(ctx.instance.clone(), wish))).await?;
-        if entered == target && !pending.is_empty() {
-            *voter.last_entered_wish.lock().map_err(|e| e.to_string())? =
-                Some((ctx.instance.clone(), target, Instant::now()));
-        }
-        let replies: FuturesUnordered<_> = pending.into_iter().map(|receive| async move {
-                let (bytes, _) = receive.await.ok()?.ok()?;
-                match driver::decode_wire(&bytes).ok()? {
-                    Response::Ballot(Reply::Wish(wish)) => wish,
-                    _ => None,
+    async fn relay_retry_wish(self: &Arc<Self>, voter: &Voter, ctx: &Context, entered: u64, wish: Wish) -> Result<u64> {
+        let interval = if entered < wish.view { PENDING_WISH_RELAY_INTERVAL } else { ENTERED_WISH_RELAY_INTERVAL };
+        let connected: BTreeSet<_> = self.sync.peers_info().await.map_err(|e| e.to_string())?
+            .into_iter().map(|(peer, _)| peer).collect();
+        let packet = Message::Ballot(Request::Wish(ctx.instance.clone(), wish)).encode();
+        let pending = {
+            let mut deliveries = voter.wish_relays.lock().map_err(|e| e.to_string())?;
+            // Disconnected requests still hold their one flight until the SDK
+            // reports completion; this also covers a reconnect during delivery.
+            deliveries.retain(|peer, send| send.pending || connected.contains(peer));
+            let now = Instant::now();
+            let due = connected.into_iter().filter(|peer| reserve_wish(&mut deliveries, *peer, now, interval));
+            queue_packets(due, packet, |peer, bytes, tx| {
+                self.network.start_request(peer, self.protocol.clone(), bytes, None, tx,
+                                           IfDisconnected::ImmediateError)
+            })?
+        };
+        for (peer, receive) in pending {
+            let host = self.clone();
+            let worker = voter.wish_reply_worker.clone();
+            let instance = ctx.instance.clone();
+            tokio::spawn(async move {
+                if let Ok(Ok((bytes, _))) = receive.await {
+                    if let Some(wish) = newer_wish_reply(&bytes, entered) {
+                        // Process the same request as the inbound handler. It
+                        // derives the current electorate and authenticates the
+                        // original instance, view and signer before tallying.
+                        let h = host.clone();
+                        let result = run_wish_callback(worker, move |permit_wait, spawn_wait| {
+                            // Finality can pass this height while the reply is queued.
+                            if u64::from(h.verifier.client.info().finalized_number) >= instance.height {
+                                return Ok(());
+                            }
+                            let height = instance.height;
+                            let view = wish.view;
+                            let start = Instant::now();
+                            let result = h.ballot_reply(&Request::Wish(instance, wish)).map(|_| ());
+                            if result.is_ok() {
+                                log::debug!(target: "silt::recovery",
+                                    "event=wish_reply_accepted height={} view={} phase=wish peer={} unix_us={}",
+                                    height, view, peer, SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)
+                                        .unwrap_or_default().as_micros());
+                            }
+                            log::debug!(target: "silt::recovery",
+                                "event=wish_callback height={} view={} permit_wait_us={} spawn_wait_us={} processing_us={} accepted={} unix_us={}",
+                                height, view, permit_wait.as_micros(), spawn_wait.as_micros(),
+                                start.elapsed().as_micros(), result.is_ok(), SystemTime::now()
+                                    .duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_micros());
+                            result
+                        }).await;
+                        if let Err(error) = result {
+                            log::debug!(target: "silt::finality", "Deferred retry reply: {error}");
+                        }
+                    }
                 }
-        }).collect();
-        wait_for_retry_view(replies, target, |reply| {
-            if u64::from(self.verifier.client.info().finalized_number) >= ctx.instance.height {
-                return Err("checkpoint already finalized".into());
-            }
-            voter.guarded(&self.verifier.client, ctx, |r| r.retry_view(ctx, reply))
-        }).await
+                if let Some(voter) = &host.voter {
+                    if let Ok(mut deliveries) = voter.wish_relays.lock() {
+                        if let Some(send) = deliveries.get_mut(&peer) {
+                            send.pending = false;
+                        }
+                    }
+                }
+            });
+        }
+        if u64::from(self.verifier.client.info().finalized_number) >= ctx.instance.height {
+            return Err("checkpoint already finalized".into());
+        }
+        voter.guarded(&self.verifier.client, ctx, |r| r.retry_view(ctx, None))
     }
 
     async fn request_competing_tips(&self) {
@@ -1068,25 +1142,6 @@ impl Host {
             }
         }
     }
-}
-
-// The inbound request handler can advance the same replica independently.
-// Look again even if a connected observer is still holding its reply.
-async fn wait_for_retry_view(
-    mut replies: impl futures::Stream<Item = Option<Wish>> + Unpin,
-    target: u64,
-    mut update: impl FnMut(Option<&Wish>) -> Result<u64>,
-) -> Result<u64> {
-    let mut view = update(None)?;
-    while view < target {
-        let reply = match tokio::time::timeout(Duration::from_millis(250), replies.next()).await {
-            Ok(Some(reply)) => reply,
-            Ok(None) => break,
-            Err(_) => None,
-        };
-        view = update(reply.as_ref())?;
-    }
-    Ok(view)
 }
 
 fn fork_download_needed(best: u32, finalized: u32, peer: u32, max_blocks: u32) -> bool {
@@ -1284,6 +1339,7 @@ struct Round<'a> {
 }
 impl PeerRound for Round<'_> {
     async fn exchange(&mut self, r: Request) -> Result<Vec<Reply>> {
+        let exchange_started = recovery_trace::start(&r);
         let own = self.host.ballot_reply(&r).ok();
         let ctx = context(&self.host.current()?);
         let mut seen: BTreeSet<_> = own
@@ -1299,6 +1355,7 @@ impl PeerRound for Round<'_> {
         let collect_commits = matches!(&r, Request::Commit { .. })
             && self.host.signed_payouts(self.host.verifier.client.info().finalized_hash)?;
         if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
+            recovery_trace::exchange("quorum", &r, exchange_started, seen.len());
             return Ok(own.into_iter().collect());
         }
         // One absent or slow peer must not consume the entire coordinator view
@@ -1316,6 +1373,7 @@ impl PeerRound for Round<'_> {
             Some(Message::CommitStored(_, prepared)) => Some(peers_holding(&self.body_hints, &prepared.value)),
             _ => None,
         };
+        let mut reported_quorum = false;
         let all = self.host
             .responses(Message::Ballot(r.clone()), short, recipients.as_ref(), |reply| {
                 if let Some((peer, Response::Ballot(reply))) = reply {
@@ -1323,13 +1381,18 @@ impl PeerRound for Round<'_> {
                         seen.insert(account);
                     }
                 }
-                if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
+                let progress = if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
                     Replies::Complete
                 } else if quorum(&seen) {
                     Replies::Quorum
                 } else {
                     Replies::Waiting
+                };
+                if !reported_quorum && !matches!(progress, Replies::Waiting) {
+                    recovery_trace::exchange("quorum", &r, exchange_started, seen.len());
+                    reported_quorum = true;
                 }
+                progress
             })
             .await?;
         Ok(own
@@ -1359,7 +1422,7 @@ impl PeerRound for Round<'_> {
     }
 }
 
-async fn step(host: &Host) -> Result<()> {
+async fn step(host: &Arc<Host>) -> Result<()> {
     let b = host.current()?;
     let ctx = context(&b);
     let v = host.voter.as_ref().ok_or("observer")?;
@@ -1384,6 +1447,7 @@ async fn step(host: &Host) -> Result<()> {
             }
         }
     }
+    recovery_trace::active_view(&ctx.instance, view);
     if ctx.leader(view)? == v.leader.account() {
         let start = Instant::now();
         let mut round = Round { host, compact_ballots: slot_floor.is_some(), body_hints: BTreeMap::new() };
@@ -1402,6 +1466,7 @@ async fn step(host: &Host) -> Result<()> {
             driver::certify(&ctx, view, &v.leader, proposal, &mut round).await?
         };
         host.accept(c.clone(), cert.clone(), host.network.local_peer_id())?;
+        recovery_trace::certified(ctx.instance.height, view, c.value.hash, start);
         if slot_floor.is_some() {
             // This certificate has already passed both voting phases and the
             // import verifier. The very next height may select this same
@@ -1437,6 +1502,10 @@ pub(crate) fn start(
     let voter = voter_key
         .map(|key| Voter::open(key, journal, &p.verifier.client))
         .transpose()?;
+    if voter.is_some() {
+        log::debug!(target: "silt::recovery", "event=wish_reply_trace_ready unix_us={}",
+            SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_micros());
+    }
     let retained = Retained::new(p.verifier.client.clone());
     let host = Arc::new(Host {
         retained,

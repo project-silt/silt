@@ -16,7 +16,7 @@ from silt_cli_status import consensus, status
 
 @contextmanager
 def launch_funded_localnet(home, image, wallet, *, expected_version, before_election=None, after_election=None,
-                          scheduled_upgrade=None, genesis_image=None):
+                          scheduled_upgrade=None, genesis_image=None, node_log=None, tcp_retry_cap_ms=None):
     home.mkdir(mode=0o700, parents=True)
     image = docker("image", "inspect", "--format", "{{.Id}}", image)
     genesis_image = docker("image", "inspect", "--format", "{{.Id}}", genesis_image) if genesis_image else image
@@ -40,7 +40,9 @@ def launch_funded_localnet(home, image, wallet, *, expected_version, before_elec
     with ExitStack() as stack:
         networks, subnets = boot_network(stack, run, label, publish_observer=True)
         nodes = [Node(i, run, image, stack, networks, subnets, raw, label,
-                      observer_port=port if i == 4 else None) for i in range(5)]
+                      observer_port=port if i == 4 else None, tcp_retry_cap_ms=tcp_retry_cap_ms) for i in range(5)]
+        for node in nodes:
+            node.log_filter = node_log
         operators, observer = nodes[:4], nodes[4]
         parallel(nodes, lambda n: n.start())
         genesis = common_hash(nodes, 0)

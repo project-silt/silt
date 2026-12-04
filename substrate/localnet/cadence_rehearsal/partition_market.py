@@ -18,8 +18,10 @@ from sdk_funded_localnet import launch_funded_localnet
 from sdk_wallet import extrinsic_bytes
 from run import image_facts
 from partition_audit import audit_finalized
-from partition_links import PartitionLinks
+from partition_links import PartitionLinks, queue_continuity
 from partition_trades import prepare_market
+from recovery_timeline import calibrate, measured
+from recovery_sockets import SocketSampler
 
 
 def wire_hash(wire):
@@ -88,29 +90,47 @@ def failed_node_observation(node):
 
 
 def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_percent,
-             require_impaired_recovery, sustain_impairment=False, split_height=None, progress=None):
+             require_impaired_recovery, sustain_impairment=False, split_height=None, progress=None, recovery_timeline=False,
+             tcp_retry_cap_ms=None, recovery_sockets=False, continuous_loss_split=False):
+    recovery_timeline = recovery_timeline or recovery_sockets
+    sustain_impairment = sustain_impairment or continuous_loss_split
+    partition_mode = "ingress-filter" if continuous_loss_split else "bridge-detach"
     progress = {} if progress is None else progress
     binaries = image_facts(image)
-    progress.update(binaries=binaries, sustainedImpairment=sustain_impairment,
+    progress.update(binaries=binaries, sustainedImpairment=sustain_impairment, partitionMode=partition_mode,
                     delayMs=delay_ms, jitterMs=jitter_ms, lossPercent=loss_percent,
                     requestedIsolationSeconds=split_seconds, requestedSplitHeight=split_height)
-    with launch_funded_localnet(home, image, wallet, expected_version=33) as (chain, _, meta), ExitStack() as cleanup:
+    with launch_funded_localnet(home, image, wallet, expected_version=33,
+                               node_log="silt::recovery=debug" if recovery_timeline else None,
+                               tcp_retry_cap_ms=tcp_retry_cap_ms) as (chain, _, meta), ExitStack() as cleanup:
         # Fund the entire stream up front, including the bounded wait for lossy recovery.
         market = prepare_market(chain, home, count_per_side=180 if sustain_impairment else 96)
         validators, observer = meta["validators"], meta["observer"]
         nodes = [*validators, observer]
+        if tcp_retry_cap_ms is not None:
+            settings = parallel(nodes, lambda n: n.inside("cat", "/proc/sys/net/ipv4/tcp_rto_max_ms",
+                                                           "/proc/sys/net/ipv4/tcp_retries2").split())
+            require(settings == [[str(tcp_retry_cap_ms), "255"]] * len(nodes),
+                    "the nodes did not start with the requested TCP retry profile")
+            progress["tcpRetryProfile"] = dict(maxRetransmitMs=tcp_retry_cap_ms, retries2=255,
+                                               verifiedNodes=len(settings), scope="node containers")
         ingress = [validators[0], validators[2]]
+        calibration = calibrate(nodes, parallel) if recovery_timeline else None
         start, anchor = chain.head()
         clock = time.monotonic_ns()
         def ms(ns):
             return round((ns - clock) / 1e6, 1)
         links = PartitionLinks(validators, observer, delay_ms=delay_ms, jitter_ms=jitter_ms,
-                               loss_percent=loss_percent)
+                               loss_percent=loss_percent, continuous=continuous_loss_split)
+        if continuous_loss_split:
+            progress["networkBeforeIsolation"] = links.prepare_filters()
         wanted = {s["extrinsic_hash"] for batch in market.signed for s in batch}
         arrivals = Arrivals(chain, start, wanted)
         rows, submitted, phases = [], [], []
         progress.update(firstParent=anchor, firstHeight=start+1, phaseChanges=phases)
         cleanup.callback(links.clear)
+        sockets = None
+        cleanup.callback(lambda: sockets.close() if sockets is not None else None)
 
         def capture_failure(error_type, _value, _traceback):
             if error_type is None:
@@ -128,6 +148,19 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                     item.update(height=height, block=block, seenFinalMs=ms(seen))
                 trades.append(item)
             progress["trades"] = trades
+            if calibration and "heal" in progress and "frozenHeights" in progress:
+                try:
+                    h = max(progress["frozenHeights"]) + 1
+                    origin = progress["heal"]["linksChangedMonotonicNs"]
+                    observed = arrivals.observed_ns.get(h)
+                    progress.update(firstRestoredHeight=h, firstRestoredHash=arrivals.blocks.get(h),
+                                    linksReturnedRunMs=ms(origin),
+                                    firstFinalityAfterLinksReturnedMs=round((observed-origin)/1e6,1) if observed else None)
+                    progress["recoveryTimeline"] = measured(progress, nodes, calibration, parallel)
+                except Exception as err:
+                    progress["recoveryTimelineUnavailable"] = type(err).__name__
+            if sockets and "heal" in progress:
+                progress["socketRecovery"] = sockets.finish(progress)
             try:
                 progress["countersAtFailure"] = links.counters()
             except Exception as error:
@@ -207,7 +240,8 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
             phase("disconnecting")
             partition = links.split()
             progress["partition"] = partition
-            require(any(dev["drops"] > 0 for devices in partition["beforeDetachCounters"].values()
+            pre_split_queues = partition["queuesBeforeIsolation" if continuous_loss_split else "beforeDetachCounters"]
+            require(any(dev["drops"] > 0 for devices in pre_split_queues.values()
                         for dev in devices), "no packet drops measured on the impaired validators")
             phase("isolated")
             frozen = record_heads(nodes)
@@ -216,6 +250,8 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                 require(frozen_heights == [split_height] * len(nodes), "split missed its requested finalized height")
             samples = []
             progress.update(frozenNodeHashes=frozen, frozenHeights=frozen_heights, frozenSamples=samples)
+            if recovery_sockets:
+                sockets = SocketSampler(links, split_seconds + 55)
             deadline = time.monotonic() + split_seconds
             while time.monotonic() < deadline:
                 check_workers()
@@ -281,7 +317,10 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                 require(row["waitMs"] >= 0, "finality predates submission")
             resumed_height = max(frozen_heights) + 1
             require(resumed_height in arrivals.observed_ns, "missing arrival time for first restored block")
-            if sustain_impairment:
+            if continuous_loss_split:
+                require(arrivals.observed_ns[resumed_height] >= restored["filterRemovalWindow"]["notBeforeMonotonicNs"],
+                        "first post-split finality preceded the start of filter removal")
+            elif sustain_impairment:
                 require(arrivals.observed_ns[resumed_height] >= restored["queuesRestoredMonotonicNs"],
                         "first post-split finality preceded verification of restored packet loss")
             resume_ms = round((arrivals.observed_ns[resumed_height] - restored["linksChangedMonotonicNs"]) / 1e6, 1)
@@ -320,7 +359,7 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
         audit_completed = time.monotonic_ns()
         if sustain_impairment:
             counters = links.counters()
-            before = restored["interfacesAfterReattach"]
+            before = restored["queuesAfterRelease" if continuous_loss_split else "interfacesAfterReattach"]
             require(all(len(devices) == 2 for devices in counters.values()) and len(counters) == 4,
                     "missing impairment on a validator before completing the audit")
             def drops(snapshot):
@@ -330,8 +369,8 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
             require(cleared["startedMonotonicNs"] >= audit_completed, "impairment removed before the audit finished")
         by_phase = {p["name"]: summary([r for r in rows if r["phase"] == p["name"]])
                     for p in phases if any(r["phase"] == p["name"] for r in rows)}
-        return dict(scope="Disposable single-host Docker network, four elected validators and an archive observer.",
-                    binaries=binaries, launch=meta["launch"], firstParent=anchor, firstHeight=start+1, lastHeight=end,
+        report = dict(scope="Disposable single-host Docker network, four elected validators and an archive observer.",
+                    binaries=binaries, partitionMode=partition_mode, launch=meta["launch"], firstParent=anchor, firstHeight=start+1, lastHeight=end,
                     ingressValidatorIndices=[0,2], phaseChanges=phases, submitPairIntervalMs=3000, observerPollMs=120,
                     measuredFrom="Start of local RPC submission to first observation of finalized inclusion at the archive observer.",
                     impairment=impaired, partition=partition, heal=restored, countersBeforeClear=counters, clear=cleared,
@@ -340,16 +379,39 @@ def rehearse(home, image, wallet, split_seconds, *, delay_ms, jitter_ms, loss_pe
                     sustainedImpairment=sustain_impairment, sendingStoppedMs=sending_stopped, auditPassed=True,
                     auditCompletedMs=ms(audit_completed), impairmentClearingStartedMs=ms(cleared["startedMonotonicNs"]),
                     replayCheckHeight=tip,
-                    firstRestoredHeight=resumed_height,
+                    firstRestoredHeight=resumed_height, linksReturnedRunMs=ms(restored["linksChangedMonotonicNs"]),
                     firstFinalityAfterLinksReturnedMs=resume_ms, frozenHeights=frozen_heights, frozenNodeHashes=frozen,
                     frozenSamples=samples, isolatedLocalPoolTradeHashes=pool_proof, healStartedMs=ms(heal_start),
                     bySubmissionPhase=by_phase, trades=rows, duplicateResubmissions=retries,
                     blockAudit=accounting, marketAudit=market_audit, marketReplicaReadbacks=replicas)
+        if continuous_loss_split:
+            report["networkBeforeIsolation"] = progress["networkBeforeIsolation"]
+            report["queueContinuity"] = queue_continuity([
+                ("impair.interfaces", impaired["interfaces"]),
+                ("partition.queuesBeforeIsolation", pre_split_queues),
+                ("partition.queuesAfterIsolation", partition["queuesAfterIsolation"]),
+                ("heal.queuesBeforeRelease", restored["queuesBeforeRelease"]),
+                ("heal.queuesAfterRelease", before),
+                ("countersBeforeClear", counters),
+                ("clear.interfacesBeforeClear", cleared["interfacesBeforeClear"]),
+            ], links.settings)
+            window = restored["filterRemovalWindow"]
+            observed = arrivals.observed_ns[resumed_height]
+            report["firstFinalityAfterFilterReleaseRangeMs"] = dict(
+                lower=round(max(0, observed - window["notAfterMonotonicNs"]) / 1e6, 1),
+                upper=round((observed - window["notBeforeMonotonicNs"]) / 1e6, 1))
+        if tcp_retry_cap_ms is not None:
+            report["tcpRetryProfile"] = progress["tcpRetryProfile"]
+        if calibration:
+            report["recoveryTimeline"] = measured(report, nodes, calibration, parallel)
+        if sockets:
+            report["socketRecovery"] = sockets.finish(report)
+        return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r2")
+    parser.add_argument("--image", default="silt-sdk:aligned-slots-v33-r3")
     parser.add_argument("--wallet", required=True, type=Path)
     parser.add_argument("--split-seconds", default=30, type=int)
     parser.add_argument("--delay-ms", type=int, default=70)
@@ -358,8 +420,14 @@ def main():
     parser.add_argument("--require-impaired-recovery", action="store_true",
                         help="require the isolated backlog to finalize before removing network impairment")
     parser.add_argument("--split-height", type=int, help="isolate the pairs at this exact finalized height")
+    parser.add_argument("--continuous-loss-split", action="store_true",
+                        help="partition by Ethernet ingress filters and preserve the same loss queues through the audit")
     parser.add_argument("--sustain-impairment", action="store_true",
                         help="keep packet loss active through all trades, replay checks, later blocks and five-node audits")
+    parser.add_argument("--recovery-timeline", action="store_true", help="instrument checkpoint phases and include a calibrated recovery timeline")
+    parser.add_argument("--recovery-sockets", action="store_true", help="sample established validator TCP sockets and enable the calibrated timeline")
+    parser.add_argument("--tcp-retry-cap-ms", type=int, choices=[1000, 4000],
+                        help="set a TCP retransmit ceiling in the five private Docker namespaces")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.split_seconds < 15 or args.split_seconds > 65:
@@ -374,7 +442,9 @@ def main():
             report = rehearse(Path(tmp)/"network", args.image, args.wallet.resolve(), args.split_seconds,
                               delay_ms=args.delay_ms, jitter_ms=args.jitter_ms, loss_percent=args.loss_percent,
                               require_impaired_recovery=args.require_impaired_recovery,
-                              sustain_impairment=args.sustain_impairment, split_height=args.split_height, progress=progress)
+                              sustain_impairment=args.sustain_impairment, split_height=args.split_height, progress=progress,
+                              recovery_timeline=args.recovery_timeline, tcp_retry_cap_ms=args.tcp_retry_cap_ms,
+                              recovery_sockets=args.recovery_sockets, continuous_loss_split=args.continuous_loss_split)
     except Exception as error:
         # RPC errors can contain entire packets or local paths. Publish public ledger observations only.
         progress.update(status="incomplete", auditPassed=False, failureType=type(error).__name__)

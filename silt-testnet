@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "substrate/localnet"))
 sys.path.insert(0, str(ROOT / "substrate/clients"))
-from sdk_docker import CLIENTS, RPC_SCRIPT, common_hash, docker, parallel, wait  # noqa: E402
+from sdk_docker import CLIENTS, RPC_SCRIPT, common_hash, docker, parallel, tcp_retry_flags, tcp_retry_settings, wait  # noqa: E402
 from sdk_wallet import rpc as wallet_rpc  # noqa: E402
 
 HOME_DIR = ROOT / ".runs/private-testnet"
@@ -25,7 +25,7 @@ PARAMS = HOME_DIR / "parameters.json"
 RAW = HOME_DIR / "chain.json"
 NET = "silt-private-net"
 LABEL = "org.silt.private.instance"
-DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33-r2"
+DEFAULT_IMAGE = "silt-sdk:aligned-slots-v33-r3"
 ROLES = ("v1", "v2", "v3", "v4", "observer")
 KEY = "/silt/cli/accounts/operator/wallet.key"
 MESH_ARGS = [
@@ -118,9 +118,12 @@ def load():
     return state
 
 
-def initialize():
+def initialize(tcp_retry_cap_ms=None):
     if META.exists():
-        return load()
+        state = load()
+        if tcp_retry_cap_ms is not None and state.get("tcp_retry_cap_ms") != tcp_retry_cap_ms:
+            raise ValueError("This network already has a saved TCP profile. Resume it with ./silt-testnet up.")
+        return state
     if RAW.exists() or any(
         inspect(k, n)
         for k, n in [("network", NET)]
@@ -141,7 +144,7 @@ def initialize():
     image = docker("image", "inspect", "--format", "{{.Id}}", tag)
     params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
     params["mining_start_ms"] = int(time.time() * 1000)
-    if tag in (DEFAULT_IMAGE, "silt-sdk:aligned-slots-v33-r1", "silt-sdk:aligned-slots-v33", "silt-sdk:quantum-accounts-v32"):
+    if tag in (DEFAULT_IMAGE, "silt-sdk:aligned-slots-v33-r2", "silt-sdk:aligned-slots-v33-r1", "silt-sdk:aligned-slots-v33", "silt-sdk:quantum-accounts-v32"):
         params["min_launch_validators"] = 4
     write_json(PARAMS, params)
     raw = json.loads(
@@ -178,6 +181,8 @@ def initialize():
         "ready": False,
         "nodes": {r: {"container": "silt-private-" + r} for r in ROLES},
     }
+    if tcp_retry_cap_ms is not None:
+        state["tcp_retry_cap_ms"] = tcp_retry_cap_ms
     save(HOME_DIR / "persistent_node.py", (ROOT / "substrate/localnet/persistent_node.py").read_bytes())
     write_json(META, state)
     return load()
@@ -316,6 +321,10 @@ print(json.dumps({'account':a['account'],'address':a['address']}))"""
                 or cfg.get("Source") not in roots
             ):
                 raise ValueError(f"{self.name} image or storage differs from the pinned network.")
+            settings = info["HostConfig"].get("Sysctls") or {}
+            for key, value in tcp_retry_settings(self.meta.get("tcp_retry_cap_ms")).items():
+                if settings.get(key) != value:
+                    raise ValueError(f"{self.name} differs from the saved TCP retry profile.")
             actual = info["HostConfig"]["PortBindings"] or {}
             if actual != published:
                 old_observer = {"9944/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(self.port)}]}
@@ -346,6 +355,7 @@ print(json.dumps({'account':a['account'],'address':a['address']}))"""
                 "--ip",
                 self.info["ip"],
                 *flags,
+                *tcp_retry_flags(self.meta.get("tcp_retry_cap_ms")),
                 "--mount",
                 f"type=volume,source={self.volume},target=/silt",
                 "--mount",
@@ -480,7 +490,9 @@ def bootstrap(meta):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("up", help="initialize or resume all five nodes")
+    up = commands.add_parser("up", help="initialize or resume all five nodes")
+    up.add_argument("--tcp-retry-cap-ms", type=int, choices=(1000, 4000),
+                    help="set the TCP retransmission ceiling inside fresh node containers")
     status = commands.add_parser("status")
     status.add_argument("--json", action="store_true")
     for cmd in ("stop", "start"):
@@ -508,7 +520,7 @@ def main():
             peers = [Peer(meta, role) for role in ([args.node] if args.node else ROLES)]
             parallel(peers, lambda peer: peer.stop())
             return
-        meta = initialize() if args.command == "up" else load()
+        meta = initialize(args.tcp_retry_cap_ms) if args.command == "up" else load()
         if args.command in ("up", "start"):
             entry = (ROOT / "substrate/localnet/persistent_node.py").read_bytes()
             if (HOME_DIR / "persistent_node.py").read_bytes() != entry:
