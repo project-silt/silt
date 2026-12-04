@@ -1,0 +1,101 @@
+name: Founding Linux x86-64 observer
+on:
+  push:
+    branches: [codex/founding-observer-amd64]
+    paths: [.github/workflows/founding-observer-amd64.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: founding-observer-amd64
+  cancel-in-progress: false
+jobs:
+  observer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    container:
+      # Linux amd64 member of the founding multi-platform Rust toolchain image.
+      image: rust:1.100.0-bookworm@sha256:30a9c647e188457aac6e0bd3f9d73ae725dc3f36e57a2808ba3dde653c7c6db8
+    defaults:
+      run:
+        shell: bash
+    env:
+      SOURCE_DATE_EPOCH: "0"
+      OPENSSL_NO_VENDOR: "1"
+      OPENSSL_STATIC: "0"
+      CARGO_BUILD_JOBS: "4"
+      GENESIS: "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b"
+    steps:
+      - name: Check out the exact founding source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f8261659d9a29b0acb41101c9a1db1db98d1bd46
+          persist-credentials: false
+          submodules: false
+      - name: Install founding build dependencies
+        run: |
+          set -eu
+          test "$(uname -m)" = x86_64
+          test "$(git -c safe.directory="$PWD" rev-parse HEAD)" = f8261659d9a29b0acb41101c9a1db1db98d1bd46
+          sed -i \
+            -e 's|^URIs: http://deb.debian.org/debian$|URIs: https://snapshot.debian.org/archive/debian/20261123T000000Z|' \
+            -e 's|^URIs: http://deb.debian.org/debian-security$|URIs: https://snapshot.debian.org/archive/debian-security/20261123T000000Z|' \
+            /etc/apt/sources.list.d/debian.sources
+          apt-get -o Acquire::Check-Valid-Until=false update
+          apt-get install -y --no-install-recommends cmake=3.25.1-1 protobuf-compiler=3.21.12-3+deb12u1
+          df -h .
+      - name: Build the native operator
+        run: |
+          set -eu
+          cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire
+          install -Dm755 substrate/sdk-node/target/release/silt-sdk-node out/silt-sdk-node
+          file out/silt-sdk-node | grep -F x86-64
+          ldd out/silt-sdk-node | tee out/shared-libraries.txt
+          ! grep -F 'not found' out/shared-libraries.txt
+          out/silt-sdk-node --version
+      - name: Verify block zero and run the signed mainnet runtime in observer mode
+        run: |
+          set -euo pipefail
+          archive=/tmp/founding.tar.gz
+          curl -fsSL --retry 3 -o "$archive" https://github.com/project-silt/silt/releases/download/silt-mainnet-v1-linux-arm64/silt-mainnet-v1-linux-arm64.tar.gz
+          echo "c005a39227d9fb427a5d7a74b1db5610d7a1d4f9343caca31a695e9caf7f66ca  $archive" | sha256sum -c -
+          raw_member=$(tar tzf "$archive" | grep -E '(^|/)silt-mainnet[.]raw[.]json$')
+          tar -xOzf "$archive" "$raw_member" > /tmp/silt-mainnet.raw.json
+          echo '39d5a1a2cc7bbf0c27b4b3ac5940b21222399ed8b44032ab8e70d9381a6622a3  /tmp/silt-mainnet.raw.json' | sha256sum -c -
+          out/silt-sdk-node --chain /tmp/silt-mainnet.raw.json --base-path /tmp/silt-archive \
+            --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
+            --listen-addr /ip4/127.0.0.1/tcp/30333 --no-mdns --no-telemetry \
+            --reserved-only --rpc-port 9944 --rpc-methods safe >/tmp/observer.log 2>&1 &
+          observer=$!
+          trap 'kill "$observer" 2>/dev/null || true; tail -n 20 /tmp/observer.log' EXIT
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          from pathlib import Path
+          def rpc(method, params):
+              req = urllib.request.Request('http://127.0.0.1:9944', data=json.dumps(dict(jsonrpc='2.0', id=1, method=method, params=params)).encode(), headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req, timeout=5) as response:
+                  return json.load(response)['result']
+          for _ in range(90):
+              try:
+                  genesis = rpc('chain_getBlockHash', [0])
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              raise RuntimeError('Observer RPC did not start')
+          if genesis != os.environ['GENESIS']:
+              raise ValueError(f'Unexpected genesis {genesis}')
+          version = rpc('state_getRuntimeVersion', [genesis])
+          if version['specVersion'] != 33:
+              raise ValueError(f'Unexpected runtime version {version}')
+          info = dict(source='f8261659d9a29b0acb41101c9a1db1db98d1bd46', nodeFeatures=['steward-wire'], target='x86_64-unknown-linux-gnu', genesis=genesis, specVersion=version['specVersion'], run=os.environ['GITHUB_RUN_ID'])
+          Path('out/build.json').write_text(json.dumps(info, indent=2)+'\n')
+          PY
+          (cd out && sha256sum silt-sdk-node build.json shared-libraries.txt > SHA256SUMS)
+      - name: Upload the tested candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: silt-observer-linux-amd64-candidate
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
