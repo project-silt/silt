@@ -6,6 +6,7 @@ The launch and tokenomics guides describe the rules for a new network. The [audi
 
 Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md) starts with the owner, miner, validator and staker roles. It includes a v11 worker example, the integration changes each SDK family needs, and the account and payout checks to make before inviting participants.
 
+- [Join Silt mainnet](join.md)
 - [How Silt works](network.md)
 - [SILT tokenomics, halvings and the mining-to-staking handoff](tokenomics.md)
 - [Nodes, network operation and mainnet launch](launch.md)

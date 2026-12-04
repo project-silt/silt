@@ -8,9 +8,12 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 CODE_KEY = "0x3a636f6465"
+MESSAGE_KEY = "0x" + b"silt:genesis:message".hex()
+MAX_MESSAGE_BYTES = 4096
 GRAINS = 1_000_000_000
 FIRST_ELECTION = 371_200
 INITIAL_SUBSIDY = GRAINS // 4
@@ -35,9 +38,21 @@ def bond_grains(value):
     return int(whole) * GRAINS + int(fraction.ljust(9, "0"))
 
 
+def commit_message(spec, message):
+    encoded = message.encode("utf-8")
+    if not message.strip() or len(encoded) > MAX_MESSAGE_BYTES:
+        raise ValueError(f"genesis message must contain text and fit within {MAX_MESSAGE_BYTES} UTF-8 bytes")
+    if any(unicodedata.category(ch) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for ch in message):
+        raise ValueError("genesis message must be one line without control characters")
+    top = spec["genesis"]["raw"]["top"]
+    if any(key.lower() == MESSAGE_KEY for key in top):
+        raise ValueError("genesis message storage key already exists")
+    top[MESSAGE_KEY] = "0x" + encoded.hex()
+
+
 # Runs inside the offline operator container. An independent node can reproduce
 # the same hash later without this script or any signing keys.
-def read_genesis(chain):
+def read_genesis(chain, expected_message=None):
     import time
     from urllib.request import Request, urlopen
 
@@ -81,6 +96,10 @@ def read_genesis(chain):
                     genesis = rpc("chain_getBlockHash", [0])
                     version = rpc("state_getRuntimeVersion", [genesis])
                     head = rpc("chain_getHeader", [])
+                    if expected_message is not None:
+                        stored = rpc("state_getStorage", [MESSAGE_KEY, genesis])
+                        if stored != "0x" + expected_message.encode("utf-8").hex():
+                            raise ValueError("founding message read from block zero differs from the requested UTF-8 text")
                 except OSError:
                     time.sleep(0.25)
                     continue
@@ -90,7 +109,10 @@ def read_genesis(chain):
                     or version["specVersion"] != 33
                 ):
                     raise ValueError("unexpected genesis state or runtime version")
-                print(json.dumps({"genesisHash": genesis, "runtimeSpecVersion": version["specVersion"]}))
+                report = {"genesisHash": genesis, "runtimeSpecVersion": version["specVersion"]}
+                if expected_message is not None:
+                    report.update(genesisMessage=expected_message, genesisMessageStorageKey=MESSAGE_KEY)
+                print(json.dumps(report))
                 return
             raise ValueError("offline genesis verification timed out")
         finally:
@@ -164,6 +186,12 @@ def prepare(args):
         ):
             raise ValueError("unexpected network identity")
         wasm = bytes.fromhex(spec["genesis"]["raw"]["top"][CODE_KEY].removeprefix("0x"))
+        verify_message = []
+        if args.message is not None:
+            commit_message(spec, args.message)
+            raw = (json.dumps(spec, indent=2) + "\n").encode()
+            settings["genesis_message"] = args.message
+            verify_message = [args.message]
         (dest / "silt-mainnet.raw.json").write_bytes(raw)
         (dest / "runtime.wasm").write_bytes(wasm)
         (dest / "launch-parameters.json").write_text(json.dumps(settings, indent=2) + "\n")
@@ -180,6 +208,7 @@ def prepare(args):
                     "/prepare.py",
                     "_read_genesis",
                     "/public/silt-mainnet.raw.json",
+                    *verify_message,
                 ]
             )
         )
@@ -218,6 +247,7 @@ def main():
     parser.add_argument("--difficulty", required=True, type=int, help="initial SHA-384 difficulty")
     parser.add_argument("--self-bond", required=True, help="minimum validator self-bond, in SILT")
     parser.add_argument("--maturity", required=True, type=int, help="mining reward wait, in blocks")
+    parser.add_argument("--message", help=f"exact founding text (one line, up to {MAX_MESSAGE_BYTES} UTF-8 bytes)")
     parser.add_argument("--output", required=True, type=Path, help="fresh public artifact directory")
     try:
         prepare(parser.parse_args())
@@ -226,7 +256,7 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "_read_genesis":
-        read_genesis(sys.argv[2])
+    if len(sys.argv) in (3, 4) and sys.argv[1] == "_read_genesis":
+        read_genesis(*sys.argv[2:])
     else:
         main()

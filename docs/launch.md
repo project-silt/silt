@@ -2,6 +2,8 @@
 
 Silt starts with zero SILT. One miner can produce the first block, and anyone with the same public chain specification can join. Mining pays participants while stake is distributed. Four funded validators must be elected before the handoff can begin. Subnet registration opens after the first finalized nominated proof-of-stake (NPoS) block. [Issuance and election rules](tokenomics.md)
 
+To connect to the public network, follow [Join Silt mainnet](join.md) and use the published raw specification. The steps below document how the founding release was prepared.
+
 A chain starts when its first block is mined. Publishing source code, building an image or preparing the genesis does not start it. The steps below can be completed with mining disabled until the announced opening.
 
 ## Prepare the release
@@ -32,6 +34,8 @@ python3 packages/mainnet/prepare.py --image "$SILT_IMAGE" \
   --self-bond "$SELF_BOND" --maturity "$MATURITY" --output "$SILT_HOME/public"
 export GENESIS=$(jq -er .genesisHash "$SILT_HOME/public/genesis-report.json")
 ```
+
+To include a founding message, add `--message "Your exact words"` to the preparation command. The text is stored as UTF-8 in block zero, so even a punctuation change produces a different genesis hash. Anyone with the raw specification can read it. An archival node can also return it through `state_getStorage` using the hex encoding of `silt:genesis:message` and the block-zero hash.
 
 The preparation tool checks that four miners could each earn a spendable self-bond plus its 0.001 SILT fee by the block before the earliest election. It counts whole 0.25 SILT mining rewards for each payout address. Actual election timing depends on who mines, acquires SILT and submits a bond. It checks the reviewed runtime fingerprint, constructs the live chain specification and opens it on an offline observer to read block zero. The output contains the public raw spec, runtime Wasm, chosen inputs and genesis report. Keep the original spec. Regenerating it with a different start, difficulty or steward changes the chain.
 

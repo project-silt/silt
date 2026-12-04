@@ -6,6 +6,7 @@ Silt is a universal incentive layer for any kind of task. A subnet defines the w
 
 | I want to… | Where to start |
 | --- | --- |
+| Join mainnet and mine SILT | [Verify the signed founding release, sync and start mining](docs/join.md) |
 | Bring a Bittensor subnet to Silt | [Port a miner and validator, stake alpha and verify a payout](docs/bittensor-pilot.md) |
 | Launch the network or run a node | [Prepare genesis, mine, and bring validators online](docs/launch.md) |
 | Understand the supply and the handoff | [SILT issuance, burns and election requirements](docs/tokenomics.md) |

@@ -18,6 +18,7 @@ DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
 PAGES = [
+    ("join", "Join mainnet", "Start here"),
     ("network", "How Silt works", "Start here"),
     ("tokenomics", "SILT tokenomics", "Start here"),
     ("launch", "Nodes & mainnet launch", "Start here"),
@@ -41,6 +42,7 @@ NOTICES = {
     ROOT / "tools/silt-wallet/SILT-NOTICE": ("wallet-notices.txt", "Wallet fork attribution"),
 }
 ICONS = {
+    "join": "M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4",
     "network": "M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8",
     "launch": "M4 16l6-6 4 4 6-9 M15 5h5v5",
     "tokenomics": "M3 5h5v5h6v4h7 M3 19h18",
@@ -273,7 +275,8 @@ def main():
     detail = '<article><h1>Source files</h1><p>Paths are relative to the chain checkout. Each guide links directly to its sources on GitHub.</p><ul class="checkout-list">' + records + '</ul></article>'
     (SITE / "repository.html").write_text(frame("repository", "Repository files", detail))
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
-    cards = [("bittensor-pilot","Bring a Bittensor subnet","Connect your miner and validator, grade a job and check who earned alpha."),
+    cards = [("join","Join mainnet","Verify the founding release, sync an observer and mine SILT."),
+             ("bittensor-pilot","Bring a Bittensor subnet","Connect your miner and validator, grade a job and check who earned alpha."),
              ("tokenomics","SILT tokenomics","Follow issuance from the first mining reward through the handoff to staking and the first halving."),
              ("launch","Nodes and mainnet launch","See how mining starts, validators take over and subnets open."),
              ("alpha-markets","The Alpha Market","Choose an alpha/SILT pair, read its order book and place a trade."),
@@ -281,7 +284,7 @@ def main():
              ("siltcli","Use siltcli","Create an account, mine SILT and check staking rewards from a terminal."),
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt is a universal incentive layer for any kind of task. SILT pays for securing the shared chain. Each subnet rewards its contributors in its own alpha token.</p><a class="cta" href="network.html">How Silt works</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt is a universal incentive layer for any kind of task. SILT pays for securing the shared chain. Each subnet rewards its contributors in its own alpha token.</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","docs.css","theme.js","search-index.js","index.html"}

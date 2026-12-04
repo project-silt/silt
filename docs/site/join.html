@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Join Silt mainnet · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Join mainnet</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Join Silt mainnet</div><article><h1 id="join-silt-mainnet">Join Silt mainnet</h1>
+<p>You can follow the chain in a browser, run an observer, or use your CPU to mine during proof of work. The founding release includes the Linux ARM64 Docker node, the command-line wallet and an unpacked browser extension. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. <a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64">Founding release on GitHub</a> · <a href="https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer">Open the block explorer</a></p>
+<h2 id="network-details">Network details</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Mainnet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Genesis block hash</td>
+<td><code>0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b</code></td>
+</tr>
+<tr>
+<td>Mining opened</td>
+<td>December 4, 2026 at 19:30 UTC</td>
+</tr>
+<tr>
+<td>Wallet HTTPS RPC</td>
+<td><code>https://rpc.siltnetwork.org/</code></td>
+</tr>
+<tr>
+<td>Explorer WebSocket</td>
+<td><code>wss://rpc.siltnetwork.org/ws</code></td>
+</tr>
+<tr>
+<td>Native bootnode</td>
+<td><code>/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS</code></td>
+</tr>
+</tbody>
+</table>
+<p>Mining starts with a subsidy of <strong>0.25 SILT</strong> per accepted block. A miner can spend a block reward after <strong>100 additional blocks</strong>. A prospective chain validator must bond at least <strong>10 SILT</strong>. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. <a href="tokenomics.html">Issuance and handoff</a></p>
+<p>Block zero includes a founding inscription. Its text is preserved in <code>genesis-report.json</code> and can be read from an archival node with the storage key recorded there. The passage was sourced from <a href="https://x.com/erick_miller/status/2128402722705813755">a post by @erick_miller</a>.</p>
+<h2 id="download-and-verify">Download and verify</h2>
+<p>Use Docker, Node.js 26 with ML-DSA-65 support, Python 3.12 or later, <code>curl</code> and <code>jq</code>. From a trusted channel, confirm the full release-key fingerprint and the genesis hash with an operator you know. Keep the fingerprint for future releases.</p>
+<pre><code class="language-text">f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
+</code></pre>
+<p>Start in an empty directory that you own. Run the commands in order in one terminal. The verifier below is pinned to the reviewed source commit. If you already have an authenticated copy, use it.</p>
+<pre><code class="language-sh">RELEASE=silt-mainnet-v1-linux-arm64
+GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
+PIN=f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
+BOOTNODE=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
+curl -fLO &quot;https://github.com/project-silt/silt/releases/download/$RELEASE/$RELEASE.tar.gz&quot;
+python3 -m tarfile --filter data -e &quot;$RELEASE.tar.gz&quot; .
+curl -fLo release-verifier.mjs https://raw.githubusercontent.com/project-silt/silt/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/packages/silt-testnet/release_manifest.mjs
+node release-verifier.mjs verify --mainnet-genesis \
+  --bundle downloads/artifacts --manifest downloads/release.json \
+  --signature downloads/release.sig --public-key downloads/release-public.pem \
+  --pin &quot;$PIN&quot; --release &quot;$RELEASE&quot; --expected-genesis &quot;$GENESIS&quot;
+</code></pre>
+<p>Look for <code>Verified silt-mainnet-v1-linux-arm64</code> and the block-zero hash above before loading the software. To use just the browser wallet, open Chrome’s extensions page, enable Developer mode, and select <strong>Load unpacked</strong> → <strong>downloads/artifacts/wallet</strong>. Select <strong>Silt mainnet</strong> in the wallet. <a href="browser-wallet.html">Wallet account creation, backup and staking</a></p>
+<h2 id="sync-an-observer">Sync an observer</h2>
+<p>During the mining phase, start an observer first to check that your machine can join the public network. After the first funded election, new nodes need the election checkpoint from the network operators. Follow <a href="launch.html#bond-compare-the-election-and-switch-to-staking">the checkpoint procedure</a> before starting a node in that phase.</p>
+<pre><code class="language-sh">docker image load --input downloads/artifacts/operator.tar
+SILT_IMAGE=$(jq -er .operatorImageId downloads/artifacts/genesis-report.json)
+docker image inspect &quot;$SILT_IMAGE&quot; --format '{{.Id}}'
+ARTIFACTS=&quot;$PWD/downloads/artifacts&quot;
+SILT_DATA=&quot;$HOME/silt-mainnet-participant&quot;
+umask 077
+mkdir -p &quot;$SILT_DATA/node&quot; &quot;$SILT_DATA/wallet&quot;
+start_silt_peer() {
+  docker run -d --name silt-peer --restart unless-stopped --stop-timeout 45 \
+    --user &quot;$(id -u):$(id -g)&quot; -e HOME=/state \
+    --mount &quot;type=bind,src=$SILT_DATA/node,dst=/state&quot; \
+    --mount &quot;type=bind,src=$ARTIFACTS,dst=/release,readonly&quot; \
+    -p 127.0.0.1:9944:9944 &quot;$SILT_IMAGE&quot; silt-sdk-node \
+    --chain /release/silt-mainnet.raw.json --base-path /state \
+    --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
+    --bootnodes &quot;$BOOTNODE&quot; --listen-addr /ip4/0.0.0.0/tcp/30333 \
+    --no-mdns --no-telemetry --rpc-external --rpc-methods safe &quot;$@&quot;
+}
+start_silt_peer
+</code></pre>
+<p>Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for <code>isSyncing</code> to turn false and check the recent height against the public explorer. If the node has no peers, leave it observing while you check the bootnode and outbound TCP access to port 30333.</p>
+<pre><code class="language-sh">rpc() {
+  curl -fsS -H 'Content-Type: application/json' \
+    --data &quot;$(jq -nc --arg m &quot;$1&quot; --argjson p &quot;$2&quot; '{jsonrpc:&quot;2.0&quot;,id:1,method:$m,params:$p}')&quot; \
+    http://127.0.0.1:9944/ | jq -er .result
+}
+rpc chain_getBlockHash '[0]'
+rpc system_health '[]'
+rpc chain_getHeader '[]'
+</code></pre>
+<h2 id="mine-to-your-own-wallet">Mine to your own wallet</h2>
+<p>You can supply an existing Silt receiving address. To create a new encrypted wallet in a private directory on your machine, run the following command. Back up the complete <code>wallet/accounts/miner</code> directory and check that its encrypted backup opens with your saved password. <a href="siltcli.html">Wallet recovery</a></p>
+<pre><code class="language-sh">docker run --rm -it --network none --user &quot;$(id -u):$(id -g)&quot; \
+  --mount &quot;type=bind,src=$SILT_DATA/wallet,dst=/wallet&quot; &quot;$SILT_IMAGE&quot; \
+  siltcli --home /wallet --account miner wallet create
+</code></pre>
+<p>If you created the wallet above, read its public address into <code>PAYOUT</code>. For an existing wallet, set <code>PAYOUT</code> to its full Silt receiving address instead.</p>
+<pre><code class="language-sh">PAYOUT=$(docker run --rm --network none --user &quot;$(id -u):$(id -g)&quot; \
+  --mount &quot;type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly&quot; &quot;$SILT_IMAGE&quot; \
+  siltcli --home /wallet --account miner --json wallet show | jq -er .address)
+echo &quot;$PAYOUT&quot;
+</code></pre>
+<p>Compare that address with the one you backed up. Stop the observer and reopen the same database with mining enabled. The encrypted wallet stays outside the miner. The commands require a matching genesis and a connected, synchronized observer.</p>
+<pre><code class="language-sh">test -n &quot;$PAYOUT&quot; &amp;&amp; test &quot;$(rpc chain_getBlockHash '[0]')&quot; = &quot;$GENESIS&quot; &amp;&amp; \
+  rpc system_health '[]' | jq -e '.peers &gt; 0 and .isSyncing == false' &gt;/dev/null &amp;&amp; \
+  docker stop -t 45 silt-peer &amp;&amp; docker rm silt-peer &amp;&amp; start_silt_peer --mine-to &quot;$PAYOUT&quot;
+</code></pre>
+<p>Use <code>docker logs --tail 20 silt-peer</code> to see recent activity. If you used the CLI wallet above, check your balance in a second terminal with the same variables set.</p>
+<pre><code class="language-sh">docker run --rm --network container:silt-peer --user &quot;$(id -u):$(id -g)&quot; \
+  --mount &quot;type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly&quot; &quot;$SILT_IMAGE&quot; \
+  siltcli --home /wallet --account miner --genesis &quot;$GENESIS&quot; status
+</code></pre>
+<p>Four funded validators must be elected and certify the handoff before NPoS begins. Block 400,000 is the earliest final mining block. Once staking blocks are being produced, elected signers and their nominators earn SILT. <a href="siltcli.html">Validator and nominator commands</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#network-details">Network details</a><a href="#download-and-verify">Download and verify</a><a href="#sync-an-observer">Sync an observer</a><a href="#mine-to-your-own-wallet">Mine to your own wallet</a></aside></div></body></html>
