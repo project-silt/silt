@@ -2,6 +2,8 @@
 
 The release committee can authorize new runtime code and replace its own members. Anyone can run a node or relay public signed approvals. An upgrade depends on the authority recorded by the chain. Your spending wallet, validator signing key and GitHub credentials serve separate roles.
 
+Stewards can generate keys, prepare a proposal and sign offline during mining. A node can accept the signed on-chain proposal once NPoS is active. During the mining window everyone must run software compatible with the rules in the published genesis.
+
 ## Starting with one operator
 
 The steward-enabled runtime starts with three public ML-DSA account IDs in genesis. Two current keys must sign the same proposal. An operator can initially control all three keys and publish that fact. Keeping them on independent offline devices with separate backups means that loss of one key still leaves two usable approvals. Anyone who obtains two keys can approve a release. Keeping all copies together concentrates both risks in one place.

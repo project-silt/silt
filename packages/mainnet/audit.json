@@ -4,7 +4,19 @@
   "software": {
     "runtimeWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
     "linuxArm64NodeSha256": "7dc580360dc451e18cfb81491412b56ad9b842325edb3761271ce061834444f0",
-    "walletSource": "e287082fb0e708901231d52d6912af2a6ed01155"
+    "walletSource": "e287082fb0e708901231d52d6912af2a6ed01155",
+    "nativeArtifactSha256": {
+      "bin/silt-miner-benchmark": "b07af0af736905d0cf137c5e84346a03b453cf6b9b5ad3c5fec7baf1583342b7",
+      "bin/silt-custody": "8bad6a7e153f2c190725d2819146a57c098f417a1fdad63b4230d14f7df7416e",
+      "bin/silt-wallet": "07dd0f17d73d38de301c32fc4049c060842474cbebdaab1e1abe79b5bba20615",
+      "bin/silt-sdk-node": "7dc580360dc451e18cfb81491412b56ad9b842325edb3761271ce061834444f0",
+      "share/silt/runtime.wasm": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc"
+    },
+    "macosArm64CliWheel": {
+      "requirement": "project-silt-cli==1.0.0rc1",
+      "sha256": "9cb50609216f9b3878a578c1e52600db2bbc78effcb58e0c9a615db753e47e54",
+      "distribution": "Built and tested locally. A signed mainnet release is separate."
+    }
   },
   "rust": {
     "advisory_db": "7a3b44c6877a878e00632e8177af5636e07403ee",
@@ -892,7 +904,36 @@
           }
         ]
       }
-    ]
+    ],
+    "graphVulnerabilitiesByProfile": {
+      "node": [
+        "RUSTSEC-2026-0387",
+        "RUSTSEC-2026-0620",
+        "RUSTSEC-2026-0381",
+        "RUSTSEC-2026-0403"
+      ],
+      "node-linux-x86_64": [
+        "RUSTSEC-2026-0387",
+        "RUSTSEC-2026-0620",
+        "RUSTSEC-2026-0381",
+        "RUSTSEC-2026-0403"
+      ],
+      "wallet": [
+        "RUSTSEC-2026-0387",
+        "RUSTSEC-2026-0620"
+      ],
+      "wallet-macos-arm64": [
+        "RUSTSEC-2026-0387",
+        "RUSTSEC-2026-0620"
+      ],
+      "runtime": [
+        "RUSTSEC-2026-0387",
+        "RUSTSEC-2026-0620"
+      ],
+      "browser-wallet-crypto": [
+        "RUSTSEC-2026-0620"
+      ]
+    }
   },
   "debian": {
     "tracker": "https://security-tracker.debian.org/tracker/data/json",
