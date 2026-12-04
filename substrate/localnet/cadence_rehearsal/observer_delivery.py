@@ -11,7 +11,7 @@ import json,sys
 first,last=map(int,sys.argv[1:])
 events=[]
 wanted={'local_certified','publication_sent','observer_packet','observer_verified',
-        'observer_pull_handled','observer_import_requested','database_advanced','observer_cached'}
+        'observer_pull_handled','observer_pull_requested','observer_import_requested','database_advanced','observer_cached'}
 with open('/silt/node.log', encoding='utf8', errors='replace') as f:
     for line in f:
         if 'event=' not in line or 'unix_us=' not in line: continue
@@ -39,7 +39,12 @@ def measure_delivery(receipt, nodes, polls, parallel):
         for r in raw:
             at, error = align(int(r["unix_us"]) * 1000, [calibration["before"], calibration["after"]], origin)
             entry = dict(event=r["event"], node=n.index, atMs=at, alignmentMs=error)
-            for src, dst in [("mono_us", "monoUs"), ("bytes", "bytes"), ("view", "view")]:
+            for src, dst in [
+                ("mono_us", "monoUs"),
+                ("bytes", "bytes"),
+                ("view", "view"),
+                ("request_mono_us", "requestMonoUs"),
+            ]:
                 if src in r:
                     entry[dst] = int(r[src])
             if "path" in r:
@@ -117,6 +122,9 @@ def summarize(height, block, raw, host, reported):
             and e["monoUs"] <= verified["monoUs"]
         ]
     )
+    # Newer traces also identify the origin at the successful verification.
+    if verified and verified.get("path") in ("full", "stored", "cached_commit", "pull", "cached_pull"):
+        candidates = [e for e in candidates if e.get("path") == verified["path"]]
     paths = {e["path"] for e in candidates}
     packet = candidates[0] if len(candidates) == 1 else None
     path = next(iter(paths)) if len(paths) == 1 else None
@@ -128,7 +136,8 @@ def summarize(height, block, raw, host, reported):
         path = None
         packet = None
     sent = None
-    if packet and path != "pull" and cert and cert["node"] == packet.get("peer"):
+    is_pull = path in ("pull", "cached_pull")
+    if packet and not is_pull and cert and cert["node"] == packet.get("peer"):
         choices = [
             e
             for e in events
@@ -140,21 +149,37 @@ def summarize(height, block, raw, host, reported):
         if len(choices) == 1:
             sent = choices[0]
     handled = None
-    if packet and path == "pull":
+    if packet and is_pull:
         handled = next(
             (
                 e
                 for e in observer
                 if e["event"] == "observer_pull_handled"
                 and e.get("peer") == packet["peer"]
+                and e["path"] == path
                 and packet["monoUs"] <= e["monoUs"] <= verified["monoUs"]
             ),
             None,
         )
-    verification_start = handled if path == "pull" else packet
+    verification_start = handled if is_pull else packet
+    requests = (
+        []
+        if not (packet and is_pull)
+        else [
+            e
+            for e in observer
+            if e["event"] == "observer_pull_requested"
+            and e.get("peer") == packet["peer"]
+            and e["monoUs"] == packet.get("requestMonoUs")
+        ]
+    )
+    request = requests[0] if len(requests) == 1 else None
+    cached = first("observer_cached", 4)
+    request_before_cache = (request["monoUs"] < cached["monoUs"]) if request and cached else None
     segments = {
         "certificateToDispatch": (cert, sent),
         "dispatchToObserver": (sent, packet),
+        "pullRequestToReply": (request, packet),
         "observerPullWait": (packet, handled),
         "observerVerify": (verification_start, verified),
         "verifiedToDatabase": (verified, db),
@@ -173,6 +198,8 @@ def summarize(height, block, raw, host, reported):
         hash=block,
         producer=cert and cert["node"],
         publicationPath=path,
+        originalPullRequestPath=request and request.get("path"),
+        winningPullStartedBeforeCache=request_before_cache,
         importsRequestedBeforeDatabase=len(imports_before_db),
         encodedBytes=packet and packet.get("bytes"),
         phasesMs=durations,

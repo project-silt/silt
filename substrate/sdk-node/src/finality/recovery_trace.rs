@@ -58,6 +58,30 @@ fn monotonic_us() -> u128 {
     ORIGIN.get_or_init(Instant::now).elapsed().as_micros()
 }
 
+// A height-only catch-up request learns its block hash from the response.
+// Stamp the original request without emitting a log for every pending height.
+pub(super) fn pull_start() -> Option<(u128, u128)> {
+    log::log_enabled!(target: TARGET, log::Level::Debug).then(|| (wall_us(), monotonic_us()))
+}
+
+pub(super) fn pull_returned(
+    started: Option<(u128, u128)>, path: &str, height: u64, hash: H256, peer: &PeerId, bytes: usize,
+) {
+    if let Some((wall, mono)) = started {
+        log::debug!(target: TARGET, "event=observer_pull_requested height={} hash={:#x} path={} peer={} bytes={} unix_us={} mono_us={}",
+                    height, hash, path, peer, bytes, wall, mono);
+    }
+}
+
+pub(super) fn pull_packet(
+    started: Option<(u128, u128)>, path: &str, height: u64, hash: H256, peer: &PeerId, bytes: usize,
+) {
+    if let Some((_, request_mono)) = started {
+        log::debug!(target: TARGET, "event=observer_packet height={} hash={:#x} path={} peer={} bytes={} unix_us={} mono_us={} request_mono_us={}",
+                    height, hash, path, peer, bytes, wall_us(), monotonic_us(), request_mono);
+    }
+}
+
 pub(super) fn delivery(event: &str, path: &str, height: u64, hash: H256, peer: &PeerId, bytes: usize) {
     log::debug!(target: TARGET, "event={} height={} hash={:#x} path={} peer={} bytes={} unix_us={} mono_us={}",
                 event, height, hash, path, peer, bytes, wall_us(), monotonic_us());

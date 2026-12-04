@@ -2,7 +2,7 @@
 //! completed proofs. Peer identity never supplies voting weight.
 mod observer_commit;
 mod pool_prepare;
-use observer_commit::{CommitPublication, ObserverCommit};
+use observer_commit::{CommitPublication, ObserverCommit, ProofQuery};
 pub(crate) mod recovery_trace;
 use crate::{
     consensus::{Ballot, ImportVerifier, ENGINE},
@@ -116,6 +116,8 @@ enum Message {
     PayoutPrepare(PoolPrepare<H256>),
     #[codec(index = 9)]
     PublishFromCommit(CommitPublication),
+    #[codec(index = 10)]
+    ProofForCommit(ProofQuery),
 }
 #[derive(Encode, Decode)]
 enum Response {
@@ -125,6 +127,11 @@ enum Response {
     Received,
     SavedCommit(Option<Vote>),
     NeedBody,
+    // An unsigned capability describes this connection only; it supplies no vote.
+    #[codec(index = 6)]
+    Observer,
+    #[codec(index = 7)]
+    ProofFromCommit(CommitPublication),
 }
 
 pub(crate) fn protocol(
@@ -135,7 +142,8 @@ pub(crate) fn protocol(
     let compact = compact_protocol_name(&name);
     let (tx, rx) = async_channel::bounded(32);
     let cached_commit = observer_protocol_name(&name);
-    for protocol in [&name, &compact, &cached_commit] {
+    let observer_proof = observer_proof_protocol_name(&name);
+    for protocol in [&name, &compact, &cached_commit, &observer_proof] {
         net.add_request_response_protocol(
             <Litep2pNetworkBackend as NetworkBackend<Block, H256>>::request_response_config(
                 protocol.clone(), vec![], MAX_WIRE_BYTES as u64, MAX_WIRE_BYTES as u64,
@@ -557,6 +565,7 @@ struct Host {
     retained: Retained<Client>,
     observer_commit: Mutex<ObserverCommit>,
     observer_protocol: ProtocolName,
+    observer_proof_protocol: ProtocolName,
 }
 
 enum Replies {
@@ -800,7 +809,7 @@ impl Host {
         Ok(reply)
     }
 
-    fn accept(&self, candidate: Candidate, cert: Certificate, peer: PeerId) -> Result<()> {
+    fn accept(&self, candidate: Candidate, cert: Certificate, peer: PeerId, path: &str) -> Result<()> {
         let client = &self.verifier.client;
         let block: Block = driver::decode_wire(&candidate.body)?;
         let hash = block.header.hash();
@@ -822,7 +831,7 @@ impl Host {
         self.verifier
             .verify_certificate(&block.header, &proof, mined)?;
         if self.voter.is_none() {
-            recovery_trace::delivery("observer_verified", "import", u64::from(h), hash, &peer, proof.len());
+            recovery_trace::delivery("observer_verified", path, u64::from(h), hash, &peer, proof.len());
         }
         let justifications = Justifications::from((ENGINE, proof));
         let mut imports = self.imports.lock().map_err(|e| e.to_string())?;
@@ -856,6 +865,7 @@ impl Host {
     fn cache_observer_commit(&self, instance: Instance, prepared: Prepared, candidate: Candidate, peer: &PeerId) -> Result<Response> {
         let ballot = self.current()?;
         if ballot.mined || ballot.instance != instance || candidate.value.parent != instance.anchor
+            || candidate.value.genesis != instance.genesis || candidate.value.height != instance.height
             || self.verifier.slot_floor(H256(instance.anchor))?.is_none()
         {
             return Ok(Response::Received);
@@ -865,14 +875,15 @@ impl Host {
         let stored = self.observer_commit.lock().map_err(|e| e.to_string())?.remember(candidate, prepared, |body, proof| {
             silt_consensus::checkpoint::check_prepared(&instance, proof, &context(&ballot).committee())
                 .map_err(str::to_owned)?;
-            self.verifier.validate_candidate(body, &ballot, false)?;
-            Ok(())
+            let version = self.verifier.client.runtime_api().version(H256(instance.anchor))
+                .map_err(|e| e.to_string())?;
+            observer_commit::check_body(body, version.extrinsics_root_state_version())
         })?;
         if stored {
             recovery_trace::delivery("observer_cached", "commit", instance.height, hash, peer, bytes);
         }
         // A body held by a nonvoter contributes no signature to any quorum.
-        Ok(Response::Received)
+        Ok(Response::Observer)
     }
 
     fn handle(&self, message: Message, peer: PeerId) -> Result<Response> {
@@ -880,6 +891,7 @@ impl Host {
             Message::Ballot(Request::Commit { instance, prepared, candidate }) if self.voter.is_none() => {
                 self.cache_observer_commit(instance, prepared, candidate, &peer)
             }
+            Message::Ballot(_) if self.voter.is_none() => Ok(Response::Observer),
             Message::Ballot(r) => {
                 let reply = self.ballot_reply(&r);
                 if let (Some(_), Err(error)) = (&self.voter, &reply) {
@@ -896,12 +908,12 @@ impl Host {
                 Ok(Response::Ballot(reply))
             }
             Message::PoolPrepare(short) => {
-                if self.voter.is_none() { return Ok(Response::Received); }
+                if self.voter.is_none() { return Ok(Response::Observer); }
                 short.check_leader(&context(&self.current()?))?;
                 self.prepare_from_pool(short, peer)
             }
             Message::PayoutPrepare(short) => {
-                if self.voter.is_none() { return Ok(Response::Received); }
+                if self.voter.is_none() { return Ok(Response::Observer); }
                 let ctx = context(&self.current()?);
                 short.check_leader(&ctx)?;
                 let restored = short.materialize(|parent| self.certified_payout(parent));
@@ -931,7 +943,7 @@ impl Host {
                     return Ok(Response::NeedBody);
                 };
                 let candidate = Candidate { value: value.clone(), body };
-                self.accept(candidate, cert, peer)?;
+                self.accept(candidate, cert, peer, "stored")?;
                 Ok(Response::Received)
             }
             Message::PublishFromCommit(short) => {
@@ -939,35 +951,104 @@ impl Host {
                 let Some((candidate, cert)) = restored else { return Ok(Response::NeedBody) };
                 // A cache hit just reconstructs wire bytes. All commit signatures, the
                 // finalized ancestry, and the full block import are checked as usual.
-                self.accept(candidate, cert, peer)?;
+                self.accept(candidate, cert, peer, "cached_commit")?;
                 Ok(Response::Received)
             }
             Message::Publish(c, cert) => {
-                self.accept(c, cert, peer)?;
+                self.accept(c, cert, peer, "full")?;
                 Ok(Response::Received)
             }
-            Message::Proof(h) => {
-                let client = &self.verifier.client;
-                if h > client.info().finalized_number {
-                    return Err("checkpoint pending".into());
-                }
-                let hash = client
-                    .hash(h)
-                    .map_err(|e| e.to_string())?
-                    .ok_or("missing header")?;
-                let j = client
-                    .justifications(hash)
-                    .map_err(|e| e.to_string())?
-                    .ok_or("no proof at this height")?;
-                let cert =
-                    Certificate::decode_all(&mut &j.get(ENGINE).ok_or("missing Silt proof")?[..])
-                        .map_err(|e| e.to_string())?;
-                Ok(Response::Proof(
-                    candidate_for(client, load(client, hash)?),
-                    cert,
-                ))
+            Message::Proof(h) => self.proof(h, None),
+            Message::ProofForCommit(query) => {
+                let h = u32::try_from(query.instance.height).map_err(|e| e.to_string())?;
+                self.proof(h, Some(&query))
             }
         }
+    }
+
+    fn proof(&self, h: u32, query: Option<&ProofQuery>) -> Result<Response> {
+        let client = &self.verifier.client;
+        let tip = client.info().finalized_number;
+        if h > tip {
+            return if query.is_some() { Ok(Response::Received) } else { Err("checkpoint pending".into()) };
+        }
+        let hash = client.hash(h).map_err(|e| e.to_string())?.ok_or("missing header")?;
+        let justifications = client.justifications(hash).map_err(|e| e.to_string())?
+            .ok_or("no proof at this height")?;
+        let cert = Certificate::decode_all(&mut &justifications.get(ENGINE).ok_or("missing Silt proof")?[..])
+            .map_err(|e| e.to_string())?;
+        if let Some(short) = query.and_then(|q| q.reply(tip, hash, &cert)) {
+            return Ok(Response::ProofFromCommit(short));
+        }
+        Ok(Response::Proof(candidate_for(client, load(client, hash)?), cert))
+    }
+
+    async fn pull_tip_from(&self, peer: PeerId, h: u32, query: &ProofQuery, snapshot: &ObserverCommit) -> bool {
+        let full = Message::Proof(h).encode();
+        // A cold/mismatched cache gets one self-contained retry from this same peer.
+        for compact in [true, false] {
+            let (protocol, packet, fallback) = if compact {
+                (self.observer_proof_protocol.clone(), Message::ProofForCommit(query.clone()).encode(),
+                 Some((full.clone(), self.protocol.clone())))
+            } else {
+                (self.protocol.clone(), full.clone(), None)
+            };
+            let packet_len = packet.len();
+            let start = recovery_trace::pull_start();
+            let answer = self.network.request(peer, protocol, packet, fallback, IfDisconnected::ImmediateError).await;
+            let Ok((bytes, negotiated)) = answer else { return false };
+            let short_protocol = negotiated == self.observer_proof_protocol;
+            let request_path = if short_protocol { "cached_pull" } else { "pull" };
+            let record = |path: &str, value: &Proposal| {
+                let hash = H256(value.hash);
+                recovery_trace::pull_returned(start, request_path, value.height, hash, &peer,
+                                              if short_protocol { packet_len } else { full.len() });
+                recovery_trace::pull_packet(start, path, value.height, hash, &peer, bytes.len());
+            };
+            let (candidate, cert, path) = match driver::decode_wire::<Response>(&bytes) {
+                Ok(Response::Proof(c, cert)) => {
+                    record("pull", &c.value);
+                    (c, cert, "pull")
+                }
+                Ok(Response::ProofFromCommit(short)) if short_protocol => {
+                    record("cached_pull", &short.value);
+                    if !query.matches_instance(&short.value) { continue; }
+                    // Commit may arrive after the request was sent. A held snapshot
+                    // also survives replacement by a newer view while awaiting the proof.
+                    let restored = if snapshot.contains(&short) {
+                        snapshot.restore(short)
+                    } else {
+                        self.observer_commit.lock().ok().and_then(|cache| cache.restore(short))
+                    };
+                    let Some((c, cert)) = restored else { continue };
+                    (c, cert, "cached_pull")
+                }
+                Ok(Response::Received) => return false,
+                _ if short_protocol => continue,
+                _ => return false,
+            };
+            if query.matches_instance(&candidate.value) && candidate.value == cert.prepared.value {
+                recovery_trace::delivery("observer_pull_handled", path, candidate.value.height,
+                                         H256(candidate.value.hash), &peer, 0);
+                if self.accept(candidate, cert, peer, path).is_ok() { return true; }
+            }
+            if path == "pull" { return false; }
+        }
+        false
+    }
+
+    async fn pull_observer_tip(&self, instance: &Instance, h: u32) -> Result<()> {
+        let snapshot = self.observer_commit.lock().map_err(|e| e.to_string())?.for_instance(instance);
+        let query = ProofQuery::new(instance.clone(), &snapshot);
+        let peers = self.sync.peers_info().await.map_err(|e| e.to_string())?;
+        let mut pending = FuturesUnordered::new();
+        for (peer, _) in peers {
+            pending.push(self.pull_tip_from(peer, h, &query, &snapshot));
+        }
+        while let Some(accepted) = pending.next().await {
+            if accepted { break; }
+        }
+        Ok(())
     }
 
     async fn responses(
@@ -980,6 +1061,7 @@ impl Host {
         let compact = compact_message.map(|m| (self.compact_protocol.clone(), m.encode()));
         let bytes = message.encode();
         let receipt_request = matches!(message, Message::SavedCommit(_));
+        let proof_request = self.voter.is_none() && matches!(message, Message::Proof(_));
         if bytes.len() > MAX_WIRE_BYTES {
             return Err("overlarge checkpoint packet".into());
         }
@@ -995,6 +1077,8 @@ impl Host {
                 let full = |packet| self.network.request(
                     peer, self.protocol.clone(), packet, None, IfDisconnected::ImmediateError,
                 );
+                let pull_start = proof_request.then(recovery_trace::pull_start).flatten();
+                let packet_len = packet.len();
                 let answer = match compact {
                     None => full(packet).await.ok()?,
                     Some((protocol, short)) => {
@@ -1019,7 +1103,8 @@ impl Host {
                 let decoded = driver::decode_wire::<Response>(&answer.0).ok()?;
                 if self.voter.is_none() {
                     if let Response::Proof(c, _) = &decoded {
-                        recovery_trace::delivery("observer_packet", "pull", c.value.height, H256(c.value.hash), &peer, answer.0.len());
+                        recovery_trace::pull_returned(pull_start, "pull", c.value.height, H256(c.value.hash), &peer, packet_len);
+                        recovery_trace::pull_packet(pull_start, "pull", c.value.height, H256(c.value.hash), &peer, answer.0.len());
                     }
                 }
                 Some((peer, decoded))
@@ -1057,7 +1142,7 @@ impl Host {
         self.responses(message, None, None, |_| Replies::Waiting).await
     }
 
-    async fn dispatch_publication(&self, c: Candidate, cert: Certificate, hints: &BTreeMap<PeerId, Proposal>) -> Result<usize> {
+    async fn dispatch_publication(&self, c: Candidate, cert: Certificate, hints: &BTreeMap<PeerId, Proposal>, observers: &BTreeSet<PeerId>) -> Result<usize> {
         let value = c.value.clone();
         let compact = Message::PublishStored(cert.clone()).encode();
         let from_commit = Message::PublishFromCommit(CommitPublication::from_certificate(&cert)).encode();
@@ -1071,11 +1156,15 @@ impl Host {
         let mut pending = FuturesUnordered::new();
         for (peer, _) in peers {
             let (tx, rx) = oneshot::channel();
-            let hinted = hints.get(&peer) == Some(&value);
-            let (protocol, short, path) = if hinted {
-                (&publish, &compact, "stored")
-            } else {
-                (&self.observer_protocol, &from_commit, "cached_commit")
+            let (protocol, short, path) = match publication_path(hints.get(&peer), &value, observers.contains(&peer)) {
+                PublicationPath::Stored => (&publish, &compact, "stored"),
+                PublicationPath::Observer => (&self.observer_protocol, &from_commit, "cached_commit"),
+                PublicationPath::Full => {
+                    recovery_trace::delivery("publication_sent", "full", value.height, H256(value.hash), &peer, packet.len());
+                    self.network.start_request(peer, self.protocol.clone(), packet.as_ref().clone(),
+                                               None, tx, IfDisconnected::ImmediateError);
+                    continue;
+                }
             };
             recovery_trace::delivery("publication_sent", path, value.height,
                                      H256(value.hash), &peer, short.len());
@@ -1294,10 +1383,36 @@ fn peers_holding<P: Copy + Ord>(hints: &BTreeMap<P, Proposal>, value: &Proposal)
     hints.iter().filter_map(|(peer, proposal)| (proposal == value).then_some(*peer)).collect()
 }
 
+#[derive(Debug, PartialEq)]
+enum PublicationPath { Stored, Observer, Full }
+
+fn publication_path(hint: Option<&Proposal>, value: &Proposal, observer: bool) -> PublicationPath {
+    if hint == Some(value) { PublicationPath::Stored }
+    else if observer { PublicationPath::Observer }
+    else { PublicationPath::Full }
+}
+
+#[cfg(test)]
+#[test]
+fn observer_hints_only_route_the_reporting_peer_and_never_replace_a_vote() {
+    let value = Proposal { genesis: [1; 32], parent: [2; 32], height: 47, hash: [3; 32] };
+    let other = Proposal { hash: [4; 32], ..value.clone() };
+    assert_eq!(publication_path(None, &value, false), PublicationPath::Full);
+    assert_eq!(publication_path(Some(&other), &value, false), PublicationPath::Full);
+    assert_eq!(publication_path(None, &value, true), PublicationPath::Observer);
+    assert_eq!(publication_path(Some(&value), &value, true), PublicationPath::Stored);
+    assert_ne!(Response::Observer.encode(), Response::Received.encode());
+    assert_ne!(Response::Observer.encode(), Response::NeedBody.encode());
+}
+
 // A legacy peer negotiates the original self-contained Publish when it lacks
 // this version. Never send a newly indexed message on its old protocol.
 fn observer_protocol_name(legacy: &ProtocolName) -> ProtocolName {
     format!("{legacy}/observer-commit/1").into()
+}
+
+fn observer_proof_protocol_name(legacy: &ProtocolName) -> ProtocolName {
+    format!("{legacy}/observer-proof/1").into()
 }
 
 fn compact_protocol_name(legacy: &ProtocolName) -> ProtocolName {
@@ -1408,6 +1523,7 @@ struct Round<'a> {
     host: &'a Host,
     compact_ballots: bool,
     body_hints: BTreeMap<PeerId, Proposal>,
+    observers: BTreeSet<PeerId>,
 }
 impl PeerRound for Round<'_> {
     async fn exchange(&mut self, r: Request) -> Result<Vec<Reply>> {
@@ -1452,6 +1568,8 @@ impl PeerRound for Round<'_> {
                     if let Some(account) = observe_reply(&mut self.body_hints, peer, &ctx, &r, reply) {
                         seen.insert(account);
                     }
+                } else if let Some((peer, Response::Observer)) = reply {
+                    self.observers.insert(peer);
                 }
                 let progress = if seen.len() == ctx.members.len() || (!collect_commits && quorum(&seen)) {
                     Replies::Complete
@@ -1522,7 +1640,7 @@ async fn step(host: &Arc<Host>) -> Result<()> {
     recovery_trace::active_view(&ctx.instance, view);
     if ctx.leader(view)? == v.leader.account() {
         let start = Instant::now();
-        let mut round = Round { host, compact_ballots: slot_floor.is_some(), body_hints: BTreeMap::new() };
+        let mut round = Round { host, compact_ballots: slot_floor.is_some(), body_hints: BTreeMap::new(), observers: BTreeSet::new() };
         let (cert, c) = if round.compact_ballots && view != 0 {
             let fresh = async {
                 let promises_ms = start.elapsed().as_millis();
@@ -1537,13 +1655,13 @@ async fn step(host: &Arc<Host>) -> Result<()> {
             let proposal = host.candidate(&b, slot_floor, None).await?;
             driver::certify(&ctx, view, &v.leader, proposal, &mut round).await?
         };
-        host.accept(c.clone(), cert.clone(), host.network.local_peer_id())?;
+        host.accept(c.clone(), cert.clone(), host.network.local_peer_id(), "local")?;
         recovery_trace::certified(ctx.instance.height, view, c.value.hash, start);
         if slot_floor.is_some() {
             // This certificate has already passed both voting phases and the
             // import verifier. The very next height may select this same
             // proposer. Receivers can also request a missed proof on catch-up.
-            let peers = host.dispatch_publication(c, cert, &round.body_hints).await?;
+            let peers = host.dispatch_publication(c, cert, &round.body_hints, &round.observers).await?;
             log::debug!(target: "silt::finality", "Queued certified height={} view={} peers={} elapsed_ms={}",
                         ctx.instance.height, view, peers, start.elapsed().as_millis());
         } else {
@@ -1583,6 +1701,7 @@ pub(crate) fn start(
         retained,
         observer_commit: Mutex::new(ObserverCommit::default()),
         observer_protocol: observer_protocol_name(&p.protocol),
+        observer_proof_protocol: observer_proof_protocol_name(&p.protocol),
         verifier: p.verifier,
         pool: p.pool,
         network: p.network,
@@ -1670,13 +1789,17 @@ pub(crate) fn start(
                 }
                 if let Ok(b) = observer.current() {
                     if let Ok(h) = u32::try_from(b.instance.height) {
-                        if let Ok(replies) = observer.broadcast(Message::Proof(h)).await {
+                        if observer.voter.is_none() && !b.mined &&
+                            observer.verifier.slot_floor(H256(b.instance.anchor)).ok().flatten().is_some()
+                        {
+                            let _ = observer.pull_observer_tip(&b.instance, h).await;
+                        } else if let Ok(replies) = observer.broadcast(Message::Proof(h)).await {
                             for (peer, reply) in replies {
                                 if let Response::Proof(c, cert) = reply {
                                     if observer.voter.is_none() {
                                         recovery_trace::delivery("observer_pull_handled", "pull", c.value.height, H256(c.value.hash), &peer, 0);
                                     }
-                                    if observer.accept(c, cert, peer).is_ok() {
+                                    if observer.accept(c, cert, peer, "pull").is_ok() {
                                         break;
                                     }
                                 }

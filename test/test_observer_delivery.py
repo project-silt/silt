@@ -70,6 +70,27 @@ class ObserverDeliveryTests(unittest.TestCase):
         self.assertEqual(row["phasesMs"]["observerVerify"], 2)
         self.assertIsNone(row["phasesMs"]["dispatchToObserver"])
 
+    def test_compact_pull_tracks_original_request_and_same_peer_push_race(self):
+        events = [
+            self.row("local_certified", 1, 5),
+            self.row("observer_pull_requested", 4, 1, peer=1, path="cached_pull", bytes=5),
+            self.row("observer_cached", 4, 3, peer=1, path="commit", bytes=2400),
+            self.row("observer_packet", 4, 18, peer=1, path="cached_commit", bytes=300),
+            self.row("observer_packet", 4, 20, peer=1, path="cached_pull", bytes=301, requestMonoUs=1000),
+            self.row("observer_pull_handled", 4, 25, peer=1, path="cached_pull"),
+            self.row("observer_verified", 4, 27, peer=1, path="cached_pull"),
+            self.row("observer_import_requested", 4, 28, peer=1, path="block"),
+            self.row("database_advanced", 4, 40),
+        ]
+        row = summarize(47, "hash", events, {}, None)
+        self.assertEqual(row["publicationPath"], "cached_pull")
+        self.assertEqual(row["encodedBytes"], 301)
+        self.assertEqual(row["phasesMs"]["pullRequestToReply"], 19)
+        self.assertTrue(row["winningPullStartedBeforeCache"])
+        self.assertEqual(row["phasesMs"]["observerPullWait"], 5)
+        self.assertEqual(row["phasesMs"]["observerVerify"], 2)
+        self.assertIsNone(row["phasesMs"]["dispatchToObserver"])
+
     def test_sdk_import_before_custom_publication_does_not_claim_a_push_hit(self):
         row = summarize(
             47,
