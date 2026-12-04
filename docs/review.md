@@ -22,7 +22,7 @@ The browser checked the expected genesis over HTTPS and rejected a mismatched ge
 
 ## Changing release signers
 
-A runtime upgrade requires two of the three stewards to approve the exact code hash and activation terms. Steward rotation has a separate authorization and requires proof that incoming stewards control their keys. A local rehearsal exercised the rotation and installed a successor runtime. Operators can inspect its recorded code hashes and activation heights. [Rotation and upgrade receipt](../substrate/localnet/verified-sdk-v26-v27-steward-rotation.json) · [Offline approval procedure](../substrate/clients/RELEASE-STEWARDS.md)
+A runtime upgrade requires two of the three stewards to approve the exact code hash and activation terms. Steward rotation has a separate authorization and requires proof that incoming stewards control their keys. With the reviewed node and a shortened notice period, the incoming stewards took over at block 52 and approved a successor at block 53. It activated once at block 64. An archive node and a pruned node agreed on balances, issuance and runtime history through block 65. The public launch configuration requires 57,600 blocks of notice. [Rotation and upgrade receipt](../packages/mainnet/verified-release-operator.json) · [Offline approval procedure](../substrate/clients/RELEASE-STEWARDS.md)
 
 ## Dependency findings
 
