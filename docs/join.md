@@ -7,6 +7,7 @@ You can follow the chain in a browser, run an observer, or use your CPU to mine 
 | Setting | Mainnet |
 | --- | --- |
 | Genesis block hash | `0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b` |
+| Scheduled public release | December 4, 2026 at 19:50 UTC (1:50 p.m. Chicago time) |
 | Earliest mining time | December 4, 2026 at 19:30 UTC |
 | Wallet HTTPS RPC | `https://rpc.siltnetwork.org/` |
 | Explorer WebSocket | `wss://rpc.siltnetwork.org/ws` |
