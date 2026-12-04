@@ -1,0 +1,186 @@
+{
+  "scope": "Read-only observations of the sustained-loss trial after reconnection. This partial record has no end-to-end settlement audit.",
+  "left": [
+    0,
+    1
+  ],
+  "right": [
+    2,
+    3,
+    4
+  ],
+  "observer": 4,
+  "samples": [
+    [
+      {
+        "node": 0,
+        "utc": "2026-12-04T04:53:21.085+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 1,
+        "utc": "2026-12-04T04:53:21.089+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 2,
+        "utc": "2026-12-04T04:53:21.085+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 3,
+        "utc": "2026-12-04T04:53:21.086+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 4,
+        "utc": "2026-12-04T04:53:21.085+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ],
+    [
+      {
+        "node": 0,
+        "utc": "2026-12-04T04:53:27.392+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 1,
+        "utc": "2026-12-04T04:53:27.392+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 2,
+        "utc": "2026-12-04T04:53:27.393+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 3,
+        "utc": "2026-12-04T04:53:27.392+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "node": 4,
+        "utc": "2026-12-04T04:53:27.397+00:00",
+        "height": 46,
+        "hash": "0x003c3d426e4a1d9276332a301de9593fa0b67d17f83364e2ec5345fda1c58acc",
+        "pendingTradesOrOtherExtrinsics": 110,
+        "reportedPeers": 4,
+        "reachableNodeIndices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  ],
+  "configuration": {
+    "outboundDelayMs": 70,
+    "jitterMs": 25,
+    "packetLossPercent": 2,
+    "isolatedValidators": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "strictlyIsolatedSeconds": 30
+  },
+  "endCondition": "The generator exhausted its 64 signed orders per side. The post-reconnect fill check did not pass before its 180-second timeout."
+}
