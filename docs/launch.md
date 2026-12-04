@@ -1,85 +1,146 @@
-# How a Silt network launches
+# Launch Silt mainnet
 
-A Silt network starts with a shared first block and zero SILT. Miners earn the first coins. Once enough stake is bonded, the chain elects validators. They confirm the last mining block and secure the next block through nominated proof of stake (NPoS). Accounts, balances and transaction history carry across the switch.
+Silt starts with zero SILT. One miner can produce the first block, and anyone with the same public chain specification can join. Mining pays participants while stake is distributed. Four funded validators must be elected before the handoff can begin. Subnet registration opens after the first finalized nominated proof-of-stake (NPoS) block. [Issuance and election rules](tokenomics.md)
 
-During proof-of-work mining, participants can earn SILT, bond it or nominate a validator. **Subnet registration opens after the first NPoS block is finalized.** From then on, anyone can register a subnet by paying the registration burn. Each registered subnet gets its own alpha/SILT order book. [Starting a subnet](subnet-guide.md)
+A chain starts when its first block is mined. Publishing source code, building an image or preparing the genesis does not start it. The steps below can be completed with mining disabled until the announced opening.
 
-**Block 400,000 is the earliest end of proof of work (PoW) on the mainnet candidate.** The countdown starts when the chain elects at least four validators with enough SILT backing them. With only three eligible candidates, mining continues even past block 400,000.
+## Prepare the release
 
-The earliest qualifying election is at block 371,200. Miners then produce another 28,800 blocks while validators begin signing checkpoints. If the fourth operator joins later, their node can sync while they prepare their bond. The countdown begins at the block where the election qualifies. For example, if that happens at **410,000**, mining ends at **438,800**. Once validators certify that block, **438,801** is the first NPoS block.
+1. **Choose the founding keys.** Three offline ML-DSA steward accounts will control runtime upgrades. Two signatures are required. A single founder can hold all three keys initially; people evaluating the launch should know who holds them. Restore each encrypted backup on its intended device and confirm its public account. Export the three public records and combine them into `stewards.json` using `silt-wallet steward-genesis`. The genesis gives the stewards no SILT. A separate release key signs software downloads. [Steward commands](../substrate/clients/RELEASE-STEWARDS.md) · [Release signing](../packages/silt-testnet/RELEASE-MANIFEST.md)
+2. **Choose the opening terms.** Set a UTC opening far enough ahead for others to verify and install the release. Pick the minimum validator self-bond in SILT and a mining reward maturity in blocks. Maturity is how many further blocks miners wait before spending a reward. The preparation command sets the minimum signing stake to three minimum self-bonds, so any three of four elected validators can sign even if all nominations back the fourth.
+3. **Prepare the host.** Use a machine with a persistent disk, an accurate clock and a reachable peer port. Keep at least one archival node for newcomers to sync from. Configure a public DNS name or IP and forward TCP port 30333 for ordinary peer discovery. Its transport uses classical keys. Operators offering a quantum-authenticated bootstrap can publish a separate gateway on port 30334. Keep administrative RPC on loopback. [Public bootnode gateway](../packages/silt-testnet/PUBLIC-BOOTSTRAP.md)
+4. **Build and calibrate.** From the reviewed chain checkout, build the operator image. Measure one mining thread on each starting host with the CPU allocation it will actually use. Add those hash rates and multiply by three to estimate initial difficulty. Use an integer from 1 through 4,294,967,295. With one starting miner, use just its measurement. Difficulty adjusts on-chain as hash power changes. [Mining and block times](tokenomics.md#mining-and-block-times)
 
-**With four elected validators, any three can finalize a block.** Each elected validator has one vote, regardless of how much SILT people have nominated to it. The three signers must also meet an absolute minimum amount of backing. The four-seat configuration requires that three minimum validator bonds already cover it. If the biggest validator goes offline, the other three can keep the chain moving. With only two online, the chain waits.
+```sh
+export SILT_IMAGE=silt:launch-operator
+docker build --target operator -f packages/silt-testnet/docker/SDK.Dockerfile -t "$SILT_IMAGE" .
+docker run --rm --network none "$SILT_IMAGE" silt-miner-benchmark 1 1000 32768
+```
 
-In a local test, one validator held 78.57% of the backing. When it went offline, the three others continued finalizing blocks and earned the signing rewards. Four voting keys can belong to the same operator, so independent operators and infrastructure matter. [Voting and rewards](tokenomics.md#how-votes-and-block-rewards-work) · [Outage and recovery test](../substrate/localnet/verified-sdk-v32-stake-rewards.json)
+The build uses the pinned public base images and Cargo lockfiles. The benchmark reports `hashes_per_second`. Use the release build for the platform you will run. A public release needs a tested binary or image for each platform it advertises.
 
-A public mainnet release still needs a genesis hash, stake requirements, mining parameters and join information. [SILT tokenomics and handoff parameters](tokenomics.md)
+## Make and verify genesis
 
-## What a node does
+From the same checkout, set the variables below to the actual agreed values. `OPENING_UTC` uses a UTC timestamp ending in `Z`. `SELF_BOND` is in SILT, `MATURITY` is a positive block count, and `DIFFICULTY` is the calibrated integer. Keep the operator directory outside any public repository.
 
-A **node** is a running copy of the Silt software. It connects to other nodes, checks their blocks and keeps its own record of the chain.
+```sh
+umask 077
+export SILT_HOME="$HOME/silt-mainnet"
+mkdir -p "$SILT_HOME/keys" "$SILT_HOME/signer" "$SILT_HOME/node"
+python3 packages/mainnet/prepare.py --image "$SILT_IMAGE" \
+  --stewards "$STEWARD_EXPORT" --start "$OPENING_UTC" --difficulty "$DIFFICULTY" \
+  --self-bond "$SELF_BOND" --maturity "$MATURITY" --output "$SILT_HOME/public"
+export GENESIS=$(jq -er .genesisHash "$SILT_HOME/public/genesis-report.json")
+```
 
-| Role | What it does |
-| --- | --- |
-| Full node or observer | Checks and relays blocks. It can also answer wallet queries and relay signed transactions. |
-| Bootnode | Gives new nodes a known address to dial so they can discover peers. |
-| Miner | Searches for a valid proof of work and names the address that will receive the block reward. |
-| Chain validator | Produces blocks and signs checkpoints when elected. A checkpoint finalizes a block and its history. Nodes require later blocks to extend that history. |
-| Wallet user or nominator | Uses a wallet to send transactions or back a candidate with SILT. A nominator's wallet can be offline while the elected validator signs. |
+The preparation tool checks that the first four bonds could be funded by the earliest election under the chosen maturity. It checks the reviewed runtime fingerprint, constructs the live chain specification and opens it on an offline observer to read block zero. The output contains the public raw spec, runtime Wasm, chosen inputs and genesis report. Keep the original spec. Regenerating it with a different start, difficulty or steward changes the chain.
 
-For example, a new operator starts a full node and connects it to a published bootnode. It discovers peers, downloads blocks and checks the history for itself. Once nodes are connected, they can exchange new blocks directly. A second reachable bootnode gives newcomers another way to join. [How bootnodes work in the Polkadot SDK](https://docs.polkadot.com/infrastructure/running-a-node/setup-bootnode/)
+Start the founding node as an observer to obtain its persistent peer identity. These shell functions use Docker, Python 3.9 or newer, and `jq`. The spending wallet is available only to the CLI. The node mounts an initially empty directory for its future validator signing key.
 
-A wallet connects to a node to read balances and send signed transactions. Most users can participate this way without running a node themselves.
+```sh
+start_silt() {
+  docker run -d --name silt-mainnet --restart unless-stopped --stop-timeout 45 \
+    --user "$(id -u):$(id -g)" -e HOME=/state \
+    --mount "type=bind,src=$SILT_HOME/node,dst=/state" \
+    --mount "type=bind,src=$SILT_HOME/signer,dst=/signer,readonly" \
+    --mount "type=bind,src=$SILT_HOME/public,dst=/chain,readonly" \
+    -p 30333:30333 -p 127.0.0.1:9944:9944 "$SILT_IMAGE" \
+    silt-sdk-node --chain /chain/silt-mainnet.raw.json --base-path /state \
+    --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
+    --listen-addr /ip4/0.0.0.0/tcp/30333 --no-mdns --no-telemetry \
+    --rpc-external --rpc-methods safe "$@"
+}
+silt() {
+  docker run --rm -it --network container:silt-mainnet \
+    --user "$(id -u):$(id -g)" -e HOME=/keys \
+    --mount "type=bind,src=$SILT_HOME/keys,dst=/keys" \
+    --mount "type=bind,src=$SILT_HOME/signer,dst=/signer" "$SILT_IMAGE" \
+    siltcli --home /keys --rpc http://127.0.0.1:9944 --genesis "$GENESIS" "$@"
+}
+start_silt
+```
 
-One operator can provide a bootnode, mine, and later run an elected validator. Subnet validators have a separate job grading subnet work for alpha. [Subnet roles](subnet-guide.md)
+Read the running node’s genesis and peer identity. The genesis must match the report. Give joiners the bootnode address `/dns4/YOUR_PUBLIC_HOST/tcp/30333/p2p/YOUR_PEER_ID`. Check from outside the host that it can be reached. If the only seed is behind a router without port forwarding or a public address, newcomers cannot discover it through that address.
 
-## From genesis to the first staking block
+```sh
+rpc() {
+  curl --fail --silent --show-error -H 'Content-Type: application/json' \
+    --data "$(jq -nc --arg m "$1" --argjson p "$2" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')" \
+    http://127.0.0.1:9944 | jq -er .result
+}
+test "$(rpc chain_getBlockHash '[0]')" = "$GENESIS"
+rpc system_localPeerId '[]'
+```
 
-1. **Announce the network.** Before mining opens, release the node software, mining start time, raw chain specification, its checksum, the expected genesis hash and reachable bootnode addresses. The specification contains the initial rules. The genesis hash identifies the resulting block zero. Every operator starts from this specification with an empty mainnet database. Testnet balances and validators belong to their own chain.
-2. **Start mining.** At least one miner must produce blocks. Others can join with the same specification, sync from a peer and mine to their own addresses. A sole miner earns all mining rewards until another miner wins a block. Publishing the start in advance gives others the opportunity to mine from day one.
-3. **Fund the first election.** A candidate locks some of its own matured SILT as a bond. A nominator can add backing without running a signing node. At or after the earliest election height, the runtime uses stake to elect candidates and checks the resulting signer count and backing. If funding is insufficient, mining continues and a later change in stake can qualify the election. The bond establishes eligibility. Staking rewards begin after the handoff.
-4. **Agree on the mining history.** With the current node, each operator independently checks the first funded election and compares its height, block hash and elected backing over an authenticated channel. Operators configure that agreed height and hash as the **election anchor**. Two groups of miners can see different valid elections before the first checkpoint. Operators who see different hashes reconcile their histories before enabling finality. The anchor identifies the agreed history. Stake determines who is elected on it.
-5. **Certify the handoff.** Elected validators begin signing checkpoints while miners still produce blocks. A snapshot of stake determines the committee for the final mining checkpoint. Once it certifies the last mined block, the next block requires an NPoS certificate and earns the staking subsidy. [Operator procedure](../packages/silt-testnet/SDK-OPERATORS.md)
+**Publish before enabling mining.** Distribute a signed manifest covering the operator image or binary, wallet, CLI, raw spec and runtime. Include the genesis hash, UTC opening, bootnode address, maturity and minimum bond. Give people the release-key fingerprint over a separately trusted channel. A browser wallet needs the release’s HTTPS observer endpoint and genesis configured as `SILT_MAINNET_RPC` and `SILT_MAINNET_GENESIS`. Verify it against the live observer before distributing the wallet build. [Signing and verifying downloads](../packages/silt-testnet/RELEASE-MANIFEST.md) · [Wallet connections](../packages/silt-testnet/TRANSPORT-SECURITY.md)
 
-## A four-validator practice network
+## Start mining
 
-On a five-node practice network, mining continued past the short profile’s nominal cutoff with only three funded candidates. The fourth qualified the election at block 35. Mining ended at block 47 and staking began at block 48. One signer then went offline. The three remaining validators and an observer agreed on finalized block 66. [Localnet results](../substrate/localnet/verified-sdk-v28-launch-quorum.json) · [Run the same test](../packages/silt-testnet/SDK-OPERATORS.md#rehearse-the-mainnet-handoff-rules)
+Create an encrypted ML-DSA account. Copy its encrypted `$SILT_HOME/keys/accounts/operator/wallet.key` to offline storage. Restore a copy under `$SILT_HOME/keys/restored.key` and verify that copy against the account. Read the public receiving address and assign it to `PAYOUT`. The miner receives only this public address. Private wallet material is needed to spend or bond SILT.
 
-## Availability as operators join
+```sh
+silt wallet create
+silt wallet verify-backup /keys/restored.key
+silt wallet show
+```
 
-**During mining**, the network can begin with one operator. If the only miner goes offline, block production and issuance pause. The miner can resume from its saved chain database. Another connected miner can keep producing blocks during the outage. An observer can preserve a copy of the history.
+Replace the observer process with a miner on the same database. The state, peer identity and keys live in the mounted directories. Start it before the opening if desired. The released node waits for its UTC clock to reach the agreed time. A public genesis fixes the rules in advance; the network can enforce when it accepts a block but cannot certify when somebody began computing its proof.
 
-**At the handoff**, a qualifying election fixes the final mining height. If too few validators are online to certify that block, mining stops at the cutoff and the chain waits there for the required signatures. Four validators running on one machine can all go offline together.
+```sh
+docker stop -t 45 silt-mainnet && docker rm silt-mainnet
+start_silt --mine-to "$PAYOUT"
+silt status
+```
 
-**During staking**, a checkpoint needs signatures from more than two-thirds of the elected seats. Each seat gets one vote. Each signing validator and its nominators earn SILT in proportion to their elected backing. Observers can help others sync. New candidates can sign once elected. A node joining at this stage needs the network's authenticated election anchor as well as its specification and a reachable peer. Wallets use a node's RPC endpoint to read balances and submit signed transactions. Public wallet access can use HTTPS on a separate observer so validator RPC stays private. [Joining from separate machines](../packages/silt-testnet/SEPARATE-HOSTS.md)
+Look for a rising best height and a mining reward awaiting maturity. Before the first checkpoint the best chain is provisional. If the sole miner goes offline, no blocks or rewards accrue. Restart on its original disk to continue from the same history. A newcomer runs the same node with the verified raw spec and `--bootnodes "$BOOTNODE"`. It can observe or add `--mine-to` with its own receiving address. [CLI guide](siltcli.md)
 
-## How long does a block take?
+A participant who has installed the native node and CLI can mine from their terminal. Set `BOOTNODE` to the published multiaddress, keep the raw specification on disk, and leave the mining process running. In a second terminal, `siltcli --genesis "$GENESIS" status` shows the local account and head. Once NPoS is active, a new observer or validator also supplies the published election anchor.
 
-**Silt aims for one block about every three seconds.** During mining, the block arrives when a miner finds the answer. One block might take a second and the next might take five. Both earn the same subsidy at the same stage of issuance.
+```sh
+siltcli wallet create
+siltcli mine --chain ./silt-mainnet.raw.json --base-path ./silt-node \
+  -- --bootnodes "$BOOTNODE" --state-pruning archive --blocks-pruning archive
+```
 
-During NPoS, a validator proposes the next block and the others check and sign it. A wallet shows the block as **final** once its node has verified enough signatures. If a proposal starts at 12:00:03 and enough signatures reach your node at 12:00:04, your payment becomes final there at 12:00:04. Actual network delays vary.
+## Bond, compare the election and switch to staking
 
-On fresh personal and private testnets, the validators take turns proposing a block. A new turn starts every three seconds. If the assigned validator is offline, the others briefly wait for its proposal because a slow connection can look the same as an outage. Once enough validators agree to move on, a replacement can propose the next block. The turn that went empty adds no block and pays no reward.
+Once the spendable balance covers your bond plus its quoted fee, create a separate online session key and authorize it with your spending wallet. Keep the signing seed private, mode 0600. Each validator needs its own session key, peer identity and durable database. A nominator can back a candidate without running a node.
 
-For someone sending a payment, a missed turn means extra waiting. In one local test, a validator went offline just before it was due to propose. The next block became final about six seconds after its parent. The other three validators signed it, and it earned the usual block reward once. A saved network keeps the schedule selected at its genesis. [Timing measurements, outage tests and mainnet comparisons](../substrate/localnet/cadence_rehearsal/ALIGNED-SCHEDULE.md)
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$SILT_HOME/signer,dst=/signer" "$SILT_IMAGE" \
+  silt-wallet keygen /signer/validator.key
+silt bond "$SELF_BOND" --session-key /signer/validator.key
+silt election
+```
+
+Block 371,200 is the earliest founding election. With fewer than four funded candidates, mining continues past height 400,000 if necessary. Once four qualify, each operator reads `silt election` from their independently synchronized node. Compare genesis, election height, exact block hash and committee over an authenticated channel. Two pre-checkpoint mining histories can give different results. Reconcile any disagreement before pinning an election. This one-time human check anchors the funded election.
+
+When the elected operators agree, set `ANCHOR` to the reported `HEIGHT:0xHASH`. On each elected validator, restart with that anchor, the original database and the session key authorized by its bond. Keep mining enabled on at least one node throughout the overlap. Configure direct peer connections between elected signers with the verified addresses of their peers. An observer relays blocks but cannot forward checkpoint votes.
+
+```sh
+docker stop -t 45 silt-mainnet && docker rm silt-mainnet
+start_silt --mine-to "$PAYOUT" --validator-key /signer/validator.key \
+  --election-anchor "$ANCHOR" --reserved-nodes "$PEER_ONE" "$PEER_TWO" "$PEER_THREE"
+silt status
+silt rewards
+```
+
+Set `PEER_ONE`, `PEER_TWO` and `PEER_THREE` to the three other elected validators’ reachable multiaddresses. On a four-seat network three signing validators can continue when one is offline. Two can never finalize alone. Once the election has qualified, the final PoW block is its height plus 28,800. Its child is the first NPoS block. Validators certify mining checkpoints during the overlap, so a functioning signing quorum is needed before the cutoff as well. If the terminal checkpoint cannot be certified, the chain waits there. Verify both hashes, the first staking subsidy and a later finalized head from independent nodes. Publish the agreed election anchor with the joining information. A node joining after the switch supplies both `--bootnodes "$BOOTNODE"` and `--election-anchor "$ANCHOR"` while syncing from the verified raw spec.
+
+After the switch, the mining flag stops searching for work automatically. Eligible validators keep signing. Only a produced block receives the subsidy. NPoS gives each scheduled proposer a turn every three seconds; outages, missed turns and network delays can lengthen the interval between finalized blocks. [Voting and rewards](tokenomics.md#how-votes-and-block-rewards-work)
 
 ## Publishing and approving upgrades
 
-Publish the node, wallet, runtime and raw genesis together with the signed release manifest. Operators verify its signature with the release-key fingerprint they obtained independently. The Silt GitHub organization can host the files, build instructions and migration rehearsal. Nodes recognize the upgrade authorization encoded in their existing runtime. A change to GitHub organization membership has no effect on those permissions. Existing compatible nodes execute an approved runtime upgrade from the chain itself. A release that changes the networking software or requires new host functions also needs operators to install a compatible node binary before activation. [Verify a signed release](../packages/silt-testnet/RELEASE-MANIFEST.md)
+Two of the three founding stewards can approve an exact successor runtime. A proposal specifies the chain, roster generation, runtime versions, code hash and activation height. The production notice period is at least 57,600 produced blocks, about two days at target. An incoming steward must prove possession of its own key. Publish the source and candidate Wasm before collecting approvals. Network protocol or host changes also require operators to install compatible node software. [Offline approvals and steward rotation](../substrate/clients/RELEASE-STEWARDS.md)
 
-**For a chain launched with release stewards**, genesis names three ML-DSA accounts. Once NPoS is running, two current stewards can sign a proposal committing to the chain, current roster generation, current and successor runtime versions, exact Wasm hash and earliest activation block. Publish the source and Wasm before collecting approvals so people can review them. The production-policy runtime requires at least 57,600 produced blocks of notice from inclusion, about 48 hours at three seconds per block. After the delay, anyone can deliver the approved bytes. The same threshold and notice apply to replacing stewards. Each incoming signer must prove control of their own key for that specific proposal. Two current stewards can cancel a pending proposal before activation. [Offline signing and rotation guide](../substrate/clients/RELEASE-STEWARDS.md)
+Back up the stopped validator’s database, signing journal, peer identity, session key and election anchor together. Start only one live signer for a given key. A pruned observer can serve current balances; a new node replaying from genesis needs archival peers. [Pruning and disk measurements](../substrate/localnet/MARKET_DISK.md) · [Current launch assurance](review.md)
 
-The power to approve code extends to future balances, issuance and governance. A solo founder can initially hold three separately stored offline keys. Losing one leaves two keys for recovery, while one stolen key alone cannot authorize a change. Losing access to two seats would leave the chain running its current rules and prevent the remaining steward from replacing them. The founder still controls releases until independent people take custody of seats. To hand over two seats, the new stewards each generate a fresh key. After the required approvals, acceptances and notice, the chain replaces both seats together. Only public identities and signed approvals need to change hands. Before publishing genesis, verify the addresses of the three initial keys and confirm each can sign after restoring its own backup.
+## Check the release on your own hardware
 
-Choose the authorization model when preparing the chain specification. The steward-enabled runtime is an opt-in release. Earlier localnets used a one-use successor commitment. A GitHub update or an upgrade to code with optional steward support cannot appoint signers retroactively on an existing chain that has no such authority configured. [How Subtensor approves upgrades](../substrate/localnet/SUBTENSOR_UPGRADE_AUTHORITY.md) · [One-use upgrade procedure](../substrate/localnet/LIVE_RUNTIME_UPGRADE.md)
+The solo rehearsal uses the full mainnet heights and disposable keys. It checks zero issuance at genesis, the announced opening, the first mining retarget, maturity, bonding, nomination and a restart on the same database. The second rehearsal shortens the mining window so four validators can complete the handoff in one sitting. It checks that three candidates cannot open NPoS early, the one reward at the switch, and continued finality with one validator offline. Both run locally and write observations to fresh files. [Solo startup results](../packages/mainnet/verified-solo-start.json) · [Four-validator results](../packages/mainnet/verified-short-handoff.json)
 
-## Keeping history locally
-
-A synchronized node validates the next block using the current chain state, including balances, open orders, stake and the runtime. A pruning node can discard old block bodies and historical versions of that state. A position created in an old block stays in current state as long as it is outstanding. Historical balance queries and rebuilding a node from an empty database have different requirements. Silt’s tested full sync replays blocks from peers that still have the history. Keep a reachable archive if new nodes must be able to replay from genesis. An authenticated snapshot bootstrap would need its own implementation and verification.
-
-The personal localnet keeps archive history by default. In the bounded-history rehearsal an observer with 256-block retention reopened from disk with networking disabled. Its local market query reported 1,023 bids and 1,023 asks at finalized block 470. The same database had discarded block 40’s body and state. A validator must also keep its key, election anchor and durable signing journal across restarts. The handoff needs a retention window long enough to cover its election snapshot. [Offline restart receipt](../substrate/localnet/verified-sdk-v24-pruned-restart.json) · [Operator retention settings](../packages/silt-testnet/SDK-OPERATORS.md) · [Disk growth measurements](../substrate/localnet/MARKET_DISK.md)
-
-## Launch readiness
-
-A single-host rehearsal demonstrated a split during mining, reconnection to one finalized history and a single reward at the first staking block. Before mainnet, publish the founding authority and genesis, verify recovery of the production signing keys, measure each proposed migration against the chain it will upgrade, and repeat the handoff and recovery on independent hosts using the published release and election anchor. [Live upgrade procedure](../substrate/localnet/LIVE_RUNTIME_UPGRADE.md) · [Stake migration rehearsal](../substrate/localnet/STAKE_LAYOUT_UPGRADE.md) · [Audit and readiness](review.md)
-
-For a local rehearsal, the personal node and the four-validator network each have stop and resume commands that preserve their data. Back up a stopped validator's database, signing key and vote journal together. Restore only one live signer per key. [Personal node commands](../packages/silt-testnet/PERSONAL-LOCALNET.md) · [Four-validator practice network](../packages/silt-testnet/PRIVATE-NETWORK.md) · [Mining and staking with siltcli](siltcli.md)
+```sh
+python3 packages/mainnet/rehearse.py --image "$SILT_IMAGE" --output solo-rehearsal.json
+python3 substrate/localnet/sdk_launch_quorum.py --image "$SILT_IMAGE" --output handoff-rehearsal.json
+```

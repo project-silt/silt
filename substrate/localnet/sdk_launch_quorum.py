@@ -181,7 +181,8 @@ def rehearse(image, exact_third=False):
         genesis = common_hash(nodes, 0)
         require(genesis, "nodes disagree at genesis")
         version = observer.rpc("state_getRuntimeVersion", genesis)["specVersion"]
-        require(version == 28, "expected the launch-quorum runtime at genesis")
+        require(version in (28, 33), "expected the launch-quorum or shared-slot runtime at genesis")
+        require(not exact_third or version == 28, "a one-third stake outage pauses only a stake-weighted committee")
         report.update(genesis=genesis, runtimeVersion=version)
         for node in nodes:
             node.genesis = genesis
@@ -280,10 +281,13 @@ def rehearse(image, exact_third=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", default="silt-sdk:launch-quorum-v28")
+    parser.add_argument("--image", default="silt:launch-operator")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--exact-third", action="store_true",
                         help="stop the signer that has exactly one third, then verify recovery and payments")
     args = parser.parse_args()
+    if args.output.exists():
+        parser.error("use a fresh output path")
     receipt = rehearse(args.image, args.exact_third)
-    args.output.write_text(json.dumps(receipt, indent=2) + "\n")
+    with args.output.open("x") as stream:
+        stream.write(json.dumps(receipt, indent=2) + "\n")

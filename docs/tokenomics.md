@@ -1,76 +1,50 @@
 # SILT tokenomics
 
-SILT is the native currency used to secure the Silt chain. Genesis starts with zero SILT. The first supply enters circulation through proof-of-work (PoW) mining. Once an elected set of validators can take responsibility for the chain, the same block reward goes to participants securing it through nominated proof of stake (NPoS). Subnets reward their contributors in their own alpha tokens.
-
-**The earliest final mining block for the mainnet candidate is 400,000.** By then, miners will have earned 100,000 newly issued SILT over about 13 days and 21 hours at the three-second target. A later handoff means miners earn additional block rewards. The countdown begins when a funded election yields at least four validators. The start time, mining difficulty, maturity and stake requirements still need a public genesis release. [Mainnet candidate parameters](../substrate/sdk-node/chain-specs/mainnet-candidate.json)
+SILT pays for securing the shared chain. It starts at zero. Mining distributes the first coins. Once nominated proof of stake (NPoS) takes over, elected chain validators and their nominators earn the block subsidy. Subnets issue their own alpha tokens to reward work.
 
 ## Issuance per block
 
-| Property | SILT |
+| Rule | SILT |
 | --- | --- |
-| Smallest unit | 1 grain = 0.000000001 SILT |
-| Initial subsidy | 0.25 SILT per produced block, starting at block 1 |
-| Target block interval | PoW targets a three-second average. Fresh testnets schedule NPoS turns every three seconds. At target, 28,800 produced blocks issue 7,200 SILT per day in the first era. |
-| Halving interval | Every 42,000,000 produced blocks, about 4 years at target |
+| Smallest unit | One grain, or 0.000000001 SILT |
+| Initial subsidy | 0.25 SILT per produced block, beginning at height 1 |
+| Halving interval | 42,000,000 produced blocks, about four years at the target pace |
 | Lifetime ceiling | 21,000,000 SILT |
-| Scheduled lifetime issuance | 20,999,999.454 SILT if all paying heights are reached |
+| Total scheduled issuance | 20,999,999.454 SILT across all paying heights |
 
-Block 42,000,000 still earns 0.25 SILT. Block 42,000,001 earns 0.125. Each halving rounds the subsidy down to a whole number of grains. There are 28 paying eras, which explains the 0.546 SILT difference between the ceiling and scheduled issuance. A pause in block production pauses issuance. Mining and staking use the same height counter. A halving occurs when the chain reaches its scheduled height. [Subsidy and cumulative issuance](../substrate/runtime/src/lib.rs)
+Block 42,000,000 earns 0.25 SILT and block 42,000,001 earns 0.125. Each halving rounds the subsidy down to a whole grain. That produces 28 paying eras and accounts for the 0.546 SILT difference between scheduled issuance and the ceiling. Mining and staking use the same height counter. [Subsidy arithmetic](../substrate/runtime/src/lib.rs)
 
-## How votes and block rewards work
+## Mining and block times
 
-**Each elected validator has one vote.** With four elected seats, three validators signing the same checkpoint can finalize it. Two cannot. A validator can have most of the elected stake and still cast only one vote. Stake influences who gets elected and how the signing validators and their nominators share SILT rewards.
+Each miner’s CPU tries SHA-384 hashes until one meets the current difficulty. A node runs one mining thread. Faster hardware and additional miners make more attempts and have a higher chance of winning; the protocol cannot establish that different payout addresses belong to different people. The proposer of an accepted mining block receives its subsidy and included transaction fees. Mining rewards mature after the number of additional blocks chosen at genesis. Before the first checkpoint, a competing mining history can replace a provisional balance.
 
-In a four-validator localnet, one validator had 1.65 of the 2.10 SILT backing the committee. At block 50 all four signed. Of the 0.25 SILT reward, that validator earned 0.017857143 SILT for its own 0.15 SILT bond. Its three nominators received another 0.178571428 SILT between them. Together they earned 78.57% of the reward and the validator cast one of the four votes. When it went offline, the other three continued finalizing and received the whole reward. [Reward accounting](../substrate/runtime/src/sdk/participation.rs) · [Reward and outage test](../substrate/localnet/verified-sdk-v32-stake-rewards.json)
+PoW targets a three-second average. The first recalculation affects block 19. Every 16 blocks thereafter, the runtime compares 16 observed intervals with a 48-second target. One adjustment can raise or lower difficulty by up to a factor of four, within integer limits. A single miner stopping pauses the chain until a miner returns. A pause creates no blocks or subsidies.
+
+During NPoS, validators take turns on a shared three-second clock. A missed turn pays zero. At the target pace, 28,800 produced blocks distribute 7,200 SILT per day during the first era. Network latency and missed turns affect how long that takes on a clock. [Mining and handoff instructions](launch.md)
 
 ## What triggers the switch
 
-1. **Miners distribute SILT.** A miner names a receiving account and earns the subsidy and included transaction fees. Its payout becomes spendable after the maturity period set at genesis. Holders can then lock some SILT as a validator's own bond or nominate a candidate with their SILT. Nominators keep ownership of their stake.
-2. **The first funded election sets the handoff heights.** At the configured earliest election block, the runtime elects candidates using their bonds and nominated backing. The elected set must meet the founding validator count and the minimum total backing. If the election falls short on either count, mining continues. A later bond or nomination can trigger a qualifying election. The mining window ends a configured number of blocks after that first funded election.
-3. **Validators begin signing while miners still produce blocks.** Operators compare their independently observed first-election block height and hash and configure that shared checkpoint. This identifies the mining history on which the voters were elected. Their first checkpoint vote concerns the block two heights after the election. At a later snapshot the chain selects the committee for the handoff. If the successor election falls below the funding requirements, the existing funded set carries forward.
-4. **The terminal mining block receives the last PoW subsidy.** A certificate requires the configured minimum number of distinct elected signers, the configured minimum signing stake, and **strictly more than two-thirds of the elected seats**. Once the terminal mining block is certified, its child is the first NPoS block. Without a quorum, the chain can reach its final mining height and wait there. Mining cannot extend that branch past the cutoff.
+Miners can bond their own matured SILT to become candidates. Holders can nominate candidates while keeping ownership of their SILT. At or after block 371,200, a stake-funded election must fill all four mainnet seats. If the fourth candidate joins late, mining continues until the election qualifies. After the first funded election, the final mining height equals its height plus 28,800. Halfway through that window a second snapshot selects the committee for the terminal checkpoint.
 
-The first NPoS block pays the validators whose signatures are verified for the terminal mining checkpoint and the nominators backing them. The miner keeps the reward for the preceding block. Each produced height has exactly one subsidy. Subsequent staking blocks also distribute their subsidy and included fees according to the verified signatures for the parent block. [NPoS election](../substrate/election/src/lib.rs) · [Checkpoint sequence](../substrate/sdk-node/src/consensus.rs) · [Signing rewards](../substrate/runtime/src/sdk/participation.rs)
+| First funded election | Last PoW block | First NPoS block | Newly issued through mining |
+| ---: | ---: | ---: | ---: |
+| 371,200 | 400,000 | 400,001 | 100,000 SILT |
+| 410,000 | 438,800 | 438,801 | 109,700 SILT |
 
-## Mainnet candidate
+Four hundred thousand blocks takes about 13 days and 21 hours at the target pace. Reaching 100,000 issued SILT does not by itself trigger the switch. Operators independently compare and pin the first election’s height and hash. Elected validators then sign checkpoints alongside mining. If a quorum cannot certify the final mining block, the chain waits for its signatures before staking blocks can begin. [Mainnet election and cutover](launch.md#bond-compare-the-election-and-switch-to-staking)
 
-The mainnet candidate starts the countdown when at least four validators are elected with the required backing. The node’s connection time has no effect on the cutoff. The **last PoW block is the height of the first qualifying election plus 28,800 blocks**. At the midpoint of that window, the chain checks the successor committee. When the elected signers certify the last PoW block, its child is the first NPoS block.
+## How votes and block rewards work
 
-| First qualifying election | Last PoW block | First NPoS block | SILT issued through mining |
-| --- | ---: | ---: | ---: |
-| 371,200 (earliest) | 400,000 | 400,001 | 100,000 |
-| 410,000 (fourth validator elected later) | 438,800 | 438,801 | 109,700 |
+The Polkadot SDK’s sequential Phragmén algorithm elects validators from their self-bonds and nominations. Each elected validator gets one vote. Three of four can finalize when their signatures meet the fixed signing-stake minimum. The mainnet preparation procedure sets that minimum to three minimum self-bonds. A large nominator can influence elections and reward shares, but adding stake to an elected validator gives its vote the same weight as before. [Election code](../substrate/election/src/lib.rs)
 
-If block 400,000 arrives before any election has qualified, miners keep earning SILT and the countdown has yet to start. The fourth candidate must qualify for election and the elected set must meet the backing requirement to start the countdown.
+A staking block pays its subsidy and fees according to the eligible signatures for its finalized parent. Paying the preceding signatures lets every node calculate the same balances while executing the block. The signing seats and their nominators share the reward according to their elected backing. A validator that stops signing and its backers stop earning once its last eligible signature is paid. The other signing seats receive the reward. Downtime does not slash a nominator’s principal. [Reward accounting](../substrate/runtime/src/sdk/participation.rs)
 
-Each checkpoint also checks a fixed minimum amount of signing stake. For committees of four or more, a new chain configuration must let the minimum required signers cover that floor with their own minimum bonds. In the four-seat rehearsal the floor was 0.45 SILT and each validator bonded at least 0.15 SILT. Any three elected validators could meet it even if every nominator backed the fourth. These are practice amounts. Final mainnet amounts belong in the published genesis. [Checkpoint code](../substrate/consensus/src/checkpoint.rs) · [Genesis check](../substrate/runtime/src/sdk/participation.rs)
+A nominator can unstake SILT into spendable balance in one transaction. It still takes a block and a fee. A validator can remove its self-bond when the network’s funded successor and handoff checks allow the exit. Unstaking alpha returns that subnet token directly to the holder’s free balance. It only needs a trade if the holder wants another currency. [Staking commands](siltcli.md)
 
-## Getting staked SILT back
+## Issuance, burns and subnet alpha
 
-A nominator can return SILT to their spendable balance in the transaction that unstakes it. The transaction still needs a fee and a block. During mining that block is provisional. After NPoS takes over, wait for the block to finalize before treating it as settled.
+**Issued supply** counts all SILT minted so far. **Existing supply** subtracts all burns, and includes spendable SILT, bonds and funds reserved for orders. Burning SILT never postpones its halvings. A fee transfers existing SILT. It does not increase supply.
 
-Validators secure the next committee with their own bonds. An accepted self-bond exit also pays out in the same transaction. If that bond is still needed for the agreed mining handoff or for a sufficiently funded successor, the validator keeps the bond and can try again once the network is ready. The current committee finishes the checkpoints it was elected to sign. A holder can see a final signing reward from that election after the principal is already spendable. During a fallback that uses only validator self-bonds, nominations can be idle until the next eligible election.
+Registering a subnet permanently burns SILT. The price starts at 1 SILT and can fall back to that floor. When a registration costs 4 SILT, for example, the next quote starts at 8. Over the next 9,600 blocks it falls by 4 SILT, then continues falling at the same rate toward the floor. A new registration resets the decay using its actual burn. [Registration pricing](../substrate/runtime/src/subnets.rs)
 
-Unstaking alpha moves the subnet token directly into its holder’s free balance. [CLI guide](siltcli.md#nominate-and-withdraw-silt) · [Worked alpha example](bittensor-pilot.md#what-the-participants-earned)
-
-## Worked testnet transition heights
-
-The five-node practice network uses four elected validators and shorter mining and handoff windows. When all four fund their bonds by block 20, the following heights apply.
-
-| Milestone | Block |
-| --- | ---: |
-| First funded election | 20 |
-| First checkpoint vote | 22 |
-| Successor committee snapshot | 24 |
-| Last PoW block | 32 |
-| First NPoS block | 33 |
-
-By block 32, mining has issued 8 SILT. If the fourth candidate qualifies later, the final mining block moves twelve blocks past the qualifying election. In a local test, the election qualified at block 35 and staking began at block 48. [Practice network guide](../packages/silt-testnet/PRIVATE-NETWORK.md) · [Recorded handoff](../substrate/localnet/verified-sdk-v28-launch-quorum.json)
-
-## Issued supply, existing supply and alpha
-
-**Issued supply** counts every SILT the chain has minted. **Existing supply** is issued supply less all SILT burned. It includes coins held in wallets, bonded stake and funds reserved for orders. Fees transfer existing SILT to reward recipients. They do not create new SILT.
-
-Registering a subnet burns SILT. The opening price and permanent floor are 1 SILT. Immediately after registration the next price is twice the amount just paid. Over the next 9,600 blocks it falls by one previous registration price, continuing at that rate down to the floor if there are no intervening registrations. A new registration resets the calculation using its actual burn. A burn removes existing coins permanently and leaves future subsidies and halving heights intact. [Registration pricing](../substrate/runtime/src/subnets.rs)
-
-Each subnet's alpha starts at zero, has nine decimals and its own 21-million ceiling. Its allowance follows the same curve measured from that subnet's registration. A task subnet can issue an allowance when work is accepted. An epoch subnet can accumulate allowances over a scoring period and distribute them under its reward rules. Empty epochs can expire without issuance. Alpha changes hands in the Alpha Market, where each subnet token has its own trading pair against SILT. Orders are funded by participants. [Subnet rewards](subnet-guide.md) · [Alpha market](alpha-markets.md)
+Each subnet’s alpha begins at zero, has nine decimals, and follows its own 21-million ceiling and halving schedule from registration. A task subnet can issue an allowance on accepted work. A scoring subnet can accumulate allowances over an epoch. An empty or expired allowance can result in less issuance. Owners choose how alpha is divided among miners, validators and the owner. A validator’s stakers can earn a share of its dividends. Trading takes place in each alpha token’s funded order book against SILT. [Subnet rewards](subnet-guide.md) · [Alpha Market](alpha-markets.md)
