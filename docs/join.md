@@ -11,7 +11,8 @@ You can follow the chain in a browser, run an observer, or use your CPU to mine 
 | Earliest mining time | December 4, 2026 at 19:30 UTC |
 | Wallet HTTPS RPC | `https://rpc.siltnetwork.org/` |
 | Explorer WebSocket | `wss://rpc.siltnetwork.org/ws` |
-| Native bootnode | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS` |
+| Founding bootnode | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS` |
+| Archive observer bootnode | `/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn` |
 
 Mining starts with a subsidy of **0.25 SILT** per accepted block. A miner can spend a block reward after **100 additional blocks**. A prospective chain validator must bond at least **10 SILT**. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. [Issuance and handoff](tokenomics.md)
 
@@ -31,7 +32,8 @@ Start in an empty directory that you own. Run the commands in order in one termi
 RELEASE=silt-mainnet-v1-linux-arm64
 GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 PIN=f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-BOOTNODE=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
+FOUNDING_PEER=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
+ARCHIVE_PEER=/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn
 curl -fLO "https://github.com/project-silt/silt/releases/download/$RELEASE/$RELEASE.tar.gz"
 python3 -m tarfile --filter data -e "$RELEASE.tar.gz" .
 curl -fLo release-verifier.mjs https://raw.githubusercontent.com/project-silt/silt/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/packages/silt-testnet/release_manifest.mjs
@@ -46,6 +48,8 @@ Look for `Verified silt-mainnet-v1-linux-arm64` and the block-zero hash above be
 ## Sync an observer
 
 During the mining phase, start an observer first to check that your machine can join the public network. After the first funded election, new nodes need the election checkpoint from the network operators. Follow [the checkpoint procedure](launch.md#bond-compare-the-election-and-switch-to-staking) before starting a node in that phase.
+
+The command gives your node two peers to contact. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.
 
 ```sh
 docker image load --input downloads/artifacts/operator.tar
@@ -63,13 +67,13 @@ start_silt_peer() {
     -p 127.0.0.1:9944:9944 "$SILT_IMAGE" silt-sdk-node \
     --chain /release/silt-mainnet.raw.json --base-path /state \
     --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
-    --bootnodes "$BOOTNODE" --listen-addr /ip4/0.0.0.0/tcp/30333 \
+    --bootnodes "$FOUNDING_PEER" "$ARCHIVE_PEER" --listen-addr /ip4/0.0.0.0/tcp/30333 \
     --no-mdns --no-telemetry --rpc-external --rpc-methods safe "$@"
 }
 start_silt_peer
 ```
 
-Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for `isSyncing` to turn false and check the recent height against the public explorer. If the node has no peers, leave it observing while you check the bootnode and outbound TCP access to port 30333.
+Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for `isSyncing` to turn false and compare its height with the public explorer. If the peer count stays at zero, check outbound TCP access to the founding peer on port 30333 or the archive observer on port 30334.
 
 ```sh
 rpc() {

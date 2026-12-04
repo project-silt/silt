@@ -51,8 +51,12 @@
 <td><code>wss://rpc.siltnetwork.org/ws</code></td>
 </tr>
 <tr>
-<td>Native bootnode</td>
+<td>Founding bootnode</td>
 <td><code>/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS</code></td>
+</tr>
+<tr>
+<td>Archive observer bootnode</td>
+<td><code>/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn</code></td>
 </tr>
 </tbody>
 </table>
@@ -66,7 +70,8 @@
 <pre><code class="language-sh">RELEASE=silt-mainnet-v1-linux-arm64
 GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 PIN=f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-BOOTNODE=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
+FOUNDING_PEER=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
+ARCHIVE_PEER=/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn
 curl -fLO &quot;https://github.com/project-silt/silt/releases/download/$RELEASE/$RELEASE.tar.gz&quot;
 python3 -m tarfile --filter data -e &quot;$RELEASE.tar.gz&quot; .
 curl -fLo release-verifier.mjs https://raw.githubusercontent.com/project-silt/silt/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/packages/silt-testnet/release_manifest.mjs
@@ -78,6 +83,7 @@ node release-verifier.mjs verify --mainnet-genesis \
 <p>Look for <code>Verified silt-mainnet-v1-linux-arm64</code> and the block-zero hash above before loading the software. To use just the browser wallet, open Chrome’s extensions page, enable Developer mode, and select <strong>Load unpacked</strong> → <strong>downloads/artifacts/wallet</strong>. Select <strong>Silt mainnet</strong> in the wallet. <a href="browser-wallet.html">Wallet account creation, backup and staking</a></p>
 <h2 id="sync-an-observer">Sync an observer</h2>
 <p>During the mining phase, start an observer first to check that your machine can join the public network. After the first funded election, new nodes need the election checkpoint from the network operators. Follow <a href="launch.html#bond-compare-the-election-and-switch-to-staking">the checkpoint procedure</a> before starting a node in that phase.</p>
+<p>The command gives your node two peers to contact. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.</p>
 <pre><code class="language-sh">docker image load --input downloads/artifacts/operator.tar
 SILT_IMAGE=$(jq -er .operatorImageId downloads/artifacts/genesis-report.json)
 docker image inspect &quot;$SILT_IMAGE&quot; --format '{{.Id}}'
@@ -93,12 +99,12 @@ start_silt_peer() {
     -p 127.0.0.1:9944:9944 &quot;$SILT_IMAGE&quot; silt-sdk-node \
     --chain /release/silt-mainnet.raw.json --base-path /state \
     --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
-    --bootnodes &quot;$BOOTNODE&quot; --listen-addr /ip4/0.0.0.0/tcp/30333 \
+    --bootnodes &quot;$FOUNDING_PEER&quot; &quot;$ARCHIVE_PEER&quot; --listen-addr /ip4/0.0.0.0/tcp/30333 \
     --no-mdns --no-telemetry --rpc-external --rpc-methods safe &quot;$@&quot;
 }
 start_silt_peer
 </code></pre>
-<p>Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for <code>isSyncing</code> to turn false and check the recent height against the public explorer. If the node has no peers, leave it observing while you check the bootnode and outbound TCP access to port 30333.</p>
+<p>Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for <code>isSyncing</code> to turn false and compare its height with the public explorer. If the peer count stays at zero, check outbound TCP access to the founding peer on port 30333 or the archive observer on port 30334.</p>
 <pre><code class="language-sh">rpc() {
   curl -fsS -H 'Content-Type: application/json' \
     --data &quot;$(jq -nc --arg m &quot;$1&quot; --argjson p &quot;$2&quot; '{jsonrpc:&quot;2.0&quot;,id:1,method:$m,params:$p}')&quot; \
