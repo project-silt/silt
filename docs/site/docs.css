@@ -604,7 +604,7 @@ article img {
   .card {
     padding: 0.85rem;
   }
-  article table {
+  article table:has(thead th:nth-child(3)) {
     min-width: 24rem;
   }
   #results {
