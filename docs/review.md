@@ -30,4 +30,6 @@ The reviewed operator uses Debian’s patched OpenSSL. The inventory found no in
 
 ## Before opening the network
 
+We signed and verified a 114-file distribution for a disposable genesis, loaded its operator image and checked that its wallet identified the same network. A fresh peer joined through the advertised bootnode and independently synchronized the miner’s eighth block. Both nodes ran on one host. [Signed release and peer results](../packages/mainnet/verified-release-operator.json)
+
 Publish the signed artifacts, bootnode address and opening terms in time for other operators to verify them. Have someone on another connection verify the release-key fingerprint through an independent channel, sync from the advertised bootnode, and check genesis and wallet balances. Restore a backup and confirm the node resumes with its original identity. Public wide-area operation, independent security review and sustained real-world load remain outstanding. A private one-host rehearsal cannot establish those results. [Prepare and launch mainnet](launch.md) · [Security reporting](../SECURITY.md)
