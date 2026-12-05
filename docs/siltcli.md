@@ -7,12 +7,15 @@ Use the CLI to create a spending account, mine to a receiving address, run an el
 Start from the verified release source. The checkout launcher needs Python 3.9 or later, `silt-wallet` and its companion `silt-custody`. Put the native tools on your path or point `SILT_WALLET_BIN` at the wallet binary. Mining and validating also require `silt-sdk-node`. The Apple Silicon wheel packages the CLI and the native wallet tools together. When using an installed wheel, replace `./siltcli` below with `siltcli`. [Mainnet build and release](launch.md) · [CLI packaging](../packages/silt-cli/README.md)
 
 ```sh
+./siltcli wallet
 ./siltcli --account miner wallet create
 ./siltcli --account miner wallet show
 ./siltcli --account miner wallet verify-backup
 ```
 
-Choose a password at the hidden prompt. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. The default wallet home is `~/.siltcli`. To use a different directory, put `--home PATH` before the command. `miner` is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.
+`siltcli wallet` shows the selected account, wallet directory and local receiving addresses offline. Use `siltcli wallet --help` to see the actions or `siltcli wallet --json` to get the list as JSON. The default wallet home is `~/.siltcli`. Client options work before or after an action, so `siltcli wallet show --account miner --home PATH` reads the same account as `siltcli --home PATH --account miner wallet show`.
+
+Choose a password at the hidden prompt when you create the account. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. `miner` is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.
 
 ## Connect to the right network
 
@@ -34,6 +37,8 @@ Obtain the shared raw specification and bootnode address from the release. Set `
 ```
 
 The miner tries proofs continuously. A winning block pays 0.25 SILT initially. The reward becomes spendable after the mining maturity set at genesis. The miner needs the public payout address. Spending or bonding those coins requires the encrypted wallet. If you stop the miner, restart with the same specification and data directory. Another miner can continue while yours is offline.
+
+Use `siltcli status --address YOUR_PUBLIC_ADDRESS` on the selected network to see your free balance, your total pending mining rewards, and the amount and block of your next unlock. Add `--json` to see every pending reward and its unlock height. Each reward moves automatically into your free balance at maturity. During PoW these balances follow the current best chain.
 
 ## Become a chain validator
 

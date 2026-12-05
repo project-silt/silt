@@ -66,7 +66,7 @@ class UpgradeCustodyTests(unittest.TestCase):
         changes = [[keys[1], "0x02"], [keys[0], "0x01"]]
         for block, rows in (("expected", changes), ("other", changes), ("expected", changes[:1])):
             with self.subTest(block=block, rows=rows), patch("sdk_custody.rpc", side_effect=[
-                keys, [{"block": block, "changes": rows}]]):
+                keys, [{"block": block, "changes": rows}], []]):
                 pages = storage_pages("local", "expected", "Silt.Free", "0x12")
                 if block == "expected" and len(rows) == 2:
                     self.assertEqual(list(pages), [sorted(changes)])

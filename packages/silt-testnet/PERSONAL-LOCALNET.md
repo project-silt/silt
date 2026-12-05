@@ -14,7 +14,9 @@ If Terminal opens in your home directory, `./silt-localnet` looks for the launch
 ./silt-localnet wallet show
 ```
 
-`up` prints the RPC endpoint and genesis hash. `wallet create` generates an ML-DSA-65 account called `operator`. Its public receiving address starts with 5. The command also prints the host path of your private key. Store an offline backup of the wallet directory. The CLI key file is an unencrypted signing secret with private file permissions.
+`up` prints the RPC endpoint and genesis hash. `wallet create` generates a password-encrypted ML-DSA-65 account called `operator`. Its public receiving address starts with 5. The command also prints the host path of your private key. Store an offline backup of the wallet directory and keep the password separately.
+
+For a historical raw wallet, `./silt-localnet wallet encrypt-backup --output saved.key` saves a new encrypted backup under the personal wallet directory and prints its host path. Copy it to offline storage and use `./silt-localnet wallet verify-backup /absolute/path/to/saved.key` to check the copy against the named account.
 
 ## Mine eight blocks
 

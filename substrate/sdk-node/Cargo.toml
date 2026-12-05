@@ -29,7 +29,7 @@ sc-transaction-pool = "=50.0.0"
 sc-transaction-pool-api = "=49.0.0"
 serde_json = "1"
 silt-consensus = { path = "../consensus" }
-silt-runtime = { path = "../runtime", features = ["sdk", "finality-wire", "key-migration-wire", "slot-wire"] }
+silt-runtime = { path = "../runtime", features = ["sdk", "finality-wire", "key-migration-wire", "slot-wire", "staking-payee-wire"] }
 sp-api = "=45.0.0"
 sp-blockchain = "=48.0.0"
 sp-consensus = "=0.51.0"

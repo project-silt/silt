@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -15,7 +16,9 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "substrate/localnet"))
 sys.path.insert(0, str(ROOT / "substrate/clients"))
+from cli_container import client_mounts, mount, wallet_paths, wallet_stdio
 from sdk_wallet import require_quantum_recipient
 
 DATA = Path(os.environ.get("SILT_LOCALNET_HOME", "~/.silt/localnet")).expanduser().resolve()
@@ -57,10 +60,6 @@ def lock():
     with (DATA / ".lock").open("a") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         yield
-
-
-def mount(src, dest, readonly=False):
-    return ["--mount", f"type=bind,src={src},dst={dest}" + (",readonly" if readonly else "")]
 
 
 def endpoint(meta):
@@ -164,8 +163,9 @@ def wait_ready(meta):
             if not genesis or (meta["genesis"] and genesis != meta["genesis"]):
                 raise ValueError("RPC genesis disagrees with the saved chain")
             version = rpc(meta, "state_getRuntimeVersion", [genesis])
-            if meta["genesis"] is None or meta.get("spec_name") != version["specName"]:
-                meta.update(genesis=genesis, spec_name=version["specName"])
+            if (meta["genesis"], meta.get("spec_name"), meta.get("genesis_version")) != (
+                    genesis, version["specName"], version["specVersion"]):
+                meta.update(genesis=genesis, spec_name=version["specName"], genesis_version=version["specVersion"])
                 store(meta)
             return
         except (OSError, urllib.error.URLError):
@@ -178,40 +178,63 @@ def identity_args():
     return ["--user", f"{os.getuid()}:{os.getgid()}", "--env", "HOME=/tmp"]
 
 
-def wallet_cli(meta, args, account, offline=False, capture=False):
+def grade_path(value):
+    path = Path(value).expanduser()
+    if path.is_relative_to("/wallets"):
+        return DATA / "wallets" / path.relative_to("/wallets")
+    return path
+
+
+def timed_wallet_image(wallet):
+    # Keep the selected native wallet codec and add only the pinned Quicknet binding.
+    base = docker("image", "inspect", "--format", "{{.Id}}", wallet)
+    recipe = ROOT / "packages/silt-testnet/docker/TimedRelay.Dockerfile"
+    dockerfile = recipe.read_bytes()
+    revision = hashlib.sha256(base.encode() + dockerfile).hexdigest()
+    tag = "silt-localnet:timed-" + revision
+    if subprocess.run(["docker", "image", "inspect", tag], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode:
+        base_tag = "silt-localnet:wallet-" + base.removeprefix("sha256:")
+        docker("image", "tag", base, base_tag)
+        subprocess.run(["docker", "build", "--build-arg", "SILT_SDK_IMAGE=" + base_tag, "-t", tag, "-"],
+                       input=dockerfile, stdout=sys.stderr, check=True)
+    return tag
+
+
+def wallet_cli(meta, args, account, offline=False, capture=False, options=None):
     network = "none" if offline else "container:" + NAME
-    # The wallet reads and unlocks imported keys on its local terminal.
-    # Keep captured queries machine-readable and scripted public reads noninteractive.
-    password_fd = os.environ.get("SILT_WALLET_PASSWORD_FD") if not capture else None
-    terminal = ["--interactive"] if password_fd else (["--interactive", "--tty"]
-                    if not capture and sys.stdin.isatty() and sys.stdout.isatty() else [])
+    if not capture and options is None:
+        options = runpy.run_path(str(ROOT / "substrate/clients/siltcli"))["parse_args"](args)
+    args, file_mounts, file_guard = wallet_paths(options, args, "/wallets", DATA / "wallets")
+    terminal, prefix, secret_input = wallet_stdio(options, capture)
     command = ["run", "--rm", *terminal, "--network", network, *identity_args(),
-               "--env", f"SILT_WALLET_DISPLAY_HOME={DATA / 'wallets'}", *mount(DATA / "wallets", "/wallets")]
-    # Keep Python command and modules together, including on older node homes.
-    clients = ROOT / "substrate/clients"
-    for client in (clients / "siltcli", *sorted(clients.glob("*.py"))):
-        command.extend(mount(client, "/opt/silt/substrate/clients/" + client.name, True))
-    secret_input = None
-    prefix = []
-    if password_fd:
-        if any(arg == "import-bittensor" for arg in args):
-            raise ValueError("use a terminal for a Bittensor import through Docker, or use standalone siltcli")
-        if not password_fd.isdecimal() or int(password_fd) < 3:
-            raise ValueError("SILT_WALLET_PASSWORD_FD must name an open file descriptor of 3 or greater")
-        with os.fdopen(os.dup(int(password_fd)), encoding="utf8") as secret:
-            secret_input = secret.readline(4097)
-        if not secret_input or len(secret_input) > 4096:
-            raise ValueError("invalid wallet password input")
-        command.extend(["--env", "SILT_WALLET_PASSWORD_FD=3"])
-        prefix = ["sh", "-c", 'exec 3<&0; exec "$@"', "silt-wallet-unlock"]
+               "--env", f"SILT_WALLET_DISPLAY_HOME={DATA / 'wallets'}", *mount(DATA / "wallets", "/wallets"),
+               *client_mounts(), *file_mounts]
     image = os.environ.get("SILT_LOCALNET_HISTORICAL_WALLET_IMAGE")
     if image:
         if meta.get("spec_name") != "silt-sdk":
             raise ValueError("The historical signer requires a pinned silt-sdk network. Run localnet up to verify the genesis.")
         image = docker("image", "inspect", "--format", "{{.Id}}", image)
+    elif meta.get("genesis_version", 0) >= 34:
+        # A fresh candidate chain ships its matching holder-query and signing codecs.
+        image = meta["image"]
     else:
         image = wallet_image()
-    command.extend([image, *prefix, "siltcli", "--home", "/wallets", "--account", account])
+    if options and options.command == "subnet":
+        for field in ("scores_file", "reveal_file", "pulse_directory"):
+            value = getattr(options, field, None)
+            if value:
+                path = grade_path(value).resolve(strict=True)
+                valid = path.is_dir() if field == "pulse_directory" else path.is_file()
+                if not valid:
+                    raise ValueError(f"invalid {field.replace('_', ' ')}: {path}")
+                target = "/silt-grading/" + field
+                command.extend(mount(path, target, True))
+                args = [*args, "--" + field.replace("_", "-"), target]
+        if options.op in ("timed-weights", "relay-grades"):
+            image = timed_wallet_image(image)
+            command.extend(["--entrypoint", ""])
+    command.extend([image, *prefix, *file_guard, "siltcli", "--home", "/wallets", "--account", account])
     if not offline:
         if not meta["genesis"]:
             raise ValueError("Start the node with ./silt-localnet up before using RPC")
@@ -281,17 +304,21 @@ def ensure_node(meta):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, epilog="Set SILT_LOCALNET_HOME to select a separate network.")
     parser.add_argument("--account", default="operator", help="wallet name for CLI, mining or validation")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
     for name, help_text in [("up", "start or resume the saved node mode"), ("stop", "stop the node and retain all data"),
                             ("pause", "leave an observer running without mining or signing"),
                             ("validate", "pin the local funded election and start the elected signer"),
                             ("container", "print the persistent node container name")]:
-        commands.add_parser(name, help=help_text)
+        action = commands.add_parser(name, help=help_text)
+        if name == "validate":
+            action.add_argument("--account", default=argparse.SUPPRESS, help="name of the elected wallet")
     miner = commands.add_parser("mine", help="mine into the selected wallet, in the background")
+    miner.add_argument("--account", default=argparse.SUPPRESS, help="name of the payout wallet")
     miner.add_argument("--until", type=int, help="stop mining at this absolute block height")
     miner.add_argument("--to", metavar="ADDRESS", help="public payout address, e.g. from the browser wallet")
     wallet_commands = {
-        "wallet": "create or show a named wallet",
+        "wallet": "list local wallets, create a wallet or inspect an address",
+        "legacy-wallet": "access a classical wallet on the saved historical network",
         "status": "show the saved node, wallet and signing status",
         "rotate-session": "queue a replacement validator session key",
         "bond": "bond SILT to become a validator candidate",
@@ -300,6 +327,7 @@ def main():
         "validators": "list elected chain validators",
         "nominate": "stake SILT with a chain validator",
         "stake": "show active, unlocking and withdrawable stake",
+        "set-payee": "choose the destination of future staking rewards",
         "rewards": "show the wallet's finalized staking earnings",
         "unstake": "return SILT to your spendable balance on an instant-exit network",
         "unbond": "unstake on the saved chain, including its legacy queue when applicable",
@@ -309,19 +337,43 @@ def main():
         "cli": "pass a command through to the packaged wallet CLI",
     }
     for name, help_text in wallet_commands.items():
-        commands.add_parser(name, add_help=False, help=help_text)
+        command = commands.add_parser(name, aliases=["subnets"] if name == "subnet" else [], add_help=False, help=help_text)
+        command.set_defaults(command=name)
     args, tail = parser.parse_known_args()
     if tail and args.command not in wallet_commands:
         parser.error("unexpected arguments: " + " ".join(tail))
+    if args.command is None:
+        parser.print_help()
+        return
     if args.command == "container":
         print(NAME)
         return
     if args.command in wallet_commands:
-        meta = load()
         if args.command == "cli" and tail[:1] == ["--"]:
             tail = tail[1:]
         cmd = tail if args.command == "cli" else [args.command, *tail]
-        wallet_cli(meta, cmd, args.account, offline="wallet" in cmd[:2])
+        # The same parser runs in the container. Help and usage errors need no saved node.
+        parse_client = runpy.run_path(str(ROOT / "substrate/clients/siltcli"))["parse_args"]
+        defaults = dict(home=Path("/wallets"), account=args.account, rpc=None, genesis=None, wallet_bin="silt-wallet")
+        options = parse_client(cmd, prog="siltcli localnet" + (" cli" if args.command == "cli" else ""), defaults=defaults)
+        if options.home != Path("/wallets"):
+            parser.error("localnet uses its own wallets directory; select the network with SILT_LOCALNET_HOME")
+        if options.command == "subnet" and options.op == "prepare-reveal":
+            # Prepare the private file on the host using the same exclusive-create CLI.
+            # This offline action needs neither a wallet image nor a running network.
+            client = ROOT / "substrate/clients/siltcli"
+            os.execv(sys.executable, [sys.executable, client, *cmd, "--scores-file", grade_path(options.scores_file),
+                                      "--output", grade_path(options.output)])
+        if (options.command == "wallet" and options.wallet_action is None and
+                (not DATA.exists() or (DATA.is_dir() and not any(DATA.iterdir())))):
+            print("[]" if options.json else
+                  f"No localnet wallets in {DATA / 'wallets'}. Run 'siltcli localnet up' to initialize this network.\n"
+                  "Run 'siltcli localnet wallet --help' for wallet actions.")
+            return
+        meta = load()
+        if options.rpc not in (None, endpoint(meta)) or options.genesis not in (None, meta["genesis"]):
+            parser.error("localnet uses the RPC endpoint and genesis saved by 'siltcli localnet up'")
+        wallet_cli(meta, cmd, options.account, offline=options.command == "wallet", options=options)
         return
     with lock():
         if args.command == "stop":

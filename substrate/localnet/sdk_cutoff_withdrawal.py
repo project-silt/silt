@@ -15,16 +15,18 @@ ASSET = list(b"LOAD099")
 GRAIN = 10**9
 
 
-def seed_genesis(home, env, account):
+def seed_genesis(home, env, account=None, *, fixture=None):
     """Build the same synthetic rosters as the Wasm replay, before starting a node."""
     require(not home.exists(), "the rehearsal requires a fresh temporary chain directory")
     init = "import runpy,sys; m=runpy.run_path(sys.argv[1]);\nwith m['lock'](): m['initialize']()"
     subprocess.run([sys.executable, "-c", init, str(LAUNCHER)], env=env, check=True)
-    fixture = home.parent / "rosters.scale"
-    subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(ROOT / "substrate/runtime/Cargo.toml"),
-                    "--features", "sdk", "--lib", "build_multi_subnet_replay_fixture"],
-                   env=dict(env, SILT_SCHEDULE_FIXTURE=str(fixture), SILT_LIVE_SCHEDULE_ACCOUNT=account),
-                   check=True)
+    if fixture is None:
+        require(account, "provide the test account when generating live rosters")
+        fixture = home.parent / "rosters.scale"
+        subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(ROOT / "substrate/runtime/Cargo.toml"),
+                        "--features", "sdk", "--lib", "build_multi_subnet_replay_fixture"],
+                       env=dict(env, SILT_SCHEDULE_FIXTURE=str(fixture), SILT_LIVE_SCHEDULE_ACCOUNT=account),
+                       check=True)
     records = Scale("0x" + fixture.read_bytes().hex(), byte_limit=4 * 1024 * 1024)
     raw = home / "chain.json"
     spec = json.loads(raw.read_bytes())

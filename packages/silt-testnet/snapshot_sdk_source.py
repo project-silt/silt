@@ -11,18 +11,18 @@ from build_package import ROOT, add_member
 
 def source_files(root):
     names = {
-        "LICENSE", "NOTICE", "siltcli", "silt-localnet", "test/fixtures/market-payments.csv",
+        "LICENSE", "NOTICE", "siltcli", "silt-localnet", "silt-testnet", "test/fixtures/market-payments.csv",
         "substrate/clients/siltcli", "substrate/runtime/src/epochs/UPSTREAM.md",
         "substrate/sdk-node/chain-specs/mainnet-candidate.json",
     }
     for name in ("build_package.py", "package_sdk_release.py", "snapshot_sdk_source.py",
-                 "SDK-OPERATORS.md", "SDK-HOLDERS.md", "PERSONAL-LOCALNET.md", "REVIEW.md",
+                 "SDK-OPERATORS.md", "SDK-HOLDERS.md", "PERSONAL-LOCALNET.md", "PRIVATE-NETWORK.md", "REVIEW.md",
                  "V20-OPERATOR-CANDIDATE.md", "sdk-testnet-spec.json", "check_dependencies.py",
                  "SEPARATE-HOSTS.md", "sdk-invite-preview.json", "INVITATION-PILOT.md",
-                 "docker/SDK.Dockerfile", "docker/SDK.Dockerfile.dockerignore",
+                 "docker/SDK.Dockerfile", "docker/SDK.Dockerfile.dockerignore", "docker/TimedRelay.Dockerfile",
                  "patches/cpython-http-client.patch", "patches/LICENSE-Python", "check_debian.py"):
         names.add("packages/silt-testnet/" + name)
-    for name in ("sdk_docker.py", "sdk_peer_dns.py", "sdk_checkpoints.py", "sdk_subnet_workload.py",
+    for name in ("cli_container.py", "persistent_node.py", "sdk_docker.py", "sdk_peer_dns.py", "sdk_checkpoints.py", "sdk_subnet_workload.py",
                  "docker_handoff.py", "checkpoint_partition.py", "handoff.py",
                  "sdk_signer_rewards.py", "sdk_signer_rewards_observer.py", "sdk_cli_nominator.py",
                  "sdk_cli_rehearsal.py", "sdk_delayed_commit.py", "sdk_peer_compatibility.py",

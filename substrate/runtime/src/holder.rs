@@ -182,6 +182,9 @@ pub enum Query {
     #[cfg(feature = "key-migration-wire")]
     #[codec(index = 100)]
     CustodyOffer { asset: AssetId, role: crate::migration::Role },
+    #[cfg(feature = "staking-payee-wire")]
+    #[codec(index = 101)]
+    StakePayee { account: Account },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
@@ -292,6 +295,9 @@ pub enum Answer {
     #[cfg(feature = "key-migration-wire")]
     #[codec(index = 100)]
     CustodyOffer(Option<crate::migration::Offer>),
+    #[cfg(feature = "staking-payee-wire")]
+    #[codec(index = 101)]
+    StakePayee(staking::payee::Destination),
 }
 
 fn preview_relay(call: crate::epochs::EpochCall) -> Answer {
@@ -305,6 +311,10 @@ fn preview_relay(call: crate::epochs::EpochCall) -> Answer {
 
 pub fn execute(query: Query) -> Answer {
     match query {
+        #[cfg(feature = "staking-payee-v34")]
+        Query::StakePayee { account } => Answer::StakePayee(staking::payee::get(&account)),
+        #[cfg(all(feature = "staking-payee-wire", not(feature = "staking-payee-v34")))]
+        Query::StakePayee { .. } => Answer::Error("staking reward destinations are unavailable on this runtime".into()),
         #[cfg(feature = "key-migration-wire")]
         Query::CustodyOffer { asset, role } => Answer::CustodyOffer(crate::migration::offer(&asset, &role)),
         Query::BookPage { asset, side, after, limit } => market::page(&asset,side,after,limit).map(Answer::BookPage).unwrap_or_else(Answer::Error),

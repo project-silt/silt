@@ -50,11 +50,16 @@ def verify(wheel, rpc, genesis, *, index_url=None, version=None, sha256=None):
                 raise RuntimeError(f"unexpected exit {result.returncode} for {' '.join(map(str, args))}: {result.stderr}")
             return result.stdout
 
-        if "nominate" not in call("--help") or "weights" not in call("subnet", "--help"):
+        help_text = call("--help")
+        if "nominate" not in help_text or "weights" not in call("subnet", "--help"):
             raise ValueError("missing expected staking or subnet commands")
+        if json.loads(call("--json", "wallet", "list")) != []:
+            raise ValueError("expected an empty wallet list on a fresh installation")
         secret = secrets.token_urlsafe(30).encode()
         wallet = json.loads(call("--json", "wallet", "create", password=secret))
         record = json.loads(call("--json", "wallet", "show"))
+        if json.loads(call("--json", "wallet", "list")) != [record]:
+            raise ValueError("the wallet list differs from the selected account")
         key = home / "client-home/accounts/operator/wallet.key"
         if wallet != record or wallet["scheme"] != "ML-DSA-65" or key.stat().st_mode & 0o077:
             raise ValueError("unexpected wallet identity or key permissions")
@@ -74,6 +79,12 @@ def verify(wheel, rpc, genesis, *, index_url=None, version=None, sha256=None):
                                                      cwd=home, env=env))
         if decoded["account"] != wallet["account"] or not prefixes:
             raise ValueError("native helpers failed their account or storage decoding checks")
+        if "set-payee" in help_text:
+            query = {"StakePayee": {"account": list(bytes.fromhex(wallet["account"]))}}
+            wire = json.loads(subprocess.check_output([installed / "bin/silt-wallet", "query-encode"],
+                                                      input=json.dumps(query).encode(), cwd=home, env=env))
+            if wire != "0x65" + wallet["account"]:
+                raise ValueError("the bundled wallet cannot encode the staking reward destination query")
         if venv.resolve() not in installed.resolve().parents:
             raise ValueError("CLI package loaded from outside the fresh environment")
         source = (dict(indexURL=index_url, requirement=f"project-silt-cli=={version}", sha256=sha256)

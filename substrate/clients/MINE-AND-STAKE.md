@@ -116,7 +116,7 @@ This was a disposable SDK v20 Docker chain. Heights for your own transactions wi
 
 The personal launcher creates its own genesis. For a shared network, get its authenticated release, RPC endpoint and genesis hash from its operators. Running a node also requires the agreed raw chain specification and reachable bootnodes. Verify the specification against the release checksum before starting the node. Its launch parameters determine the bond, seats and handoff. The numbers above belong to the practice chain.
 
-Use standalone `siltcli` inside the matching SDK environment. **From a source checkout**, run `./siltcli` in place of `siltcli` in the examples below. The checkout searches `.runs/siltcli/bin` ahead of your shell's `PATH`. To use a native release, point these settings at the verified executables built for your operating system and CPU. Replace the examples with actual paths and published network values. Run `status` to confirm the network before funding a wallet.
+Use standalone `siltcli` inside the matching SDK environment. **From a source checkout**, run `./siltcli` in place of `siltcli` in the examples below. The checkout uses the native executables on your shell's `PATH`, then looks in `.runs/siltcli/bin`. To select a particular native release, point these settings at the verified executables built for your operating system and CPU. Replace the examples with actual paths and published network values. Run `status` to confirm the network before funding a wallet.
 
 ```sh
 export SILT_WALLET_BIN='/absolute/path/to/release/bin/silt-wallet'

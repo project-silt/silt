@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +11,33 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
 import sdk_wallet
+
+
+class WalletInputTests(unittest.TestCase):
+    def test_password_pipe_leaves_next_unlock_for_its_consumer(self):
+        read_fd, write_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        with os.fdopen(write_fd, "wb") as pipe:
+            pipe.write("first🔑\r\nnext\n".encode("utf-8"))
+        with patch.dict(os.environ, SILT_WALLET_PASSWORD_FD=str(read_fd)):
+            self.assertEqual(sdk_wallet.wallet_password(confirm=True), "first🔑")
+            self.assertEqual(sdk_wallet.wallet_password(), "next")
+            with self.assertRaisesRegex(ValueError, "expected a wallet password"):
+                sdk_wallet.wallet_password()
+
+    @patch("sdk_wallet.subprocess.run")
+    def test_old_helper_reports_missing_encryption_support_without_retrying(self, run):
+        run.return_value = Mock(returncode=1, stderr="use keygen FILE, address FILE or sign FILE")
+        for operation in ("keygen-encrypted", "protect-legacy", "verify-backup"):
+            with self.subTest(operation=operation):
+                with self.assertRaisesRegex(ValueError, f"does not support {operation}.*--wallet-bin"):
+                    sdk_wallet.local("old-wallet", operation, "fixture", data={"password": "fixture"})
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0], ["old-wallet", operation, "fixture"])
+                run.reset_mock()
+        run.return_value = Mock(returncode=1, stderr="incorrect wallet password or damaged key file")
+        with self.assertRaisesRegex(ValueError, "incorrect wallet password"):
+            sdk_wallet.local("wallet", "verify-backup", "fixture")
 
 
 class RpcResponseTests(unittest.TestCase):
@@ -21,6 +49,22 @@ class RpcResponseTests(unittest.TestCase):
         self.assertIsNone(self.rpc({"jsonrpc": "2.0", "id": 1, "result": None}))
         with self.assertRaisesRegex(ValueError, "read.*unavailable"):
             self.rpc({"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "unavailable"}})
+
+    def test_endpoint_requires_http_and_a_host(self):
+        with patch("sdk_wallet.urlopen") as connect:
+            for endpoint in ("localhost:9944", "ws://localhost:9944", "file:///tmp/node", "https:///rpc"):
+                with self.subTest(endpoint=endpoint), self.assertRaisesRegex(ValueError, "https://.*--rpc"):
+                    sdk_wallet.rpc(endpoint, "read", [])
+            connect.assert_not_called()
+
+    def test_http_and_non_json_responses_identify_the_endpoint_problem(self):
+        with patch("sdk_wallet.urlopen", side_effect=sdk_wallet.HTTPError("http://localhost", 403, "Forbidden", {}, None)):
+            with self.assertRaisesRegex(OSError, "HTTP 403 for read"):
+                sdk_wallet.rpc("http://localhost", "read", [])
+        for raw in (b"<html>Explorer</html>", b"", b"\xff"):
+            with patch("sdk_wallet.urlopen", return_value=io.BytesIO(raw)):
+                with self.assertRaisesRegex(ValueError, "invalid JSON for read"):
+                    sdk_wallet.rpc("https://localhost", "read", [])
 
     def test_malformed_reply_fails_with_a_client_error(self):
         base = {"jsonrpc": "2.0", "id": 1}
@@ -221,7 +265,7 @@ class SigningVersionTests(unittest.TestCase):
                 ("silt-pq", 32, "ed25519", False), ("silt-pq", 31, "ML-DSA-65", False),
                 ("silt-sdk", 32, "ML-DSA-65", False), ("silt-pq", 33, "ML-DSA-65", True),
                 ("silt-pq", 33, "sr25519", False), ("silt-sdk", 33, "ML-DSA-65", False),
-                ("silt-pq", 34, "ML-DSA-65", False)):
+                ("silt-pq", 34, "ML-DSA-65", True), ("silt-pq", 35, "ML-DSA-65", False)):
             chain.call = Mock(return_value={"specName": name, "specVersion": version, "transactionVersion": 1})
             key = {"scheme": scheme, "account": "21" * 32}
             with self.subTest(name=name, version=version, scheme=scheme):

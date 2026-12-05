@@ -41,6 +41,8 @@ siltcli subnet timed-grade VECTOR --operator "$VALIDATOR_STAKING_ADDRESS"
 
 A worker using `SiltSubtensor.set_weights(...)` or its async equivalent can keep the same call. With public grading it publishes the row directly. Once the owner enables commit/reveal it encrypts and commits the row automatically. `commit_reveal_enabled(netuid, block=height)` reads the active policy. Workers managing their own salting and reveal timing can use the explicit `commit_weights` and `reveal_weights` methods. Direct public submissions require the owner to turn commit/reveal off and wait for activation.
 
+On a personal practice chain, use `siltcli localnet subnet` for the same commands. Supply score files, reveal files and pulse directories by their host paths. The first encrypted submission or relay builds a cached Docker image with the matching wallet and hash-pinned Quicknet binding. Preparing a private reveal file runs locally and also works before the node starts.
+
 Wait for the owner change to become active before sending the first grade. The wallet generates 32 random salt bytes and encrypts the exact row for a future drand Quicknet round. The signed transaction publishes the ciphertext and hash. Each validator can have one encrypted row pending per mechanism. Add `--mechanism 1` to the submission, inspection and relay commands to address the second mechanism. A relay with its own funded account can decrypt and deliver the preimage during the allowed epoch. The runtime checks the validator's original authorization, hash, policy, active permit and UID registrations. A relayer racing an already finalized reveal cannot collect another payout or spend a second transaction fee on that reveal.
 
 ## Run a relay

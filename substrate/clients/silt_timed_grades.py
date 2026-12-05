@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from sdk_wallet import check_targets, require, uid_limits
@@ -29,7 +30,9 @@ def drand():
             import bittensor_drand
             return bittensor_drand
         except ImportError as exc:
-            raise ValueError("install bittensor-core==0.1.14 for encrypted grade submission or relay") from exc
+            binding = "bittensor-drand==1.3.0" if sys.version_info < (3, 10) else "bittensor-core==0.1.14"
+            raise ValueError(f"install {binding} in the Python environment running siltcli "
+                             "for encrypted grade submission or relay") from exc
 
 
 def seal(genesis, netuid, hotkey, uids, weights, version_key, reveal_round, mechanism=0):
@@ -132,7 +135,15 @@ def relay_one(chain, key, asset, netuid, operator, fee_action, signature_at=puls
     epoch = (scoped if scoped is not None else chain.query({"WeightCommitments": {"asset": asset, "validator": operator}}, block))["policy"]["epoch"]
     if epoch != envelope["reveal_epoch"]:
         return None
-    signature = signature_at(envelope["round"])
+    try:
+        signature = signature_at(envelope["round"])
+    except HTTPError as error:
+        # Quicknet reports 425 if Silt opens its reveal window before the pulse is published.
+        if error.code == 425:
+            return None
+        raise ValueError(f"Quicknet round {envelope['round']} returned HTTP {error.code}") from error
+    except URLError as error:
+        raise ValueError(f"could not fetch Quicknet round {envelope['round']} ({error.reason})") from error
     fields = open_grade(chain.genesis, netuid, envelope, signature, mechanism)
     relay = {**query, **fields}
     if mechanism:

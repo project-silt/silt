@@ -869,6 +869,8 @@ fn basic_action(spec: &Genesis, account: &Account, action: &Action) -> Result<()
             }
             accounting::replace(accounting::Bucket::Bonds, previous, bonded)?;
             Bonds::<Runtime>::insert(account, bonded);
+            #[cfg(feature = "staking-payee-v34")]
+            if previous == 0 { staking::payee::refresh(account); }
         }
         Action::Nominate { targets, .. } => {
             if targets.is_empty() || targets.len() > MAX_NOMINEES {
@@ -891,6 +893,8 @@ fn basic_action(spec: &Genesis, account: &Account, action: &Action) -> Result<()
                 .ok_or("nomination overflow")?;
             accounting::replace(accounting::Bucket::Nominations, previous, value)?;
             Nominees::<Runtime>::insert(account, (value, targets));
+            #[cfg(feature = "staking-payee-v34")]
+            if previous == 0 { staking::payee::refresh(account); }
         }
         Action::Paid { .. } => return Err("unexpected nested economic action".into()),
     }
@@ -935,12 +939,19 @@ fn distribute_reward<'a>(
         let (owner, _, rem) = shares[i as usize];
         (rem, owner)
     });
+    #[cfg(feature = "staking-payee-v34")]
+    let mut batch = staking::payee::Payout::new();
     for (i, (owner, whole, _)) in shares.into_iter().enumerate() {
         let credit = whole + u64::from((i as u64) < remainder);
         if credit > 0 || !cfg!(feature = "sdk") {
+            #[cfg(feature = "staking-payee-v34")]
+            batch.credit(&owner, reward_buy::reserve_purchase(&owner, credit, height)?)?;
+            #[cfg(not(feature = "staking-payee-v34"))]
             reward_buy::credit_staking_reward(&owner, credit, height)?;
         }
     }
+    #[cfg(feature = "staking-payee-v34")]
+    batch.finish()?;
     Ok((total, cutoff))
 }
 
