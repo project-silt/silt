@@ -6,7 +6,7 @@ Participants supply the bids and asks. There are no liquidity pools or protocol 
 
 Each subnet has a permanent number (its **netuid**) and an alpha ticker. In the Stocktensor local pilot, **SN1 · STOCK** meant subnet 1 on that Silt network, and its trading pair was **STOCK/SILT**. If someone gives you a subnet number, run `./siltcli subnets list` on the same network to find the ticker, then select that ticker in Markets. [Worked subnet migration](bittensor-pilot.md)
 
-Subnet registration opens after the chain finalizes its first nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. [Network launch](launch.md)
+Subnet registration opens after the chain finalizes its first nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote during mainnet mining, open the trading simulation and choose a pair. It uses recorded localnet orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [Network launch](launch.md)
 
 ## Make your first trade
 
@@ -66,7 +66,7 @@ A single trade can settle up to **256 standing orders per leg** and examine up t
 
 The book can grow beyond 1,024 orders per side. Each new offer occupies chain storage. Its owner funds the order and pays a transaction fee.
 
-To measure a pair, count individual orders at a finalized block. The displayed depth chart groups orders at the same price, so its row count can be much smaller. The following example reads VECTOR/SILT using the Python client. [Connect to a finalized snapshot](developers.md#read-a-finalized-snapshot)
+To measure a pair, count individual orders at a finalized block. The displayed depth chart groups orders at the same price, so its row count can be much smaller. Run this Python example on a practice chain where VECTOR is registered. It reads both sides of the VECTOR/SILT book at the same finalized block. [Connect to a finalized snapshot](developers.md#read-a-finalized-snapshot)
 
 ```python
 height, block = chain.head()

@@ -22,7 +22,9 @@ Block zero includes a founding inscription. Its text is preserved in `genesis-re
 
 ## Download and verify
 
-Use Docker, Node.js 26 with ML-DSA-65 support, Python 3.12 or later, `curl` and `jq`. From a trusted channel, confirm the full release-key fingerprint and the genesis hash with an operator you know. Keep the fingerprint for future releases.
+On an Apple Silicon Mac, the standalone CLI can create an account offline or check your balance through the public mainnet endpoint. Follow the CLI guide to verify and install the signed wheel. [Install siltcli on Apple Silicon](siltcli.md#install-and-create-an-account)
+
+To sync a node or mine, use Docker, Node.js 26 with ML-DSA-65 support, Python 3.12 or later, `curl` and `jq`. From a trusted channel, confirm the full release-key fingerprint and the genesis hash with an operator you know. Keep the fingerprint for future releases.
 
 ```text
 f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
@@ -125,4 +127,4 @@ docker run --rm --network container:silt-peer --user "$(id -u):$(id -g)" \
 
 To check a payout in a browser, paste the miner’s public receiving address into **Accounts** in Siltapp. Its history shows the mined block, the credited amount and the unlock height. The first block earned 0.25 SILT, which became spendable at block 101. Before a checkpoint is finalized, the mining history can change. [Account history](https://siltapp.io/#accounts) · [The first mined block](https://siltapp.io/#explorer/1)
 
-Four funded validators must be elected and certify the handoff before NPoS begins. Block 400,000 is the earliest final mining block. Once staking blocks are being produced, elected signers and their nominators earn SILT. [Validator and nominator commands](siltcli.md)
+Mainnet must elect four funded validators. Three of the four can certify the final mining block if their combined backing meets the signing-stake minimum. Block 400,000 is the earliest final mining block. Once staking blocks are being produced, elected signers and their nominators earn SILT. [Validator and nominator commands](siltcli.md)
