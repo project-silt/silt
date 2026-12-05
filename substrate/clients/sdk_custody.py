@@ -4,7 +4,7 @@ import json
 from collections import Counter, defaultdict
 from itertools import chain
 
-from sdk_wallet import supports_runtime, supports_sdk, local, normalize_hash, require, rpc
+from sdk_wallet import supports_runtime, supports_sdk, iter_storage_pages, local, normalize_hash, require, rpc
 from sdk_market_custody import paged_books
 
 
@@ -20,24 +20,8 @@ def issuance(height):
 
 
 def storage_pages(endpoint, block, store, prefix):
-    after = None
-    while True:
-        keys = rpc(endpoint, "state_getKeysPaged", [prefix, 64, after, block])
-        require(len(keys) <= 64 and keys == sorted(set(keys)) and
-                all(k.startswith(prefix) and (after is None or k > after) for k in keys),
-                f"invalid storage page for {store}")
-        if not keys:
-            return
-        changes = rpc(endpoint, "state_queryStorageAt", [keys, block])
-        require(len(changes) == 1 and changes[0]["block"] == block, "storage block changed")
-        pairs = changes[0]["changes"]
-        require(sorted(k for k, v in pairs if v is not None) == keys and len(pairs) == len(keys),
-                f"incomplete storage values for {store}")
-        # JSON-RPC can return changes in a different order than the request.
-        yield sorted(pairs)
-        after = keys[-1]
-        if len(keys) < 64:
-            return
+    return iter_storage_pages(lambda method, *params: rpc(endpoint, method, list(params)),
+                              block, store, prefix)
 
 
 def rows(endpoint, block, decoder, store, prefix, version=10):

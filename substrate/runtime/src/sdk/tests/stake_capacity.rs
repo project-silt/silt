@@ -279,6 +279,8 @@ fn export_chain_staking_capacity_cases() {
                         let raw =
                             record_method(dir, "reward_1024", "BlockBuilder_finalize_block", &[]);
                         parent = Header::decode_all(&mut &raw[..]).unwrap().hash();
+                        #[cfg(feature = "staking-payee-v34")]
+                        record_compounding_capacity(dir, &actor.account(), &keys, parent, height + 1);
                     } else {
                         apply(stage_xt).unwrap().unwrap();
                         let label = if first_election {
@@ -351,4 +353,37 @@ fn founding_and_rotation_weights_reserve_the_full_candidate_scan() {
             assert_eq!(dense, rotation);
         }
     });
+}
+
+#[cfg(feature = "staking-payee-v34")]
+fn record_compounding_capacity(dir: &std::path::Path, founder: &Account, keys: &[Signer], parent: H256, height: u32) {
+    use crate::{reward_buy::RewardBuyCall, subnets::{Admission, Policy, Rules, Split, SubnetCall, GRAIN_UNIT}};
+    let asset: subnets::AssetId = b"LOAD".to_vec().try_into().unwrap();
+    subnets::dispatch(founder, &[99; 32], height, &SubnetCall::Register {
+        id: asset.clone(), rules: Rules {
+            policy: Policy::Dot, admission: Admission::Open,
+            split: Split { miner: 10_000, reviewers: 0, owner: 0 }
+        },
+        fixed: true, lot_size: 1, max_burn: GRAIN_UNIT, bootstrap_miner: None,
+    }).unwrap();
+    let owners: Vec<_> = Bonds::<Runtime>::iter_keys().chain(Nominees::<Runtime>::iter_keys()).collect();
+    assert_eq!(owners.len(), 1_024);
+    for owner in &owners {
+        staking::payee::set(owner, staking::payee::Destination::Staked).unwrap();
+        reward_buy::dispatch(owner, height, &RewardBuyCall::Configure {
+            asset: asset.clone(), bps: 1000, max_price: 1, max_spend: u64::MAX,
+        }).unwrap();
+    }
+    let before = transactions::NativeTotals::<Runtime>::get();
+    let draft = skeleton(parent, height, Stage::Pos, consensus_state().next_difficulty);
+    initialize(&draft);
+    let commits = parent_commits(height, &committee(), &keys.iter().collect::<Vec<_>>());
+    apply(participation::commit_extrinsic(0, commits)).unwrap().unwrap();
+    record_method(dir, "payee_reward_1024", "BlockBuilder_finalize_block", &[]);
+    let after = transactions::NativeTotals::<Runtime>::get();
+    let reserved = reward_buy::native_escrow();
+    assert!(reserved > 0 && after.bonds > before.bonds && after.nominations > before.nominations);
+    assert_eq!(before.free, after.free);
+    assert_eq!(subsidy(height), after.bonds - before.bonds + after.nominations - before.nominations + reserved);
+    assert_eq!(after, NativeHoldings::from_records().unwrap());
 }

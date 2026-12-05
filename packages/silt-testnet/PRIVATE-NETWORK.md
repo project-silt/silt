@@ -30,6 +30,10 @@ While the same machine compiled the operator release, its observer advanced from
 
 The checkout’s main CLI also supports this network. `./siltcli testnet status` lists all five nodes, their peer counts and finalized heights. `./siltcli testnet cli --node v1 -- validators` lists the elected validators using the first operator’s CLI.
 
+For a historical raw wallet, `./siltcli testnet cli -- wallet encrypt-backup --output saved.key` saves a verified encrypted copy at `/silt/cli/saved.key` on the observer’s persistent volume. Check it from a new client with `./siltcli testnet cli -- wallet verify-backup saved.key`. To keep an offline copy, choose a new host filename and run `docker cp silt-private-observer:/silt/cli/saved.key ./observer-backup.key`. For a custom testnet home or another peer, use its container name from `network.json`. You can verify a copied backup by passing its absolute host filename.
+
+To run an additional practice network on the same host, set `SILT_TESTNET_HOME` to a fresh directory and `SILT_TESTNET_PORT` to an unused loopback port before running `./siltcli testnet up`. Use the same home for subsequent commands. The launcher gives that directory its own five containers, volumes and network.
+
 ```sh
 ./silt-testnet status
 ./silt-testnet-demo status

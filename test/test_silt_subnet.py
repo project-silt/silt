@@ -34,6 +34,37 @@ class SubnetCliTests(unittest.TestCase):
         silt_subnet.run(self.args(text), self.chain, own="holder", key="wallet.key")
         return self.chain.send.call_args.args[1]["Paid"]
 
+    def test_empty_subnet_page_reports_finalized_height(self):
+        self.chain.call.return_value["specVersion"] = 16
+        self.chain.query.return_value = {"ids": [], "next_after": None}
+        args = self.args("list")
+        result = silt_subnet.run(args, self.chain)
+        self.assertEqual(silt_subnet.format_result(args, result), "No subnets on this page at finalized block 20.")
+
+    def test_policy_reads_do_not_report_defaults_for_an_unknown_ticker(self):
+        self.chain.call.return_value["specVersion"] = 18
+        self.chain.query.return_value = None
+        with self.assertRaisesRegex(ValueError, "unknown subnet TYPO"):
+            silt_subnet.run(self.args("weights-version TYPO"), self.chain)
+        self.chain.query.assert_called_once_with({"Netuid": {"asset": list(b"TYPO")}}, "finalized")
+
+    def test_child_assignments_accept_ticker_or_netuid_and_can_be_cleared(self):
+        self.chain.call.return_value["specVersion"] = 18
+        self.chain.query.return_value = list(b"SCI")
+        self.chain.account.side_effect = {"parent": [1] * 32, "child": [2] * 32}.__getitem__
+        expected = {"asset": list(b"SCI"), "operator": [1] * 32,
+                    "children": [[(2**64 - 1) // 4, [2] * 32]]}
+        for assignment in ("SCI parent child=25", "--netuid 1 parent child=25", "parent child=25 --netuid 1"):
+            with self.subTest(assignment=assignment):
+                call = self.command("set-children " + assignment)["call"]
+                self.assertEqual(call, {"Epoch": {"SetChildren": expected}})
+        cleared = self.command("set-children --netuid 1 parent")["call"]
+        self.assertEqual(cleared["Epoch"]["SetChildren"]["children"], [])
+        self.chain.send.reset_mock()
+        with self.assertRaisesRegex(ValueError, "percentage"):
+            self.command("set-children SCI parent child=abc")
+        self.chain.send.assert_not_called()
+
     def test_free_alpha_balance_uses_the_finalized_block_and_never_signs(self):
         for option, expected in (("", "own"), (" --address public", "public")):
             with self.subTest(option=option):
@@ -100,17 +131,53 @@ class SubnetCliTests(unittest.TestCase):
             with self.subTest(invalid=invalid), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.args("weights SCI " + invalid)
 
+    def test_settlement_checks_the_next_block_before_signing(self):
+        self.chain.query.return_value = {"through": 18, "config": {"tempo": 5}}
+        with self.assertRaisesRegex(ValueError, "epoch is not due until block 23"):
+            self.command("settle SCI")
+        self.chain.query.assert_called_with({"SubnetEpoch": {"asset": list(b"SCI")}}, "finalized")
+        self.chain.send.assert_not_called()
+        self.chain.head.return_value = (22, "new-finalized")
+        self.assertEqual(self.command("settle SCI")["call"], {"Epoch": {"Settle": {"asset": list(b"SCI")}}})
+
+    def test_registration_preflight_accounts_for_each_fee_source_and_historical_quotes(self):
+        actor = [1] * 32
+        grant_hash = "ab" * 32
+        book = {"Book": {"asset": list(b"ALPHA"), "min_price": 2, "max_tokens": 4,
+                         "valid_until": 50, "max_change": None}}
+        grant = {"Grant": {"sponsor": [8] * 32}}
+        def preview(free, fee, cap=10, supply=None):
+            def query(request, block):
+                self.assertEqual(block, "finalized")
+                if request == "Supply":
+                    return {"fee": 3, "next_registration": 10} if supply is None else supply
+                return {"Account": {"nonce": 0, "free": free}, "Grant": [bytes.fromhex(grant_hash), 30],
+                        "FeeQuote": {"tokens_sold": 2, "native_change": 4}, "Holding": {"balance": 2}}[next(iter(request))]
+            self.chain.query.side_effect = query
+            with patch("sdk_wallet.local", return_value=grant_hash):
+                return sdk_wallet.Chain.prepare(self.chain, None, {"Paid": {"fee": fee, "call": {
+                    "Subnet": {"Register": {"max_burn": cap}}}}}, identity={"account": bytes(actor).hex()})
+        for fee, cash in (("Native", 13), (grant, 10), (book, 6)):
+            with self.subTest(fee=fee):
+                preview(cash, fee)
+                with self.assertRaisesRegex(ValueError, "registration burn"):
+                    preview(cash - 1, fee)
+                with self.assertRaisesRegex(ValueError, "maximum burn"):
+                    preview(cash, fee, cap=9)
+        for historical in ({"fee": 3}, {"fee": 3, "next_registration": None}):
+            preview(3, "Native", supply=historical)
+
     def test_epoch_displays_and_reconciles_burn_target(self):
         self.chain.call.return_value["specVersion"] = 15
         state = {"config": {"mode":"Yuma","tempo":8}, "through":40,
                  "members":[{"account":[7]*32, "permitted":True, "weights":[[65535,65535]]}]}
         burn = {"issued":2_000_000_000, "burned":820_000_000, "last_burn":820_000_000,
                 "circulating":1_180_000_000}
-        self.chain.query.side_effect = [state, burn]
+        self.chain.query.side_effect = [{"subnet": {}}, state, burn]
         args = self.args("epoch SCI")
         result = silt_subnet.run(args, self.chain)
         self.assertEqual(result["burn"], burn)
-        self.assertEqual(self.chain.query.call_args_list[1].args, ({"SubnetBurn":{"asset":list(b"SCI")}}, "finalized"))
+        self.assertEqual(self.chain.query.call_args_list[-1].args, ({"SubnetBurn":{"asset":list(b"SCI")}}, "finalized"))
         with patch("silt_subnet.local", return_value={"address":"public"}):
             text = silt_subnet.format_result(args, result)
         for part in ("Weights burn=65535", "last epoch: 0.82 SCI", "Total burned: 0.82 SCI", "Circulating: 1.18 SCI"):

@@ -45,7 +45,7 @@ def weight_hash(netuid, fields, mechanism=0):
         data += bytes(fields['hotkey'])
     else:
         netuid += 4096 * mechanism
-    domain = b'silt/weight-commit/u64/v1'
+    domain = b'silt/weight-commit/u64/v1' 
     if not wide_lane and netuid > 65535:
         data += compact(len(domain)) + domain
     if not wide_lane:

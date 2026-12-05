@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
-from silt_cli_status import MIN_LAUNCH_KEY, consensus, format_status, launch_params, pending_rewards, status
+from silt_cli_status import IMMATURE_PREFIX, MIN_LAUNCH_KEY, consensus, format_status, launch_params, pending_rewards, status
 
 
 def as_hash(data):
@@ -55,11 +55,30 @@ class Node:
         self.claim = None
         self.body_reads, self.account_reads = [], []
 
+        self.storage_reads = []
+        self.mining_rows = {}
+        if best:
+            self.add_reward(min(best, 32) + 1, ACCOUNT, 250_000_000)
+
+    def add_reward(self, unlock, miner, grains):
+        # Map iteration follows hashed keys, independently of chronological unlock order.
+        suffix = (2**64 - 1 - unlock).to_bytes(8, "big") + unlock.to_bytes(4, "little")
+        self.mining_rows[IMMATURE_PREFIX + suffix.hex()] = as_hash(miner + grains.to_bytes(8, "little"))
+
     def head(self, finalized):
         n = self.final if finalized else self.best
         return n, h(n)
 
     def call(self, method, *args):
+        if method == "state_getKeysPaged":
+            prefix, page_size, after, block = args
+            assert prefix == IMMATURE_PREFIX
+            self.storage_reads.append((method, block))
+            return sorted(key for key in self.mining_rows if after is None or key > after)[:page_size]
+        if method == "state_queryStorageAt":
+            keys, block = args
+            self.storage_reads.append((method, block))
+            return [{"block": block, "changes": [[key, self.mining_rows[key]] for key in reversed(keys)]}]
         if method == "state_getRuntimeVersion":
             return {"specName": "silt-sdk", "specVersion": 10}
         if method == "system_chain":
@@ -80,8 +99,6 @@ class Node:
 
     def query(self, what, block):
         self.account_reads.append(block)
-        if "Maturity" in what:
-            return [list(ACCOUNT), 250_000_000]
         assert what == {"Account": {"account": list(self.account)}}
         return {"free": 250_000_000, "nonce": 0, "stake": {
             "bonded": self.bond, "nomination": [700, []], "signing_key": list(signer(PUBLIC)),
@@ -89,6 +106,39 @@ class Node:
 
 
 class StatusTests(unittest.TestCase):
+    def test_pruned_finalized_state_only_permits_a_mining_snapshot(self):
+        for best, final, pruned_at in ((18, 0, "state_getRuntimeVersion"), (28, 20, "state_call"),
+                                       (33, 32, "state_getRuntimeVersion"), (39, 38, "state_call")):
+            with self.subTest(best=best, final=final, pruned_at=pruned_at):
+                node = Node(best, final)
+                read = node.call
+
+                def call(method, *params):
+                    if method == pruned_at and params[-1] == h(final):
+                        raise ValueError("Client error: Api called for an unknown Block: State already discarded")
+                    return read(method, *params)
+
+                node.call = call
+                if best > 32:
+                    with self.assertRaisesRegex(ValueError, "finalized state has been pruned"):
+                        status(node, ACCOUNT.hex())
+                    self.assertEqual(node.account_reads, [])
+                else:
+                    report = status(node, ACCOUNT.hex())
+                    self.assertEqual(report["snapshot"], {"height": best, "hash": h(best), "finalized": False})
+                    self.assertEqual(report["finalized"]["height"], final)
+                    self.assertEqual(report["phase"], "PoW")
+                    self.assertEqual(node.account_reads, [h(best)])
+
+    def test_other_finalized_errors_are_reported(self):
+        node = Node(18, 0)
+        def fail(method, *params):
+            self.assertEqual((method, params), ("state_getRuntimeVersion", (h(0),)))
+            raise ValueError("RPC access denied")
+        node.call = fail
+        with self.assertRaisesRegex(ValueError, "RPC access denied"):
+            status(node, ACCOUNT.hex())
+
     def test_founding_requirement_is_independent_of_ongoing_quorum(self):
         class LaunchNode(Node):
             founding = "0x04000000"
@@ -104,6 +154,7 @@ class StatusTests(unittest.TestCase):
         view = status(node)
         self.assertEqual((view["minimumLaunchValidators"], view["minSigners"]), (4, 3))
         self.assertIn("Launch needs 4", format_status(view))
+        self.assertIn(f"Genesis hash    {GENESIS}", format_status(view))
         node.founding = None
         self.assertEqual(status(node)["minimumLaunchValidators"], 3)
 
@@ -169,13 +220,64 @@ class StatusTests(unittest.TestCase):
         self.assertTrue(view["snapshot"]["finalized"])
         self.assertEqual(set(node.account_reads), {h(32)})
 
-    def test_long_maturity_window_is_bounded_and_partial_total_is_explicit(self):
-        node = Node(12, 0)
-        result = pending_rewards(node, ACCOUNT.hex(), 12, h(12), 512, None)
-        self.assertFalse(result["maturityScanComplete"])
-        self.assertEqual(len(node.account_reads), 8)
-        self.assertIsNone(result["immatureGrains"])
-        self.assertEqual(result["nextMaturityHeight"], 13)
+    def test_all_outstanding_rewards_across_pages_and_fee_inclusive_next(self):
+        node = Node(140, 0)
+        node.mining_rows.clear()
+        other = bytes([0x55]) * 32
+        for i in range(140):
+            node.add_reward(513 + i, ACCOUNT if i % 3 == 0 else other, 250_000_000 + i + 1)
+        result = pending_rewards(node, ACCOUNT.hex(), 140, h(140), 512, None)
+        expected = [{"height": 513 + i, "grains": 250_000_000 + i + 1} for i in range(0, 140, 3)]
+        self.assertEqual(result["pendingRewards"], expected)
+        self.assertEqual(result["immatureGrains"], sum(row["grains"] for row in expected))
+        self.assertTrue(result["maturityScanComplete"])
+        self.assertEqual((result["nextMaturityHeight"], result["nextMaturityGrains"]), (513, 250_000_001))
+        self.assertEqual({block for _, block in node.storage_reads}, {h(140)})
+        self.assertEqual(len(node.storage_reads), 4)
+
+    def test_post_handoff_reward_then_final_drain(self):
+        node = Node(105, 105)
+        node.mining_rows.clear()
+        node.add_reward(107, ACCOUNT, 150_000_009)
+        view = pending_rewards(node, ACCOUNT.hex(), 105, h(105), 100, 7)
+        self.assertEqual(view["nextMaturityGrains"], 150_000_009)
+        self.assertEqual(view["maturityCheckedThrough"], 107)
+        self.assertEqual(pending_rewards(node, "00" * 32, 105, h(105), 100, 7)["immatureGrains"], 0)
+        node.storage_reads.clear()
+        node.mining_rows.clear()
+        drained = pending_rewards(node, ACCOUNT.hex(), 107, h(107), 100, 7)
+        self.assertEqual((drained["immatureGrains"], drained["nextMaturityHeight"], drained["nextMaturityGrains"]),
+                         (0, None, None))
+        self.assertEqual(node.storage_reads, [])
+
+    def test_sparse_queue_with_smaller_server_pages(self):
+        node = Node(100, 0)
+        node.mining_rows.clear()
+        for unlock in (101, 151, 200):
+            node.add_reward(unlock, ACCOUNT, 250_000_000)
+        original = node.call
+
+        def capped(method, *args):
+            values = original(method, *args)
+            return values[:2] if method == "state_getKeysPaged" else values
+
+        node.call = capped
+        view = pending_rewards(node, ACCOUNT.hex(), 100, h(100), 100, None)
+        self.assertEqual(view["immatureGrains"], 750_000_000)
+        self.assertEqual([row["height"] for row in view["pendingRewards"]], [101, 151, 200])
+        self.assertEqual(len(node.storage_reads), 5)
+
+    def test_incomplete_or_wrong_block_page_never_presents_partial_total(self):
+        node = Node(9, 0)
+        read = node.call
+        for rows in ([{"block": h(9), "changes": []}], [{"block": h(10), "changes": []}]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                node.call = lambda method, *args: rows if method == "state_queryStorageAt" else read(method, *args)
+                pending_rewards(node, ACCOUNT.hex(), 9, h(9), 1, None)
+        node.call = read
+        node.add_reward(8, ACCOUNT, 250_000_000)
+        with self.assertRaisesRegex(ValueError, "unlock height"):
+            pending_rewards(node, ACCOUNT.hex(), 9, h(9), 1, None)
 
     def test_malformed_consensus_state_is_rejected(self):
         node = Node(10, 0)

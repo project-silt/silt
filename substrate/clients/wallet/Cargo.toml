@@ -17,7 +17,7 @@ ring = "0.17.14"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 silt-consensus = { path = "../../consensus" }
-silt-runtime = { path = "../../runtime", features = ["sdk", "steward-wire", "key-migration-wire"] }
+silt-runtime = { path = "../../runtime", features = ["sdk", "steward-wire", "key-migration-wire", "staking-payee-wire"] }
 sp-core = "=44.0.0"
 sp-crypto-hashing = "=0.1.0"
 zeroize = "1.9"

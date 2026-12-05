@@ -6,6 +6,16 @@ Bittensor operators create fresh Silt custody and work accounts. Each chain oper
 
 In the SDK image, use `siltcli` from any directory. In a source checkout, run `./siltcli` from the project root with Python 3.9 or later and the SDK’s `silt-wallet` and `silt-sdk-node` on your path. The checkout launcher also finds locally installed binaries in `.runs/siltcli/bin/`. To build the binaries yourself, use the locked manifests in `substrate/clients/wallet` and `substrate/sdk-node`. [SDK build instructions](../../packages/silt-testnet/SDK-OPERATORS.md)
 
+If an older helper rejects `keygen-encrypted` or a staking query such as `StakePayee`, build the wallet and custody tools from the same checkout as the CLI. With Cargo's default target directory, these commands select the new binaries in your shell.
+
+```sh
+cargo build --locked --release --bins --manifest-path substrate/clients/wallet/Cargo.toml
+export PATH="$PWD/substrate/clients/wallet/target/release:$PATH"
+./siltcli wallet
+```
+
+For standalone mining or validation, build the matching node with `cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire`. With the default target directory, set `SILT_NODE_BIN="$PWD/substrate/sdk-node/target/release/silt-sdk-node"` and export it in the shell that runs `siltcli`.
+
 ### Use the personal Docker localnet from any directory
 
 The checkout's `siltcli localnet` commands use the personal launcher's saved wallet directory, node endpoint and genesis. Place the checkout launchers in a directory on your shell's `PATH`. For example, from the checkout on a Mac or Linux system that uses `~/.local/bin`, make these links once:
@@ -57,10 +67,13 @@ All five nodes agreed on the last mining block at 32. Block 33 added the first 0
 These commands run inside the SDK image or in a shell with the native binaries. On a source checkout, substitute `./siltcli` for `siltcli`.
 
 ```sh
+siltcli wallet
 siltcli wallet create
 siltcli wallet show
 siltcli status
 ```
+
+Run `siltcli wallet` to see the selected account, local directory and saved receiving addresses before connecting to a node. Use `siltcli wallet --json` for the same inventory as `siltcli wallet list --json`. For a named account, `siltcli wallet show --account second` and `siltcli --account second wallet show` are equivalent.
 
 The default account is named `operator`. For a second wallet, use `siltcli --account second wallet create`. Set `SILT_ACCOUNT` to select a named account across commands. Set `SILTCLI_HOME` to a persistent directory if the default `~/.siltcli` is unsuitable. The private backup is `accounts/operator/wallet.key` under that directory. New native wallets use password-encrypted ML-DSA-65 seeds in an owner-only file. Keep an offline backup of the account directory and the password separately. Public reads and mining require no password. Scripts may supply the unlock password on an inherited descriptor using `SILT_WALLET_PASSWORD_FD`. Explicit `wallet create --unencrypted` creates a bearer key for a disposable fixture. To rewrap a pre-existing raw spending seed, use `siltcli wallet encrypt-backup`; it writes a separate encrypted file and checks the restored identity. The old raw file retains its original spending authority. Use `siltcli wallet verify-backup FILE` to confirm that a backup unlocks against the named public account. Creating an existing name fails without replacing either file.
 
@@ -119,6 +132,18 @@ Copy the validator’s **staking address** from `validators`. A validator can ro
 `nominate` reserves the specified amount and adds it to your nomination. Keep spendable SILT for the transaction fees. You can select up to 16 bonded candidates. If you top up and change your targets, add `--replace-targets` to apply that list to your entire nomination. Until an election assigns your backing, `stake` can show nominated SILT with zero active backing. The localnet runs elections every 16 staking blocks. On SDK v12 through v15, the newly elected allocation can sign the next checkpoint and receive its first credit one block later. Only the portion of your stake backing a validator whose commit is included earns a share. Your own wallet can stay offline. Missing a checkpoint leaves your nominated principal intact.
 
 `rewards` reports gross SILT credited from subsidies and transaction fees. The default window covers the latest 24 finalized blocks. Use `--all` for the total since launch, or `--from-block 48 --to-block 64` for an inclusive range. Longer reports read historical states for every staking block in the range and can require an archive RPC. On SDK v12 through v15 the CLI reads the gross credit recorded in each block, including any amount routed into an automatic alpha purchase. Older chains use their original elected-stake payout rule. If your wallet also validates, the total includes both roles. You can read `stake` and `rewards` for another wallet with `--address ADDRESS`.
+
+### Choose where native staking rewards go
+
+On a network that supports reward destinations, choose a payout when nominating. `free` makes earnings available to spend. `staked` adds them to the funded staking position. A new account starts with free-balance payouts. Leaving out the flag preserves the account's current choice.
+
+```sh
+siltcli nominate 0.1 VALIDATOR_ADDRESS --reward-destination staked
+siltcli stake
+siltcli stake set-payee free
+```
+
+The nomination and payout choice are one transaction. A later change applies to future rewards. If you already have an automatic alpha purchase plan, its share of earned SILT is reserved first and the reward destination applies to the remainder. A complete exit clears the automatic-restaking preference. The setting takes effect on the chain, so the wallet can stay offline.
 
 On Silt, `unstake 0.05` returns 0.05 nominated SILT to the spendable balance on inclusion. The fee is accounted for separately. Use `unstake AMOUNT --self-bond` for a validator. The network can reject a validator exit that would leave insufficient self-bonded backing. Previously queued SILT can be collected in one `withdraw` after activation. A wallet can spend returned principal even while the old committee finishes its signing duties. A previously elected allocation can earn its final signing rewards before the new allocation takes effect.
 

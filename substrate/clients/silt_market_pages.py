@@ -1,5 +1,4 @@
 """Read one page of funded orders at a finalized Silt block."""
-import argparse
 import re
 from sdk_wallet import normalize_hash, require, supports_runtime
 
@@ -12,7 +11,7 @@ def priority(side, price, order_id):
 
 def arguments(commands):
     market = commands.add_parser("market", help="read a finalized alpha/SILT order book")
-    pages = market.add_subparsers(dest="market_view", required=True)
+    pages = market.add_subparsers(dest="market_view", title="market views", metavar="VIEW")
     book = pages.add_parser("book", help="page through the best bids or asks for one pair")
     book.add_argument("--side", choices=("bid", "ask"), required=True)
     book.add_argument("--after", nargs=2, type=int, metavar=("PRICE", "ID"), help="exclusive raw price per lot and order ID")
@@ -23,7 +22,6 @@ def arguments(commands):
         parser.add_argument("ticker", help="alpha ticker")
         parser.add_argument("--limit", type=int, default=16, help="orders on this page (1–64)")
         parser.add_argument("--at", help="finalized block hash; reuse it when following a cursor")
-        parser.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
 
 def read_page(chain, args, owner=None):

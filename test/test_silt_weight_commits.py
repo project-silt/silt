@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate/clients"))
-from silt_subnet import arguments
+from silt_subnet import arguments, run
 from silt_weight_commits import fields_from_file, reveal_fields, wallet_hotkey, weight_hash
 from sdk_wallet import Chain
 from unittest.mock import Mock, patch
@@ -79,3 +79,38 @@ class ManualWeightCommitTests(unittest.TestCase):
             action={"Paid":{"fee":"Native","call":{"Epoch":{name:{"asset":asset,**extra}}}}}
             with self.assertRaisesRegex(ValueError, "minimum of 17"):
                 Chain.prepare(chain, None, action, identity={"account":self.public.hex()})
+
+    def test_manual_reveal_checks_the_hash_and_keeps_the_entire_last_epoch(self):
+        parser = argparse.ArgumentParser()
+        arguments(parser.add_subparsers(dest="command"), int)
+        chain = Mock()
+        chain.head.return_value = 100, "final"
+        chain.call.return_value = {"specName": "silt-sdk", "specVersion": 18}
+        chain.account.return_value = list(self.public)
+        fields = reveal_fields(self.public, [0], [1], [7], 0)
+        for mechanism in (0, 1):
+            with self.subTest(mechanism=mechanism):
+                args = parser.parse_args(["subnet", "reveal-weights", "VECTOR", "--reveal-file", "private.json",
+                                          "--mechanism", str(mechanism)])
+                digest = list(weight_hash(5, fields, mechanism))
+                queue = {"policy": {"period": 2, "epoch": 7}, "commits": [{"epoch": 5, "hash": digest}]}
+                key = "MechanismCommitments" if mechanism else "WeightCommitments"
+                views = {"WeightsVersion": {"minimum": 0}, "Netuid": 5, key: queue}
+                chain.query.side_effect = lambda q, at: views[next(iter(q))]
+                with patch("silt_weight_commits.fields_from_file", return_value=fields), \
+                     patch("silt_weight_commits.wallet_hotkey", return_value=self.public), \
+                     patch("silt_subnet.uid_limits", return_value={"current": {"roster": 2, "weight_targets": 3}}):
+                    chain.send.reset_mock()
+                    run(args, chain, "operator", "private.key")
+                    expected = ({"MechanismGrade": {"asset": list(b"VECTOR"), "mechanism": mechanism,
+                                                    "grade": {"Reveal": fields}}}
+                                if mechanism else {"RevealWeights": {"asset": list(b"VECTOR"), **fields}})
+                    chain.send.assert_called_once_with("private.key", {"Paid": {"fee": "Native", "call": {"Epoch": expected}}})
+                    chain.send.reset_mock()
+                    queue["policy"]["epoch"] = 8
+                    with self.assertRaisesRegex(ValueError, "expired after epoch 7"):
+                        run(args, chain, "operator", "private.key")
+                    queue["commits"][0]["hash"] = [0] * 32
+                    with self.assertRaisesRegex(ValueError, "no finalized commitment matches"):
+                        run(args, chain, "operator", "private.key")
+                    chain.send.assert_not_called()

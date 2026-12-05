@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate/clients"))
 from silt_subnet import arguments
@@ -95,6 +96,15 @@ class TimedGrades(unittest.TestCase):
                 policy["period"] = period
                 encrypted_submission(chain, [65], "key", [1], [1], 1, current, "hash", mechanism=2)
                 self.assertEqual(sealed.call_args.args[-2:], (expected, 2))
+
+    def test_one_shot_relay_waits_for_an_unpublished_beacon_without_signing(self):
+        chain = Mock()
+        chain.head.return_value = 55, "block55"
+        chain.query.side_effect = [{"reveal_epoch": 9, "round": 12}, {"policy": {"epoch": 9}}]
+        sig = Mock(side_effect=HTTPError("https://example.invalid", 425, "Too Early", {}, None))
+        self.assertIsNone(relay_one(chain, "relay-key", list(b"VECTOR"), 1, [1] * 32, Mock(), sig))
+        sig.assert_called_once_with(12)
+        chain.send.assert_not_called()
 
     def test_pulse_file_must_be_for_the_requested_round_and_size_bounded(self):
         with tempfile.TemporaryDirectory() as tmp:

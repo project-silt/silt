@@ -1,6 +1,8 @@
 """Regression tests for named wallet custody and the operator CLI transaction boundaries."""
 import argparse
 import json
+import os
+import subprocess
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
@@ -33,6 +35,32 @@ class CliTests(unittest.TestCase):
         if command == "keygen":
             Path(value).write_bytes(b"x" * 32)
         return self.identity.copy()
+
+    def test_damaged_public_record_identifies_file_and_preserves_spending_key(self):
+        directory = cli.wallet_dir(self.args)
+        directory.mkdir(parents=True)
+        record = directory / "account.json"
+        key = directory / "wallet.key"
+        key.write_bytes(b"disposable test fixture")
+        native = dict(self.identity, name=self.args.account, scheme=cli.SCHEME)
+        malformed = (b"{", b"\xff", b"[]", b"null", json.dumps({**native, "address": 1}).encode(),
+                     json.dumps({**native, "scheme": cli.BITTENSOR_SCHEME}).encode())
+        with patch.object(cli, "local") as wallet:
+            for data in (None, *malformed):
+                with self.subTest(data=data):
+                    if data is not None:
+                        record.write_bytes(data)
+                    with self.assertRaisesRegex(ValueError, "Restore .*account.json from this account's backup"):
+                        cli.public_wallet(self.args)
+                    wallet.assert_not_called()
+                    self.assertEqual(key.read_bytes(), b"disposable test fixture")
+            record.write_text(json.dumps(native))
+            wallet.return_value = {**self.identity, "account": "cd" * 32}
+            with self.assertRaisesRegex(ValueError, "does not match.*Restore"):
+                cli.public_wallet(self.args)
+            wallet.side_effect = ValueError("invalid checksum")
+            with self.assertRaisesRegex(ValueError, "account.json.*invalid checksum.*restore"):
+                cli.public_wallet(self.args)
 
     def test_known_classical_recipient_cannot_be_funded_under_an_alias(self):
         cold = {"scheme": "sr25519", "address": "old-silt", "account": "bb" * 32,
@@ -284,6 +312,18 @@ class CliTests(unittest.TestCase):
             cli.nominate(self.args, self.identity)
         chain.send_prepared.assert_not_called()
 
+    def test_reward_destination_is_part_of_the_nomination_and_gated_before_signing(self):
+        chain, _, _ = self.nominator_chain()
+        self.args.reward_destination = "staked"
+        chain.call.return_value = {"specName": "silt-pq", "specVersion": 33}
+        with self.assertRaisesRegex(ValueError, "does not support choosing"):
+            cli.nominate(self.args, self.identity)
+        chain.send_prepared.assert_not_called()
+        chain.call.return_value["specVersion"] = 34
+        cli.nominate(self.args, self.identity)
+        self.assertEqual(chain.send_prepared.call_args.args[1], {"Paid": {"fee": "Native", "call":
+            {"Stake": {"NominateWithPayee": {"amount": self.args.amount, "targets": [[1] * 32], "destination": "Staked"}}}}})
+
     def test_top_up_changing_targets_explicitly_reassigns_all_previous_principal(self):
         chain, funds, _ = self.nominator_chain()
         funds["stake"]["nomination"] = [100_000_000, [[2] * 32]]
@@ -465,6 +505,69 @@ class CliTests(unittest.TestCase):
         self.assertEqual(chain.send_prepared.call_args.args[1],
                          {"Transfer": {"to": [0xcd] * 32, "amount": self.args.amount}})
         self.assertEqual((result["state"], result["fee_grains"]), ("finalized", 1_000_000))
+
+
+class CommandNavigation(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.cwd = Path(temp.name)
+        self.home = self.cwd / "wallets"
+        self.env = {**os.environ, "SILTCLI_HOME": str(self.home), "SILT_ACCOUNT": "learner"}
+        self.env.pop("SILT_WALLET_DISPLAY_HOME", None)
+        self.entry = CLIENTS.parents[1] / "siltcli"
+
+    def launch(self, *args, **env):
+        return subprocess.run([self.entry, *args], cwd=self.cwd, env={**self.env, **env},
+                              capture_output=True, text=True, timeout=10)
+
+    def test_wallet_overview_is_read_only_and_machine_readable(self):
+        settings = {"SILT_WALLET_BIN": "no-such-helper", "SILT_RPC": "offline"}
+        result = self.launch("wallet", **settings)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        for value in (str(self.home), "learner", "No local wallets.", "siltcli wallet create", "siltcli wallet --help"):
+            self.assertIn(value, result.stdout)
+        for words in (["wallet", "--json"], ["--json", "wallet", "list"], ["wallet", "--json", "list"]):
+            result = self.launch(*words, **settings)
+            self.assertEqual((result.returncode, json.loads(result.stdout)), (0, []))
+        self.assertFalse(self.home.exists())
+
+    def test_groups_show_help_offline_and_invalid_actions_still_fail(self):
+        for group, action in (([], "wallet"), (["market"], "book"), (["subnet"], "metagraph"),
+                              (["subnets"], "metagraph"), (["legacy-wallet"], "import-bittensor")):
+            with self.subTest(group=group):
+                result = self.launch(*group, SILT_RPC="offline")
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertIn(action, result.stdout)
+        for words in (["wallet", "typo"], ["market", "book"], ["transfer", "1"], ["wallet", "create", "--account", "../bad"]):
+            with self.subTest(words=words):
+                self.assertEqual(self.launch(*words).returncode, 2)
+        self.assertFalse(self.home.exists())
+
+    def test_global_options_work_across_nested_groups_and_preserve_node_arguments(self):
+        parsed = cli.parse_args(["--home", "/first", "stake", "--rpc", "http://node", "rewards",
+                                 "--home", "/second", "--account", "reader", "--json"])
+        self.assertEqual((parsed.command, parsed.home, parsed.account, parsed.rpc, parsed.json),
+                         ("rewards", Path("/second"), "reader", "http://node", True))
+        parsed = cli.parse_args(["--json", "subnets", "--account", "miner", "prepare-reveal",
+                                 "--scores-file", "scores", "--output", "reveal"])
+        self.assertEqual((parsed.command, parsed.op, parsed.account, parsed.json), ("subnet", "prepare-reveal", "miner", True))
+        parsed = cli.parse_args(["mine", "--chain", "chain", "--base-path", "node", "--", "--rpc-port", "1234", "--name", "test"])
+        self.assertEqual(parsed.node_args, ["--", "--rpc-port", "1234", "--name", "test"])
+
+    def test_checkout_uses_wallet_helper_on_path_before_its_cache(self):
+        record = self.home / "accounts" / "learner" / "account.json"
+        record.parent.mkdir(parents=True)
+        identity = {"account": "ab" * 32, "address": "test-address"}
+        record.write_text(json.dumps(dict(identity, scheme=cli.SCHEME, name="learner")))
+        helper = self.cwd / "silt-wallet"
+        helper.write_text("#!/bin/sh\necho '" + json.dumps(identity) + "'\n")
+        helper.chmod(0o700)
+        self.env.pop("SILT_WALLET_BIN", None)
+        result = self.launch("wallet", PATH=str(self.cwd) + os.pathsep + os.defpath)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertIn("learner  test-address", result.stdout)
+        self.assertIn("siltcli wallet show", result.stdout)
 
 
 if __name__ == "__main__":

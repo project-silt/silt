@@ -206,12 +206,14 @@ def format_result(args, result):
                          f"{tokens(row['stake_grains']):>12}   {row['hotkey']}   {endpoint}")
         return "\n".join(lines)
     if args.op == "list":
+        if not result["subnets"]:
+            return f"No subnets on this page at finalized block {result['height']}."
         lines = ["Netuid  Alpha"] + [f"{row['netuid']!s:>6}  {row['symbol']}" for row in result["subnets"]]
         if result["next_after"]:
             lines.append(f"Next page: --after {result['next_after']}")
         return "\n".join(lines)
     if args.op == "balance":
-        return f"Spendable   {tokens(result['balance'])} {bytes(args.ticker).decode()}   (finalized block {result['height']})"
+        return f"Free balance   {tokens(result['balance'])} {bytes(args.ticker).decode()}   (finalized block {result['height']})"
     if args.op == "position":
         unit = bytes(args.ticker).decode()
         return f"Redeemable {tokens(result['stake'])} {unit}\nNet staking earnings {tokens(result['earned'])} {unit}"
@@ -244,7 +246,7 @@ def format_result(args, result):
 def arguments(parser, amount):
     commands = parser.add_parser("subnet", aliases=["subnets"], help="stake alpha, score subnet miners, or buy alpha with future SILT earnings")
     commands.set_defaults(command="subnet")
-    group = commands.add_subparsers(dest="op", required=True)
+    group = commands.add_subparsers(dest="op", title="subnet actions", metavar="ACTION")
     private = group.add_parser("prepare-reveal", help="prepare an owner-only salted grade file offline")
     private.add_argument("--scores-file", required=True, help="private JSON with uids, weights, version_key")
     private.add_argument("--output", required=True, help="new private file to retain until reveal")
@@ -309,7 +311,12 @@ def arguments(parser, amount):
         aliases = {"enroll": ["register"], "weights": ["set-weights"], "metagraph": ["show"], "withdraw": ["unstake"]}
         p = group.add_parser(name, aliases=aliases.get(name, []), help=help_text)
         p.set_defaults(op=name)
-        if name not in ("uid-limits", "list", "buy-plan", "cancel-buy-plan", "create", "set-buy-plan"):
+        if name == "set-children":
+            p.usage = "%(prog)s (TICKER | --netuid NETUID) OPERATOR [ADDRESS=PERCENT ...] [options]"
+            p.add_argument("--netuid", type=int, help="numeric subnet ID in place of TICKER")
+            p.add_argument("family", nargs="+", metavar="ARG",
+                           help="subnet ticker (unless using --netuid), operator, then child links; omit links to clear")
+        elif name not in ("uid-limits", "list", "buy-plan", "cancel-buy-plan", "create", "set-buy-plan"):
             ref = p.add_mutually_exclusive_group(required=True)
             ref.add_argument("ticker", nargs="?", type=ticker)
             ref.add_argument("--netuid", type=int, help="numeric subnet ID (SDK v16)")
@@ -326,10 +333,8 @@ def arguments(parser, amount):
             p.add_argument("--to", required=True, help="recipient custody address")
         if name == "set-mechanisms":
             p.add_argument("split", type=mechanism_split, help="percentages totaling 100, e.g. 70,30")
-        if name in ("children","set-children","child-take"):
+        if name in ("children", "child-take"):
             p.add_argument("operator", help="operator or active work-key address")
-            if name == "set-children":
-                p.add_argument("links", nargs="*", metavar="ADDRESS=PERCENT", help="omit all links to clear")
             if name == "child-take":
                 p.add_argument("percent",type=percent)
         if name in ("weights","metagraph","weight-commitments","commit-weights","reveal-weights","relay-grades","timed-grade","timed-weights","commit-timed-weights"):
@@ -438,7 +443,12 @@ def arguments(parser, amount):
                                   help="sell tokens from this position for the fee; a numeric amount is what you receive")
             p.add_argument("--max-fee-tokens", type=amount, help="maximum amount of alpha to sell to fund the fee")
             p.add_argument("--min-fee-price", type=price_grains, help="minimum SILT grains per fee-token lot")
-        p.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+
+
+def weight_commitments(chain, base, operator, mechanism, block):
+    if mechanism:
+        return chain.query({"MechanismCommitments": dict(base, operator=operator, mechanism=mechanism)}, block)
+    return chain.query({"WeightCommitments": dict(base, validator=operator)}, block)
 
 
 def run(args, chain, own=None, key=None):
@@ -448,6 +458,15 @@ def run(args, chain, own=None, key=None):
             "subnet staking and epoch operations require a supported Silt SDK runtime with subnet staking (v11 or later)")
     op = args.op
     asset = getattr(args, "ticker", None)
+    if op == "set-children":
+        family_args = iter(args.family)
+        if args.netuid is None:
+            try:
+                asset = ticker(next(family_args))
+            except argparse.ArgumentTypeError as error:
+                raise ValueError(str(error)) from error
+        operator = next(family_args, None)
+        require(operator and "=" not in operator, "supply the parent operator after the subnet ticker or --netuid")
     if op == "uid-limits":
         return uid_limits(chain, None, block, version["specVersion"])
     if op == "list":
@@ -475,6 +494,12 @@ def run(args, chain, own=None, key=None):
             asset, _ = resolve(chain, ref, block)
             args.ticker = asset
     base = {"asset": asset}
+    # Several holder queries return the protocol default even for an unregistered ticker.
+    if asset is not None and op in READS and op not in ("balance", "validators", "metagraph") and args.netuid is None:
+        if version["specVersion"] >= 16:
+            require(chain.query({"Netuid": base}, block) is not None, f"unknown subnet {bytes(asset).decode()}")
+        else:
+            chain.query({"Subnet": base}, block)  # Older runtimes report an error here for unknown assets.
     if op == "transfer-alpha":
         call = {"Transfer": dict(id=asset, to=chain.account(args.to), amount=args.amount)}
         return chain.send(key, paid_action(args, chain, height, "Subnet", call))
@@ -526,7 +551,7 @@ def run(args, chain, own=None, key=None):
             net=chain.query({"Subnet":base},block)["subnet"]
             call={"ScheduleMechanisms":dict(base,version=net["version"],split=args.split)}
         else:
-            fields=dict(base,operator=chain.account(args.operator))
+            fields=dict(base,operator=chain.account(operator if op == "set-children" else args.operator))
             if op == "children":
                 return chain.query({"ChildKeys":fields},block)
             if op == "child-take":
@@ -534,10 +559,13 @@ def run(args, chain, own=None, key=None):
             else:
                 links=[]
                 total=0
-                for link in args.links:
+                for link in family_args:
                     addr,sep,raw=link.rpartition("=")
                     require(sep and addr,"expected ADDRESS=PERCENT")
-                    weight=percent(raw)
+                    try:
+                        weight = percent(raw)
+                    except argparse.ArgumentTypeError as error:
+                        raise ValueError(str(error)) from error
                     require(weight>0,"child proportion must be positive")
                     total+=weight
                     links.append([weight*(2**64-1)//10000,chain.account(addr)])
@@ -586,9 +614,7 @@ def run(args, chain, own=None, key=None):
         require(supports_sdk(version["specVersion"], 16), "manual weight commitments require SDK v16")
         if op == "weight-commitments":
             validator = chain.account(args.validator) if args.validator else [0]*32
-            if mechanism:
-                return chain.query({"MechanismCommitments":dict(base,operator=validator,mechanism=mechanism)},block)
-            return chain.query({"WeightCommitments": {**base,"validator":validator}},block)
+            return weight_commitments(chain, base, validator, mechanism, block)
         if op == "schedule-commit-reveal":
             require(0 <= args.period <= 100, "choose a reveal period between 0 and 100")
             rules = chain.query({"Subnet":base},block)["subnet"]
@@ -600,11 +626,24 @@ def run(args, chain, own=None, key=None):
             minimum = chain.query({"WeightsVersion":base},block)["minimum"]
             require(fields["version_key"] >= minimum, f"weights version is below the subnet minimum of {minimum}")
             netuid = chain.query({"Netuid":base},block)
-            call = ({"CommitWeights":{**base,"commit_hash":list(weight_hash(netuid,fields,mechanism))}} if op == "commit-weights"
-                    else {"RevealWeights":{**base,**fields}})
+            if op == "commit-weights":
+                payload = {"commit_hash": list(weight_hash(netuid, fields, mechanism))}
+                name, scoped_name = "CommitWeights", "Commit"
+            else:
+                queued = weight_commitments(chain, base, chain.account(own), mechanism, block)
+                policy = queued["policy"]
+                require(policy["period"], "manual commit/reveal is disabled")
+                digest = list(weight_hash(netuid, fields, mechanism))
+                windows = [c["epoch"] + policy["period"] for c in queued["commits"] if c["hash"] == digest]
+                require(windows, "no finalized commitment matches this wallet and reveal file")
+                last = max(windows)
+                require(last >= policy["epoch"],
+                        f"weight commitment expired after epoch {last} (current epoch {policy['epoch']})")
+                payload = fields
+                name, scoped_name = "RevealWeights", "Reveal"
+            call = {name: {**base, **payload}}
             if mechanism:
-                grade = {"Commit":{"commit_hash":list(weight_hash(netuid,fields,mechanism))}} if op=="commit-weights" else {"Reveal":fields}
-                call={"MechanismGrade":dict(base,mechanism=mechanism,grade=grade)}
+                call = {"MechanismGrade": dict(base, mechanism=mechanism, grade={scoped_name: payload})}
         return chain.send(key,paid_action(args,chain,height,"Epoch",call))
     if op == "epoch":
         epoch = chain.query({"SubnetEpoch": base}, block)
@@ -709,6 +748,11 @@ def run(args, chain, own=None, key=None):
         call = {"ServeAxon": dict(base, endpoint=endpoint_data(args.ip, args.port, args.version, args.protocol))}
     elif op in ("enroll", "resign", "weights", "settle"):
         family = "Epoch"
+        if op == "settle":
+            epoch = chain.query({"SubnetEpoch": base}, block)
+            require(epoch is not None, "subnet has no active epoch to settle")
+            due = epoch["through"] + epoch["config"]["tempo"]
+            require(height + 1 >= due, f"epoch is not due until block {due} (latest finalized block {height})")
         name = {"enroll": "Enroll", "resign": "Resign", "weights": "SetWeights", "settle": "Settle"}[op]
         call = {name: dict(base, weights=args.scores) if op == "weights" else base}
         if op == "weights" and args.version_key:

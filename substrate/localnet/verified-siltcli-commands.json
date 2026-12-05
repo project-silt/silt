@@ -1,0 +1,1571 @@
+{
+  "requiredActions": 321,
+  "coveredActions": 321,
+  "missingActions": [],
+  "incompleteRuns": [],
+  "directActions": 155,
+  "personalActions": 160,
+  "privateManagementActions": 6,
+  "scenarios": {
+    "nodes": {
+      "executionsRecorded": 2,
+      "receiptSha256": "bb229480c83b2010f1115aa904d29bee5dc970dfe6d0e99bab95b62294c4966a",
+      "genesis": "0x09bff3690f355a9496ea6295ab38089345899481ebc5957e31a10282459529b0",
+      "checks": [
+        "anchor",
+        "bondHeight",
+        "combinedHead",
+        "freeMinedGrains",
+        "restartedValidatorHead",
+        "separateSessionKey",
+        "signatures"
+      ]
+    },
+    "personal": {
+      "executionsRecorded": 91,
+      "receiptSha256": "458e4196b3aa9cd190d4e98ee934be3f46681cafa53e1e0f808874ff6f840103",
+      "genesis": "0x57be6bce831b9c2a6c8391c788448e1a42aed276ba7d40776043bf34bc8d0d5e",
+      "checks": [
+        "anchor",
+        "observerRetainedHash",
+        "signingAfterRestart",
+        "signingBeforeRestart",
+        "stoppedMiningAt"
+      ]
+    },
+    "testnet": {
+      "executionsRecorded": 38,
+      "receiptSha256": "667d1356dd3e6e71a25a5d429e02736c95e993047ec41238b4bfbf48857889d6",
+      "genesis": "0x700029a56ce52775262c197bd30e7a7e667a31080f2f0c055b7cda83cd258c3a",
+      "checks": [
+        "cleanup",
+        "conflictingPinsRejected",
+        "copiedMetadataRejected",
+        "encryptedWallet",
+        "isolatedPeerVaults",
+        "persistentBackup",
+        "priorHeight",
+        "readThenSign",
+        "stoppedContainers",
+        "successorHashOnAllRecoveredPeers",
+        "successorHeight"
+      ]
+    },
+    "accounts": {
+      "executionsRecorded": 31,
+      "receiptSha256": "6f431ee4a1a16e2da6781f1dfa25f261826b2b58c931a6973f9e5db855a8876b",
+      "genesis": "0x435646d61682d8ede63df0df6151d7bd30d558f99e3821faf05efdbc09f84e7d",
+      "checks": [
+        "encryptedBackupAndStewardProposal",
+        "finalizedStakeAndRotation"
+      ],
+      "runtimeSpec": 34
+    },
+    "accounts-localnet": {
+      "executionsRecorded": 37,
+      "receiptSha256": "fadc950d4185418321ff0c53119cd55b5a3c3b0e05e8eaf5897d5efb89ad72ba",
+      "genesis": "0xfa054ee857e39a409244c9e8e5737c3c2eb06f43ee26d39a4c7728d2c2042b69",
+      "checks": [
+        "encryptedBackupAndStewardProposal",
+        "finalizedStakeAndRotation",
+        "persistentBackup"
+      ],
+      "runtimeSpec": 34
+    },
+    "historical": {
+      "executionsRecorded": 187,
+      "receiptSha256": "6d92ecc1210b49f999dc0780f78d457df1097e3eb74318185b7c5ffc341eb9b1",
+      "genesis": "0x09bc47bf18217cf0824a7a9c76e78e5f1377f5b88ed3fb377c1ef24363463290",
+      "checks": [
+        "classicalSignatures",
+        "stake withdraw",
+        "withdraw"
+      ],
+      "runtimeSpec": 28
+    },
+    "historical-localnet": {
+      "executionsRecorded": 125,
+      "receiptSha256": "e28a7637fd15be813cadad7de15a63309ded325ee0dd71077f6a24969fb80f10",
+      "genesis": "0xc56ff096018b061b969ec03664e6c407908325e63d7b0873f98931688d0388c2",
+      "checks": [
+        "classicalSignatures",
+        "stake withdraw",
+        "withdraw"
+      ],
+      "runtimeSpec": 28
+    },
+    "settlement": {
+      "executionsRecorded": 2,
+      "receiptSha256": "8486fa77b3364f196acce033be8a38b794108f7d7f73abbc66e2c16b0879a9c9",
+      "genesis": "0xb663c72965e6cae424927ccdf73c8223fc61079b42abb1aa682c3e856416cabd",
+      "checks": [
+        "LOAD098",
+        "LOAD099",
+        "fixtureSha256"
+      ],
+      "runtimeSpec": 34
+    },
+    "settlement-localnet": {
+      "executionsRecorded": 2,
+      "receiptSha256": "f1d421841c28b4cd8b82246e78679952ab1a8f92d57258c7c3e4fa86d9e8c954",
+      "genesis": "0x4bb85468c7438371123292a974b66ebbe63c171a0ca42690229e5ebde69e4d7e",
+      "checks": [
+        "LOAD098",
+        "LOAD099",
+        "fixtureSha256"
+      ],
+      "runtimeSpec": 34
+    },
+    "markets": {
+      "executionsRecorded": 48,
+      "receiptSha256": "eb13eeae790cb9c135be650be5aea79b7c5b53afe13fa9dfced413831c9f752a",
+      "genesis": "0x1141ae27d693f7fe339a31b860239ceb549bbca72d5d7df53457fcdb20670fb9",
+      "checks": [
+        "alternateFees",
+        "atomicFills",
+        "delegation",
+        "marketPages",
+        "registeredDelegates",
+        "rewardPlan"
+      ],
+      "runtimeSpec": 34
+    },
+    "markets-localnet": {
+      "executionsRecorded": 43,
+      "receiptSha256": "efdbbd8252717caec4d8b2c1cf0738a0a2a3f612c743b9cbd3151437e303042e",
+      "genesis": "0x2b31b085d236606a66ed67dd9f905250490b017cd920426d35d318a829072483",
+      "checks": [
+        "alternateFees",
+        "atomicFills",
+        "delegation",
+        "marketPages",
+        "registeredDelegates",
+        "rewardPlan"
+      ],
+      "runtimeSpec": 34
+    },
+    "markets-plural": {
+      "executionsRecorded": 50,
+      "receiptSha256": "48d03831231629973fd443e8004556a1c7e88ca6f6e0cfcc10bffb8d48e0b055",
+      "genesis": "0x3ff3df4360ca83c095159f88a5c56991f3fb3832b902246a58f0e7ce2724cd0f",
+      "checks": [
+        "alternateFees",
+        "atomicFills",
+        "delegation",
+        "marketPages",
+        "registeredDelegates",
+        "rewardPlan",
+        "textFeeFromStake"
+      ],
+      "runtimeSpec": 34
+    },
+    "markets-plural-localnet": {
+      "executionsRecorded": 48,
+      "receiptSha256": "2c102cedbcf037139011e4829371b0888616d1bbf05993337b3bced38323e09f",
+      "genesis": "0x808658d15dd559fea997e5b93a25bf3b34714b809ce22a4ea984b10e22a57b2a",
+      "checks": [
+        "alternateFees",
+        "atomicFills",
+        "delegation",
+        "marketPages",
+        "registeredDelegates",
+        "rewardPlan"
+      ],
+      "runtimeSpec": 34
+    },
+    "participants": {
+      "executionsRecorded": 48,
+      "receiptSha256": "a5df5e8b6d331d3da8a650e288eba2f42079e2ea9568d0364bafe2120329513c",
+      "genesis": "0x4a2819953ac9445f6879de361bf5c706d021155c2c7d2157df5f75f9e3c33918",
+      "checks": [
+        "epochActivation",
+        "linkedUid",
+        "ownerHandover",
+        "rosterPolicy",
+        "textCustodyReceipts"
+      ],
+      "runtimeSpec": 34
+    },
+    "participants-localnet": {
+      "executionsRecorded": 46,
+      "receiptSha256": "136e9cac83986e8a70152b07e8784fb2b5e2b6dfd17ca25ca6817ac7d4263f6c",
+      "genesis": "0xfc928176a9b92fd74fdbedbd56bda607d94a29cd6731fdd84b1e3482b3a86e4e",
+      "checks": [
+        "epochActivation",
+        "linkedUid",
+        "ownerHandover",
+        "rosterPolicy"
+      ],
+      "runtimeSpec": 34
+    },
+    "participants-plural": {
+      "executionsRecorded": 48,
+      "receiptSha256": "4c9ac1e7d6a270e597937f57bd2cfd1589b1298d944b972705289a7bf329debc",
+      "genesis": "0x3f7a0308d8b7a38a8e9ef5019fc51659274b66abc9b5a83e84beb0d8ea6d52b3",
+      "checks": [
+        "epochActivation",
+        "linkedUid",
+        "ownerHandover",
+        "rosterPolicy",
+        "textCustodyReceipts"
+      ],
+      "runtimeSpec": 34
+    },
+    "participants-plural-localnet": {
+      "executionsRecorded": 46,
+      "receiptSha256": "6569099ec551c4c5c87b15021e5460597135101d1137604cec677b8216dcf1c6",
+      "genesis": "0x0120431c08bfc246feb773c980d86eb641c38186e650a401b4102c315ebc8c57",
+      "checks": [
+        "epochActivation",
+        "linkedUid",
+        "ownerHandover",
+        "rosterPolicy"
+      ],
+      "runtimeSpec": 34
+    },
+    "grades": {
+      "executionsRecorded": 31,
+      "receiptSha256": "1f61d24e46a048c09f224216f97a762fd122b8c44a7eac7b4caec5a1b6c3e9aa",
+      "genesis": "0xd351aa4f8426bf78cbfb13e75a97d2fa59473763829232fb2f79ef140b9e45fc",
+      "checks": [
+        "burn",
+        "cancelledMode",
+        "manualReveal",
+        "policies",
+        "settleOnCurrentSubnet",
+        "timedReveal"
+      ],
+      "runtimeSpec": 34
+    },
+    "grades-localnet": {
+      "executionsRecorded": 31,
+      "receiptSha256": "772e5478ad68cf3c31d356a3947995fdb249e91d0d618d7026dfbc7733471215",
+      "genesis": "0x7146654078a44aba035f3544c84a589310281d52e22c349dd990b207d3451c45",
+      "checks": [
+        "burn",
+        "cancelledMode",
+        "manualReveal",
+        "policies",
+        "settleOnCurrentSubnet",
+        "timedReveal"
+      ],
+      "runtimeSpec": 34
+    },
+    "grades-plural": {
+      "executionsRecorded": 31,
+      "receiptSha256": "948f49abedeabe0df52794915a9cebb95ff35a8b278a35ca14a0b8dd5f2d9390",
+      "genesis": "0x06efe655242962d2f6df47a99904113f0d2fadce5e4e19ace93385b4e02c8c04",
+      "checks": [
+        "burn",
+        "cancelledMode",
+        "manualReveal",
+        "policies",
+        "settleOnCurrentSubnet",
+        "timedReveal"
+      ],
+      "runtimeSpec": 34
+    },
+    "grades-plural-localnet": {
+      "executionsRecorded": 31,
+      "receiptSha256": "5b5455238f41d6f6231ad13e6f1d2c081095fc03222e5a38364b6e18824e7c75",
+      "genesis": "0xdb90df458d5081c80ba9a9db8f2a69e93cbdcf079f64324e5a65ddecbb9ce4f8",
+      "checks": [
+        "burn",
+        "cancelledMode",
+        "manualReveal",
+        "policies",
+        "settleOnCurrentSubnet",
+        "timedReveal"
+      ],
+      "runtimeSpec": 34
+    },
+    "expired-grade": {
+      "executionsRecorded": 7,
+      "receiptSha256": "98049fd87b7298915ba697403a5c3a521af3d8d9f5b1e0efe5254243a1bc07f7",
+      "genesis": "0xa13945717aa29b2bca6b3134dddc76f04175b6ec2d3718fd49160dc8e0505454",
+      "checks": [
+        "expiredReveal"
+      ],
+      "runtimeSpec": 34
+    },
+    "registration-and-expiry": {
+      "executionsRecorded": 8,
+      "receiptSha256": "943e46ea703966d5a7857684d44ecd0d15c5198f935fc37430a85f8ccaf43bc7",
+      "genesis": "0x50ab7ce62a2ce4708388dd1b300b9d90d95c31e97af3cb9160a413a136022954",
+      "checks": [
+        "expiredReveal",
+        "registration"
+      ],
+      "runtimeSpec": 34
+    }
+  },
+  "coverage": {
+    "bond": [
+      "accounts"
+    ],
+    "election": [
+      "accounts"
+    ],
+    "legacy-wallet import-bittensor": [
+      "historical"
+    ],
+    "legacy-wallet link-bittensor": [
+      "historical"
+    ],
+    "localnet bond": [
+      "personal",
+      "accounts-localnet"
+    ],
+    "localnet cli": [
+      "personal"
+    ],
+    "localnet container": [
+      "personal"
+    ],
+    "localnet election": [
+      "personal",
+      "accounts-localnet"
+    ],
+    "localnet legacy-wallet import-bittensor": [
+      "historical-localnet"
+    ],
+    "localnet legacy-wallet link-bittensor": [
+      "historical-localnet"
+    ],
+    "localnet market book": [
+      "markets-localnet",
+      "markets-plural-localnet"
+    ],
+    "localnet market orders": [
+      "markets-localnet",
+      "markets-plural-localnet"
+    ],
+    "localnet mine": [
+      "personal"
+    ],
+    "localnet nominate": [
+      "accounts-localnet",
+      "historical-localnet"
+    ],
+    "localnet pause": [
+      "personal"
+    ],
+    "localnet rewards": [
+      "accounts-localnet"
+    ],
+    "localnet rotate-session": [
+      "accounts-localnet"
+    ],
+    "localnet set-payee": [
+      "accounts-localnet"
+    ],
+    "localnet stake": [
+      "accounts-localnet",
+      "historical-localnet"
+    ],
+    "localnet stake add": [
+      "accounts-localnet"
+    ],
+    "localnet stake list": [
+      "accounts-localnet",
+      "historical-localnet"
+    ],
+    "localnet stake remove": [
+      "accounts-localnet"
+    ],
+    "localnet stake rewards": [
+      "accounts-localnet"
+    ],
+    "localnet stake set-payee": [
+      "accounts-localnet"
+    ],
+    "localnet stake withdraw": [
+      "historical-localnet"
+    ],
+    "localnet status": [
+      "personal",
+      "accounts-localnet"
+    ],
+    "localnet stop": [
+      "personal"
+    ],
+    "localnet subnet accept-custody": [
+      "participants-localnet"
+    ],
+    "localnet subnet accept-hotkey": [
+      "participants-localnet"
+    ],
+    "localnet subnet balance": [
+      "markets-localnet"
+    ],
+    "localnet subnet burn": [
+      "grades-localnet"
+    ],
+    "localnet subnet buy-plan": [
+      "markets-localnet"
+    ],
+    "localnet subnet buy-stake": [
+      "markets-localnet"
+    ],
+    "localnet subnet cancel-buy-plan": [
+      "markets-localnet"
+    ],
+    "localnet subnet cancel-custody": [
+      "participants-localnet"
+    ],
+    "localnet subnet cancel-hotkey": [
+      "participants-localnet"
+    ],
+    "localnet subnet cancel-mode": [
+      "grades-localnet"
+    ],
+    "localnet subnet child-take": [
+      "participants-localnet"
+    ],
+    "localnet subnet children": [
+      "participants-localnet"
+    ],
+    "localnet subnet claim-uid": [
+      "participants-localnet"
+    ],
+    "localnet subnet commission": [
+      "markets-localnet"
+    ],
+    "localnet subnet commit-weights": [
+      "grades-localnet"
+    ],
+    "localnet subnet create": [
+      "markets-localnet",
+      "participants-localnet",
+      "grades-localnet"
+    ],
+    "localnet subnet custody-offer": [
+      "participants-localnet"
+    ],
+    "localnet subnet destination": [
+      "markets-localnet"
+    ],
+    "localnet subnet enroll": [
+      "markets-localnet",
+      "participants-localnet",
+      "grades-localnet"
+    ],
+    "localnet subnet epoch": [
+      "grades-localnet"
+    ],
+    "localnet subnet grade-policy": [
+      "grades-localnet"
+    ],
+    "localnet subnet hotkey-commission": [
+      "participants-localnet"
+    ],
+    "localnet subnet list": [
+      "accounts-localnet",
+      "markets-plural-localnet"
+    ],
+    "localnet subnet mechanisms": [
+      "participants-localnet"
+    ],
+    "localnet subnet metagraph": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnet mode": [
+      "grades-localnet"
+    ],
+    "localnet subnet offer-custody": [
+      "participants-localnet"
+    ],
+    "localnet subnet position": [
+      "markets-localnet"
+    ],
+    "localnet subnet prepare-hotkey": [
+      "participants-localnet"
+    ],
+    "localnet subnet prepare-reveal": [
+      "grades-localnet"
+    ],
+    "localnet subnet register": [
+      "participants-localnet",
+      "grades-localnet"
+    ],
+    "localnet subnet relay-grades": [
+      "grades-localnet"
+    ],
+    "localnet subnet resign": [
+      "participants-localnet"
+    ],
+    "localnet subnet retire-hotkey": [
+      "participants-localnet"
+    ],
+    "localnet subnet reveal-weights": [
+      "grades-localnet"
+    ],
+    "localnet subnet roster-policy": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnet schedule-commit-reveal": [
+      "grades-localnet"
+    ],
+    "localnet subnet schedule-grade-policy": [
+      "grades-localnet"
+    ],
+    "localnet subnet schedule-weights-version": [
+      "grades-localnet"
+    ],
+    "localnet subnet serve-axon": [
+      "participants-localnet"
+    ],
+    "localnet subnet set-buy-plan": [
+      "markets-localnet"
+    ],
+    "localnet subnet set-children": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnet set-destination": [
+      "markets-localnet"
+    ],
+    "localnet subnet set-mechanisms": [
+      "participants-localnet"
+    ],
+    "localnet subnet set-roster-policy": [
+      "participants-localnet"
+    ],
+    "localnet subnet set-weights": [
+      "grades-localnet"
+    ],
+    "localnet subnet settle": [
+      "settlement-localnet"
+    ],
+    "localnet subnet show": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnet stake": [
+      "markets-localnet"
+    ],
+    "localnet subnet switch": [
+      "markets-localnet"
+    ],
+    "localnet subnet timed-grade": [
+      "grades-localnet"
+    ],
+    "localnet subnet timed-weights": [
+      "grades-localnet"
+    ],
+    "localnet subnet transfer-alpha": [
+      "markets-localnet"
+    ],
+    "localnet subnet uid-limits": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnet unstake": [
+      "markets-localnet"
+    ],
+    "localnet subnet validators": [
+      "markets-localnet"
+    ],
+    "localnet subnet weight-commitments": [
+      "grades-localnet"
+    ],
+    "localnet subnet weights": [
+      "grades-localnet"
+    ],
+    "localnet subnet weights-version": [
+      "grades-localnet"
+    ],
+    "localnet subnet withdraw": [
+      "markets-localnet"
+    ],
+    "localnet subnet withdraw-sell": [
+      "markets-localnet"
+    ],
+    "localnet subnets accept-custody": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets accept-hotkey": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets balance": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets burn": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets buy-plan": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets buy-stake": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets cancel-buy-plan": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets cancel-custody": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets cancel-hotkey": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets cancel-mode": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets child-take": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets children": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets claim-uid": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets commission": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets commit-weights": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets create": [
+      "markets-plural-localnet",
+      "participants-plural-localnet",
+      "grades-plural-localnet"
+    ],
+    "localnet subnets custody-offer": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets destination": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets enroll": [
+      "markets-plural-localnet",
+      "participants-plural-localnet",
+      "grades-plural-localnet"
+    ],
+    "localnet subnets epoch": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets grade-policy": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets hotkey-commission": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets list": [
+      "accounts-localnet",
+      "markets-localnet"
+    ],
+    "localnet subnets mechanisms": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets metagraph": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnets mode": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets offer-custody": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets position": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets prepare-hotkey": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets prepare-reveal": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets register": [
+      "participants-plural-localnet",
+      "grades-plural-localnet"
+    ],
+    "localnet subnets relay-grades": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets resign": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets retire-hotkey": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets reveal-weights": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets roster-policy": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnets schedule-commit-reveal": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets schedule-grade-policy": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets schedule-weights-version": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets serve-axon": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets set-buy-plan": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets set-children": [
+      "participants-localnet"
+    ],
+    "localnet subnets set-destination": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets set-mechanisms": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets set-roster-policy": [
+      "participants-plural-localnet"
+    ],
+    "localnet subnets set-weights": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets settle": [
+      "settlement-localnet"
+    ],
+    "localnet subnets show": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnets stake": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets switch": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets timed-grade": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets timed-weights": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets transfer-alpha": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets uid-limits": [
+      "participants-localnet",
+      "participants-plural-localnet"
+    ],
+    "localnet subnets unstake": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets validators": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets weight-commitments": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets weights": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets weights-version": [
+      "grades-plural-localnet"
+    ],
+    "localnet subnets withdraw": [
+      "markets-plural-localnet"
+    ],
+    "localnet subnets withdraw-sell": [
+      "markets-plural-localnet"
+    ],
+    "localnet transfer": [
+      "accounts-localnet",
+      "historical-localnet",
+      "markets-localnet",
+      "markets-plural-localnet",
+      "participants-localnet",
+      "participants-plural-localnet",
+      "grades-localnet",
+      "grades-plural-localnet"
+    ],
+    "localnet unbond": [
+      "accounts-localnet",
+      "historical-localnet"
+    ],
+    "localnet unstake": [
+      "accounts-localnet"
+    ],
+    "localnet up": [
+      "personal"
+    ],
+    "localnet validate": [
+      "personal"
+    ],
+    "localnet validators": [
+      "accounts-localnet"
+    ],
+    "localnet wallet": [
+      "personal",
+      "accounts-localnet"
+    ],
+    "localnet wallet accept-steward": [
+      "accounts-localnet"
+    ],
+    "localnet wallet approve-release": [
+      "accounts-localnet"
+    ],
+    "localnet wallet create": [
+      "personal",
+      "accounts-localnet",
+      "markets-localnet",
+      "markets-plural-localnet",
+      "participants-localnet",
+      "participants-plural-localnet",
+      "grades-localnet",
+      "grades-plural-localnet"
+    ],
+    "localnet wallet encrypt-backup": [
+      "accounts-localnet"
+    ],
+    "localnet wallet list": [
+      "accounts-localnet"
+    ],
+    "localnet wallet show": [
+      "personal",
+      "accounts-localnet",
+      "historical-localnet"
+    ],
+    "localnet wallet verify-backup": [
+      "accounts-localnet"
+    ],
+    "localnet withdraw": [
+      "historical-localnet"
+    ],
+    "market book": [
+      "markets",
+      "markets-plural"
+    ],
+    "market orders": [
+      "markets",
+      "markets-plural"
+    ],
+    "mine": [
+      "nodes"
+    ],
+    "nominate": [
+      "accounts",
+      "historical"
+    ],
+    "rewards": [
+      "accounts"
+    ],
+    "rotate-session": [
+      "accounts"
+    ],
+    "set-payee": [
+      "accounts"
+    ],
+    "stake": [
+      "accounts",
+      "historical"
+    ],
+    "stake add": [
+      "accounts"
+    ],
+    "stake list": [
+      "accounts",
+      "historical"
+    ],
+    "stake remove": [
+      "accounts"
+    ],
+    "stake rewards": [
+      "accounts"
+    ],
+    "stake set-payee": [
+      "accounts"
+    ],
+    "stake withdraw": [
+      "historical"
+    ],
+    "status": [
+      "accounts"
+    ],
+    "subnet accept-custody": [
+      "participants"
+    ],
+    "subnet accept-hotkey": [
+      "participants"
+    ],
+    "subnet balance": [
+      "markets"
+    ],
+    "subnet burn": [
+      "grades"
+    ],
+    "subnet buy-plan": [
+      "markets"
+    ],
+    "subnet buy-stake": [
+      "markets"
+    ],
+    "subnet cancel-buy-plan": [
+      "markets"
+    ],
+    "subnet cancel-custody": [
+      "participants"
+    ],
+    "subnet cancel-hotkey": [
+      "participants"
+    ],
+    "subnet cancel-mode": [
+      "grades"
+    ],
+    "subnet child-take": [
+      "participants"
+    ],
+    "subnet children": [
+      "participants"
+    ],
+    "subnet claim-uid": [
+      "participants"
+    ],
+    "subnet commission": [
+      "markets"
+    ],
+    "subnet commit-weights": [
+      "grades",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "subnet create": [
+      "markets",
+      "participants",
+      "grades",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "subnet custody-offer": [
+      "participants"
+    ],
+    "subnet destination": [
+      "markets"
+    ],
+    "subnet enroll": [
+      "markets",
+      "participants",
+      "grades",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "subnet epoch": [
+      "grades"
+    ],
+    "subnet grade-policy": [
+      "grades"
+    ],
+    "subnet hotkey-commission": [
+      "participants"
+    ],
+    "subnet list": [
+      "markets-plural"
+    ],
+    "subnet mechanisms": [
+      "participants"
+    ],
+    "subnet metagraph": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnet mode": [
+      "grades"
+    ],
+    "subnet offer-custody": [
+      "participants"
+    ],
+    "subnet position": [
+      "markets"
+    ],
+    "subnet prepare-hotkey": [
+      "participants"
+    ],
+    "subnet prepare-reveal": [
+      "grades",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "subnet register": [
+      "participants",
+      "grades"
+    ],
+    "subnet relay-grades": [
+      "grades"
+    ],
+    "subnet resign": [
+      "participants"
+    ],
+    "subnet retire-hotkey": [
+      "participants"
+    ],
+    "subnet reveal-weights": [
+      "grades"
+    ],
+    "subnet roster-policy": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnet schedule-commit-reveal": [
+      "grades",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "subnet schedule-grade-policy": [
+      "grades"
+    ],
+    "subnet schedule-weights-version": [
+      "grades"
+    ],
+    "subnet serve-axon": [
+      "participants"
+    ],
+    "subnet set-buy-plan": [
+      "markets"
+    ],
+    "subnet set-children": [
+      "participants-plural"
+    ],
+    "subnet set-destination": [
+      "markets"
+    ],
+    "subnet set-mechanisms": [
+      "participants"
+    ],
+    "subnet set-roster-policy": [
+      "participants"
+    ],
+    "subnet set-weights": [
+      "grades"
+    ],
+    "subnet settle": [
+      "settlement"
+    ],
+    "subnet show": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnet stake": [
+      "markets"
+    ],
+    "subnet switch": [
+      "markets"
+    ],
+    "subnet timed-grade": [
+      "grades"
+    ],
+    "subnet timed-weights": [
+      "grades"
+    ],
+    "subnet transfer-alpha": [
+      "markets"
+    ],
+    "subnet uid-limits": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnet unstake": [
+      "markets"
+    ],
+    "subnet validators": [
+      "markets"
+    ],
+    "subnet weight-commitments": [
+      "grades"
+    ],
+    "subnet weights": [
+      "grades"
+    ],
+    "subnet weights-version": [
+      "grades"
+    ],
+    "subnet withdraw": [
+      "markets"
+    ],
+    "subnet withdraw-sell": [
+      "markets"
+    ],
+    "subnets accept-custody": [
+      "participants-plural"
+    ],
+    "subnets accept-hotkey": [
+      "participants-plural"
+    ],
+    "subnets balance": [
+      "markets-plural"
+    ],
+    "subnets burn": [
+      "grades-plural"
+    ],
+    "subnets buy-plan": [
+      "markets-plural"
+    ],
+    "subnets buy-stake": [
+      "markets-plural"
+    ],
+    "subnets cancel-buy-plan": [
+      "markets-plural"
+    ],
+    "subnets cancel-custody": [
+      "participants-plural"
+    ],
+    "subnets cancel-hotkey": [
+      "participants-plural"
+    ],
+    "subnets cancel-mode": [
+      "grades-plural"
+    ],
+    "subnets child-take": [
+      "participants-plural"
+    ],
+    "subnets children": [
+      "participants-plural"
+    ],
+    "subnets claim-uid": [
+      "participants-plural"
+    ],
+    "subnets commission": [
+      "markets-plural"
+    ],
+    "subnets commit-weights": [
+      "grades-plural"
+    ],
+    "subnets create": [
+      "markets-plural",
+      "participants-plural",
+      "grades-plural"
+    ],
+    "subnets custody-offer": [
+      "participants-plural"
+    ],
+    "subnets destination": [
+      "markets-plural"
+    ],
+    "subnets enroll": [
+      "markets-plural",
+      "participants-plural",
+      "grades-plural"
+    ],
+    "subnets epoch": [
+      "grades-plural"
+    ],
+    "subnets grade-policy": [
+      "grades-plural"
+    ],
+    "subnets hotkey-commission": [
+      "participants-plural"
+    ],
+    "subnets list": [
+      "markets"
+    ],
+    "subnets mechanisms": [
+      "participants-plural"
+    ],
+    "subnets metagraph": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnets mode": [
+      "grades-plural"
+    ],
+    "subnets offer-custody": [
+      "participants-plural"
+    ],
+    "subnets position": [
+      "markets-plural"
+    ],
+    "subnets prepare-hotkey": [
+      "participants-plural"
+    ],
+    "subnets prepare-reveal": [
+      "grades-plural"
+    ],
+    "subnets register": [
+      "participants-plural",
+      "grades-plural"
+    ],
+    "subnets relay-grades": [
+      "grades-plural"
+    ],
+    "subnets resign": [
+      "participants-plural"
+    ],
+    "subnets retire-hotkey": [
+      "participants-plural"
+    ],
+    "subnets reveal-weights": [
+      "grades-plural"
+    ],
+    "subnets roster-policy": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnets schedule-commit-reveal": [
+      "grades-plural"
+    ],
+    "subnets schedule-grade-policy": [
+      "grades-plural"
+    ],
+    "subnets schedule-weights-version": [
+      "grades-plural"
+    ],
+    "subnets serve-axon": [
+      "participants-plural"
+    ],
+    "subnets set-buy-plan": [
+      "markets-plural"
+    ],
+    "subnets set-children": [
+      "participants"
+    ],
+    "subnets set-destination": [
+      "markets-plural"
+    ],
+    "subnets set-mechanisms": [
+      "participants-plural"
+    ],
+    "subnets set-roster-policy": [
+      "participants-plural"
+    ],
+    "subnets set-weights": [
+      "grades-plural"
+    ],
+    "subnets settle": [
+      "settlement"
+    ],
+    "subnets show": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnets stake": [
+      "markets-plural"
+    ],
+    "subnets switch": [
+      "markets-plural"
+    ],
+    "subnets timed-grade": [
+      "grades-plural"
+    ],
+    "subnets timed-weights": [
+      "grades-plural"
+    ],
+    "subnets transfer-alpha": [
+      "markets-plural"
+    ],
+    "subnets uid-limits": [
+      "participants",
+      "participants-plural"
+    ],
+    "subnets unstake": [
+      "markets-plural"
+    ],
+    "subnets validators": [
+      "markets-plural"
+    ],
+    "subnets weight-commitments": [
+      "grades-plural"
+    ],
+    "subnets weights": [
+      "grades-plural"
+    ],
+    "subnets weights-version": [
+      "grades-plural"
+    ],
+    "subnets withdraw": [
+      "markets-plural"
+    ],
+    "subnets withdraw-sell": [
+      "markets-plural"
+    ],
+    "testnet cli": [
+      "testnet"
+    ],
+    "testnet restart-check": [
+      "testnet"
+    ],
+    "testnet start": [
+      "testnet"
+    ],
+    "testnet status": [
+      "testnet"
+    ],
+    "testnet stop": [
+      "testnet"
+    ],
+    "testnet up": [
+      "testnet"
+    ],
+    "transfer": [
+      "accounts",
+      "historical",
+      "markets",
+      "markets-plural",
+      "participants",
+      "participants-plural",
+      "grades",
+      "grades-plural",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "unbond": [
+      "accounts",
+      "historical"
+    ],
+    "unstake": [
+      "accounts"
+    ],
+    "validate": [
+      "nodes"
+    ],
+    "validators": [
+      "accounts"
+    ],
+    "wallet": [
+      "accounts"
+    ],
+    "wallet accept-steward": [
+      "accounts"
+    ],
+    "wallet approve-release": [
+      "accounts"
+    ],
+    "wallet create": [
+      "accounts",
+      "markets",
+      "markets-plural",
+      "participants",
+      "participants-plural",
+      "grades",
+      "grades-plural",
+      "expired-grade",
+      "registration-and-expiry"
+    ],
+    "wallet encrypt-backup": [
+      "accounts"
+    ],
+    "wallet list": [
+      "accounts"
+    ],
+    "wallet show": [
+      "accounts",
+      "historical"
+    ],
+    "wallet verify-backup": [
+      "accounts"
+    ],
+    "withdraw": [
+      "historical"
+    ]
+  },
+  "commandsWithHumanOutputChecks": [
+    "localnet market book",
+    "localnet market orders",
+    "localnet subnet balance",
+    "localnet subnet burn",
+    "localnet subnet cancel-mode",
+    "localnet subnet children",
+    "localnet subnet commit-weights",
+    "localnet subnet create",
+    "localnet subnet custody-offer",
+    "localnet subnet enroll",
+    "localnet subnet epoch",
+    "localnet subnet grade-policy",
+    "localnet subnet list",
+    "localnet subnet mechanisms",
+    "localnet subnet metagraph",
+    "localnet subnet mode",
+    "localnet subnet position",
+    "localnet subnet prepare-reveal",
+    "localnet subnet register",
+    "localnet subnet relay-grades",
+    "localnet subnet reveal-weights",
+    "localnet subnet roster-policy",
+    "localnet subnet schedule-commit-reveal",
+    "localnet subnet schedule-grade-policy",
+    "localnet subnet schedule-weights-version",
+    "localnet subnet set-weights",
+    "localnet subnet settle",
+    "localnet subnet show",
+    "localnet subnet timed-grade",
+    "localnet subnet timed-weights",
+    "localnet subnet uid-limits",
+    "localnet subnet weight-commitments",
+    "localnet subnet weights",
+    "localnet subnet weights-version",
+    "localnet subnets balance",
+    "localnet subnets burn",
+    "localnet subnets buy-plan",
+    "localnet subnets cancel-mode",
+    "localnet subnets children",
+    "localnet subnets commit-weights",
+    "localnet subnets create",
+    "localnet subnets custody-offer",
+    "localnet subnets destination",
+    "localnet subnets enroll",
+    "localnet subnets epoch",
+    "localnet subnets grade-policy",
+    "localnet subnets list",
+    "localnet subnets mechanisms",
+    "localnet subnets metagraph",
+    "localnet subnets mode",
+    "localnet subnets position",
+    "localnet subnets prepare-reveal",
+    "localnet subnets register",
+    "localnet subnets relay-grades",
+    "localnet subnets reveal-weights",
+    "localnet subnets roster-policy",
+    "localnet subnets schedule-commit-reveal",
+    "localnet subnets schedule-grade-policy",
+    "localnet subnets schedule-weights-version",
+    "localnet subnets set-weights",
+    "localnet subnets settle",
+    "localnet subnets show",
+    "localnet subnets timed-grade",
+    "localnet subnets timed-weights",
+    "localnet subnets uid-limits",
+    "localnet subnets validators",
+    "localnet subnets weight-commitments",
+    "localnet subnets weights",
+    "localnet subnets weights-version",
+    "localnet validators",
+    "localnet wallet",
+    "localnet wallet encrypt-backup",
+    "market book",
+    "market orders",
+    "subnet accept-custody",
+    "subnet accept-hotkey",
+    "subnet balance",
+    "subnet burn",
+    "subnet buy-plan",
+    "subnet buy-stake",
+    "subnet cancel-buy-plan",
+    "subnet cancel-custody",
+    "subnet cancel-hotkey",
+    "subnet cancel-mode",
+    "subnet child-take",
+    "subnet children",
+    "subnet claim-uid",
+    "subnet commission",
+    "subnet commit-weights",
+    "subnet create",
+    "subnet custody-offer",
+    "subnet destination",
+    "subnet enroll",
+    "subnet epoch",
+    "subnet grade-policy",
+    "subnet hotkey-commission",
+    "subnet list",
+    "subnet mechanisms",
+    "subnet metagraph",
+    "subnet mode",
+    "subnet offer-custody",
+    "subnet position",
+    "subnet prepare-hotkey",
+    "subnet prepare-reveal",
+    "subnet register",
+    "subnet relay-grades",
+    "subnet resign",
+    "subnet retire-hotkey",
+    "subnet reveal-weights",
+    "subnet roster-policy",
+    "subnet schedule-commit-reveal",
+    "subnet schedule-grade-policy",
+    "subnet schedule-weights-version",
+    "subnet serve-axon",
+    "subnet set-buy-plan",
+    "subnet set-children",
+    "subnet set-destination",
+    "subnet set-mechanisms",
+    "subnet set-roster-policy",
+    "subnet set-weights",
+    "subnet settle",
+    "subnet show",
+    "subnet stake",
+    "subnet switch",
+    "subnet timed-grade",
+    "subnet timed-weights",
+    "subnet transfer-alpha",
+    "subnet uid-limits",
+    "subnet unstake",
+    "subnet validators",
+    "subnet weight-commitments",
+    "subnet weights",
+    "subnet weights-version",
+    "subnet withdraw",
+    "subnet withdraw-sell",
+    "subnets accept-custody",
+    "subnets accept-hotkey",
+    "subnets balance",
+    "subnets burn",
+    "subnets buy-plan",
+    "subnets buy-stake",
+    "subnets cancel-buy-plan",
+    "subnets cancel-custody",
+    "subnets cancel-hotkey",
+    "subnets cancel-mode",
+    "subnets child-take",
+    "subnets children",
+    "subnets claim-uid",
+    "subnets commission",
+    "subnets commit-weights",
+    "subnets create",
+    "subnets custody-offer",
+    "subnets destination",
+    "subnets enroll",
+    "subnets epoch",
+    "subnets grade-policy",
+    "subnets hotkey-commission",
+    "subnets list",
+    "subnets mechanisms",
+    "subnets metagraph",
+    "subnets mode",
+    "subnets offer-custody",
+    "subnets position",
+    "subnets prepare-hotkey",
+    "subnets prepare-reveal",
+    "subnets register",
+    "subnets relay-grades",
+    "subnets resign",
+    "subnets retire-hotkey",
+    "subnets reveal-weights",
+    "subnets roster-policy",
+    "subnets schedule-commit-reveal",
+    "subnets schedule-grade-policy",
+    "subnets schedule-weights-version",
+    "subnets serve-axon",
+    "subnets set-buy-plan",
+    "subnets set-children",
+    "subnets set-destination",
+    "subnets set-mechanisms",
+    "subnets set-roster-policy",
+    "subnets set-weights",
+    "subnets settle",
+    "subnets show",
+    "subnets stake",
+    "subnets switch",
+    "subnets timed-grade",
+    "subnets timed-weights",
+    "subnets transfer-alpha",
+    "subnets uid-limits",
+    "subnets unstake",
+    "subnets validators",
+    "subnets weight-commitments",
+    "subnets weights",
+    "subnets weights-version",
+    "subnets withdraw",
+    "subnets withdraw-sell",
+    "validators",
+    "wallet"
+  ],
+  "help": {
+    "commandHelp": 332,
+    "privateForwardedHelp": 160,
+    "bareMenus": 11
+  },
+  "passed": true
+}

@@ -107,6 +107,9 @@ def nomination_position(chain, account_hex):
     account = normalize_hash(account_hex)[2:]
     height, block = report["height"], report["block"]
     immediate = instant_exits(chain, block, report["specVersion"])
+    payee = (chain.query({"StakePayee": {"account": list(bytes.fromhex(account))}}, block)
+             if report["specVersion"] >= 34 else "Free")
+    require(payee in ("Free", "Staked"), "unknown staking reward destination")
     funds = _funds(chain, account, block)
     stake = funds["stake"]
     nominated, targets = stake["nomination"] or (0, [])
@@ -118,7 +121,7 @@ def nomination_position(chain, account_hex):
     require(sum(row["backingGrains"] for row in allocated) == stake["active_exposure"],
             "elected allocations disagree with account exposure")
     return {**report, "account": account, "address": _address(chain, account),
-            "freeGrains": funds["free"], "selfBondGrains": stake["bonded"],
+            "freeGrains": funds["free"], "selfBondGrains": stake["bonded"], "rewardDestination": payee,
             "nominatedGrains": nominated, "targets": [_address(chain, bytes(t).hex()) for t in targets],
             "activeBackingGrains": stake["active_exposure"], "allocations": allocated,
             "unlocking": [{"height": h, "grains": g} for h, g in stake["unlocking"]],
@@ -146,9 +149,10 @@ def format_validators(report):
 def format_position(report):
     status = "finalized" if report["finalized"] else "provisional PoW"
     lines = [f"Stake for {report['address']} at {status} block {report['height']}",
-             f"Spendable        {silt_amount(report['freeGrains'])}",
+             f"Free balance     {silt_amount(report['freeGrains'])}",
              f"Self-bonded      {silt_amount(report['selfBondGrains'])}",
              f"Nominated        {silt_amount(report['nominatedGrains'])}"]
+    lines.append("Staking rewards  " + ("Automatically restake" if report.get("rewardDestination") == "Staked" else "Free balance"))
     for target in report["targets"]:
         lines.append(f"  Selected validator  {target}")
     lines.append(f"Election backing {silt_amount(report['activeBackingGrains'])}")
@@ -157,7 +161,7 @@ def format_position(report):
     if report["nominatedGrains"] and not report["activeBackingGrains"]:
         lines.append("Your nomination can start earning when an election assigns it to a validator.")
     if report["instantExitActive"]:
-        lines.append("Unstaked nominations return to your spendable balance in the same transaction.")
+        lines.append("Unstaked nominations return to your free balance in the same transaction.")
         if report["unlocking"]:
             lines.append(f"Previously queued SILT available to collect  {silt_amount(report['withdrawableGrains'])}")
         return "\n".join(lines)

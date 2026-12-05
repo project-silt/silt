@@ -3,12 +3,15 @@
 import hashlib
 import importlib.util
 from importlib.machinery import SourceFileLoader
+from io import StringIO
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,6 +52,82 @@ class RetryProfile(unittest.TestCase):
 
 
 class PersonalWalletCommands(unittest.TestCase):
+    def test_prepare_reveal_uses_host_paths_before_a_node_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            home = directory / "unused"
+            (directory / "private scores.json").write_text(json.dumps({"uids": [1], "weights": [2], "version_key": 3}))
+            cmd = [ROOT / "siltcli", "localnet", "subnets", "prepare-reveal",
+                   "--scores-file", "private scores.json", "--output", "reveal.json", "--json"]
+            env = dict(os.environ, SILT_LOCALNET_HOME=str(home))
+            prepared = subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            self.assertEqual(json.loads(prepared.stdout), {"file": "reveal.json"})
+            reveal = directory / "reveal.json"
+            self.assertEqual(reveal.stat().st_mode & 0o077, 0)
+            original = reveal.read_bytes()
+            self.assertNotEqual(subprocess.run(cmd, cwd=tmp, env=env, capture_output=True).returncode, 0)
+            self.assertEqual(reveal.read_bytes(), original)
+            self.assertFalse(home.exists())
+
+    def test_checkout_help_and_wallet_overview_on_a_fresh_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "unused"
+            env = dict(os.environ, SILT_LOCALNET_HOME=str(home))
+            def cli(*args):
+                return subprocess.run([ROOT / "siltcli", "localnet", *args], env=env, capture_output=True, text=True)
+            for args, expected in (
+                    (["wallet", "create", "--help"], "--unencrypted"),
+                    (["market"], "market views"), (["subnet"], "subnet actions"), (["subnets"], "subnet actions"),
+                    (["cli", "--", "subnet", "--help"], "subnet actions"),
+                    (["wallet"], "siltcli localnet up"), (["wallet", "--json"], "[]")):
+                with self.subTest(args=args):
+                    result = cli(*args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn(expected, result.stdout)
+            self.assertFalse(home.exists())
+            (home / "wallets").mkdir(parents=True)
+            incomplete = cli("wallet", "--json")
+            self.assertNotEqual(incomplete.returncode, 0)
+            self.assertEqual(incomplete.stdout, "")
+
+    def test_passthrough_preserves_offline_wallet_and_pinned_network(self):
+        meta = dict(genesis="0x" + "27" * 32, port=9955)
+        with patch.object(personal, "load", return_value=meta), patch.object(personal, "wallet_cli") as client:
+            cmd = ["--account", "holder", "--json", "wallet", "list"]
+            with patch.object(sys, "argv", ["silt-localnet", "cli", "--", *cmd]):
+                personal.main()
+            client.assert_called_once_with(meta, cmd, "holder", offline=True, options=ANY)
+            client.reset_mock()
+            for option, value in (("--home", "/other"), ("--rpc", "http://elsewhere"), ("--genesis", "other")):
+                with self.subTest(option=option), patch.object(sys, "argv", ["silt-localnet", "status", option, value]), \
+                        patch.object(sys, "stderr"), self.assertRaises(SystemExit) as caught:
+                    personal.main()
+                self.assertEqual(caught.exception.code, 2)
+                client.assert_not_called()
+
+    def test_docker_wallet_password_uses_one_utf8_line_per_unlock(self):
+        read_fd, write_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        with os.fdopen(write_fd, "wb") as stream:
+            stream.write("first🔑\r\nsecond🔑\n".encode("utf-8"))
+        with patch.dict(os.environ, SILT_WALLET_PASSWORD_FD=str(read_fd), SILT_LOCALNET_HISTORICAL_WALLET_IMAGE=""), \
+                patch.object(personal, "wallet_image", return_value="fixture"), patch.object(personal, "docker") as docker:
+            for words in (["status"], ["wallet", "show"], ["wallet", "list"], ["wallet", "create", "--unencrypted"],
+                          ["market", "book", "GAMMA", "--side", "bid"], ["subnet", "balance", "--netuid", "1"]):
+                with self.subTest(words=words):
+                    personal.wallet_cli({"port": 9955, "genesis": "0x" + "01" * 32}, words, "holder",
+                                        offline=words[0] == "wallet")
+                    self.assertIsNone(docker.call_args.kwargs["stdin"])
+                    self.assertNotIn("SILT_WALLET_PASSWORD_FD=3", docker.call_args.args)
+            docker.reset_mock()
+            for expected in ("first🔑", "second🔑"):
+                personal.wallet_cli({}, ["wallet", "verify-backup"], "holder", offline=True)
+                self.assertEqual(docker.call_args.kwargs["stdin"], expected + "\n")
+                self.assertIn("SILT_WALLET_PASSWORD_FD=3", docker.call_args.args)
+                self.assertTrue(all(expected not in arg for arg in docker.call_args.args))
+            self.assertEqual(docker.call_count, 2)
+
     def test_node_image_pin_survives_a_new_wallet_release(self):
         immutable = "sha256:" + "a1"*32
         meta = {"image": immutable}
@@ -77,6 +156,37 @@ class PersonalWalletCommands(unittest.TestCase):
 
 
 class RecoveryStop(unittest.TestCase):
+    def test_forwarded_help_and_empty_vault_use_current_checkout_without_setup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "testnet"
+            env = dict(os.environ, SILT_TESTNET_HOME=str(home))
+            for command, expected in ((["wallet", "create", "--help"], "--unencrypted"),
+                                      (["market"], "market views"), (["subnets"], "subnet actions"),
+                                      (["wallet"], "siltcli testnet up"), (["wallet", "--json"], "[]")):
+                with self.subTest(command=command):
+                    result = subprocess.run([ROOT / "siltcli", "testnet", "cli", "--", *command], env=env,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn(expected, result.stdout)
+            self.assertFalse(home.exists())
+
+    def test_copied_metadata_rejected_before_inspection_or_control(self):
+        meta = {"nodes": {"v1": {"container": launcher.RESOURCE_PREFIX + "v1"}}}
+        with patch.object(launcher, "RESOURCE_PREFIX", "silt-private-different-"), \
+             patch.object(launcher, "owned") as owned, patch.object(launcher, "docker") as docker:
+            with self.assertRaisesRegex(ValueError, "different testnet home"):
+                launcher.Peer(meta, "v1").stop()
+            owned.assert_not_called()
+            docker.assert_not_called()
+
+    def test_bare_testnet_and_cli_show_help_before_opening_saved_state(self):
+        for args in ([], ["cli"], ["cli", "--node", "v1", "--"]):
+            with self.subTest(args=args), patch.object(sys, "argv", ["silt-testnet", *args]), \
+                    patch.object(launcher, "HOME_DIR") as home, patch.object(sys, "stdout", new_callable=StringIO) as output:
+                launcher.main()
+                self.assertIn("usage:", output.getvalue())
+                home.mkdir.assert_not_called()
+
     def test_personal_stops_owned_node_when_chain_files_are_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(personal, "DATA", Path(tmp)), patch.object(sys, "argv", ["silt-localnet", "stop"]), \

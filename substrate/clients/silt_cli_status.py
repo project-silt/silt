@@ -2,7 +2,7 @@
 import hashlib
 import struct
 
-from sdk_wallet import supports_runtime, MAX_EXTRINSIC_BYTES, extrinsic_bytes, normalize_hash, require
+from sdk_wallet import supports_runtime, MAX_EXTRINSIC_BYTES, extrinsic_bytes, iter_storage_pages, normalize_hash, require
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Params").
 PARAMS_KEY = "0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f"
@@ -12,7 +12,8 @@ MIN_LAUNCH_KEY = "0xb2e33f60c174ac12e7b4c0ddbb3d5f587fc0d9f5c3694930deabc5fa7087
 CLAIMS_PREFIX = "0x61a3bae22957dc8798f9a6d0137886b09c5d795d0297be56027a4b2464e33397"
 PARAMS = struct.Struct("<IIIHIQQI")
 SIGNING_WINDOW = 4
-MATURITY_WINDOW = 8
+# Silt.Immature maps Twox64Concat<u32 unlock height> to (AccountId32, u64 grains).
+IMMATURE_PREFIX = "0x0934b225d29c10c315cd2a2b1fea992be89521675525f9f1dc8027175510bed4"
 
 
 def silt_amount(grains):
@@ -138,34 +139,62 @@ def signing_evidence(chain, final_height, final_block, signer):
 
 
 def pending_rewards(chain, account, height, block, maturity, terminal):
-    # The queue is indexed by unlock height. Bound cost for public networks with long maturity.
-    last_possible = min(height, terminal if terminal is not None else height) + maturity
-    through = min(height + MATURITY_WINDOW, last_possible, 0xffffffff)
+    # Scan existing entries only: a large maturity at launch can still have just one payout.
+    first = max(height + 1, maturity + 1)
+    last_mined = min(height, terminal) if terminal is not None else height
+    last = min(last_mined + maturity, 0xffffffff)
     pending = []
-    for unlock in range(height + 1, through + 1):
-        row = chain.query({"Maturity": {"height": unlock}}, block)
-        if row and bytes(row[0]).hex() == account:
-            pending.append({"height": unlock, "grains": row[1]})
-    complete = through >= min(last_possible, 0xffffffff)
-    return {"immatureGrains": sum(row["grains"] for row in pending) if complete else None,
-            "nextMaturityHeight": pending[0]["height"] if pending else None,
-            "pendingRewards": pending, "maturityScanComplete": complete,
-            "maturityCheckedThrough": max(through, height)}
+    if first <= last:
+        seen = set()
+        for page in iter_storage_pages(chain.call, block, "Silt.Immature", IMMATURE_PREFIX, page_size=128):
+            for key, value in page:
+                suffix = bytes.fromhex(key[len(IMMATURE_PREFIX):])
+                require(len(suffix) == 12, "invalid mining reward storage key")
+                unlock = int.from_bytes(suffix[8:], "little")
+                require(first <= unlock <= last and unlock not in seen, "invalid mining reward unlock height")
+                seen.add(unlock)
+                data = Scale(value, byte_limit=40)
+                miner, grains = data.take(32).hex(), data.number(8)
+                data.finish()
+                require(grains > 0, "invalid zero mining reward")
+                if miner == account:
+                    pending.append({"height": unlock, "grains": grains})
+            if len(seen) == last - first + 1:
+                break
+    pending.sort(key=lambda row: row["height"])
+    next_unlock = pending[0] if pending else None
+    return {"immatureGrains": sum(row["grains"] for row in pending),
+            "nextMaturityHeight": next_unlock["height"] if next_unlock else None,
+            "nextMaturityGrains": next_unlock["grains"] if next_unlock else None,
+            "pendingRewards": pending, "maturityScanComplete": True,
+            "maturityCheckedThrough": max(height, last)}
 
 
 def status(chain, account_hex=None):
     final_height, final_block = chain.head(finalized=True)
     best_height, best_block = chain.head(finalized=False)
-    version = chain.call("state_getRuntimeVersion", final_block)
-    require(supports_runtime(version),
-            "unsupported Silt runtime for status")
-    state = consensus(chain, final_block)
+
+    def read_state(at):
+        version = chain.call("state_getRuntimeVersion", at)
+        require(supports_runtime(version), "unsupported Silt runtime for status")
+        return version, consensus(chain, at)
+
     # Show provisional PoW rewards and bonds before checkpoints. Regular PoS reads finalized state.
     height, block = final_height, final_block
-    if not state["pos"] and best_height > final_height:
-        candidate = consensus(chain, best_block)
+    try:
+        version, state = read_state(final_block)
+    except ValueError as error:
+        # A long mining launch can retain the finalized header while pruning its runtime state.
+        if best_height <= final_height or "state already discarded" not in str(error).lower():
+            raise
+        state = None
+    if best_height > final_height and (state is None or not state["pos"]):
+        tip_version, candidate = read_state(best_block)
         if not candidate["pos"]:
-            height, block, state = best_height, best_block, candidate
+            height, block, version, state = best_height, best_block, tip_version, candidate
+        elif state is None:
+            raise ValueError("the finalized state has been pruned. Use an RPC node that retains finalized "
+                             "state to check staking status.")
     params = launch_params(chain, block)
     launch_count = state["minSigners"]
     if version["specVersion"] >= 28:
@@ -219,6 +248,7 @@ def status(chain, account_hex=None):
 def format_status(report):
     snap, best, final = report["snapshot"], report["best"], report["finalized"]
     lines = [f"{report['chain']}  |  {report['phase']}",
+             f"Genesis hash    {report['genesis']}",
              f"Best block {best['height']}   Finalized block {final['height']}",
              f"Finalized hash  {final['hash']}"]
     if not snap["finalized"]:
@@ -238,19 +268,15 @@ def format_status(report):
     if not acct:
         return "\n".join(lines)
     lines.extend([f"Wallet     {report.get('walletName') or 'Selected account'}  {report.get('address') or acct['id']}",
-                  f"Spendable  {silt_amount(acct['freeGrains'])}",
+                  f"Free balance  {silt_amount(acct['freeGrains'])}",
                   f"Bonded     {silt_amount(acct['bondedGrains'])}  (minimum {silt_amount(report['minimumBondGrains'])})"])
     if acct["nominatedGrains"]:
         lines.append(f"Nominated  {silt_amount(acct['nominatedGrains'])}")
     pending = acct["pendingRewards"]
+    if pending or report["phase"] == "PoW":
+        lines.append(f"Pending mining rewards  {silt_amount(acct['immatureGrains'])}")
     if pending:
-        lines.append(f"Mining rewards awaiting maturity  {silt_amount(sum(r['grains'] for r in pending))} "
-                     f"(next unlock at block {pending[0]['height']})")
-    elif report["phase"] == "PoW":
-        lines.append("Mining rewards awaiting maturity  0 SILT" if acct["maturityScanComplete"]
-                     else "No mining rewards in the inspected unlock window.")
-    if not acct["maturityScanComplete"]:
-        lines.append(f"Mining reward lookup covers unlocks through block {acct['maturityCheckedThrough']}.")
+        lines.append(f"Next mining reward unlock  {silt_amount(pending[0]['grains'])} at block {pending[0]['height']}")
     election = "Not elected"
     if acct["elected"]:
         election = "Elected"

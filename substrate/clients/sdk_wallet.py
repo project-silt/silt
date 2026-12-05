@@ -10,12 +10,15 @@ import subprocess
 import sys
 import time
 import warnings
+from http.client import IncompleteRead, InvalidURL
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 MAX_RPC_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_EXTRINSIC_BYTES = 1024 * 1024
-MAX_SDK_VERSION = 33
+MAX_SDK_VERSION = 34
 PQ_SPEC_NAME = "silt-pq"
 # A finalized block may also contain the dedicated 3 MiB runtime-upgrade
 # call, with its compact code length, call and extrinsic envelope.
@@ -105,14 +108,24 @@ def local(wallet, *args, data=None):
             with key.open("rb") as infile:
                 if infile.read(8) in (b"SILTSR16", b"SILTML31"):
                     data = {**data, "wallet_password": wallet_password()}
-    proc = subprocess.run(
-        [str(wallet), *map(str, args)],
-        input=json.dumps(data),
-        text=True,
-        capture_output=True,
-        timeout=30,
-    )
-    require(proc.returncode == 0, proc.stderr.strip() or "wallet failed")
+    try:
+        proc = subprocess.run(
+            [str(wallet), *map(str, args)],
+            input=json.dumps(data),
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+    except FileNotFoundError as error:
+        raise ValueError(f"wallet helper {wallet!s} is unavailable. Install the matching silt-wallet "
+                         "helper or point siltcli --wallet-bin at it.") from error
+    if proc.returncode:
+        message = proc.stderr.strip()
+        if (args and args[0] in ("keygen-encrypted", "protect-legacy", "verify-backup")
+                and message.startswith("use keygen") and args[0] not in message):
+            raise ValueError(f"wallet helper {wallet!s} does not support {args[0]}. "
+                             "Use the silt-wallet from this CLI release with --wallet-bin or SILT_WALLET_BIN.")
+        raise ValueError(message or "wallet failed")
     return json.loads(proc.stdout)
 
 
@@ -123,6 +136,8 @@ def hidden_prompt(label):
             return getpass.getpass(label)
         except getpass.GetPassWarning as error:
             raise ValueError("a terminal with hidden input is required") from error
+        except EOFError as error:
+            raise ValueError("wallet input cancelled") from error
 
 
 def wallet_password(confirm=False):
@@ -130,9 +145,13 @@ def wallet_password(confirm=False):
     if descriptor is not None:
         require(descriptor.isdecimal() and int(descriptor) >= 3,
                 "SILT_WALLET_PASSWORD_FD must name an open descriptor other than standard input or output")
-        # Duplicate the descriptor so the caller retains ownership.
-        with os.fdopen(os.dup(int(descriptor)), encoding="utf-8") as pipe:
-            password = pipe.readline(4097).rstrip("\r\n")
+        # Each unlock consumes one line. Buffered reads can discard the next unlock's password.
+        try:
+            with os.fdopen(os.dup(int(descriptor)), "rb", buffering=0) as pipe:
+                line = pipe.readline(4 * 4096 + 2)  # Up to 4096 UTF-8 characters and CRLF.
+        except (OSError, OverflowError) as error:
+            raise ValueError("SILT_WALLET_PASSWORD_FD must refer to an open, readable descriptor") from error
+        password = line.removesuffix(b"\n").removesuffix(b"\r").decode("utf-8")
         require(0 < len(password) <= 4096, "expected a wallet password on the supplied descriptor")
         return password
     require(sys.stdin.isatty(), "unlock the wallet from a terminal or provide SILT_WALLET_PASSWORD_FD")
@@ -144,6 +163,9 @@ def wallet_password(confirm=False):
 
 
 def rpc(endpoint, method, params):
+    parsed = urlsplit(endpoint)
+    require(parsed.scheme in ("http", "https") and parsed.hostname,
+            "use an http:// or https:// node RPC endpoint with --rpc or SILT_RPC")
     req = Request(
         endpoint,
         data=json.dumps(
@@ -151,10 +173,20 @@ def rpc(endpoint, method, params):
         ).encode(),
         headers={"Content-Type": "application/json"},
     )
-    with urlopen(req, timeout=10) as response:
-        raw = response.read(MAX_RPC_RESPONSE_BYTES + 1)
+    try:
+        with urlopen(req, timeout=10) as response:
+            raw = response.read(MAX_RPC_RESPONSE_BYTES + 1)
+    except HTTPError as error:
+        raise OSError(f"RPC endpoint returned HTTP {error.code} for {method}. Check the endpoint and access settings.") from error
+    except InvalidURL as error:
+        raise ValueError("invalid RPC URL. Check --rpc or SILT_RPC") from error
+    except IncompleteRead as error:
+        raise OSError(f"RPC connection closed before the response to {method} was complete") from error
     require(len(raw) <= MAX_RPC_RESPONSE_BYTES, "RPC response exceeds 8 MiB")
-    reply = json.loads(raw)
+    try:
+        reply = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise ValueError(f"RPC endpoint returned invalid JSON for {method}. Check the node's HTTP RPC URL.") from error
     require(
         isinstance(reply, dict) and reply.get("jsonrpc") == "2.0"
         and type(reply.get("id")) in (int, float) and reply["id"] == 1,
@@ -163,6 +195,31 @@ def rpc(endpoint, method, params):
     require(("result" in reply) != ("error" in reply), "RPC response must contain exactly one result or error")
     require("error" not in reply, f"{method}: {reply.get('error')}")
     return reply["result"]
+
+
+def iter_storage_pages(call, block, store, prefix, page_size=64):
+    """Read ordered, complete storage pages from a single pinned state."""
+    after = None
+    while True:
+        keys = call("state_getKeysPaged", prefix, page_size, after, block)
+        require(isinstance(keys, list) and len(keys) <= page_size and
+                all(isinstance(k, str) for k in keys) and keys == sorted(set(keys)) and
+                all(k.startswith(prefix) and (after is None or k > after) for k in keys),
+                f"invalid storage page for {store}")
+        if not keys:
+            return
+        changes = call("state_queryStorageAt", keys, block)
+        require(isinstance(changes, list) and len(changes) == 1 and isinstance(changes[0], dict)
+                and changes[0].get("block") == block, "storage block changed")
+        pairs = changes[0].get("changes")
+        require(isinstance(pairs, list) and len(pairs) == len(keys)
+                and all(isinstance(p, (list, tuple)) and len(p) == 2 and isinstance(p[0], str)
+                        and isinstance(p[1], str) for p in pairs)
+                and sorted(k for k, _ in pairs) == keys,
+                f"incomplete storage values for {store}")
+        # JSON-RPC can return changes in a different order than the request.
+        yield sorted(pairs)
+        after = keys[-1]
 
 
 class Chain:
@@ -343,7 +400,18 @@ class Chain:
                 and height < grant[1],
                 "grant missing, expired, or bound to another call",
             )
-        admission = call.get("Subnet", {}).get("RegisterUid")
+        subnet_call = call.get("Subnet", {})
+        registration = subnet_call.get("Register")
+        burn = supply.get("next_registration")
+        if registration is not None and burn is not None:
+            require(burn <= registration["max_burn"],
+                    f"next registration burn of {burn} SILT grains exceeds the signed maximum burn")
+            available = funds["free"] + quote.get("fee_quote", {}).get("native_change", 0)
+            if fee == "Native":
+                available -= base
+            require(available >= burn,
+                    f"next registration burn of {burn} SILT grains exceeds the {available} available after fees")
+        admission = subnet_call.get("RegisterUid")
         if admission is not None:
             asset = admission["id"]
             net = self.query({"Subnet": {"asset": asset}}, block)["subnet"]
