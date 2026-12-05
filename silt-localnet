@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "substrate/localnet"))
 sys.path.insert(0, str(ROOT / "substrate/clients"))
 from cli_container import client_mounts, mount, wallet_paths, wallet_stdio
 from sdk_wallet import require_quantum_recipient
+from silt_cli_guide import approve, interactive
 
 DATA = Path(os.environ.get("SILT_LOCALNET_HOME", "~/.silt/localnet")).expanduser().resolve()
 NAME = "silt-personal-" + hashlib.sha256(os.fsencode(DATA)).hexdigest()[:12]
@@ -310,9 +311,12 @@ def main():
                             ("validate", "pin the local funded election and start the elected signer"),
                             ("container", "print the persistent node container name")]:
         action = commands.add_parser(name, help=help_text)
+        if name != "container":
+            action.add_argument("--yes", "-y", action="store_true", help="approve without prompting")
         if name == "validate":
             action.add_argument("--account", default=argparse.SUPPRESS, help="name of the elected wallet")
     miner = commands.add_parser("mine", help="mine into the selected wallet, in the background")
+    miner.add_argument("--yes", "-y", action="store_true", help="approve without prompting")
     miner.add_argument("--account", default=argparse.SUPPRESS, help="name of the payout wallet")
     miner.add_argument("--until", type=int, help="stop mining at this absolute block height")
     miner.add_argument("--to", metavar="ADDRESS", help="public payout address, e.g. from the browser wallet")
@@ -355,7 +359,8 @@ def main():
         # The same parser runs in the container. Help and usage errors need no saved node.
         parse_client = runpy.run_path(str(ROOT / "substrate/clients/siltcli"))["parse_args"]
         defaults = dict(home=Path("/wallets"), account=args.account, rpc=None, genesis=None, wallet_bin="silt-wallet")
-        options = parse_client(cmd, prog="siltcli localnet" + (" cli" if args.command == "cli" else ""), defaults=defaults)
+        options = parse_client(cmd, prog="siltcli localnet" + (" cli" if args.command == "cli" else ""), defaults=defaults, guide=True)
+        cmd = options.guided_words
         if options.home != Path("/wallets"):
             parser.error("localnet uses its own wallets directory; select the network with SILT_LOCALNET_HOME")
         if options.command == "subnet" and options.op == "prepare-reveal":
@@ -373,8 +378,17 @@ def main():
         meta = load()
         if options.rpc not in (None, endpoint(meta)) or options.genesis not in (None, meta["genesis"]):
             parser.error("localnet uses the RPC endpoint and genesis saved by 'siltcli localnet up'")
-        wallet_cli(meta, cmd, options.account, offline=options.command == "wallet", options=options)
+        offline = options.command == "wallet" and options.wallet_action != "balance"
+        wallet_cli(meta, cmd, options.account, offline=offline, options=options)
         return
+    if interactive(sys.argv[1:]):
+        fields = [("Network data", DATA)]
+        if args.command in ("mine", "validate"):
+            fields.extend((("Payout", getattr(args, "to", None) or args.account),
+                           ("Stop at block", getattr(args, "until", None))))
+        if not approve(f"Silt localnet · {args.command}", fields):
+            print("Action cancelled.")
+            return
     with lock():
         if args.command == "stop":
             info = existing()
@@ -425,5 +439,7 @@ if __name__ == "__main__":
     os.umask(0o077)
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
         sys.exit(f"silt-localnet: {e}")

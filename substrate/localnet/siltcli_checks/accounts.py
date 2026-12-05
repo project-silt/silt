@@ -10,6 +10,11 @@ from common import run_scenario
 def exercise(s):
     """Use fresh encrypted wallets and independently check chain state at the returned blocks."""
     password = secrets.token_urlsafe(32)
+    if not s.localnet:
+        assert s.cli("operator", "config", "get") == {}
+        assert s.cli("operator", "config", "set", "network", "local") == {"network": "local"}
+        assert s.cli("operator", "config", "get", "network") == "local"
+        assert s.cli("operator", "config", "unset", "network") == {}
     raw = s.cli("archived", "wallet", "create", "--unencrypted")
     holder = s.cli("holder", "wallet", "create", password=password)
     wallets = s.home / "wallets"
@@ -67,12 +72,26 @@ def exercise(s):
     def funds(wallet, block):
         account = list(bytes.fromhex(wallet["account"]))
         return s.chain.query({"Account":{"account":account}}, block)
-    sent = s.cli("operator","transfer","0.8","--to-account","holder")
+    payment = ("wallet", "transfer", "--dest", "holder", "--amount", "0.8")
+    if not s.localnet:
+        assert s.cli("operator", "addresses", "list") == {}
+        assert s.cli("operator", "addresses", "add", "receiver", holder["address"]) == {"receiver": holder["address"]}
+        assert s.cli("operator", "addresses", "show", "receiver") == holder["address"]
+        payment = ("wallet", "transfer", "--dest", "receiver", "--amount", "0.8")
+    before = s.cli("holder", "wallet", "balance")
+    quote = s.cli("operator", *payment, "--dry-run")
+    assert quote["recipient"] == holder["address"] and quote["total_grains"] == 800_000_000 + quote["fee_grains"]
+    assert s.cli("holder", "wallet", "balance")["freeGrains"] == before["freeGrains"]
+    sent = s.cli("operator", *payment, "--yes")
     assert sent["finalized"] and funds(holder,sent["block"])["free"] == 800_000_000
+    if not s.localnet:
+        assert s.cli("operator", "addresses", "remove", "receiver") == {}
     # Keep the live test signer first in the election while rotating an unelected candidate.
-    founder = s.cli("operator","bond","0.35")
+    founder = s.cli("operator","stake","bond","--amount","0.35","--yes")
     candidate = s.cli("operator","transfer","0.25","--to",raw["address"])
     assert funds(raw,candidate["block"])["free"] == 250_000_000
+    quote = s.cli("operator", "stake", "add", "--amount", "0.01", "--validator", s.operator["address"], "--dry-run")
+    assert quote["operation"] == "Add stake" and quote["amount_grains"] == 10_000_000
     bonded = s.cli("archived","bond","0.15")
     assert funds(raw,bonded["block"])["stake"]["bonded"] == 150_000_000
     rotated = s.cli("archived","rotate-session")
@@ -80,9 +99,9 @@ def exercise(s):
     assert rotated["requestedSigningKey"] in [bytes(value).hex() for value in (stake["next_key"],stake["signing_key"]) if value]
     assert "elected" in s.text("operator","validators").lower()
     for words, delta in ((("nominate","0.2",s.operator["address"]),200_000_000),
-                         (("stake","add","0.05",s.operator["address"]),50_000_000),
+                         (("stake","add","--amount","0.05","--validator",s.operator["address"],"--yes"),50_000_000),
                          (("unstake","0.02"),-20_000_000),(("unbond","0.01"),-10_000_000),
-                         (("stake","remove","0.02"),-20_000_000)):
+                         (("stake","remove","--amount","0.02","--yes"),-20_000_000)):
         receipt = s.cli("holder",*words,password=password)
         parent = s.chain.call("chain_getHeader",receipt["block"])["parentHash"]
         def principal(block):
@@ -90,7 +109,7 @@ def exercise(s):
         assert receipt["finalized"] and principal(receipt["block"]) - principal(parent) == delta
     assert s.cli("holder","stake")["nominatedGrains"] == 200_000_000
     assert s.cli("holder","stake","list")["targets"] == [s.operator["address"]]
-    for words, expected in ((("set-payee","staked"),"Staked"),(("stake","set-payee","free"),"Free")):
+    for words, expected in ((("set-payee","staked"),"Staked"),(("stake","set-payee","free","--yes"),"Free")):
         receipt = s.cli("holder",*words,password=password)
         assert s.chain.query({"StakePayee":{"account":list(bytes.fromhex(holder["account"]))}}, receipt["block"]) == expected
     end = s.chain.head()[0]
@@ -100,7 +119,7 @@ def exercise(s):
     assert earnings["throughHash"] == s.chain.call("chain_getBlockHash",end)
     if s.localnet:
         # The historical scenario separately covers a successful withdrawal from a matured queue.
-        for words in (("withdraw",),("stake","withdraw")):
+        for words in (("withdraw",),("stake","withdraw","--yes")):
             try:
                 s.cli("holder",*words,password=password)
             except RuntimeError as error:

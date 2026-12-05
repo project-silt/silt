@@ -58,8 +58,8 @@ def weight_hash(netuid, fields, mechanism=0):
 
 
 def wallet_hotkey(wallet_bin, wallet, runtime=None):
-    if isinstance(wallet, (str, Path)) or hasattr(wallet, 'wallet_command'):
-        ident = local(wallet_bin, 'address', wallet)
+    if isinstance(wallet, (dict, str, Path)) or hasattr(wallet, 'wallet_command'):
+        ident = wallet if isinstance(wallet, dict) else local(wallet_bin, 'address', wallet)
         if runtime and runtime.get("specName") == PQ_SPEC_NAME:
             require(ident.get("scheme", "ml-dsa-65").lower() == "ml-dsa-65", "Silt requires an ML-DSA-65 work key file")
         return bytes.fromhex(ident['public_key'] if ident.get('scheme') == 'sr25519' else ident['account'])

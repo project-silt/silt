@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "substrate/localnet"))
 sys.path.insert(0, str(ROOT / "substrate/clients"))
 from cli_container import client_mounts, mount, wallet_paths, wallet_stdio  # noqa: E402
 from sdk_docker import CLIENTS, RPC_SCRIPT, common_hash, docker, parallel, tcp_retry_flags, tcp_retry_settings, wait  # noqa: E402
+from silt_cli_guide import approve, collect_arguments, interactive
 from sdk_wallet import rpc as wallet_rpc  # noqa: E402
 
 DEFAULT_HOME = (ROOT / ".runs/private-testnet").resolve()
@@ -508,7 +509,8 @@ def forward_cli(peer, options, parsed):
     if not owned(peer.meta, "volume", peer.volume):
         raise ValueError(f"Missing persistent volume {peer.volume}. Restore it before invoking siltcli.")
 
-    network = "none" if parsed.command == "wallet" else "container:" + peer.name
+    offline = parsed.command == "wallet" and parsed.wallet_action != "balance"
+    network = "none" if offline else "container:" + peer.name
     options, file_mounts, file_guard = wallet_paths(parsed, options, "/silt/cli")
     terminal, prefix, secret_input = wallet_stdio(parsed)
     # Keep the peer's native codecs and vault. Run the same checkout client used for parsing.
@@ -539,7 +541,9 @@ def main():
                               epilog="For example, run 'siltcli testnet cli -- wallet list' to see the observer's wallets.")
     cli.add_argument("--node", choices=ROLES, default="observer")
     cli.add_argument("args", nargs=argparse.REMAINDER, help="separate siltcli options with --")
-    args = parser.parse_args()
+    for operation in (up, restart, *(commands.choices[name] for name in ("start", "stop"))):
+        operation.add_argument("--yes", "-y", action="store_true", help="approve without prompting")
+    args = parser.parse_args(collect_arguments(parser, sys.argv[1:]))
     if args.command is None or (args.command == "cli" and args.args in ([], ["--"])):
         (cli if args.command == "cli" else parser).print_help()
         return
@@ -548,7 +552,8 @@ def main():
         parse_client = runpy.run_path(str(ROOT / "substrate/clients/siltcli"))["parse_args"]
         parsed = parse_client(options, prog=f"siltcli testnet cli --node {args.node} --",
                               defaults=dict(home=Path("/silt/cli"), account="operator", rpc=None, genesis=None,
-                                            wallet_bin="silt-wallet"))
+                                            wallet_bin="silt-wallet"), guide=True)
+        options = parsed.guided_words
         if parsed.home != Path("/silt/cli"):
             parser.error("testnet cli uses the selected node's wallet directory")
         if (parsed.command == "wallet" and parsed.wallet_action is None and
@@ -556,6 +561,12 @@ def main():
             print("[]" if parsed.json else
                   f"No testnet wallets. Run 'siltcli testnet up' to initialize this network.\n"
                   f"Run 'siltcli testnet cli --node {args.node} -- wallet --help' for wallet actions.")
+            return
+    if args.command not in ("status", "cli") and interactive(sys.argv[1:]):
+        if not approve(f"Silt private testnet · {args.command}",
+                       [("Network data", HOME_DIR), ("Nodes", getattr(args, "node", None) or "All five"),
+                        ("Evidence file", getattr(args, "output", None))]):
+            print("Action cancelled.")
             return
     os.umask(0o077)
     HOME_DIR.mkdir(exist_ok=True, parents=True, mode=0o700)
@@ -688,5 +699,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (ValueError, RuntimeError, TimeoutError, OSError, subprocess.TimeoutExpired) as error:
         sys.exit(f"silt-testnet: {error}")

@@ -1,5 +1,6 @@
 """Regression tests for named wallet custody and the operator CLI transaction boundaries."""
 import argparse
+from io import StringIO
 import json
 import os
 import subprocess
@@ -462,11 +463,13 @@ class CliTests(unittest.TestCase):
                 def parsed(words):
                     with patch.object(sys, "argv", ["siltcli", "--account", "backer", *words, "--json"]):
                         args = vars(cli.parse_args())
-                    args.pop("stake_action", None)
+                    for field in ("stake_action", "dry_run", "yes"):
+                        args.pop(field, None)
                     if args.get("address") is None:
                         args.pop("address", None)
                     return args
-                self.assertEqual(parsed(["stake", *grouped]), parsed(original))
+                with patch.dict(os.environ, {"SILT_RPC": "http://fixture", "SILT_GENESIS": "fixture"}):
+                    self.assertEqual(parsed(["stake", *grouped]), parsed(original))
 
     def test_subnet_unstake_alias_redeems_alpha_without_a_sale(self):
         with patch.object(sys, "argv", ["siltcli", "subnet", "unstake", "STOCK", "VALIDATOR", "all"]):
@@ -506,6 +509,115 @@ class CliTests(unittest.TestCase):
                          {"Transfer": {"to": [0xcd] * 32, "amount": self.args.amount}})
         self.assertEqual((result["state"], result["fee_grains"]), ("finalized", 1_000_000))
 
+    def test_wallet_transfer_preview_and_decline_never_open_the_signer(self):
+        chain, _, _ = self.nominator_chain()
+        chain.genesis = cli.MAINNET_GENESIS
+        self.args.to, self.args.to_account = "public-holder", None
+        self.args.wallet_action, self.args.dry_run, self.args.yes, self.args.json = "transfer", True, False, False
+        recipient = {"address": "public-holder", "account": "cd" * 32}
+        with patch.object(cli, "transfer_recipient", return_value=recipient), patch.object(cli, "signing_key") as key:
+            quote = cli.transfer(self.args, self.identity)
+            self.assertEqual((quote["state"], quote["total_grains"]), ("preview", 51_000_000))
+            self.args.dry_run = False
+            for answer in ("", "no\n"):
+                terminal = StringIO(answer)
+                terminal.isatty = lambda: True
+                with patch.object(cli.sys, "stdin", terminal), patch.object(cli.sys, "stderr", StringIO()) as screen:
+                    self.assertEqual(cli.transfer(self.args, self.identity)["state"], "cancelled")
+                    self.assertIn("Send this transfer? [y/N]", screen.getvalue())
+            key.assert_not_called()
+            chain.send_prepared.assert_not_called()
+            terminal = StringIO("yes\n")
+            terminal.isatty = lambda: True
+            with patch.object(cli.sys, "stdin", terminal), patch.object(cli.sys, "stderr", StringIO()):
+                self.assertEqual(cli.transfer(self.args, self.identity)["state"], "finalized")
+            key.assert_called_once()
+            chain.send_prepared.assert_called_once()
+
+    def test_wallet_transfer_pins_mainnet_by_default_and_preserves_custom_chain_selection(self):
+        words = ["wallet", "transfer", "--dest", "holder", "--amount", "1", "-w", "miner"]
+        with patch.dict(os.environ, {}, clear=True):
+            args = cli.parse_args(words)
+            self.assertEqual((args.command, args.account, args.amount), ("transfer", "miner", cli.UNIT))
+            self.assertEqual((args.rpc, args.genesis), (cli.MAINNET_RPC, cli.MAINNET_GENESIS))
+            args = cli.parse_args([*words, "--rpc", "http://local"])
+            self.assertEqual((args.rpc, args.genesis), ("http://local", None))
+            self.assertIsNone(cli.parse_args(["transfer", "1", "--to", "holder"]).genesis)
+            args = cli.parse_args(words, defaults=dict(home=self.args.home, rpc=None, genesis=None))
+            self.assertIsNone(args.rpc)
+            self.assertIsNone(args.genesis)
+        with patch.dict(os.environ, {"SILT_RPC": cli.MAINNET_RPC, "SILT_GENESIS": cli.MAINNET_GENESIS}):
+            args = cli.parse_args([*words, "-n", "local"])
+            self.assertEqual((args.rpc, args.genesis), ("http://127.0.0.1:9944", None))
+
+
+class GuidedArguments(unittest.TestCase):
+    def test_bare_command_parser_paths_can_collect_required_inputs(self):
+        from silt_cli_guide import ask_argument, collect_arguments
+
+        class Captured(Exception):
+            pass
+
+        leaves = []
+
+        def capture(parser, *_args):
+            nonlocal root
+            root = parser
+
+            def visit(p, path):
+                children = next((a.choices for a in p._actions if isinstance(a, argparse._SubParsersAction)), {})
+                if children:
+                    for name, child in children.items():
+                        visit(child, (*path, name))
+                else:
+                    leaves.append(path)
+
+            visit(parser, ())
+            raise Captured
+
+        root = None
+        with patch.object(argparse.ArgumentParser, "parse_args", capture), self.assertRaises(Captured):
+            cli.parse_args([])
+        self.assertGreater(len(leaves), 140)
+        fixtures = {"split": "50,50", "scores": "0=1", "file": "folder with spaces/example.json",
+                    "destination": "free", "ticker": "TEST", "request": "examples/proposal.json",
+                    "family": "TEST 5validator", "value": "example"}
+
+        def fill(action, nargs):
+            if action.choices is not None:
+                raw = str(next(iter(action.choices)))
+            elif action.dest in fixtures:
+                raw = fixtures[action.dest]
+            elif action.type in (int, cli.amount_grains) or action.dest in ("amount", "percent", "max_price", "min_price"):
+                raw = "1"
+            elif action.type is Path:
+                raw = "folder with spaces/file.json"
+            else:
+                raw = "example"
+            with patch("silt_cli_guide.prompt", side_effect=lambda _label, validate: validate(raw)):
+                return ask_argument(action, nargs)
+
+        for path in leaves:
+            with self.subTest(path=path), patch("silt_cli_guide.interactive", return_value=True), \
+                    patch("silt_cli_guide.ask_argument", side_effect=fill), \
+                    patch("silt_cli_guide.prompt", side_effect=lambda _label, validate: validate("1")), \
+                    patch.object(sys, "stderr", StringIO()):
+                words = collect_arguments(root, path, cli.guided_requirements)
+                parsed = cli.parse_args(words)
+                self.assertIsInstance(parsed, argparse.Namespace)
+
+    def test_guided_prompt_preserves_spaces_and_separates_native_node_arguments(self):
+        from silt_cli_guide import collect_arguments
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--input", required=True)
+        parser.add_argument("native", nargs=argparse.REMAINDER)
+        with patch("silt_cli_guide.interactive", return_value=True), \
+                patch("silt_cli_guide.prompt", side_effect=lambda _label, validate: validate("folder with spaces")):
+            words = collect_arguments(parser, ["--", "--rpc-port", "9947"])
+        args = parser.parse_args(words)
+        self.assertEqual(args.input, "folder with spaces")
+        self.assertEqual(args.native, ["--", "--rpc-port", "9947"])
+
 
 class CommandNavigation(unittest.TestCase):
     def setUp(self):
@@ -520,6 +632,31 @@ class CommandNavigation(unittest.TestCase):
     def launch(self, *args, **env):
         return subprocess.run([self.entry, *args], cwd=self.cwd, env={**self.env, **env},
                               capture_output=True, text=True, timeout=10)
+
+    def test_config_round_trip_and_precedence_in_an_isolated_directory(self):
+        settings = {"SILTCLI_CONFIG": str(self.cwd / "cli" / "config.json")}
+        self.assertEqual(json.loads(self.launch("config", "get", "--json", **settings).stdout), {})
+        saved = self.launch("config", "set", "wallet", "saved", "--json", **settings)
+        self.assertEqual(json.loads(saved.stdout), {"wallet": "saved"})
+        self.assertEqual((self.cwd / "cli" / "config.json").stat().st_mode & 0o077, 0)
+        saved = self.launch("config", "set", "network", "mainnet", "--json", **settings)
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        with patch.dict(os.environ, settings, clear=True):
+            args = cli.parse_args(["stake", "list"])
+            self.assertEqual((args.account, args.rpc, args.genesis), ("saved", cli.MAINNET_RPC, cli.MAINNET_GENESIS))
+            args = cli.parse_args(["wallet", "balance", "--wallet", "explicit", "--network", "local"])
+            self.assertEqual((args.account, args.genesis), ("explicit", None))
+            with patch.dict(os.environ, {"SILT_ACCOUNT": "env", "SILT_RPC": "http://operator"}):
+                args = cli.parse_args(["wallet", "balance"])
+                self.assertEqual((args.account, args.rpc, args.genesis), ("env", "http://operator", None))
+        self.assertEqual(json.loads(self.launch("config", "unset", "wallet", "--json", **settings).stdout),
+                         {"network": "mainnet"})
+
+    def test_missing_guided_payment_flags_explain_how_to_run_without_a_terminal(self):
+        result = self.launch("wallet", "transfer", "--json")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("provide --dest and --amount or run in a terminal", result.stderr)
 
     def test_wallet_overview_is_read_only_and_machine_readable(self):
         settings = {"SILT_WALLET_BIN": "no-such-helper", "SILT_RPC": "offline"}
