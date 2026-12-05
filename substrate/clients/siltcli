@@ -553,9 +553,11 @@ def nominate(args, identity):
 
 
 def require_payee_support(chain):
-    version = chain.call("state_getRuntimeVersion", chain.head()[1])
+    version = chain.call("state_getRuntimeVersion", chain.head(False)[1])
     require(supports_runtime(version, minimum=34),
-            "this network does not support choosing a staking reward destination")
+            f"this network does not support choosing a staking reward destination "
+            f"(runtime v{version.get('specVersion')}, requires v34 or later). "
+            "Use a compatible localnet to practice automatic restaking.")
 
 
 def set_payee(args, identity):
@@ -801,9 +803,52 @@ def guided_requirements(path, args):
     return required
 
 
-def parse_args(argv=None, *, prog=None, defaults=None, guide=False):
+def select_network(args, parser, stored, terminal):
+    if args.network is None:
+        args.rpc = args.rpc or os.getenv("SILT_RPC")
+        args.genesis = args.genesis or os.getenv("SILT_GENESIS")
+        if not args.rpc and not args.genesis:
+            args.network = stored.get("network")
+    online_wallet = args.command == "wallet" and args.wallet_action in ("transfer", "balance")
+    grouped_stake = getattr(args, "stake_action", None) in ("add", "remove", "bond", "set-payee", "withdraw")
+    common_reads = args.command in ("status", "stake", "validators", "market") or getattr(args, "stake_action", None) == "rewards"
+    everyday = online_wallet or grouped_stake or common_reads or (
+        args.command == "subnet" and (args.op in silt_subnet.READS or args.op in silt_subnet.REVIEWABLE))
+    if terminal:
+        everyday = (everyday or (args.command == "subnet" and args.op != "prepare-reveal")
+                    or args.command in ("transfer", "bond", "nominate", "unbond", "unstake", "withdraw",
+                                        "set-payee", "rotate-session"))
+    if args.network == "mainnet" or (everyday and args.network is None and not args.rpc and not args.genesis):
+        if args.genesis and normalize_hash(args.genesis) != MAINNET_GENESIS:
+            parser.error("the supplied genesis differs from Silt mainnet")
+        args.rpc = args.rpc or MAINNET_RPC
+        args.genesis = MAINNET_GENESIS
+    else:
+        args.rpc = args.rpc or "http://127.0.0.1:9944"
+
+
+def availability_kind(args):
+    if args.command == "set-payee" or getattr(args, "reward_destination", None):
+        return "payee"
+    if args.command == "market" and args.market_view:
+        return "subnet"
+    if args.command == "subnet" and args.op and args.op not in ("prepare-reveal", "list", "uid-limits", "buy-plan"):
+        return "subnet"
+
+
+def check_action_network(args, kind):
+    chain = chain_for(args)
+    if kind == "payee":
+        require_payee_support(chain)
+    elif chain.genesis == MAINNET_GENESIS:
+        height, block = chain.head()
+        require(height and consensus(chain, block)["pos"], silt_subnet.SUBNET_HELP)
+
+
+def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availability=False):
     p = ClientParser(prog=prog, usage="%(prog)s [OPTIONS] COMMAND ...",
-                     description="Manage Silt wallets, staking, mining and subnets.",
+                     description=("During mainnet mining, check balances, send spendable SILT, self-bond, or nominate. "
+                                  "Mining and validation require the separate node executable.\n" + silt_subnet.SUBNET_HELP),
                      epilog="Quick start\n  siltcli wallet balance\n  siltcli wallet transfer"
                             "\n  siltcli stake list\n  siltcli subnet list\n  siltcli config get")
     p.set_defaults(home=None, network=None, account=None,
@@ -856,9 +901,9 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False):
     rotate.add_argument("--session-key", type=Path, help="existing replacement session key; defaults to a fresh key")
     nom = sub.add_parser("nominate", help="stake additional SILT with one or more validator staking addresses")
     nom.add_argument("--reward-destination", choices=("free", "staked"),
-                     help="choose where future native rewards go in the same transaction (default: keep current choice)")
-    payee = sub.add_parser("set-payee", help="change the destination of future SILT staking rewards")
-    payee.add_argument("destination", nargs="?", choices=("free", "staked"))
+                     help="choose a reward destination on runtime v34 or later (default: keep current choice)")
+    payee = sub.add_parser("set-payee", help="change future SILT staking rewards (runtime v34 or later)", description="Choose a reward destination on runtime v34 or later.")
+    payee.add_argument("destination", nargs="?", choices=("free", "staked"), help="reward destination (requires runtime v34 or later)")
     nom.add_argument("amount", nargs="?", type=amount_grains, help="additional SILT to stake, e.g. 0.25")
     nom.add_argument("targets", nargs="*", help="one to 16 validator staking addresses")
     nom.add_argument("--replace-targets", action="store_true", help="also reassign your existing nomination to these targets")
@@ -932,7 +977,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False):
             ("bond", "bond", b, "bond SILT to become a chain validator"),
             ("remove", "unbond", unbond, "unstake nominated SILT or a validator self-bond"),
             ("withdraw", "withdraw", wd, "withdraw mature, released stake"),
-            ("set-payee", "set-payee", payee, "choose free balance or automatic restaking"),
+            ("set-payee", "set-payee", payee, "choose free balance or automatic restaking (runtime v34 or later)"),
             ("rewards", "rewards", rewards, "show finalized staking earnings")):
         action = actions.add_parser(alias, parents=[original], add_help=False, help=description)
         action.set_defaults(command=target)
@@ -942,7 +987,14 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False):
             action.add_argument("--validator", action="append", help="validator staking address (repeatable)")
     words = list(sys.argv[1:] if argv is None else argv)
     if guide:
-        words = collect_arguments(p, words, guided_requirements)
+        def before_inputs(partial):
+            kind = availability_kind(partial)
+            if kind:
+                select_network(partial, p, read_config(), True)
+                ensure_mainnet_tls(partial, words)
+                check_action_network(partial, kind)
+
+        words = collect_arguments(p, words, guided_requirements, before_inputs if check_availability else None)
     args = p.parse_args(words)
     if getattr(args, "yes", False) and getattr(args, "dry_run", False):
         p.error("use either --yes or --dry-run")
@@ -964,7 +1016,6 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False):
             if args.targets:
                 p.error("specify validators using --validator or positional addresses")
             args.targets = validators
-    common_reads = args.command in ("status", "stake", "validators", "market") or getattr(args, "stake_action", None) == "rewards"
     if not grouped_stake:
         if args.command in ("nominate", "bond", "unbond", "unstake") and args.amount is None:
             p.error("an amount in SILT is required")
@@ -974,24 +1025,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False):
             p.error("choose a reward destination: free or staked")
     online_wallet = args.command == "wallet" and args.wallet_action in ("transfer", "balance")
     if not defaults:
-        if args.network is None:
-            args.rpc = args.rpc or os.getenv("SILT_RPC")
-            args.genesis = args.genesis or os.getenv("SILT_GENESIS")
-            if not args.rpc and not args.genesis:
-                args.network = stored.get("network")
-        everyday = online_wallet or grouped_stake or common_reads or (
-            args.command == "subnet" and (args.op in silt_subnet.READS or args.op in silt_subnet.REVIEWABLE))
-        if guide and interactive(words):
-            everyday = (everyday or (args.command == "subnet" and args.op != "prepare-reveal")
-                        or args.command in ("transfer", "bond", "nominate", "unbond", "unstake", "withdraw",
-                                            "set-payee", "rotate-session"))
-        if args.network == "mainnet" or (everyday and args.network is None and not args.rpc and not args.genesis):
-            if args.genesis and normalize_hash(args.genesis) != MAINNET_GENESIS:
-                p.error("the supplied genesis differs from Silt mainnet")
-            args.rpc = args.rpc or MAINNET_RPC
-            args.genesis = MAINNET_GENESIS
-        else:
-            args.rpc = args.rpc or "http://127.0.0.1:9944"
+        select_network(args, p, stored, guide and interactive(words))
     elif args.network:
         p.error("the Docker launcher already selects the network")
     if defaults and (getattr(args, "config_action", None) or getattr(args, "address_action", None)):
@@ -1085,8 +1119,7 @@ def cancel_action():
     print("Action cancelled.")
 
 
-def main():
-    args = parse_args(guide=True)
+def ensure_mainnet_tls(args, words):
     # Apple's system Python cannot negotiate the mainnet gateway's TLS 1.3.
     # Only these native wallet operations are independent of interpreter-specific plugins.
     native_online = (args.command in ("transfer", "status", "stake", "nominate", "unbond", "set-payee",
@@ -1099,9 +1132,17 @@ def main():
             if candidate and subprocess.run(
                     [candidate, "-I", "-c", "import ssl, sys; sys.exit(not ssl.HAS_TLSv1_3)"],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-                os.execv(candidate, [candidate, __file__, *args.guided_words])
+                os.execv(candidate, [candidate, __file__, *words])
         raise ValueError("mainnet requires TLS 1.3. Install a current Python 3 from python.org or Homebrew.")
+
+
+def main():
+    args = parse_args(guide=True, check_availability=True)
+    ensure_mainnet_tls(args, args.guided_words)
     require(args.timeout > 0, "timeout must be positive")
+    kind = availability_kind(args)
+    if kind and not interactive(args.guided_words):
+        check_action_network(args, kind)
     if args.command == "config":
         if args.config_action != "get" and not confirm_action(args, "Change saved CLI settings"):
             return cancel_action()
@@ -1125,6 +1166,8 @@ def main():
             if "name" in identity:
                 result["walletName"] = identity["name"]
         message = None if args.json else format_status(result)
+        if message and chain.genesis == MAINNET_GENESIS and result["phase"] == "PoW":
+            message += "\nDuring mining you can transfer spendable SILT, self-bond and nominate. " + silt_subnet.SUBNET_HELP
     elif args.command == "market":
         chain = chain_for(args)
         owner = None
@@ -1162,6 +1205,8 @@ def main():
             message = transaction_summary(result) if result["state"] == "preview" else "Transaction cancelled."
         else:
             message = None if args.json else silt_subnet.format_result(args, result)
+            if message and args.op == "list" and not result["subnets"] and chain.genesis == MAINNET_GENESIS:
+                message += "\n" + silt_subnet.SUBNET_HELP
     elif args.command == "election":
         result = election(chain_for(args))
         message = "Waiting for the first funded election."

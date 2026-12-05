@@ -4,7 +4,7 @@ The Silt CLI can generate a password-protected account offline and connect to a 
 
 ## Apple Silicon prerelease
 
-Use the signed Apple Silicon wheel to run `siltcli` without Docker. The release page explains how to verify the manifest signature and wheel hash before installation. [Download and verify siltcli 1.0.0rc3](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc3-macos-arm64)
+Use the signed Apple Silicon wheel to run `siltcli` without Docker. The release page explains how to verify the manifest signature and wheel hash before installation. [Download and verify siltcli 1.0.0rc4](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc4-macos-arm64)
 
 ## Install a verified wheel
 

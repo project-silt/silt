@@ -1,5 +1,6 @@
 """Read one page of funded orders at a finalized Silt block."""
 import re
+from silt_subnet import SUBNET_HELP
 from sdk_wallet import normalize_hash, require, supports_runtime
 
 U64_MAX = (1 << 64) - 1
@@ -10,7 +11,7 @@ def priority(side, price, order_id):
 
 
 def arguments(commands):
-    market = commands.add_parser("market", help="read a finalized alpha/SILT order book")
+    market = commands.add_parser("market", help="read a finalized alpha/SILT order book", description=SUBNET_HELP)
     pages = market.add_subparsers(dest="market_view", title="market views", metavar="VIEW")
     book = pages.add_parser("book", help="page through the best bids or asks for one pair")
     book.add_argument("--side", choices=("bid", "ask"), required=True)
@@ -19,6 +20,7 @@ def arguments(commands):
     own.add_argument("--address", help="public maker address (defaults to the selected wallet)")
     own.add_argument("--after", type=int, help="exclusive order ID")
     for parser in (book, own):
+        parser.epilog = SUBNET_HELP
         parser.add_argument("ticker", help="alpha ticker")
         parser.add_argument("--limit", type=int, default=16, help="orders on this page (1–64)")
         parser.add_argument("--at", help="finalized block hash; reuse it when following a cursor")

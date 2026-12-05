@@ -76,7 +76,7 @@ def approve(title, rows):
     return sys.stdin.readline().strip().lower() in ("y", "yes")
 
 
-def collect_arguments(parser, words, extra_required=None):
+def collect_arguments(parser, words, extra_required=None, before_inputs=None):
     """Use a permissive inspection pass to find the selected leaf and supplied values.
 
     Only terminal invocations take this path. The real parser still processes
@@ -129,6 +129,8 @@ def collect_arguments(parser, words, extra_required=None):
 
     if unknown:
         return words
+    if before_inputs:
+        before_inputs(partial)
     current = parsers[partial._guide_path]
     required = set(extra_required(partial._guide_path, partial))
     choices = {action: group for group in current._mutually_exclusive_groups if group.required

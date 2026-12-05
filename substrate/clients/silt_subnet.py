@@ -257,9 +257,14 @@ def single_transaction(op):
     return op not in READS and op not in ("prepare-reveal", "burn", "relay-grades")
 
 
+SUBNET_HELP = ("Mainnet subnet registration opens after the first finalized staking block. "
+               "Trading needs a registered subnet and funded orders. "
+               "Practice on your own staking localnet, or view the test-token replay at https://localnet.siltapp.io/#trade.")
+
+
 def arguments(parser, amount, execution_options=None):
     commands = parser.add_parser("subnet", aliases=["subnets"], help="find subnets, stake alpha and manage participants",
-                                 usage="%(prog)s [OPTIONS] ACTION ...",
+                                 usage="%(prog)s [OPTIONS] ACTION ...", description=SUBNET_HELP,
                                  epilog="Start here\n  siltcli subnet list\n  siltcli subnet metagraph TICKER"
                                         "\n  siltcli subnet stake TICKER VALIDATOR AMOUNT --dry-run")
     commands.set_defaults(command="subnet")
@@ -326,7 +331,7 @@ def arguments(parser, amount, execution_options=None):
         "cancel-buy-plan": "stop automatic purchases and return unused SILT",
     }.items():
         aliases = {"enroll": ["register"], "weights": ["set-weights"], "metagraph": ["show"], "withdraw": ["unstake"]}
-        p = group.add_parser(name, aliases=aliases.get(name, []), help=help_text)
+        p = group.add_parser(name, aliases=aliases.get(name, []), help=help_text, description=help_text, epilog=SUBNET_HELP)
         p.set_defaults(op=name)
         if execution_options and single_transaction(name):
             execution_options(p)

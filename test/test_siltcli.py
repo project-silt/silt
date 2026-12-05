@@ -606,6 +606,26 @@ class GuidedArguments(unittest.TestCase):
                 parsed = cli.parse_args(words)
                 self.assertIsInstance(parsed, argparse.Namespace)
 
+    def test_subnet_guidance_precedes_interactive_inputs(self):
+        chain = Mock(genesis=cli.MAINNET_GENESIS)
+        chain.head.return_value = (0, cli.MAINNET_GENESIS)
+        with patch.object(cli, "chain_for", return_value=chain), patch.object(cli, "ensure_mainnet_tls"), \
+                patch("sys.stdin.isatty", return_value=True), patch("silt_cli_guide.prompt") as ask:
+            with self.assertRaisesRegex(ValueError, "first finalized staking block"):
+                cli.parse_args(["--network", "mainnet", "subnet", "buy-stake"], guide=True, check_availability=True)
+            ask.assert_not_called()
+
+    def test_subnet_availability_follows_chain_identity_and_finalized_state(self):
+        chain = Mock(genesis="local")
+        with patch.object(cli, "chain_for", return_value=chain), patch.object(cli, "consensus") as consensus:
+            cli.check_action_network(argparse.Namespace(), "subnet")
+            chain.head.assert_not_called()
+            chain.genesis = cli.MAINNET_GENESIS
+            chain.head.return_value = (400001, "finalized")
+            consensus.return_value = {"pos": True}
+            cli.check_action_network(argparse.Namespace(), "subnet")
+            consensus.assert_called_once_with(chain, "finalized")
+
     def test_guided_prompt_preserves_spaces_and_separates_native_node_arguments(self):
         from silt_cli_guide import collect_arguments
         parser = argparse.ArgumentParser()
