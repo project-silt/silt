@@ -128,8 +128,10 @@ sdk_version!(31);
 // A distinct spec name prevents an ordinary v31 code upgrade from locking legacy funds.
 #[cfg(all(feature = "quantum-accounts-v32", not(feature = "aligned-slots-v33")))]
 sdk_version!(32, "silt-pq");
-#[cfg(feature = "aligned-slots-v33")]
+#[cfg(all(feature = "aligned-slots-v33", not(feature = "staking-payee-v34")))]
 sdk_version!(33, "silt-pq");
+#[cfg(feature = "staking-payee-v34")]
+sdk_version!(34, "silt-pq");
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 
@@ -476,7 +478,13 @@ fn include_tx(tx: &SignedTx) -> Result<(), String> {
         && succeeded
         && matches!(tx.action, Action::Bond { .. } | Action::Nominate { .. });
     #[cfg(feature = "instant-exit-v29")]
-    { pending.changed_stake |= matches!(pending.stage, Stage::Pow(_)) && succeeded && staking::instant::mining_call(&tx.action); }
+    {
+        let changes_funding = staking::instant::mining_call(&tx.action);
+        #[cfg(feature = "staking-payee-v34")]
+        let changes_funding = changes_funding && !matches!(&tx.action,
+            Action::Paid { call: EconomicCall::Stake(staking::StakeCall::SetPayee { .. }), .. });
+        pending.changed_stake |= matches!(pending.stage, Stage::Pow(_)) && succeeded && changes_funding;
+    }
     pending.transactions = count;
     pending.bytes = bytes as u32;
     transactions::Current::<Runtime>::put(pending);

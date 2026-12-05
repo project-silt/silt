@@ -201,22 +201,22 @@ pub fn dispatch(owner: &Account, _height: u32, call: &RewardBuyCall) -> Result<(
 
 /// Called only from the PoS elected-exposure payout, inside block execution's
 /// storage transaction. Existing wallet balances, transfers and PoW rewards never enter here.
-pub fn credit_staking_reward(owner: &Account, payout: u64, height: u32) -> Result<()> {
+pub(crate) fn reserve_purchase(owner: &Account, payout: u64, height: u32) -> Result<u64> {
     let Some(mut plan) = Plans::get(owner) else {
-        return add_balance(owner, payout);
+        return Ok(payout);
     };
     let scaled = u128::from(payout) * u128::from(plan.bps) + u128::from(plan.carry);
     let whole = (scaled / u128::from(BASIS)) as u64;
     let carry = (scaled % u128::from(BASIS)) as u16;
     let reserve = whole.min(plan.max_spend - plan.pending);
     if reserve == 0 && carry == plan.carry {
-        return add_balance(owner, payout);
+        return Ok(payout);
     }
     if reserve > 0 {
         if plan.next_execution.is_none() {
             let Some(due) = height.checked_add(INTERVAL_BLOCKS - 1) else {
                 // There is no representable future settlement period.
-                return add_balance(owner, payout);
+                return Ok(payout);
             };
             enqueue(owner)?;
             plan.next_execution = Some(due);
@@ -230,7 +230,20 @@ pub fn credit_staking_reward(owner: &Account, payout: u64, height: u32) -> Resul
     }
     plan.carry = carry;
     Plans::insert(owner, plan);
-    add_balance(owner, payout - reserve)
+    Ok(payout - reserve)
+}
+
+#[cfg(any(test, not(feature = "staking-payee-v34")))]
+pub fn credit_staking_reward(owner: &Account, payout: u64, height: u32) -> Result<()> {
+    let liquid = reserve_purchase(owner, payout, height)?;
+    #[cfg(feature = "staking-payee-v34")]
+    {
+        let mut batch = crate::staking::payee::Payout::new();
+        batch.credit(owner, liquid)?;
+        batch.finish()
+    }
+    #[cfg(not(feature = "staking-payee-v34"))]
+    add_balance(owner, liquid)
 }
 
 /// If several owners are due together they execute in FIFO order over successive

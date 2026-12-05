@@ -303,3 +303,26 @@ fn exact_buy_rolls_back_without_fill_when_price_budget_depth_or_funds_are_short(
         subnets::audit(&asset, market::token_escrow(&asset)).unwrap();
     });
 }
+
+#[cfg(feature = "staking-payee-v34")]
+#[test]
+fn native_payee_reserves_only_the_buy_slice_and_returns_unfilled_budget_to_free() {
+    use crate::{staking::payee, Bonds, Nominees};
+    sp_io::TestExternalities::default().execute_with(|| {
+        let asset = earned_asset();
+        Bonds::<Runtime>::insert(BUYER, 100);
+        Nominees::<Runtime>::insert(BUYER, (100u64, vec![OTHER]));
+        payee::set(&BUYER, payee::Destination::Staked).unwrap();
+        dispatch(&BUYER, 9, &config(&asset, 1000, 5, 100)).unwrap();
+        credit_staking_reward(&BUYER, 101, 10).unwrap();
+        // Ten grains go to the buy plan. Forty-five go to the bond, 46 to the nomination.
+        assert_eq!(native_escrow(), 10);
+        assert_eq!(Free::<Runtime>::get(BUYER), 0);
+        assert_eq!(Bonds::<Runtime>::get(BUYER), 145);
+        assert_eq!(Nominees::<Runtime>::get(BUYER), Some((146, vec![OTHER])));
+        on_block(10 + INTERVAL_BLOCKS - 1).unwrap();
+        assert_eq!(native_escrow(), 0);
+        assert_eq!(Free::<Runtime>::get(BUYER), 10);
+        assert_eq!(subnets::balance(&asset, &BUYER), 0);
+    });
+}

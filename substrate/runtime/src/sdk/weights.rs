@@ -195,6 +195,16 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
         }
     }
     let base = Weight::from_parts(time + books * BOOK_REF_TIME, 32 * 1024 + books * BOOK_PROOF);
+    #[cfg(feature = "staking-payee-v34")]
+    let base = if matches!(&tx.action, Action::Bond { .. } | Action::Nominate { .. } | Action::Paid {
+        call: EconomicCall::Stake(staking::StakeCall::SetPayee { .. } | staking::StakeCall::NominateWithPayee { .. }
+            | staking::StakeCall::BondWithSigner { .. } | staking::StakeCall::UnbondSelf { .. }
+            | staking::StakeCall::UnbondNomination { .. }), ..
+    }) {
+        // Changing any role or reward preference may read and rewrite a
+        // 1,024-account directory (33 bytes per entry plus trie overhead).
+        base.saturating_add(Weight::from_parts(2 * MILLISECOND, 40 * 1024))
+    } else { base };
     #[cfg(feature = "stake-layout-v25")]
     let base = if matches!(tx.action, Action::Paid { call: EconomicCall::Delegation(_), .. }) {
         // A switch can update two positions. Holders can exit while the old map is drained.
@@ -257,6 +267,15 @@ fn base(stage: Stage, height: u32) -> Weight {
             // With a full proof, every elected allocation is processed. One
             // owner may self-bond and also allocate across MAX_NOMINEES seats.
             // Dense 1,024-owner/16-seat first enqueues exceeded the sparse budget.
+            #[cfg(feature = "staking-payee-v34")]
+            {
+                // One bounded directory read replaces lookup per owner; bucket totals
+                // are updated once per block. Compared with a free payout a nomination
+                // row adds at most 16 targets, and a dual-role owner adds a second row.
+                time += 2 * MILLISECOND;
+                let dual = elected.min((positions + MAX_BLOCK_TRANSACTIONS as u64) / 2);
+                proof += 36 * 1024 + elected * 544 + dual * 2048;
+            }
             let extra_seats = u64::from(spec.seats.saturating_sub(1)).min(MAX_NOMINEES as u64);
             let per_owner = 350_000_000 + extra_seats * 20_000_000;
             time = time.saturating_add(elected.saturating_mul(per_owner));
@@ -371,6 +390,17 @@ fn busiest_ordinary_staking_block_reserves_the_whole_epoch_budget() {
         // Add precisely the other two jobs that a busy production block can owe.
         assert!(subnets::index_pending());
         assert!(!delegation::deferred::has_ready() && !reward_buy::due(1));
+        #[cfg(feature = "staking-payee-v34")]
+        for index in 0..funded {
+            let owner = sp_io::hashing::blake2_256(&index.to_le_bytes());
+            if index < u64::from(MAX_SEATS) {
+                Bonds::<Runtime>::insert(owner, 1);
+            } else {
+                let target = sp_io::hashing::blake2_256(&0u64.to_le_bytes());
+                Nominees::<Runtime>::insert(owner, (1u64, vec![target]));
+            }
+            staking::payee::set(&owner, staking::payee::Destination::Staked).unwrap();
+        }
         let busy = base(Stage::Pos, 1).saturating_add(maintenance(true, false, true));
         #[cfg(feature = "stake-layout-v25")]
         let busy = busy.saturating_add(delegation::member_layout::access_weight(

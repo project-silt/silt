@@ -349,10 +349,14 @@ pub(super) fn capacity(code: &RuntimeCode, engine: &Engine, dir: &std::path::Pat
         "turnover_1024",
         "certificate_64",
         "reward_1024",
+        "payee_reward_1024",
         // Repeat the same first election after the remaining seven cases to
         // distinguish host startup work from the steady-state guest call.
         "founding_64_warm",
     ] {
+        if label == "payee_reward_1024" && !dir.join("payee_reward_1024.scale").is_file() {
+            continue;
+        }
         let fixture_label = label.strip_suffix("_warm").unwrap_or(label);
         let data = fs::read(dir.join(format!("{fixture_label}.scale")))?;
         let (records, method, input, expected, expected_root) =

@@ -13,6 +13,8 @@ use silt_consensus::{
 
 #[cfg(feature = "instant-exit-v29")]
 pub(crate) mod instant;
+#[cfg(feature = "staking-payee-wire")]
+pub mod payee;
 
 pub const SESSION_LENGTH: u32 = 16;
 pub const UNBOND_DELAY: u32 = 32;
@@ -102,6 +104,12 @@ pub enum StakeCall {
         key: Account,
         proof: Vote,
     },
+    #[cfg(feature = "staking-payee-wire")]
+    #[codec(index = 8)]
+    SetPayee { destination: payee::Destination },
+    #[cfg(feature = "staking-payee-wire")]
+    #[codec(index = 9)]
+    NominateWithPayee { amount: u64, targets: Targets, destination: payee::Destination },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Encode, Decode, Serialize)]
@@ -238,6 +246,8 @@ fn unbond(
             .ok_or("insufficient validator bond")?;
         if remaining == 0 {
             Bonds::<Runtime>::remove(stash);
+            #[cfg(feature = "staking-payee-v34")]
+            payee::refresh(stash);
             #[cfg(feature = "instant-exit-v29")]
             let signing = if instant::active() {
                 instant::currently_signs(stash)
@@ -260,6 +270,8 @@ fn unbond(
         let remaining = old.checked_sub(amount).ok_or("insufficient nomination")?;
         if remaining == 0 {
             Nominees::<Runtime>::remove(stash);
+            #[cfg(feature = "staking-payee-v34")]
+            payee::refresh(stash);
         } else {
             Nominees::<Runtime>::insert(stash, (remaining, targets));
         }
@@ -521,6 +533,17 @@ pub fn dispatch(
             StakeCall::BondWithSigner { .. } => {
                 Err("bond with a separate signer requires v31".into())
             }
+            #[cfg(feature = "staking-payee-v34")]
+            StakeCall::SetPayee { destination } => payee::set(actor, *destination),
+            #[cfg(feature = "staking-payee-v34")]
+            StakeCall::NominateWithPayee { amount, targets, destination } => {
+                crate::basic_action(spec, actor, &crate::Action::Nominate {
+                    amount: *amount, targets: targets.to_vec()
+                }).and_then(|()| payee::set(actor, *destination))
+            }
+            #[cfg(all(feature = "staking-payee-wire", not(feature = "staking-payee-v34")))]
+            StakeCall::SetPayee { .. } | StakeCall::NominateWithPayee { .. } =>
+                Err("staking reward destinations are unavailable on this runtime".into()),
             StakeCall::Report { evidence } => report(genesis, height, evidence),
         };
         if result.is_ok() {
