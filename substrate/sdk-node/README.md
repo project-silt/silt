@@ -1,8 +1,14 @@
 # Silt SDK node
 
+## Join public mainnet
+
+To sync an observer or mine SILT, verify the signed founding release and use its raw chain specification (`silt-mainnet.raw.json`) with the published bootnodes. Compare your node’s block-zero hash with the verified mainnet genesis before mining. The joining guide provides the release, peer addresses, and commands. [Join Silt mainnet](../../docs/join.md)
+
+## Start an independent test network
+
 This node uses the Polkadot SDK client, ParityDB, Wasm executor, transaction pool, public JSON-RPC, litep2p network and import queue. The Silt queue verifies SHA-384 mining work and stake-elected ML-DSA-65 checkpoint certificates. Nodes execute the runtime stored in the chain. The standalone testnet uses generic SS58 prefix 42 and a Silt-compatible signer.
 
-Build the SDK node with Cargo and a protobuf compiler available on the build path. The operator package includes the tested runtime Wasm and launch parameters. To generate the raw SDK chain specification and start a node, run the following commands with your selected paths.
+Build the SDK node with Cargo and a protobuf compiler available on the build path. The operator package includes the tested runtime Wasm and launch parameters. To generate a raw chain specification for your own test network and start its node, run the following commands with your selected paths.
 
 ```sh
 silt-sdk-node build-spec --parameters parameters.json --runtime-wasm silt_runtime.wasm > raw.json

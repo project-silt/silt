@@ -2,18 +2,22 @@
 
 Silt is a universal incentive layer for any kind of task. A subnet defines the work, chooses how to grade it and pays contributors in its own token, called **alpha**. The shared blockchain secures accounts, verifies payouts and settles trades. **SILT** pays the people who secure the chain and is the quote currency for every alpha trading pair. [Read the litepaper](OVERVIEW.md)
 
+**Public mainnet is in its mining phase.** You can sync a node, mine SILT, look up balances, and use siltcli to transfer spendable SILT, bond or nominate. The explorer shows both the latest mined block and the finalized height. Subnet registration opens after the first finalized nominated proof-of-stake (NPoS) block. [Join mainnet](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
+
+**Try subnet payouts and trading on localnet.** The Stocktensor payout walkthrough and the VEC/SCI order books come from two separate test runs. The hosted demos replay those results with test tokens. [Stocktensor replay](https://localnet.siltapp.io/#subnets/recorded/SN1) · [Trading simulation](https://localnet.siltapp.io/#trade)
+
 ## Start here
 
 | I want to… | Where to start |
 | --- | --- |
-| Join mainnet and mine SILT | [Verify the signed founding release, sync and start mining](docs/join.md) |
-| Bring a Bittensor subnet to Silt | [Port a miner and validator, stake alpha and verify a payout](docs/bittensor-pilot.md) |
-| Launch the network or run a node | [Prepare genesis, mine, and bring validators online](docs/launch.md) |
+| Run a mainnet node or mine SILT | [Verify the signed founding release, sync and start mining](docs/join.md) |
+| Pilot a Bittensor subnet on a practice chain | [Port a miner and validator, stake alpha and verify a payout](docs/bittensor-pilot.md) |
+| Review the founding launch procedure | [Prepare genesis and bring validators online](docs/launch.md) |
 | Understand the supply and the handoff | [SILT issuance, burns and election requirements](docs/tokenomics.md) |
-| Create an account, mine or nominate a chain validator | [Use siltcli](docs/siltcli.md) |
-| Hold tokens, stake or trade in a browser | [Set up Silt Wallet](docs/browser-wallet.md) |
-| Buy alpha or pay a chain fee with it | [Order books, lot sizes and fee quotes](docs/alpha-markets.md) |
-| Check what has been tested before launch | [Audit and release conditions](docs/review.md) |
+| Create an account, mine or nominate a validator candidate | [Use siltcli](docs/siltcli.md) |
+| Create a browser wallet or watch a mainnet address | [Set up Silt Wallet](docs/browser-wallet.md) |
+| Learn how alpha trading and fees work after subnet registration opens | [Order books, lot sizes and fee quotes](docs/alpha-markets.md) |
+| Check what has been verified | [Mainnet observations and local rehearsals](docs/review.md) |
 
 ## How the pieces fit together
 
@@ -33,6 +37,6 @@ cd silt
 ./siltcli --help
 ```
 
-Follow the launch guide for node binaries and network parameters. The JavaScript code in `src/` is an executable economic model. Run its tests with `npm test`. Run the Python client and operator tests with `python3 -B -m unittest discover -s test`. The [handbook](https://project-silt.github.io/docs/) is built from [docs](docs/README.md). [Report a security issue](SECURITY.md)
+Use the [mainnet joining guide](docs/join.md) for the signed node release, raw chain specification and bootnodes. The JavaScript code in `src/` is an executable economic model. Run its tests with `npm test`. Run the Python client and operator tests with `python3 -B -m unittest discover -s test`. The [handbook](https://siltnetwork.org/docs/) is built from [docs](docs/README.md). [Report a security issue](SECURITY.md)
 
 Silt's original code is licensed under [Apache-2.0](LICENSE). Retain the [third-party notices](NOTICE) when redistributing it. The wallet carries its own license and notices.
