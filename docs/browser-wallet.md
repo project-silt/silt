@@ -8,9 +8,9 @@ Create an ML-DSA-65 Silt account to receive SILT or alpha on Silt. A password en
 
 1. Download the wallet ZIP, checksum, checksum signature and public key from the wallet release. Compare the public-key fingerprint with a copy obtained through an independent channel. Follow the release’s verification commands, then extract the verified ZIP. In desktop Chrome 131 or newer, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. [Latest signed wallet and verification commands](https://github.com/project-silt/wallet/releases/latest)
 2. In the welcome tab, select **Get Started**. Choose a password and confirm it. To follow an existing mining account, choose **Watch a Silt address** when you reach account setup, paste its public receiving address and open its portfolio. To create an account that can sign, continue below.
-3. Choose **Create a new account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses ML-DSA-65. Someone who knows the recovery words can restore and spend from it.
+3. Choose **Create a Silt account**. Reveal the **24 recovery words**, record them privately in order, select **I saved my recovery phrase**, and answer the backup check. The new account uses ML-DSA-65. Someone who knows the recovery words can restore and spend from it.
 4. Open **Receive** and copy the address under **Receive on Silt**. The same address receives SILT and subnet alpha. In the toolbar popup choose **Fullscreen** to open the dashboard in a tab. These actions work offline. The portfolio can show a dash for the balance until the node is reachable.
-5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore Silt recovery phrase**. Compare the complete receiving address with the first profile before funding either one.
+5. In the popup choose **More → Lock Wallet**. Reopen it and enter your password to unlock. To rehearse recovery, use a second practice browser profile, load the same extension, make a new vault password and choose **Restore a recovery phrase**. Compare the complete receiving address with the first profile before funding either one.
 
 For an unpacked installation, verify the release and replace or rebuild the files in the same directory, click **Reload** on the existing Silt Wallet extension card and reopen the dashboard. This installation uses manual updates. Back up the recovery phrase before replacing a profile or removing the extension.
 
@@ -18,28 +18,30 @@ For an unpacked installation, verify the release and replace or rebuild the file
 
 | Starting point | Wallet action | How to recover or use it |
 | --- | --- | --- |
-| New Silt account | **Create a new account** | The 24 Silt recovery words recreate its ML-DSA-65 receiving address. |
-| Existing Silt browser account | **Restore Silt recovery phrase** or **Import encrypted Silt backup** | Restore with the phrase, or supply the encrypted Silt JSON and its backup password. The new vault has its own password. |
-| Moving from Bittensor | **Create a new account** | Share the new Silt receiving address. Your Finney account and balances stay on Finney. |
+| New Silt account | **Create a Silt account** | The 24 Silt recovery words recreate its ML-DSA-65 receiving address. |
+| Existing Silt browser account | **Restore a recovery phrase** or **Import encrypted Silt backup** | Restore with the phrase, or supply the encrypted Silt JSON and its backup password. The new vault has its own password. |
+| Moving from Bittensor | **Create a Silt account** | Share the new Silt receiving address. Your Finney account and balances stay on Finney. |
 | Wallet created with siltcli | Choose **Watch a Silt address** during setup or under **Add Account** | Paste the public receiving address from `wallet show`. The account’s private key stays with the CLI. The encrypted backup import screen also links to the watch-only form. |
 
-A watch-only account can inspect the ledger and share a receiving address. Its **Send** control is disabled. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
+A watch-only account can inspect the ledger and share a receiving address. To send funds from that address, restore its recovery phrase or encrypted backup as a signing account. For a signing account, its individual account menu offers encrypted backup export. Keep recovery words, backups, keys and passwords out of messages and support screenshots. [CLI accounts](siltcli.md)
 
 ## Connect to a network
 
-In the mainnet wallet, open the gear in the Silt portfolio. **Silt mainnet** shows the HTTPS endpoint and the genesis hash pinned when the wallet was built. Compare that hash with the verified chain release and select **Connect network**. The wallet checks the node before displaying balances. An unavailable endpoint or a different genesis stops the connection.
+The released wallet connects to Silt mainnet automatically and checks the node against its pinned genesis hash before showing balances. If balances fail to load, choose **Retry**. Open **Silt Network** to see which network is selected.
 
-To use your own node on this computer, choose **Personal localnet** for port 9944 or **Custom local node** for another loopback port. Compare its genesis hash with the startup output. The wallet saves the accepted hash separately for each endpoint. An address has a separate balance on each chain.
+For a practice chain, open **Silt Network → Advanced**. Choose **Personal localnet** for port 9944, **Private testnet** for port 19945, or **Custom local node** for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose **Connect local node**. Each chain has its own balances. To switch back, open **Silt Network** and choose **Use Silt mainnet**.
 
 During PoW, a watch-only account or a signing account can show its free SILT and pending mining rewards. Wallet transaction signing opens after the first finalized NPoS block. Use the node to mine and siltcli for supported PoW transactions, including bonding as a validator candidate. [Mine and nominate with siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
 
 ## Send and pay a fee with alpha
 
-Open **Send**, choose the asset, paste a Silt receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. For example, a GAMMA holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
+Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. For example, a GAMMA holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
 
 Review the amount to send, maximum alpha that can be sold for the fee, minimum sale price, quoted SILT change and expiry. If a fee quote is unavailable, the wallet stops before asking for a signature. With a usable quote, enter the vault password and choose **Sign and submit**. Follow the receipt until finalization. If the quote expires or the book changes, review the new terms. [Alpha Market fees](alpha-markets.md#pay-network-fees-with-alpha)
 
 ## Read the portfolio
+
+Open **Recent transactions** for the selected account to see incoming and outgoing SILT and subnet-token transfers. Open a transfer to check the sender, amount, block and chain status. **All Accounts** lists your signing and watched accounts. Select one to inspect its balances and history.
 
 | Page | What you can do |
 | --- | --- |

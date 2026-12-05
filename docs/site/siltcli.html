@@ -22,52 +22,96 @@
 <div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Join mainnet</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>Use siltcli</div><article><h1 id="use-siltcli">Use siltcli</h1>
 <p>Use the CLI to create a spending account, mine to a receiving address, run an elected validator, nominate a validator or stake a subnet's alpha. If you only want to hold or trade tokens, you can use the <a href="browser-wallet.html">browser wallet</a>.</p>
 <h2 id="install-and-create-an-account">Install and create an account</h2>
-<p>Start from the verified release source. The checkout launcher needs Python 3.9 or later, <code>silt-wallet</code> and its companion <code>silt-custody</code>. Put the native tools on your path or point <code>SILT_WALLET_BIN</code> at the wallet binary. Mining and validating also require <code>silt-sdk-node</code>. The Apple Silicon wheel packages the CLI and the native wallet tools together. When using an installed wheel, replace <code>./siltcli</code> below with <code>siltcli</code>. <a href="launch.html">Mainnet build and release</a> · <a href="https://github.com/project-silt/silt/blob/main/packages/silt-cli/README.md">CLI packaging</a></p>
-<pre><code class="language-sh">./siltcli --account miner wallet create
-./siltcli --account miner wallet show
-./siltcli --account miner wallet verify-backup
+<p>On an Apple Silicon Mac, use the signed siltcli 1.0.0rc3 wheel. Download the wheel, <code>release.json</code>, <code>release.sig</code> and <code>release-public.pem</code> into one directory. Compare the release-key fingerprint with an independently trusted copy and run the release’s <strong>Verify the Mac download</strong> check with Node.js 26.5 or later. Continue when it prints <code>Verified</code> for the wheel. <a href="https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc3-macos-arm64">Download and verify siltcli for Apple Silicon</a></p>
+<p>From that directory, use Python 3.9 or later to install the verified wheel and activate its environment for this terminal.</p>
+<pre><code class="language-sh">python3 -m venv silt-env
+source silt-env/bin/activate
+python -m pip install --no-index --no-deps ./project_silt_cli-1.0.0rc3-py3-none-macosx_11_0_arm64.whl
 </code></pre>
-<p>Choose a password at the hidden prompt. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. The default wallet home is <code>~/.siltcli</code>. To use a different directory, put <code>--home PATH</code> before the command. <code>miner</code> is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.</p>
+<p>The wheel includes the native wallet tools. Mining and validating also require the separate <code>silt-sdk-node</code> executable. If you use a verified source checkout, run the examples with <code>./siltcli</code> from the repository root and put <code>silt-wallet</code> and <code>silt-custody</code> on your path. <a href="join.html">Node setup</a> · <a href="https://github.com/project-silt/silt/blob/main/packages/silt-cli/README.md">CLI packaging and source setup</a></p>
+<pre><code class="language-sh">siltcli wallet
+siltcli --account miner wallet create
+siltcli --account miner wallet show
+siltcli --account miner wallet verify-backup
+</code></pre>
+<p><code>siltcli wallet</code> shows the selected account, wallet directory and local receiving addresses offline. Use <code>siltcli wallet --help</code> to see the actions or <code>siltcli wallet --json</code> to get the list as JSON. The default wallet home is <code>~/.siltcli</code>. An existing operator wallet at <code>~/silt-mainnet/keys</code> is used when <code>~/.siltcli</code> is absent. Override the path with <code>--wallet-path</code> or <code>SILTCLI_HOME</code>. Client options work before or after an action, so <code>siltcli wallet show --account miner --home PATH</code> reads the same account as <code>siltcli --home PATH --account miner wallet show</code>.</p>
+<p>Choose a password at the hidden prompt when you create the account. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. <code>miner</code> is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.</p>
+<h2 id="use-guided-commands">Use guided commands</h2>
+<p>Run a specific action in a terminal and leave out details you want the CLI to ask for. It uses the same argument rules as the scripted form and asks whether to use a ticker or a numeric subnet ID where both are accepted.</p>
+<pre><code class="language-sh">siltcli wallet transfer
+siltcli subnet buy-stake
+siltcli subnet prepare-reveal
+siltcli mine
+</code></pre>
+<p>Transactions show a fee preview before signing. File, wallet, and node operations show what they are about to change or start. At a confirmation, Enter cancels. Read-only commands run once they have the inputs they need. For a shell script, supply the arguments explicitly. <code>--json</code> skips guided prompts, and <code>--yes</code> skips interactive confirmation. Transaction commands that support <code>--dry-run</code> stop after the quote. A long-running job can involve several transactions with fees that depend on the chain state when each one runs.</p>
+<h2 id="check-a-balance-or-send-silt">Check a balance or send SILT</h2>
+<pre><code class="language-sh">siltcli wallet balance
+siltcli wallet transfer
+siltcli wallet transfer --dest ADDRESS --amount 1 --dry-run
+siltcli wallet transfer --dest ADDRESS --amount 1
+</code></pre>
+<p>These commands default to Silt mainnet and the local <code>operator</code> wallet. Use <code>--wallet NAME</code> or <code>-w NAME</code> to choose another wallet. The destination can be a full receiving address or a local wallet name. The confirmation lists the network, both addresses, the fee and the total debit before unlocking the sender. Use <code>--dry-run</code> to see the quote without unlocking and <code>--yes</code> for an explicitly approved scripted transfer. For a custom chain, supply its RPC and verified genesis. On macOS, use a Python build with TLS 1.3 support to reach the public mainnet RPC.</p>
+<p>When you run <code>siltcli wallet transfer</code> from a terminal, it asks for the destination, amount, and wallet if those details are missing. Press Enter to accept the displayed wallet. Review the transaction and answer <code>y</code> to submit. Press Enter at the confirmation to cancel.</p>
+<h2 id="save-your-defaults">Save your defaults</h2>
+<pre><code class="language-sh">siltcli config set wallet operator
+siltcli config set network mainnet
+siltcli config get
+</code></pre>
+<p>You can also save <code>wallet-path</code>. Use <code>config unset KEY</code> to remove a saved value. Command flags and environment settings take priority over saved defaults. The Docker launchers use their own wallet and network.</p>
+<p>To reuse a destination, save it as a name and review the resolved address before authorizing a payment.</p>
+<pre><code class="language-sh">siltcli addresses add secondary ADDRESS
+siltcli wallet transfer --dest secondary --amount 1
+</code></pre>
+<h2 id="review-staking-and-alpha-transactions">Review staking and alpha transactions</h2>
+<pre><code class="language-sh">siltcli stake list
+siltcli stake add
+siltcli stake add --amount 1 --validator ADDRESS --dry-run
+siltcli stake remove --amount 1
+siltcli subnet list
+siltcli subnet stake TICKER VALIDATOR 1 --dry-run
+</code></pre>
+<p>Grouped staking actions share the transfer confirmation flow. They show the validator, amount and fee where applicable. Use <code>--yes</code> in scripts that already approved the transaction. The existing top-level staking commands remain available for automation. Subnet transfers, alpha staking, stake moves, and combined market and stake operations show a review in a terminal and support <code>--dry-run</code> and <code>--yes</code>. Long-running node, grading, and relay commands keep their task-specific workflows.</p>
 <h2 id="connect-to-the-right-network">Connect to the right network</h2>
-<p>Set <code>SILT_RPC</code> to your node's endpoint and <code>SILT_GENESIS</code> to the block-zero hash in the authenticated release. Check the whole hash. The address prefix and the name shown by an RPC server can be the same on two different networks.</p>
-<pre><code class="language-sh">./siltcli --account miner status
+<p>Wallet payments, grouped staking, status, and common subnet and market commands use mainnet by default. To connect to another chain, set <code>SILT_RPC</code> to your node's endpoint and <code>SILT_GENESIS</code> to the block-zero hash in the authenticated release. Check the whole hash. The address prefix and the name shown by an RPC server can be the same on two different networks.</p>
+<pre><code class="language-sh">siltcli --account miner status
 </code></pre>
 <p>During early mining the best height can increase while finalized height stays at zero. The CLI labels provisional observations. After the handoff, use finalized height and the signing status to check progress.</p>
 <h2 id="mine-during-the-pow-window">Mine during the PoW window</h2>
 <p>Obtain the shared raw specification and bootnode address from the release. Set <code>SILT_RAW_SPEC</code> and <code>SILT_BOOTNODE</code> accordingly. Run a node with a persistent data directory. The first operator creates and announces a bootnode using the <a href="launch.html">launch procedure</a>.</p>
-<pre><code class="language-sh">./siltcli --account miner mine --chain &quot;$SILT_RAW_SPEC&quot; \
+<pre><code class="language-sh">siltcli --account miner mine --chain &quot;$SILT_RAW_SPEC&quot; \
   --base-path &quot;$HOME/silt-node&quot; -- --bootnodes &quot;$SILT_BOOTNODE&quot;
 </code></pre>
 <p>The miner tries proofs continuously. A winning block pays 0.25 SILT initially. The reward becomes spendable after the mining maturity set at genesis. The miner needs the public payout address. Spending or bonding those coins requires the encrypted wallet. If you stop the miner, restart with the same specification and data directory. Another miner can continue while yours is offline.</p>
+<p>Use <code>siltcli status --address YOUR_PUBLIC_ADDRESS</code> on the selected network to see your free balance, your total pending mining rewards, and the amount and block of your next unlock. Add <code>--json</code> to see every pending reward and its unlock height. Each reward moves automatically into your free balance at maturity. During PoW these balances follow the current best chain.</p>
 <h2 id="become-a-chain-validator">Become a chain validator</h2>
 <p>In a second terminal, point the CLI at the running node and check <code>status</code>. Once you have the minimum <strong>spendable</strong> self-bond plus the fee, set <code>SELF_BOND</code> to your amount in SILT.</p>
-<pre><code class="language-sh">./siltcli --account miner bond &quot;$SELF_BOND&quot;
-./siltcli --account miner election
-./siltcli --account miner status
+<pre><code class="language-sh">siltcli --account miner bond &quot;$SELF_BOND&quot;
+siltcli --account miner election
+siltcli --account miner status
 </code></pre>
 <p>Bonding makes the account a candidate. The first bond from an encrypted account authorizes a separate online session key. The spending key can stay offline while the session key signs. When the funded election appears, compare its height and hash with the other operators. Only after agreeing, set <code>SILT_ANCHOR</code> to the full <code>HEIGHT:0xHASH</code> value. Stop your mining process cleanly and restart it with the same database:</p>
-<pre><code class="language-sh">./siltcli --account miner mine --as-validator --election-anchor &quot;$SILT_ANCHOR&quot; \
+<pre><code class="language-sh">siltcli --account miner mine --as-validator --election-anchor &quot;$SILT_ANCHOR&quot; \
   --chain &quot;$SILT_RAW_SPEC&quot; --base-path &quot;$HOME/silt-node&quot; -- --bootnodes &quot;$SILT_BOOTNODE&quot;
 </code></pre>
 <p>This runs both jobs during the overlap. The node ends mining when the chain's handoff completes. Check <code>status</code> for NPoS, increasing finalized height and a recent signature. Four funded seats are required to start the transition. With four elected seats, three can finalize. A two-and-two split waits for a quorum. Keep one active process per signing key and retain its database and signing journal together. <a href="tokenomics.html">Election and rewards</a></p>
 <h2 id="nominate-and-unstake-silt">Nominate and unstake SILT</h2>
 <p>An ordinary nominator needs a funded Silt account and a connected CLI. Read the elected list, choose the validator's <strong>staking address</strong>, and leave enough SILT for the fee. In this example <code>backer</code> is an account you have already created and funded. The amounts are in whole SILT.</p>
-<pre><code class="language-sh">./siltcli --account backer validators
-./siltcli --account backer nominate 1 &quot;$VALIDATOR_ADDRESS&quot;
-./siltcli --account backer stake
-./siltcli --account backer rewards
-./siltcli --account backer unstake 1
+<pre><code class="language-sh">siltcli --account backer validators
+siltcli --account backer nominate 1 &quot;$VALIDATOR_ADDRESS&quot;
+siltcli --account backer stake
+siltcli --account backer rewards
+siltcli --account backer unstake 1
 </code></pre>
 <p>An accepted unstake makes that SILT spendable in the same transaction. New backing may take an election to earn rewards. A validator missing from the rewarded proof earns nothing for that checkpoint, and its nominators keep their principal. A validator removing its own backing uses <code>unstake AMOUNT --self-bond</code>. An exit that would leave too little eligible backing can be refused. Wait for another candidate to qualify before retrying.</p>
 <h2 id="hold-or-stake-alpha">Hold or stake alpha</h2>
 <p>Registration opens after the first finalized staking block. Each subnet has a numeric ID, a ticker and its own alpha balances. For an existing GAMMA subnet, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.</p>
-<pre><code class="language-sh">./siltcli --account backer subnet balance GAMMA
-./siltcli subnet validators GAMMA
-./siltcli --account backer subnet stake GAMMA &quot;$SUBNET_VALIDATOR&quot; 1
-./siltcli --account backer subnet position GAMMA &quot;$SUBNET_VALIDATOR&quot;
-./siltcli --account backer subnet unstake GAMMA &quot;$SUBNET_VALIDATOR&quot; all
-./siltcli --account backer subnet balance GAMMA
+<pre><code class="language-sh">siltcli --account backer subnet balance GAMMA
+siltcli subnet validators GAMMA
+siltcli --account backer subnet stake GAMMA &quot;$SUBNET_VALIDATOR&quot; 1
+siltcli --account backer subnet position GAMMA &quot;$SUBNET_VALIDATOR&quot;
+siltcli --account backer subnet unstake GAMMA &quot;$SUBNET_VALIDATOR&quot; all
+siltcli --account backer subnet balance GAMMA
 </code></pre>
 <p>Redemption returns the same alpha to your free balance, including when the order book is empty. The transaction still needs a fee source. A fee paid by selling alpha needs funded bids. See the <a href="alpha-markets.html">Alpha Market</a> for prices, lot sizes and fees, and the <a href="bittensor-pilot.html">subnet migration guide</a> for a complete worked example.</p>
 <p>For a disposable practice network, use the <a href="https://github.com/project-silt/silt/blob/main/packages/silt-testnet/PERSONAL-LOCALNET.md">personal Docker guide</a>. Keep practice wallets and chain data in their own directory.</p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#install-and-create-an-account">Install and create an account</a><a href="#connect-to-the-right-network">Connect to the right network</a><a href="#mine-during-the-pow-window">Mine during the PoW window</a><a href="#become-a-chain-validator">Become a chain validator</a><a href="#nominate-and-unstake-silt">Nominate and unstake SILT</a><a href="#hold-or-stake-alpha">Hold or stake alpha</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#install-and-create-an-account">Install and create an account</a><a href="#use-guided-commands">Use guided commands</a><a href="#check-a-balance-or-send-silt">Check a balance or send SILT</a><a href="#save-your-defaults">Save your defaults</a><a href="#review-staking-and-alpha-transactions">Review staking and alpha transactions</a><a href="#connect-to-the-right-network">Connect to the right network</a><a href="#mine-during-the-pow-window">Mine during the PoW window</a><a href="#become-a-chain-validator">Become a chain validator</a><a href="#nominate-and-unstake-silt">Nominate and unstake SILT</a><a href="#hold-or-stake-alpha">Hold or stake alpha</a></aside></div></body></html>

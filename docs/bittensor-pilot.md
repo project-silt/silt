@@ -2,7 +2,7 @@
 
 Port one task before inviting miners. Keep the miner’s job handler, the validator’s scoring rule and the data they exchange. Replace the code that discovers participants, publishes endpoints and sends weights. The new subnet receives its own Silt netuid, roster and alpha token. Each participant starts with a new Silt account. Their Finney balances, stake, UIDs and keys stay on Finney.
 
-During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Mainnet registration opens after the first finalized NPoS block. The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://siltapp.io/#subnets/recorded/SN1)
+During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Mainnet registration opens after the first finalized NPoS block. The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://localnet.siltapp.io/#subnets/recorded/SN1)
 
 ## Start here with your own subnet
 
