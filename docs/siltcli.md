@@ -4,14 +4,14 @@ Use the CLI to create a spending account, mine to a receiving address, run an el
 
 ## Install and create an account
 
-On an Apple Silicon Mac, use the signed siltcli 1.0.0rc4 wheel. Download the wheel, `release.json`, `release.sig` and `release-public.pem` into one directory. Compare the release-key fingerprint with an independently trusted copy and run the release’s **Verify the Mac download** check with Node.js 26.5 or later. Continue when it prints `Verified` for the wheel. [Download and verify siltcli for Apple Silicon](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc4-macos-arm64)
+On an Apple Silicon Mac, choose the newest published Mac CLI version, including release candidates. Download its wheel, `release.json`, `release.sig` and `release-public.pem` into a new, empty directory. Compare the release-key fingerprint with an independently trusted copy and run that release’s **Verify the Mac download** check with Node.js 26.5 or later. Continue when it prints `Verified` for your wheel. [Mac CLI releases for Apple Silicon](https://github.com/project-silt/silt/releases?q=siltcli)
 
 From that directory, use Python 3.9 or later to install the verified wheel and activate its environment for this terminal.
 
 ```sh
 python3 -m venv silt-env
 source silt-env/bin/activate
-python -m pip install --no-index --no-deps ./project_silt_cli-1.0.0rc4-py3-none-macosx_11_0_arm64.whl
+python -m pip install --no-index --no-deps ./project_silt_cli-*-py3-none-macosx_*_arm64.whl
 ```
 
 The wheel includes the native wallet tools. Mining and validating also require the separate `silt-sdk-node` executable. If you use a verified source checkout, run the examples with `./siltcli` from the repository root and put `silt-wallet` and `silt-custody` on your path. [Node setup](join.md) · [CLI packaging and source setup](../packages/silt-cli/README.md)

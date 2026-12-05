@@ -9,11 +9,33 @@ for (const table of document.querySelectorAll("article table")) {
   table.replaceWith(wrapper);
   wrapper.append(table);
 }
+const macLink = document.querySelector("#mac-cli-release");
+let macReleaseLookup;
+function loadMacRelease() {
+  if (macReleaseLookup) return;
+  macReleaseLookup = import("./mac-cli-release.js")
+    .then(module => module.latestMacRelease())
+    .then(release => {
+      if (!release) return;
+      const guide = window.siltDocs.find(page => page.url === "siltcli.html");
+      if (guide) guide.text += " " + release.version + " " + release.wheel;
+      const install = document.querySelector("#mac-cli-install");
+      if (macLink && install) {
+        macLink.href = release.url;
+        macLink.textContent = "Mac CLI " + release.version + " for Apple Silicon";
+        install.textContent = install.textContent.replace("project_silt_cli-*-py3-none-macosx_*_arm64.whl", release.wheel);
+      }
+      if (!results.hidden && field.value.trim()) showResults();
+    })
+    .catch(() => { /* The static guide links to the release list and installs the verified wheel. */ });
+}
+if (macLink) loadMacRelease();
 function showResults() {
   const query = field.value.trim().toLowerCase();
   results.replaceChildren();
   results.hidden = !query;
   if (!query) return;
+  if (/rc\d|\d+\.\d+/.test(query)) loadMacRelease();
   const words = query.split(/\s+/);
   const matches = window.siltDocs
     .map((page) => {

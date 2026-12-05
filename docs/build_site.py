@@ -161,7 +161,11 @@ def render(path, tokens, destinations, checkout):
             body.append(text_of(token))
         elif token.type in ("fence", "code_block"):
             body.append(token.content)
+            if path == DOCS / "siltcli.md" and "./project_silt_cli-*" in token.content:
+                token.attrSet("id", "mac-cli-install")
         for child, attr, url in references(token):
+            if path == DOCS / "siltcli.md" and url.path == "/project-silt/silt/releases" and url.query:
+                child.attrSet("id", "mac-cli-release")
             target = project_target(path, url)
             if target is None:
                 continue
@@ -287,7 +291,7 @@ def main():
     home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt is a universal incentive layer for any kind of task. SILT pays for securing the shared chain. Each subnet rewards its contributors in its own alpha token.</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
-    expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","docs.css","theme.js","search-index.js","index.html"}
+    expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
     expected.update(keep_published_links())
     for f in SITE.iterdir():
         if f.name not in expected and f.is_file() and f.name.startswith("ref-"): f.unlink()
