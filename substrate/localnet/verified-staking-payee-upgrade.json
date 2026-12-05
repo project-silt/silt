@@ -1,0 +1,30 @@
+{
+  "scope": "Four founding-host validators and one observer. A disposable genesis preauthorized only the candidate hash; production steward signatures and notice are separate.",
+  "sourceRuntimeSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+  "targetRuntimeSha256": "8ae54cc8ae658821358cac2fd88d08f13fc25ab5985f51f3a7fca688805cb3c6",
+  "targetBlake2": "0x01f917518c809487793272237f474fbbab9d2772b3ee18538e2653229784774b",
+  "bytes": 2568503,
+  "genesis": "0x90b68ae7a4311b13e1a8a85c03b33476e16e5f2b17b345b8f545219aa9299938",
+  "upgradeHeight": 51,
+  "upgradeExtrinsic": "0xabaac83609f796328e0f5101cd49fa6781b687e6f7c48c146019f75db11e72c1",
+  "existingNominationGrains": 150000000,
+  "defaultAfterUpgrade": "Free",
+  "stakedSettingHeight": 52,
+  "compounded": {
+    "height": 53,
+    "earnedGrains": 50000000,
+    "freeIncrease": 0,
+    "stakeIncrease": 50000000
+  },
+  "freeSettingHeight": 54,
+  "freeCredit": {
+    "height": 55,
+    "earnedGrains": 50000000,
+    "freeIncrease": 50000000,
+    "stakeIncrease": 0
+  },
+  "allFiveAgreedAt": 55,
+  "finalBlock": "0x0719da19708cf43c967b8b6d82e3c172afb44a6fe7d5ada46ec6c50e07d46805",
+  "issuanceCheckedFrom": 50,
+  "issuanceCheckedThrough": 55
+}

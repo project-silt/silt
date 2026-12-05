@@ -23,6 +23,7 @@ ARG SILT_BUILD_INSTANT_EXIT=false
 ARG SILT_BUILD_EQUAL_VOTES=false
 ARG SILT_BUILD_KEY_MIGRATION=false
 ARG SILT_BUILD_ALIGNED_SLOTS=auto
+ARG SILT_BUILD_STAKING_PAYEE=false
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
 ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
@@ -59,13 +60,19 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
         auto/*|false/*) ;; \
         *) echo "shared slots require the current quantum account profile" >&2; exit 1 ;; \
     esac; \
+    guest_link_flags=; \
+    case "$SILT_BUILD_STAKING_PAYEE/$runtime_features" in \
+        false/*) ;; true/aligned-slots-v33) runtime_features=staking-payee-v34; guest_link_flags="-C link-arg=--strip-all" ;; \
+        *) echo "staking reward destinations require the shared-slot quantum profile" >&2; exit 1 ;; \
+    esac; \
     find substrate -type f -exec touch {} + \
     && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
-    && case "$runtime_features" in quantum-accounts-v32|aligned-slots-v33) set -- ;; *) set -- --features historical-sr25519 ;; esac \
+    && case "$runtime_features" in quantum-accounts-v32|aligned-slots-v33|staking-payee-v34) set -- ;; *) set -- --features historical-sr25519 ;; esac \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml "$@" \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
         --manifest-path substrate/runtime/Cargo.toml --no-default-features --features "$runtime_features" --crate-type cdylib \
-        -- -C link-arg=--export=__heap_base \
+        -- -C link-arg=--export=__heap_base $guest_link_flags \
+    && if [ "$runtime_features" = staking-payee-v34 ]; then /target/release/silt-wallet steward-hash-code /target/wasm32v1-none/release/silt_runtime.wasm; fi \
     && cargo build --locked --release --manifest-path substrate/consensus/Cargo.toml --example miner_benchmark \
     && install -D /target/release/examples/miner_benchmark /out/bin/silt-miner-benchmark \
     && install -D /target/release/silt-sdk-node /out/bin/silt-sdk-node \

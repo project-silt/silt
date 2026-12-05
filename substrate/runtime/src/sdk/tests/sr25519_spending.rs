@@ -183,7 +183,9 @@ fn quantum_genesis_rejects_valid_classical_spending_without_debiting_the_owner()
     let ledger = sr25519_account(&raw);
     ext.execute_with(|| {
         assert_eq!(&*VERSION.spec_name, "silt-pq");
-        assert_eq!(VERSION.spec_version, if cfg!(feature = "aligned-slots-v33") { 33 } else { 32 });
+        let expected = if cfg!(feature = "staking-payee-v34") { 34 }
+            else if cfg!(feature = "aligned-slots-v33") { 33 } else { 32 };
+        assert_eq!(VERSION.spec_version, expected);
         let parent = build(genesis, 1, Stage::Pow(native.account()), &native, None)
             .header
             .hash();
