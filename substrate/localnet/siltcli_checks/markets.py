@@ -50,6 +50,8 @@ def exercise(s):
             "listed netuid does not resolve to the registered ticker")
     require(SYMBOL in s.text("holder", "subnets", "list"), "human subnet listing omitted the registered ticker")
     subnet("operator", "enroll")
+    commission = subnet("operator", "commission", "5", "--dry-run")
+    require(commission["state"] == "preview" and commission["operation"] == "Commission", "wrong commission preview")
     subnet("operator", "commission", "5")
     subnet("delegate1", "commission", "6")
     subnet("delegate2", "commission", "7")
@@ -62,7 +64,10 @@ def exercise(s):
     s.note("registeredDelegates", {"netuid": netuid, "commissionsPerU16": takes})
     wait_for(lambda: amount(owner, s.chain.head()[1]), lambda n: n >= 100 * MILLION, "100 million owner alpha grains")
 
-    paid = subnet("operator", "transfer-alpha", "0.05", "--to", holder["address"])
+    send_alpha = ("transfer-alpha", "0.05", "--to", holder["address"])
+    quote = s.cli("operator", "subnet", send_alpha[0], SYMBOL, *send_alpha[1:], "--dry-run")
+    require(quote["quantity"] == "0.05 GAMMA" and quote["recipient"] == holder["address"], "wrong alpha transfer preview")
+    paid = subnet("operator", *send_alpha, "--yes")
     require(amount(holder, paid["block"]) - amount(holder, parent(paid["block"])) == 50 * MILLION,
             "alpha transfer failed to credit the recipient")
     balance = s.cli("holder", "subnet", "balance", "--netuid", str(netuid))
@@ -124,7 +129,10 @@ def exercise(s):
     require("Buy" in orders_text and "Sell" in orders_text, "human maker orders omitted a funded side")
     s.note("marketPages", {"block": asks["block"], "orderIDs": ids, "asks": prices, "bid": 90})
 
-    bought = subnet("holder", "buy-stake", first["address"], "0.004", "--max-price", "100", "--max-spend", "0.001")
+    buy = ("buy-stake", first["address"], "0.004", "--max-price", "100", "--max-spend", "0.001")
+    quote = s.cli("holder", "subnet", buy[0], SYMBOL, *buy[1:], "--dry-run")
+    require(quote["quantity"] == "0.004 GAMMA" and "100 SILT grains per lot" in quote["limit"], "wrong purchase preview")
+    bought = subnet("holder", *buy, "--yes")
     after = bought["block"]
     before = parent(after)
     cost = 4 * MILLION // LOT * 100

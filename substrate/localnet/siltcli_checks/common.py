@@ -54,7 +54,7 @@ def prepare_test_genesis(home, env):
 
 def command_path(words):
     group = words[0]
-    if group in ("subnet", "subnets", "wallet", "legacy-wallet", "market", "stake"):
+    if group in ("subnet", "subnets", "wallet", "legacy-wallet", "market", "stake", "config", "addresses"):
         if len(words) > 1 and not words[1].startswith("-"):
             return group + " " + words[1]
     return group
@@ -82,6 +82,7 @@ class Scenario:
             words[0] = "subnets" if words[0] == "subnet" else "subnet"
         path = command_path(words)
         env = {k:v for k,v in os.environ.items() if not k.startswith("SILT")}
+        env["SILTCLI_CONFIG"] = str(self.directory / "cli-config.json")
         cmd = [CLIENT_OVERRIDE or CLI, "--home", self.home / "wallets", "--rpc", self.chain.endpoint,
                "--genesis", self.chain.genesis, "--account", account]
         if not CLIENT_OVERRIDE or self.report["scenario"] == "historical":

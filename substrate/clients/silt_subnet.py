@@ -243,8 +243,25 @@ def format_result(args, result):
     return "\n".join(lines)
 
 
-def arguments(parser, amount):
-    commands = parser.add_parser("subnet", aliases=["subnets"], help="stake alpha, score subnet miners, or buy alpha with future SILT earnings")
+REVIEWABLE = {
+    "transfer-alpha": "Send alpha",
+    "stake": "Add alpha stake",
+    "withdraw": "Remove alpha stake",
+    "switch": "Move alpha stake",
+    "buy-stake": "Buy and stake alpha",
+    "withdraw-sell": "Unstake and sell alpha",
+}
+
+
+def single_transaction(op):
+    return op not in READS and op not in ("prepare-reveal", "burn", "relay-grades")
+
+
+def arguments(parser, amount, execution_options=None):
+    commands = parser.add_parser("subnet", aliases=["subnets"], help="find subnets, stake alpha and manage participants",
+                                 usage="%(prog)s [OPTIONS] ACTION ...",
+                                 epilog="Start here\n  siltcli subnet list\n  siltcli subnet metagraph TICKER"
+                                        "\n  siltcli subnet stake TICKER VALIDATOR AMOUNT --dry-run")
     commands.set_defaults(command="subnet")
     group = commands.add_subparsers(dest="op", title="subnet actions", metavar="ACTION")
     private = group.add_parser("prepare-reveal", help="prepare an owner-only salted grade file offline")
@@ -311,6 +328,8 @@ def arguments(parser, amount):
         aliases = {"enroll": ["register"], "weights": ["set-weights"], "metagraph": ["show"], "withdraw": ["unstake"]}
         p = group.add_parser(name, aliases=aliases.get(name, []), help=help_text)
         p.set_defaults(op=name)
+        if execution_options and single_transaction(name):
+            execution_options(p)
         if name == "set-children":
             p.usage = "%(prog)s (TICKER | --netuid NETUID) OPERATOR [ADDRESS=PERCENT ...] [options]"
             p.add_argument("--netuid", type=int, help="numeric subnet ID in place of TICKER")
@@ -451,7 +470,10 @@ def weight_commitments(chain, base, operator, mechanism, block):
     return chain.query({"WeightCommitments": dict(base, validator=operator)}, block)
 
 
-def run(args, chain, own=None, key=None):
+def run(args, chain, own=None, key=None, review=None):
+    def send(action):
+        return review(action, (height, block)) if review else chain.send(key, action)
+
     height, block = chain.head()
     version = chain.call("state_getRuntimeVersion", block)
     require(supports_runtime(version, 11),
@@ -502,7 +524,8 @@ def run(args, chain, own=None, key=None):
             chain.query({"Subnet": base}, block)  # Older runtimes report an error here for unknown assets.
     if op == "transfer-alpha":
         call = {"Transfer": dict(id=asset, to=chain.account(args.to), amount=args.amount)}
-        return chain.send(key, paid_action(args, chain, height, "Subnet", call))
+        action = paid_action(args, chain, height, "Subnet", call)
+        return send(action)
     if op in ("custody-offer", "offer-custody", "accept-custody", "cancel-custody"):
         require(version["specVersion"] >= 31, "role handover requires Silt SDK v31")
         fields = dict(base, role={"Operator": chain.account(args.operator)} if args.operator else "SubnetOwner")
@@ -514,7 +537,7 @@ def run(args, chain, own=None, key=None):
             call = {"Accept": dict(fields, previous=chain.account(args.previous))}
         else:
             call = {"Cancel": fields}
-        return chain.send(key, paid_action(args, chain, height, "Custody", call))
+        return send(paid_action(args, chain, height, "Custody", call))
     mechanism = getattr(args, "mechanism", 0)
     if mechanism:
         require(version["specVersion"] >= 18, "secondary mechanisms require SDK v18")
@@ -542,7 +565,7 @@ def run(args, chain, own=None, key=None):
             fields = encrypted_submission(chain, asset, key, *from_file(args.scores_file), height, block,mechanism)
             call = ({"MechanismGrade":dict(base,mechanism=mechanism,grade={"Timed":fields})} if mechanism
                     else {"CommitTimedWeights": {**base, **fields}})
-        return chain.send(key, paid_action(args, chain, height, "Epoch", call))
+        return send(paid_action(args, chain, height, "Epoch", call))
     if op in ("mechanisms","set-mechanisms","children","set-children","child-take"):
         require(version["specVersion"] >= 18,"this operation requires SDK v18")
         if op == "mechanisms":
@@ -571,7 +594,7 @@ def run(args, chain, own=None, key=None):
                     links.append([weight*(2**64-1)//10000,chain.account(addr)])
                 require(len(links)<=5 and total<=10000,"use at most five children totaling at most 100 percent")
                 call={"SetChildren":dict(fields,children=links)}
-        return chain.send(key, paid_action(args,chain,height,"Epoch",call))
+        return send(paid_action(args, chain, height, "Epoch", call))
 
     if op == "enroll" and version["specVersion"] < 18:
         require(not (getattr(args, "coldkey", None) or getattr(args, "max_admission", 0)
@@ -587,7 +610,7 @@ def run(args, chain, own=None, key=None):
             cold = chain.account(args.coldkey) if getattr(args, "coldkey", None) else None
             call = {"RegisterUid": dict(id=asset, version=v, proof_nonce=nonce, coldkey=cold,
                                         max_admission=getattr(args, "max_admission", 0))}
-            return chain.send(key, paid_action(args, chain, height, "Subnet", call))
+            return send(paid_action(args, chain, height, "Subnet", call))
         require(args.capacity is None or 0 < args.capacity < 65535, "invalid UID ceiling")
         require(0 <= args.immunity_blocks < 2**32 and 0 <= args.protect_owner_uids < 65535
                 and (args.min_nonimmune is None or 0 <= args.min_nonimmune < 65535), "invalid immunity setting")
@@ -596,7 +619,7 @@ def run(args, chain, own=None, key=None):
         replacement = (dict(immunity_blocks=args.immunity_blocks, owner_protected=args.protect_owner_uids,
                             min_nonimmune=args.min_nonimmune) if args.when_full == "replace" else None)
         call = {"SetRosterPolicy": dict(base, version=v, policy=dict(capacity=args.capacity, replacement=replacement))}
-        return chain.send(key, paid_action(args, chain, height, "Epoch", call))
+        return send(paid_action(args, chain, height, "Epoch", call))
     if op in ("weights-version", "schedule-weights-version"):
         require(supports_sdk(version["specVersion"], 16), "weights version policy requires SDK v16")
         if op == "weights-version":
@@ -604,7 +627,7 @@ def run(args, chain, own=None, key=None):
         require(0 <= args.minimum < 2**64, "minimum weights version must be an unsigned 64-bit integer")
         net = chain.query({"Subnet": base}, block)["subnet"]
         call = {"ScheduleWeightsVersion": dict(base, version=net["version"], minimum=args.minimum)}
-        return chain.send(key, paid_action(args, chain, height, "Epoch", call))
+        return send(paid_action(args, chain, height, "Epoch", call))
     if op in ("weights", "burn"):
         if op == "weights":
             check_targets([target for target, _ in args.scores], uid_limits(chain, asset, block, version["specVersion"])["current"])
@@ -644,7 +667,7 @@ def run(args, chain, own=None, key=None):
             call = {name: {**base, **payload}}
             if mechanism:
                 call = {"MechanismGrade": dict(base, mechanism=mechanism, grade={scoped_name: payload})}
-        return chain.send(key,paid_action(args,chain,height,"Epoch",call))
+        return send(paid_action(args, chain, height, "Epoch", call))
     if op == "epoch":
         epoch = chain.query({"SubnetEpoch": base}, block)
         if epoch is not None and version["specVersion"] >= 15:
@@ -766,7 +789,7 @@ def run(args, chain, own=None, key=None):
             require(args.percent > 0, "purchase percentage must be positive; use cancel-buy-plan to stop")
         call = "Cancel" if op == "cancel-buy-plan" else {"Configure": dict(base, bps=args.percent,
                                                                             max_price=args.max_price, max_spend=args.max_spend)}
-    return chain.send(key, paid_action(args, chain, height, family, call))
+    return send(paid_action(args, chain, height, family, call))
 
 
 def paid_action(args, chain, height, family, call):

@@ -2,9 +2,11 @@
 
 The Silt CLI can generate a password-protected account offline and connect to a Silt node by RPC. The Apple Silicon wheel includes the wallet codec and custody tools. To mine or validate locally, install the node separately. Linux operators can use the CLI in the operator image. [Account, mining and staking commands](../../docs/siltcli.md) · [Build the operator](../../docs/launch.md)
 
-## Install a verified wheel
+## Apple Silicon prerelease
 
-Apple Silicon Mac users can download the standalone `1.0.0rc2` wheel and follow the release instructions to verify the manifest signature and the wheel's SHA-256 digest before installation. Set `SILT_CLI_WHEEL` to the verified wheel's full path. [Download and verify siltcli 1.0.0rc2](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc2-macos-arm64)
+Use the signed Apple Silicon wheel to run `siltcli` without Docker. The release page explains how to verify the manifest signature and wheel hash before installation. [Download and verify siltcli 1.0.0rc3](https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc3-macos-arm64)
+
+## Install a verified wheel
 
 Use a wheel for your platform from the signed release bundle. Compare the bundle with the independently authenticated release manifest before installing it. If an official release bundle is unavailable, build from a reviewed source checkout. PyPI is not required.
 
@@ -16,7 +18,9 @@ silt-env/bin/siltcli --account learner wallet create
 silt-env/bin/siltcli --account learner wallet show
 ```
 
-Set `SILT_RPC` and `SILT_GENESIS` to your operator's endpoint and the release's verified genesis. Then run `silt-env/bin/siltcli --account learner status` from any directory. The CLI wheel does not include the Docker cluster launchers or a Python distribution of the subnet development SDK. Subnet authors use the Python modules in the chain checkout. [Bring a Bittensor subnet](../../docs/bittensor-pilot.md)
+Try `silt-env/bin/siltcli wallet balance --wallet learner` to check your mainnet balance, or preview a payment with `silt-env/bin/siltcli wallet transfer --wallet learner --dest ADDRESS --amount 1 --dry-run`. Use a Python build with TLS 1.3 support to connect to the public mainnet RPC.
+
+To select a custom network, set `SILT_RPC` and `SILT_GENESIS` to your operator's endpoint and the release's verified genesis. Then run `silt-env/bin/siltcli --account learner status` from any directory. The CLI wheel does not include the Docker cluster launchers or a Python distribution of the subnet development SDK. Subnet authors use the Python modules in the chain checkout. [Bring a Bittensor subnet](../../docs/bittensor-pilot.md)
 
 ## Timed grades and historical wallets
 

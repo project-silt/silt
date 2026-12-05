@@ -19,7 +19,7 @@ PROJECT = "project_silt_cli"
 NATIVE = ("silt-wallet", "silt-custody")
 CLIENT_FILES = (
     "sdk_custody.py", "sdk_market_custody.py", "sdk_wallet.py", "silt_bittensor_wallet.py",
-    "silt_childkeys.py", "silt_cli_status.py", "silt_market_pages.py", "silt_nominations.py",
+    "silt_childkeys.py", "silt_cli_guide.py", "silt_cli_status.py", "silt_market_pages.py", "silt_nominations.py",
     "silt_rewards.py", "silt_subnet.py", "silt_subtensor.py", "silt_timed_grades.py",
     "silt_weight_commits.py", "siltcli",
 )
@@ -95,13 +95,13 @@ def build(native, output, version, rust_library_notices=None):
             "Summary: Silt command-line wallet and network client\nRequires-Python: >=3.9\n"
             "License: Apache-2.0 (Silt code); bundled third-party notices included\n"
             "Project-URL: Source, https://github.com/project-silt/silt\n"
-            "Project-URL: Documentation, https://project-silt.github.io/docs/\n"
+            "Project-URL: Documentation, https://siltnetwork.org/docs/\n"
             "Description-Content-Type: text/markdown\n\n"
             "# Silt CLI\n\n"
             "Create an encrypted Silt wallet and connect to a Silt node to check balances, "
             "staking and chain status. This release supports Python 3.9 or later on Apple Silicon Macs. "
             "Run `siltcli --help` after installation. "
-            "[Silt documentation](https://project-silt.github.io/docs/)\n"
+            "[Silt documentation](https://siltnetwork.org/docs/)\n"
         )
         (info / "entry_points.txt").write_text("[console_scripts]\nsiltcli = project_silt_cli:main\n")
         for name in ("LICENSE", "NOTICE"):

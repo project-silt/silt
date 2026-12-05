@@ -75,15 +75,17 @@ def wallet_paths(options, words, vault, host_vault=None):
     if not output:
         forwarded = ["--account", options.account, "--wallet-bin", options.wallet_bin, "--timeout", str(options.timeout),
                      "wallet", action, str(target)]
-        return [*forwarded, *(["--json"] if options.json else [])], mounts, []
+        return [*forwarded, *(["--json"] if options.json else []), *(["--yes"] if getattr(options, "yes", False) else [])], mounts, []
     # Resolve inside the real container too, so a symlink in the vault cannot send the backup
     # into its disposable filesystem. The native wallet exclusively creates and verifies the file.
     return [*words, "--output", str(target)], [], ["python3", "-c", BACKUP_GUARD, str(vault), str(target)]
 
 
 def may_unlock(options):
+    if getattr(options, "dry_run", False):
+        return False
     if options.command == "wallet":
-        return options.wallet_action not in (None, "show", "list") and not getattr(options, "unencrypted", False)
+        return options.wallet_action not in (None, "show", "list", "balance") and not getattr(options, "unencrypted", False)
     if options.command == "subnet":
         return options.op not in READS and options.op != "prepare-reveal"
     if options.command == "legacy-wallet":

@@ -82,7 +82,7 @@ def exercise(s):
         receipt = s.cli(name,"transfer","0.01","--to",s.operator["address"],password=password)
         assert receipt["finalized"] and bytes(receipt["receipt"]["account"]).hex() == who["account"]
     s.note("classicalSignatures", {"distinctAccounts":restored["account"] != linked["account"],"linkedKeyStaysInKeystore":True})
-    for name, withdraw in (("imported",("withdraw",)),("linked",("stake","withdraw"))):
+    for name, withdraw in (("imported",("withdraw",)),("linked",("stake","withdraw","--yes"))):
         s.cli(name,"nominate","0.08",s.operator["address"], password=password)
         result = s.cli(name,"unbond","0.08",password=password)
         assert result["immediate"] is False

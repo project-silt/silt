@@ -11,7 +11,8 @@ from silt_subtensor import resolve
 
 
 CLIENT = Path(__file__).resolve().parents[2] / "clients/siltcli"
-parse_args = runpy.run_path(str(CLIENT))["parse_args"]
+client = runpy.run_path(str(CLIENT))
+parse_args = client["parse_args"]
 
 
 def amount(grains):
@@ -33,6 +34,12 @@ def text_receipt_block(chain, rendered):
 
 def check_subnet_text(chain, words, result):
     """Validate in memory. Signed preflights and private reveal inputs never enter the report."""
+    if isinstance(result, dict) and result.get("state") == "preview":
+        rendered = client["transaction_summary"](result)
+        require(all(label in rendered for label in ("Network", "From", "Network fee")),
+                "subnet preview lost transaction details")
+        require("receipt" not in result and "extrinsic_hash" not in result, "preview included a submitted transaction")
+        return
     args = parse_args(words, defaults={"wallet_bin": str(chain.wallet)})
     if getattr(args, "netuid", None) is not None and args.op != "metagraph":
         # The production dispatcher resolves the ticker before calling the renderer.

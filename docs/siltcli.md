@@ -2,6 +2,20 @@
 
 Use the CLI to create a spending account, mine to a receiving address, run an elected validator, nominate a validator or stake a subnet's alpha. If you only want to hold or trade tokens, you can use the [browser wallet](browser-wallet.md).
 
+## Use guided commands
+
+Run a specific action in a terminal and leave out details you want the CLI to ask for. It uses the same argument rules as the scripted form and asks whether to use a ticker or a numeric subnet ID where both are accepted.
+
+```sh
+siltcli wallet transfer
+siltcli subnet buy-stake
+siltcli subnet prepare-reveal
+siltcli mine
+siltcli testnet restart-check
+```
+
+Transactions show a fee preview before signing. File, wallet, and node operations show what they are about to change or start. At a confirmation, Enter cancels. Read-only commands run once they have the inputs they need. For a shell script, supply the arguments explicitly. `--json` skips guided prompts, and `--yes` skips interactive confirmation. Transaction commands that support `--dry-run` stop after the quote. A long-running job can involve several transactions with fees that depend on the chain state when each one runs.
+
 ## Install and create an account
 
 Start from the verified release source. The checkout launcher needs Python 3.9 or later, `silt-wallet` and its companion `silt-custody`. Put the native tools on your path or point `SILT_WALLET_BIN` at the wallet binary. Mining and validating also require `silt-sdk-node`. The Apple Silicon wheel packages the CLI and the native wallet tools together. When using an installed wheel, replace `./siltcli` below with `siltcli`. [Mainnet build and release](launch.md) · [CLI packaging](../packages/silt-cli/README.md)
@@ -13,13 +27,56 @@ Start from the verified release source. The checkout launcher needs Python 3.9 o
 ./siltcli --account miner wallet verify-backup
 ```
 
-`siltcli wallet` shows the selected account, wallet directory and local receiving addresses offline. Use `siltcli wallet --help` to see the actions or `siltcli wallet --json` to get the list as JSON. The default wallet home is `~/.siltcli`. Client options work before or after an action, so `siltcli wallet show --account miner --home PATH` reads the same account as `siltcli --home PATH --account miner wallet show`.
+`siltcli wallet` shows the selected account, wallet directory and local receiving addresses offline. Use `siltcli wallet --help` to see the actions or `siltcli wallet --json` to get the list as JSON. The default wallet home is `~/.siltcli`. An existing operator wallet at `~/silt-mainnet/keys` is used when `~/.siltcli` is absent. Override the path with `--wallet-path` or `SILTCLI_HOME`. Client options work before or after an action, so `siltcli wallet show --account miner --home PATH` reads the same account as `siltcli --home PATH --account miner wallet show`.
 
 Choose a password at the hidden prompt when you create the account. Save the account directory, including its encrypted key and public account file, in an offline backup. Test that a restored copy opens with the password and gives the same full address. `miner` is a local account name. On Silt the account uses ML-DSA-65, including for people coming from Bittensor.
 
+## Check a balance or send SILT
+
+```sh
+siltcli wallet balance
+siltcli wallet transfer
+siltcli wallet transfer --dest ADDRESS --amount 1 --dry-run
+siltcli wallet transfer --dest ADDRESS --amount 1
+```
+
+These commands default to Silt mainnet and the local `operator` wallet. Use `--wallet NAME` or `-w NAME` to choose another wallet. The destination can be a full receiving address or a local wallet name. The confirmation lists the network, both addresses, the fee and the total debit before unlocking the sender. Use `--dry-run` to see the quote without unlocking and `--yes` for an explicitly approved scripted transfer. For a custom chain, supply its RPC and verified genesis. On macOS, use a Python build with TLS 1.3 support to reach the public mainnet RPC.
+
+When you run `siltcli wallet transfer` from a terminal, it asks for the destination, amount, and wallet if those details are missing. Press Enter to accept the displayed wallet. Review the transaction and answer `y` to submit. Press Enter at the confirmation to cancel.
+
+## Save your defaults
+
+```sh
+siltcli config set wallet operator
+siltcli config set network mainnet
+siltcli config get
+```
+
+You can also save `wallet-path`. Use `config unset KEY` to remove a saved value. Command flags and environment settings take priority over saved defaults. The Docker launchers use their own wallet and network.
+
+To reuse a destination, save it as a name and review the resolved address before authorizing a payment.
+
+```sh
+siltcli addresses add secondary ADDRESS
+siltcli wallet transfer --dest secondary --amount 1
+```
+
+## Review staking and alpha transactions
+
+```sh
+siltcli stake list
+siltcli stake add
+siltcli stake add --amount 1 --validator ADDRESS --dry-run
+siltcli stake remove --amount 1
+siltcli subnet list
+siltcli subnet stake TICKER VALIDATOR 1 --dry-run
+```
+
+Grouped staking actions share the transfer confirmation flow. They show the validator, amount and fee where applicable. Use `--yes` in scripts that already approved the transaction. The existing top-level staking commands remain available for automation. Subnet transfers, alpha staking, stake moves, and combined market and stake operations show a review in a terminal and support `--dry-run` and `--yes`. Long-running node, grading, and relay commands keep their task-specific workflows.
+
 ## Connect to the right network
 
-Set `SILT_RPC` to your node's endpoint and `SILT_GENESIS` to the block-zero hash in the authenticated release. Check the whole hash. The address prefix and the name shown by an RPC server can be the same on two different networks.
+Wallet payments, grouped staking, status, and common subnet and market commands use mainnet by default. To connect to another chain, set `SILT_RPC` to your node's endpoint and `SILT_GENESIS` to the block-zero hash in the authenticated release. Check the whole hash. The address prefix and the name shown by an RPC server can be the same on two different networks.
 
 ```sh
 ./siltcli --account miner status
