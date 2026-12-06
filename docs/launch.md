@@ -1,6 +1,6 @@
 # Launch Silt mainnet
 
-One miner can produce the first block from zero initial supply. The planned upgrade ends mining permanently at block 400,000, however many validators are available. Block 400,001 requires the Stellar Consensus Protocol (SCP). A one-validator network can start when its trust configuration accepts that validator alone. If a quorum is unavailable, block production waits. [Consensus and validator rewards](tokenomics.md)
+One miner can produce the first block from zero initial supply. The planned upgrade ends mining permanently at block 400,000, however many validators are available. Starting at block 400,001, Silt validators would finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP). A one-validator network can start when its trust configuration accepts that validator alone. If a quorum is unavailable, block production waits. [Consensus and validator rewards](tokenomics.md)
 
 Use the signed founding release to join mainnet during mining. That release implements the original nominated proof-of-stake (NPoS) election. The preparation steps, election commands and rehearsals below document that released software. The SCP upgrade and its operator instructions are still in development. [Join Silt mainnet](join.md)
 

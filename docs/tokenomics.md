@@ -1,6 +1,6 @@
 # SILT tokenomics
 
-SILT pays the people who secure the shared chain. Mainnet began with proof-of-work mining. Silt plans to switch permanently to the Stellar Consensus Protocol (SCP) after block 400,000. The signed founding release still contains the earlier nominated proof-of-stake (NPoS) handoff. The fixed cutoff and new reward rules require a compatible node and network upgrade.
+SILT pays the people who secure the shared chain. Mainnet began with proof-of-work mining. Under the planned upgrade, mining ends permanently after block 400,000. Silt validators would then finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP). The signed founding release still contains the earlier nominated proof-of-stake (NPoS) handoff. The fixed cutoff and new reward rules require a compatible node and network upgrade.
 
 ## Issuance per block
 

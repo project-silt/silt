@@ -289,7 +289,7 @@ def main():
              ("siltcli","Use siltcli","Create an account, mine SILT and track your rewards from a terminal."),
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Mainnet is open for mining. Under the planned upgrade, block 400,000 is the final mined block and 400,001 is the first governed by the Stellar Consensus Protocol (SCP).</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Mainnet is open for mining. Under the planned upgrade, block 400,000 is the final mined block. Starting at block 400,001, Silt validators would finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP).</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}

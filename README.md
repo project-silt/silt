@@ -21,7 +21,7 @@ Silt is a universal incentive layer for any kind of task. A subnet defines the w
 
 ## How the pieces fit together
 
-**Silt plans to switch permanently from mining to the Stellar Consensus Protocol (SCP).** Block 400,000 is the final mined block and block 400,001 requires SCP, regardless of validator count. One validator can finalize alone if configured as its own quorum. When quorum is unavailable, the chain waits. Each reward account would permanently bond 10 SILT. Accounts with verified, timely participation divide the full block subsidy equally, initially 0.25 SILT. The signed founding release implements the previous NPoS election and needs an upgrade for these rules. [Consensus and reward design](docs/tokenomics.md)
+**Silt plans to end mining permanently and have its validators finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP).** Block 400,000 is the final mined block and block 400,001 requires SCP, regardless of validator count. One validator can finalize alone if configured as its own quorum. When quorum is unavailable, the chain waits. Each reward account would permanently bond 10 SILT. Accounts with verified, timely participation divide the full block subsidy equally, initially 0.25 SILT. The signed founding release implements the previous NPoS election and needs an upgrade for these rules. [Consensus and reward design](docs/tokenomics.md)
 
 **Subnet registration is closed during mining.** Registration burns SILT and assigns a subnet ID. Each subnet has a ticker, work and payout rules, and its own alpha supply. A chain validator signs blocks for SILT. A subnet validator grades work for alpha. A person can do either or both.
 
