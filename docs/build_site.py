@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
+NETWORK_HOME = "https://siltnetwork.org/"
 DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
@@ -193,8 +194,8 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=2"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
-<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=3"><script defer src="search-index.js"></script><script defer src="docs.js"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>
 <fieldset class="appearance" id="appearance">
@@ -213,7 +214,7 @@ def frame(slug, title, content, toc=()):
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="index.html">Docs</a><span>/</span>{escape(title)}</div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
+<div class="layout"><nav id="nav" aria-label="Documentation">{navbar(slug)}</nav><main id="main" tabindex="-1"><div class="crumb"><a href="{NETWORK_HOME}">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>{escape(title)}</div>{content}<footer><a href="notices.html">Licenses and notices</a></footer></main>{right}</div></body></html>'''
 
 class PageLinks(HTMLParser):
     def __init__(self):

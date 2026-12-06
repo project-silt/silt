@@ -295,6 +295,7 @@ main {
   font-size: 0.88rem;
   color: var(--muted);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
   margin: 0 0 1.45rem;
