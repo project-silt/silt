@@ -1,5 +1,7 @@
 //! Offline holder commands. JSON enters on stdin; no command connects to a node.
 mod keys;
+#[cfg(feature = "private-scp")]
+mod scp;
 mod stewards;
 mod work;
 
@@ -213,6 +215,28 @@ fn run(args: Vec<String>) -> Result<Value> {
         ["verify-backup", path] => {
             let req: PasswordInput = input()?;
             keys::verify_backup(path, &zeroize::Zeroizing::new(req.password))
+        }
+        #[cfg(feature = "private-scp-native")]
+        ["verify-scp-transition", trust] => scp::verify_transition(trust, limited_input(2 * 1024 * 1024)?),
+        #[cfg(feature = "private-scp")]
+        ["verify-scp-history", trust, height] => scp::verify_history(trust, height.parse()?, std::io::stdin().lock()),
+        #[cfg(feature = "private-scp-native")]
+        ["scp-anchor-key"] => Ok(scp::anchor_key()),
+        #[cfg(feature = "private-scp-native")]
+        ["verify-scp-anchor", trust] => scp::verify_anchor(trust, limited_input(2 * 1024 * 1024)?),
+        #[cfg(feature = "private-scp-native")]
+        ["scp-participation-keys", account, others @ ..] => scp::participation::keys(account, others, false),
+        #[cfg(feature = "private-scp-native")]
+        ["scp-attendance-plan-keys", account, others @ ..] => scp::participation::keys(account, others, true),
+        #[cfg(feature = "private-scp-native")]
+        ["verify-scp-participation", trust, height, account] => scp::participation::verify(trust, height.parse()?, public_account(account)?, limited_input(16 * 1024 * 1024)?),
+        #[cfg(feature = "private-scp")]
+        ["verify-scp-header", trust, height] => scp::verify_header(trust, height.parse()?, limited_input(16 * 1024 * 1024)?),
+        #[cfg(feature = "private-scp")]
+        ["scp-payout-keys", asset, cold, operator] => Ok(scp::Payout::new(asset, cold, operator)?.keys_json()),
+        #[cfg(feature = "private-scp")]
+        ["verify-scp-payout", trust, height, asset, cold, operator] => {
+            scp::Payout::new(asset, cold, operator)?.verify(trust, height.parse()?, limited_input(16 * 1024 * 1024)?)
         }
         ["work-sign", path] => work::sign(path, limited_input(65536)?),
         ["work-verify"] => work::verify(limited_input(16384)?),

@@ -326,3 +326,40 @@ fn native_payee_reserves_only_the_buy_slice_and_returns_unfilled_budget_to_free(
         assert_eq!(subnets::balance(&asset, &BUYER), 0);
     });
 }
+
+#[cfg(feature = "private-scp-v41")]
+#[test]
+fn migrating_a_plan_requires_fresh_consent_and_preserves_legacy_escrow() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let asset = earned_asset();
+        let legacy = config(&asset, 2500, 3, 100);
+        let attendance = RewardBuyCall::ConfigureAttendance {
+            asset: asset.clone(), bps: 2500, max_price: 3, max_spend: 100,
+        };
+        assert!(dispatch(&BUYER, 9, &attendance).is_err());
+        dispatch(&BUYER, 9, &legacy).unwrap();
+        assert_eq!(reserve_purchase(&BUYER, 200, 10).unwrap(),150);
+        assert_eq!(native_escrow(),50);
+        sp_io::storage::set(crate::sdk::pow_bridge::MIGRATION,b"private fixture");
+        assert!(!uses_attendance(&BUYER));
+        assert!(dispatch(&BUYER, 11, &legacy).is_err());
+        assert_eq!(plan(&BUYER).unwrap().pending,50);
+        assert!(dispatch(&BUYER, 11, &RewardBuyCall::ConfigureAttendance {
+            asset:asset.clone(), bps:0, max_price:3, max_spend:100,
+        }).is_err());
+        assert!(!uses_attendance(&BUYER));
+        assert_eq!(native_escrow(),50);
+        dispatch(&BUYER, 12, &attendance).unwrap();
+        assert!(uses_attendance(&BUYER));
+        assert_eq!(balances(BUYER,&asset),(50,0));
+        assert_eq!(native_escrow(),0);
+        ask(SELLER,&asset,20,3);
+        assert_eq!(reserve_purchase(&BUYER,400,13).unwrap(),300);
+        on_block(13 + INTERVAL_BLOCKS - 1).unwrap();
+        assert_eq!(balances(BUYER,&asset),(144,20));
+        assert_eq!(native_escrow(),0);
+        dispatch(&BUYER, 14 + INTERVAL_BLOCKS, &RewardBuyCall::Cancel).unwrap();
+        assert!(!uses_attendance(&BUYER));
+        assert!(plan(&BUYER).is_none());
+    });
+}

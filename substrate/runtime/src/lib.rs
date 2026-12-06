@@ -20,6 +20,8 @@ pub mod sdk;
 pub mod services;
 pub mod staking;
 pub mod subnets;
+#[cfg(feature = "serving-v36")]
+pub mod subtensor_compat;
 pub use economy::{EconomicCall, FeePayment, BASE_FEE};
 
 use alloc::{
@@ -54,11 +56,18 @@ construct_runtime!(pub enum Runtime {
     System: frame_system,
     Silt: pallet,
 });
-#[cfg(feature = "sdk")]
+#[cfg(all(feature = "sdk", not(feature = "serving-v36")))]
 construct_runtime!(pub enum Runtime {
     System: frame_system = 0,
     Silt: pallet = 1,
     SiltTransactions: sdk::transactions = 2,
+});
+#[cfg(feature = "serving-v36")]
+construct_runtime!(pub enum Runtime {
+    System: frame_system = 0,
+    Silt: pallet = 1,
+    SiltTransactions: sdk::transactions = 2,
+    SubtensorModule: subtensor_compat::pallet = 3,
 });
 
 fn profile(
@@ -661,6 +670,8 @@ fn update_launch_election(
 }
 
 fn terminal_height(spec: &Genesis) -> Option<u32> {
+    #[cfg(feature = "private-scp-v39")]
+    if sdk::scp::active() { return Some(sdk::scp::TERMINAL); }
     if AnchoredLaunch::<Runtime>::get() {
         FirstElection::<Runtime>::get()
             .map(|h| h + (spec.pow_blocks - BootstrapHeight::<Runtime>::get()))
@@ -819,6 +830,8 @@ fn apply_authenticated_tx(
     tx: &SignedTx,
     account: Account,
 ) -> Result<(u64, bool), String> {
+    #[cfg(feature = "private-scp-v39")]
+    if !sdk::scp::accepts_action(&tx.action) { return Err("native NPoS disabled in private SCP genesis".into()); }
     if tx.nonce != NextNonce::<Runtime>::get(account) {
         return Err("invalid account nonce".into());
     }
@@ -1008,6 +1021,10 @@ fn execute(
     height: u32,
     body: &Payload,
 ) -> Result<(), String> {
+    #[cfg(feature = "private-scp-v39")]
+    if sdk::scp::active() && height > sdk::scp::TERMINAL {
+        return Err("use SDK block execution for the private SCP handoff".into());
+    }
     if System::block_number().checked_add(1) != Some(height) {
         return Err("nonconsecutive block height".into());
     }
@@ -1079,6 +1096,11 @@ fn settle_pow(
         Immature::<Runtime>::insert(unlock, (*miner, payout));
     }
     PowIssued::<Runtime>::put(PowIssued::<Runtime>::get() + reward);
+    #[cfg(feature = "private-scp-v39")]
+    if sdk::scp::active() {
+        if height > sdk::scp::TERMINAL { return Err("mining closed at the SCP handoff".into()); }
+        return Ok(());
+    }
     let bootstrap_height = BootstrapHeight::<Runtime>::get();
     if AnchoredLaunch::<Runtime>::get() {
         update_launch_election(spec, bootstrap_height, height, changed_stake)?;
@@ -1122,6 +1144,8 @@ fn settle_staking_block(
 }
 
 fn finish_ledger(spec: &Genesis, height: u32) -> Result<(), String> {
+    #[cfg(feature = "private-scp-v39")]
+    if sdk::scp::active() { return audit(height); }
     if SessionsEnabled::<Runtime>::get() && TerminalPow::<Runtime>::exists() {
         staking::turnover(spec, height)?;
     }
@@ -1154,6 +1178,8 @@ fn audit(height: u32) -> Result<(), String> {
     } else {
         0
     };
+    #[cfg(feature = "private-scp-v39")]
+    let economic_custody = economic_custody + sdk::scp::custody();
     if holdings + economic_custody != u128::from(issued_through(height)) {
         return Err("balances and issuance disagree".into());
     }

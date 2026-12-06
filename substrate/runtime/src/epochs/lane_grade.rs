@@ -188,15 +188,16 @@ pub(super) fn apply(
             if s.config.mode == Mode::Null && !member.permitted {
                 return Err("validator has no Null weight permit".into());
             }
+            if (cfg!(feature = "serving-v36") || matches!(call, EpochCall::CommitTimedWeights { .. }))
+                && !may_grade(asset, s.config.mode, member) {
+                return Err("validator has no epoch permit".into());
+            }
             grade_policy::note_submission(asset, &member.account, mechanism, height)?;
             let queue = queue_id(&member.account, mechanism);
             if let EpochCall::CommitTimedWeights {
                 round, ciphertext, ..
             } = call
             {
-                if !member.permitted {
-                    return Err("validator has no epoch permit".into());
-                }
                 timed_grades::store(asset, &queue, actor, *commit_hash, *round, ciphertext)?;
             }
             commit_reveal::commit(asset, &queue, *commit_hash, height)?;

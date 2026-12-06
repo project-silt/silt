@@ -2,7 +2,7 @@
 export function mountFeePicker(host, prefix, invalidate = () => {}) {
   const details = document.createElement("details");
   details.id = prefix + "-fee-options";
-  details.innerHTML = '<summary>Fee payment · Automatic</summary><label>Pay the network fee with<select><option value="auto">Automatic</option><option value="native">SILT</option><option value="token">Spendable subnet token</option><option value="withdrawal">Tokens from this withdrawal</option></select></label><label hidden>Fee token<input placeholder="GAMMA" maxlength="12" autocomplete="off" spellcheck="false"></label><p class="hint"></p>';
+  details.innerHTML = '<summary>Fee payment · Automatic</summary><label>Pay the network fee with<select><option value="auto">Automatic</option><option value="native">SILT</option><option value="token">Subnet token from free balance</option><option value="withdrawal">Tokens from this withdrawal</option></select></label><label hidden>Fee token<input placeholder="GAMMA" maxlength="12" autocomplete="off" spellcheck="false"></label><p class="hint"></p>';
   host.append(details);
   const mode = details.querySelector("select"), token = details.querySelector("input"), summary = details.querySelector("summary");
   const help = details.querySelector(".hint");

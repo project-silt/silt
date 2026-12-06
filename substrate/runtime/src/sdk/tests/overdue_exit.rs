@@ -51,7 +51,7 @@ fn large_subnet_pays_each_round_beside_dense_chain_staking() {
             parent = build(parent, height, stage, wallet, tx).header.hash();
         }
         let asset = subnets::AssetId::try_from(b"CROWDED".to_vec()).unwrap();
-        subnets::dispatch(
+        subnets::register_historical_fixture(
             &owner,
             &genesis.0,
             10,

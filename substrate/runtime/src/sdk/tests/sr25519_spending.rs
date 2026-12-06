@@ -182,8 +182,16 @@ fn quantum_genesis_rejects_valid_classical_spending_without_debiting_the_owner()
     let raw = classic.public().0;
     let ledger = sr25519_account(&raw);
     ext.execute_with(|| {
-        assert_eq!(&*VERSION.spec_name, "silt-pq");
-        let expected = if cfg!(feature = "staking-payee-v34") { 34 }
+        assert_eq!(&*VERSION.spec_name, if cfg!(feature = "private-scp-v39") { "silt-scp-lab" } else { "silt-pq" });
+        let expected = if cfg!(feature = "private-scp-v42") { 42 }
+            else if cfg!(feature = "private-scp-v41") { 41 }
+            else if cfg!(feature = "private-scp-v40") { 40 }
+            else if cfg!(feature = "private-scp-v39") { 39 }
+            else if cfg!(feature = "private-fee-v38") { 38 }
+            else if cfg!(feature = "pq-grades-v37") { 37 }
+            else if cfg!(feature = "serving-v36") { 36 }
+            else if cfg!(feature = "subnet-start-v35") { 35 }
+            else if cfg!(feature = "staking-payee-v34") { 34 }
             else if cfg!(feature = "aligned-slots-v33") { 33 } else { 32 };
         assert_eq!(VERSION.spec_version, expected);
         let parent = build(genesis, 1, Stage::Pow(native.account()), &native, None)

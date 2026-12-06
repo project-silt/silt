@@ -34,6 +34,15 @@ pub fn operator_for(asset: &AssetId, who: &Account) -> Account {
     Aliases::get(asset, who).unwrap_or(*who)
 }
 
+#[cfg(feature = "subnet-start-v35")]
+pub(super) fn reserve_self_owned(hot: &Account) -> Result<()> {
+    if Owners::get(hot).is_some_and(|cold| cold != *hot) {
+        return Err("register this work key with its associated coldkey".into());
+    }
+    Owners::insert(hot, hot);
+    Ok(())
+}
+
 pub fn signing_operator(asset: &AssetId, who: &Account) -> Result<Account> {
     let id = operator_for(asset, who);
     if Operators::get(asset, id).is_some_and(|o| o.active_hot != Some(*who)) {
@@ -99,6 +108,26 @@ pub(super) fn prepare(
     Ok(())
 }
 
+/// Registration creates UID 0 on a fresh network. The coldkey signature
+/// assigns its initial hotkey, including a self-operated coldkey/hotkey.
+#[cfg(feature = "subnet-start-v35")]
+pub(super) fn enroll_owner(asset: &AssetId, s: &mut State, cold: &Account, hot: &Account, height: u32) -> Result<()> {
+    if !s.members.is_empty() {
+        return Err("initial owner UID requires a new network".into());
+    }
+    enroll_for_coldkey(asset, s, height, hot, cold)
+}
+
+#[cfg(feature = "subnet-start-v35")]
+pub(super) fn enroll_for_coldkey(asset: &AssetId, s: &mut State, height: u32, hot: &Account, cold: &Account) -> Result<()> {
+    let retired = Aliases::get(asset, hot).filter(|id| roles(asset, id) == (*cold, None));
+    // A coldkey-only registration cannot rotate another UID or consume a pending rotation proposal.
+    if Proposals::get(asset, cold).is_some_and(|p| p.hot == *hot) {
+        return Err("complete or cancel the pending association for this hotkey".into());
+    }
+    associate(asset, s, height, hot, cold, retired)
+}
+
 pub(super) fn cancel(asset: &AssetId, cold: &Account) -> Result<()> {
     Proposals::take(asset, cold)
         .map(|_| ())
@@ -126,13 +155,20 @@ pub(super) fn accept(
     if proposal.hot != *hot || proposal.policy_version != net.version {
         return Err("hotkey or policy differs from the coldkey's proposal".into());
     }
+    associate(asset, s, height, hot, cold, proposal.operator)?;
+    Proposals::remove(asset, cold);
+    Ok(())
+}
+
+fn associate(
+    asset: &AssetId, s: &mut State, height: u32, hot: &Account, cold: &Account, operator: Option<Account>,
+) -> Result<()> {
+    let net = subnets::get(asset).ok_or("unknown subnet")?;
     if !matches!(net.rules.admission, subnets::Admission::Open) && !subnets::admitted(asset, hot) {
         return Err("hotkey requires subnet admission".into());
     }
-    let id = proposal
-        .operator
-        .unwrap_or_else(|| initial_operator(cold, hot));
-    if let Some(op) = proposal.operator {
+    let id = operator.unwrap_or_else(|| initial_operator(cold, hot));
+    if let Some(op) = operator {
         ensure_cold(asset, &op, cold)?;
     } else if Operators::contains_key(asset, id) {
         return Err("use the existing operator ID to restore this UID".into());
@@ -160,6 +196,10 @@ pub(super) fn accept(
             bonds: Default::default(),
         })?;
     }
+    #[cfg(feature = "serving-v36")]
+    if let Some(previous) = Operators::get(asset, id).and_then(|op| op.active_hot) {
+        super::owner_hotkey::on_rotation(asset, &previous, hot);
+    }
     Aliases::insert(asset, hot, id);
     Owners::insert(hot, cold);
     Operators::insert(
@@ -170,7 +210,6 @@ pub(super) fn accept(
             active_hot: Some(*hot),
         },
     );
-    Proposals::remove(asset, cold);
     Ok(())
 }
 
@@ -185,6 +224,8 @@ pub(crate) fn change_linked_cold(asset: &AssetId, id: &Account, previous: &Accou
     if operator.cold != *previous {
         return Err("current operator coldkey required".into());
     }
+    #[cfg(feature = "subnet-start-v35")]
+    super::detach_designated_operator(asset, id)?;
     if let Some(hot) = operator.active_hot {
         subnets::release_epoch_gate(asset, &hot)?;
     }

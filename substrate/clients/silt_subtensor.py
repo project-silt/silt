@@ -7,7 +7,26 @@ from dataclasses import dataclass
 from numbers import Integral
 from pathlib import Path
 
-from sdk_wallet import PQ_SPEC_NAME, Chain, check_targets, local, normalize_hash, require, supports_runtime, supports_sdk, uid_limits
+from sdk_wallet import PQ_SPEC_NAMES, Chain, check_targets, is_subnet_symbol, iter_storage_pages, local, normalize_hash, require, supports_runtime, supports_sdk, uid_limits
+from silt_weight_commits import current_delegate, effective_hotkey, manual_weight_call, wallet_hotkey
+
+
+def token_symbols(chain, block):
+    from silt_cli_status import Scale
+    # SiltSubnets.Symbols uses Twox64Concat<u64> and stores the SCALE-encoded ticker.
+    prefix = "0xe1cbbc4ac641254e7edf42c35d018acbe764586ddcdf328fe12bef27157a29bb"
+    symbols = {0: "SILT"}
+    for page in iter_storage_pages(chain.call, block, "SiltSubnets.Symbols", prefix):
+        for key, raw in page:
+            suffix = bytes.fromhex(key[len(prefix):])
+            require(len(suffix) == 16, "invalid subnet symbol storage key")
+            netuid = int.from_bytes(suffix[8:], "little")
+            value = Scale(raw)
+            symbol = bytes(value.take(value.length(12))).decode("ascii")
+            value.finish()
+            require(netuid not in symbols and is_subnet_symbol(symbol), "invalid registered subnet symbol")
+            symbols[netuid] = symbol
+    return dict(sorted(symbols.items()))
 
 
 def resolve(chain, ref, block):
@@ -28,7 +47,7 @@ def stake_accounts(chain, block, coldkey, hotkey):
     require(all(isinstance(address, str) and address.startswith("5") for address in (coldkey, hotkey)),
             "expected prefix-42 SS58 custody and work addresses")
     runtime = chain.call("state_getRuntimeVersion", block)
-    prefix = "" if runtime["specName"] == PQ_SPEC_NAME else "bittensor:"
+    prefix = "" if runtime["specName"] in PQ_SPEC_NAMES else "bittensor:"
     return dict(holder=chain.account(prefix + coldkey), validator=chain.account(prefix + hotkey))
 
 
@@ -253,6 +272,12 @@ class Metagraph:
             self.lite = lite
         height, h = self.subtensor._snapshot(block)
         g = subnet_graph(self.subtensor.chain, self.netuid, height, h, include_metrics=True, mechid=self.mechid)
+        # An upstream Dendrite dials AxonInfo over plaintext. Only give it a
+        # target when the caller explicitly replays a pre-attestation runtime.
+        legacy_axons = False
+        if getattr(self.subtensor, "allow_legacy_plaintext_axons", False):
+            runtime = self.subtensor.chain.call("state_getRuntimeVersion", h)
+            legacy_axons = supports_runtime(runtime, 16) and runtime["specVersion"] < 36
         n = g["size"]
         self.netuid, self.block, self.n = g["netuid"], np.asarray(height), np.asarray(n)
         self.uid_limits = g["limits"]
@@ -282,10 +307,11 @@ class Metagraph:
         for r in g["neurons"]:
             u = r["uid"]
             self.hotkeys[u], self.coldkeys[u] = r["hotkey"], r["coldkey"]
-            ep = r["axon"] or dict(ip="0.0.0.0", port=0, ip_type=4, version=0, protocol=4)
-            self.axons[u] = AxonInfo(
-                hotkey=r["hotkey"], coldkey=r["coldkey"], **{k: v for k, v in ep.items() if k != "block"}
-            )
+            if legacy_axons:
+                ep = r["axon"] or dict(ip="0.0.0.0", port=0, ip_type=4, version=0, protocol=4)
+                self.axons[u] = AxonInfo(
+                    hotkey=r["hotkey"], coldkey=r["coldkey"], **{k: v for k, v in ep.items() if k != "block"}
+                )
             self.S[u] = r["stake_grains"] / 1e9
             self.C[u] = r["consensus"] / 65535
             self.payout_grains[u] = r["miner_grains"] + r["dividend_grains"]
@@ -364,9 +390,10 @@ class Metagraph:
 class SiltSubtensor:
     """Silt transport for Bittensor workers. Supply the operator's expected genesis."""
 
-    def __init__(self, endpoint, genesis, wallet_bin="silt-wallet", timeout=180):
+    def __init__(self, endpoint, genesis, wallet_bin="silt-wallet", timeout=180, *, allow_legacy_plaintext_axons=False):
         self.chain = Chain(wallet_bin, endpoint, genesis, timeout)
         self.chain_endpoint = endpoint
+        self.allow_legacy_plaintext_axons = allow_legacy_plaintext_axons
         self.network = "silt"
 
     def _snapshot(self, block=None):
@@ -657,7 +684,7 @@ class SiltSubtensor:
         runtime = self.chain.call("state_getRuntimeVersion", h)
         version = runtime["specVersion"]
         key_file = isinstance(wallet, (str, Path))
-        require(key_file or runtime["specName"] != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 work key file")
+        require(key_file or runtime["specName"] not in PQ_SPEC_NAMES, "Silt requires an ML-DSA-65 work key file")
         require(custody_address is None or key_file, "use a Silt work key file to accept a custody invitation")
         require(type(max_admission) is int and 0 <= max_admission < 2**64
                 and (proof_nonce is None or type(proof_nonce) is int and 0 <= proof_nonce < 2**64),
@@ -712,7 +739,7 @@ class SiltSubtensor:
             key = wallet
         else:
             runtime = self.chain.call("state_getRuntimeVersion", h)
-            require(runtime["specName"] != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 key file for subnet transactions")
+            require(runtime["specName"] not in PQ_SPEC_NAMES, "Silt requires an ML-DSA-65 key file for subnet transactions")
             from silt_bittensor_wallet import BittensorSigner
 
             key = BittensorSigner.from_pair(wallet.coldkey if cold else wallet.hotkey)
@@ -748,6 +775,27 @@ class SiltSubtensor:
             fee=fee,
         )
 
+    def get_mech_weight_delegate(self, netuid, hotkey_ss58, mechid=0, block=None):
+        _, at = self._snapshot(block)
+        asset, _ = resolve(self.chain, netuid, at)
+        runtime = self.chain.call("state_getRuntimeVersion", at)
+        delegate = current_delegate(self.chain, asset, mechid, self.chain.account(hotkey_ss58), at, runtime)
+        if delegate is None:
+            return None
+        return local(self.chain.wallet, "decode-address", bytes(delegate).hex())["address"]
+
+    def set_mech_weight_delegate(self, wallet, netuid, delegate, mechid=0, *,
+                                 wait_for_inclusion=True, wait_for_finalization=True, fee="Native"):
+        _, at = self._snapshot()
+        runtime = self.chain.call("state_getRuntimeVersion", at)
+        asset, _ = resolve(self.chain, netuid, at)
+        # Probe the holder query before signing. Early v36 builds predate the call.
+        current_delegate(self.chain, asset, mechid, list(wallet_hotkey(self.chain.wallet, wallet, runtime)), at, runtime)
+        fields = dict(mechanism=mechid, delegate=self.chain.account(delegate) if delegate is not None else None)
+        receipt = self._epoch(wallet, netuid, "SetMechWeightDelegate", fields,
+                              fee=fee, inclusion=wait_for_inclusion, final=wait_for_finalization)
+        return Result(True, "Weight delegate updated", receipt)
+
     def set_weights(
         self,
         wallet,
@@ -760,6 +808,8 @@ class SiltSubtensor:
         *,
         mechid=0,
         fee="Native",
+        save_reveal=None,
+        for_hotkey=None,
     ):
         require(
             type(mechid) is int and 0 <= mechid < 8
@@ -769,24 +819,51 @@ class SiltSubtensor:
             "invalid mechanism or version key",
         )
         height, block = self._snapshot()
-        version = self.chain.call("state_getRuntimeVersion", block)["specVersion"]
+        runtime = self.chain.call("state_getRuntimeVersion", block)
+        version = runtime["specVersion"]
+        grantor = None
+        require(for_hotkey is None or supports_runtime(runtime, 36), "this runtime does not support delegated grading")
         row = emitted_weights(uids, weights)
+        if save_reveal is not None:
+            require(runtime.get("specName") in PQ_SPEC_NAMES, "save_reveal requires silt-pq")
         if version >= 18:
-            asset, _ = resolve(self.chain, netuid, block)
+            asset, number = resolve(self.chain, netuid, block)
+            if for_hotkey is not None:
+                signer = list(wallet_hotkey(self.chain.wallet, wallet, runtime))
+                grantor = effective_hotkey(self.chain, asset, mechid, signer, for_hotkey, block, runtime)
             policy = self.chain.query({"WeightCommitments":{"asset":asset,"validator":[0]*32}},block)["policy"]
+            if policy["period"] and runtime.get("specName") in PQ_SPEC_NAMES:
+                from silt_weight_commits import save_reveal as persist, weight_hash
+                require(save_reveal is not None, "protected grading requires set_weights(..., save_reveal=PATH) "
+                        "or explicit commit_weights and reveal_weights with a securely retained row and salt")
+                require(policy.get("pending") is None, "wait for the scheduled reveal-period change before committing")
+                targets, values = map(list, zip(*row)) if row else ([], [])
+                check_targets(targets, uid_limits(self.chain, asset, block, version)["current"])
+                hotkey = grantor if grantor is not None else wallet_hotkey(self.chain.wallet, wallet, runtime)
+                fields = persist(save_reveal, hotkey, targets, values, version_key)
+                payload = {"commit_hash": list(weight_hash(number, fields, mechid))}
+                name, args = manual_weight_call("Commit", payload, mechid, grantor)
+                receipt = self._epoch(wallet, netuid, name, args,
+                                      fee=fee, inclusion=wait_for_inclusion, final=wait_for_finalization)
+                return Result(True, f"Weight commitment submitted. Reveal from {save_reveal} in its reveal epoch.", receipt)
             if policy["period"]:
                 return self._send_timelocked(wallet, netuid, asset, row, version_key, mechid, fee,
                                              wait_for_inclusion, wait_for_finalization, height, block, policy)
+        require(save_reveal is None, "save_reveal requires an active commit/reveal period on silt-pq")
         fields = {"weights": row}
         if mechid:
             require(supports_sdk(version,18),"secondary mechanisms require SDK v18")
             fields["mechanism"]=mechid
         if version_key or mechid:
             fields["version_key"] = int(version_key)
+        name = "SetMechanismWeights" if mechid else ("SetWeightsVersioned" if version_key else "SetWeights")
+        if grantor is not None:
+            name = "SetMechanismWeightsFor"
+            fields.update(mechanism=mechid, version_key=int(version_key), hotkey=grantor)
         receipt = self._epoch(
             wallet,
             netuid,
-            "SetMechanismWeights" if mechid else ("SetWeightsVersioned" if version_key else "SetWeights"),
+            name,
             fields,
             fee=fee,
             inclusion=wait_for_inclusion,
@@ -827,22 +904,26 @@ class SiltSubtensor:
         wait_for_inclusion=True,
         wait_for_finalization=True,
         fee="Native",
+        for_hotkey=None,
     ):
         from silt_weight_commits import reveal_fields, wallet_hotkey, weight_hash
 
         require(type(mechid) is int and 0 <= mechid < 8, "invalid mechanism")
         _, h = self._snapshot()
         runtime = self.chain.call("state_getRuntimeVersion", h)
-        fields = reveal_fields(wallet_hotkey(self.chain.wallet, wallet, runtime), uids, weights, salt, version_key)
         asset, number = resolve(self.chain, netuid, h)
+        signer = list(wallet_hotkey(self.chain.wallet, wallet, runtime))
+        hotkey = effective_hotkey(self.chain, asset, mechid, signer, for_hotkey, h, runtime)
+        fields = reveal_fields(hotkey, uids, weights, salt, version_key)
         version = runtime["specVersion"]
         check_targets(fields["uids"], uid_limits(self.chain, asset, h, version)["current"])
         digest = weight_hash(number, fields, mechid)
+        name, args = manual_weight_call("Commit", {"commit_hash": list(digest)}, mechid, hotkey if for_hotkey else None)
         receipt = self._epoch(
             wallet,
             netuid,
-            "MechanismGrade" if mechid else "CommitWeights",
-            {"mechanism":mechid,"grade":{"Commit":{"commit_hash":list(digest)}}} if mechid else {"commit_hash":list(digest)},
+            name,
+            args,
             fee=fee,
             inclusion=wait_for_inclusion,
             final=wait_for_finalization,
@@ -862,23 +943,82 @@ class SiltSubtensor:
         wait_for_inclusion=True,
         wait_for_finalization=True,
         fee="Native",
+        for_hotkey=None,
     ):
         from silt_weight_commits import reveal_fields, wallet_hotkey
 
         require(type(mechid) is int and 0 <= mechid < 8, "invalid mechanism")
         _, h = self._snapshot()
         runtime = self.chain.call("state_getRuntimeVersion", h)
-        fields = reveal_fields(wallet_hotkey(self.chain.wallet, wallet, runtime), uids, weights, salt, version_key)
+        signer = list(wallet_hotkey(self.chain.wallet, wallet, runtime))
+        hotkey = signer
+        if for_hotkey is not None or runtime.get("specName") in PQ_SPEC_NAMES:
+            asset, number = resolve(self.chain, netuid, h)
+            hotkey = effective_hotkey(self.chain, asset, mechid, signer, for_hotkey, h, runtime)
+        fields = reveal_fields(hotkey, uids, weights, salt, version_key)
+        if runtime.get("specName") in PQ_SPEC_NAMES:
+            from silt_subnet import weight_commitments
+            from silt_weight_commits import require_reveal_window, weight_hash
+            queued = weight_commitments(self.chain, {"asset": asset}, fields["hotkey"], mechid, h)
+            require_reveal_window(queued, weight_hash(number, fields, mechid))
+        name, args = manual_weight_call("Reveal", fields, mechid, hotkey if for_hotkey else None)
         receipt = self._epoch(
             wallet,
             netuid,
-            "MechanismGrade" if mechid else "RevealWeights",
-            {"mechanism":mechid,"grade":{"Reveal":fields}} if mechid else fields,
+            name,
+            args,
             fee=fee,
             inclusion=wait_for_inclusion,
             final=wait_for_finalization,
         )
         return Result(True, "Weights revealed", receipt)
+
+    def resolve_axon(self, netuid, miner_uid, *, tls_name=None, ca_der=None, block=None):
+        """Resolve the TLS endpoint bound to this UID at a finalized block."""
+        from silt_axon import worker_trust
+        from silt_work import enrolled_worker_endpoint
+
+        require(type(miner_uid) is int and 0 <= miner_uid < 65535, "invalid miner UID")
+        tls_name, ca_der = worker_trust(tls_name, ca_der)
+        _, h = self._snapshot(block)
+        runtime = self.chain.call("state_getRuntimeVersion", h)
+        require(runtime["specName"] in PQ_SPEC_NAMES and supports_runtime(runtime, 36),
+                "authenticated axon discovery requires silt-pq v36 or later")
+        asset, number = resolve(self.chain, netuid, h)
+        neurons = self.chain.query({"Neurons": {"asset": asset}}, h) or []
+        member = next((m for m in neurons if m["uid"] == miner_uid and m.get("hotkey")), None)
+        require(member is not None, "miner UID has no enrolled work key")
+        serving = self.chain.query({"Serving": {"asset": asset, "hotkey": member["hotkey"]}}, h)
+        return enrolled_worker_endpoint(serving, genesis=self.chain.genesis, netuid=number,
+                                        miner=bytes(member["hotkey"]).hex(), uid=miner_uid,
+                                        tls_name=tls_name, ca_der=ca_der)
+
+    def work_channel(self, netuid, *, validator_uid, miner_uid, journal, mechid=0, delegate=None):
+        """Create a signed job channel that rechecks enrollment and authority on every message."""
+        from silt_work import DelegatedGrading, EnrolledGrading, WorkChannel
+
+        _, h = self._snapshot()
+        runtime = self.chain.call("state_getRuntimeVersion", h)
+        require(runtime["specName"] in PQ_SPEC_NAMES and supports_runtime(runtime, 36),
+                "authenticated axons require silt-pq v36 or later")
+        asset, number = resolve(self.chain, netuid, h)
+        neurons = self.chain.query({"Neurons": {"asset": asset}}, h) or []
+        members = {n["uid"]: bytes(n["hotkey"]).hex() for n in neurons if n.get("hotkey")}
+        require(validator_uid != miner_uid and validator_uid in members and miner_uid in members,
+                "provide distinct enrolled validator and miner UIDs")
+        authority = EnrolledGrading if delegate is None else DelegatedGrading
+        authorization = authority(self.chain, asset, members[validator_uid], mechid, validator_uid, miner_uid)
+        grader = members[validator_uid] if delegate is None else delegate
+        channel = WorkChannel(journal, self.chain.genesis, number, grader, members[miner_uid],
+                              wallet=self.chain.wallet, delegation=authorization)
+        authorization.verify(channel.scope, h)
+        return channel
+
+    def axon_client_config(self, netuid, miner_uid, *, tls_name, ca_der, local_port=18080):
+        """Generate the grader sidecar's TLS-only route to this finalized miner."""
+        from silt_axon import grader_gateway_config
+        host, port = self.resolve_axon(netuid, miner_uid, tls_name=tls_name, ca_der=ca_der)
+        return grader_gateway_config(host, port, tls_name=tls_name, local_port=local_port)
 
     def serve_axon(
         self,
@@ -888,13 +1028,15 @@ class SiltSubtensor:
         wait_for_finalization=True,
         *,
         certificate=None,
+        tls_name=None,
+        ca_der=None,
         period=None,
         wallet=None,
         version=None,
         protocol=None,
         fee="Native",
     ):
-        require(certificate is None, "Silt endpoints do not publish TLS certificates")
+        require(certificate is None, "supply the dedicated ML-DSA-65 CA as ca_der and its TLS name as tls_name")
         require(period is None, "Silt v16 does not support a signed transaction lifetime")
         if version is None or protocol is None:
             info = axon.info() if callable(getattr(axon, "info", None)) else None
@@ -905,25 +1047,50 @@ class SiltSubtensor:
         ep = endpoint_data(axon.external_ip, axon.external_port, version, protocol)
         signer = wallet or axon.wallet
         _, h = self._snapshot()
+        runtime = self.chain.call("state_getRuntimeVersion", h)
         if isinstance(signer, (str, Path)) or hasattr(signer, "wallet_command"):
             account = bytes.fromhex(local(self.chain.wallet, "address", signer)["account"])
         else:
-            runtime = self.chain.call("state_getRuntimeVersion", h)
-            require(runtime["specName"] != PQ_SPEC_NAME, "supply the Silt ML-DSA-65 key file as wallet when serving an endpoint")
+            require(runtime["specName"] not in PQ_SPEC_NAMES, "supply the Silt ML-DSA-65 key file as wallet when serving an endpoint")
             account = bytes(self.chain.account("bittensor:" + signer.hotkey.ss58_address))
-        asset, _ = resolve(self.chain, netuid, h)
+        authenticated = runtime["specName"] in PQ_SPEC_NAMES and supports_runtime(runtime, 36)
+        if authenticated:
+            from silt_axon import worker_trust, worker_ip
+            from silt_work import worker_endpoint_pin
+            tls_name, ca_der = worker_trust(tls_name, ca_der)
+            require(protocol == 4, "authenticated axons require a TCP endpoint")
+            worker_ip(axon.external_ip)
+            require(not any(cls.__name__ == "Axon" and cls.__module__.startswith("bittensor.")
+                            for cls in type(axon).__mro__),
+                    "the upstream Axon serves classical jobs; publish the gateway for a signed Silt work channel")
+            local_bind = getattr(axon, "ip", None)
+            if local_bind is not None:
+                require(ipaddress.ip_address(local_bind).is_loopback,
+                        "bind the worker application's ip to loopback behind the authenticated gateway")
+        else:
+            require(getattr(self, "allow_legacy_plaintext_axons", False) and tls_name is None and ca_der is None,
+                    "secure axons require silt-pq v36 or later; for a historical network explicitly enable allow_legacy_plaintext_axons")
+        asset, number = resolve(self.chain, netuid, h)
         directory = self.chain.query({"Neurons": {"asset": asset}}, h)
         require(directory is not None, "subnet directory unavailable")
-        for member in directory:
-            if bytes(member["hotkey"]) == account:
-                if member["axon"] is not None and member["axon"][1] == ep:
-                    return Result(True, "Axon already serves the same endpoint")
-                break
+        member = next((m for m in directory if m.get("hotkey") and bytes(m["hotkey"]) == account), None)
+        name, fields = "ServeAxon", {"endpoint": ep}
+        if authenticated:
+            require(member is not None, "miner work key is not enrolled in this subnet")
+            pin = worker_endpoint_pin(self.chain.genesis, number, account.hex(), member["uid"], axon.external_ip,
+                                      axon.external_port, tls_name, ca_der)
+            name, fields = "ServeAxonTls", {"endpoint": ep, "certificate": list(pin)}
+            serving = self.chain.query({"Serving": {"asset": asset, "hotkey": list(account)}}, h)
+            if (serving and serving.get("axon") and serving["axon"][1] == ep
+                    and serving.get("certificate") == {"algorithm": pin[0], "public_key": list(pin[1:])}):
+                return Result(True, "Axon already serves the same authenticated endpoint")
+        elif member and member.get("axon") and member["axon"][1] == ep:
+            return Result(True, "Axon already serves the same endpoint")
         receipt = self._epoch(
             signer,
             netuid,
-            "ServeAxon",
-            {"endpoint": ep},
+            name,
+            fields,
             fee=fee,
             inclusion=wait_for_inclusion,
             final=wait_for_finalization,

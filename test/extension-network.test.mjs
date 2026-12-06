@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {accounts, endpointConfig, formatUnits, fromHex, market, Reader, rpc, snapshot, subnetPage, supportsRuntime, supportsSpec, tickerBytes, toHex} from "../tools/browser-extension/network.js";
+import {accounts, endpointConfig, formatUnits, fromHex, market, Reader, rpc, snapshot, subnetPage, tickerBytes, toHex} from "../tools/browser-extension/network.js";
+import {supportsSpec, supportsRuntime} from "../tools/silt-wallet/apps/extension/src/ui/domains/Silt/chain/network.js";
 import {buyTerms} from "../tools/browser-extension/plan-input.js";
 
 const account = "ab".repeat(32);
@@ -23,12 +24,12 @@ const snap = (finalHeight,bestHeight,transition) => (endpoint,method,...params) 
   }
 };
 
-test("wallet recognizes the equal-vote and key-migration runtimes", () => {
-  for (const version of [29, 30, 31, 32, 33]) assert.equal(supportsRuntime(version), true);
+test("wallet checks the Silt runtime release and its signing lineage", () => {
+  for (const version of [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]) assert.equal(supportsRuntime(version), true);
   for (const [specName,specVersion,supported] of [
-    ["silt-pq",32,true],["silt-sdk",31,true],["silt-sdk",32,false],["silt-pq",31,false],["silt-pq",33,true],["silt-sdk",33,false],["silt-pq",34,false]
+    ["silt-pq",32,true],["silt-sdk",31,true],["silt-sdk",32,false],["silt-pq",31,false],["silt-pq",33,true],["silt-sdk",33,false],["silt-pq",34,true],["silt-sdk",34,false],["silt-pq",35,true],["silt-pq",36,true],["silt-pq",37,true],["silt-sdk",36,false],["silt-sdk",37,false],["silt-pq",38,true],["silt-sdk",38,false],["silt-pq",39,false],["silt-pq",40,false],["silt-scp-lab",39,true],["silt-scp-lab",40,true],["silt-scp-lab",38,false],["silt-scp-lab",41,true],["silt-scp-lab",42,true],["silt-pq",42,false],["silt-scp-lab",43,false]
   ]) assert.equal(supportsSpec({specName,specVersion}),supported);
-  for (const version of [34, "31", 30.5]) assert.equal(supportsRuntime(version), false);
+  for (const version of [43, "36", 36.5]) assert.equal(supportsRuntime(version), false);
 });
 
 test("only local endpoints permit first-use genesis pinning and HTTP", () => {
@@ -83,23 +84,75 @@ test("market paging follows the last StorageMap cursor after sorting display nam
   assert.deepEqual(seen,[wire(4,0,little(32,4)),wire(4,1,tickerBytes("SCI"),little(32,4))]);
 });
 
-test("spendable, staked and mining balances query the same selected block; bounded maturity scan is explicit",async () => {
-  const s = {at:hash(9),height:9,terminal:null};
-  const requestHeights = [];
-  s.call = (method,...args) => {
-    assert.equal(args.at(-1),s.at);
-    if (method === "state_getStorage") return wire(zeros(26),little(150000000),little(12,4));
-    const request = fromHex(args[1]);
-    if (request[0] === 1) return wire(1,little(101),little(3),little(80),1,little(9),4,zeros(32),8,little(15,4),little(2),little(17,4),little(6),zeros(32),0,little(1),0);
-    const unlock = Number(new Reader(toHex(request.slice(1))).int(4)); requestHeights.push(unlock);
-    assert.equal(request[0],12);
-    return unlock === 12 ? wire(12,1,[...fromHex("0x"+account)],little(250_000_000)) : wire(12,0);
+const immaturePrefix = "0x0934b225d29c10c315cd2a2b1fea992be89521675525f9f1dc8027175510bed4";
+function rewardKey(rank, height) {
+  return immaturePrefix + rank.toString(16).padStart(16,"0") + wire(little(height,4)).slice(2);
+}
+
+function miningSnapshot(height, maturity, rows, terminal = null) {
+  const at = hash(height), requests = [];
+  const call = (method,...args) => {
+    assert.equal(args.at(-1),at);
+    requests.push(method);
+    if (method === "state_getStorage") return wire(zeros(26),little(150000000),little(maturity,4));
+    if (method === "state_call") {
+      assert.equal(args[0],"SiltApi_holder_query");
+      assert.equal(args[1],wire(1,[...fromHex("0x"+account)]));
+      return wire(1,little(101),little(3),little(80),1,little(9),4,zeros(32),8,little(15,4),little(2),little(17,4),little(6),zeros(32),0,little(1),0);
+    }
+    if (method === "state_getKeysPaged") {
+      const [prefix,count,after] = args;
+      assert.equal(prefix,immaturePrefix);
+      return [...rows.keys()].sort().filter(k => after === null || k > after).slice(0,count);
+    }
+    assert.equal(method,"state_queryStorageAt");
+    return [{block:at,changes:args[0].map(k => [k,rows.get(k)]).reverse()}];
   };
+  return {height, terminal, at, call, requests};
+}
+
+test("SILT pending rewards cover the entire queue and find the first personal payout across unordered heights and pages",async () => {
+  const mine = n => wire([...fromHex("0x"+account)],little(n));
+  const rows = new Map();
+  for (let height=201; height<=400; height++) rows.set(rewardKey(400-height,height),wire(zeros(32),little(250000000)));
+  rows.set(rewardKey(190,210),mine(250000007)); // block subsidy plus fees; second page in storage order
+  rows.set(rewardKey(0,400),mine(9007199254740993n));
+  const s = miningSnapshot(200,200,rows);
   const balances = await accounts(s,account);
-  assert.deepEqual(balances,{free:101n,nonce:3n,bonded:80n,nominated:9n,unlocking:8n,immature:250_000_000n,through:17,complete:false});
-  assert.deepEqual(requestHeights,[10,11,12,13,14,15,16,17]);
-  s.height = 32; s.terminal = 16; requestHeights.length = 0;
-  const post = await accounts(s,account); assert.equal(post.complete,true); assert.equal(post.immature,0n); assert.equal(requestHeights.length,0);
+  assert.deepEqual(balances,{free:101n,nonce:3n,bonded:80n,nominated:9n,unlocking:8n,
+    immature:9007199504741000n,nextMiningReward:{height:210,amount:250000007n},through:400,complete:true});
+  assert.equal(s.requests.filter(m => m==="state_queryStorageAt").length,2);
+});
+
+test("a sparse mining queue supports no personal payout, and PoS stops reading once the last PoW reward has matured",async () => {
+  const other = wire(zeros(32),little(250000000));
+  const s = miningSnapshot(101,100,new Map([[rewardKey(0,201),other]]));
+  const result = await accounts(s,account);
+  assert.equal(result.immature,0n); assert.equal(result.nextMiningReward,null); assert.equal(result.complete,true);
+  const post = miningSnapshot(140,100,new Map(),40);
+  assert.equal((await accounts(post,account)).immature,0n);
+  assert.ok(!post.requests.includes("state_getKeysPaged"));
+  const overlap = miningSnapshot(139,100,new Map([[rewardKey(0,140),wire([...fromHex("0x"+account)],little(1))]]),40);
+  assert.deepEqual((await accounts(overlap,account)).nextMiningReward,{height:140,amount:1n});
+});
+
+test("incomplete, duplicate or differently pinned mining RPC replies never report a partial total",async () => {
+  const rows = new Map([[rewardKey(0,101),wire(zeros(32),little(1))],[rewardKey(1,102),wire(zeros(32),little(1))]]);
+  for (const corrupt of [
+    sets => { sets[0].block=hash(0); },
+    sets => { sets[0].changes.pop(); },
+    sets => { sets[0].changes[0]=sets[0].changes[1]; },
+    sets => { sets[0].changes[0][1]=null; },
+  ]) {
+    const s = miningSnapshot(100,100,rows);
+    const call = s.call;
+    s.call=(method,...args) => {
+      const result=call(method,...args);
+      if (method==="state_queryStorageAt") corrupt(result);
+      return result;
+    };
+    await assert.rejects(accounts(s,account));
+  }
 });
 
 test("price controls use basis points, grains and market lot precision without rounding up",() => {

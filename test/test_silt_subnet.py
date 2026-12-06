@@ -34,12 +34,181 @@ class SubnetCliTests(unittest.TestCase):
         silt_subnet.run(self.args(text), self.chain, own="holder", key="wallet.key")
         return self.chain.send.call_args.args[1]["Paid"]
 
+    def test_same_subnet_move_preserves_full_redemption_and_protects_partial_share_rounding(self):
+        self.chain.call.return_value = {"specName": "silt-pq", "specVersion": 36}
+        keys = {"A": [1] * 32, "B": [2] * 32}
+        self.chain.account.side_effect = keys.__getitem__
+        def query(req, block):
+            if req == "Supply":
+                return {"fee": 1}
+            if "Neurons" in req:
+                return [{"account": k, "hotkey": k} for k in keys.values()]
+            if "SubnetPosition" in req:
+                return {"stake": 10, "max_partial": 8}
+            if "Account" in req:
+                return {"free": 1}
+            self.fail(str(req))
+        self.chain.query.side_effect = query
+        flags = ["stake", "move", "--origin-netuid", "1", "--dest-netuid", "1", "--origin-hotkey", "A",
+                 "--dest-hotkey", "B", "--amount-alpha"]
+        def action(value):
+            args = cli.parse_args([*flags, value])
+            with patch("silt_subtensor.resolve", return_value=(list(b"VEC"), 1)):
+                result = silt_subnet.run(args, self.chain, own="03" * 32, review=lambda call, snapshot: call)
+                return result["Paid"]["call"]["Delegation"]["Switch"]
+        self.assertEqual(action("0.000000008")["amount"], 8)
+        with self.assertRaisesRegex(ValueError, "partial move"):
+            action("0.000000009")
+        self.assertEqual(action("0.000000010")["amount"], 10)
+        self.assertIsNone(action("all")["amount"])
+
     def test_empty_subnet_page_reports_finalized_height(self):
         self.chain.call.return_value["specVersion"] = 16
         self.chain.query.return_value = {"ids": [], "next_after": None}
         args = self.args("list")
         result = silt_subnet.run(args, self.chain)
         self.assertEqual(silt_subnet.format_result(args, result), "No subnets on this page at finalized block 20.")
+
+    def test_owner_minimum_grading_coverage_preserves_other_limits_and_checks_bounds(self):
+        owner = [3] * 32
+        active = {"min_allowed_weights": 2, "max_weights_limit": 43000, "weights_rate_limit": 8}
+        state = {"SubnetSymbol": list(b"SCI"), "Subnet": {"subnet": {"owner": owner, "fixed": False, "version": 4}},
+                 "GradePolicy": {"active": active, "pending": None}}
+        self.chain.call.return_value = {"specName": "silt-pq", "specVersion": 36}
+        self.chain.query.side_effect = lambda q, at: state[next(iter(q))]
+        name = "min_allowed_weights"
+        args = cli.parse_args(["sudo", "set", "--netuid", "1", "--name", name, "--value", "3"])
+        def run():
+            return silt_subnet.run(args, self.chain, own=bytes(owner).hex(), review=lambda action, at: action)
+        self.assertEqual(run()["Paid"]["call"]["Epoch"]["ScheduleGradePolicy"]["limits"], {**active, name: 3})
+        for args.value, error in ((65536, "must be between"), (active[name], "already has that value")):
+            with self.assertRaisesRegex(ValueError, error):
+                run()
+
+    def test_v42_owner_epoch_setters_preserve_configuration_and_pending_edits(self):
+        owner = [3] * 32
+        config = dict(mode="Yuma", tempo=10, permits=3, kappa=32768, activity_cutoff=90,
+                      bonds_moving_average=810000, bonds_penalty=62000)
+        epoch = dict(config=config, pending=None)
+        state = {"SubnetSymbol": list(b"SCI"), "Subnet": {"subnet": dict(owner=owner, fixed=False, version=5)},
+                 "SubnetEpoch": epoch}
+        runtime = {"specName": "silt-scp-lab", "specVersion": 42}
+        self.chain.call.return_value = runtime
+        self.chain.query.side_effect = lambda q, at: state[next(iter(q))]
+        def edit(name, value):
+            args = cli.parse_args(["sudo","set","--netuid","1","--name",name,"--value",str(value)])
+            action = silt_subnet.run(args, self.chain, own=bytes(owner).hex(), review=lambda action, at: action)
+            return action["Paid"]["call"]["Epoch"]["ScheduleConfig"]
+        for name, field, good, bad in (("kappa", "kappa", 1, 0), ("activity_cutoff", "activity_cutoff", 10, 9),
+                                       ("bonds_moving_avg", "bonds_moving_average", 999999, 1000000),
+                                       ("bonds_penalty", "bonds_penalty", 65535, 65536)):
+            with self.subTest(name=name):
+                write = edit(name, good)
+                self.assertEqual(write["version"], 5)
+                self.assertEqual(write["config"], {**config, field: good})
+                with self.assertRaisesRegex(ValueError, "must be between"):
+                    edit(name, bad)
+        epoch["pending"] = {"config": {**config, "tempo": 20}}
+        with self.assertRaisesRegex(ValueError, "pending epoch"):
+            edit("kappa", 4)
+        epoch["pending"] = None
+        runtime["specVersion"] = 41
+        with self.assertRaisesRegex(ValueError, "v42"):
+            edit("kappa", 4)
+        self.chain.send.assert_not_called()
+
+    def test_canonical_weight_limits_reject_owner_edits_before_selecting_a_wallet(self):
+        for family in ("sudo", "hparams"):
+            for name in ("max_weights_limit", "weights_rate_limit"):
+                args = cli.parse_args([family, "get", "--netuid", "1", "--name", name])
+                self.assertEqual(args.name, name)
+                output = io.StringIO()
+                with self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(output):
+                    cli.parse_args([family, "set", "--netuid", "1", "--name", name, "--value", "7"])
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn(f"owner-unsettable hyperparameter {name!r}", output.getvalue())
+        self.chain.assert_not_called()
+
+    def test_v35_default_and_named_registration_use_the_selected_public_hotkey(self):
+        self.chain.call.return_value = {"specName": "silt-pq", "specVersion": 35}
+        self.chain.query.return_value = {"next_registration": 1_000_000_000}
+        for words,variant in ((["subnets","create"],"RegisterNetwork"),
+                              (["tx","register-subnet","SCI","--tempo","8"],"RegisterNamedNetwork")):
+            with self.subTest(words=words), patch.object(silt_subnet, "uid_limits", return_value={"yuma":{"permits":64}}):
+                args = cli.parse_args(words)
+                args.owner_hotkey_address = "public-only"
+                action, snapshot = silt_subnet.run(args,self.chain, review=lambda action, at: (action, at))
+                fields = action["Paid"]["call"]["Subnet"][variant]
+                self.assertEqual((fields["hotkey"], fields["max_burn"], snapshot), ([7]*32, 10**9, (20,"finalized")))
+                if variant == "RegisterNamedNetwork":
+                    self.assertEqual((bytes(fields["id"]), fields["rules"]["policy"]["Epoch"]["config"]["tempo"]), (b"SCI",8))
+        self.chain.send.assert_not_called()
+
+    def test_identity_byte_limits_and_preserved_fields(self):
+        args = cli.parse_args(["sudo","set-identity","--netuid","1","--description","", "--name","é"*128])
+        previous = {"subnet_url":list(b"https://example.org"), "description":list(b"old"), "additional":[255]}
+        fields = silt_subnet.identity_payload(args, previous)
+        self.assertEqual((len(fields["subnet_name"]),fields["description"],fields["additional"]),(256,[],[255]))
+        self.assertEqual(fields["subnet_url"],previous["subnet_url"])
+        args.subnet_name += "é"
+        with self.assertRaisesRegex(ValueError, "256-byte"):
+            silt_subnet.identity_payload(args, previous)
+
+    def test_raw_schedule_uses_storage_defaults_only_for_the_public_query(self):
+        self.chain.call.return_value = {"specName": "silt-pq", "specVersion": 36}
+        self.chain.query.return_value = None
+        for verb in ("subnet-start-schedule", "subnet_start_schedule"):
+            args = cli.parse_args(["query", verb, "--netuid", "65000"])
+            result = silt_subnet.run(args, self.chain)
+            self.assertEqual(result, {"netuid": 65000, "registered_at": 0, "earliest_start_block": 0,
+                                      "start_call_delay": 0, "current_block": 20})
+            self.assertIn("No subnet registration", silt_subnet.format_result(args, result))
+        with self.assertRaisesRegex(ValueError, "unknown subnet"):
+            silt_subnet.run(cli.parse_args(["sudo", "check-start", "--netuid", "65000"]), self.chain)
+
+    def test_token_symbol_query_reads_every_page_and_keeps_native_u64_netuids(self):
+        self.chain.call.return_value = {"specName": "silt-pq", "specVersion": 36}
+        def pages(call, block, store, prefix):
+            self.assertEqual((block, store), ("finalized", "SiltSubnets.Symbols"))
+            for uid, symbol in ((66001, b"SN-66001"), (1, b"SCI")):
+                yield [(prefix + "ab" * 8 + uid.to_bytes(8, "little").hex(),
+                        "0x" + (bytes([4 * len(symbol)]) + symbol).hex())]
+        with patch("silt_subtensor.iter_storage_pages", side_effect=pages):
+            args = cli.parse_args(["query", "token_symbols"])
+            result = silt_subnet.run(args, self.chain)
+            self.assertEqual(list(result.items()), [(0, "SILT"), (1, "SCI"), (66001, "SN-66001")])
+            self.assertIn("66001  SN-66001", silt_subnet.format_result(args, result))
+
+    def test_activation_preflight_rejects_wrong_signer_legacy_and_duplicate(self):
+        self.chain.call.return_value = {"specName":"silt-pq","specVersion":35,"transactionVersion":1}
+        action = {"Paid":{"fee":"Native","call":{"Subnet":{"StartCall":{"netuid":1}}}}}
+        actor = [1]*32
+        schedule = dict(owner=actor,legacy=False,first_emission_block=None,earliest_start_block=21)
+        def prepare(**changes):
+            self.chain.query.side_effect = lambda query,block: (
+                {"fee":1} if query == "Supply" else {"free":5,"nonce":2} if "Account" in query else {**schedule,**changes})
+            return sdk_wallet.Chain.prepare(self.chain,None,action,identity={"account":bytes(actor).hex()})
+        self.assertEqual(prepare()["start_schedule"],schedule)
+        for change,message in ((dict(owner=[2]*32),"only the subnet owner"),(dict(legacy=True),"legacy"),
+                               (dict(first_emission_block=20),"already started"),(dict(earliest_start_block=22),"block 22")):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError,message):
+                prepare(**change)
+
+    def test_tls_and_metrics_commands_bind_work_endpoint_fields(self):
+        self.chain.call.return_value = {"specName":"silt-pq","specVersion":36}
+        self.chain.query.return_value = list(b"SCI")
+        for verb, name, extra in (("serve-axon-tls","ServeAxonTls",["--certificate","0x010203"]),
+                                  ("serve-prometheus","ServePrometheus",[])):
+            args = cli.parse_args(["tx",verb,"--netuid","1","--ip","192.0.2.10","--port","8091",*extra])
+            action = silt_subnet.run(args,self.chain,review=lambda action, _:action)
+            fields=action["Paid"]["call"]["Epoch"][name]
+            ep=fields["endpoint"] if name == "ServeAxonTls" else fields
+            self.assertEqual((ep["ip"][-4:],ep["version"],ep["port"]),([192,0,2,10],1,8091))
+            if extra:
+                self.assertEqual(fields["certificate"],[1,2,3])
+                args.certificate = "0x123"
+                with self.assertRaisesRegex(ValueError, "algorithm byte"):
+                    silt_subnet.run(args,self.chain,review=lambda *_: self.fail("invalid certificate sent"))
 
     def test_policy_reads_do_not_report_defaults_for_an_unknown_ticker(self):
         self.chain.call.return_value["specVersion"] = 18
@@ -267,6 +436,23 @@ class SubnetCliTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.command("create SCI --tempo 18 --max-burn 1.1 --lot-grains 10 " + bad)
                 self.chain.send.assert_not_called()
+
+    def test_owner_review_caps_the_burn_at_its_finalized_quote(self):
+        args = self.args("create SCI")
+        def query(request, block):
+            self.assertEqual(block, "finalized")
+            self.assertEqual(request, "Supply")
+            return {"next_registration": 1_234_000_000}
+        self.chain.query.side_effect = query
+        with patch.object(silt_subnet, "uid_limits", return_value={"yuma": {"permits": 32}}):
+            reg, snapshot = silt_subnet.run(args, self.chain, key="public",
+                review=lambda tx, at: (tx["Paid"]["call"]["Subnet"]["Register"], at))
+        self.assertEqual(snapshot, (20, "finalized"))
+        self.assertEqual((reg["max_burn"], reg["lot_size"]), (1_234_000_000, 1))
+        self.assertEqual(reg["rules"]["policy"]["Epoch"]["config"]["tempo"], 360)
+        with self.assertRaisesRegex(ValueError, "unattended registration"):
+            silt_subnet.run(args, self.chain, key="unused")
+        self.chain.send.assert_not_called()
 
     def test_subnet_nomination_uses_token_and_atomic_conversion_is_explicit(self):
         asset = list(b"SCI")

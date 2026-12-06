@@ -56,7 +56,7 @@ def exercise(home, args):
                "--network-alias", DNS, "--network-alias", "other.silt.test", "-v", f"{raw}:/spec/raw.json:ro",
                operator, "silt-sdk-node", "--chain", "/spec/raw.json", "--base-path", "/tmp/observer",
                "--no-telemetry", "--no-mdns", "--reserved-only", "--database", "paritydb",
-               "--rpc-port", "9944", "--rpc-methods", "safe", "--rpc-cors", "https://" + DNS)
+               "--rpc-port", "9944", "--rpc-methods", "safe", "--rpc-cors", "https://" + DNS + ",https://polkadot.js.org")
         stack.callback(docker, "rm", "-f", node)
 
         def rpc(method, params):
@@ -75,12 +75,13 @@ def exercise(home, args):
                      'certutil -A -d sql:/root/.pki/nssdb -n silt-test-ca -t "C,," -i /public/ca.pem && ') if trust else ''
             cmd = ["docker", "run", "--pull=never", "--rm", "--network", name, "--label", label, "--shm-size=512m",
                    "-v", f"{PACKAGE / 'check_browser_rpc.mjs'}:/probe.mjs:ro",
+                   "-v", f"{PACKAGE / 'check_explorer_rpc.mjs'}:/check_explorer_rpc.mjs:ro",
                    "-v", f"{PACKAGE / 'browser_wallet_connect.mjs'}:/browser_wallet_connect.mjs:ro",
                    *(["-v", f"{args.extension.resolve()}:/extension:ro"] if installed else []),
                    "-v", f"{home / 'ca.pem'}:/public/ca.pem:ro", "-v", f"{module}:/wallet/{WALLET_MODULE}:ro",
                    "-v", f"{core}:/wallet/node_modules/playwright-core:ro",
                    browser, "sh", "-ec", setup + 'exec node /probe.mjs "$@"', "probe", "--wallet-root", "/wallet",
-                   "--browser", TEST_BROWSER, "--endpoint", "https://" + host, "--genesis", pin,
+                   "--browser", TEST_BROWSER, "--endpoint", "https://" + host, "--genesis", pin, "--explorer",
                    *(["--extension", "/extension"] if installed else [])]
             done = subprocess.run(cmd, text=True, capture_output=True, timeout=75)
             if rejected:

@@ -5,10 +5,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
-from sdk_custody import finalized_ancestor, issuance, reconcile
+from sdk_custody import finalized_ancestor, grant_custody, issuance, reconcile
 
 
 class CustodyTests(unittest.TestCase):
+    def test_mixed_fee_denominations_must_match_the_underlying_grant(self):
+        old, new = ["sponsor", "worker", 3], ["sponsor", "worker", 4]
+        rows = {"SiltEconomy.Grants": [old, new], "SiltEconomy.GrantReserves": [[new, 100_000]]}
+        self.assertEqual(grant_custody(rows.__getitem__, 38), 1_100_000)
+        rows["SiltEconomy.Grants"] = [old]
+        with self.assertRaisesRegex(ValueError, "without a corresponding grant"):
+            grant_custody(rows.__getitem__, 38)
+
     def setUp(self):
         # A finalized state with a registration burn and all major escrow types.
         self.rows = defaultdict(list, {

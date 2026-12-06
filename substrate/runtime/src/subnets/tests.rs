@@ -1,3 +1,5 @@
+#[cfg(feature = "subnet-start-v35")]
+mod owner_registration;
 use super::*;
 use crate::{Free, NativeBurned, ERA, INITIAL_SUBSIDY};
 
@@ -960,5 +962,26 @@ fn indexes_preexisting_subnets_incrementally_without_changing_the_asset() {
         assert_eq!(Netuids::iter().count(), 4);
         assert_eq!(before, symbols.iter().map(get).collect::<Vec<_>>());
         for id in &symbols { assert_eq!(Symbols::get(Netuids::get(id).unwrap()).as_ref(), Some(id)); }
+    });
+}
+
+#[cfg(all(feature = "subnet-start-wire", not(feature = "subnet-start-v35")))]
+#[test]
+fn v34_cannot_execute_v35_owner_calls_decoded_by_the_wallet() {
+    setup(|| {
+        let before = sp_io::storage::root(sp_runtime::StateVersion::V1);
+        for encoded in [
+            SubnetCall::RegisterNetwork { hotkey: WORKER, max_burn: GRAIN_UNIT }.encode(),
+            SubnetCall::StartCall { netuid: 1 }.encode(),
+            SubnetCall::RegisterNamedNetwork {
+                id: id("FIX"), hotkey: WORKER, rules: objective(), fixed: false,
+                lot_size: 1, max_burn: GRAIN_UNIT,
+            }.encode(),
+            SubnetCall::BurnedRegister { netuid: 1, hotkey: WORKER, version: 1, max_burn: 0 }.encode(),
+        ] {
+            let call = SubnetCall::decode(&mut &encoded[..]).unwrap();
+            assert!(dispatch(&OWNER, &GENESIS, 10, &call).is_err());
+            assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), before);
+        }
     });
 }

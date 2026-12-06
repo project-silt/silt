@@ -42,6 +42,8 @@ pub enum RewardBuyCall {
         max_spend: u64,
     },
     Cancel,
+    #[cfg(feature = "scp-rewards-wire")]
+    ConfigureAttendance { asset: AssetId, bps: u16, max_price: u64, max_spend: u64 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
@@ -83,6 +85,15 @@ type Queue = StorageMap<SiltRewardBuy, Blake2_128Concat, Account, Link, OptionQu
 type Head = StorageValue<SiltRewardBuy, Account, OptionQuery>;
 #[frame_support::storage_alias(verbatim)]
 type Tail = StorageValue<SiltRewardBuy, Account, OptionQuery>;
+
+#[cfg(feature = "private-scp-v41")]
+#[frame_support::storage_alias(verbatim)]
+type AttendancePlans = StorageMap<SiltRewardBuy, Blake2_128Concat, Account, (), OptionQuery>;
+
+#[cfg(feature = "private-scp-v41")]
+pub(crate) fn uses_attendance(owner: &Account) -> bool {
+    AttendancePlans::contains_key(owner)
+}
 
 pub fn plan(owner: &Account) -> Option<Plan> {
     Plans::get(owner)
@@ -164,19 +175,30 @@ fn release(owner: &Account, plan: &mut Plan) -> Result<u64> {
 
 pub fn dispatch(owner: &Account, _height: u32, call: &RewardBuyCall) -> Result<()> {
     atomic(|| {
+        #[cfg(feature = "scp-rewards-wire")]
+        let attendance = matches!(call, RewardBuyCall::ConfigureAttendance { .. });
+        #[cfg(feature = "private-scp-v41")]
+        {
+            if !matches!(call, RewardBuyCall::Cancel) && attendance != crate::sdk::scp::active() {
+                return Err("purchase plan reward source does not match consensus".into());
+            }
+            if attendance { AttendancePlans::insert(owner, ()); } else { AttendancePlans::remove(owner); }
+        }
+        #[cfg(all(feature = "scp-rewards-wire", not(feature = "private-scp-v41")))]
+        if attendance { return Err("attendance purchases require SCP v41".into()); }
         let previous = Plans::take(owner);
         if let Some(mut previous) = previous {
             release(owner, &mut previous)?;
         } else if matches!(call, RewardBuyCall::Cancel) {
             return Err("no staking reward purchase plan".into());
         }
-        if let RewardBuyCall::Configure {
-            asset,
-            bps,
-            max_price,
-            max_spend,
-        } = call
-        {
+        let terms = match call {
+            RewardBuyCall::Configure { asset, bps, max_price, max_spend } => Some((asset,bps,max_price,max_spend)),
+            #[cfg(feature = "scp-rewards-wire")]
+            RewardBuyCall::ConfigureAttendance { asset, bps, max_price, max_spend } => Some((asset,bps,max_price,max_spend)),
+            RewardBuyCall::Cancel => None,
+        };
+        if let Some((asset,bps,max_price,max_spend)) = terms {
             subnets::lot_size(asset)?;
             if *bps == 0 || u64::from(*bps) > BASIS || *max_price == 0 || *max_spend == 0 {
                 return Err("reward purchase needs 1 to 10000 basis points and positive price and spending limits".into());

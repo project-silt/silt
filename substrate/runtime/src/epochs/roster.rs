@@ -111,12 +111,13 @@ fn protected_owner_uids(
     if limit == 0 {
         return Default::default();
     }
-    // The owner's direct UID has priority, then its oldest linked work keys.
+    // The designated owner UID has priority, then its oldest linked work keys.
+    let designated = super::designated_operator(asset, owner);
     let mut keys = Vec::new();
     for (uid, member) in s.members.iter().enumerate() {
         let Some(m) = member else { continue };
-        if m.account == *owner || hotkeys::roles(asset, &m.account).0 == *owner {
-            keys.push((m.account != *owner, m.registered, uid));
+        if Some(m.account) == designated || m.account == *owner || hotkeys::roles(asset, &m.account).0 == *owner {
+            keys.push((Some(m.account) != designated, m.registered, uid));
         }
     }
     keys.sort_unstable();
@@ -214,6 +215,8 @@ pub(super) fn retire(asset: &AssetId, s: &mut State, uid: usize, evicted: bool) 
         }
     }
     hotkeys::detach(asset, &departing);
+    #[cfg(feature = "serving-v36")]
+    super::weight_delegates::forget(asset, &departing);
     commit_reveal::forget(asset, &departing);
     super::grade_policy::forget_submissions(asset, &departing);
     discovery::remove(asset, &departing);

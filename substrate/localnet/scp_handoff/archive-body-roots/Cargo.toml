@@ -1,0 +1,12 @@
+[package]
+name = "archive-body-roots"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "archive-body-roots"
+path = "../archive_body_roots.rs"
+
+[dependencies]
+sp-runtime = "=50.0.0"

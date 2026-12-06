@@ -2,7 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
 import silt_nominations as nominations
@@ -73,6 +73,55 @@ class NominationsTests(unittest.TestCase):
         patcher = patch.object(nominations, "local", identity)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def test_subnet_stake_list_reads_both_member_layouts_at_one_block(self):
+        asset = b"BOOK"
+        pref = nominations.blake2_concat(b"\x10" + asset)
+        chain = Mock(wallet="wallet")
+        ledgers = sorted(nominations.DELEGATION_POOLS + (pref + nominations.blake2_concat(op)).hex()
+                         for op in (STASH, SIGNER))
+        members = {prefix + (pref + nominations.blake2_concat(op + OWNER)).hex()
+                   for prefix, op in zip(nominations._MEMBER_LAYOUTS, (STASH, SIGNER))}
+
+        def rpc(method, *args):
+            self.assertEqual(args[-1], BLOCK)
+            if method == "state_getKeysPaged":
+                return ledgers if args[2] is None else []
+            self.assertEqual(method, "state_queryStorageAt")
+            return [dict(block=BLOCK, changes=[[k, "0x04" if k in members else None] for k in reversed(args[0])])]
+
+        def query(request, block):
+            self.assertEqual(block, BLOCK)
+            op, data = next(iter(request.items()))
+            if op == "SubnetPosition":
+                self.assertEqual(bytes(data["holder"]), OWNER)
+                return dict(shares="100", stake=500 if bytes(data["validator"]) == STASH else 900)
+            return {"Netuid": 29, "Subnet": {"subnet": {"lot_size": 100}}, "BookPage": {"orders": []},
+                    "Neurons": [dict(account=list(STASH), hotkey=list(OTHER))]}[op]
+
+        chain.call.side_effect, chain.query.side_effect = rpc, query
+        identities = [dict(address=f"address-{holder.hex()}", account=holder.hex()) for holder in (OWNER, OTHER)]
+        with patch.object(nominations, "_snapshot", return_value=dict(block=BLOCK, specVersion=36)), \
+                patch.object(nominations, "nomination_position", return_value={}):
+            report = nominations.stake_listing(chain, identities)
+        exposed = {r["hotkey"]: r for r in report["positions"]}
+        self.assertEqual(len(exposed), 2)
+        active = exposed[f"address-{OTHER.hex()}"]
+        self.assertEqual((active["registered"], active["stakeGrains"], active["symbol"], active["netuid"]),
+                         (True, 500, "BOOK", 29))
+        self.assertIsNone(active["bestBidValueGrains"])
+        retired = exposed[f"address-{SIGNER.hex()}"]
+        self.assertEqual((retired["registered"], retired["stakeGrains"]), (False, 900))
+
+    def test_subnet_stake_display_shows_unpriced_positions_and_preserves_json_dust(self):
+        rows = [dict(netuid=7, symbol="VEC", coldkey="cold", hotkey=hot, stakeGrains=amount, registered=True,
+                     bestBidValueGrains=price) for hot, amount, price in (("tiny", 1, 1), ("unpriced", 2, None))]
+        listing = dict(wallets=[dict(address="cold")], positions=rows)
+        with patch.object(nominations, "format_position", return_value="Chain stake"):
+            self.assertNotIn("  tiny ", nominations.format_stake_listing(listing))
+            self.assertIn("  unpriced ", nominations.format_stake_listing(listing))
+            self.assertIn("  tiny ", nominations.format_stake_listing(listing, show_dust=True))
+        self.assertEqual(len(listing["positions"]), 2)
 
     def test_target_is_stash_while_different_key_signs(self):
         self.chain.wire = encode_exposures([(STASH, [(STASH, 20), (OWNER, 10)])])

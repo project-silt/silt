@@ -26,6 +26,22 @@ if not __debug__:
 
 TEST_DIFFICULTY = 600_000
 
+# Scenario module, receipt basename and the block-backed assertions required of it.
+V36_SCENARIOS = (
+    ("endpoint_identity", "endpoint-identity-v36", ("identity", "serving", "stockCreateCost", "stockIdentity")),
+    ("owner_hotkey", "owner-hotkey", ("designatedHotkey",)),
+    ("owner_weight_exception", "owner-weight-exception", ("ownerWeightException",)),
+    ("hyperparameters", "owner-hyperparameters", ("hyperparameters", "ownerAliases")),
+    ("subnet_stake", "subnet-stake", ("fundedStake",)),
+)
+
+V36_PARTICIPANT_SCENARIOS = (
+    ("stake_move", "stake-move", ("sameSubnetMove",)),
+    ("validator_election", "ordinary-validator-election", ("ordinaryValidatorElection",)),
+    ("stake_book_edges", "stake-book-edges", ("stakeEdges",)),
+    ("grade_limits", "owner-grade-limits", ("stockNativeRaw", "gradeLimits")),
+)
+
 
 def prepare_test_genesis(home, env):
     """Regenerate only the initial PoW difficulty, before this new practice chain starts."""
@@ -54,7 +70,8 @@ def prepare_test_genesis(home, env):
 
 def command_path(words):
     group = words[0]
-    if group in ("subnet", "subnets", "wallet", "legacy-wallet", "market", "stake", "config", "addresses"):
+    if group in ("subnet", "subnets", "sudo", "hparams", "axon", "weights", "tx", "query",
+                 "wallet", "legacy-wallet", "market", "stake", "config", "addresses"):
         if len(words) > 1 and not words[1].startswith("-"):
             return group + " " + words[1]
     return group
@@ -163,6 +180,8 @@ def run_scenario(name, exercise):
                               firstElectionHeight=staking["firstElectionHeight"],
                               terminalMiningHeight=staking["terminalMiningHeight"],
                               spec=chain.call("state_getRuntimeVersion", chain.head()[1])["specVersion"])
+                if report["spec"] >= 35:
+                    report["runtimeCodeHash"] = chain.call("state_getStorageHash", "0x3a636f6465", chain.head()[1])
                 exercise(Scenario(directory, home, chain, operator, meta, report, args.plural, args.localnet))
         report["passed"] = True
     finally:

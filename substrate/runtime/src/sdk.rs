@@ -2,6 +2,10 @@
 //! The import queue validates the SHA-384 seal or elected quorum certificate.
 //! The runtime independently enforces phase, target, accounts and payouts.
 pub(super) mod participation;
+#[cfg(any(feature = "private-pow-bridge-v33", feature = "private-scp-v39"))]
+pub mod pow_bridge;
+#[cfg(feature = "private-scp-v39")]
+pub mod scp;
 pub mod slots;
 pub mod upgrade;
 #[cfg(feature = "steward-wire")]
@@ -71,9 +75,26 @@ sp_api::decl_runtime_apis! {
     }
 }
 
+#[cfg(feature = "private-scp-v41")]
+sp_api::decl_runtime_apis! {
+    pub trait SiltScpApi {
+        fn wallet_state(account: Account) -> (bool, bool, Option<u32>, bool);
+    }
+}
+
 #[cfg(feature = "instant-exit-v29")]
 sp_api::decl_runtime_apis! {
     pub trait SiltStakeExitApi { fn active() -> bool; }
+}
+
+// Silt advertises the registration-cost v1 contract and additionally serves the
+// delegate lookup. Upstream's full v2 includes separate commitment-channel APIs.
+#[cfg(feature = "serving-v36")]
+sp_api::decl_runtime_apis! {
+    pub trait SubnetRegistrationRuntimeApi {
+        fn get_network_registration_cost() -> u64;
+        fn get_mech_weight_delegate(netuid: u16, mecid: u8, hotkey: sp_runtime::AccountId32) -> Option<sp_runtime::AccountId32>;
+    }
 }
 
 #[cfg(feature = "slot-wire")]
@@ -130,8 +151,24 @@ sdk_version!(31);
 sdk_version!(32, "silt-pq");
 #[cfg(all(feature = "aligned-slots-v33", not(feature = "staking-payee-v34")))]
 sdk_version!(33, "silt-pq");
-#[cfg(feature = "staking-payee-v34")]
+#[cfg(all(feature = "staking-payee-v34", not(feature = "subnet-start-v35")))]
 sdk_version!(34, "silt-pq");
+#[cfg(all(feature = "subnet-start-v35", not(feature = "serving-v36")))]
+sdk_version!(35, "silt-pq");
+#[cfg(all(feature = "serving-v36", not(feature = "pq-grades-v37")))]
+sdk_version!(36, "silt-pq");
+#[cfg(all(feature = "pq-grades-v37", not(feature = "private-fee-v38")))]
+sdk_version!(37, "silt-pq");
+#[cfg(all(feature = "private-fee-v38", not(feature = "private-scp-v39")))]
+sdk_version!(38, "silt-pq");
+#[cfg(all(feature = "private-scp-v39", not(feature = "private-scp-v40")))]
+sdk_version!(39, "silt-scp-lab");
+#[cfg(all(feature = "private-scp-v40", not(feature = "private-scp-v41")))]
+sdk_version!(40, "silt-scp-lab");
+#[cfg(feature = "private-scp-v42")]
+sdk_version!(42, "silt-scp-lab");
+#[cfg(all(feature = "private-scp-v41", not(feature = "private-scp-v42")))]
+sdk_version!(41, "silt-scp-lab");
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
 
@@ -230,6 +267,22 @@ pub mod transactions {
             start_stage(Stage::Pos, Some((view, commits))).map_err(sp_runtime::DispatchError::Other)
         }
 
+        #[cfg(feature = "private-scp-v39")]
+        #[pallet::call_index(8)]
+        #[pallet::weight((super::weights::signed_stage(attendance.len()), frame_support::dispatch::DispatchClass::Mandatory))]
+        pub fn begin_scp(origin: OriginFor<T>, attendance: CommitVotes) -> DispatchResult {
+            frame_system::ensure_none(origin)?;
+            scp::legacy_begin(attendance).map_err(sp_runtime::DispatchError::Other)
+        }
+
+        #[cfg(feature = "private-scp-v42")]
+        #[pallet::call_index(9)]
+        #[pallet::weight((super::weights::signed_stage(batch.work()), frame_support::dispatch::DispatchClass::Mandatory))]
+        pub fn begin_scp_pages(origin: OriginFor<T>, batch: scp::pages::Batch) -> DispatchResult {
+            frame_system::ensure_none(origin)?;
+            scp::pages::begin(batch).map_err(sp_runtime::DispatchError::Other)
+        }
+
         #[pallet::call_index(3)]
         #[pallet::weight((upgrade::enact_weight(), frame_support::dispatch::DispatchClass::Operational))]
         pub fn enact_upgrade(origin: OriginFor<T>, code: upgrade::Code) -> DispatchResult {
@@ -300,6 +353,8 @@ fn configuration(spec: &Genesis) -> Result<RuntimeGenesisConfig, String> {
 }
 
 fn write_genesis(spec: &Genesis) {
+    #[cfg(feature = "serving-v36")]
+    crate::subtensor_compat::initialize_symbols();
     #[cfg(feature = "equal-votes-v30")]
     participation::activate_equal_votes(spec, 0);
     #[cfg(feature = "instant-exit-v29")]
@@ -418,6 +473,8 @@ fn start_stage(stage: Stage, proof: Option<(u64, CommitVotes)>) -> Result<(), &'
             }
         }
         Stage::Pos if must_stake => {
+            #[cfg(feature = "private-scp-v39")]
+            if scp::active() { return Err("SCP attendance inherent required"); }
             #[cfg(feature = "aligned-slots-v33")]
             let next_slot = validate_staking_digest(height.saturating_sub(1), &digest.logs)?;
             #[cfg(not(feature = "aligned-slots-v33"))]
@@ -437,6 +494,8 @@ fn start_stage(stage: Stage, proof: Option<(u64, CommitVotes)>) -> Result<(), &'
         }
         _ => return Err("stage disagrees with funded handoff or header"),
     }
+    #[cfg(feature = "serving-v36")]
+    crate::subtensor_compat::backfill_step();
     transactions::Current::<Runtime>::put(Pending {
         stage,
         signed,
@@ -452,7 +511,12 @@ fn start_stage(stage: Stage, proof: Option<(u64, CommitVotes)>) -> Result<(), &'
 fn include_tx(tx: &SignedTx) -> Result<(), String> {
     let mut pending = transactions::Current::<Runtime>::get().ok_or("missing stage inherent")?;
     if pending.stage == Stage::Pos && !TerminalPow::<Runtime>::exists() {
-        return Err("transactions open after the first staking block".into());
+        #[cfg(feature = "private-scp-v39")]
+        let first_enrollment = scp::active() && matches!(&tx.action, Action::Paid {
+            fee: FeePayment::Native, call: EconomicCall::BondScpParticipation });
+        #[cfg(not(feature = "private-scp-v39"))]
+        let first_enrollment = false;
+        if !first_enrollment { return Err("transactions open after the first staking block".into()); }
     }
     if pending.upgraded {
         return Err("runtime upgrade block is reserved".into());
@@ -506,6 +570,10 @@ fn initialize(header: &Header) -> ExtrinsicInclusionMode {
     let mut input = header.digest().clone();
     input.logs.retain(|item| !matches!(item, DigestItem::RuntimeEnvironmentUpdated));
     System::initialize(header.number(), header.parent_hash(), &input);
+    // Earlier v36 development states can predate the public identity map.
+    // Schedule its bounded migration before the stage reserves block weight.
+    #[cfg(feature = "serving-v36")]
+    crate::subtensor_compat::initialize_symbols();
     if System::last_runtime_upgrade_spec_version() != VERSION.spec_version {
         #[cfg(feature = "equal-votes-v30")]
         participation::activate_equal_votes(&Params::<Runtime>::get(), *header.number());
@@ -534,6 +602,14 @@ fn apply(xt: Extrinsic) -> ApplyExtrinsicResult {
         let result = match xt.function {
             RuntimeCall::SiltTransactions(transactions::Call::begin { stage }) => {
                 start_stage(stage, None).map_err(|_| InvalidTransaction::BadMandatory)
+            }
+            #[cfg(feature = "private-scp-v39")]
+            RuntimeCall::SiltTransactions(transactions::Call::begin_scp { attendance }) => {
+                scp::legacy_begin(attendance).map_err(|_| InvalidTransaction::BadMandatory)
+            }
+            #[cfg(feature = "private-scp-v42")]
+            RuntimeCall::SiltTransactions(transactions::Call::begin_scp_pages { batch }) => {
+                scp::pages::begin(batch).map_err(|_| InvalidTransaction::BadMandatory)
             }
             RuntimeCall::SiltTransactions(transactions::Call::begin_pos { view, commits }) => {
                 start_stage(Stage::Pos, Some((view, commits)))
@@ -577,6 +653,8 @@ fn finalize() -> Header {
     let height = System::block_number();
     match pending.stage {
         Stage::Pow(miner) => settle_pow(&spec, height, &miner, pending.fees, pending.changed_stake),
+        #[cfg(feature = "private-scp-v39")]
+        Stage::Pos if scp::active() => scp::settle(height, pending.fees, &pending.signed),
         Stage::Pos => settle_staking_block(
             &spec,
             height,
@@ -587,6 +665,8 @@ fn finalize() -> Header {
     }
     .expect("valid block settlement");
     finish_ledger(&spec, height).expect("balanced block");
+    #[cfg(all(feature = "private-pow-bridge-v33", not(feature = "private-scp-v39"), target_arch = "wasm32"))]
+    pow_bridge::enact().expect("invalid private PoW transition");
     System::note_finished_extrinsics();
     System::finalize()
 }
@@ -633,6 +713,14 @@ fn validate(xt: Extrinsic, at: sp_core::H256) -> TransactionValidity {
     }) {
         return InvalidTransaction::ExhaustsResources.into();
     }
+    #[cfg(feature = "pq-grades-v37")]
+    if let Action::Paid { call: EconomicCall::Epoch(grade), .. } = &tx.action {
+        // Future-nonce transactions skip stateful preflight below. Apply
+        // permanent protocol exclusions to them as well.
+        epochs::timed_grades::allow_submission(grade).map_err(|_| InvalidTransaction::Call)?;
+    }
+    #[cfg(feature = "private-scp-v39")]
+    if !scp::accepts_action(&tx.action) { return InvalidTransaction::Call.into(); }
     let next = NextNonce::<Runtime>::get(account);
     if tx.nonce < next {
         return InvalidTransaction::Stale.into();
@@ -686,6 +774,9 @@ fn admission_epochs(action: &Action) -> Vec<subnets::AssetId> {
     let mut assets = Vec::new();
     if let EconomicCall::Epoch(grade) = call {
         let needs_policy = match grade {
+            #[cfg(feature = "serving-v36")]
+            epochs::EpochCall::SetMechanismWeightsFor { .. } | epochs::EpochCall::RevealMechanismWeightsFor { .. } =>
+                epochs::weights_version::get(grade.asset()).pending.is_some(),
             epochs::EpochCall::RelayTimedWeights { .. } | epochs::EpochCall::MechanismGrade{grade:epochs::lane_grade::Grade::Relay{..},..} => epochs::timed_grades::matching(grade).is_some(),
             epochs::EpochCall::SetWeights { .. } | epochs::EpochCall::SetWeightsVersioned { .. }
             | epochs::EpochCall::MechanismGrade{grade:epochs::lane_grade::Grade::Reveal(_),..}
@@ -771,6 +862,28 @@ sp_api::impl_runtime_apis! {
                     .map(serde_json::from_value::<u32>).transpose().map_err(|e| e.to_string())?;
                 (parameters, count)
             };
+            #[cfg(feature = "private-scp-v39")]
+            let (parameters, private_scp_roster) = {
+                let mut parameters = parameters;
+                let flag = parameters.as_object_mut().ok_or("expected genesis parameters")?
+                    .remove("private_scp").map(serde_json::from_value::<bool>).transpose()
+                    .map_err(|e| e.to_string())?.unwrap_or(false);
+                let root = parameters.as_object_mut().ok_or("expected genesis parameters")?
+                    .remove("private_scp_roster").map(serde_json::from_value::<String>).transpose()
+                    .map_err(|e| e.to_string())?;
+                if flag != root.is_some() { return Err("private SCP requires its genesis roster commitment".into()); }
+                let root = root.map(|text| -> Result<[u8;32], String> {
+                    if text.len() != 64 || !text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+                        return Err("invalid SCP roster commitment hex".into());
+                    }
+                    let mut bytes=[0;32];
+                    for (index, byte) in bytes.iter_mut().enumerate() {
+                        *byte = u8::from_str_radix(&text[index*2..index*2+2],16).map_err(|e|e.to_string())?;
+                    }
+                    Ok(bytes)
+                }).transpose()?;
+                (parameters, root)
+            };
             let (spec, plan) = upgrade::launch_parameters(parameters)?;
             let config = configuration(&spec)?;
             #[cfg(feature = "launch-quorum-v28")]
@@ -786,6 +899,8 @@ sp_api::impl_runtime_apis! {
                 transactions::MinLaunchValidators::<Runtime>::put(count);
             }
             config.build();
+            #[cfg(feature = "private-scp-v39")]
+            if let Some(root) = private_scp_roster { scp::enable_private_genesis(root)?; }
             if let Some(plan) = plan { transactions::ScheduledUpgrade::<Runtime>::put(plan); }
             #[cfg(feature = "steward-wire")]
             if let Some(state) = authority { transactions::ReleaseStewards::<Runtime>::put(state); }
@@ -809,6 +924,12 @@ sp_api::impl_runtime_apis! {
             let stage = data.get_data::<Stage>(&STAGE_INHERENT).expect("valid stage data").expect("missing author stage");
             let xt = match stage {
                 Stage::Pow(_) => stage_extrinsic(stage),
+                #[cfg(feature = "private-scp-v42")]
+                Stage::Pos if scp::active() => scp::pages::extrinsic(data.get_data(b"scppages")
+                    .expect("valid paged attendance data").expect("missing paged attendance")),
+                #[cfg(all(feature = "private-scp-v39", not(feature = "private-scp-v42")))]
+                Stage::Pos if scp::active() => scp::extrinsic(data.get_data(&scp::ATTENDANCE_INHERENT)
+                    .expect("valid SCP attendance data").expect("missing SCP attendance")),
                 Stage::Pos => {
                     let (view, commits): (u64, CommitVotes) = data.get_data(&PARENT_COMMITS_INHERENT)
                         .expect("valid parent commit evidence").expect("missing parent commits");
@@ -822,7 +943,15 @@ sp_api::impl_runtime_apis! {
             let mut extrinsics = block.extrinsics();
             let actual = extrinsics.next().and_then(Result::ok).and_then(|xt| match (xt.preamble, xt.function) {
                 (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin { stage: Stage::Pow(miner) })) => Some(Stage::Pow(miner)),
-                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_pos { .. })) => Some(Stage::Pos),
+                #[cfg(feature = "private-scp-v42")]
+                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_scp_pages { .. })) if scp::active() => Some(Stage::Pos),
+                #[cfg(all(feature = "private-scp-v39", not(feature = "private-scp-v42")))]
+                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_scp { .. })) if scp::active() => Some(Stage::Pos),
+                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_pos { .. })) => {
+                    #[cfg(feature = "private-scp-v39")]
+                    if scp::active() { return None; }
+                    Some(Stage::Pos)
+                }
                 _ => None,
             });
             let duplicate_or_malformed = extrinsics.any(|result| match result {
@@ -858,6 +987,18 @@ sp_api::impl_runtime_apis! {
     impl self::SiltStakeExitApi<Block> for Runtime {
         fn active() -> bool { staking::instant::active() }
     }
+    #[cfg(feature = "serving-v36")]
+    impl self::SubnetRegistrationRuntimeApi<Block> for Runtime {
+        fn get_network_registration_cost() -> u64 {
+            // This API quotes the state of the queried block. Safe on valid history:
+            // every previous burn was bounded by Silt's lifetime native supply.
+            subnets::registration_price(System::block_number()).expect("valid registration history")
+        }
+        fn get_mech_weight_delegate(netuid: u16, mecid: u8, hotkey: sp_runtime::AccountId32) -> Option<sp_runtime::AccountId32> {
+            let asset = subnets::Symbols::get(u64::from(netuid))?;
+            epochs::weight_delegates::get(&asset, mecid, hotkey.as_ref()).map(Into::into)
+        }
+    }
     #[cfg(feature = "finality-wire")]
     impl self::SiltFinalityApi<Block> for Runtime {
         fn equal_votes() -> bool { participation::equal_at(System::block_number()) }
@@ -868,11 +1009,19 @@ sp_api::impl_runtime_apis! {
             staking_slot_floor(System::block_number()).map_err(|_| ())
         }
     }
+    #[cfg(feature = "private-scp-v41")]
+    impl self::SiltScpApi<Block> for Runtime {
+        fn wallet_state(account: Account) -> (bool, bool, Option<u32>, bool) { scp::wallet_state(&account) }
+    }
     impl self::SiltApi<Block> for Runtime {
         fn consensus_state() -> ConsensusState { consensus_state() }
         fn account_nonce(account: Account) -> u64 { NextNonce::<Runtime>::get(account) }
         fn holder_query(query: holder::Query) -> holder::Answer { holder::execute(query) }
-        fn staking_reward(account: Account) -> u64 { participation::credit(&account) }
+        fn staking_reward(account: Account) -> u64 {
+            #[cfg(feature = "private-scp-v41")]
+            if scp::active() { return scp::credit(&account); }
+            participation::credit(&account)
+        }
     }
 }
 

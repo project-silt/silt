@@ -27,7 +27,7 @@ fn pool_admission_projects_an_activating_weight_floor_and_preserves_alpha_fee_si
             },
         };
         add_balance(&who.account(), 10 * GRAIN_UNIT).unwrap();
-        subnets::dispatch(
+        subnets::register_historical_fixture(
             &who.account(),
             &[1; 32],
             10,
@@ -260,6 +260,17 @@ fn changing_yuma_votes_preserves_npos_rewards_issuance_and_funded_bid() {
             } else {
                 Stage::Pos
             };
+            // This replay checks voting on an already-active custom v34 epoch, including
+            // its four-block accounting windows. Install its historical state on v35.
+            let transaction = transaction.filter(|tx| {
+                if cfg!(feature = "subnet-start-v35") {
+                    if let Action::Paid { call: EconomicCall::Subnet(call @ SubnetCall::Register { .. }), .. } = &tx.action {
+                        subnets::register_historical_fixture(&subnet_vali.account(), &genesis.0, height, call).unwrap();
+                        return false;
+                    }
+                }
+                true
+            });
             parent = build(parent, height, stage, &chain_vali, transaction)
                 .header
                 .hash();

@@ -1,18 +1,25 @@
-// Exercise the installed MV3 dashboard with an unfunded account in a disposable profile.
+// Create an account in a disposable MV3 browser profile.
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export async function publicWalletPage(context, extension, endpoint) {
+export async function publicWalletPage(context, extension, endpoint, legacy = false) {
   const bytes = await readFile(join(extension, 'manifest.json'));
   const manifest = JSON.parse(bytes);
-  const allowedOrigins = ['http://127.0.0.1/*', 'http://localhost/*', endpoint.origin + '/*'];
-  assert.deepEqual([...manifest.host_permissions].sort(), allowedOrigins.sort(), 'unexpected wallet host permissions');
   const policy = manifest.content_security_policy.extension_pages.split(';').map(s => s.trim());
-  const connect = policy.find(s => s.startsWith('connect-src ')).split(/\s+/);
-  assert.deepEqual(connect.slice(1).sort(), ["'self'", 'data:', 'blob:', 'http://127.0.0.1:*', 'http://localhost:*',
-    'ws://127.0.0.1:*', 'ws://localhost:*', endpoint.origin].sort(), 'unexpected wallet network policy');
+  const connect = policy.find(s => s.startsWith('connect-src ')).split(/\s+/).slice(1).sort();
+  if (legacy) {
+    const extra = legacy !== 'private' && endpoint.protocol === 'https:' ? [endpoint.origin] : [];
+    assert.deepEqual([...manifest.host_permissions].sort(),
+      ['http://127.0.0.1/*', 'http://localhost/*', ...extra.map(o => o + '/*')].sort());
+    assert.deepEqual(connect, ["'self'", 'data:', 'blob:', 'http://127.0.0.1:*', 'http://localhost:*',
+      'ws://127.0.0.1:*', 'ws://localhost:*', ...extra].sort());
+  } else {
+    assert.equal(endpoint.protocol, 'https:');
+    assert.deepEqual(manifest.host_permissions, []);
+    assert.deepEqual(connect, ["'self'", 'wss://' + endpoint.host].sort(), 'unexpected wallet network policy');
+  }
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 20000 });
   const origin = worker.url().split('/').slice(0, 3).join('/');
   const welcome = context.pages().find(p => p.url().startsWith(origin + '/onboarding.html')) ||
@@ -34,7 +41,7 @@ export async function publicWalletPage(context, extension, endpoint) {
   await welcome.getByTestId('onboarding-enter-talisman-button').click();
   const dashboard = await context.newPage();
   await dashboard.goto(origin + '/dashboard.html#/portfolio');
-  return { dashboard, manifestSha256: createHash('sha256').update(bytes).digest('hex') };
+  return { dashboard, password, manifestSha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
 export async function connectPreset(dashboard, endpoint, genesis) {
@@ -42,7 +49,7 @@ export async function connectPreset(dashboard, endpoint, genesis) {
   const preset = dashboard.locator('#silt-network-preset');
   await preset.selectOption({ value: endpoint.href });
   const profile = await preset.locator('option:checked').textContent();
-  assert.ok(['Silt mainnet', 'Public testnet'].includes(profile), 'expected a pinned public network');
+  assert.ok(['Silt mainnet', 'Silt mainnet (PQ connector)', 'Public testnet'].includes(profile), 'expected a pinned public network');
   assert.equal(await dashboard.locator('#silt-genesis').inputValue(), genesis);
   assert.equal(await dashboard.locator('#silt-genesis').getAttribute('readonly'), '');
   await dashboard.locator('#silt-connect').click();

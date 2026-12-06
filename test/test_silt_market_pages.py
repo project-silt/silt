@@ -6,12 +6,34 @@ import unittest
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate/clients"))
-from silt_market_pages import read_page, format_page
+from silt_market_pages import read_page, format_page, stake_trade_quote
 
 
 class MarketPages(unittest.TestCase):
     block = "0x" + "ab"*32
     old = "0x" + "cd"*32
+
+    def test_budget_quotes_skip_own_asks_and_protect_against_price_jumps(self):
+        rows = [dict(owner=[1], price=100, remaining=100_000_000),
+                dict(owner=[2], price=100, remaining=20_000), dict(owner=[2], price=1_000_000, remaining=10_000)]
+        chain = Mock()
+        chain.query.side_effect = lambda q, h: ({"subnet":{"lot_size":1000}} if "Subnet" in q else
+                                                {"orders":rows, "next":None})
+        self.assertEqual(stake_trade_quote(chain, [1], self.block, [1], 1560, True),
+                         {"quantity":15000, "native":1500, "limit":105})
+        with self.assertRaisesRegex(ValueError, "insufficient funded orders"):
+            stake_trade_quote(chain, [1], self.block, [1], 6000, True)
+        with self.assertRaisesRegex(ValueError, "whole number"):
+            stake_trade_quote(chain, [1], self.block, [1], 5999, False)
+
+    def test_generated_subnet_symbols_work_on_the_market(self):
+        chain = Mock()
+        chain.head.return_value = (10, self.block)
+        chain.call.return_value = {"specName":"silt-pq", "specVersion":36}
+        chain.query.return_value = {"orders":[], "next":None, "total":0}
+        for symbol in ("SN-1", "-0123456789_"):
+            args = Namespace(ticker=symbol, market_view="book", side="ask", after=None, limit=1, at=None)
+            self.assertEqual(read_page(chain, args)["ticker"], symbol)
 
     def test_new_book_uses_exclusive_cursor_and_same_historical_finalized_hash(self):
         chain = Mock()

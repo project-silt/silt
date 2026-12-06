@@ -48,10 +48,18 @@ async function accountState(s, account, instantExit) {
     active:String(active), targets, unlocking, signing, suspended, withdrawable:String(instantExit ? total : mature < available ? mature : available)};
 }
 
+async function rewardDestination(s, account) {
+  if (s.version < 34) return "Free";
+  const reader = await query(s,101,idBytes(account));
+  const staked = reader.flag();
+  reader.done();
+  return staked ? "Staked" : "Free";
+}
+
 async function nativeStake(s, account, after) {
   const instantExit = await instantExitActive(s);
-  const [state, wire, params] = await Promise.all([accountState(s, account, instantExit),
-    s.call("state_getStorage", ELECTED, s.at),readBondParameters(s)]);
+  const [state, wire, params, payee] = await Promise.all([accountState(s, account, instantExit),
+    s.call("state_getStorage", ELECTED, s.at),readBondParameters(s),rewardDestination(s,account)]);
   const r = new Reader(wire ?? "0x00"), rows = [];
   let ownBacking = 0n;
   for (let i = r.count(64); i > 0; i--) {
@@ -77,7 +85,7 @@ async function nativeStake(s, account, after) {
     const candidate = v.account === account ? state : await accountState(s,v.account,instantExit);
     v.eligible = BigInt(candidate.bonded) > 0n && candidate.suspended === null;
   }));
-  return {...state, height:s.height, instantExit, unbondDelay:instantExit ? 0 : 32, minimumBond:String(params.minimum),
+  return {...state, rewardDestination:payee, canChoosePayee:s.version >= 34, height:s.height, instantExit, unbondDelay:instantExit ? 0 : 32, minimumBond:String(params.minimum),
     elected:rows.some(v => v.account === account), committeeSize:rows.length,
     validators, next: start + PAGE < rows.length ? validators.at(-1).account : null};
 }
@@ -127,9 +135,9 @@ export async function readStake(s, account, ticker = "SILT", after = null) {
   return ticker === "SILT" ? nativeStake(s,account,after) : alphaStake(s,account,ticker,after);
 }
 
-export async function reviewStake(call, {genesis, account, ticker, operation, validator = null, amountInput = "", after = null, feeChoice, feeQuote}) {
+export async function reviewStake(call, {genesis, account, ticker, operation, destination = null, validator = null, amountInput = "", after = null, feeChoice, feeQuote}) {
   const native = ticker === "SILT";
-  check((native ? ["nominate","unbond","unbondSelf","withdraw"] : ["delegate","undelegate"]).includes(operation), "Invalid staking operation for this asset.");
+  check((native ? ["nominate","unbond","unbondSelf","withdraw","setPayee"] : ["delegate","undelegate"]).includes(operation), "Invalid staking operation for this asset.");
   const s = await finalizedState(call,genesis);
   const [version, consensusWire, supply] = await Promise.all([
     call("state_getRuntimeVersion",s.at), call("state_call","SiltApi_consensus_state","0x",s.at),query(s,0)]);
@@ -137,6 +145,12 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
   const consensus = new Reader(consensusWire);
   consensus.opt(() => consensus.u32()); consensus.opt(() => consensus.u32());
   const snapshot = {...s, pos:consensus.flag(), version:version.specVersion};
+  const withPayee = operation === "setPayee" || destination !== null;
+  if (withPayee) {
+    check(native && ["nominate","setPayee"].includes(operation) && snapshot.version >= 34,
+      "This network or action does not support choosing a staking reward destination.");
+    check(["Free","Staked"].includes(destination), "Choose a staking reward destination.");
+  }
   const position = await readStake(snapshot,account,ticker,after);
   supply.take(56); supply.opt(() => supply.u64()); const fee = supply.u64(); supply.done();
   const payer = native ? position : await accountState(snapshot,account,await instantExitActive(snapshot));
@@ -147,7 +161,13 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
     previous:feeQuote,withdrawal:operation === "undelegate" ? {ticker,validator} : null});
   const request = {operation,genesis,nonce:payer.nonce,...feeInstruction(payment)};
   let amount, all = false, row = null, selfExit = null;
-  if (operation === "withdraw") {
+  if (withPayee) request.destination = destination;
+  if (operation === "setPayee") {
+    check(destination !== position.rewardDestination, "This reward destination is already selected.");
+    check(destination === "Free" || BigInt(position.bonded) + BigInt(position.nominated) > 0n,
+      "Bond or nominate SILT before choosing automatic restaking.");
+    amount = 0n;
+  } else if (operation === "withdraw") {
     amount = BigInt(position.withdrawable);
     check(amount > 0n, "No mature, released SILT is available to withdraw.");
     all = true;
@@ -176,7 +196,7 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
       } else check(amount <= BigInt(position.nominated), "Amount exceeds your nominated SILT.");
     } else if (operation === "delegate") {
       const sale = payment?.ticker === ticker ? BigInt(payment.tokensSold) : 0n;
-      check(amount + sale <= BigInt(position.free), "The total for this stake and fee exceeds your spendable alpha.");
+      check(amount + sale <= BigInt(position.free), "The total for this stake and fee exceeds your free alpha balance.");
       const total = BigInt(row.backing), shares = BigInt(row.shares);
       if (total) {
         const issued = amount * shares / total;
@@ -192,8 +212,8 @@ export async function reviewStake(call, {genesis, account, ticker, operation, va
         "Choose a smaller partial withdrawal or withdraw the whole position.");
     }
   }
-  return {genesis,account,ticker,operation,validator,amountInput,after,request,amount:String(amount),all,fee:String(fee),
-    instantExit:position.instantExit,free:position.free,nonce:payer.nonce,height:s.height,block:s.at,commission:row?.commission ?? null,currentCommission:row?.currentCommission ?? null,
+  return {genesis,account,ticker,operation,destination,validator,amountInput,after,request,amount:String(amount),all,fee:String(fee),
+    previousDestination:position.rewardDestination,instantExit:position.instantExit,free:position.free,nonce:payer.nonce,height:s.height,block:s.at,commission:row?.commission ?? null,currentCommission:row?.currentCommission ?? null,
     ...(selfExit ? {selfExit} : {}), ...(payment ? {feeQuote:payment} : {})};
 }
 
@@ -203,7 +223,7 @@ export async function submitStake(call,review,signed) {
     check(fresh.height >= review.height && (await call("chain_getBlockHash",review.height))?.toLowerCase() === review.block,
       "Your node no longer confirms the reviewed checkpoint.");
     check(signed.account === review.account && fresh.nonce === review.nonce && fresh.fee === review.fee &&
-      fresh.instantExit === review.instantExit && fresh.commission === review.commission && fresh.currentCommission === review.currentCommission &&
+      fresh.instantExit === review.instantExit && fresh.previousDestination === review.previousDestination && fresh.commission === review.commission && fresh.currentCommission === review.currentCommission &&
       (!review.selfExit || (fresh.selfExit.remaining === review.selfExit.remaining && fresh.selfExit.minimum === review.selfExit.minimum &&
         fresh.selfExit.elected === review.selfExit.elected && fresh.selfExit.sole === review.selfExit.sole)) &&
       (fresh.amount === review.amount || review.all && BigInt(fresh.amount) >= BigInt(review.amount)),

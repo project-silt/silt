@@ -34,6 +34,16 @@ fn history_bytes(slots: u64) -> u64 {
 
 fn grading_extra(call: &epochs::EpochCall) -> Weight {
     use epochs::{lane_grade::Grade, EpochCall::*};
+    #[cfg(feature = "serving-v36")]
+    if let Some((_, _, direct)) = epochs::weight_delegates::direct(call) {
+        // Reserve the same main or secondary history as a direct grade and the
+        // grant, active signer and mechanism retirement records.
+        return grading_extra(&direct) + Weight::from_parts(3 * MILLISECOND, 24 * 1024);
+    }
+    #[cfg(feature = "serving-v36")]
+    if matches!(call, SetMechWeightDelegate { .. }) {
+        return Weight::from_parts(3 * MILLISECOND, 24 * 1024);
+    }
     let has_burn = |row: &epochs::Weights| row.iter().any(|(uid, _)| *uid == epochs::BURN_UID);
     let (secondary, commitment, burn) = match call {
         SetWeights { weights, .. } | SetWeightsVersioned { weights, .. } => (None, false, has_burn(weights)),
@@ -85,7 +95,10 @@ fn retirement(asset: &subnets::AssetId) -> Weight {
     let others = u64::from(epochs::mechanisms::count(asset).saturating_sub(1));
     let histories = others * history_bytes(n);
     let graphs = 2 * n * 256;
-    Weight::from_parts((histories + graphs) * 60_000, histories + graphs)
+    let weight = Weight::from_parts((histories + graphs) * 60_000, histories + graphs);
+    #[cfg(feature = "serving-v36")]
+    let weight = weight + Weight::from_parts(250_000_000, 4096);
+    weight
 }
 
 fn registration(asset: &subnets::AssetId, gated: bool) -> Weight {
@@ -141,6 +154,12 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
             EconomicCall::Custody(crate::migration::Call::Accept { asset, .. }) => {
                 // The acceptance can inspect the epoch and clear an operator’s work records.
                 epoch_cost = roster_call(asset).saturating_add(retirement(asset));
+                #[cfg(feature = "subnet-start-v35")]
+                {
+                    // A designated owner handover checks the active coldkey binding of each UID.
+                    let n = u64::from(epochs::load(asset).slots);
+                    epoch_cost += Weight::from_parts(n * 280_000_000, n * 3_072);
+                }
             }
             #[cfg(feature = "key-migration-wire")]
             EconomicCall::Custody(_) => {
@@ -155,10 +174,47 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
                 time += 16 * MILLISECOND;
             }
             EconomicCall::Epoch(epochs::EpochCall::Settle { asset }) => epoch_cost = settlement(asset),
-            EconomicCall::Subnet(subnets::SubnetCall::Edit { id, .. }) => {
+            #[cfg(feature = "serving-wire")]
+            EconomicCall::Subnet(subnets::SubnetCall::SetSubnetOwnerHotkey { .. }) => {
+                // Registration terms, the previous per-net update and epoch deadline.
+                epoch_cost = Weight::from_parts(8 * MILLISECOND, 64 * 1024);
+            }
+            EconomicCall::Subnet(subnets::SubnetCall::Edit { id, rules: _rules, .. }) => {
                 epoch_cost = settlement(id);
+                #[cfg(feature = "serving-v36")]
+                if !matches!(_rules.policy, subnets::Policy::Epoch { .. }) {
+                    let n = u64::from(epochs::load(id).slots);
+                    epoch_cost += Weight::from_parts((n + 1) * 250_000_000, (n + 1) * 4096);
+                }
+            }
+            #[cfg(feature = "serving-wire")]
+            EconomicCall::Subnet(subnets::SubnetCall::RegisterNetworkWithIdentity { .. }) => {
+                epoch_cost = Weight::from_parts(84 * MILLISECOND, 208 * 1024);
+            }
+            #[cfg(feature = "serving-wire")]
+            EconomicCall::Subnet(subnets::SubnetCall::SetSubnetIdentity { .. }) => {
+                epoch_cost = Weight::from_parts(12 * MILLISECOND, 32 * 1024);
+            }
+            #[cfg(feature = "subnet-start-wire")]
+            EconomicCall::Subnet(subnets::SubnetCall::RegisterNetwork { .. } | subnets::SubnetCall::RegisterNamedNetwork { .. }) => {
+                // A fresh one-member roster plus registration and ownership records.
+                epoch_cost = Weight::from_parts(80 * MILLISECOND, 192 * 1024);
+            }
+            #[cfg(feature = "subnet-start-wire")]
+            EconomicCall::Subnet(subnets::SubnetCall::StartCall { netuid }) => {
+                if let Some(asset) = subnets::Symbols::get(netuid) {
+                    epoch_cost = roster_call(&asset);
+                }
+                epoch_cost += Weight::from_parts(8 * MILLISECOND, 16 * 1024);
             }
             EconomicCall::Subnet(subnets::SubnetCall::RegisterUid { id, .. }) => epoch_cost = registration(id, true),
+            #[cfg(feature = "subnet-start-wire")]
+            EconomicCall::Subnet(subnets::SubnetCall::BurnedRegister { netuid, .. }) => {
+                if let Some(asset) = subnets::Symbols::get(netuid) {
+                    epoch_cost = registration(&asset, true);
+                }
+                epoch_cost += Weight::from_parts(8 * MILLISECOND, 16 * 1024);
+            }
             EconomicCall::Epoch(call @ (epochs::EpochCall::Enroll { .. } | epochs::EpochCall::AcceptHotkey { .. })) =>
                 epoch_cost = registration(call.asset(), false),
             EconomicCall::Epoch(call @ (epochs::EpochCall::Resign { .. } | epochs::EpochCall::RetireHotkey { .. })) =>
@@ -192,6 +248,19 @@ pub(super) fn transaction(tx: &SignedTx) -> Weight {
             ) => time += 10 * MILLISECOND,
             EconomicCall::Subnet(_) | EconomicCall::Service(_) => time += 5 * MILLISECOND,
             _ => {}
+        }
+        #[cfg(feature = "serving-v36")]
+        if let EconomicCall::Delegation(
+            delegation::DelegationCall::Stake { asset, validator: target, .. }
+            | delegation::DelegationCall::BuyAndStake { asset, validator: target, .. }
+            | delegation::DelegationCall::Switch { asset, to: target, .. },
+        ) = call {
+            if !delegation::has_pool(asset, target) {
+                // First funding checks the recipient in the bounded encoded roster.
+                // It never hydrates the external Null scoring rows.
+                let bytes = u64::from(epochs::load(asset).bytes);
+                epoch_cost += Weight::from_parts(8 * MILLISECOND + bytes * 60_000, 32 * 1024 + bytes);
+            }
         }
     }
     let base = Weight::from_parts(time + books * BOOK_REF_TIME, 32 * 1024 + books * BOOK_PROOF);
@@ -236,6 +305,17 @@ fn base(stage: Stage, height: u32) -> Weight {
     let positions = candidates.saturating_add(totals.nominators);
     let mut time = MILLISECOND;
     let mut proof = 4096u64;
+    #[cfg(feature = "serving-v36")]
+    {
+        // One cursor read on every block; an upgrade additionally mirrors up to
+        // eight historical ticker, registration-height and identity records.
+        // Include the bounded subnet policy, settlement and both identity keys.
+        proof += 2 * 4096;
+        if crate::subtensor_compat::backfill_pending() {
+            time += 24 * MILLISECOND;
+            proof += 8 * 96 * 1024;
+        }
+    }
     let election_possible = match stage {
         Stage::Pow(_) => match first {
             None => height >= minimum,

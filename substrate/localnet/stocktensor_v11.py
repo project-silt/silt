@@ -128,7 +128,7 @@ def _submit_while_running(validator_job, validator_out, callback_dir, validate, 
     return observed
 
 
-def worker(transport, netuid, miner_wallet, validator_wallet, *, submit_grade, enrollment=None):
+def historical_worker(transport, netuid, miner_wallet, validator_wallet, *, submit_grade, enrollment=None):
     require(urlparse(transport.chain_endpoint).hostname in ("localhost", "127.0.0.1", "::1"),
             "this rehearsal requires a loopback node")
     network = "silt-stock-" + uuid.uuid4().hex

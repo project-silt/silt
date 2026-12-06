@@ -24,6 +24,10 @@ ARG SILT_BUILD_EQUAL_VOTES=false
 ARG SILT_BUILD_KEY_MIGRATION=false
 ARG SILT_BUILD_ALIGNED_SLOTS=auto
 ARG SILT_BUILD_STAKING_PAYEE=false
+ARG SILT_BUILD_SUBNET_START=false
+ARG SILT_BUILD_SERVING=false
+ARG SILT_BUILD_PQ_GRADES=false
+ARG SILT_BUILD_PRIVATE_V42=false
 # The vendored OpenSSL build embeds wall-clock time unless a source date is
 # supplied. Keep compiled dependencies from earlier recipes out of this cache.
 ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
@@ -65,14 +69,27 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
         false/*) ;; true/aligned-slots-v33) runtime_features=staking-payee-v34; guest_link_flags="-C link-arg=--strip-all" ;; \
         *) echo "staking reward destinations require the shared-slot quantum profile" >&2; exit 1 ;; \
     esac; \
+    case "$SILT_BUILD_SUBNET_START/$runtime_features" in \
+        false/*) ;; true/staking-payee-v34) runtime_features=subnet-start-v35 ;; \
+        *) echo "subnet activation requires the staking-payee profile" >&2; exit 1 ;; \
+    esac; \
+    case "$SILT_BUILD_SERVING/$runtime_features" in \
+        false/*) ;; true/subnet-start-v35) runtime_features=serving-v36 ;; \
+        *) echo "endpoint serving requires the subnet activation profile" >&2; exit 1 ;; \
+    esac; \
+    case "$SILT_BUILD_PQ_GRADES/$runtime_features" in \
+        false/*) ;; true/serving-v36) runtime_features=pq-grades-v37 ;; \
+        *) echo "PQ grade policy requires the v36 serving profile" >&2; exit 1 ;; \
+    esac; \
+    case "$SILT_BUILD_PRIVATE_V42" in false) ;; true) runtime_features=private-scp-v42; set -- --features private-scp-v42,steward-wire; guest_link_flags="-C link-arg=--strip-all" ;; *) exit 1 ;; esac; \
     find substrate -type f -exec touch {} + \
     && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
-    && case "$runtime_features" in quantum-accounts-v32|aligned-slots-v33|staking-payee-v34) set -- ;; *) set -- --features historical-sr25519 ;; esac \
+    && case "$runtime_features" in private-scp-v42) set -- --features private-scp-native ;; quantum-accounts-v32|aligned-slots-v33|staking-payee-v34|subnet-start-v35|serving-v36|pq-grades-v37) set -- ;; *) set -- --features historical-sr25519 ;; esac \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml "$@" \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
         --manifest-path substrate/runtime/Cargo.toml --no-default-features --features "$runtime_features" --crate-type cdylib \
         -- -C link-arg=--export=__heap_base $guest_link_flags \
-    && if [ "$runtime_features" = staking-payee-v34 ]; then /target/release/silt-wallet steward-hash-code /target/wasm32v1-none/release/silt_runtime.wasm; fi \
+    && if [ "$runtime_features" = staking-payee-v34 ] || [ "$runtime_features" = subnet-start-v35 ] || [ "$runtime_features" = serving-v36 ] || [ "$runtime_features" = pq-grades-v37 ]; then /target/release/silt-wallet steward-hash-code /target/wasm32v1-none/release/silt_runtime.wasm; fi \
     && cargo build --locked --release --manifest-path substrate/consensus/Cargo.toml --example miner_benchmark \
     && install -D /target/release/examples/miner_benchmark /out/bin/silt-miner-benchmark \
     && install -D /target/release/silt-sdk-node /out/bin/silt-sdk-node \
@@ -160,6 +177,18 @@ WORKDIR /data
 ENTRYPOINT ["/usr/local/bin/silt-sdk-node"]
 CMD ["--help"]
 
+FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS rpc-tools
+WORKDIR /src
+COPY tools/silt-wallet/transport/ ./
+RUN sh build-native.sh /out
+
+# The private practice launcher uses native, pinned TLS on its dedicated RPC port.
+FROM operator-base AS private-gateway
+RUN apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get install -y --no-install-recommends haproxy openssl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=rpc-tools /out/silt-pq-origin /usr/local/bin/
+
 FROM operator-base AS operator
 ARG SILT_SOURCE_COMMIT=working-tree
 LABEL org.opencontainers.image.title="Silt operator" org.opencontainers.image.revision=$SILT_SOURCE_COMMIT
@@ -168,6 +197,8 @@ COPY LICENSE NOTICE substrate/sdk-node/vendor/LICENSE-libp2p packages/silt-testn
 RUN python3 -m compileall -q -f /usr/lib/python3.13/http/client.py
 WORKDIR /opt/silt
 COPY --from=build /out/ /usr/local/
+COPY --from=rpc-tools /out/ /usr/local/bin/
+COPY tools/silt-wallet/apps/extension/public/silt-pq/*LICENSE.txt /usr/share/doc/silt/
 COPY substrate/clients/*.py ./substrate/clients/
 COPY --chmod=755 substrate/clients/siltcli ./substrate/clients/siltcli
 RUN ln -s /opt/silt/substrate/clients/siltcli /usr/local/bin/siltcli
@@ -220,9 +251,46 @@ COPY --from=steward-runtimes /out/steward-v27.wasm /usr/local/share/silt/runtime
 # normal build stage supplies the node, wallet, custody helper and runtime.
 FROM ${SILT_CACHED_OPERATOR_BASE} AS cached-operator
 COPY --from=build /out/ /usr/local/
+COPY --from=rpc-tools /out/ /usr/local/bin/
+COPY tools/silt-wallet/apps/extension/public/silt-pq/*LICENSE.txt /usr/share/doc/silt/
 COPY substrate/clients/*.py /opt/silt/substrate/clients/
 COPY --chmod=755 substrate/clients/siltcli /opt/silt/substrate/clients/siltcli
 COPY substrate/localnet/sdk_subnet_workload.py /opt/silt/substrate/localnet/
+
+# Rebuild the v37 host binaries against a pinned operator without changing its Wasm.
+FROM ${SILT_TOOLCHAIN_BASE} AS host-node-build
+ARG TARGETARCH
+ARG CARGO_BUILD_JOBS=2
+ARG SILT_CACHE_INSTANCE=default
+ARG CARGO_NET_OFFLINE=false
+ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 CARGO_NET_OFFLINE=$CARGO_NET_OFFLINE \
+    OPENSSL_NO_VENDOR=1 OPENSSL_STATIC=0
+WORKDIR /src
+COPY substrate/consensus ./substrate/consensus
+COPY substrate/election ./substrate/election
+COPY substrate/runtime ./substrate/runtime
+COPY substrate/sdk-node ./substrate/sdk-node
+COPY substrate/clients/wallet ./substrate/clients/wallet
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
+    find substrate -type f -exec touch {} + \
+    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire \
+    && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml \
+    && install -Dm755 -t /out /target/release/silt-sdk-node /target/release/silt-wallet /target/release/silt-custody
+
+FROM ${SILT_CACHED_OPERATOR_BASE} AS host-node-operator
+COPY --from=host-node-build /out/ /usr/local/bin/
+COPY substrate/clients/*.py /opt/silt/substrate/clients/
+COPY --chmod=755 substrate/clients/siltcli /opt/silt/substrate/clients/siltcli
+COPY substrate/localnet/sdk_subnet_workload.py /opt/silt/substrate/localnet/
+
+FROM rpc-tools AS personal-signer
+WORKDIR /scp
+COPY prototype/silt-scp/consensus/ ./
+RUN CGO_ENABLED=0 go build -trimpath -o /out/silt-scp-slots .
+
+FROM operator AS personal-operator
+COPY --from=personal-signer /out/silt-scp-slots /usr/local/bin/
 
 # Ordinary builds continue to ship the default runtime.
 FROM operator AS default-operator

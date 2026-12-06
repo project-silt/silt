@@ -10,6 +10,8 @@ mod mining;
 mod release_pool;
 mod retained;
 mod saved_commits;
+#[cfg(feature = "private-scp")]
+mod private_scp;
 pub mod service;
 
 /// The node transports the exact SCALE bytes of an extrinsic. The runtime

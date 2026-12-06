@@ -68,7 +68,8 @@ def exercise(chain, operator, meta, home):
     from importlib.metadata import version
 
     owner = home / "wallets/accounts/operator/wallet.key"
-    transport = SiltSubtensor(chain.endpoint, chain.genesis, chain.wallet)
+    # This v16 interoperability rehearsal deliberately exercises upstream sr25519 Dendrite.
+    transport = SiltSubtensor(chain.endpoint, chain.genesis, chain.wallet, allow_legacy_plaintext_axons=True)
     asset = list(b"VECTOR")
     wallets = {n: demo_wallet(n, home / "bittensor") for n in ("miner", "validator")}
 

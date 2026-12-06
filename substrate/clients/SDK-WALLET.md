@@ -66,3 +66,29 @@ For example, the following signed call buys up to 2 VEC and requires at least 1 
 ```
 
 Pass the JSON file through `sdk_wallet.py --genesis "$GENESIS" send "$KEY" order.json`. A holder can use the same fee options for subnet delegation and epoch calls. The higher-level commands are described in the [subnet CLI guide](SILTCLI.md#subnet-tokens-and-epoch-scoring).
+
+### Private SCP proof verification
+
+Build the experimental native verifier with `cargo build --locked --manifest-path substrate/clients/wallet/Cargo.toml --features private-scp-native --bin silt-wallet`. Provide an independently trusted private genesis, terminal block hash, validator keys and quorum threshold in the anchor file. The wallet accepts the candidate and its witnesses on standard input. The target height and account come from the caller.
+
+```sh
+silt-wallet scp-anchor-key
+silt-wallet verify-scp-anchor anchor.json < genesis-proof.json
+silt-wallet verify-scp-header anchor.json 400001 < finality.json
+silt-wallet verify-scp-transition anchor.json < terminal-transition-proof.json
+silt-wallet verify-scp-history anchor.json "$HEIGHT" < headers.ndjson
+silt-wallet scp-payout-keys SCPT "$COLD_ACCOUNT" "$OPERATOR"
+silt-wallet verify-scp-payout anchor.json "$HEIGHT" SCPT "$COLD_ACCOUNT" "$OPERATOR" < subnet-payout.json
+silt-wallet scp-participation-keys "$ACCOUNT"
+silt-wallet verify-scp-participation anchor.json 400002 "$ACCOUNT" < attendance-payout.json
+```
+
+A genesis proof contains the genesis JSON `header` and the `state_getReadProof` response as `state` for the key returned by `scp-anchor-key`. The wallet recomputes the genesis hash and confirms that its state commits to the initial roster and any preconfigured successor.
+
+A finality witness contains the SDK JSON `parent` and `header`, and the SCP `certificate` for the candidate. For blocks after 400002, include consecutive headers from 400001 through the candidate's grandparent in `ancestry`. For a pinned quorum change, include the old quorum's certificate for the immediate predecessor of the activation block as `handoffCertificate`. The single-witness format accepts up to 2,048 intermediate headers. For longer history, stream one JSON object per line from 400001 through the requested height. Each record has a `header` and may include a `certificate`. The outgoing quorum must certify the block before the scheduled change, and the active quorum must certify the target. The wallet checks every parent and uses bounded memory.
+
+For the coordinated private migration, supply the independently pinned terminal header and a trie proof at that block for the raw ASCII storage key `silt/private-scp/pow-transition/v1` as `{"header":...,"state":...}`. The wallet checks the genesis and roster in the authenticated transition record against its anchor. Independently obtain the canonical terminal hash before relying on that proof.
+
+For a subnet payout, request `state_getReadProof` for the keys returned by the wallet at the parent and the credited block. Add those RPC objects as `before` and `after`. The wallet reconstructs liquid alpha and the redeemable stake in the supplied operator's position. It confirms a fresh epoch distribution when the recorded owner reward, miner income and gross validator dividend match the observed increase. Delegated dividend splits and blocks with other changes to that position need a separate reconciliation.
+
+For a native participation payment, provide the recipient and any other attendance signers to the key command. Include both read proofs and the full `extrinsics` list from the credited block. The wallet checks the ordered extrinsics root, verifies each parent attendance signature and bond, computes the recipient's share of escrow, and checks the free balance increase. This mode expects a block containing an isolated payment to that account. The private runtime pays the subsidy for block 400001 in block 400002.

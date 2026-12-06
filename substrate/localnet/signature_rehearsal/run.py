@@ -35,18 +35,27 @@ def der(tag, content):
 
 
 def certificate(node, chain, height, temp):
-    from sdk_wallet import extrinsic_bytes
-    from silt_cli_status import Scale, consensus
-
     block = node.rpc("chain_getBlockHash", height)
-    body = node.rpc("chain_getBlock", block)
+    return verify_checkpoint(chain, height, block, node.rpc("chain_getBlock", block), temp)
+
+
+def verify_checkpoint(chain, height, block, body, temp):
+    from sdk_wallet import extrinsic_bytes
+    from silt_cli_status import consensus
+
     parent = body["block"]["header"]["parentHash"]
     committee = consensus(chain, parent)
     proof, = [p for engine, p in body["justifications"] if extrinsic_bytes(engine) == b"SILT"]
+    return verify_checkpoint_proof(chain.genesis, height, block, parent, proof, committee, temp)
+
+
+def verify_checkpoint_proof(genesis, height, block, parent, proof, committee, temp):
+    from silt_cli_status import Scale
+
     reader = Scale(proof)
     view = bytes(reader.take(8))
     proposal = bytes(reader.take(32 + 32 + 8 + 32))
-    instance = bytes.fromhex(chain.genesis[2:] + parent[2:]) + height.to_bytes(8, "little")
+    instance = bytes.fromhex(genesis[2:] + parent[2:]) + height.to_bytes(8, "little")
     check(proposal == instance + bytes.fromhex(block[2:]), "certificate does not identify this block")
     (temp / "message").write_bytes(instance + view + proposal)
     result = {}

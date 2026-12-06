@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { locatePlanReceipt, readBuyPlan, reviewPlan, submitPlan } from '../tools/browser-extension/plan-rpc.js';
 
+import {reviewTransfer, submitTransfer} from '../tools/silt-wallet/apps/extension/src/ui/domains/Silt/chain/send-rpc.js';
+
 const account = 'aa'.repeat(32);
 const txId = 'bb'.repeat(32);
 const extrinsicHash = '0x' + 'cc'.repeat(32);
@@ -40,7 +42,7 @@ function fixture(options = {}) {
       }
       case 'state_getRuntimeVersion':
         assert.equal(args[0], at(state.height));
-        return {specName: 'silt-sdk', specVersion: state.version, transactionVersion: 1};
+        return {specName: state.specName ?? 'silt-sdk', specVersion: state.version, transactionVersion: state.transactionVersion ?? 1};
       case 'state_call': {
         const [api, encoded, block] = args;
         if (api === 'SiltApi_account_nonce') {
@@ -91,6 +93,46 @@ function fixture(options = {}) {
 const configure = {operation: 'configure', ticker: 'VEC', genesis: at(0), account};
 const signed = {account, extrinsic, extrinsic_hash: extrinsicHash, tx_id: txId};
 const pending = {...configure, ...signed, block: at(30), height: 30, nonce: String(nonce), fee: String(fee)};
+
+test("the candidate wallet quotes the runtime fee again across the private upgrade", async () => {
+  const {call,state} = fixture({specName:"silt-pq", version:37, free:2_000_000n, fee:1_000_000n});
+  const input = {genesis:at(0), account, to:"dd".repeat(32), amountInput:"0.000000010", ticker:"SILT"};
+  const old = await reviewTransfer(call,input);
+  assert.equal(old.fee,"1000000");
+  state.version = 38;
+  state.fee = 100_000n;
+  await assert.rejects(submitTransfer(call,old,signed), e => e.mayHaveBeenSubmitted === false);
+  assert.deepEqual(state.submitted,[]);
+  const fresh = await reviewTransfer(call,input);
+  assert.equal(fresh.fee,"100000");
+  await submitTransfer(call,fresh,signed);
+  assert.equal(state.submitted.length,1);
+});
+
+test('the installed wallet checks the pinned genesis and runtime again before broadcasting a transfer', async () => {
+  const {call, state} = fixture({specName:'silt-pq', version:36});
+  const request = {genesis:at(0), account, to:'dd'.repeat(32), amountInput:'0.000000010', ticker:'SILT'};
+  for (const version of [36, 37, 38]) {
+    state.version = version;
+    const review = await reviewTransfer(call, request);
+    assert.equal(review.request.amount, '10');
+    await submitTransfer(call, review, signed);
+  }
+  const review = await reviewTransfer(call, request);
+  assert.equal(state.submitted.length, 3);
+  for (const [change,pattern] of [
+    [{hashAt: h => h === 0 ? at(1) : at(h)}, /different genesis/],
+    [{specName:'silt-sdk'}, /Unsupported Silt runtime/],
+    [{version:39}, /Unsupported Silt runtime/],
+    [{transactionVersion:2}, /Unsupported Silt runtime/],
+  ]) {
+    const bad = fixture({specName:'silt-pq',version:37,...change});
+    await assert.rejects(reviewTransfer(bad.call, request), pattern);
+    await assert.rejects(submitTransfer(bad.call, review, signed), error =>
+      pattern.test(error.message) && error.mayHaveBeenSubmitted === false);
+    assert.deepEqual(bad.state.submitted, []);
+  }
+});
 
 test('review uses finalized NPoS state, exact native fee, nonce and alpha lot', async () => {
   const {call, state} = fixture({plan: planBytes});

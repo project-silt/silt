@@ -5,10 +5,49 @@ mod operator_mechanisms;
 mod cutoff_withdrawals;
 mod linked_keys;
 mod grading;
+#[cfg(feature = "serving-v36")]
+mod weight_delegation;
 #[cfg(feature = "sdk")]
 mod grading_cost;
 mod capacity;
 mod roster;
+
+/// Populate a legacy envelope for tests of its later relay, expiry, and settlement.
+/// Earlier runtimes take the real timed call. On v37, first verify its rejection,
+/// then reconstruct the old queue through a permitted manual commitment and its stored envelope.
+pub(super) fn with_historical_envelope(actor: &Account, h: u32, call: &EpochCall) -> Result<()> {
+    #[cfg(feature = "pq-grades-v37")]
+    {
+        use lane_grade::Grade;
+        let asset = call.asset();
+        let (lane, signer, hash, round, cipher, manual) = match call {
+            EpochCall::CommitTimedWeights { commit_hash, round, ciphertext, .. } => {
+                (0, actor, commit_hash, round, ciphertext, EpochCall::CommitWeights {
+                    asset: asset.clone(), commit_hash: *commit_hash,
+                })
+            }
+            EpochCall::MechanismGrade { mechanism, grade: Grade::Timed { commit_hash, round, ciphertext }, .. } => {
+                (*mechanism, actor, commit_hash, round, ciphertext, EpochCall::MechanismGrade {
+                    asset: asset.clone(), mechanism: *mechanism, grade: Grade::Commit { commit_hash: *commit_hash },
+                })
+            }
+            EpochCall::CommitTimedMechanismWeightsFor { mechanism, hotkey, commit_hash, round, ciphertext, .. } => {
+                (*mechanism, hotkey, commit_hash, round, ciphertext, EpochCall::CommitMechanismWeightsFor {
+                    asset: asset.clone(), mechanism: *mechanism, hotkey: *hotkey, commit_hash: *commit_hash,
+                })
+            }
+            _ => return dispatch(actor, h, call),
+        };
+        let reason = "new drand timed grades are disabled; use salted commit/reveal";
+        assert_eq!(timed_grades::check_open(call).unwrap_err(), reason);
+        assert_eq!(dispatch(actor, h, call).unwrap_err(), reason);
+        let queue = lane_grade::queue_id(&signing_operator(asset, signer)?, lane);
+        dispatch(actor, h, &manual)?;
+        timed_grades::store(asset, &queue, signer, *hash, *round, cipher)
+    }
+    #[cfg(not(feature = "pq-grades-v37"))]
+    dispatch(actor, h, call)
+}
 
 pub(super) fn config(mode: Mode) -> Config {
     Config {
@@ -47,7 +86,7 @@ fn create_with_split(ticker: &[u8], mode: Mode, height: u32, split: Split) -> As
         split,
         admission: Admission::Open,
     };
-    subnets::dispatch(
+    subnets::register_historical_fixture(
         &account(99),
         &[7; 32],
         height,

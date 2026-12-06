@@ -36,7 +36,7 @@ export async function reviewTransfer(call, {genesis, account, to, ticker, amount
   const payment = await reviewFee(s, {account, free, fee, choice:feeChoice, previous:feeQuote, nativeSpend:native ? amount : 0n});
   const balance = native ? free : alpha.u64();
   const reserve = native ? (payment ? 0n : fee) : (payment?.ticker === ticker ? BigInt(payment.limits.maxTokens) : 0n);
-  if (balance < amount + reserve) throw new Error("Insufficient spendable " + ticker + " for the transfer and its fee.");
+  if (balance < amount + reserve) throw new Error("Your free " + ticker + " balance is too low for the transfer and its fee.");
   const request = {operation:"transfer", genesis, nonce, ticker, to, amount:String(amount), ...feeInstruction(payment)};
   return {genesis, account, to, ticker, amountInput, request, feeChoice, fee:String(fee), nonce,
     height:s.height, block:s.at, ...(payment ? {feeQuote:payment} : {})};

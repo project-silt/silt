@@ -52,6 +52,19 @@ class RetryProfile(unittest.TestCase):
 
 
 class PersonalWalletCommands(unittest.TestCase):
+    def test_generated_reveal_uses_the_persistent_vault(self):
+        from types import SimpleNamespace
+        from cli_container import wallet_paths
+        options = SimpleNamespace(command="subnet", weights_command=True, save_reveal=Path("round7"))
+        words, mounts, guard = wallet_paths(options, ["weights", "set"], "/wallets")
+        self.assertEqual(words[-2:], ["--save-reveal", "/wallets/round7"])
+        self.assertEqual(mounts, [])
+        self.assertEqual(guard[-2:], ["/wallets", "/wallets/round7"])
+        for path in ("/tmp/lost", "../lost"):
+            options.save_reveal = Path(path)
+            with self.assertRaises(ValueError):
+                wallet_paths(options, [], "/wallets")
+
     def test_prepare_reveal_uses_host_paths_before_a_node_exists(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
@@ -112,6 +125,7 @@ class PersonalWalletCommands(unittest.TestCase):
         with os.fdopen(write_fd, "wb") as stream:
             stream.write("first🔑\r\nsecond🔑\n".encode("utf-8"))
         with patch.dict(os.environ, SILT_WALLET_PASSWORD_FD=str(read_fd), SILT_LOCALNET_HISTORICAL_WALLET_IMAGE=""), \
+                patch.object(personal.personal_rpc, "certificate", return_value=Path("/test/rpc.crt")), \
                 patch.object(personal, "wallet_image", return_value="fixture"), patch.object(personal, "docker") as docker:
             for words in (["status"], ["wallet", "show"], ["wallet", "list"], ["wallet", "create", "--unencrypted"],
                           ["market", "book", "GAMMA", "--side", "bid"], ["subnet", "balance", "--netuid", "1"]):
@@ -128,6 +142,20 @@ class PersonalWalletCommands(unittest.TestCase):
                 self.assertTrue(all(expected not in arg for arg in docker.call_args.args))
             self.assertEqual(docker.call_count, 2)
 
+    def test_personal_rpc_pin_and_legacy_home_fail_closed(self):
+        with tempfile.TemporaryDirectory() as name:
+            home = Path(name)
+            cert = home / "rpc-identity/rpc.crt"
+            cert.parent.mkdir()
+            cert.write_bytes(b"dedicated private identity")
+            meta = dict(transport=personal.personal_rpc.PROFILE, rpc_certificate_sha256=hashlib.sha256(cert.read_bytes()).hexdigest())
+            self.assertEqual(personal.personal_rpc.certificate(home, meta), cert)
+            cert.write_bytes(b"replacement")
+            with self.assertRaisesRegex(ValueError, "saved pin"):
+                personal.personal_rpc.certificate(home, meta)
+            with self.assertRaisesRegex(ValueError, "predates pinned RPC"):
+                personal.personal_rpc.certificate(home, {})
+
     def test_node_image_pin_survives_a_new_wallet_release(self):
         immutable = "sha256:" + "a1"*32
         meta = {"image": immutable}
@@ -143,6 +171,7 @@ class PersonalWalletCommands(unittest.TestCase):
         for tail in (["unstake", "0.05", "--self-bond"], ["cli", "--", "unstake", "0.05", "--self-bond"]):
             args = ["silt-localnet", "--account", "backer", *tail]
             with self.subTest(tail=tail), patch.object(sys, "argv", args), \
+                 patch.object(personal.personal_rpc, "certificate", return_value=Path("/test/rpc.crt")), \
                  patch.object(personal, "load", return_value=meta), patch.object(personal, "wallet_image", return_value="current-wallet-id"), \
                  patch.object(personal, "docker") as docker:
                 personal.main()
@@ -150,12 +179,65 @@ class PersonalWalletCommands(unittest.TestCase):
                 expected = ("current-wallet-id", "siltcli", "--home", "/wallets", "--account", "backer",
                             "--rpc", personal.endpoint(meta), "--genesis", meta["genesis"], "unstake", "0.05", "--self-bond")
                 self.assertEqual(call[-len(expected):], expected)
+                self.assertIn("SILT_RPC_CERT=/rpc.pem", call)
+                self.assertEqual(call[call.index("--network") + 1], "container:" + personal.NAME + "-edge")
                 for module in ("siltcli", "silt_nominations.py", "sdk_wallet.py"):
                     self.assertTrue(any("dst=/opt/silt/substrate/clients/" + module + ",readonly" in part
                                         for part in call))
 
 
 class RecoveryStop(unittest.TestCase):
+    def test_private_operator_and_gateway_are_retained_before_candidate_tags_move(self):
+        operator, gateway = "sha256:" + "71" * 32, "sha256:" + "82" * 32
+        with patch.object(launcher, "docker") as docker:
+            launcher.retain_images({"image": operator, "transport_image": gateway})
+            self.assertEqual([call.args for call in docker.call_args_list], [
+                ("image", "tag", operator, "silt-private:operator-" + "71" * 32),
+                ("image", "tag", gateway, "silt-private:gateway-" + "82" * 32)])
+            docker.reset_mock()
+            launcher.retain_images({"image": operator})
+            docker.assert_called_once_with("image", "tag", operator, "silt-private:operator-" + "71" * 32)
+
+    def test_archived_network_requires_conscious_resume_before_starting_containers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for words in (["up"], ["start"], ["start", "observer"], ["cli", "--", "status"],
+                          ["restart-check", "--output", "evidence.json"]):
+                with self.subTest(words=words), patch.dict(os.environ, SILT_TESTNET_HISTORICAL=""), \
+                     patch.object(launcher, "HOME_DIR", Path(tmp)), patch.object(launcher, "load", return_value={}), \
+                     patch.object(launcher, "initialize", return_value={}), patch.object(launcher, "bootstrap") as boot, \
+                     patch.object(launcher, "docker") as docker, patch.object(sys, "argv", ["silt-testnet", *words]):
+                    with self.assertRaisesRegex(ValueError, "SILT_TESTNET_HISTORICAL=1"):
+                        launcher.main()
+                    boot.assert_not_called()
+                    docker.assert_not_called()
+
+    def test_axon_aliases_mount_the_selected_host_ca_readonly(self):
+        parse = launcher.runpy.run_path(str(ROOT / "substrate/clients/siltcli"))["parse_args"]
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            ca = home / "miner ca.pem"
+            ca.write_bytes(b"miner CA")
+            public = home / "v1-rpc.pem"
+            public.write_bytes(b"RPC pin")
+            meta = {"transport": launcher.tls.PROFILE, "port":19945, "genesis":"0x01", "image":"operator",
+                    "nodes":{"v1":{"container":"silt-private-v1"}},
+                    "transport_pins":{"v1:rpc":hashlib.sha256(public.read_bytes()).hexdigest()}}
+            peer = launcher.Peer(meta, "v1")
+            for alias in (["axon", "set"], ["tx", "serve-axon-tls"]):
+                with self.subTest(alias=alias), patch.object(launcher, "HOME_DIR", home), \
+                     patch.object(peer, "active", return_value=True), patch.object(launcher, "owned", return_value=True), \
+                     patch.object(launcher.subprocess, "run") as docker:
+                    words = [*alias, "--netuid", "1", "--ip", "192.0.2.1", "--port", "8091", "--ca-file", str(ca),
+                             "--tls-name", "miner.test", "--dry-run"]
+                    parsed = parse(words, defaults=dict(home=Path("/silt/cli"), account="operator", rpc=None, genesis=None,
+                                                       wallet_bin="silt-wallet"))
+                    launcher.forward_cli(peer, words, parsed)
+                    cmd = docker.call_args.args[0]
+                    self.assertIn(f"type=bind,src={ca.resolve()},dst=/silt-grading/ca_file,readonly", cmd)
+                    forwarded = cmd[cmd.index("/opt/silt/substrate/clients/siltcli")+1:]
+                    self.assertEqual(parse(forwarded).ca_file, "/silt-grading/ca_file")
+                    self.assertIn("SILT_RPC_CERT=/rpc.pem", cmd)
+
     def test_forwarded_help_and_empty_vault_use_current_checkout_without_setup(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp) / "testnet"
@@ -194,7 +276,7 @@ class RecoveryStop(unittest.TestCase):
                  patch.object(personal, "load", side_effect=AssertionError("stop tried to load chain")), \
                  patch.object(personal, "docker") as docker, patch("builtins.print"):
                 personal.main()
-                docker.assert_called_once_with("stop", "--time", "45", personal.NAME)
+                docker.assert_called_with("stop", "--time", "45", personal.NAME)
 
     def test_private_stops_owned_node_with_missing_raw_spec(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -325,6 +407,17 @@ class ObserverPort(unittest.TestCase):
         self.ownership = patch.object(launcher, "owned", side_effect=owned)
         self.ownership.start()
         self.addCleanup(self.ownership.stop)
+
+    def test_pq_default_only_enrolls_loopback_peer_routes(self):
+        self.meta["transport"] = launcher.tls.PROFILE
+        self.meta["nodes"]["v1"] = {"container": "silt-private-v1", "peer_id": "enrolled"}
+        self.peer = launcher.Peer(self.meta, "observer")
+        options = self.peer.options(mesh=True)
+        self.assertEqual(self.peer.port, 9944)
+        self.assertIn("--reserved-only", options)
+        self.assertNotIn("--rpc-external", options)
+        self.assertEqual(options[options.index("--listen-addr")+1], "/ip4/127.0.0.1/tcp/30333")
+        self.assertEqual(options[options.index("--reserved-nodes")+1], "/ip4/127.0.0.1/tcp/32000/p2p/enrolled")
 
     def test_observer_publish_matches_sdk_listen_port_and_pinned_wallet_url(self):
         self.info["HostConfig"]["PortBindings"] = {"9944/tcp": [{"HostIp": "127.0.0.1", "HostPort": "19945"}]}

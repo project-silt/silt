@@ -106,45 +106,56 @@ def exercise(s):
 
     early_in_epoch()
     scores.write_text(json.dumps({"uids": [0, 1], "weights": [10, 10], "version_key": 1}))
-    encrypted = subnet("timed-weights", symbol, "--scores-file", scores)
-    envelope = subnet("timed-grade", symbol, "--operator", grader)
-    assert envelope["ciphertext"] and envelope["commit_hash"] == commitments()["commits"][0]["hash"]
-    assert str(envelope["round"]) in s.text("operator", "subnet", "timed-grade", symbol, "--operator", grader)
-    # The default relay downloads this real public pulse. Wait for publication so a
-    # slow beacon is distinguishable from a broken relay or an expired on-chain window.
-    number = envelope["round"]
-    def published():
-        if time.time() < QUICKNET_GENESIS + (number - 1) * QUICKNET_PERIOD + 1:
-            return None
-        try:
-            return pulse_signature(number)
-        except HTTPError as err:
-            if err.code not in (404, 425, 429) and not 500 <= err.code < 600:
-                raise
-        except (TimeoutError, URLError):
-            pass
-        return None
-    signature = wait_for(published, bool, f"Quicknet pulse {number}")
-    wait_for(commitments, lambda p: p["policy"]["epoch"] == envelope["reveal_epoch"], "timed reveal window")
     payer = {"account": list(bytes.fromhex(relay["account"]))}
-    before = s.chain.query({"Account": payer})
-    pulse_args = []
-    if s.plural:
-        pulses = s.directory / "public pulses"
-        pulses.mkdir()
-        (pulses / f"{number}.json").write_text(json.dumps({"round": number, "signature": signature}))
-        pulse_args = ["--pulse-directory", pulses]
-    relayed = subnet("relay-grades", symbol, "--operator", grader, "--once", *pulse_args, role="relay")
-    tx, = relayed["relayed"]
-    assert row(tx) == [[0, 65535], [1, 65535]]
-    assert subnet("timed-grade", symbol, "--operator", grader) is None and not commitments()["commits"]
-    after = s.chain.query({"Account": payer}, tx["block"])
-    assert after["nonce"] == before["nonce"] + 1 and before["free"] - after["free"] == s.chain.query("Supply")["fee"]
-    assert not subnet("relay-grades", symbol, "--operator", grader, "--once", role="relay")["relayed"]
-    s.note("timedReveal", {"submitted": encrypted["height"], "round": number, "relayed": tx,
-                           "payer": relay["address"], "paidFee": before["free"] - after["free"],
-                           "normalizedWeights": row(tx), "repeatedScanEmpty": True,
-                           "pulseSource": "published pulse file" if pulse_args else "public Quicknet API"})
+    if s.report["spec"] >= 32:
+        try:
+            subnet("timed-weights", symbol, "--scores-file", scores)
+        except RuntimeError as error:
+            if "Quicknet timelocks are disabled" not in str(error):
+                raise
+        else:
+            raise AssertionError("PQ-network client accepted a new Quicknet commitment")
+        assert not commitments()["commits"]
+        s.note("newQuicknetRejected", True)
+    else:
+        encrypted = subnet("timed-weights", symbol, "--scores-file", scores)
+        envelope = subnet("timed-grade", symbol, "--operator", grader)
+        assert envelope["ciphertext"] and envelope["commit_hash"] == commitments()["commits"][0]["hash"]
+        assert str(envelope["round"]) in s.text("operator", "subnet", "timed-grade", symbol, "--operator", grader)
+        # The default relay downloads this real public pulse. Wait for publication so a
+        # slow beacon is distinguishable from a broken relay or an expired on-chain window.
+        number = envelope["round"]
+        def published():
+            if time.time() < QUICKNET_GENESIS + (number - 1) * QUICKNET_PERIOD + 1:
+                return None
+            try:
+                return pulse_signature(number)
+            except HTTPError as err:
+                if err.code not in (404, 425, 429) and not 500 <= err.code < 600:
+                    raise
+            except (TimeoutError, URLError):
+                pass
+            return None
+        signature = wait_for(published, bool, f"Quicknet pulse {number}")
+        wait_for(commitments, lambda p: p["policy"]["epoch"] == envelope["reveal_epoch"], "timed reveal window")
+        before = s.chain.query({"Account": payer})
+        pulse_args = []
+        if s.plural:
+            pulses = s.directory / "public pulses"
+            pulses.mkdir()
+            (pulses / f"{number}.json").write_text(json.dumps({"round": number, "signature": signature}))
+            pulse_args = ["--pulse-directory", pulses]
+        relayed = subnet("relay-grades", symbol, "--operator", grader, "--once", *pulse_args, role="relay")
+        tx, = relayed["relayed"]
+        assert row(tx) == [[0, 65535], [1, 65535]]
+        assert subnet("timed-grade", symbol, "--operator", grader) is None and not commitments()["commits"]
+        after = s.chain.query({"Account": payer}, tx["block"])
+        assert after["nonce"] == before["nonce"] + 1 and before["free"] - after["free"] == s.chain.query("Supply")["fee"]
+        assert not subnet("relay-grades", symbol, "--operator", grader, "--once", role="relay")["relayed"]
+        s.note("timedReveal", {"submitted": encrypted["height"], "round": number, "relayed": tx,
+                               "payer": relay["address"], "paidFee": before["free"] - after["free"],
+                               "normalizedWeights": row(tx), "repeatedScanEmpty": True,
+                               "pulseSource": "published pulse file" if pulse_args else "public Quicknet API"})
 
     # An independent settler should see when to return without spending a fee.
     early_in_epoch()

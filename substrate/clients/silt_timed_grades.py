@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
-from sdk_wallet import check_targets, require, uid_limits
+from sdk_wallet import PQ_SPEC_NAMES, check_targets, require, uid_limits
 from silt_weight_commits import reveal_fields, wallet_hotkey, weight_hash
 
 QUICKNET_GENESIS = 1692803367
@@ -79,6 +79,8 @@ def open_grade(genesis, netuid, envelope, signature, mechanism=0):
 
 def encrypted_submission(chain, asset, key, uids, weights, version_key, height, block, mechanism=0, policy=None):
     runtime = chain.call("state_getRuntimeVersion", block)
+    require(runtime.get("specName") not in PQ_SPEC_NAMES, "new Quicknet timelocks are disabled on silt-pq. "
+            "Use weights set --save-reveal PATH or commit_weights and reveal_weights.")
     version = runtime["specVersion"]
     require(version >= 18, "encrypted weights require SDK v18")
     check_targets(uids, uid_limits(chain, asset, block, version)["current"])

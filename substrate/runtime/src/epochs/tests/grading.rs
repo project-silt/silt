@@ -107,7 +107,7 @@ fn timely_permissionless_relay_cannot_modify_signer_targets_grade_or_nonce_twice
             round,
             ciphertext: cipher,
         };
-        dispatch(&account(99), 15, &commit).unwrap();
+        with_historical_envelope(&account(99), 15, &commit).unwrap();
         assert!(dispatch(&account(99), 16, &commit).is_err()); // one bounded envelope per validator
         let make_relay = |value| EpochCall::RelayTimedWeights {
             asset: asset.clone(),

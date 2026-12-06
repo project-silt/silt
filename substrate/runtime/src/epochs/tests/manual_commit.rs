@@ -1,6 +1,152 @@
 use super::*;
 use crate::epochs::commit_reveal as cr;
 
+#[test]
+fn period_change_pays_the_old_round_then_clears_manual_and_timed_grades_on_every_mechanism() {
+    use lane_grade::{Grade, Preimage};
+
+    fn transition(next_period: Option<u16>) -> (Receipt, mechanisms::Terms, mechanisms::Terms) {
+        sp_io::TestExternalities::default().execute_with(|| {
+            let id = create(b"PERIOD", Mode::Yuma, 10);
+            let owner = account(99);
+            for participant in [99, 30, 31] {
+                enroll(&id, participant, 11);
+            }
+            dispatch(
+                &owner,
+                12,
+                &EpochCall::ScheduleMechanisms {
+                    asset: id.clone(),
+                    version: 1,
+                    split: vec![32768, 32767].try_into().unwrap(),
+                },
+            )
+            .unwrap();
+            run(&id, 14).unwrap();
+            schedule(&id, 15, 1).unwrap();
+            run(&id, 18).unwrap();
+            let version = subnets::get(&id).unwrap().version;
+            let netuid = subnets::Netuids::get(&id).unwrap();
+            let apply = |lane: u8, h, grade: Grade| {
+                let call = if lane == 0 {
+                    grade.expand(&id)
+                } else {
+                    EpochCall::MechanismGrade {
+                        asset: id.clone(),
+                        mechanism: lane,
+                        grade,
+                    }
+                };
+                with_historical_envelope(&owner, h, &call)
+            };
+            let preimage = |lane: u8, salt: u16| Preimage {
+                hotkey: owner,
+                uids: vec![u16::from(lane) + 1].try_into().unwrap(),
+                values: vec![123].try_into().unwrap(),
+                salt: vec![salt].try_into().unwrap(),
+                version_key: 42,
+            };
+            let hash = |lane, salt| {
+                let p = preimage(lane, salt);
+                lane_grade::hash(
+                    &owner,
+                    netuid,
+                    lane,
+                    &p.uids,
+                    &p.values,
+                    &p.salt,
+                    p.version_key,
+                )
+            };
+            for lane in 0..=1 {
+                apply(
+                    lane,
+                    19,
+                    Grade::Commit {
+                        commit_hash: hash(lane, 19),
+                    },
+                )
+                .unwrap();
+            }
+            run(&id, 22).unwrap();
+            // Another valid commitment is already outstanding on each mechanism before scheduling.
+            for lane in 0..=1 {
+                apply(
+                    lane,
+                    23,
+                    Grade::Commit {
+                        commit_hash: hash(lane, 23),
+                    },
+                )
+                .unwrap();
+            }
+            if let Some(period) = next_period {
+                schedule(&id, 23, period).unwrap();
+                assert_eq!(cr::policy(&id).pending, Some((period, version)));
+            }
+            let round = 98u64;
+            let envelope = [b"payloadAES_GCM_".as_slice(), &round.to_le_bytes()].concat();
+            for lane in 0..=1 {
+                // Mature pre-change hashes can still reveal. Later manual and timed
+                // commits also enter the old queues until this epoch settles.
+                apply(lane, 24, Grade::Reveal(preimage(lane, 19))).unwrap();
+                apply(
+                    lane,
+                    25,
+                    Grade::Commit {
+                        commit_hash: hash(lane, 25),
+                    },
+                )
+                .unwrap();
+                apply(
+                    lane,
+                    25,
+                    Grade::Timed {
+                        commit_hash: hash(lane, 26),
+                        round,
+                        ciphertext: envelope.clone().try_into().unwrap(),
+                    },
+                )
+                .unwrap();
+                let key = lane_grade::queue_id(&owner, lane);
+                assert_eq!(cr::commits(&id, &key).len(), 3);
+                assert!(timed_grades::current(&id, &key).is_some());
+            }
+            assert_eq!(cr::policy(&id).period, 1);
+            let previous_issuance = subnets::get(&id).unwrap().issued;
+            run(&id, 26).unwrap();
+            let receipt = state(&id).unwrap().last.unwrap();
+            let main = mechanisms::terms(&id, 0).unwrap();
+            let second = mechanisms::terms(&id, 1).unwrap();
+            assert_eq!(receipt.through, 26);
+            assert_eq!(
+                receipt.issued,
+                subnets::get(&id).unwrap().issued - previous_issuance
+            );
+            assert!(main.payouts[1].1 > 0 && second.payouts[2].1 > 0);
+            assert_eq!(cr::policy(&id).period, next_period.unwrap_or(1));
+            for lane in 0..=1 {
+                let key = lane_grade::queue_id(&owner, lane);
+                assert_eq!(cr::commits(&id, &key).is_empty(), next_period.is_some());
+                assert_eq!(
+                    timed_grades::current(&id, &key).is_none(),
+                    next_period.is_some()
+                );
+                assert_eq!(
+                    apply(lane, 27, Grade::Reveal(preimage(lane, 25))).is_err(),
+                    next_period.is_some()
+                );
+            }
+            (receipt, main, second)
+        })
+    }
+
+    let unchanged = transition(None);
+    for period in [0, 3] {
+        assert_eq!(transition(Some(period)), unchanged);
+    }
+}
+
 fn schedule(id: &AssetId, height: u32, period: u16) -> Result<()> {
     let version = subnets::get(id).unwrap().version;
     dispatch(
@@ -68,6 +214,29 @@ fn enabled() -> AssetId {
     run(&id, 14).unwrap();
     assert_eq!(cr::policy(&id).period, 1);
     id
+}
+
+#[test]
+fn unpermitted_ordinary_manual_commit_obeys_the_runtime_version() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let asset = enabled();
+        enroll(&asset, 51, 15);
+        let outsider = account(51);
+        let member = state(&asset)
+            .unwrap()
+            .members
+            .into_iter()
+            .flatten()
+            .find(|m| m.account == outsider)
+            .unwrap();
+        assert!(!member.permitted);
+        let result = commit(&asset, outsider, 15, [71; 32]);
+        assert_eq!(result.is_err(), cfg!(feature = "serving-v36"));
+        assert_eq!(
+            cr::commits(&asset, &outsider).is_empty(),
+            cfg!(feature = "serving-v36")
+        );
+    });
 }
 #[test]
 fn manual_reveal_windows_deliver_once_and_preserve_frozen_policy() {

@@ -255,7 +255,7 @@ function renderBook(page, m) {
   $("prev-page").disabled = state.page.length <= 1; $("next-page").disabled = !page.next;
   show("market-content",!!m); show("market-empty",!m); show("alpha-wallet-row",m?.balance != null);
   if (!m) { put("market-empty","No registered subnets at this block."); renderTrade(); return; }
-  if (m.balance !== null) { put("wallet-alpha-title","Spendable " + m.ticker); put("wallet-alpha",units(m.balance)); }
+  if (m.balance !== null) { put("wallet-alpha-title",m.ticker + " free balance"); put("wallet-alpha",units(m.balance)); }
   put("best-bid",m.bids.length ? units(m.bids[0].price) : "—"); put("best-ask",m.asks.length ? units(m.asks[0].price) : "—");
   put("price-unit","SILT per " + m.ticker);
   put("lot","Sizes in " + m.ticker + ". One market lot is " + units(m.lot) + " " + m.ticker + ".");
@@ -407,7 +407,7 @@ async function prepareTrade(operation, orderId) {
     else rows.push(["Value at limit price",quote(review.total)]);
   }
   rows.push(...feeRows(review));
-  if (operation === "buy" || operation === "bid") rows.push([review.feeQuote ? "Maximum spendable SILT" : "Maximum SILT incl. fee",
+  if (operation === "buy" || operation === "bid") rows.push([review.feeQuote ? "Maximum SILT for order" : "Maximum SILT incl. fee",
     quote(BigInt(review.maxTotal) + (review.feeQuote ? 0n : BigInt(review.fee)))]);
   rows.push(["Account",p.address],["Network",s.name],["Quoted at block",String(review.height)]);
   reviewRows("trade-terms",rows);

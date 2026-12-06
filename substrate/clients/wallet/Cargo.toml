@@ -8,6 +8,8 @@ publish = false
 [features]
 # Rebuild archived tools for the original silt-sdk chain explicitly.
 historical-sr25519 = []
+private-scp-native = ["private-scp", "silt-runtime/private-scp-v41", "dep:sp-runtime"]
+private-scp = ["silt-consensus/private-scp", "silt-runtime/private-fee-v38", "dep:sp-state-machine", "dep:sp-trie"]
 
 [dependencies]
 codec = { package = "parity-scale-codec", version = "3.7.5" }
@@ -17,8 +19,11 @@ ring = "0.17.14"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 silt-consensus = { path = "../../consensus" }
-silt-runtime = { path = "../../runtime", features = ["sdk", "steward-wire", "key-migration-wire", "staking-payee-wire"] }
+silt-runtime = { path = "../../runtime", features = ["sdk", "steward-wire", "key-migration-wire", "staking-payee-wire", "subnet-start-wire", "serving-wire", "scp-rewards-wire"] }
 sp-core = "=44.0.0"
+sp-runtime = { version = "=50.0.0", optional = true }
+sp-state-machine = { version = "=0.55.0", optional = true }
+sp-trie = { version = "=48.0.0", optional = true }
 sp-crypto-hashing = "=0.1.0"
 zeroize = "1.9"
 

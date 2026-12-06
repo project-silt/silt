@@ -7,7 +7,7 @@ import secrets
 import tempfile
 from pathlib import Path
 
-from sdk_wallet import PQ_SPEC_NAME, local, require
+from sdk_wallet import PQ_SPEC_NAMES, local, require, supports_runtime
 
 
 def compact(n):
@@ -16,6 +16,31 @@ def compact(n):
     if n < 16384:
         return ((n << 2) | 1).to_bytes(2, 'little')
     return ((n << 2) | 2).to_bytes(4, 'little')
+
+
+def current_delegate(chain, asset, mechanism, hotkey, block, version):
+    require(supports_runtime(version, 36), "this runtime does not support delegated grading")
+    require(type(mechanism) is int and 0 <= mechanism < 8, "invalid grading mechanism")
+    return chain.query({"MechWeightDelegate": dict(asset=asset, mechanism=mechanism, hotkey=hotkey)}, block)
+
+
+def effective_hotkey(chain, asset, mechanism, signer, for_hotkey, block, version):
+    if for_hotkey is None:
+        return signer
+    require(isinstance(for_hotkey, str) and for_hotkey, "provide a validator work address for delegated grading")
+    target = chain.account(for_hotkey)
+    require(current_delegate(chain, asset, mechanism, target, block, version) == signer,
+            "the signing work key is not the current weight delegate for that hotkey and mechanism")
+    return target
+
+
+def manual_weight_call(operation, fields, mechanism, grantor=None):
+    """Encode a manual commitment or reveal for its actual validator and lane."""
+    if grantor is not None:
+        return operation + "MechanismWeightsFor", {**fields, "hotkey": grantor, "mechanism": mechanism}
+    if mechanism:
+        return "MechanismGrade", {"mechanism": mechanism, "grade": {operation: fields}}
+    return operation + "Weights", fields
 
 
 def integers(items, limit):
@@ -60,10 +85,10 @@ def weight_hash(netuid, fields, mechanism=0):
 def wallet_hotkey(wallet_bin, wallet, runtime=None):
     if isinstance(wallet, (dict, str, Path)) or hasattr(wallet, 'wallet_command'):
         ident = wallet if isinstance(wallet, dict) else local(wallet_bin, 'address', wallet)
-        if runtime and runtime.get("specName") == PQ_SPEC_NAME:
+        if runtime and runtime.get("specName") in PQ_SPEC_NAMES:
             require(ident.get("scheme", "ml-dsa-65").lower() == "ml-dsa-65", "Silt requires an ML-DSA-65 work key file")
         return bytes.fromhex(ident['public_key'] if ident.get('scheme') == 'sr25519' else ident['account'])
-    require(not runtime or runtime.get("specName") != PQ_SPEC_NAME, "Silt requires an ML-DSA-65 work key file")
+    require(not runtime or runtime.get("specName") not in PQ_SPEC_NAMES, "Silt requires an ML-DSA-65 work key file")
     key = wallet.hotkey.public_key
     return bytes.fromhex(key.removeprefix('0x')) if isinstance(key, str) else bytes(key)
 
@@ -88,9 +113,16 @@ def prepare_reveal_file(scores_file, output):
             and type(scores["version_key"]) is int and all(
                 isinstance(scores[k], list) and all(type(v) is int for v in scores[k])
                 for k in ("uids", "weights")), "scores JSON requires integer uids, weights and version_key")
+    save_reveal(output, bytes(32), scores["uids"], scores["weights"], scores["version_key"])
+    return {"file": str(Path(output))}
+
+
+def save_reveal(output, hotkey, uids, weights, version_key):
+    """Create an owner-only, non-overwriting reveal before returning its commitment inputs."""
     salt = [secrets.randbits(16) for _ in range(16)]
-    reveal_fields(bytes(32), scores["uids"], scores["weights"], salt, scores["version_key"])
-    data = json.dumps({**scores, "salt": salt}, separators=(",", ":")).encode("ascii")
+    fields = reveal_fields(hotkey, uids, weights, salt, version_key)
+    record = dict(uids=fields["uids"], weights=fields["values"], version_key=fields["version_key"], salt=salt)
+    data = json.dumps(record, separators=(",", ":")).encode("ascii")
     require(len(data) <= 65_536, "prepared reveal exceeds 64 KiB")
     target = Path(output)
     with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".silt-reveal-") as staged:
@@ -103,4 +135,17 @@ def prepare_reveal_file(scores_file, output):
             os.fsync(directory)
         finally:
             os.close(directory)
-    return {"file": str(target)}
+    return fields
+
+
+def require_reveal_window(queued, digest):
+    """Check the finalized queue before any network request includes the secret row."""
+    policy = queued["policy"]
+    require(policy["period"], "manual commit/reveal is disabled")
+    windows = [c["epoch"] + policy["period"] for c in queued["commits"] if c["hash"] == list(digest)]
+    require(windows, "no finalized commitment matches this wallet and reveal file")
+    current = policy["epoch"]
+    require(max(windows) >= current, f"weight commitment expired after epoch {max(windows)} (current epoch {current})")
+    if current not in windows:
+        upcoming = min(w for w in windows if w > current)
+        raise ValueError(f"wait for reveal epoch {upcoming} (current epoch {current})")

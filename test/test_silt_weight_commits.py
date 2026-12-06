@@ -107,6 +107,10 @@ class ManualWeightCommitTests(unittest.TestCase):
                                 if mechanism else {"RevealWeights": {"asset": list(b"VECTOR"), **fields}})
                     chain.send.assert_called_once_with("private.key", {"Paid": {"fee": "Native", "call": {"Epoch": expected}}})
                     chain.send.reset_mock()
+                    queue["policy"]["epoch"] = 6
+                    with self.assertRaisesRegex(ValueError, "wait for reveal epoch 7"):
+                        run(args, chain, "operator", "private.key")
+                    chain.send.assert_not_called()
                     queue["policy"]["epoch"] = 8
                     with self.assertRaisesRegex(ValueError, "expired after epoch 7"):
                         run(args, chain, "operator", "private.key")
@@ -114,3 +118,38 @@ class ManualWeightCommitTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "no finalized commitment matches"):
                         run(args, chain, "operator", "private.key")
                     chain.send.assert_not_called()
+                    args.op = "commit-weights"
+                    queue["policy"]["pending"] = [3, 9]
+                    with self.assertRaisesRegex(ValueError, "cleared at the next boundary"):
+                        run(args, chain, "operator", "private.key")
+                    chain.send.assert_not_called()
+
+    def test_v36_manual_commit_requires_the_permit_on_the_chosen_mechanism(self):
+        parser = argparse.ArgumentParser()
+        arguments(parser.add_subparsers(dest="command"), int)
+        args = parser.parse_args(["subnet", "commit-weights", "VECTOR", "--reveal-file", "private.json", "--mechanism", "1"])
+        signer = list(self.public)
+        epoch = {"config": {"mode": "Yuma"}, "members": [{"permitted": False}]}
+        views = {
+            "WeightsVersion": {"minimum": 0}, "Netuid": 5,
+            "MechanismCommitments": {"policy": {"period": 2, "pending": None}},
+            "Neurons": [{"uid": 0, "hotkey": signer, "account": [3] * 32}],
+            "MechanismEpoch": epoch, "SubnetOwnerHotkey": {"uid": None, "hotkey": [4] * 32},
+        }
+        chain = Mock()
+        chain.head.return_value = 100, "final"
+        chain.call.return_value = {"specName": "silt-pq", "specVersion": 36}
+        chain.account.return_value = signer
+        chain.query.side_effect = lambda request, at: views[next(iter(request))]
+        fields = reveal_fields(self.public, [0], [1], [7], 0)
+        with patch("silt_weight_commits.fields_from_file", return_value=fields), \
+             patch("silt_weight_commits.wallet_hotkey", return_value=self.public), \
+             patch("silt_subnet.uid_limits", return_value={"current": {"roster": 2, "weight_targets": 3}}):
+            with self.assertRaisesRegex(ValueError, "no validator permit for mechanism 1 on subnet 5"):
+                run(args, chain, self.public.hex(), "private.key")
+            chain.send.assert_not_called()
+            epoch["members"][0]["permitted"] = True
+            run(args, chain, self.public.hex(), "private.key")
+            call = chain.send.call_args.args[1]["Paid"]["call"]["Epoch"]["MechanismGrade"]
+            self.assertEqual(call["mechanism"], 1)
+            self.assertEqual(call["grade"]["Commit"]["commit_hash"], list(weight_hash(5, fields, 1)))

@@ -5,10 +5,12 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { publicWalletPage, connectPreset } from './browser_wallet_connect.mjs';
+import { checkExplorerRpc } from './check_explorer_rpc.mjs';
 
 const { values } = parseArgs({ options: {
   endpoint: { type: 'string' }, genesis: { type: 'string' },
   browser: { type: 'string' }, extension: { type: 'string' }, 'wallet-root': { type: 'string' },
+  explorer: { type: 'boolean' },
 } });
 const endpoint = new URL(values.endpoint);
 if (endpoint.protocol !== 'https:' || endpoint.search || endpoint.hash || endpoint.username || endpoint.password)
@@ -26,7 +28,7 @@ const context = extension ? await chromium.launchPersistentContext('', {
 }) : await browser.newContext({ serviceWorkers: 'block' });
 try {
   context.setDefaultTimeout(25000);
-  const installed = extension && await publicWalletPage(context, extension, endpoint);
+  const installed = extension && await publicWalletPage(context, extension, endpoint, true);
   const page = installed ? installed.dashboard : await context.newPage();
   const session = await context.newCDPSession(page);
   await session.send('Network.enable');
@@ -69,8 +71,10 @@ try {
   const { tableNames: certificates } = await session.send('Network.getCertificate', { origin: endpoint.origin });
   if (!certificates.length) throw new Error('Browser did not report a server certificate.');
   const leaf = new X509Certificate(Buffer.from(certificates[0], 'base64'));
+  const explorer = values.explorer && await checkExplorerRpc(context, endpoint, values.genesis.toLowerCase());
   console.log(JSON.stringify({ ...identity, browser: (await session.send('Browser.getVersion')).product, negotiatedProtocol: security[0].protocol,
     negotiatedKeyExchange: security[0].keyExchangeGroup, leafKeyType: leaf.publicKey.asymmetricKeyType,
     handshakeSignatureIds: [...new Set(security.map(s => s.serverSignatureAlgorithm))],
-    leafFingerprintSha256: leaf.fingerprint256, manifestSha256: installed?.manifestSha256, verifiedRpcResponses: security.length }, null, 2));
+    leafFingerprintSha256: leaf.fingerprint256, manifestSha256: installed?.manifestSha256,
+    verifiedRpcResponses: security.length, explorer: explorer || undefined }, null, 2));
 } finally { await context.close(); await browser?.close(); }

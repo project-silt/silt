@@ -313,11 +313,34 @@ fn belongs(asset: &AssetId, who: &Account) -> bool {
         matches!(subnet.rules.admission, Admission::Open) || subnets::admitted(asset, &hot)
     })
 }
-fn ensure_destination(asset: &AssetId, who: &Account) -> Result<Validator> {
+fn empty_pool(operator: &Account) -> Validator {
+    let (take, changed) = global_terms(operator);
+    Validator::new(take, changed)
+}
+
+#[cfg(feature = "serving-v36")]
+pub(crate) fn has_pool(asset: &AssetId, target: &Account) -> bool {
+    Pools::contains_key(asset, crate::epochs::operator_for(asset, target))
+}
+
+fn ensure_destination(asset: &AssetId, who: &Account, _funded_target: Option<&Account>) -> Result<Validator> {
     if !belongs(asset, who) {
         return Err("validator is outside the subnet admission policy".into());
     }
-    historical_validator(asset, who).ok_or_else(|| "unknown subnet validator".into())
+    if let Some(pool) = historical_validator(asset, who) {
+        return Ok(pool);
+    }
+    #[cfg(feature = "serving-v36")]
+    if let Some(target) = _funded_target {
+        if let Some(hot) = crate::epochs::operator_roles(asset, who).1 {
+            if (target == who || *target == hot) && crate::epochs::enrolled(asset, &hot) {
+                // The first funded deposit establishes exactly the terms already
+                // applied when this operator receives its first miner reward.
+                return Ok(empty_pool(who));
+            }
+        }
+    }
+    Err("unknown subnet validator".into())
 }
 fn redeemable(pool: &Validator, shares: u128) -> u64 {
     if pool.shares == 0 {
@@ -413,12 +436,12 @@ fn store_stake(
     save_member(asset, key, member)?;
     Ok(true)
 }
-fn debit_and_stake(asset: &AssetId, vali: &Account, holder: &Account, amount: u64) -> Result<()> {
-    let vali = &crate::epochs::operator_for(asset, vali);
+fn debit_and_stake(asset: &AssetId, target: &Account, holder: &Account, amount: u64) -> Result<()> {
+    let vali = &crate::epochs::operator_for(asset, target);
     if amount == 0 {
         return Err("stake amount must be positive".into());
     }
-    let pool = ensure_destination(asset, vali)?;
+    let pool = ensure_destination(asset, vali, Some(target))?;
     subnets::debit(asset, holder, amount)?;
     if !store_stake(asset, vali, holder, pool, amount, true)? {
         return Err("deposit too small at current share price".into());
@@ -584,7 +607,7 @@ fn apply(actor: &Account, height: u32, call: &DelegationCall) -> Result<()> {
             match validator {
                 Some(who) => {
                     let operator = crate::epochs::operator_for(asset, who);
-                    ensure_destination(asset, &operator)?;
+                    ensure_destination(asset, &operator, None)?;
                     RewardDestinations::insert(asset, actor, operator);
                 }
                 None => RewardDestinations::remove(asset, actor),
@@ -599,10 +622,7 @@ pub(crate) fn set_commission(asset: &AssetId, operator: &Account, height: u32, t
         return Err("validator is outside the subnet admission policy".into());
     }
     publish_terms(operator, height, take)?;
-    let pool = historical_validator(asset, operator).unwrap_or_else(|| {
-        let (rate, changed) = global_terms(operator);
-        Validator::new(rate, changed)
-    });
+    let pool = historical_validator(asset, operator).unwrap_or_else(|| empty_pool(operator));
     Pools::insert(asset, operator, pool);
     Ok(())
 }
@@ -660,15 +680,12 @@ pub fn credit_miner_reward(asset: &AssetId, operator: &Account, reward: u64) -> 
         return Err("unknown subnet asset".into());
     }
     let (holder, dest) = payout_route(asset, operator);
-    let (vali, pool) = if let Ok(pool) = ensure_destination(asset, &dest) {
+    let (vali, pool) = if let Ok(pool) = ensure_destination(asset, &dest, None) {
         (dest, pool)
     } else {
         (
             *operator,
-            historical_validator(asset, operator).unwrap_or_else(|| {
-                let (rate, changed) = global_terms(operator);
-                Validator::new(rate, changed)
-            }),
+            historical_validator(asset, operator).unwrap_or_else(|| empty_pool(operator)),
         )
     };
     if !store_stake(asset, &vali, &holder, pool, reward, true)? {

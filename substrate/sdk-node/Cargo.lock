@@ -7847,10 +7847,13 @@ dependencies = [
 name = "silt-consensus"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "fips204",
+ "hex",
  "parity-scale-codec",
  "scale-info",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
 ]
 

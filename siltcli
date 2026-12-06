@@ -9,9 +9,7 @@ args = sys.argv[1:]
 if args and args[0] in ("localnet", "testnet"):
     launcher = root / ("silt-" + args[0])
     os.execv(launcher, [str(launcher), *(args[1:] or ["--help"])])
-if not args or args in (["-h"], ["--help"]):
-    print("Checkout network commands: siltcli localnet --help, siltcli testnet --help\n", flush=True)
-
+os.environ["SILTCLI_CHECKOUT_LAUNCHER"] = "1"
 os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", os.defpath), str(root / ".runs/siltcli/bin")])
 client = root / "substrate/clients/siltcli"
 os.execv(client, [str(client), *args])

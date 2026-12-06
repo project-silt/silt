@@ -24,7 +24,7 @@ pub struct Endpoint {
 }
 
 #[frame_support::storage_alias]
-type Axons = StorageDoubleMap<
+pub(super) type Axons = StorageDoubleMap<
     SiltDiscovery,
     Blake2_128Concat,
     AssetId,
@@ -72,21 +72,31 @@ pub(super) fn serve(
     height: u32,
     endpoint: &Endpoint,
 ) -> Result<()> {
-    let address = u128::from_be_bytes(endpoint.ip);
-    let valid = match endpoint.ip_type {
+    validate_ip_port(endpoint.ip_type, &endpoint.ip, endpoint.port, true)
+        .map_err(|_| String::from("invalid axon IP address or port"))?;
+    #[cfg(feature = "serving-v36")]
+    serving::check_interval(asset, Axons::get(asset, actor).map(|(block, _)| block), height)?;
+    Axons::insert(asset, actor, (height, endpoint));
+    Ok(())
+}
+
+pub(super) fn validate_ip_port(ip_type: u8, ip: &[u8; 16], port: u16, allow_zero: bool) -> Result<()> {
+    let address = u128::from_be_bytes(*ip);
+    let valid = match ip_type {
         4 => address < u128::from(u32::MAX) && address != 0x7f000001,
         6 => address != u128::MAX && address != 1,
         _ => false,
     };
-    if !valid || endpoint.port == 0 {
-        return Err("invalid axon IP address or port".into());
+    if !valid || port == 0 || (!allow_zero && address == 0) {
+        return Err("invalid endpoint IP address or port".into());
     }
-    Axons::insert(asset, actor, (height, endpoint));
     Ok(())
 }
 
 pub(super) fn remove(asset: &AssetId, actor: &Account) {
     Axons::remove(asset, actor);
+    #[cfg(feature = "serving-v36")]
+    serving::remove(asset, actor);
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]

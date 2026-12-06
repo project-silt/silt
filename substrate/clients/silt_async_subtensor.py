@@ -40,8 +40,9 @@ class AsyncMetagraph:
 class AsyncSiltSubtensor:
     """Open with `async with`, or await initialize() and close() explicitly."""
 
-    def __init__(self, endpoint, genesis, wallet_bin="silt-wallet", timeout=180):
+    def __init__(self, endpoint, genesis, wallet_bin="silt-wallet", timeout=180, *, allow_legacy_plaintext_axons=False):
         self.chain_endpoint, self.network = endpoint, "silt"
+        self._allow_legacy_axons = allow_legacy_plaintext_axons
         self._params = (endpoint, genesis, wallet_bin, timeout)
         self._client = None
         self._lock = asyncio.Lock()
@@ -53,7 +54,8 @@ class AsyncSiltSubtensor:
             if self._closed:
                 raise RuntimeError("the Silt connection has been closed")
             if self._client is None:
-                self._client = await asyncio.to_thread(SiltSubtensor, *self._params)
+                self._client = await asyncio.to_thread(SiltSubtensor, *self._params,
+                                                      allow_legacy_plaintext_axons=self._allow_legacy_axons)
         return self
 
     __aenter__ = initialize
@@ -85,8 +87,13 @@ class AsyncSiltSubtensor:
     is_hotkey_registered = _method(SiltSubtensor.is_hotkey_registered)
     is_hotkey_registered_on_subnet = _method(SiltSubtensor.is_hotkey_registered_on_subnet)
     register = _method(SiltSubtensor.register, signed=True)
+    resolve_axon = _method(SiltSubtensor.resolve_axon)
+    axon_client_config = _method(SiltSubtensor.axon_client_config)
+    work_channel = _method(SiltSubtensor.work_channel)
     serve_axon = _method(SiltSubtensor.serve_axon, signed=True)
     set_weights = _method(SiltSubtensor.set_weights, signed=True)
+    get_mech_weight_delegate = _method(SiltSubtensor.get_mech_weight_delegate)
+    set_mech_weight_delegate = _method(SiltSubtensor.set_mech_weight_delegate, signed=True)
     commit_weights = _method(SiltSubtensor.commit_weights, signed=True)
     commit_reveal_enabled = _method(SiltSubtensor.commit_reveal_enabled)
     grade_policy = _method(SiltSubtensor.grade_policy)

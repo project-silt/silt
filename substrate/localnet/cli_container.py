@@ -1,8 +1,10 @@
 """Checkout client code and terminal handling for the Docker practice networks."""
 import csv
+import hashlib
 import io
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 from sdk_wallet import wallet_password
@@ -29,6 +31,22 @@ def mount(src, dest, readonly=False):
     return ["--mount", spec.getvalue().rstrip("\r\n")]
 
 
+def timed_wallet_image(wallet, root, docker):
+    # Keep the selected native wallet codec and add only the pinned Quicknet binding.
+    base = docker("image", "inspect", "--format", "{{.Id}}", wallet)
+    recipe = root / "packages/silt-testnet/docker/TimedRelay.Dockerfile"
+    dockerfile = recipe.read_bytes()
+    revision = hashlib.sha256(base.encode() + dockerfile).hexdigest()
+    tag = "silt-localnet:timed-" + revision
+    if subprocess.run(["docker", "image", "inspect", tag], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode:
+        base_tag = "silt-localnet:wallet-" + base.removeprefix("sha256:")
+        docker("image", "tag", base, base_tag)
+        subprocess.run(["docker", "build", "--build-arg", "SILT_SDK_IMAGE=" + base_tag, "-t", tag, "-"],
+                       input=dockerfile, stdout=sys.stderr, check=True)
+    return tag
+
+
 def client_mounts():
     clients = Path(__file__).resolve().parents[1] / "clients"
     mounts = []
@@ -39,14 +57,15 @@ def client_mounts():
 
 def wallet_paths(options, words, vault, host_vault=None):
     """Resolve explicit wallet files before a short-lived container consumes any unlock."""
-    if options is None or options.command != "wallet":
+    grade_output = options is not None and getattr(options, "weights_command", False) and getattr(options, "save_reveal", None)
+    if not grade_output and (options is None or options.command != "wallet"):
         return words, [], []
-    action = options.wallet_action
-    path = getattr(options, {"encrypt-backup": "output", "verify-backup": "file"}.get(action, "request"), None)
+    action = "save-reveal" if grade_output else options.wallet_action
+    path = getattr(options, {"encrypt-backup": "output", "verify-backup": "file", "save-reveal": "save_reveal"}.get(action, "request"), None)
     if path is None:
         return words, [], []
     vault = Path(vault)
-    output = action == "encrypt-backup"
+    output = action in ("encrypt-backup", "save-reveal")
     path = Path(path).expanduser()
     host_request = action in ("approve-release", "accept-steward") and path.is_file()
     if ".." in path.parts and not path.is_absolute() and not host_request:
@@ -59,6 +78,8 @@ def wallet_paths(options, words, vault, host_vault=None):
         target = vault / target.relative_to(host_vault)
     elif not target.is_absolute() and not host_request:
         target = vault / target
+    elif grade_output:
+        raise ValueError(f"write the private reveal under {vault} in the persistent wallet vault")
     elif output:
         raise ValueError(f"write Docker wallet backups under {vault} or use a relative name there; "
                          "omit --output to save beside the spending key")
@@ -78,7 +99,8 @@ def wallet_paths(options, words, vault, host_vault=None):
         return [*forwarded, *(["--json"] if options.json else []), *(["--yes"] if getattr(options, "yes", False) else [])], mounts, []
     # Resolve inside the real container too, so a symlink in the vault cannot send the backup
     # into its disposable filesystem. The native wallet exclusively creates and verifies the file.
-    return [*words, "--output", str(target)], [], ["python3", "-c", BACKUP_GUARD, str(vault), str(target)]
+    flag = "--save-reveal" if grade_output else "--output"
+    return [*words, flag, str(target)], [], ["python3", "-c", BACKUP_GUARD, str(vault), str(target)]
 
 
 def may_unlock(options):

@@ -6,7 +6,8 @@ import sys
 
 def interactive(words):
     # Everything after -- belongs to a forwarded command or a native node.
-    return sys.stdin.isatty() and not {"--json", "--yes", "-y", "--help", "-h"}.intersection(words)
+    options = words[:words.index("--")] if "--" in words else words
+    return sys.stdin.isatty() and not {"--json", "--yes", "-y", "--help", "-h"}.intersection(options)
 
 
 def prompt(label, convert):
@@ -25,8 +26,17 @@ def prompt(label, convert):
 
 
 def argument_name(action):
-    return action.option_strings[0] if action.option_strings else (
-        action.metavar if isinstance(action.metavar, str) else action.dest.replace("_", " "))
+    name = action.option_strings[0].lstrip("-") if action.option_strings else action.dest
+    labels = {
+        "netuid": "Subnet ID", "origin-netuid": "Subnet ID", "uids": "Miner UIDs",
+        "origin-hotkey": "Current validator", "dest-hotkey": "New validator",
+        "hotkey": "Hotkey", "amount-alpha": "Alpha amount", "targets": "Validator addresses",
+        "config_key": "Setting", "label": "Address book name", "chain": "Chain specification file",
+        "base-path": "Node data directory", "request": "Proposal file", "wallet.name": "Bittensor wallet name",
+        "to": "Recipient address", "from": "Current owner address", "ip": "IP address",
+        "tls-name": "Certificate DNS name", "scores-file": "Scores file", "output": "Output file",
+    }
+    return labels.get(name, name.replace("-", " ").replace("_", " ").capitalize())
 
 
 def ask_argument(action, nargs):
@@ -36,7 +46,7 @@ def ask_argument(action, nargs):
     if action.choices is not None:
         label += " (" + ", ".join(map(str, action.choices)) + ")"
     if nargs == 0:
-        return [label] if prompt(label + " (yes or no)", yes_or_no) else []
+        return [action.option_strings[0]] if prompt(label + " (yes or no)", yes_or_no) else []
     many = nargs in ("+", "*") or isinstance(nargs, int) and nargs > 1
 
     def validate(raw):
@@ -47,6 +57,8 @@ def ask_argument(action, nargs):
             try:
                 parsed = action.type(value) if action.type else value
             except (TypeError, ValueError, argparse.ArgumentTypeError) as error:
+                if action.type is int:
+                    raise ValueError("enter a whole number") from error
                 raise ValueError(str(error) or f"invalid value {value!r}") from error
             if action.choices is not None and parsed not in action.choices:
                 raise ValueError("choose " + ", ".join(map(str, action.choices)))
@@ -87,6 +99,9 @@ def collect_arguments(parser, words, extra_required=None, before_inputs=None):
         return words
     extra_required = extra_required or (lambda path, args: ())
     parsers, changed, groups, seen = {}, {}, {}, set()
+    omitted = []
+    options = words[:words.index("--")] if "--" in words else words
+    has_netuid = any(word.partition("=")[0] == "--netuid" for word in options)
 
     def inspect(current, path):
         parsers[path] = current
@@ -102,6 +117,12 @@ def collect_arguments(parser, words, extra_required=None, before_inputs=None):
         for group in current._mutually_exclusive_groups:
             groups[group] = group.required
             group.required = False
+            if has_netuid and {item.dest for item in group._group_actions} == {"ticker", "netuid"}:
+                # Making the later positionals optional below would otherwise consume
+                # the validator or amount as a ticker even with an explicit subnet ID.
+                ticker = next(item for item in group._group_actions if item.dest == "ticker")
+                omitted.append((current, current._actions.index(ticker), ticker))
+                current._actions.remove(ticker)
         for action in current._actions:
             if isinstance(action, argparse._SubParsersAction):
                 for name, child in action.choices.items():
@@ -119,6 +140,8 @@ def collect_arguments(parser, words, extra_required=None, before_inputs=None):
         inspect(parser, ())
         partial, unknown = parser.parse_known_args(words)
     finally:
+        for current, index, action in omitted:
+            current._actions.insert(index, action)
         for current in parsers.values():
             del current._get_values
             current._defaults.pop("_guide_path", None)
@@ -133,7 +156,8 @@ def collect_arguments(parser, words, extra_required=None, before_inputs=None):
         before_inputs(partial)
     current = parsers[partial._guide_path]
     required = set(extra_required(partial._guide_path, partial))
-    choices = {action: group for group in current._mutually_exclusive_groups if group.required
+    choices = {action: group for group in current._mutually_exclusive_groups
+               if group.required or all(a.dest in required for a in group._group_actions)
                for action in group._group_actions}
     positionals, flags = [], []
     for action in current._actions:
@@ -143,6 +167,24 @@ def collect_arguments(parser, words, extra_required=None, before_inputs=None):
         if group:
             alternatives = group._group_actions
             if any(item in seen for item in alternatives):
+                continue
+            by_dest = {item.dest: item for item in alternatives}
+            if by_dest.keys() == {"ticker", "netuid"}:
+                def subnet(raw):
+                    if raw.isascii() and raw.isdecimal():
+                        if len(raw) > 20 or not 0 < int(raw) < 2**64:
+                            raise ValueError("enter a positive subnet ID")
+                        return by_dest["netuid"], raw
+                    value = raw.upper() if raw.isascii() and not raw.startswith("-") else raw
+                    by_dest["ticker"].type(value)
+                    return by_dest["ticker"], value
+
+                selected, value = prompt("Subnet (ID or ticker)", subnet)
+                if selected.option_strings:
+                    flags.append(f"{selected.option_strings[0]}={value}")
+                else:
+                    positionals.append(value)
+                seen.add(selected)
                 continue
             names = [argument_name(item) for item in alternatives]
 
@@ -164,4 +206,8 @@ def collect_arguments(parser, words, extra_required=None, before_inputs=None):
     if "--" in words:
         split = words.index("--")
         before, separator, after = words[:split], ["--"], words[split + 1:]
+        if not any(action.nargs == argparse.REMAINDER for action in current._actions):
+            return [*before, *flags, "--", *after, *positionals]
+    if not separator and any(value.startswith("-") for value in positionals):
+        return [*before, *flags, "--", *positionals]
     return [*before, *positionals, *flags, *separator, *after]

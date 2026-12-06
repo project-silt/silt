@@ -69,3 +69,7 @@ Perform the operator verification on the final staged distribution. Give the fir
 For later releases containing a successor runtime, use `prepare` and `verify` without `--mainnet-genesis`. Keep `--expected-genesis` on verification. A successor runtime deliberately differs from the code at block zero. Validators and stewards compare the proposed runtime’s BLAKE2b-256 hash with the on-chain upgrade proposal before activation. [Steward procedure](../../substrate/clients/RELEASE-STEWARDS.md)
 
 The signing rehearsal verified 114 files, including the operator image, an extension built for the same practice genesis and the raw specification. An independent observer joined through a DNS bootnode and synchronized the same eighth block as the miner. Run the verifier tests with `node --test test/release-manifest.test.mjs`. [Release and operator observations](../mainnet/verified-release-operator.json)
+
+## Signed explorer bundles
+
+Use `prepare-site` and `verify-site` for a static explorer containing its pinned TLS reader. These modes use the same independently fingerprinted ML-DSA-65 verification and full file inventory with a distinct site manifest format. `verify-site` requires the expected genesis. [Build, sign and activate a private reader site](../../tools/siltapp/ops/HISTORY.md#verify-the-static-reader-before-serving)

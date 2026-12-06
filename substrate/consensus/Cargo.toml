@@ -7,9 +7,13 @@ publish = false
 
 [features]
 default = ["std"]
+private-scp = ["std", "dep:serde_json", "dep:base64", "dep:hex"]
 std = ["codec/std", "serde/std", "scale-info/std"]
 
 [dependencies]
+serde_json = { version = "1", optional = true }
+base64 = { version = "0.22", optional = true }
+hex = { version = "0.4", optional = true }
 codec = { package = "parity-scale-codec", version = "3.7.5", default-features = false, features = ["derive"] }
 fips204 = { version = "=0.4.6", default-features = false, features = ["ml-dsa-65"] }
 scale-info = { version = "2.11.6", default-features = false, features = ["derive"] }

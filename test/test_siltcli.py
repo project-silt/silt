@@ -29,13 +29,19 @@ class CliTests(unittest.TestCase):
                                       node_args=[], command="mine", as_validator=False, timeout=1,
                                       rpc="http://127.0.0.1:9944", genesis=None, amount=150_000_000,
                                       submit_only=False, mined=True, self_bond=False, unencrypted=True)
-        self.args.chain.touch()
+        self.args.chain.write_text('{"genesis":{"raw":{"top":{}}}}')
         self.identity = {"address": "public-ss58", "account": "ab" * 32}
 
     def wallet(self, _binary, command, value):
         if command == "keygen":
             Path(value).write_bytes(b"x" * 32)
         return self.identity.copy()
+
+    def test_scp_operator_is_directed_to_the_quorum_before_accessing_wallet_keys(self):
+        self.args.command = "validate"
+        self.args.chain.write_text(json.dumps({"genesis": {"raw": {"top": {cli.SCP_ROSTER_STORAGE: "0x01"}}}}))
+        with self.assertRaisesRegex(ValueError, "quorum-authorized SCP signer"):
+            cli.start_node(self.args, self.identity)
 
     def test_damaged_public_record_identifies_file_and_preserves_spending_key(self):
         directory = cli.wallet_dir(self.args)
@@ -456,7 +462,6 @@ class CliTests(unittest.TestCase):
         for grouped, original in ((["add", "0.05", "VALIDATOR"], ["nominate", "0.05", "VALIDATOR"]),
                                   (["remove", "0.05"], ["unbond", "0.05"]),
                                   (["remove", "0.05", "--self-bond"], ["unbond", "0.05", "--self-bond"]),
-                                  (["list", "--address", "PUBLIC"], ["stake", "--address", "PUBLIC"]),
                                   (["rewards", "--to-block", "50"], ["rewards", "--to-block", "50"]),
                                   (["withdraw"], ["withdraw"])):
             with self.subTest(grouped=grouped):
@@ -471,6 +476,17 @@ class CliTests(unittest.TestCase):
                 with patch.dict(os.environ, {"SILT_RPC": "http://fixture", "SILT_GENESIS": "fixture"}):
                     self.assertEqual(parsed(["stake", *grouped]), parsed(original))
 
+    def test_stake_list_accepts_public_coldkeys_and_all_local_wallets(self):
+        for option in ("--address", "--coldkey"):
+            args = cli.parse_args(["stake", "list", option, "PUBLIC"])
+            self.assertEqual((args.command, args.stake_action, args.address), ("stake", "list", "PUBLIC"))
+            self.assertFalse(args.all_wallets or args.dust)
+        args = cli.parse_args(["stake", "list", "-a", "--dust"])
+        self.assertTrue(args.all_wallets and args.dust)
+        args.address = "PUBLIC"
+        with self.assertRaisesRegex(ValueError, "one coldkey or --all"):
+            cli.stake_list_wallets(args)
+
     def test_subnet_unstake_alias_redeems_alpha_without_a_sale(self):
         with patch.object(sys, "argv", ["siltcli", "subnet", "unstake", "STOCK", "VALIDATOR", "all"]):
             args = cli.parse_args()
@@ -480,6 +496,7 @@ class CliTests(unittest.TestCase):
 
     def test_transfer_requires_one_destination_and_a_positive_exact_amount(self):
         for options in (["0.1"], ["0.1", "--to", "address", "--to-account", "holder"],
+                        ["1", "alice", "--dest", "bob"], ["1", "alice", "--amount", "2"],
                         ["0.0000000001", "--to", "address"], ["0", "--to-account", "holder"],
                         ["0.1", "--to-account", "../holder"]):
             with self.subTest(options=options), patch.object(sys, "stderr"), \
@@ -550,6 +567,44 @@ class CliTests(unittest.TestCase):
             args = cli.parse_args([*words, "-n", "local"])
             self.assertEqual((args.rpc, args.genesis), ("http://127.0.0.1:9944", None))
 
+    def test_interactive_transfer_resolves_the_recipient_and_reviews_before_unlock(self):
+        chain, funds, _ = self.nominator_chain()
+        chain.genesis = cli.MAINNET_GENESIS
+        funds["free"] = 2 * cli.UNIT
+        address = "5" * 48
+        recipient = dict(account="cd" * 32, address=address)
+        for name, record in (("operator", self.identity), ("receiver", recipient)):
+            directory = cli.wallet_dir(self.args, name)
+            directory.mkdir(parents=True)
+            (directory / "account.json").write_text(json.dumps(dict(record, name=name, scheme=cli.SCHEME)))
+        env = dict(SILTCLI_HOME=str(self.args.home), SILTCLI_CONFIG=str(self.args.home / "config.json"),
+                   SILT_RPC="http://localhost", SILT_GENESIS=cli.MAINNET_GENESIS)
+        decoder = {address: recipient, self.identity["address"]: self.identity}
+        for words, answers in ((["transfer"], ["unknown", "receiver", "0", "1"]),
+                               (["transfer", "1"], ["friend"]), (["wallet", "transfer"], [address, "1"]),
+                               (["transfer", "1", "friend"], []),
+                               (["transfer", "--to-account", "receiver"], ["1"])):
+            terminal = StringIO("\n".join([*answers, "", "", ""]))
+            terminal.isatty = lambda: True
+            with self.subTest(words=words), patch.dict(os.environ, env, clear=True), \
+                    patch.object(sys, "argv", ["siltcli", *words]), patch.object(sys, "stdin", terminal), \
+                    patch.object(sys, "stderr", StringIO()) as screen, patch.object(sys, "stdout", StringIO()) as output, \
+                    patch.object(cli, "local", side_effect=lambda _, op, value: decoder[value]), \
+                    patch.object(cli, "read_addresses", return_value={"friend": address}):
+                cli.main()
+                dialogue = screen.getvalue()
+                self.assertIn(address, dialogue)
+                self.assertIn("1.001 SILT", dialogue)
+                self.assertIn("Available wallets: operator, receiver", dialogue)
+                self.assertNotIn("--to", dialogue)
+                self.assertEqual(dialogue.count("Amount (SILT)"), answers.count("1") + answers.count("0"))
+                if "unknown" in answers:
+                    self.assertIn("No wallet or saved address named unknown", dialogue)
+                    self.assertIn("greater than zero", dialogue)
+                self.assertEqual(output.getvalue().strip(), "Transaction cancelled.")
+        cli.signing_key.assert_not_called()
+        chain.send_prepared.assert_not_called()
+
 
 class GuidedArguments(unittest.TestCase):
     def test_bare_command_parser_paths_can_collect_required_inputs(self):
@@ -581,15 +636,15 @@ class GuidedArguments(unittest.TestCase):
         self.assertGreater(len(leaves), 140)
         fixtures = {"split": "50,50", "scores": "0=1", "file": "folder with spaces/example.json",
                     "destination": "free", "ticker": "TEST", "request": "examples/proposal.json",
-                    "family": "TEST 5validator", "value": "example"}
+                    "family": "TEST 5validator", "value": "1"}
 
         def fill(action, nargs):
             if action.choices is not None:
                 raw = str(next(iter(action.choices)))
-            elif action.dest in fixtures:
-                raw = fixtures[action.dest]
             elif action.type in (int, cli.amount_grains) or action.dest in ("amount", "percent", "max_price", "min_price"):
                 raw = "1"
+            elif action.dest in fixtures:
+                raw = fixtures[action.dest]
             elif action.type is Path:
                 raw = "folder with spaces/file.json"
             else:
@@ -599,11 +654,13 @@ class GuidedArguments(unittest.TestCase):
 
         for path in leaves:
             with self.subTest(path=path), patch("silt_cli_guide.interactive", return_value=True), \
+                    patch.object(cli, "interactive", return_value=True), \
                     patch("silt_cli_guide.ask_argument", side_effect=fill), \
                     patch("silt_cli_guide.prompt", side_effect=lambda _label, validate: validate("1")), \
                     patch.object(sys, "stderr", StringIO()):
                 words = collect_arguments(root, path, cli.guided_requirements)
-                parsed = cli.parse_args(words)
+                # Transfers resolve names and collect the amount in the wallet flow after parsing.
+                parsed = cli.parse_args(words, guide=path == ("transfer",))
                 self.assertIsInstance(parsed, argparse.Namespace)
 
     def test_subnet_guidance_precedes_interactive_inputs(self):
@@ -625,6 +682,24 @@ class GuidedArguments(unittest.TestCase):
             consensus.return_value = {"pos": True}
             cli.check_action_network(argparse.Namespace(), "subnet")
             consensus.assert_called_once_with(chain, "finalized")
+
+
+    def test_subnet_prompts_accept_the_value_directly_and_keep_explicit_fields(self):
+        for words, replies, asset, netuid in (
+                (["subnet", "stake"], "0\n7\noperator\n1\n", None, 7),
+                (["subnet", "stake"], "vec\noperator\n1\n", list(b"VEC"), None),
+                (["subnet", "stake"], "-12345678901\noperator\n1\n", list(b"-12345678901"), None),
+                (["subnet", "stake", "--netuid", "7", "operator"], "1\n", None, 7),
+                (["subnet", "stake", "--netuid", "7", "operator", "1"], "", None, 7)):
+            terminal = StringIO(replies)
+            terminal.isatty = lambda: True
+            with self.subTest(words=words, replies=replies), patch.object(sys, "stdin", terminal), \
+                    patch.object(sys, "stderr", StringIO()) as screen:
+                args = cli.parse_args(words, guide=True)
+                self.assertEqual((args.netuid, args.ticker, args.validator, args.amount),
+                                 (netuid, asset, "operator", cli.UNIT))
+                self.assertEqual("Subnet (ID or ticker)" in screen.getvalue(), "--netuid" not in words)
+                self.assertNotIn("Choose 1.", screen.getvalue())
 
     def test_guided_prompt_preserves_spaces_and_separates_native_node_arguments(self):
         from silt_cli_guide import collect_arguments
@@ -700,6 +775,24 @@ class CommandNavigation(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertEqual(self.launch(*words).returncode, 2)
         self.assertFalse(self.home.exists())
+
+    def test_home_lists_every_command_once_with_its_task_group(self):
+        home = self.launch()
+        self.assertEqual((home.returncode, home.stderr), (0, ""))
+        self.assertEqual(home.stdout, self.launch("--help").stdout)
+        self.assertNotIn("\033[", home.stdout)
+        self.assertNotIn("Other commands", home.stdout)
+        for heading, names in (*cli.HomeParser.categories, ("Practice networks", ("localnet", "testnet"))):
+            section = home.stdout.split(heading + ":\n", 1)[1].split("\n\n", 1)[0]
+            rows = [line.split()[0] for line in section.splitlines() if line.startswith("  ") and line[2] != " "]
+            self.assertEqual(tuple(rows), names)
+            for name in names:
+                self.assertEqual(len([row for row in home.stdout.splitlines() if row.startswith(f"  {name} ")]), 1)
+        for item in ("subnet (subnets)", "sudo (hparams)", "--home", "--json", "--wallet-bin"):
+            self.assertIn(item, home.stdout)
+        with patch.object(sys, "stdout", StringIO()) as standalone, self.assertRaises(SystemExit):
+            cli.parse_args([])
+        self.assertNotIn("Practice networks", standalone.getvalue())
 
     def test_global_options_work_across_nested_groups_and_preserve_node_arguments(self):
         parsed = cli.parse_args(["--home", "/first", "stake", "--rpc", "http://node", "rewards",

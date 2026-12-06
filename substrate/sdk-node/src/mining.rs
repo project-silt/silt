@@ -7,7 +7,7 @@ use codec::Encode;
 use sc_block_builder::BlockBuilderBuilder;
 use sc_consensus::import_queue::{ImportQueueService, IncomingBlock};
 use sc_transaction_pool_api::InPoolTransaction;
-use silt_runtime::sdk::{stage_extrinsic, Extrinsic, SiltApi, Stage};
+use silt_runtime::sdk::{stage_extrinsic, SiltApi, Stage};
 use sp_api::ProvideRuntimeApi;
 use sp_blockchain::HeaderBackend;
 use sp_core::H256;
@@ -69,7 +69,7 @@ pub(crate) fn candidate(
     client: &Client,
     pool: &Pool,
     parent: H256,
-    inherent: Extrinsic,
+    inherent: impl Into<sp_runtime::OpaqueExtrinsic>,
     digest: Digest,
     transaction_deadline: Option<Instant>,
     max_transaction_bytes: Option<RetryBudget>,

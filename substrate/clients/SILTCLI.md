@@ -4,6 +4,19 @@
 
 Bittensor operators create fresh Silt custody and work accounts. Each chain operation on the new network requires an ML-DSA-65 signature. [Bittensor operator walkthrough](SUBTENSOR-COMPAT.md)
 
+## Private SCP v41
+
+Run `siltcli status` against your pinned private node to see its consensus phase. On an activated SCP chain, the native SILT controls work as follows.
+
+| Intent | Command | Effect |
+| --- | --- | --- |
+| Check attendance enrollment | `siltcli stake list` | Shows your enrollment and any old native position you can recover. |
+| Enroll for attendance | `siltcli participate --dry-run` | Previews a permanent 10 SILT bond plus a 0.0001 SILT transaction fee. Run `siltcli participate` to authorize. Earning also requires an eligible signed attendance receipt. The founding quorum authorizes block signers separately. |
+| Use part of future attendance earnings to buy a subnet token | `siltcli subnet set-buy-plan SCPT 25 --max-price 3 --max-spend 0.1 --dry-run` | Previews a 25% allocation to SCPT with a price limit and a 0.1 SILT purchase cap. Run without `--dry-run` to opt in. Actual fills require liquidity at the specified limit. |
+| Inspect or stop the plan | `siltcli subnet buy-plan`, `siltcli subnet cancel-buy-plan` | Inspect its funding source and reserved SILT. Cancellation refunds the remaining reserve. |
+
+Native nominations, session-key rotation for elections, new validator self-bonds and native auto-restaking close on SCP. Existing NPoS balances on a migrated chain retain their exit path. Old purchase plans can settle funds already reserved. The account owner must authorize a new plan before it can use attendance income. Subnet token staking, validator permits and work grading continue within each subnet. The following mining and NPoS instructions also cover historical networks. [v41 command and runtime inventory](../localnet/parity_catalog/silt41-summary.json)
+
 In the SDK image, use `siltcli` from any directory. In a source checkout, run `./siltcli` from the project root with Python 3.9 or later and the SDK’s `silt-wallet` and `silt-sdk-node` on your path. The checkout launcher also finds locally installed binaries in `.runs/siltcli/bin/`. To build the binaries yourself, use the locked manifests in `substrate/clients/wallet` and `substrate/sdk-node`. [SDK build instructions](../../packages/silt-testnet/SDK-OPERATORS.md)
 
 If an older helper rejects `keygen-encrypted` or a staking query such as `StakePayee`, build the wallet and custody tools from the same checkout as the CLI. With Cargo's default target directory, these commands select the new binaries in your shell.
@@ -18,7 +31,7 @@ For standalone mining or validation, build the matching node with `cargo build -
 
 ### Use the personal Docker localnet from any directory
 
-The checkout's `siltcli localnet` commands use the personal launcher's saved wallet directory, node endpoint and genesis. Place the checkout launchers in a directory on your shell's `PATH`. For example, from the checkout on a Mac or Linux system that uses `~/.local/bin`, make these links once:
+The checkout's `siltcli localnet` commands use private v42, the saved wallet directory and a pinned HTTPS endpoint. New homes default to `~/.silt/localnet-v42`. [Personal launcher and certificate](../../packages/silt-testnet/PERSONAL-LOCALNET.md) Place the checkout launchers in a directory on your shell's `PATH`. For example, from the checkout on a Mac or Linux system that uses `~/.local/bin`, make these links once:
 
 ```sh
 mkdir -p "$HOME/.local/bin"
@@ -81,6 +94,8 @@ For a first validator bond, `siltcli bond AMOUNT` generates a distinct ML-DSA-65
 
 After the handoff, run `./siltcli localnet rotate-session` to authorize a new online key with the staking wallet. The current validator keeps signing until `status --json` shows the requested ID under `account.signingKey`. Then run `./siltcli localnet validate` again. It restarts with the active key and the existing chain database. Check for a newly finalized block and an observed signature. The earlier key file and signing history stay on disk. A standalone operator uses `siltcli rotate-session`, then restarts the signer with `--session-key FILE` pointing at the returned `sessionFile` once the replacement activates. This procedure also works for a previously funded validator whose original spending key was its signer. The original spending key keeps control of that account.
 
+Newly created wallets in the checkout also include a separately generated default work key under `accounts/operator/hotkeys/default/`. The owner coldkey signs subnet creation, activation and participant enrollment. The work key signs endpoint and scoring transactions. Back up the entire wallet directory. To add a work key to an older wallet, run `siltcli wallet new-hotkey -w operator`. Select it with `-w operator -H default` on the subnet commands that choose a hotkey, or sign directly as `-w operator/default`.
+
 ## Use an existing Bittensor key
 
 This section applies only to classical accounts on historical `silt-sdk` networks (v16–v31). Supply the matching historical codec, `SILT_GENESIS` and a reachable `SILT_RPC` for that chain. Fresh `silt-pq` networks require a new ML-DSA-65 wallet.
@@ -106,7 +121,7 @@ Transactions prompt locally for the wallet password. You can pay fees, nominate 
 
 `status` connects to the SDK RPC at `http://127.0.0.1:9944` by default. Set `SILT_RPC` to use another endpoint. You can check a public account with `siltcli status --address ADDRESS` or inspect the network before creating a wallet. Printed balances on the provisional mining tip may change if a different branch wins. After the switch the CLI reads the account at a finalized block. Use `--json` for exact integer grain amounts, heights, hashes and the sampled signing evidence.
 
-To list local accounts and their public addresses, run `siltcli wallet list` or `siltcli localnet wallet list` for the saved Docker network. The grouped commands `stake list`, `stake add`, `stake remove`, `stake withdraw` and `stake rewards` use the same chain staking operations as the shorter commands below. Subnet alpha staking has its own `subnet` commands.
+To list local accounts and their public addresses, run `siltcli wallet list` or `siltcli localnet wallet list` for the saved Docker network. Run `siltcli stake list` to see the wallet’s chain stake and its subnet alpha under each validator hotkey. Use `--coldkey ADDRESS` for a public coldkey or `--all` for all local coldkeys. The human view groups alpha by subnet. `--dust` includes small positions valued below 0.001 SILT at the best funded bid. Positions without a bid remain visible, and JSON includes every position. A bid valuation is an indication at the displayed block. A sale depends on available quantity. Bare `siltcli stake` shows the chain staking position. In a terminal, bare `stake add` and `stake remove` ask whether to use a subnet or the chain. For a subnet stake, `stake add --netuid 1 --hotkey ADDRESS --amount 1` buys alpha with a budget of 1 SILT and stakes it on the validator. `stake remove --netuid 1 --hotkey ADDRESS --amount 0.1` withdraws 0.1 alpha and sells it for SILT. Both commands require funded orders and support `--dry-run`. On a subnet, `stake add --all` preserves one additional current network fee for the exit. `stake remove --all` sells whole market lots and displays any residual alpha and its in-kind withdrawal command. Use `subnet stake` to delegate alpha you already hold.
 
 ## Stake with an elected validator
 
@@ -201,6 +216,22 @@ A second storage option is to start a validator with a finite local history. Run
 
 ## Subnet tokens and epoch scoring
 
+Use `siltcli subnet create-cost` for the next registration burn, separate fee and network phase. On the v35 practice runtime the simplest flow is:
+
+```sh
+siltcli subnet create
+siltcli sudo check-start --netuid 1
+siltcli sudo start --netuid 1
+```
+
+Use the netuid shown on your registration receipt. The first command selects the owner wallet, shows its hotkey, costs and burn ceiling, and asks for confirmation. Enter cancels. You can choose your own ticker and rules with `siltcli subnet create VECTOR --tempo 360`. The number is permanent. Before activation, rewards accrue at zero. After the owner signs, the following block accrues the allowance for that subnet’s age. The first era pays 0.25 alpha per eligible three-second block. Epoch settlement credits the participants.
+
+Use `--dry-run` to preview. A script on v35 can pass `--yes` to submit at the quoted ceiling or `--max-burn` to specify a ceiling. On released v33 and practice v34, the ticker is required, unattended runs need an explicit burn ceiling, and epochs start at registration. The v35 and v36 changes are local candidates. [Owner lifecycle and compatibility](../../docs/subnet-owner-parity.md)
+
+Participants on v35 can check terms with `siltcli subnet burn-cost --netuid 1` and enroll with `siltcli subnet register --netuid 1 -w miner`. The coldkey pays the configured admission charge and the chain returns the new UID. Select another named work key or public address with `--hotkey`. A v36 owner can publish a public profile with `siltcli sudo set-identity --netuid 1` and read it with `siltcli sudo get-identity 1`. For v36 endpoint publication, use `siltcli axon set --netuid 1 --ip 192.0.2.10 --port 8091 -w miner` with your own public address. The hotkey pays the native execution fee. `siltcli axon reset --netuid 1 -w miner` clears the advertised address once the serving interval allows it.
+
+On the private v37 build, all axon publication commands require an authenticated worker endpoint. Use the miner's reachable TLS gateway port, service DNS name and the PEM file for its dedicated ML-DSA-65 CA. The CLI looks up the signer's enrolled UID and commits these values under that worker's hotkey. For example, use `siltcli axon set --netuid 1 --ip 192.0.2.10 --port 8443 --tls-name miner.example --ca-file miner-ca.pem -w miner`. This form also works on v36. A grader verifies the finalized commitment before initiating mutual TLS. [Worker transport setup](../../packages/silt-testnet/PRIVATE-WORK-TRANSPORT.md)
+
 An **alpha token** belongs to one subnet. Use its ticker wherever these commands ask for alpha. For example, staking VEC backs a VEC validator and earns dividends in VEC. Baseline alpha staking requires SDK v11 or later. Burn-target operations require the v15 wallet and runtime. Put shared options such as `--account`, `--rpc` and `--genesis` before `subnet`. Amounts such as `0.5` are whole-token units with up to nine decimal places. A limit price is an integer number of **SILT grains per market lot**. Read the subnet's lot size before choosing a price.
 
 An owner creates a subnet, chooses its role split and publishes how often rewards settle. This example gives miners 41%, the owner 18%, and validators the remaining 41%. With a 1,000-grain lot, there are one million tradable lots per token. The maximum burn below is a limit chosen by the owner.
@@ -220,7 +251,7 @@ The owner of an editable subnet can require a minimum version of its scoring sof
 
 By default the validator publishes its scores immediately. On v16 an editable subnet owner can turn on manual commit/reveal for Yuma or Null. For example, `siltcli subnet schedule-commit-reveal VECTOR --period 1` activates after the current epoch settles. Validators then publish a hash of their scores. During the following epoch they sign a second transaction revealing the scores and their salt. The commitment updates the validator’s activity height. Its previous public scores remain in effect until a valid reveal. Null requires its current scoring permit to commit. Set the period to zero to return to direct grading at the next boundary. Changing the period clears outstanding commitments at that boundary.
 
-SDK v18 also supports minimum grading coverage, a maximum share per UID, a submission cooldown, and encrypted scores that an independent relay can reveal while the validator is offline. See the [grading policy and automatic reveal guide](TIMED-GRADES.md).
+SDK v18 introduced minimum grading coverage, a maximum share per UID, a submission cooldown and Quicknet timelocks. Current Silt clients use a salted commitment and a validator reveal for new protected grades. See the [grading policy and automatic reveal guide](TIMED-GRADES.md).
 
 Prepare a private `grades.json` with the exact scoring data, for example `{"uids":[3],"weights":[65535],"version_key":0}`. The offline command writes a new owner-only file with a fresh 256-bit salt. Keep both files on private storage.
 
@@ -278,6 +309,7 @@ siltcli subnet validators VEC
 siltcli subnet stake VEC "$VALIDATOR" 0.5
 siltcli subnet position VEC "$VALIDATOR"
 siltcli subnet switch VEC "$VALIDATOR" "$NEXT_VALIDATOR" all
+siltcli stake move --netuid 1 --origin-hotkey "$VALIDATOR" --dest-hotkey "$NEXT_VALIDATOR" --amount-alpha all --dry-run
 siltcli subnet withdraw VEC "$NEXT_VALIDATOR" all
 ```
 
@@ -307,3 +339,24 @@ siltcli subnet cancel-buy-plan
 To see how your latest purchase settled, run `siltcli --json subnet buy-plan` while the plan is active. The `last` record gives the block height, alpha grains bought, SILT grains spent, and SILT grains returned. When several plans are due together, each buyer sees the asks remaining at their turn. A fully refunded purchase records zero alpha bought. [Three buyers competing for one ask](../../AUDIT.md#automatic-alpha-purchases-on-a-five-node-localnet-30-november-2026)
 
 While a plan is active, `siltcli subnet buy-plan --json` also reports its latest execution. In `last`, `bought` is measured in grains of the selected alpha. Both `spent` and `refunded` are in SILT grains. Use `--address` to inspect a public account.
+
+The owner can inspect active and pending scoring settings with `siltcli sudo get --netuid 1`. For example, `siltcli sudo set --netuid 1 --name weights_version --value 2` schedules a minimum version at the following epoch boundary. `hparams` is an alias for `sudo`. A validator can run `siltcli weights set --netuid 1 --uids 1,2 --weights 2,1 -w validator` to sign with its work key. Public grading submits the row directly. On a protected Silt subnet, add `--save-reveal PATH` for a new private file and use the same work key with `subnet reveal-weights TICKER --reveal-file PATH` during the reveal epoch.
+
+On private SCP v42, the subnet owner can also set `kappa` (1–65,535), `activity_cutoff` (blocks, at least one tempo), `bonds_moving_avg` (0–999,999 parts per million) and `bonds_penalty` (0–65,535). For example, `siltcli sudo set --netuid 1 --name kappa --value 32001` schedules a change at the epoch boundary. Use `siltcli sudo get --netuid 1 --name kappa` to see the active and pending values. Each command preserves the other epoch fields. An existing pending epoch configuration must clear before another field edit.
+
+
+### Delegate grading on v37
+
+A registered validator can appoint one work address per subnet and mechanism. The validator signs the grant with its registered hotkey. The delegate pays its submission fees and writes the validator’s row. The validator’s permit rules, cooldown and payout destination still apply. The delegate can be an unregistered, funded ML-DSA-65 account.
+
+On a local v37 profile, set `VALIDATOR`, `DELEGATE_A` and `DELEGATE_B` to public work addresses. The example uses mechanism 1 of a two-mechanism subnet named VECTOR. Substitute the actual ticker, netuid and miner UID.
+
+```sh
+siltcli -w validator/default weights delegate set --netuid 1 --mechid 1 --delegate "$DELEGATE_A"
+siltcli weights delegate show --netuid 1 --mechid 1 --hotkey "$VALIDATOR"
+siltcli -w grader-a/default weights set --netuid 1 --mechid 1 --for-hotkey "$VALIDATOR" --uids 1 --weights 1
+siltcli -w validator/default weights delegate set --netuid 1 --mechid 1 --delegate "$DELEGATE_B"
+siltcli -w validator/default weights delegate revoke --netuid 1 --mechid 1
+```
+
+The example submits a public row. If the subnet requires manual commit/reveal, add `--save-reveal vector-private.json` to the delegate’s `weights set` command. In the reveal epoch use `siltcli -w grader-a/default subnet reveal-weights VECTOR --mechanism 1 --for-hotkey "$VALIDATOR" --reveal-file vector-private.json` while A still holds the grant. The commitment belongs to the validator. If the grant changes mid-window, the validator or its current delegate needs the same private preimage to finish the reveal. Revocation removes the authority to submit future grades and leaves the last accepted row in place. [Delegation rules and tests](../runtime/src/epochs/tests/weight_delegation.rs)
