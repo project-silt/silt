@@ -1,8 +1,23 @@
 "use strict";
 const field = document.querySelector("#search");
 const results = document.querySelector("#results");
+const searchStatus = document.querySelector("#search-status");
 const menu = document.querySelector("#menu");
 const nav = document.querySelector("#nav");
+const mobileNav = window.matchMedia("(max-width: 47rem)");
+
+function setMenuOpen(open) {
+  nav.classList.toggle("open", open);
+  nav.inert = mobileNav.matches && !open;
+  menu.setAttribute("aria-expanded", String(open));
+}
+setMenuOpen(false);
+mobileNav.addEventListener("change", () => setMenuOpen(false));
+
+function hideResults() {
+  results.hidden = true;
+  searchStatus.textContent = "";
+}
 for (const table of document.querySelectorAll("article table")) {
   const wrapper = document.createElement("div");
   wrapper.className = "table-wrap";
@@ -33,8 +48,11 @@ if (macLink) loadMacRelease();
 function showResults() {
   const query = field.value.trim().toLowerCase();
   results.replaceChildren();
-  results.hidden = !query;
-  if (!query) return;
+  if (!query) {
+    hideResults();
+    return;
+  }
+  results.hidden = false;
   if (/rc\d|\d+\.\d+/.test(query)) loadMacRelease();
   const words = query.split(/\s+/);
   const matches = window.siltDocs
@@ -67,6 +85,7 @@ function showResults() {
     }
     results.append(a);
   }
+  searchStatus.textContent = matches.length === 1 ? "1 guide found." : matches.length + " guides found.";
   if (!matches.length) {
     const empty = document.createElement("p");
     empty.textContent = "No guides match this search.";
@@ -88,12 +107,12 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape") {
     if (!results.hidden) {
+      event.preventDefault();
       field.focus();
-      results.hidden = true;
+      hideResults();
     }
     if (nav.classList.contains("open")) {
-      nav.classList.remove("open");
-      menu.setAttribute("aria-expanded", "false");
+      setMenuOpen(false);
       menu.focus();
     }
   }
@@ -123,12 +142,15 @@ document.addEventListener("keydown", (event) => {
     (links[next] || field).focus();
   }
 });
-document.addEventListener("focusin", (event) => {
-  if (!event.target.closest(".search")) results.hidden = true;
+function dismissOutside(target) {
+  if (!target.closest(".search") && !results.hidden) hideResults();
+  if (nav.classList.contains("open") && !target.closest("#menu, #nav")) setMenuOpen(false);
+}
+document.addEventListener("focusin", event => dismissOutside(event.target));
+document.addEventListener("click", event => {
+  dismissOutside(event.target);
+  if (event.target === field && results.hidden && field.value.trim()) showResults();
+  if (event.target.closest("#results a")) hideResults();
+  if (nav.classList.contains("open") && event.target.closest("#nav a")) setMenuOpen(false);
 });
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".search")) results.hidden = true;
-});
-menu.addEventListener("click", () =>
-  menu.setAttribute("aria-expanded", String(nav.classList.toggle("open")))
-);
+menu.addEventListener("click", () => setMenuOpen(!nav.classList.contains("open")));

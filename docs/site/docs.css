@@ -180,7 +180,7 @@ header {
   color: #e6eddf;
   width: min(19rem, 36vw);
 }
-.search > span {
+.search > span[aria-hidden] {
   font-size: 1.4rem;
   line-height: 1;
 }
@@ -203,6 +203,9 @@ header {
   color: #cbdbcc;
   font-size: 0.82rem;
 }
+.search:focus-within {
+  border-color: var(--focus);
+}
 #results {
   position: absolute;
   top: calc(100% + 0.55rem);
@@ -210,6 +213,7 @@ header {
   width: min(31rem, 88vw);
   max-height: 60vh;
   overflow: auto;
+  overscroll-behavior-y: contain;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -561,11 +565,14 @@ article img {
   .layout {
     display: block;
   }
-  nav {
-    display: none;
+  #menu[aria-expanded="true"] {
+    color: #192c23;
+    background: #e6eddf;
   }
-  nav.open {
-    display: block;
+  nav {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
     position: fixed;
     z-index: 4;
     left: 0;
@@ -575,6 +582,16 @@ article img {
     overflow: auto;
     border-bottom: 1px solid var(--line);
     padding: 1rem;
+    overscroll-behavior-y: contain;
+    box-shadow: 0 8px 25px #1c312322;
+  }
+  nav.open {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  nav a {
+    min-height: 2.75rem;
   }
   .nav-group {
     margin: 1rem 0.65rem 0.25rem;
@@ -642,7 +659,7 @@ article img {
   .brand {
     font-size: 1.4rem;
   }
-  .search > span {
+  .search > span[aria-hidden] {
     display: none;
   }
 }
@@ -668,6 +685,31 @@ article img {
 @media (max-width: 47rem) {
   .nav-litepaper {
     display: flex;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .search, #menu, #results a {
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  #results:not([hidden]) {
+    animation: reveal-results 150ms ease-out;
+  }
+}
+@keyframes reveal-results {
+  from { opacity: 0; transform: translateY(-0.35rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media screen and (max-width: 47rem) and (prefers-reduced-motion: no-preference) {
+  nav {
+    transform: translateY(-0.5rem);
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  }
+  nav.open {
+    transform: translateY(0);
+    transition-delay: 0s;
   }
 }
 @media print {
