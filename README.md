@@ -2,7 +2,7 @@
 
 Silt is a universal incentive layer for any kind of task. A subnet defines the work, chooses how to grade it and pays contributors in its own token, called **alpha**. The shared blockchain secures accounts, verifies payouts and settles trades. **SILT** pays the people who secure the chain and is the quote currency for every alpha trading pair. [Read the litepaper](OVERVIEW.md)
 
-**Public mainnet is in its mining phase.** You can sync a node, mine SILT, look up balances and transfer spendable SILT with siltcli. The explorer shows the latest mined block and finalized height. Subnet registration is closed during mining. [Join mainnet](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
+**Public mainnet is in its mining phase.** You can sync a node, mine SILT, look up balances and transfer spendable SILT with siltcli. The explorer shows the latest mined block and finalized height. Subnet registration hasn’t launched on mainnet yet. [Join mainnet](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
 
 **Try subnet payouts and trading on localnet.** The Stocktensor payout walkthrough and the VEC/SCI order books come from two separate test runs. The hosted demos replay those results with test tokens. [Stocktensor replay](https://localnet.siltapp.io/#subnets/recorded/SN1) · [Trading simulation](https://localnet.siltapp.io/#trade)
 
@@ -23,7 +23,7 @@ Silt is a universal incentive layer for any kind of task. A subnet defines the w
 
 **Silt plans to end mining permanently and have its validators finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP).** Block 400,000 is the final mined block and block 400,001 requires SCP, regardless of validator count. One validator can finalize alone if configured as its own quorum. When quorum is unavailable, the chain waits. Each reward account would permanently bond 10 SILT. Accounts with verified, timely participation divide the full block subsidy equally, initially 0.25 SILT. The signed founding release implements the previous NPoS election and needs an upgrade for these rules. [Consensus and reward design](docs/tokenomics.md)
 
-**Subnet registration is closed during mining.** Registration burns SILT and assigns a subnet ID. Each subnet has a ticker, work and payout rules, and its own alpha supply. A chain validator signs blocks for SILT. A subnet validator grades work for alpha. A person can do either or both.
+**Subnet registration hasn’t launched on mainnet yet.** Registration burns SILT and assigns a subnet ID. Each subnet has a ticker, work and payout rules, and its own alpha supply. A chain validator signs blocks for SILT. A subnet validator grades work for alpha. A person can do either or both.
 
 **One Alpha Market serves the network.** Each alpha trades against SILT through funded bids and asks. A holder can keep free alpha, stake it with a subnet validator, unstake it or pay for a service. Only a currency conversion needs a willing counterparty. [Network overview](docs/network.md) · [Subnet participation](docs/subnet-guide.md)
 

@@ -2,7 +2,7 @@
 
 [Read the published handbook](https://siltnetwork.org/docs/) or [open the offline website](site/index.html) from the checkout. The offline copy includes the public guides and works without Docker. Links to supporting source files open on GitHub. The Markdown guides below can also be read on GitHub.
 
-Mainnet is open for mining. Use the signed founding release to join the public chain. The planned upgrade ends mining at block 400,000 and requires SCP from 400,001. The founding release still implements the earlier NPoS transition. Subnet registration is closed during mining. The hosted Stocktensor and trading demos use recorded localnet data. [Join mainnet](join.md) · [Localnet demos](https://localnet.siltapp.io/) · [Mainnet verification and rehearsal results](review.md)
+Mainnet is open for mining. Use the signed founding release to join the public chain. The planned upgrade ends mining at block 400,000 and requires SCP from 400,001. The founding release still implements the earlier NPoS transition. Subnet registration hasn’t launched on mainnet yet. The hosted Stocktensor and trading demos use recorded localnet data. [Join mainnet](join.md) · [Localnet demos](https://localnet.siltapp.io/) · [Mainnet verification and rehearsal results](review.md)
 
 Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md) starts with the owner, miner, validator and staker roles. It includes a v11 worker example, the integration changes each SDK family needs, and the account and payout checks to make before inviting participants.
 

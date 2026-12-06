@@ -1,6 +1,6 @@
 # Subnet participation and rewards
 
-Mainnet is open for mining. Subnet registration is still closed. To follow this guide, start a local Silt network on your computer and use test funds. [Set up a local network with Docker](../packages/silt-testnet/PERSONAL-LOCALNET.md)
+Mainnet is open for mining. Subnet registration hasn’t launched on mainnet yet. To follow this guide, start a local Silt network on your computer and use test funds. [Set up a local network with Docker](../packages/silt-testnet/PERSONAL-LOCALNET.md)
 
 A subnet defines a task and pays people to do it in its own token, called alpha. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
 
@@ -32,7 +32,7 @@ Grades are public by default. The owner of an editable subnet can enable **commi
 
 ## Start an epoch subnet
 
-During proof-of-work mining you can prepare your task and grading rules. Mainnet registration is closed during mining. On a local chain running the founding release, registration opens after the first finalized NPoS block. [Network launch](launch.md)
+During proof-of-work mining you can prepare your task and grading rules. On a local chain running the founding release, registration opens after the first finalized NPoS block. [Network launch](launch.md)
 
 The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
 

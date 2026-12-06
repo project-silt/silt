@@ -1,12 +1,12 @@
 # The Alpha Market
 
-The Alpha Market is Silt's on-chain exchange. Mainnet subnet registration is closed during mining. This guide uses GAMMA and VECTOR as example token names to show how trading works on a local network you run yourself. Each subnet token has one trading pair against SILT. For example, GAMMA/SILT and VECTOR/SILT each have their own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller.
+The Alpha Market is Silt's on-chain exchange. Subnet registration hasn’t launched on mainnet yet. This guide uses GAMMA and VECTOR as example token names to show how trading works on a local network you run yourself. Each subnet token has one trading pair against SILT. For example, GAMMA/SILT and VECTOR/SILT each have their own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller.
 
 Participants supply the bids and asks. There are no liquidity pools or protocol deposits. New SILT pays for chain security. When a pair has no funded orders on the opposite side, a trader can post an offer and wait for a counterparty.
 
 Each subnet has a permanent number (its **netuid**) and an alpha ticker. In the Stocktensor local pilot, **SN1 · STOCK** meant subnet 1 on that Silt network, and its trading pair was **STOCK/SILT**. If someone gives you a subnet number, run `./siltcli subnets list` on the same network to find the ticker, then select that ticker in Markets. [Worked subnet migration](bittensor-pilot.md)
 
-Subnet registration is closed during mainnet mining. On local networks using the founding release, it opens after the first finalized nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote during mainnet mining, open the trading simulation and choose a pair. It uses recorded localnet orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [Network launch](launch.md)
+On local networks using the founding release, it opens after the first finalized nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote during mainnet mining, open the trading simulation and choose a pair. It uses recorded localnet orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [Network launch](launch.md)
 
 ## Make your first trade
 
