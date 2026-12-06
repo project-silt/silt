@@ -71,6 +71,10 @@ def references(token):
             yield child, attr, urlsplit(child.attrGet(attr))
 
 
+def external_web_link(url):
+    return url.scheme in ("http", "https") and url.hostname not in ("siltnetwork.org", "www.siltnetwork.org")
+
+
 def project_target(path, url):
     if url.scheme in ("https", "http") and url.netloc:
         return None
@@ -136,8 +140,9 @@ def keep_published_links():
         if not re.fullmatch(r"(?:ref-[a-zA-Z0-9_-]+|audit-(?:protocol|clients|reference))\.html", name):
             raise ValueError(f"Invalid handbook permalink: {name}")
         safe_url = escape(url, quote=True)
+        attrs = ' target="_blank" rel="noopener" aria-description="Opens in a new tab"' if external_web_link(urlsplit(url)) else ""
         page = (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Silt documentation</title>'
-                f'<meta http-equiv="refresh" content="0;url={safe_url}"><p><a href="{safe_url}">'
+                f'<meta http-equiv="refresh" content="0;url={safe_url}"><p><a href="{safe_url}"{attrs}>'
                 f'Open the referenced Silt document</a></p>'
                 f'<script>location.replace({json.dumps(url)} + location.hash)</script></html>')
         (SITE / name).write_text(page)
@@ -168,14 +173,17 @@ def render(path, tokens, destinations, checkout):
             if path == DOCS / "siltcli.md" and url.path == "/project-silt/silt/releases" and url.query:
                 child.attrSet("id", "mac-cli-release")
             target = project_target(path, url)
-            if target is None:
-                continue
-            fragment = unquote(url.fragment)
-            if target in checkout or (target in SOURCE and re.fullmatch(r"L[1-9][0-9]*", fragment)):
-                name = source_url(target.relative_to(ROOT))
-            else:
-                name = destinations[target] if url.path else ""
-            child.attrSet(attr, name + ("#" + quote(fragment, safe="-_") if fragment else ""))
+            if target is not None:
+                fragment = unquote(url.fragment)
+                if target in checkout or (target in SOURCE and re.fullmatch(r"L[1-9][0-9]*", fragment)):
+                    name = source_url(target.relative_to(ROOT))
+                else:
+                    name = destinations[target] if url.path else ""
+                child.attrSet(attr, name + ("#" + quote(fragment, safe="-_") if fragment else ""))
+            if attr == "href" and external_web_link(urlsplit(child.attrGet(attr))):
+                child.attrSet("target", "_blank")
+                child.attrSet("rel", "noopener")
+                child.attrSet("aria-description", "Opens in a new tab")
     return title, toc, READER.renderer.render(tokens, READER.options, {}), " ".join(body)
 
 def navbar(active):
@@ -224,6 +232,13 @@ class PageLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        if tag == "a" and "href" in attributes:
+            href = attributes["href"]
+            if external_web_link(urlsplit(href)):
+                if attributes.get("target") != "_blank" or "noopener" not in attributes.get("rel", "").split():
+                    raise ValueError(f"External link must open in a new tab: {href}")
+            elif attributes.get("target", "_self") != "_self":
+                raise ValueError(f"Internal link must stay in the same tab: {href}")
         if "id" in attributes:
             anchor = attributes["id"]
             if anchor in self.ids:
