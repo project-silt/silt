@@ -92,6 +92,7 @@ fn configure_listeners(network: &mut NetworkParams) -> sc_cli::Result<()> {
             "WebRTC/DTLS is disabled in this Silt release. Use a TCP listen address.".into(),
         ));
     }
+    network.no_mdns = true;
     if network.listen_addr.is_empty() {
         // Upstream can implicitly open UDP/WebRTC listeners on observer nodes.
         let port = network.port.unwrap_or_else(<()>::p2p_listen_port);

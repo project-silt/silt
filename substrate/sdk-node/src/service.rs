@@ -25,29 +25,23 @@ pub fn run(
     anchor: Option<LaunchAnchor>,
     validator_key: Option<&Path>,
 ) -> Result<TaskManager, Error> {
-    // The bundled SDK enables DTLS when even one WebRTC listener is present.
-    // Check the complete configuration, including bootnodes from the chain spec.
+    if config.rpc.addr.iter().flatten().any(|endpoint| !endpoint.listen_addr.ip().is_loopback()) {
+        return Err(Error::Other("Silt RPC listeners must use loopback. Expose the authenticated RPC gateway.".into()));
+    }
+    if config.prometheus_config.as_ref().is_some_and(|metrics| !metrics.port.ip().is_loopback()) {
+        return Err(Error::Other("Silt metrics listeners must use loopback.".into()));
+    }
     let network = &config.network;
-    let peers = network
-        .boot_nodes
-        .iter()
-        .chain(&network.default_peers_set.reserved_nodes);
-    for address in network
-        .listen_addresses
-        .iter()
-        .chain(&network.public_addresses)
+    let peers = network.boot_nodes.iter().chain(&network.default_peers_set.reserved_nodes);
+    for address in network.listen_addresses.iter().chain(&network.public_addresses)
         .chain(peers.map(|peer| &peer.multiaddr))
     {
         use sc_network::multiaddr::Protocol;
-        if address.iter().any(|part| {
-            matches!(
-                part,
-                Protocol::WebRTCDirect | Protocol::P2pWebRtcDirect | Protocol::P2pWebRtcStar
-            )
-        }) {
-            return Err(Error::Other(format!(
-                "WebRTC/DTLS is disabled in this Silt release. Use a TCP address instead of {address}."
-            )));
+        let mut parts = address.iter();
+        let host = matches!(parts.next(), Some(Protocol::Ip4(_) | Protocol::Ip6(_) |
+            Protocol::Dns(_) | Protocol::Dns4(_) | Protocol::Dns6(_)));
+        if !host || !matches!(parts.next(), Some(Protocol::Tcp(_))) || parts.next().is_some() {
+            return Err(Error::Other(format!("Silt peer address {address} must use native TCP with post-quantum TLS")));
         }
     }
     if !matches!(config.network.sync_mode, sc_network::config::SyncMode::Full) {

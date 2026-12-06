@@ -1,0 +1,23 @@
+name: Mainnet PQ archive binary
+on:
+  push:
+    branches: [codex/mainnet-pq-transport]
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build locked Linux amd64 node
+        run: |
+          docker build --file packages/silt-testnet/docker/SDK.Dockerfile --target toolchain --tag silt-archive-toolchain .
+          docker run --rm -v "$PWD:/src" -w /src -e SOURCE_DATE_EPOCH=0 -e OPENSSL_NO_VENDOR=0 -e OPENSSL_STATIC=1 -e CARGO_BUILD_JOBS=3 -e CARGO_TARGET_DIR=/tmp/target silt-archive-toolchain sh -ec 'cargo build --locked --release --features steward-wire --manifest-path substrate/sdk-node/Cargo.toml; install -m755 /tmp/target/release/silt-sdk-node /src/silt-sdk-node-amd64'
+          sha256sum silt-sdk-node-amd64 > silt-sdk-node-amd64.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mainnet-pq-linux-amd64
+          path: |
+            silt-sdk-node-amd64
+            silt-sdk-node-amd64.sha256

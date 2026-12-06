@@ -47,5 +47,7 @@ debug = 0
 
 # Backport the upstream Hickory 0.26 integrations to this SDK's libp2p Core ABI.
 [patch.crates-io]
+litep2p = { path = "vendor/litep2p-0.17.0" }
+sc-network = { path = "vendor/sc-network-0.62.0" }
 libp2p-dns = { path = "vendor/libp2p-dns" }
 libp2p-mdns = { path = "vendor/libp2p-mdns" }

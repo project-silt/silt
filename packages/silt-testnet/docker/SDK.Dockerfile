@@ -60,7 +60,7 @@ RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sha
         *) echo "shared slots require the current quantum account profile" >&2; exit 1 ;; \
     esac; \
     find substrate -type f -exec touch {} + \
-    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
+    && env OPENSSL_NO_VENDOR=0 OPENSSL_STATIC=1 cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml "$@" \
     && case "$runtime_features" in quantum-accounts-v32|aligned-slots-v33) set -- ;; *) set -- --features historical-sr25519 ;; esac \
     && cargo build --locked --release --manifest-path substrate/clients/wallet/Cargo.toml "$@" \
     && RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
@@ -100,7 +100,7 @@ ARG SILT_BUILD_DELAYED_COMMIT=false
 RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
     case "$SILT_BUILD_DELAYED_COMMIT" in false) exit 0 ;; true) ;; *) exit 1 ;; esac \
-    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features localnet-delayed-commit \
+    && env OPENSSL_NO_VENDOR=0 OPENSSL_STATIC=1 cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features localnet-delayed-commit \
     && install -Dm755 /target/release/silt-sdk-node /out/share/silt/delayed-commit-node
 
 # Ship the Debian-maintained interpreter so the OS inventory covers Python
@@ -189,7 +189,7 @@ FROM build AS steward-runtimes
 RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-${SILT_CACHE_INSTANCE},target=/target,sharing=locked \
     set -eu; \
-    cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire; \
+    env OPENSSL_NO_VENDOR=0 OPENSSL_STATIC=1 cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire; \
     install -Dm755 /target/release/silt-sdk-node /out/steward-node; \
     for release in 26 27; do \
       RUSTFLAGS='--cfg substrate_runtime' cargo rustc --locked --release --target wasm32v1-none \
