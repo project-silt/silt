@@ -126,6 +126,7 @@ async function waitForFile(name) {
       await page.locator('#silt-ticker').selectOption('SILT')
       await page.locator('#silt-operation').selectOption('join')
       assert.deepEqual(await page.locator('#silt-operation option').evaluateAll(xs=>xs.map(x=>x.value)),['join'])
+      assert.equal(await page.locator('#silt-amount').count(), 0, 'attendance has a fixed bond')
       await signAndCheck('stake')
       await page.locator('#silt-plans').click()
       await page.locator('#silt-plans[aria-current=page]').waitFor()
