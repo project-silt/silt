@@ -2,15 +2,15 @@
 
 [Read the published handbook](https://siltnetwork.org/docs/) or [open the offline website](site/index.html) from the checkout. The offline copy includes the public guides and works without Docker. Links to supporting source files open on GitHub. The Markdown guides below can also be read on GitHub.
 
-Mainnet is open for mining. Use the signed founding release to join the public chain. Subnet registration opens after the first finalized staking block. The hosted Stocktensor and trading demos use recorded localnet data. [Join mainnet](join.md) · [Localnet demos](https://localnet.siltapp.io/) · [Mainnet verification and rehearsal results](review.md)
+Mainnet is open for mining. Use the signed founding release to join the public chain. The planned upgrade ends mining at block 400,000 and requires SCP from 400,001. The founding release still implements the earlier NPoS transition. Subnet registration is closed during mining. The hosted Stocktensor and trading demos use recorded localnet data. [Join mainnet](join.md) · [Localnet demos](https://localnet.siltapp.io/) · [Mainnet verification and rehearsal results](review.md)
 
 Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md) starts with the owner, miner, validator and staker roles. It includes a v11 worker example, the integration changes each SDK family needs, and the account and payout checks to make before inviting participants.
 
 - [Join Silt mainnet](join.md)
 - [How Silt works](network.md)
-- [SILT tokenomics, halvings and the mining-to-staking handoff](tokenomics.md)
+- [SILT tokenomics, halvings and the planned move from mining to SCP](tokenomics.md)
 - [Nodes, network operation and mainnet launch](launch.md)
-- [siltcli for miners, validators and nominators](siltcli.md)
+- [siltcli accounts, mining and founding-release staking commands](siltcli.md)
 - [Install, recover and use the browser wallet](browser-wallet.md)
 - [The Alpha Market, trading pairs and fees](alpha-markets.md)
 - [Subnet ownership, mining, validation and dividends](subnet-guide.md)

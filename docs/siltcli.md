@@ -1,6 +1,6 @@
 # Use siltcli
 
-Use the CLI to create a spending account, mine to a receiving address, run an elected validator, nominate a validator or stake a subnet's alpha. If you only want to hold or trade tokens, you can use the [browser wallet](browser-wallet.md).
+Use the released CLI to create a spending account, mine to a receiving address or inspect your balance. It also supports the founding release’s nominated proof-of-stake (NPoS) commands and subnet alpha staking. Permanent SCP registration will require an updated client. [Planned SCP rewards](tokenomics.md#how-votes-and-block-rewards-work) · [Browser wallet](browser-wallet.md)
 
 ## Install and create an account
 
@@ -108,7 +108,7 @@ Use `siltcli status --address YOUR_PUBLIC_ADDRESS` on the selected network to se
 
 ## Become a chain validator
 
-In a second terminal, point the CLI at the running node and check `status`. Once you have the minimum **spendable** self-bond plus the fee, set `SELF_BOND` to your amount in SILT.
+These commands register an NPoS candidate on the founding software. The planned SCP system will have its own registration process. In a second terminal, point the CLI at the running node and check `status`. Once you have the minimum **spendable** self-bond plus the fee, set `SELF_BOND` to your amount in SILT.
 
 ```sh
 siltcli --account miner bond "$SELF_BOND"
@@ -123,11 +123,11 @@ siltcli --account miner mine --as-validator --election-anchor "$SILT_ANCHOR" \
   --chain "$SILT_RAW_SPEC" --base-path "$HOME/silt-node" -- --bootnodes "$SILT_BOOTNODE"
 ```
 
-This runs both jobs during the overlap. The node ends mining when the chain's handoff completes. Check `status` for NPoS, increasing finalized height and a recent signature. Four funded seats are required to start the transition. With four elected seats, three can finalize. A two-and-two split waits for a quorum. Keep one active process per signing key and retain its database and signing journal together. [Election and rewards](tokenomics.md)
+This runs both jobs during the overlap. The node ends mining when the chain's handoff completes. Check `status` for NPoS, increasing finalized height and a recent signature. The founding NPoS release requires four funded seats to start its transition. With four elected seats, three can finalize. A two-and-two split waits for a quorum. Keep one active process per signing key and retain its database and signing journal together. [Founding-release election procedure](launch.md#bond-compare-the-election-and-switch-to-staking)
 
 ## Nominate and unstake SILT
 
-An ordinary nominator needs a funded Silt account and a connected CLI. Read the elected list, choose the validator's **staking address**, and leave enough SILT for the fee. In this example `backer` is an account you have already created and funded. The amounts are in whole SILT.
+The following commands apply to NPoS. The SCP design pays accounts for running a node and participating in each block. An NPoS nominator needs a funded Silt account and a connected CLI. Read the elected list, choose the validator's **staking address**, and leave enough SILT for the fee. In this example `backer` is an account you have already created and funded. The amounts are in whole SILT.
 
 ```sh
 siltcli --account backer validators
@@ -141,7 +141,7 @@ An accepted unstake makes that SILT spendable in the same transaction. New backi
 
 ## Hold or stake alpha
 
-Registration opens after the first finalized staking block. Each subnet has a numeric ID, a ticker and its own alpha balances. For an existing GAMMA subnet, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
+The founding software opens registration after its first finalized NPoS block. These commands can be tried on a practice network that has reached that point. Each subnet has a numeric ID, a ticker and its own alpha balances. For an existing GAMMA subnet, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
 
 ```sh
 siltcli --account backer subnet balance GAMMA

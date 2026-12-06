@@ -2,13 +2,13 @@
 
 Port one task before inviting miners. Keep the miner’s job handler, the validator’s scoring rule and the data they exchange. Replace the code that discovers participants, publishes endpoints and sends weights. The new subnet receives its own Silt netuid, roster and alpha token. Each participant starts with a new Silt account. Their Finney balances, stake, UIDs and keys stay on Finney.
 
-During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Mainnet registration opens after the first finalized NPoS block. The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://localnet.siltapp.io/#subnets/recorded/SN1)
+During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Mainnet registration is closed during mining. The practice network in this guide uses the founding NPoS software. Mainnet’s planned transition is to SCP. The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://localnet.siltapp.io/#subnets/recorded/SN1)
 
 ## Start here with your own subnet
 
 | Role | What changes on Silt | What to verify |
 | --- | --- | --- |
-| Owner | Register a subnet after the first finalized NPoS block. Choose its ticker, reward split, admission policy and scoring mode. Publish the Silt network’s genesis hash and the assigned netuid. | The directory lists the subnet, and the finalized registration burned the quoted SILT. |
+| Owner | Register once subnet registration opens on the selected network. Choose its ticker, reward split, admission policy and scoring mode. Publish the Silt network’s genesis hash and the assigned netuid. | The directory lists the subnet, and the finalized registration burned the quoted SILT. |
 | Miner | Enroll a Silt work key under a custody key. Advertise the endpoint and use the subnet’s existing protocol to serve jobs. | The grader authenticates the answer and checks that its author still controls the expected UID. |
 | Subnet validator | Enroll, obtain a grading permit, discover miners from the Silt metagraph and submit their scores. | The weight transaction finalizes on the intended subnet. The next settled grading period credits the intended miners. |
 | Staker | Delegate spendable alpha to the validator’s stable staking address. | Check its commission, record your redeemable amount and compare it after a dividend. Unstake and check your free alpha balance. |

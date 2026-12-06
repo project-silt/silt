@@ -1,6 +1,6 @@
 # Mainnet verification
 
-Silt mainnet opened on December 4, 2026 with zero SILT and proof-of-work mining. Its signed founding release contains the chain specification and mining node. The first accepted block earned 0.25 SILT and its reward matured at block 101. The public checks below took place during mining. The validator handoff, subnet payouts and trading checks used local networks. [Signed founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64) · [First mainnet block](https://siltapp.io/#explorer/1)
+Silt mainnet opened on December 4, 2026 with zero SILT and proof-of-work mining. Its signed founding release contains the chain specification and mining node. The first accepted block earned 0.25 SILT and its reward matured at block 101. The public checks below took place during mining. The validator handoff, subnet payouts and trading checks used local networks running the founding NPoS software. Testing the planned move to SCP requires a separate upgrade rehearsal. [Signed founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64) · [First mainnet block](https://siltapp.io/#explorer/1)
 
 ## Public observer and history
 
@@ -8,7 +8,7 @@ A fresh node on an external Linux runner started with an empty database and sync
 
 ## Mining, finality and rewards
 
-The full-height launch profile stayed at block zero before its scheduled opening. A miner received rewards, bonded SILT, accepted a nomination and resumed from its original database after shutdown. At block 27 total issuance was exactly 6.75 SILT. The test used the production election heights and stopped long before the first election. [Solo startup receipt](../packages/mainnet/verified-solo-start.json)
+In the founding-release rehearsal, the full-height launch profile stayed at block zero before its scheduled opening. A miner received rewards, bonded SILT, accepted a nomination and resumed from its original database after shutdown. At block 27 total issuance was exactly 6.75 SILT. The test used the production election heights and stopped long before the first election. [Solo startup receipt](../packages/mainnet/verified-solo-start.json)
 
 A second network used a shorter mining window. Three bonded candidates continued mining beyond the earliest cutoff. When the fourth qualified, the funded election set the final mining height. The last mining block and its first staking child each paid one subsidy. With one validator offline the other three kept finalizing. In a separate partition rehearsal, two pairs paused, reconnected under 2% packet loss and agreed with an observer while orders continued arriving. [Four-validator handoff](../packages/mainnet/verified-short-handoff.json) · [Trade and finality measurements](../substrate/localnet/cadence_rehearsal/PARTITION-TRADES.md)
 
@@ -34,4 +34,4 @@ The reviewed operator uses Debian’s patched OpenSSL. The inventory found no in
 
 ## Remaining checks
 
-At the December 4 check, mainnet’s first funded election and first finalized staking block were still ahead. Siltapp shows the current consensus phase. Sustained public trading load and an independent security review remain open. Operators should also rehearse restoring their own node identity and signing state before they validate. [Live network status](https://siltapp.io/#explorer) · [Handoff procedure](launch.md#bond-compare-the-election-and-switch-to-staking) · [Security reporting](../SECURITY.md)
+The founding release implements an election-based NPoS handoff. The fixed switch to SCP at block 400,000 still needs a compatible release, a migration for existing balances and bonds, and an operator rehearsal. Siltapp shows the current consensus phase. Sustained public trading load and an independent security review remain open. [Live network status](https://siltapp.io/#explorer) · [Planned handoff](tokenomics.md#what-triggers-the-switch) · [Security reporting](../SECURITY.md)

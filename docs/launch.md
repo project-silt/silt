@@ -1,8 +1,8 @@
 # Launch Silt mainnet
 
-Silt starts with zero SILT. One miner can produce the first block, and anyone with the same public chain specification can join. Mining pays participants while stake is distributed. Four funded validators must be elected before the handoff can begin. Subnet registration opens after the first finalized nominated proof-of-stake (NPoS) block. [Issuance and election rules](tokenomics.md)
+One miner can produce the first block from zero initial supply. The planned upgrade ends mining permanently at block 400,000, however many validators are available. Block 400,001 requires the Stellar Consensus Protocol (SCP). A one-validator network can start when its trust configuration accepts that validator alone. If a quorum is unavailable, block production waits. [Consensus and validator rewards](tokenomics.md)
 
-To connect to the public network, follow [Join Silt mainnet](join.md) and use the published raw specification. The steps below document how the founding release was prepared.
+Use the signed founding release to join mainnet during mining. That release implements the original nominated proof-of-stake (NPoS) election. The preparation steps, election commands and rehearsals below document that released software. The SCP upgrade and its operator instructions are still in development. [Join Silt mainnet](join.md)
 
 A chain starts when its first block is mined. Publishing source code, building an image or preparing the genesis does not start it. The steps below can be completed with mining disabled until the announced opening.
 
@@ -108,7 +108,7 @@ rpc system_health '[]'
 test "$(rpc chain_getBlockHash '[0]')" = "$GENESIS"
 ```
 
-A participant who has installed the native node and CLI can mine from their terminal. Set `BOOTNODE` to the published multiaddress, keep the raw specification on disk, and leave the mining process running. In a second terminal, `siltcli --genesis "$GENESIS" status` shows the local account and head. Once NPoS is active, a new observer or validator also supplies the published election anchor.
+A participant who has installed the native node and CLI can mine from their terminal. Set `BOOTNODE` to the published multiaddress, keep the raw specification on disk, and leave the mining process running. In a second terminal, `siltcli --genesis "$GENESIS" status` shows the local account and head. Under the founding NPoS rules, nodes joining after the election also supply its published anchor.
 
 ```sh
 siltcli wallet create
@@ -118,7 +118,7 @@ siltcli mine --chain ./silt-mainnet.raw.json --base-path ./silt-node \
 
 ## Bond, compare the election and switch to staking
 
-Once the spendable balance covers your bond plus its quoted fee, create a separate online session key and authorize it with your spending wallet. Keep the signing seed private, mode 0600. Each validator needs its own session key, peer identity and durable database. A nominator can back a candidate without running a node.
+The following commands apply to the founding NPoS release. Its election and nomination calls do not register an SCP reward account. Once the spendable balance covers your bond plus its quoted fee, create a separate online session key and authorize it with your spending wallet. Keep the signing seed private, mode 0600. Each validator needs its own session key, peer identity and durable database. A nominator can back a candidate without running a node.
 
 ```sh
 docker run --rm --network none --user "$(id -u):$(id -g)" \
@@ -128,7 +128,7 @@ silt bond "$SELF_BOND" --session-key /signer/validator.key
 silt election
 ```
 
-Block 371,200 is the earliest founding election. With fewer than four funded candidates, mining continues past height 400,000 if necessary. Once four qualify, each operator reads `silt election` from their independently synchronized node. Compare genesis, election height, exact block hash and committee over an authenticated channel. Two pre-checkpoint mining histories can give different results. Reconcile any disagreement before pinning an election. This one-time human check anchors the funded election.
+In the founding release, block 371,200 is the earliest election. This version can mine past 400,000 while it waits for four funded candidates. The planned SCP upgrade replaces that condition with a fixed cutoff. Once four qualify, each operator reads `silt election` from their independently synchronized node. Compare genesis, election height, exact block hash and committee over an authenticated channel. Two pre-checkpoint mining histories can give different results. Reconcile any disagreement before pinning an election. This one-time human check anchors the funded election.
 
 When the elected operators agree, set `ANCHOR` to the reported `HEIGHT:0xHASH`. On each elected validator, restart with that anchor, the original database and the session key authorized by its bond. Keep mining enabled on at least one node throughout the overlap. Configure direct peer connections between elected signers with the verified addresses of their peers. An observer relays blocks but cannot forward checkpoint votes.
 
@@ -142,17 +142,17 @@ silt rewards
 
 Set `PEER_ONE`, `PEER_TWO` and `PEER_THREE` to the three other elected validators’ reachable multiaddresses. On a four-seat network three signing validators can continue when one is offline. Two can never finalize alone. Once the election has qualified, the final PoW block is its height plus 28,800. Its child is the first NPoS block. Validators certify mining checkpoints during the overlap, so a functioning signing quorum is needed before the cutoff as well. If the terminal checkpoint cannot be certified, the chain waits there. Verify both hashes, the first staking subsidy and a later finalized head from independent nodes. Publish the agreed election anchor with the joining information. A node joining after the switch supplies both `--bootnodes "$BOOTNODE"` and `--election-anchor "$ANCHOR"` while syncing from the verified raw spec.
 
-After the switch, the mining flag stops searching for work automatically. Eligible validators keep signing. Only a produced block receives the subsidy. NPoS gives each scheduled proposer a turn every three seconds; outages, missed turns and network delays can lengthen the interval between finalized blocks. [Voting and rewards](tokenomics.md#how-votes-and-block-rewards-work)
+After the switch, the mining flag stops searching for work automatically. Eligible validators keep signing. Only a produced block receives the subsidy. NPoS gives each scheduled proposer a turn every three seconds; outages, missed turns and network delays can lengthen the interval between finalized blocks. [Founding-release reward accounting](../substrate/runtime/src/sdk/participation.rs)
 
 ## Publishing and approving upgrades
 
-Stewards can inspect the roster and prepare proposals during mining. The chain accepts on-chain approvals after the first NPoS block. Two of the three founding stewards can then approve an exact successor runtime. A proposal specifies the chain, roster generation, runtime versions, code hash and activation height. The production notice period is at least 57,600 produced blocks, about two days at target. An incoming steward must prove possession of its own key. Publish the source and candidate Wasm before collecting approvals. Network protocol or host changes also require operators to install compatible node software. [Offline approvals and steward rotation](../substrate/clients/RELEASE-STEWARDS.md)
+Under the founding release, stewards can inspect the roster and prepare proposals during mining. The chain accepts on-chain approvals after the first NPoS block. Two of the three founding stewards can then approve an exact successor runtime. A proposal specifies the chain, roster generation, runtime versions, code hash and activation height. The production notice period is at least 57,600 produced blocks, about two days at target. An incoming steward must prove possession of its own key. Publish the source and candidate Wasm before collecting approvals. Network protocol or host changes also require operators to install compatible node software. [Offline approvals and steward rotation](../substrate/clients/RELEASE-STEWARDS.md)
 
 Back up the stopped validator’s database, signing journal, peer identity, session key and election anchor together. Start only one live signer for a given key. A pruned observer can serve current balances; a new node replaying from genesis needs archival peers. [Pruning and disk measurements](../substrate/localnet/MARKET_DISK.md) · [Current launch assurance](review.md)
 
 ## Check the release on your own hardware
 
-The solo rehearsal uses the full mainnet heights and disposable keys. It checks zero issuance at genesis, the announced opening, the first mining retarget, maturity, bonding, nomination and a restart on the same database. The second rehearsal shortens the mining window so four validators can complete the handoff in one sitting. It checks that three candidates cannot open NPoS early, the one reward at the switch, and continued finality with one validator offline. Both run locally and write observations to fresh files. [Solo startup results](../packages/mainnet/verified-solo-start.json) · [Four-validator results](../packages/mainnet/verified-short-handoff.json)
+These rehearsals exercise the founding release’s NPoS path. The solo rehearsal uses the full mainnet heights and disposable keys. It checks zero issuance at genesis, the announced opening, the first mining retarget, maturity, bonding, nomination and a restart on the same database. The second rehearsal shortens the mining window so four validators can complete the handoff in one sitting. It checks that three candidates cannot open NPoS early, the one reward at the switch, and continued finality with one validator offline. Both run locally and write observations to fresh files. [Solo startup results](../packages/mainnet/verified-solo-start.json) · [Four-validator results](../packages/mainnet/verified-short-handoff.json)
 
 ```sh
 python3 packages/mainnet/rehearse.py --image "$SILT_IMAGE" --output solo-rehearsal.json

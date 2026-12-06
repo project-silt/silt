@@ -16,7 +16,7 @@ Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can fol
 
 Polkadot.js Apps can also inspect a block, its extrinsics and events through the public WebSocket. [Open the Polkadot.js explorer](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer)
 
-Mining starts with a subsidy of **0.25 SILT** per accepted block. A miner can spend a block reward after **100 additional blocks**. A prospective chain validator must bond at least **10 SILT**. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. [Issuance and handoff](tokenomics.md)
+Mining starts with a subsidy of **0.25 SILT** per accepted block. A miner can spend a block reward after **100 additional blocks**. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. [Issuance and handoff](tokenomics.md)
 
 Block zero includes a founding inscription. Its text is preserved in `genesis-report.json` and can be read from an archival node with the storage key recorded there. The passage was sourced from [a post by @erick_miller](https://x.com/erick_miller/status/2128402722705813755).
 
@@ -51,7 +51,7 @@ Look for `Verified silt-mainnet-v1-linux-arm64` and the block-zero hash above be
 
 ## Sync an observer
 
-During the mining phase, start an observer first to check that your machine can join the public network. After the first funded election, new nodes need the election checkpoint from the network operators. Follow [the checkpoint procedure](launch.md#bond-compare-the-election-and-switch-to-staking) before starting a node in that phase.
+During mining, start an observer to check that your machine can join the public network. The signed release supports syncing and mining now. Joining the planned SCP phase will require compatible node software and the initial validator trust configuration. [Planned handoff](tokenomics.md#what-triggers-the-switch)
 
 The command gives your node two peers to contact. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.
 
@@ -127,4 +127,4 @@ docker run --rm --network container:silt-peer --user "$(id -u):$(id -g)" \
 
 To check a payout in a browser, paste the miner’s public receiving address into **Accounts** in Siltapp. Its history shows the mined block, the credited amount and the unlock height. The first block earned 0.25 SILT, which became spendable at block 101. Before a checkpoint is finalized, the mining history can change. [Account history](https://siltapp.io/#accounts) · [The first mined block](https://siltapp.io/#explorer/1)
 
-Mainnet must elect four funded validators. Three of the four can certify the final mining block if their combined backing meets the signing-stake minimum. Block 400,000 is the earliest final mining block. Once staking blocks are being produced, elected signers and their nominators earn SILT. [Validator and nominator commands](siltcli.md)
+**After mining.** Under the planned upgrade, block 400,000 is the final mined block and 400,001 is the first SCP block, regardless of validator count. A single configured validator can finalize alone. If the network loses quorum, the chain waits. Anyone would be able to bond 10 SILT permanently and run a node for an equal share of each block’s subsidy when their participation is verified. The founding node and CLI still implement the earlier NPoS election. [SCP rewards and participation](tokenomics.md#how-votes-and-block-rewards-work)

@@ -10,7 +10,7 @@ For a team that already runs a Bittensor subnet, start with one existing job and
 | Subnet miner | Performs the task and sends results by the subnet's work protocol | Miner incentives in that subnet's alpha |
 | Subnet validator | Evaluates miners and signs eligible weight updates | A share of validator dividends in that subnet's alpha |
 | Subnet staker | Delegates already-held alpha to a subnet validator | A share of that validator's dividends after commission |
-| Chain miner or chain validator | Mines PoW blocks during launch or signs NPoS blocks after handoff | SILT for securing the chain. Chain nominators can share their validator's signing rewards. |
+| Chain miner or chain validator | Mines PoW blocks during launch. Under the planned SCP upgrade, runs a node with a permanent 10 SILT bond per reward account. | The winning miner earns SILT. Under SCP, accounts with verified participation share each block’s subsidy equally. |
 
 The same person can hold several roles. Running a chain node alone does not perform subnet work. Each subnet publishes how a miner obtains assignments, submits answers and finds the software its validators use.
 
@@ -30,7 +30,7 @@ Grades are public by default. The owner of an editable subnet can enable **commi
 
 ## Start an epoch subnet
 
-During proof-of-work mining you can prepare your task and grading rules. To register the subnet, wait until the chain finalizes its first nominated proof-of-stake (NPoS) block. [Network launch](launch.md)
+During proof-of-work mining you can prepare your task and grading rules. Mainnet registration is closed during mining. On a practice network using the founding release, registration opens after the first finalized NPoS block. [Network launch](launch.md)
 
 The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
 

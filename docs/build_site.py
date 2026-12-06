@@ -281,14 +281,14 @@ def main():
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
     cards = [("join","Join mainnet","Verify the founding release, sync an observer and mine SILT."),
              ("bittensor-pilot","Bring a Bittensor subnet","Connect your miner and validator, grade a job and check who earned alpha."),
-             ("tokenomics","SILT tokenomics","Follow issuance from the first mining reward through the handoff to staking and the first halving."),
-             ("launch","Nodes and mainnet launch","See how mining starts, validators take over and subnets open."),
+             ("tokenomics","SILT tokenomics","See when mining ends, how SCP validators reach agreement and who earns each block’s subsidy."),
+             ("launch","Nodes and mainnet launch","Read the founding release procedure and the planned move to SCP."),
              ("alpha-markets","The Alpha Market","Choose an alpha/SILT pair, read its order book and place a trade."),
              ("subnet-guide","Subnet participation","Register a subnet, submit work, grade results or back a validator."),
-             ("siltcli","Use siltcli","Create an account, mine SILT and check staking rewards from a terminal."),
+             ("siltcli","Use siltcli","Create an account, mine SILT and track your rewards from a terminal."),
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt is a universal incentive layer for any kind of task. SILT pays for securing the shared chain. Each subnet rewards its contributors in its own alpha token.</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Mainnet is open for mining. Under the planned upgrade, block 400,000 is the final mined block and 400,001 is the first governed by the Stellar Consensus Protocol (SCP).</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
