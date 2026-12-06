@@ -33,7 +33,7 @@ At the wire level, `chain_getBlockHash` with `[0]` reads the chain identity. `st
 {"jsonrpc":"2.0","id":1,"method":"state_call","params":["SiltApi_holder_query","0x00","<finalized block hash>"]}
 ```
 
-The RPC result is a hex string. Pass that JSON string to `silt-wallet query-decode` to decode the answer. To encode other requests, send their JSON to `silt-wallet query-encode`. For example, `{"Book":{"asset":[86,69,67,84,79,82]}}` asks for the VECTOR book and encodes to `0x0618564543544f52`. Run the book query on a practice chain where VECTOR is registered at the block you are reading. If the ticker is absent at that block, the query returns `unknown subnet`. The supply query above works on mainnet during mining.
+The RPC result is a hex string. Pass that JSON string to `silt-wallet query-decode` to decode the answer. To encode other requests, send their JSON to `silt-wallet query-encode`. For example, `{"Book":{"asset":[86,69,67,84,79,82]}}` asks for the VECTOR book and encodes to `0x0618564543544f52`. On your local chain, query a block at which VECTOR was already registered. If the ticker is absent at that block, the query returns `unknown subnet`. The supply query above works on mainnet during mining.
 
 Supply fields and order quantities use integer grains. Raw order prices use SILT grains per lot. [Price and lot conventions](alpha-markets.md)
 

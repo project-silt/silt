@@ -141,7 +141,7 @@ An accepted unstake makes that SILT spendable in the same transaction. New backi
 
 ## Hold or stake alpha
 
-The founding software opens registration after its first finalized NPoS block. These commands can be tried on a practice network that has reached that point. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
+The founding software opens registration after its first finalized NPoS block. You can try these commands once your local chain reaches that point. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
 
 ```sh
 siltcli --account backer subnet balance GAMMA
@@ -154,4 +154,4 @@ siltcli --account backer subnet balance GAMMA
 
 Redemption returns the same alpha to your free balance, including when the order book is empty. The transaction still needs a fee source. A fee paid by selling alpha needs funded bids. See the [Alpha Market](alpha-markets.md) for prices, lot sizes and fees, and the [subnet migration guide](bittensor-pilot.md) for a complete worked example.
 
-For a disposable practice network, use the [personal Docker guide](../packages/silt-testnet/PERSONAL-LOCALNET.md). Keep practice wallets and chain data in their own directory.
+To start your own local network, use the [personal Docker guide](../packages/silt-testnet/PERSONAL-LOCALNET.md). Keep practice wallets and chain data in their own directory.

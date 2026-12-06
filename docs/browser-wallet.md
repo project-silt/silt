@@ -29,13 +29,13 @@ A watch-only account can inspect the ledger and share a receiving address. To se
 
 The released wallet connects to Silt mainnet automatically and checks the node against its pinned genesis hash before showing balances. If balances fail to load, choose **Retry**. Open **Silt Network** to see which network is selected.
 
-For a practice chain, open **Silt Network → Advanced**. Choose **Personal localnet** for port 9944, **Private testnet** for port 19945, or **Custom local node** for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose **Connect local node**. Each chain has its own balances. To switch back, open **Silt Network** and choose **Use Silt mainnet**.
+For a chain you run locally, open **Silt Network → Advanced**. Choose **Personal localnet** for port 9944, **Private testnet** for port 19945, or **Custom local node** for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose **Connect local node**. Each chain has its own balances. To switch back, open **Silt Network** and choose **Use Silt mainnet**.
 
 During PoW, watch-only and signing accounts can show free SILT and pending mining rewards. The released wallet enables transaction signing only on chains that have finalized an NPoS block. Use a node to mine and siltcli for supported PoW transactions. SCP participation will require compatible software. [Mining with siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
 
 ## Send and pay a fee with alpha
 
-Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. In a practice network example using a token called GAMMA, a holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
+Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. In a local example using a token called GAMMA, a holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
 
 Review the amount to send, maximum alpha that can be sold for the fee, minimum sale price, quoted SILT change and expiry. If a fee quote is unavailable, the wallet stops before asking for a signature. With a usable quote, enter the vault password and choose **Sign and submit**. Follow the receipt until finalization. If the quote expires or the book changes, review the new terms. [Alpha Market fees](alpha-markets.md#pay-network-fees-with-alpha)
 

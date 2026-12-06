@@ -1,6 +1,6 @@
 # Subnet participation and rewards
 
-Mainnet is open for mining. Subnet registration is still closed. You can follow this guide on a practice network using test funds.
+Mainnet is open for mining. Subnet registration is still closed. To follow this guide, start a local Silt network on your computer and use test funds. [Set up a local network with Docker](../packages/silt-testnet/PERSONAL-LOCALNET.md)
 
 A subnet defines a task and pays people to do it in its own token, called alpha. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
 
@@ -20,7 +20,7 @@ The same person can hold several roles. Running a chain node alone does not perf
 
 Imagine a subnet that pays people to answer arithmetic questions. Its worker release defines the input format, a response deadline and the answer format. Graders know the expected answer. They reject missing or invalid responses and translate the accepted results into weights for the miners who supplied them. For four equally valuable questions, answers worth four points and one point can yield a row with weights in a 4-to-1 ratio. Yuma combines the validators’ rows and backing to determine the final distribution.
 
-At the end of a period, compare the miner awards, validator dividends and owner payment with the finalized epoch. Inspect the backer’s redeemable stake before and after that block. On a practice network, this lets you trace a grade through to the test tokens each participant receives. For signed requests and verified payouts using an external project’s own workers, see the [Stocktensor migration](bittensor-pilot.md#a-working-v11-example-with-stocktensor).
+At the end of a period, compare the miner awards, validator dividends and owner payment with the finalized epoch. Inspect the backer’s redeemable stake before and after that block. This lets you trace a grade through to the test tokens each participant receives. For signed requests and verified payouts using an external project’s own workers, see the [Stocktensor migration](bittensor-pilot.md#a-working-v11-example-with-stocktensor).
 
 ## Who can see the work and the scores?
 
@@ -32,11 +32,11 @@ Grades are public by default. The owner of an editable subnet can enable **commi
 
 ## Start an epoch subnet
 
-During proof-of-work mining you can prepare your task and grading rules. Mainnet registration is closed during mining. On a practice network using the founding release, registration opens after the first finalized NPoS block. [Network launch](launch.md)
+During proof-of-work mining you can prepare your task and grading rules. Mainnet registration is closed during mining. On a local chain running the founding release, registration opens after the first finalized NPoS block. [Network launch](launch.md)
 
 The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
 
-For this example, set `SILT_RPC` and `SILT_GENESIS` to the endpoint and genesis hash of a practice network that has passed that milestone. Use funded signing accounts in the same wallet directory. The commands below create a practice subnet and give its test token the ticker `VECTOR`. Pick another unused ticker throughout if that name is taken. Check the registration quote before signing. [Account and network setup](siltcli.md)
+For this example, set `SILT_RPC` and `SILT_GENESIS` to your local network’s endpoint and genesis hash after it reaches that milestone. Use funded signing accounts in the same wallet directory. The commands below create a practice subnet and give its test token the ticker `VECTOR`. Pick another unused ticker throughout if that name is taken. Check the registration quote before signing. [Account and network setup](siltcli.md)
 
 ```sh
 ./siltcli subnets list

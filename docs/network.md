@@ -4,7 +4,7 @@ Silt is a universal incentive layer for any kind of task. Participants share one
 
 **SILT** is the native currency. It pays for securing the shared chain and serves as the currency in which every alpha token is traded. For example, a chain validator can earn SILT for confirming a block that contains a researcher's submission. The researcher can earn the research subnet's alpha if the submission meets its rules. These payments come from separate issuance schedules.
 
-Today you can join mainnet and mine SILT. While subnet registration is closed, you can explore subnet roles and payouts on a practice network. [Join mainnet](join.md) · [Try the subnet walkthrough](subnet-guide.md)
+Today you can join mainnet and mine SILT. While subnet registration is closed, you can explore subnet roles and payouts on a local network you run yourself. [Join mainnet](join.md) · [Try the subnet walkthrough](subnet-guide.md)
 
 ## What is public, and what stays private?
 

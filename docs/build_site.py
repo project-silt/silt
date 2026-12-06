@@ -194,7 +194,7 @@ def frame(slug, title, content, toc=()):
     if toc:
         right = '<aside class="toc"><p>On this page</p>' + "".join(f'<a href="#{escape(i)}">{escape(t)}</a>' for i,t in toc) + '</aside>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} · Silt Docs</title>
-<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=2"></script><link rel="stylesheet" href="docs.css?v=4"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=5"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="{NETWORK_HOME}" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
 <a class="paper" href="litepaper.html">Litepaper</a>
@@ -289,7 +289,7 @@ def main():
              ("siltcli","Use siltcli","Create an account, mine SILT and track your rewards from a terminal."),
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>You can run a mainnet node and mine SILT today. Subnet registration is closed during mining. The subnet and trading tutorials use practice networks. Under the planned upgrade, block 400,000 is the final mined block. Starting at block 400,001, Silt validators would finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP).</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>You can run a mainnet node and mine SILT today. Subnet registration is closed during mining. To test a subnet, start a local Silt network on your own computer. The hosted trading demo uses recorded orders. Under the planned upgrade, block 400,000 is the final mined block. Starting at block 400,001, Silt validators would finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP).</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
