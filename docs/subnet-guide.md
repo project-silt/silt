@@ -1,8 +1,10 @@
 # Subnet participation and rewards
 
-A subnet defines a task and pays people to do it. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
+Mainnet is open for mining. Subnet registration is still closed. You can follow this guide on a practice network using test funds.
 
-For a team that already runs a Bittensor subnet, start with one existing job and follow it from a miner's signed answer to the backer's first alpha withdrawal. The migration guide includes a working Stocktensor example and separate instructions for each role. [Bring a Bittensor subnet to Silt](bittensor-pilot.md)
+A subnet defines a task and pays people to do it in its own token, called alpha. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
+
+For a team that already runs a Bittensor subnet, start with one existing job and follow it from a miner's signed answer to the backer's first alpha withdrawal. The migration guide includes a local test using Stocktensor’s miner and validator software and separate instructions for each role. [Bring a Bittensor subnet to Silt](bittensor-pilot.md)
 
 | Role | What the participant does | Where earnings come from |
 | --- | --- | --- |
@@ -14,11 +16,11 @@ For a team that already runs a Bittensor subnet, start with one existing job and
 
 The same person can hold several roles. Running a chain node alone does not perform subnet work. Each subnet publishes how a miner obtains assignments, submits answers and finds the software its validators use.
 
-## Grading work on VECTOR
+## How a subnet grades work
 
-Suppose VECTOR pays miners to answer arithmetic questions. Its worker release defines the input format, a response deadline and the answer format. Graders know the expected answer. They reject missing or invalid responses and translate the accepted results into weights for the miners who supplied them. For four equally valuable questions, answers worth four points and one point can yield a row with weights in a 4-to-1 ratio. Yuma combines the validators’ rows and backing to determine the final distribution.
+Imagine a subnet that pays people to answer arithmetic questions. Its worker release defines the input format, a response deadline and the answer format. Graders know the expected answer. They reject missing or invalid responses and translate the accepted results into weights for the miners who supplied them. For four equally valuable questions, answers worth four points and one point can yield a row with weights in a 4-to-1 ratio. Yuma combines the validators’ rows and backing to determine the final distribution.
 
-At the end of a period, compare the miner awards, validator dividends and owner payment with the finalized epoch. Inspect the backer’s redeemable stake before and after that block. This connects a real grading decision to the tokens each participant receives. For signed requests and verified payouts using an external project’s own workers, see the [Stocktensor migration](bittensor-pilot.md#a-working-v11-example-with-stocktensor).
+At the end of a period, compare the miner awards, validator dividends and owner payment with the finalized epoch. Inspect the backer’s redeemable stake before and after that block. On a practice network, this lets you trace a grade through to the test tokens each participant receives. For signed requests and verified payouts using an external project’s own workers, see the [Stocktensor migration](bittensor-pilot.md#a-working-v11-example-with-stocktensor).
 
 ## Who can see the work and the scores?
 
@@ -34,7 +36,7 @@ During proof-of-work mining you can prepare your task and grading rules. Mainnet
 
 The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
 
-For this example, set `SILT_RPC` and `SILT_GENESIS` to the endpoint and genesis hash of a practice network that has passed that milestone. Use funded signing accounts in the same wallet directory. The example assumes the ticker VECTOR is available. Check the registration quote before signing. [Account and network setup](siltcli.md)
+For this example, set `SILT_RPC` and `SILT_GENESIS` to the endpoint and genesis hash of a practice network that has passed that milestone. Use funded signing accounts in the same wallet directory. The commands below create a practice subnet and give its test token the ticker `VECTOR`. Pick another unused ticker throughout if that name is taken. Check the registration quote before signing. [Account and network setup](siltcli.md)
 
 ```sh
 ./siltcli subnets list
@@ -60,7 +62,7 @@ Run `./siltcli subnets list` for the numeric subnet ID and `./siltcli subnets me
 ./siltcli subnet epoch VECTOR
 ```
 
-A permit controls whose weights are accepted or used under the selected policy. Enrollment alone cannot guarantee grading income. A Yuma subnet with zero issuance and zero stake bootstraps its first populated window by sharing the participant budget equally among admitted UIDs. Each UID gets a share, so open admission can give one person several shares. Earnings from that period can establish the first stake. An owner can also bootstrap through a runtime-checked task before enabling Yuma, as VECTOR did.
+A permit controls whose weights are accepted or used under the selected policy. Enrollment alone cannot guarantee grading income. A Yuma subnet with zero issuance and zero stake bootstraps its first populated window by sharing the participant budget equally among admitted UIDs. Each UID gets a share, so open admission can give one person several shares. Earnings from that period can establish the first stake. An owner can also bootstrap through a runtime-checked task before enabling Yuma.
 
 | Scoring mode | How it treats grades |
 | --- | --- |

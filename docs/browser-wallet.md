@@ -35,7 +35,7 @@ During PoW, watch-only and signing accounts can show free SILT and pending minin
 
 ## Send and pay a fee with alpha
 
-Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. For example, a GAMMA holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
+Open **Send**, choose the asset, choose a saved Silt account or paste a receiving address and enter the amount. To try an alpha-funded fee, use an account holding the alpha, choose **Subnet token** under **Fee source** in the fee options, then enter the **Fee token**. In a practice network example using a token called GAMMA, a holder can send GAMMA with zero SILT when there is sufficient spendable GAMMA for the transfer and fee, and buyers have placed funded GAMMA bids.
 
 Review the amount to send, maximum alpha that can be sold for the fee, minimum sale price, quoted SILT change and expiry. If a fee quote is unavailable, the wallet stops before asking for a signature. With a usable quote, enter the vault password and choose **Sign and submit**. Follow the receipt until finalization. If the quote expires or the book changes, review the new terms. [Alpha Market fees](alpha-markets.md#pay-network-fees-with-alpha)
 

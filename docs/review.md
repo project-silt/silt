@@ -16,7 +16,7 @@ Two operator decisions matter here. The founding validators compare and pin the 
 
 ## Bringing a subnet to Silt
 
-In the Stocktensor migration, an upstream miner served forecasts and an upstream validator scored them. The Silt adapter authenticated the worker identities and submitted the grades. The miner earned 1.025 STOCK, the validator earned 1.014207002, the staker earned 0.010792998 in dividends, and the owner earned 0.45. The staker then unstaked into a spendable STOCK balance with an empty order book and paid the transaction fee in SILT. The example uses local market inputs. Each new subnet still needs to test its own admission, transport and scoring code. [Migration walkthrough](bittensor-pilot.md) · [Finalized balances and receipts](../substrate/localnet/verified-stocktensor-migration.json)
+In a migration test on a local Silt network, an upstream miner served forecasts and an upstream validator scored them. The Silt adapter authenticated the worker identities and submitted the grades. The miner earned 1.025 STOCK, the validator earned 1.014207002, the staker earned 0.010792998 in dividends, and the owner earned 0.45. The staker then unstaked into a spendable STOCK balance with an empty order book and paid the transaction fee in SILT. The example uses local market inputs. Each new subnet still needs to test its own admission, transport and scoring code. [Migration walkthrough](bittensor-pilot.md) · [Finalized balances and receipts](../substrate/localnet/verified-stocktensor-migration.json)
 
 ## Wallet and CLI
 

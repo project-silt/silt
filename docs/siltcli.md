@@ -141,7 +141,7 @@ An accepted unstake makes that SILT spendable in the same transaction. New backi
 
 ## Hold or stake alpha
 
-The founding software opens registration after its first finalized NPoS block. These commands can be tried on a practice network that has reached that point. Each subnet has a numeric ID, a ticker and its own alpha balances. For an existing GAMMA subnet, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
+The founding software opens registration after its first finalized NPoS block. These commands can be tried on a practice network that has reached that point. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
 
 ```sh
 siltcli --account backer subnet balance GAMMA

@@ -1,6 +1,6 @@
 # The Alpha Market
 
-The Alpha Market is Silt's on-chain exchange. Each subnet token has one trading pair against SILT. For example, GAMMA/SILT and VECTOR/SILT each have their own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller.
+The Alpha Market is Silt's on-chain exchange. Mainnet subnet registration is closed during mining. This guide uses GAMMA and VECTOR as example token names to show how trading works on a practice network. Each subnet token has one trading pair against SILT. For example, GAMMA/SILT and VECTOR/SILT each have their own order book within the same market. A bid on GAMMA/SILT offers SILT to buy GAMMA. An ask offers GAMMA for sale. The chain reserves the offered funds when an order is placed, and a match transfers them between the buyer and seller.
 
 Participants supply the bids and asks. There are no liquidity pools or protocol deposits. New SILT pays for chain security. When a pair has no funded orders on the opposite side, a trader can post an offer and wait for a counterparty.
 

@@ -104,7 +104,7 @@ siltcli --account backer unstake 1
 </code></pre>
 <p>An accepted unstake makes that SILT spendable in the same transaction. New backing may take an election to earn rewards. A validator missing from the rewarded proof earns nothing for that checkpoint, and its nominators keep their principal. A validator removing its own backing uses <code>unstake AMOUNT --self-bond</code>. An exit that would leave too little eligible backing can be refused. Wait for another candidate to qualify before retrying.</p>
 <h2 id="hold-or-stake-alpha">Hold or stake alpha</h2>
-<p>The founding software opens registration after its first finalized NPoS block. These commands can be tried on a practice network that has reached that point. Each subnet has a numeric ID, a ticker and its own alpha balances. For an existing GAMMA subnet, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.</p>
+<p>The founding software opens registration after its first finalized NPoS block. These commands can be tried on a practice network that has reached that point. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.</p>
 <pre><code class="language-sh">siltcli --account backer subnet balance GAMMA
 siltcli subnet validators GAMMA
 siltcli --account backer subnet stake GAMMA &quot;$SUBNET_VALIDATOR&quot; 1
