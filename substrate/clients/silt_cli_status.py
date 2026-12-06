@@ -2,7 +2,7 @@
 import hashlib
 import struct
 
-from sdk_wallet import supports_runtime, MAX_EXTRINSIC_BYTES, extrinsic_bytes, iter_storage_pages, normalize_hash, require
+from sdk_wallet import scp_wallet_state, supports_runtime, MAX_EXTRINSIC_BYTES, extrinsic_bytes, iter_storage_pages, normalize_hash, require
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Params").
 PARAMS_KEY = "0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f"
@@ -196,8 +196,10 @@ def status(chain, account_hex=None):
             raise ValueError("the finalized state has been pruned. Use an RPC node that retains finalized "
                              "state to check staking status.")
     params = launch_params(chain, block)
+    scp = scp_wallet_state(chain, version, block, bytes.fromhex(normalize_hash(account_hex)[2:]) if account_hex else bytes(32))
+    private_scp = scp["active"]
     launch_count = state["minSigners"]
-    if version["specVersion"] >= 28:
+    if not private_scp and version["specVersion"] >= 28:
         stored = chain.call("state_getStorage", MIN_LAUNCH_KEY, block)
         if stored is not None:
             field = Scale(stored)
@@ -205,7 +207,7 @@ def status(chain, account_hex=None):
             field.finish()
             require(state["minSigners"] <= launch_count <= params["seats"], "invalid founding validator count")
     result = {"chain": chain.call("system_chain"), "genesis": chain.genesis,
-              "phase": "PoS" if state["pos"] else "PoW",
+              "phase": ("SCP" if private_scp else "PoS") if state["pos"] else "PoW",
               "best": {"height": best_height, "hash": best_block},
               "finalized": {"height": final_height, "hash": final_block},
               "snapshot": {"height": height, "hash": block, "finalized": block == final_block},
@@ -219,10 +221,22 @@ def status(chain, account_hex=None):
               "minimumLaunchValidators": launch_count,
               "minSigningStakeGrains": state["minSigningStakeGrains"], "account": None,
               "signing": None}
+    if private_scp:
+        result["handoff"] = "SCP"
+        for key in ("seats", "minimumBondGrains", "electedCount", "minSigners", "minimumLaunchValidators",
+                    "minSigningStakeGrains", "firstElectionHeight", "earliestElectionHeight"):
+            result.pop(key)
     if account_hex is not None:
         account = normalize_hash(account_hex)[2:]
         funds = chain.query({"Account": {"account": list(bytes.fromhex(account))}}, block)
         stake = funds["stake"]
+        if private_scp:
+            result["account"] = dict(id=account, freeGrains=funds["free"], bondedGrains=stake["bonded"],
+                nominatedGrains=stake["nomination"][0] if stake["nomination"] else 0,
+                **pending_rewards(chain, account, height, block, params["maturityBlocks"], state["terminalMiningHeight"]))
+            if version["specVersion"] >= 41:
+                result["account"].update(attendanceBondedAt=scp["bonded_at"], attendancePurchasePlan=scp["attendance_plan"])
+            return result
         key = bytes(stake["signing_key"]).hex()
         require(len(key) == 64, "invalid signing account")
         owner = account
@@ -241,7 +255,8 @@ def status(chain, account_hex=None):
                              "elected": elected, "signingFor": owner if owner != account else None,
                              "electedBackingGrains": state["committee"][key] if elected else 0,
                              **pending_rewards(chain, account, height, block, params["maturityBlocks"], state["terminalMiningHeight"])}
-        result["signing"] = signing_evidence(chain, final_height, final_block, key)
+        if not private_scp:
+            result["signing"] = signing_evidence(chain, final_height, final_block, key)
     return result
 
 
@@ -251,6 +266,21 @@ def format_status(report):
              f"Genesis hash    {report['genesis']}",
              f"Best block {best['height']}   Finalized block {final['height']}",
              f"Finalized hash  {final['hash']}"]
+    if report.get("handoff") == "SCP":
+        end = report["earliestTerminalHeight"]
+        lines.append(f"Last mining block {end}. SCP quorum certificates finalize blocks from {end + 1}.")
+        if report["account"]:
+            acct = report["account"]
+            lines.append(f"Wallet  {report.get('address') or acct['id']}")
+            lines.append(f"Free balance  {silt_amount(acct['freeGrains'])}")
+            if "attendanceBondedAt" in acct:
+                bonded_at = acct["attendanceBondedAt"]
+                lines.append(f"SCP attendance  Bonded at block {bonded_at}" if bonded_at is not None else "SCP attendance  Not enrolled")
+            if acct["bondedGrains"] or acct["nominatedGrains"]:
+                lines.append(f"Legacy bond {silt_amount(acct['bondedGrains'])}   Nominations {silt_amount(acct['nominatedGrains'])}")
+            if acct["immatureGrains"]:
+                lines.append(f"Pending mining rewards  {silt_amount(acct['immatureGrains'])}")
+        return "\n".join(lines)
     if not snap["finalized"]:
         lines.append(f"Account and election state at provisional mined tip {snap['height']}.")
     first, end = report["firstElectionHeight"], report["terminalMiningHeight"]

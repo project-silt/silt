@@ -23,6 +23,7 @@ use std::{
 };
 
 pub const ENGINE: [u8; 4] = *b"SILT";
+pub(crate) const SCP_ANCHOR_KEY: &[u8] = b"silt-sdk/private-scp-anchor/v1";
 const ANCHOR_KEY: &[u8] = b"silt-sdk/first-election/v1";
 // A staking block may carry the digest that FRAME independently regenerates
 // when executing its authorized code update. Mining seals remain distinct.
@@ -169,6 +170,10 @@ pub struct ImportVerifier {
     pub client: Arc<Client>,
     backend: Arc<sc_service::TFullBackend<Block>>,
     anchor: Option<LaunchAnchor>,
+    #[cfg(feature = "private-scp")]
+    pub(crate) scp: Option<Arc<silt_consensus::scp::Anchor>>,
+    #[cfg(feature = "private-scp")]
+    pub(crate) scp_import_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl ImportVerifier {
@@ -200,6 +205,22 @@ impl ImportVerifier {
         backend: Arc<sc_service::TFullBackend<Block>>,
         requested: Option<LaunchAnchor>,
     ) -> Result<Self, String> {
+        Self::open(client, backend, requested, None)
+    }
+
+    pub(crate) fn open(
+        client: Arc<Client>,
+        backend: Arc<sc_service::TFullBackend<Block>>,
+        requested: Option<LaunchAnchor>,
+        private_anchor: Option<&[u8]>,
+    ) -> Result<Self, String> {
+        let stored = client.get_aux(SCP_ANCHOR_KEY).map_err(|e| e.to_string())?;
+        #[cfg(not(feature = "private-scp"))]
+        if stored.is_some() || private_anchor.is_some() {
+            return Err("this database requires the private SCP node build".into());
+        }
+        #[cfg(feature = "private-scp")]
+        let scp = crate::private_scp::load(&client, stored.as_deref(), private_anchor)?;
         let old = client
             .get_aux(ANCHOR_KEY)
             .map_err(|e| e.to_string())?
@@ -221,9 +242,22 @@ impl ImportVerifier {
             client,
             backend,
             anchor: old.or(requested),
+            #[cfg(feature = "private-scp")]
+            scp,
+            #[cfg(feature = "private-scp")]
+            scp_import_lock: Default::default(),
         };
         verifier.resume_finality()?;
         Ok(verifier)
+    }
+
+    pub(crate) fn justification_engine(&self, height: u32) -> [u8; 4] {
+        #[cfg(feature = "private-scp")]
+        if self.scp.is_some() && height > silt_consensus::scp::TERMINAL_HEIGHT {
+            return silt_consensus::scp::ENGINE;
+        }
+        let _ = height;
+        ENGINE
     }
 
     pub fn state(&self, hash: H256) -> Result<ConsensusState, String> {
@@ -358,6 +392,10 @@ impl ImportVerifier {
 
     /// Terminal height and election are derived from funded state; they may move together.
     pub fn ballot_context(&self, branch: H256) -> Result<Ballot, String> {
+        #[cfg(feature = "private-scp")]
+        if self.scp.is_some() {
+            return Err("private SCP chain does not use the NPoS ballot protocol".into());
+        }
         let state = self.state(branch)?;
         let info = self.client.info();
         if info.finalized_number != 0
@@ -482,6 +520,18 @@ impl ImportVerifier {
         bytes: &[u8],
         mined: bool,
     ) -> Result<(), String> {
+        if *header.number() > 400_000
+            && self
+                .client
+                .runtime_api()
+                .version(*header.parent_hash())
+                .map_err(|e| e.to_string())?
+                .spec_name
+                .as_ref()
+                == "silt-scp-lab"
+        {
+            return Err("NPoS checkpoints cannot certify private SCP blocks".into());
+        }
         if bytes.len() > MAX_CERTIFICATE_BYTES {
             return Err("oversized Silt justification".into());
         }
@@ -576,8 +626,11 @@ impl ImportVerifier {
             return Err("invalid mining seal".into());
         };
         let nonce = u64::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())?;
-        let [DigestItem::PreRuntime(ENGINE, data)] = header.digest().logs.as_slice() else {
-            return Err("expected one timed mining digest".into());
+        let data = match header.digest().logs.as_slice() {
+            [DigestItem::PreRuntime(ENGINE, data)] => data,
+            #[cfg(feature = "private-scp-v40")]
+            [DigestItem::PreRuntime(ENGINE, data), DigestItem::RuntimeEnvironmentUpdated] => data,
+            _ => return Err("expected one timed mining digest".into()),
         };
         let (timestamp, difficulty) =
             <(u64, u32)>::decode_all(&mut &data[..]).map_err(|e| e.to_string())?;
@@ -632,6 +685,29 @@ impl Verifier<Block> for ImportVerifier {
                 || self.ancestor(parent, info.finalized_number)? != info.finalized_hash)
         {
             return Err("new block does not extend finalized history".into());
+        }
+        #[cfg(feature = "private-scp")]
+        if let Some(anchor) = &self.scp {
+            let terminal = silt_consensus::scp::TERMINAL_HEIGHT;
+            if height > terminal {
+                self.check_scp_import(&mut block, anchor)?;
+                return Ok(block);
+            }
+            if height == terminal && hash.0 != anchor.terminal() {
+                return Err("terminal PoW block disagrees with the private launch anchor".into());
+            }
+        }
+        if height > 400_000
+            && self
+                .client
+                .runtime_api()
+                .version(parent)
+                .map_err(|e| e.to_string())?
+                .spec_name
+                .as_ref()
+                == "silt-scp-lab"
+        {
+            return Err("this private runtime requires its pinned SCP import profile".into());
         }
         let state = self.state(parent)?;
         let mined = !state.pos_active && state.terminal_height.is_none_or(|last| height <= last);
@@ -698,7 +774,7 @@ impl JustificationImport<Block> for ImportVerifier {
         proof: Justification,
     ) -> Result<(), Self::Error> {
         let bad = |msg: &str| sp_consensus::Error::ClientImport(msg.to_owned());
-        if proof.0 != ENGINE {
+        if proof.0 != self.justification_engine(number) {
             return Err(bad("unknown justification engine"));
         }
         let header = self

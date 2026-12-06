@@ -17,7 +17,7 @@ function fixture() {
     if(method==="chain_getBlockHash")return hash(args[0]);
     if(method==="chain_getFinalizedHead")return hash(state.height);
     if(method==="chain_getHeader")return {number:"0x"+state.height.toString(16)};
-    if(method==="state_getRuntimeVersion")return {specName:"silt-sdk",specVersion:state.version ?? 14,transactionVersion:1};
+    if(method==="state_getRuntimeVersion")return {specName:state.version>=32?"silt-pq":"silt-sdk",specVersion:state.version ?? 14,transactionVersion:1};
     if(method==="author_submitExtrinsic") { state.signed.push(args[0]); return hash(4); }
     if(method==="state_getStorage") {
       if(args[0]==="0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f")
@@ -28,6 +28,7 @@ function fixture() {
     if(args[0]==="SiltStakeExitApi_active")return state.exitMode;
     if(args[0]==="SiltApi_consensus_state")return wire(0,0,1);
     const data=Buffer.from(args[1].slice(2),"hex"), kind=data[0];
+    if(kind===101)return wire(101,state.payee ?? 0);
     if(kind===0)return wire(0,le(0,56),0,le(state.fee));
     if(kind===1){
       const self=data.subarray(1).toString("hex")===who;
@@ -137,7 +138,7 @@ test("zero SILT alpha deposit reserves the fee slice and preserves reviewed limi
   assert.equal(r.request.fee.maxTokens,"10000000");
   assert.equal(r.request.amount,"20000000");
   state.alpha--;
-  await assert.rejects(submitStake(call,r,{account:who}),e=>e.mayHaveBeenSubmitted===false && /spendable alpha/.test(e.message));
+  await assert.rejects(submitStake(call,r,{account:who}),e=>e.mayHaveBeenSubmitted===false && /free alpha balance/.test(e.message));
   state.emptyBook=true;
   await assert.rejects(reviewStake(call,args),/funded bids/);
   assert.deepEqual(state.signed,[]);
@@ -181,4 +182,23 @@ test("subnet staking shows published and earning-window commissions, validates p
   await assert.rejects(reviewStake(call,{...alpha,operation:"delegate",amountInput:"0.07"}),/exceeds.*alpha/);
   state.free=999999;await assert.rejects(reviewStake(call,{...alpha,operation:"delegate"}),/network fee/);
   state.shares=0;await assert.rejects(readStake(snapshot(),who,"GAMMA"),/share ledger/);
+});
+
+test("reward destinations are version-gated, checked against the ledger and bound to one staking approval", async () => {
+  const {state,call,snapshot}=fixture();
+  Object.assign(state,{version:33,exitMode:"0x01"});
+  assert.equal((await readStake(snapshot(),who)).canChoosePayee,false);
+  await assert.rejects(reviewStake(call,{...opts,operation:"nominate",destination:"Staked"}),/does not support/);
+  state.version=34;
+  const plan=await reviewStake(call,{...opts,operation:"nominate",destination:"Staked"});
+  assert.deepEqual(plan.request,{genesis:opts.genesis,nonce:"3",operation:"nominate",validator:val,amount:"20000000",destination:"Staked"});
+  const changed=await reviewStake(call,{...opts,operation:"setPayee",destination:"Staked"});
+  assert.deepEqual(changed.request,{genesis:opts.genesis,nonce:"3",operation:"setPayee",destination:"Staked"});
+  state.payee=1;
+  await assert.rejects(submitStake(call,changed,{account:who}),/already selected/);
+  const cash=await reviewStake(call,{...opts,operation:"setPayee",destination:"Free"});
+  assert.equal(cash.previousDestination,"Staked");
+  state.payee=2;
+  await assert.rejects(readStake(snapshot(),who));
+  assert.deepEqual(state.signed,[]);
 });

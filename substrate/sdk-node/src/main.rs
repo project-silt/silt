@@ -24,6 +24,10 @@ struct Cli {
     /// Sign only when this private ML-DSA seed is elected by the funded Silt state.
     #[arg(long)]
     validator_key: Option<PathBuf>,
+    /// Pin a private experimental SCP trust file on the local test chain.
+    #[cfg(feature = "private-scp")]
+    #[arg(long, conflicts_with_all = ["election_anchor","validator_key"])]
+    private_scp_anchor: Option<PathBuf>,
 }
 
 #[derive(Subcommand)]
@@ -92,12 +96,13 @@ fn configure_listeners(network: &mut NetworkParams) -> sc_cli::Result<()> {
             "WebRTC/DTLS is disabled in this Silt release. Use a TCP listen address.".into(),
         ));
     }
+    network.no_mdns = true;
     if network.listen_addr.is_empty() {
         // Upstream can implicitly open UDP/WebRTC listeners on observer nodes.
         let port = network.port.unwrap_or_else(<()>::p2p_listen_port);
         network.listen_addr = [
-            Protocol::Ip4(std::net::Ipv4Addr::UNSPECIFIED),
-            Protocol::Ip6(std::net::Ipv6Addr::UNSPECIFIED),
+            Protocol::Ip4(std::net::Ipv4Addr::LOCALHOST),
+            Protocol::Ip6(std::net::Ipv6Addr::LOCALHOST),
         ]
         .into_iter()
         .map(|ip| Multiaddr::empty().with(ip).with(Protocol::Tcp(port)))
@@ -144,6 +149,8 @@ fn main() -> sc_cli::Result<()> {
             cli.mine_until,
             cli.election_anchor,
             cli.validator_key.as_deref(),
+            #[cfg(feature = "private-scp")]
+            cli.private_scp_anchor.as_deref(),
         )
     })?)
 }

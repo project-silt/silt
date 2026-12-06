@@ -31,6 +31,12 @@ impl Signer {
             signature: sig.to_vec(),
         }
     }
+    pub fn sign_scp_attendance(&self, genesis: &Hash, height: u32, hash: &Hash) -> Vote {
+        self.sign(b"silt-scp/parent-attendance/v1", &(genesis, height, hash).encode())
+    }
+    pub fn sign_scp_manifest(&self, genesis: &Hash, height: u32, hash: &Hash, count: u32, root: &Hash) -> Vote {
+        self.sign(b"silt-scp/attendance-manifest/v1", &(genesis, height, hash, count, root).encode())
+    }
     pub fn sign_action(&self, genesis: &Hash, payload: &[u8]) -> Vote {
         self.sign(ACTION_DOMAIN, &(genesis, payload).encode())
     }

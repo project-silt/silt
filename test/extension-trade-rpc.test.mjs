@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {market,orderPageView,turnOrderPage} from "../tools/browser-extension/network.js";
 import {reviewTrade, submitTrade} from "../tools/browser-extension/trade-rpc.js";
+import * as privateWalletTrade from "../tools/silt-wallet/apps/extension/src/ui/domains/Silt/chain/trade-rpc.js";
 import {reviewTransfer, submitTransfer, transferGrains} from "../tools/browser-extension/send-rpc.js";
 
 const account = "01".repeat(32), other = "02".repeat(32);
@@ -21,7 +22,7 @@ function fixture(overrides = {}) {
     if (method === "chain_getBlockHash") return hash(params[0]);
     if (method === "chain_getFinalizedHead") return hash(s.height);
     if (method === "chain_getHeader") return {number:"0x" + s.height.toString(16)};
-    if (method === "state_getRuntimeVersion") return {specName:"silt-sdk", specVersion:s.version ?? 11, transactionVersion:1};
+    if (method === "state_getRuntimeVersion") return {specName:s.specName ?? "silt-sdk", specVersion:s.version ?? 11, transactionVersion:1};
     if (method === "author_submitExtrinsic") { s.sent.push(params[0]); return s.returned ?? signed.extrinsic_hash; }
     assert.equal(method,"state_call"); assert.equal(params[2],hash(s.height));
     if (params[0] === "SiltApi_consensus_state") return wire(0,0,s.pos ? 1 : 0);
@@ -88,7 +89,7 @@ test("transfers retain grain precision and refund an alpha fee sale without spen
   assert.equal(review.request.fee.maxTokens,"11112000");
   assert.equal(review.feeQuote.nativeChange,"80");
   s.alpha--;
-  await assert.rejects(submitTransfer(call,review,signed), error => error.mayHaveBeenSubmitted === false && /Insufficient/.test(error.message));
+  await assert.rejects(submitTransfer(call,review,signed), error => error.mayHaveBeenSubmitted === false && /free GAMMA balance/.test(error.message));
   s.alpha++; s.bids=[];
   await assert.rejects(reviewTransfer(call,input),/funded bids/);
   await assert.rejects(submitTransfer(call,review,signed), error => error.mayHaveBeenSubmitted === false && /funded bids/.test(error.message));
@@ -102,7 +103,7 @@ test("transfer preflight keeps a native fee native and checks the sender nonce a
   const review = await reviewTransfer(call,input);
   assert.equal(review.feeQuote,undefined);
   s.free--;
-  await assert.rejects(submitTransfer(call,review,signed), /Insufficient/);
+  await assert.rejects(submitTransfer(call,review,signed), /free SILT balance/);
   s.free++; s.nonce++;
   await assert.rejects(submitTransfer(call,review,signed), /changed/);
   s.nonce--;
@@ -204,9 +205,9 @@ test("passive orders and cancellation review funded backing, price ticks and ide
   assert.equal(result.side,"Sell"); assert.equal(result.total,"50000000");
   await assert.rejects(reviewTrade(call,{...cancel,orderId:"3"}),/no longer open/);
   s.alpha=1000;
-  await assert.rejects(reviewTrade(call,ask),/spendable alpha/);
+  await assert.rejects(reviewTrade(call,ask),/free alpha balance/);
   s.free=0;
-  await assert.rejects(reviewTrade(call,cancel),/SILT for the transaction fee/);
+  await assert.rejects(reviewTrade(call,cancel),/free SILT balance is too low for the network fee/);
 });
 
 test("recheck prevents stale review and permits price improvements while using the originally signed maximum",async () => {
@@ -227,6 +228,25 @@ test("recheck prevents stale review and permits price improvements while using t
   s.returned=hash(666);
   await assert.rejects(submitTrade(call,r,signed),e=>e.mayHaveBeenSubmitted!==false);
   assert.deepEqual(s.sent,[signed.extrinsic,signed.extrinsic]);
+});
+
+test("the private v37 browser wallet rechecks both sides and sends the original signed order on improvement", async () => {
+  for (const operation of ["buy", "sell"]) {
+    const {call,s} = fixture({version:37, specName:"silt-pq", asks:[[3,other,100,2000000000]],
+      bids:[[4,other,100,2000000000]]});
+    const book = operation === "buy" ? s.asks : s.bids;
+    const review = await privateWalletTrade.reviewTrade(call, {...args, operation});
+    s.height++;
+    book[0][3] = 1000000000;
+    await assert.rejects(privateWalletTrade.submitTrade(call,review,signed), e => e.mayHaveBeenSubmitted === false);
+    book[0][3] = 2000000000;
+    book[0][2] = operation === "buy" ? 101 : 99;
+    await assert.rejects(privateWalletTrade.submitTrade(call,review,signed), e => e.mayHaveBeenSubmitted === false);
+    assert.deepEqual(s.sent, []);
+    book[0][2] = operation === "buy" ? 99 : 101;
+    assert.equal(await privateWalletTrade.submitTrade(call,review,signed), signed.extrinsic_hash);
+    assert.deepEqual(s.sent, [signed.extrinsic]);
+  }
 });
 
 test("stale cancellation or newly crossing passive order are rejected before broadcast",async () => {
@@ -301,4 +321,26 @@ test("v22 stops browsing when two replies for a pinned page disagree",async()=>{
   const book=await market({at:hash(s.height),height:s.height,version:22,genesis:args.genesis,call},"GAMMA",account);
   s.bids.pop();
   await assert.rejects(turnOrderPage(book,"Buy",null,true),/Inconsistent pinned order page/);
+});
+
+test("exact sell skips own bids and prices only the bid quantity left after the fee sale", async () => {
+  const {call,s} = fixture({version:22, free:0, asks:[], bids:[
+    [1,account,120,200000000], [2,other,90,11112000], [3,other,80,5000000],
+  ], feeFills:[[2,90,11112000]]});
+  const input = {...args, operation:"sell", quantityInput:"0.005", priceInput:"0.08", feeChoice:{mode:"token",ticker:"GAMMA"}};
+  const review = await reviewTrade(call,input);
+  assert.equal(review.request.price,"80");
+  assert.equal(review.feeQuote.tokensSold,"11112000");
+  assert.equal(review.total,"400000");
+  await assert.rejects(reviewTrade(call,{...input,priceInput:"0.081"}),/below your minimum/);
+  await assert.rejects(reviewTrade(call,{...input,quantityInput:"0.005001"}),/enough funded bids/);
+  s.bids[2][2]=79;
+  await assert.rejects(submitTrade(call,review,signed),e=>e.mayHaveBeenSubmitted===false);
+  assert.deepEqual(s.sent,[]);
+});
+
+test("a wallet buy respects the imported maximum price even before confirmation", async () => {
+  const {call} = fixture({version:22});
+  await assert.rejects(reviewTrade(call,{...args,priceInput:"0.109"}),/exceed your maximum/);
+  assert.equal((await reviewTrade(call,{...args,priceInput:"0.11"})).request.price,"110");
 });

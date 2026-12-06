@@ -67,16 +67,30 @@ impl ImportVerifier {
         proof: Justification,
         clear_pending: bool,
     ) -> Result<(), String> {
-        if proof.0 != ENGINE {
-            return Err("unknown justification engine".into());
-        }
         let header = self
             .client
             .header(hash)
             .map_err(|e| e.to_string())?
             .ok_or("unknown checkpoint")?;
+        if proof.0 != self.justification_engine(*header.number()) {
+            return Err("unknown justification engine".into());
+        }
         let initial = self.client.info();
         if *header.number() > initial.finalized_number {
+            #[cfg(feature = "private-scp")]
+            if let Some(anchor) = &self.scp {
+                if *header.number() > silt_consensus::scp::TERMINAL_HEIGHT {
+                    self.check_scp_parent(&header, anchor)?;
+                    anchor.verify(*header.number(), &hash.0, &proof.1)?;
+                    return self.finalize_checked(
+                        hash,
+                        *header.number(),
+                        proof,
+                        initial.finalized_hash,
+                        clear_pending,
+                    );
+                }
+            }
             let mined = matches!(
                 header.digest().logs.last(),
                 Some(DigestItem::Seal(ENGINE, _))
@@ -404,16 +418,39 @@ impl BlockImport<Block> for ImportVerifier {
         if !matches!(block.state_action, StateAction::Execute) || block.body.is_none() {
             return Err(bad("Silt import requires complete, executed blocks".into()));
         }
+        #[cfg(feature = "private-scp")]
+        let _scp_guard = if self.scp.is_some() {
+            Some(self.scp_import_lock.lock().await)
+        } else {
+            None
+        };
         self.finish_pending().map_err(bad)?;
+        #[cfg(feature = "private-scp")]
+        if let Some(anchor) = self
+            .scp
+            .as_ref()
+            .filter(|_| *block.header.number() > silt_consensus::scp::TERMINAL_HEIGHT)
+        {
+            // Queue and operator RPC can deliver the same height concurrently.
+            // Recheck finality under the shared lock before writing the recovery marker.
+            if *block.header.number() <= self.client.info().finalized_number {
+                return Err(bad("SCP height already finalized".into()));
+            }
+            if !block.post_digests.is_empty() || block.post_hash() != block.header.hash() {
+                return Err(bad("unexpected post-consensus SCP digest or hash".into()));
+            }
+            self.check_scp_import(&mut block, anchor).map_err(bad)?;
+        }
         let hash = block.post_hash();
         let proof = if block.finalized {
             let j = block
                 .justifications
                 .take()
                 .ok_or_else(|| bad("missing verified certificate".into()))?;
+            let engine = self.justification_engine(*block.header.number());
             let proof = (
-                ENGINE,
-                j.get(ENGINE)
+                engine,
+                j.get(engine)
                     .ok_or_else(|| bad("missing Silt certificate".into()))?
                     .clone(),
             );

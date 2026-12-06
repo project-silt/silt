@@ -185,6 +185,30 @@ pub enum Query {
     #[cfg(feature = "staking-payee-wire")]
     #[codec(index = 101)]
     StakePayee { account: Account },
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 102)]
+    SubnetStartSchedule {netuid: u64},
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 103)]
+    LastSubnetRegistration {owner: Account},
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 104)]
+    SubnetRegistrationReceipt {owner: Account, nonce: u64},
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 105)]
+    Serving {asset: AssetId, hotkey: Account},
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 106)]
+    SubnetIdentity {netuid: u64},
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 107)]
+    SubnetServingRateLimit {asset: AssetId},
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 108)]
+    SubnetOwnerHotkey {netuid: u64},
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 109)]
+    MechWeightDelegate {asset: AssetId, mechanism: u8, hotkey: Account},
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
@@ -298,6 +322,30 @@ pub enum Answer {
     #[cfg(feature = "staking-payee-wire")]
     #[codec(index = 101)]
     StakePayee(staking::payee::Destination),
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 102)]
+    SubnetStartSchedule(Option<subnets::lifecycle::StartSchedule>),
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 103)]
+    LastSubnetRegistration(Option<subnets::lifecycle::Registration>),
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 104)]
+    SubnetRegistrationReceipt(Option<subnets::lifecycle::Registration>),
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 105)]
+    Serving(Option<crate::epochs::serving::View>),
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 106)]
+    SubnetIdentity(Option<subnets::identity::Identity>),
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 107)]
+    SubnetServingRateLimit(Option<u64>),
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 108)]
+    SubnetOwnerHotkey(Option<crate::epochs::owner_hotkey::View>),
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 109)]
+    MechWeightDelegate(Option<Account>),
 }
 
 fn preview_relay(call: crate::epochs::EpochCall) -> Answer {
@@ -311,6 +359,37 @@ fn preview_relay(call: crate::epochs::EpochCall) -> Answer {
 
 pub fn execute(query: Query) -> Answer {
     match query {
+        #[cfg(feature = "serving-v36")]
+        Query::MechWeightDelegate {asset, mechanism, hotkey} =>
+            Answer::MechWeightDelegate(crate::epochs::weight_delegates::get(&asset, mechanism, &hotkey)),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        Query::MechWeightDelegate {..} => Answer::Error("weight delegate lookup requires runtime v36".into()),
+        #[cfg(feature = "serving-v36")]
+        Query::SubnetOwnerHotkey {netuid} => Answer::SubnetOwnerHotkey(crate::epochs::owner_hotkey::read(netuid)),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        Query::SubnetOwnerHotkey {..} => Answer::Error("owner hotkey lookup requires runtime v36".into()),
+        #[cfg(feature = "serving-v36")]
+        Query::SubnetServingRateLimit {asset} =>
+            Answer::SubnetServingRateLimit(crate::epochs::serving::subnet_limit(&asset)),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        Query::SubnetServingRateLimit {..} => Answer::Error("subnet serving rate requires runtime v36".into()),
+        #[cfg(feature = "serving-v36")]
+        Query::SubnetIdentity {netuid} => Answer::SubnetIdentity(subnets::identity::read(netuid)),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        Query::SubnetIdentity {..} => Answer::Error("subnet identity requires runtime v36".into()),
+        #[cfg(feature = "serving-v36")]
+        Query::Serving {asset, hotkey} => Answer::Serving(crate::epochs::serving::read(&asset, &hotkey)),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        Query::Serving {..} => Answer::Error("endpoint details require runtime v36".into()),
+        #[cfg(feature = "subnet-start-v35")]
+        Query::SubnetStartSchedule {netuid} => Answer::SubnetStartSchedule(subnets::lifecycle::schedule(netuid, frame_system::Pallet::<Runtime>::block_number())),
+        #[cfg(feature = "subnet-start-v35")]
+        Query::LastSubnetRegistration {owner} => Answer::LastSubnetRegistration(subnets::lifecycle::last_registration(&owner)),
+        #[cfg(feature = "subnet-start-v35")]
+        Query::SubnetRegistrationReceipt {owner, nonce} => Answer::SubnetRegistrationReceipt(subnets::lifecycle::registration_receipt(&owner, nonce)),
+        #[cfg(all(feature = "subnet-start-wire", not(feature = "subnet-start-v35")))]
+        Query::SubnetStartSchedule {..} | Query::LastSubnetRegistration {..} | Query::SubnetRegistrationReceipt {..} =>
+            Answer::Error("owner network activation requires runtime v35".into()),
         #[cfg(feature = "staking-payee-v34")]
         Query::StakePayee { account } => Answer::StakePayee(staking::payee::get(&account)),
         #[cfg(all(feature = "staking-payee-wire", not(feature = "staking-payee-v34")))]

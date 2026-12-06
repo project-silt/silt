@@ -545,3 +545,34 @@ fn four_full_electorates_fit_one_fallback_suspension_bucket() {
     }
     assert!(bucket.try_push([255; 32]).is_err());
 }
+
+#[cfg(feature = "private-scp-v40")]
+#[test]
+fn migrated_mining_positions_exit_under_their_original_owner() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let spec = spec(1);
+        SessionsEnabled::<Runtime>::put(true);
+        instant::initialize_genesis();
+        Bonds::<Runtime>::insert(A, 100);
+        Nominees::<Runtime>::insert(N, (80, Targets::try_from(vec![A]).unwrap()));
+        queue(&N, 4, 13).unwrap();
+        crate::TerminalPow::<Runtime>::put([7;32]);
+        let record = crate::sdk::pow_bridge::Transition { genesis: GENESIS, parent_height: 2,
+            parent_hash:[7;32], predecessor_code:[8;32], roster:[9;32]};
+        sp_io::storage::set(crate::sdk::pow_bridge::MIGRATION, &record.encode());
+        let height = crate::sdk::scp::TERMINAL + 2;
+        assert!(act(&spec, &C, height, StakeCall::UnbondSelf{amount:100}).is_err());
+        assert!(act(&spec, &C, height, StakeCall::Withdraw).is_err());
+        for (who, call) in [(A,StakeCall::UnbondSelf{amount:100}),
+            (N,StakeCall::UnbondNomination{amount:80}),(N,StakeCall::Withdraw)] {
+            assert!(crate::sdk::scp::accepts_action(&crate::Action::Paid {
+                fee: crate::FeePayment::Native, call:crate::EconomicCall::Stake(call.clone())}));
+            act(&spec,&who,height,call).unwrap();
+        }
+        assert_eq!(Free::<Runtime>::get(A),100);
+        assert_eq!(Free::<Runtime>::get(N),93);
+        assert_eq!(Free::<Runtime>::get(C),0);
+        assert_eq!(UnlockTotal::get(),0);
+        assert!(act(&spec,&N,height,StakeCall::Withdraw).is_err());
+    });
+}

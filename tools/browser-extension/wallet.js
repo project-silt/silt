@@ -263,7 +263,7 @@ export async function signBuyPlan(vault, password, request) {
 }
 
 export async function signTrade(vault, password, request) {
-  const operations = ["buy", "bid", "ask", "cancelOrder"];
+  const operations = ["buy", "bid", "ask", "cancelOrder", "sell"];
   const op = operations.indexOf(request?.operation);
   const cancel = op === 3;
   const fields = ["genesis", "nonce", "operation", "ticker", ...(cancel ? ["orderId"] : ["quantity", "price"]),
@@ -281,11 +281,13 @@ export async function signTrade(vault, password, request) {
 }
 
 export async function signStake(vault, password, request) {
-  const codes = {nominate:0,unbond:1,withdraw:2,delegate:3,undelegate:4,unbondSelf:6};
+  const codes = {nominate:0,unbond:1,withdraw:2,delegate:3,undelegate:4,unbondSelf:6,setPayee:7};
   const op = typeof request?.operation === "string" && Object.hasOwn(codes,request.operation) ? codes[request.operation] : -1;
   const alpha = op === 3 || op === 4, target = op === 0 || alpha;
+  const withPayee = op === 7 || (op === 0 && Object.hasOwn(request, "destination"));
+  if (withPayee && !["Free","Staked"].includes(request.destination)) throw new Error("Choose a staking reward destination.");
   const fields = ["operation","genesis","nonce", ...(target ? ["validator"] : []),
-    ...(op === 2 ? [] : ["amount"]), ...(alpha ? ["ticker"] : []), ...(request && Object.hasOwn(request,"fee") ? ["fee"] : [])];
+    ...(op === 2 || op === 7 ? [] : ["amount"]), ...(withPayee ? ["destination"] : []), ...(alpha ? ["ticker"] : []), ...(request && Object.hasOwn(request,"fee") ? ["fee"] : [])];
   if (op < 0 || !hasExactFields(request, fields)) throw new Error("Expected a Silt staking instruction.");
   if (target && (typeof request.validator !== "string" || !/^[a-f0-9]{64}$/.test(request.validator))) {
     throw new Error("Expected a validator account.");
@@ -294,13 +296,15 @@ export async function signStake(vault, password, request) {
     throw new Error("Expected a subnet alpha ticker.");
   }
   const all = op === 4 && request.amount === null;
-  const amount = op === 2 || all ? 0n : integer(request.amount, "staking amount", 1n, U64);
+  const amount = op === 2 || op === 7 || all ? 0n : integer(request.amount, "staking amount", 1n, U64);
   const nonce = integer(request.nonce, "account nonce", 0n, U64 - 1n);
   const ticker = alpha ? encoder.encode(request.ticker) : new Uint8Array();
   const validator = target ? hashBytes(request.validator) : null;
+  const payeeOp = (op === 7 ? 7 : 9) + Number(request.destination === "Staked");
+  const operation = withPayee ? payeeOp : all ? 5 : op;
   return signLocally(vault, password, hashBytes(request.genesis), ticker, bookFee(request), (wasm, io) => {
     if (validator) io.set(validator, 80);
-    return wasm.sign_stake(all ? 5 : op, nonce, amount, ticker.length);
+    return wasm.sign_stake(operation, nonce, amount, ticker.length);
   });
 }
 

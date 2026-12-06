@@ -19,9 +19,15 @@ pub mod discovery;
 pub mod grade_policy;
 mod hotkeys;
 pub mod lane_grade;
+#[cfg(feature = "serving-v36")]
+pub(crate) mod weight_delegates;
 pub mod mechanisms;
 pub mod miner_income;
+#[cfg(feature = "serving-wire")]
+pub mod owner_hotkey;
 pub(crate) mod null_rows;
+#[cfg(feature = "serving-wire")]
+pub mod serving;
 pub mod roster;
 pub(crate) mod scheduler;
 mod scoring;
@@ -33,6 +39,8 @@ pub(crate) use hotkeys::{change_linked_cold, linked_cold};
 pub(crate) use hotkeys::{roles as operator_roles, rotating_from};
 #[cfg(test)]
 mod tests;
+#[cfg(all(test, feature = "subnet-start-v35"))]
+mod owner_uid_tests;
 
 type Result<T> = core::result::Result<T, String>;
 pub const MAX_YUMA_UIDS: u16 = 256;
@@ -315,10 +323,40 @@ pub enum EpochCall {
         mechanism: u8,
         grade: lane_grade::Grade,
     },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 35)]
+    ServeAxonTls { asset: AssetId, endpoint: discovery::Endpoint, certificate: Vec<u8> },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 36)]
+    ServePrometheus { asset: AssetId, version: u32, ip_type: u8, ip: [u8; 16], port: u16 },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 37)]
+    SetServingRateLimit { asset: AssetId, version: u32, blocks: u64 },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 38)]
+    SetMechWeightDelegate { asset: AssetId, mechanism: u8, delegate: Option<Account> },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 39)]
+    SetMechanismWeightsFor { asset: AssetId, mechanism: u8, hotkey: Account, weights: Weights, version_key: u64 },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 40)]
+    CommitMechanismWeightsFor { asset: AssetId, mechanism: u8, hotkey: Account, commit_hash: [u8; 32] },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 41)]
+    RevealMechanismWeightsFor { asset: AssetId, mechanism: u8, hotkey: Account, uids: WeightRow<u16>, values: WeightRow<u16>, salt: commit_reveal::Salt, version_key: u64 },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 42)]
+    CommitTimedMechanismWeightsFor { asset: AssetId, mechanism: u8, hotkey: Account, commit_hash: [u8; 32], round: u64, ciphertext: timed_grades::Ciphertext },
 }
 impl EpochCall {
     pub fn asset(&self) -> &AssetId {
         match self {
+            #[cfg(feature = "serving-wire")]
+            Self::ServeAxonTls { asset, .. } | Self::ServePrometheus { asset, .. }
+                | Self::SetServingRateLimit { asset, .. }
+                | Self::SetMechWeightDelegate { asset, .. } | Self::SetMechanismWeightsFor { asset, .. }
+                | Self::CommitMechanismWeightsFor { asset, .. } | Self::RevealMechanismWeightsFor { asset, .. }
+                | Self::CommitTimedMechanismWeightsFor { asset, .. } => asset,
             Self::Enroll { asset }
             | Self::ScheduleMechanisms { asset, .. }
             | Self::SetMechanismWeights { asset, .. }
@@ -498,6 +536,10 @@ pub fn enrolled(asset: &AssetId, who: &Account) -> bool {
             .any(|m| m.account == *who || Some(m.account) == active)
     })
 }
+#[cfg(feature = "subnet-start-v35")]
+pub(crate) fn last_closed(asset: &AssetId) -> Option<u32> {
+    Closed::get(asset)
+}
 pub fn closed_at(asset: &AssetId, height: u32) -> bool {
     Closed::get(asset) == Some(height)
 }
@@ -515,13 +557,19 @@ pub fn ensure_current(asset: &AssetId, height: u32) -> Result<()> {
 }
 
 pub fn activate(asset: &AssetId, height: u32, config: &Config) -> Result<()> {
+    initialize(asset, height, config, true)
+}
+
+pub(crate) fn initialize(asset: &AssetId, height: u32, config: &Config, running: bool) -> Result<()> {
     config.validate()?;
     if Epochs::contains_key(asset) {
         return Err("epoch already active".into());
     }
-    let next = height
-        .checked_add(config.tempo)
-        .ok_or("epoch deadline overflow")?;
+    let next = if running {
+        Some(height.checked_add(config.tempo).ok_or("epoch deadline overflow")?)
+    } else {
+        None
+    };
     save(
         asset,
         &State {
@@ -533,6 +581,42 @@ pub fn activate(asset: &AssetId, height: u32, config: &Config) -> Result<()> {
             last: None,
         },
     );
+    if next.is_some() {
+        scheduler::reschedule(asset, next);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "subnet-start-v35")]
+pub(crate) fn enroll_owner(asset: &AssetId, cold: &Account, hot: &Account, height: u32) -> Result<()> {
+    let mut s = state(asset).ok_or("epoch not initialized")?;
+    hotkeys::enroll_owner(asset, &mut s, cold, hot, height)?;
+    let operator = operator_for(asset, hot);
+    OwnerOperators::insert(asset, operator);
+    OwnerSeat::insert(asset, (operator, false));
+    save(asset, &s);
+    Ok(())
+}
+
+#[cfg(feature = "subnet-start-v35")]
+pub(crate) fn enroll_for_coldkey(asset: &AssetId, cold: &Account, hot: &Account, height: u32) -> Result<()> {
+    ensure_current(asset, height)?;
+    let mut state = state(asset).ok_or("subnet has no epoch roster")?;
+    hotkeys::enroll_for_coldkey(asset, &mut state, height, hot, cold)?;
+    save(asset, &state);
+    Ok(())
+}
+
+#[cfg(feature = "subnet-start-v35")]
+pub(crate) fn start_registered(asset: &AssetId, netuid: u64, registered_at: u32, height: u32) -> Result<()> {
+    let mut s = state(asset).ok_or("epoch not initialized")?;
+    let tempo = u64::from(s.config.tempo);
+    let anchor = u64::from(registered_at).saturating_sub(netuid % tempo);
+    let elapsed = u64::from(height).checked_sub(anchor).ok_or("epoch precedes registration")?;
+    let next = u32::try_from(anchor + (1 + elapsed / tempo) * tempo)
+        .map_err(|_| "epoch deadline overflow")?;
+    s.through = height;
+    save(asset, &s);
     scheduler::reschedule(asset, Some(next));
     Ok(())
 }
@@ -560,12 +644,16 @@ pub fn deactivate(asset: &AssetId, height: u32) -> Result<()> {
     discovery::LastScores::remove(asset);
     discovery::LastMetrics::remove(asset);
     for member in s.members.iter().flatten() {
+        #[cfg(feature = "serving-v36")]
+        weight_delegates::forget(asset, &member.account);
         commit_reveal::forget(asset, &member.account);
         grade_policy::forget_submissions(asset, &member.account);
         discovery::remove(asset, &member.account);
         hotkeys::detach(asset, &member.account);
     }
     mechanisms::remove(asset);
+    #[cfg(feature = "serving-v36")]
+    weight_delegates::deactivate(asset);
     BurnColumns::remove(asset);
     LastBurn::remove(asset);
     scheduler::reschedule(asset, None);
@@ -576,6 +664,13 @@ pub fn reconfigure(asset: &AssetId, height: u32, config: &Config) -> Result<()> 
     let mut s = state(asset).ok_or("epoch not active")?;
     s.fits(config)?;
     mechanisms::fits(asset, &s, config)?;
+    #[cfg(feature = "subnet-start-v35")]
+    if subnets::lifecycle::awaiting_start(asset) {
+        s.config = *config;
+        mechanisms::trim_for_mode(asset, &mut s);
+        save(asset, &s);
+        return Ok(());
+    }
     if s.through != height {
         return Err("epoch policy can only change at a settled boundary".into());
     }
@@ -627,17 +722,104 @@ fn backing(asset: &AssetId, s: &State) -> Vec<u64> {
 #[frame_support::storage_alias]
 type OwnerSeat = StorageMap<SiltEpochs, Blake2_128Concat, AssetId, (Account, bool)>;
 
+#[cfg(feature = "subnet-start-v35")]
+#[frame_support::storage_alias]
+type OwnerOperators = StorageMap<SiltEpochs, Blake2_128Concat, AssetId, Account>;
+
+fn owner_operator(_asset: &AssetId, owner: &Account) -> Account {
+    #[cfg(feature = "subnet-start-v35")]
+    if let Some(operator) = OwnerOperators::get(_asset) {
+        return operator;
+    }
+    *owner
+}
+
+fn designated_operator(asset: &AssetId, owner: &Account) -> Option<Account> {
+    #[cfg(feature = "serving-v36")]
+    if let Some(hot) = owner_hotkey::explicit(asset) {
+        return signing_operator(asset, &hot).ok();
+    }
+    Some(owner_operator(asset, owner))
+}
+
+#[cfg(feature = "subnet-start-v35")]
+fn successor_operator(asset: &AssetId, state: &State, successor: &Account, excluded: Option<&Account>) -> Account {
+    state.members.iter().flatten()
+        .filter(|m| excluded != Some(&m.account))
+        .filter(|m| {
+            let (cold, active) = hotkeys::roles(asset, &m.account);
+            &cold == successor && active.is_some()
+        })
+        .min_by_key(|m| (m.account != *successor, m.registered))
+        .map_or(*successor, |m| m.account)
+}
+
 #[cfg(feature = "key-migration-wire")]
 pub(crate) fn transfer_owner_permit(asset: &AssetId, previous: &Account, successor: &Account) -> Result<()> {
-    let Some(mut s) = Epochs::get(asset) else { return Ok(()) };
-    if s.config.mode == Mode::Null { return Ok(()) }
+    #[cfg(feature = "serving-v36")]
+    let explicitly_chosen = owner_hotkey::clear_explicit(asset);
+    let Some(s) = Epochs::get(asset) else { return Ok(()) };
+    #[cfg(feature = "serving-v36")]
+    if explicitly_chosen {
+        // A new designation changes the election at its next epoch. A custody
+        // handover must remove the actual previously elected owner's permit.
+        let previously_elected = OwnerSeat::get(asset).map(|(account, _)| account);
+        let next = successor_operator(asset, &s, successor, None);
+        move_owner_permit(asset, s, previously_elected.as_ref(), &next)?;
+        OwnerOperators::insert(asset, next);
+        return Ok(());
+    }
+    #[cfg(feature = "subnet-start-v35")]
+    if let Some(prior) = OwnerOperators::get(asset) {
+        let next = successor_operator(asset, &s, successor, None);
+        return move_designation(asset, s, prior, next);
+    }
+    move_owner_permit(asset, s, Some(previous), successor)
+}
+
+#[cfg(feature = "subnet-start-v35")]
+fn move_designation(asset: &AssetId, s: State, previous: Account, next: Account) -> Result<()> {
+    move_owner_permit(asset, s, Some(&previous), &next)?;
+    OwnerOperators::insert(asset, next);
+    Ok(())
+}
+
+#[cfg(feature = "subnet-start-v35")]
+pub(crate) fn detach_designated_operator(asset: &AssetId, leaving: &Account) -> Result<()> {
+    #[cfg(feature = "serving-v36")]
+    if owner_hotkey::explicit(asset).is_some() {
+        // Custody transfer retires a linked operator's signing key. If this
+        // operator received the last owner's special permit, keep only its
+        // independently earned permit for the incoming custodian.
+        if let Some((_, earned)) = OwnerSeat::get(asset).filter(|(id, _)| id == leaving) {
+            Epochs::mutate_exists(asset, |state| {
+                if let Some(m) = state.as_mut().and_then(|s| s.members.iter_mut().flatten().find(|m| &m.account == leaving)) {
+                    m.permitted = earned;
+                }
+            });
+            OwnerSeat::remove(asset);
+        }
+        return Ok(());
+    }
+    if OwnerOperators::get(asset).as_ref() == Some(leaving) {
+        let s = Epochs::get(asset).ok_or("unknown epoch subnet")?;
+        let owner = subnets::get(asset).ok_or("unknown subnet")?.owner;
+        let next = successor_operator(asset, &s, &owner, Some(leaving));
+        move_designation(asset, s, *leaving, next)?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "key-migration-wire")]
+fn move_owner_permit(asset: &AssetId, mut s: State, previous: Option<&Account>, successor: &Account) -> Result<()> {
+    if s.config.mode == Mode::Null || previous == Some(successor) { return Ok(()) }
     let mut modifies_roster = false;
     let mut next_seat = None;
     for member in s.members.iter_mut().flatten() {
-        if member.account == *previous {
+        if Some(&member.account) == previous {
             // A v30 permit merged these two reasons. Wait for one v31 election
             // rather than inventing an answer from today's backing.
-            let (_, earned) = OwnerSeat::get(asset).filter(|(a, _)| a == previous)
+            let (_, earned) = OwnerSeat::get(asset).filter(|(a, _)| Some(a) == previous)
                 .ok_or("wait for the first v31 subnet permit election before transferring this owner's UID")?;
             member.permitted = earned;
             modifies_roster = true;
@@ -656,6 +838,10 @@ pub(crate) fn transfer_owner_permit(asset: &AssetId, previous: &Account, success
 }
 
 fn set_permits(_asset: &AssetId, s: &mut State, stakes: &[u64], owner: &Account) {
+    assign_permits(_asset, s, stakes, designated_operator(_asset, owner));
+}
+
+fn assign_permits(_asset: &AssetId, s: &mut State, stakes: &[u64], designated: Option<Account>) {
     let mut permit = vec![false; s.members.len()];
     if s.config.mode == Mode::Null {
         let eligible: Vec<_> = s.members.iter().map(Option::is_some).collect();
@@ -679,12 +865,16 @@ fn set_permits(_asset: &AssetId, s: &mut State, stakes: &[u64], owner: &Account)
             permit[i] = true;
         }
     }
+    #[cfg(feature = "serving-v36")]
+    if s.config.mode != Mode::Null && owner_hotkey::explicit(_asset).is_some() {
+        OwnerSeat::remove(_asset);
+    }
     for (member, yes) in s.members.iter_mut().zip(permit) {
         if let Some(m) = member {
-            let owner_seat = s.config.mode != Mode::Null && &m.account == owner;
+            let owner_seat = s.config.mode != Mode::Null && Some(m.account) == designated;
             #[cfg(feature = "key-migration-v31")]
             if owner_seat {
-                OwnerSeat::insert(_asset, (*owner, yes));
+                OwnerSeat::insert(_asset, (m.account, yes));
             }
             m.permitted = yes || owner_seat;
         }
@@ -731,12 +921,25 @@ pub fn dispatch(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
     .map_err(|_| String::from("cannot start epoch transaction"))?
 }
 fn apply(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
+    #[cfg(feature = "pq-grades-v37")]
+    timed_grades::allow_submission(call)?;
     let asset = call.asset();
     if matches!(call, EpochCall::Settle { .. }) {
         return settle(asset, height);
     }
     ensure_current(asset, height)?;
     weights_version::check(call)?;
+    #[cfg(feature = "serving-v36")]
+    let direct = weight_delegates::direct(call);
+    #[cfg(feature = "serving-v36")]
+    let (actor, call) = if let Some((mechanism, hotkey, inner)) = &direct {
+        if weight_delegates::get(asset, *mechanism, hotkey).as_ref() != Some(actor) {
+            return Err("account is not this hotkey's weight delegate on this mechanism".into());
+        }
+        (*hotkey, inner)
+    } else {
+        (actor, call)
+    };
     let mut s = state(asset).ok_or("epoch not active")?;
     let signer = signing_operator(asset, actor).ok();
     let uid = s
@@ -744,6 +947,18 @@ fn apply(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
         .iter()
         .position(|m| m.as_ref().is_some_and(|m| Some(m.account) == signer));
     match call {
+        #[cfg(feature = "serving-v36")]
+        EpochCall::SetMechWeightDelegate { mechanism, delegate, .. } => {
+            let member = s.members[uid.ok_or("weight delegate grant requires a registered hotkey")?]
+                .as_ref().ok_or("missing registered hotkey")?;
+            return weight_delegates::set(asset, *mechanism, &member.account, *delegate);
+        }
+        #[cfg(feature = "serving-wire")]
+        EpochCall::SetMechanismWeightsFor { .. } | EpochCall::CommitMechanismWeightsFor { .. }
+        | EpochCall::RevealMechanismWeightsFor { .. } | EpochCall::CommitTimedMechanismWeightsFor { .. } =>
+            return Err("delegated weights require runtime v36".into()),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        EpochCall::SetMechWeightDelegate { .. } => return Err("weight delegate grants require runtime v36".into()),
         EpochCall::ScheduleMechanisms { version, split, .. } => {
             return mechanisms::schedule(asset, &s, actor, *version, split)
         }
@@ -792,7 +1007,11 @@ fn apply(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
             {
                 return Err("epoch account already enrolled or admission required".into());
             }
-            let permitted = s.config.mode != Mode::Null && *actor == net.owner;
+            let permitted = s.config.mode != Mode::Null && Some(*actor) == designated_operator(asset, &net.owner);
+            #[cfg(feature = "serving-v36")]
+            let permitted = permitted && owner_hotkey::explicit(asset).is_none();
+            #[cfg(feature = "subnet-start-v35")]
+            hotkeys::reserve_self_owned(actor)?;
             #[cfg(feature = "key-migration-v31")]
             if permitted { OwnerSeat::insert(asset, (*actor, false)); }
             roster::insert(
@@ -826,6 +1045,23 @@ fn apply(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
             };
             roster::retire(asset, &mut s, uid, false)?;
         }
+        #[cfg(feature = "serving-v36")]
+        EpochCall::ServeAxonTls { endpoint, certificate, .. } => {
+            uid.ok_or("axon hotkey is not registered on this subnet")?;
+            return serving::publish_tls(asset, &operator_for(asset, actor), height, endpoint, certificate);
+        }
+        #[cfg(feature = "serving-v36")]
+        EpochCall::ServePrometheus { version, ip_type, ip, port, .. } => {
+            uid.ok_or("metrics hotkey is not registered on this subnet")?;
+            let endpoint = serving::MetricsEndpoint { version: *version, ip_type: *ip_type, ip: *ip, port: *port };
+            return serving::publish_metrics(asset, &operator_for(asset, actor), height, &endpoint);
+        }
+        #[cfg(feature = "serving-v36")]
+        EpochCall::SetServingRateLimit { version, blocks, .. } =>
+            return serving::configure(asset, &s, actor, *version, *blocks, height),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        EpochCall::ServeAxonTls { .. } | EpochCall::ServePrometheus { .. } | EpochCall::SetServingRateLimit { .. } =>
+            return Err("endpoint configuration requires runtime v36".into()),
         EpochCall::ServeAxon { endpoint, .. } => {
             uid.ok_or("axon hotkey is not registered on this subnet")?;
             discovery::serve(asset, &operator_for(asset, actor), height, endpoint)?;
@@ -901,6 +1137,21 @@ fn apply(actor: &Account, height: u32, call: &EpochCall) -> Result<()> {
     Ok(())
 }
 
+fn may_grade(_asset: &AssetId, _mode: Mode, member: &Member) -> bool {
+    if member.permitted {
+        return true;
+    }
+    // Subtensor's Yuma owner hotkey is eligible before its next permit
+    // election. Null uses only its elected validator. The signer has already
+    // been resolved to an enrolled operator by the public/reveal entry point.
+    #[cfg(feature = "serving-v36")]
+    if _mode != Mode::Null {
+        return subnets::get(_asset).is_some_and(|net|
+            designated_operator(_asset, &net.owner) == Some(member.account));
+    }
+    false
+}
+
 fn write_weights(
     asset: &AssetId,
     s: &mut State,
@@ -908,7 +1159,7 @@ fn write_weights(
     height: u32,
     weights: &Weights,
 ) -> Result<()> {
-    if !s.members[uid].as_ref().is_some_and(|m| m.permitted) {
+    if !s.members[uid].as_ref().is_some_and(|m| may_grade(asset, s.config.mode, m)) {
         return Err("validator has no epoch permit".into());
     }
     if weights.len() > usize::from(s.config.mode.uid_limits().weight_targets) {
@@ -951,7 +1202,7 @@ fn write_weights(
 
 fn valid_weights<'a>(
     s: &'a State,
-    owner: &'a Account,
+    owner: Option<Account>,
     uid: usize,
     member: &'a Member,
     earliest: Option<u32>,
@@ -964,7 +1215,7 @@ fn valid_weights<'a>(
         let other = s.members.get(j)?.as_ref()?;
         (member.updated > other.registered
             && earliest.is_none_or(|h| h >= other.registered)
-            && (uid != j || member.account == *owner))
+            && (uid != j || Some(member.account) == owner))
             .then_some((j, weight))
     })
 }
@@ -972,7 +1223,7 @@ fn valid_weights<'a>(
 fn yuma_scores(
     asset: &AssetId,
     s: &State,
-    owner: &Account,
+    owner: Option<Account>,
     stakes: &[u64],
     eligible: &[bool],
     end: u32,
@@ -994,14 +1245,17 @@ fn yuma_scores(
     let reveal_policy = commit_reveal::policy(asset);
     for (i, member) in s.members.iter().enumerate() {
         let Some(m) = member else { continue };
-        active[i] = m.permitted && m.updated.saturating_add(s.config.activity_cutoff) >= end;
+        let permitted = m.permitted;
+        #[cfg(feature = "subnet-start-v35")]
+        let permitted = permitted || Some(m.account) == owner;
+        active[i] = permitted && m.updated.saturating_add(s.config.activity_cutoff) >= end;
         for (j, &bond) in m.bonds.iter().enumerate().take(n) {
             previous[i][j] = bond;
         }
         if let Some(history) = &old_burn {
             previous[i][n] = history.bonds.get(i).copied().unwrap_or(0);
         }
-        if !m.permitted {
+        if !permitted {
             continue;
         }
         let earliest = commit_reveal::earliest(
@@ -1040,7 +1294,7 @@ struct TrackResult {
 fn score_track(
     asset: &AssetId,
     s: &mut State,
-    owner: &Account,
+    owner: Option<Account>,
     stakes: &[u64],
     eligible: &[bool],
     end: u32,
@@ -1120,7 +1374,7 @@ fn score_track(
             validator_trust: scores.display.validator_trust[uid],
         })
         .collect();
-    set_permits(asset, s, stakes, owner);
+    assign_permits(asset, s, stakes, owner);
     for (i, m) in s
         .members
         .iter_mut()
@@ -1201,19 +1455,19 @@ fn settle(asset: &AssetId, height: u32) -> Result<()> {
         let winner = scoring::winner(stakes, &eligible);
         null_rows::hydrate_winner(asset, &mut s, winner)
     };
-    let first_age = s
-        .through
-        .checked_sub(net.born)
-        .ok_or("epoch precedes subnet")?
-        .checked_add(1)
-        .ok_or("invalid subnet age")?;
-    let end_age = end
-        .checked_sub(net.born)
-        .ok_or("epoch precedes subnet")?
-        .checked_add(1)
-        .ok_or("invalid subnet age")?;
-    let start_allowance = crate::issued_through(first_age);
-    let end_allowance = crate::issued_through(end_age);
+    let legacy_allowance = |at: u32| -> Result<u64> {
+        let age = at.checked_sub(net.born).ok_or("epoch precedes subnet")?
+            .checked_add(1).ok_or("invalid subnet age")?;
+        Ok(crate::issued_through(age))
+    };
+    #[cfg(feature = "subnet-start-v35")]
+    let owner_allowances = subnets::lifecycle::epoch_allowances(asset, net.born, s.through, end);
+    #[cfg(not(feature = "subnet-start-v35"))]
+    let owner_allowances = None;
+    let (start_allowance, end_allowance) = match owner_allowances {
+        Some(allowances) => allowances,
+        None => (legacy_allowance(s.through)?, legacy_allowance(end)?),
+    };
     let scheduled = end_allowance - start_allowance;
     // Differences of cumulative entitlements conserve grains across windows and halvings.
     let prior = subnets::role_entitlements(net.rules.split, start_allowance);
@@ -1232,6 +1486,7 @@ fn settle(asset: &AssetId, height: u32) -> Result<()> {
     let dividend_parts = mechanisms::budgets(&split, dividend_budget);
     let term_budgets = mechanisms::budgets(&split, miner_budget + dividend_budget);
     let mut miners = vec![0; n];
+    let scoring_owner = designated_operator(asset, &net.owner);
     let mut gross_validators = vec![0; n];
     let mut burn = 0;
     let mut metrics = vec![discovery::Metrics::default(); n];
@@ -1248,7 +1503,7 @@ fn settle(asset: &AssetId, height: u32) -> Result<()> {
             let (result, history) = score_track(
                 asset,
                 &mut s,
-                &net.owner,
+                scoring_owner,
                 stakes,
                 &eligible,
                 end,
@@ -1271,7 +1526,7 @@ fn settle(asset: &AssetId, height: u32) -> Result<()> {
             let (result, history) = score_track(
                 asset,
                 &mut track,
-                &net.owner,
+                scoring_owner,
                 stakes,
                 &eligible,
                 end,

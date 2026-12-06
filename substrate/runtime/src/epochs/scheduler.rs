@@ -44,6 +44,8 @@ pub(crate) fn settlement(asset: &AssetId) -> Weight {
     let weight = settlement_cost(load, count, removed, u64::from(super::children::edge_count(asset)),
                     super::children::pending_update(asset), policy.period != 0 && policy.pending.is_some(),
                     exits);
+    #[cfg(feature = "serving-v36")]
+    let weight = if removed > 0 { weight + Weight::from_parts(250_000_000, 4096) } else { weight };
     #[cfg(feature = "stake-layout-v25")]
     let weight = weight.saturating_add(delegation::member_layout::access_weight(2 * u64::from(load.slots) + u64::from(exits)));
     weight

@@ -1,13 +1,56 @@
 """Read one page of funded orders at a finalized Silt block."""
 import re
 from silt_subnet import SUBNET_HELP
-from sdk_wallet import normalize_hash, require, supports_runtime
+from sdk_wallet import is_subnet_symbol, normalize_hash, require, supports_runtime
 
 U64_MAX = (1 << 64) - 1
 
 
 def priority(side, price, order_id):
     return (-price if side == "Buy" else price, order_id)
+
+
+def stake_trade_quote(chain, asset, block, owner, requested, buying, limit=None, *, lot=None):
+    """Quote a whole-lot purchase by SILT budget or an exact alpha sale."""
+    if lot is None:
+        lot = chain.query({"Subnet": {"asset": asset}}, block)["subnet"]["lot_size"]
+    require(lot > 0 and requested > 0, "stake trade requires a positive amount and lot size")
+    require(limit is None or 0 < limit <= U64_MAX, "stake price limit must be a positive u64")
+    require(buying or requested % lot == 0, f"sell a whole number of {lot}-grain alpha lots")
+    side = "Sell" if buying else "Buy"
+    cursor = None
+    quantity = native = matches = 0
+    for _ in range(16):  # Runtime maximum of 1,024 inspected orders.
+        page = chain.query({"BookPage": dict(asset=asset, side=side, after=cursor, limit=64)}, block)
+        for order in page["orders"]:
+            if order["owner"] == owner:
+                continue
+            price = order["price"]
+            require(price > 0, "order has an invalid price")
+            if limit is None:
+                # Five percent from the best executable offer, rounded inward to whole grains.
+                limit = min(U64_MAX, price * 105 // 100) if buying else (price * 95 + 99) // 100
+            if buying and quantity and requested - native < min(price, limit):
+                return dict(quantity=quantity, native=native, limit=limit)
+            if (buying and price > limit) or (not buying and price < limit):
+                break
+            remaining_lots = (requested - native) // price if buying else (requested - quantity) // lot
+            lots = min(order["remaining"] // lot, remaining_lots)
+            if lots:
+                matches += 1
+                require(matches <= 256, "the stake trade exceeds the 256-maker limit")
+                quantity += lots * lot
+                native += lots * price
+                require(quantity <= U64_MAX and native <= U64_MAX, "stake trade exceeds the chain balance limit")
+                if (buying and requested - native < price) or (not buying and quantity == requested):
+                    return dict(quantity=quantity, native=native, limit=limit)
+        else:
+            if page["next"] is not None:
+                require(page["next"] != cursor, "order book cursor failed to advance")
+                cursor = page["next"]
+                continue
+        break
+    raise ValueError("insufficient funded orders within the price limit for this amount")
 
 
 def arguments(commands):
@@ -27,7 +70,7 @@ def arguments(commands):
 
 
 def read_page(chain, args, owner=None):
-    require(re.fullmatch(r"[A-Z][A-Z0-9]{1,11}", args.ticker) and args.ticker != "SILT", "invalid alpha ticker")
+    require(is_subnet_symbol(args.ticker), "invalid alpha ticker")
     require(1 <= args.limit <= 64, "choose a page size from 1 to 64")
     cursors = args.after if isinstance(args.after, list) else ([] if args.after is None else [args.after])
     require(all(0 < n <= U64_MAX for n in cursors), "use positive u64 cursor fields")

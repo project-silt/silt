@@ -1,4 +1,4 @@
-import {supportsSpec, supportsRuntime, fromHex, market, pagedBuyQuote, query, Reader} from "./network.js";
+import {supportsSpec, supportsRuntime, fromHex, market, pagedBuyQuote, pagedImmediateQuote, query, Reader} from "./network.js";
 import {finalizedState} from "./plan-rpc.js";
 import {feeInstruction, reviewFee} from "./fee-payment.js";
 
@@ -32,7 +32,7 @@ function quoteBuy(book, quantity) {
 }
 
 export async function reviewTrade(call, {genesis, account, ticker, operation, quantityInput, priceInput, orderId, feeChoice, feeQuote}) {
-  check(["buy", "bid", "ask", "cancelOrder"].includes(operation), "Unknown market order type.");
+  check(["buy", "bid", "ask", "cancelOrder", "sell"].includes(operation), "Unknown market order type.");
   check(typeof account === "string" && /^[a-f0-9]{64}$/.test(account), "Invalid trading account.");
   const s = await finalizedState(call, genesis);
   const version = await call("state_getRuntimeVersion", s.at);
@@ -52,7 +52,7 @@ export async function reviewTrade(call, {genesis, account, ticker, operation, qu
   const result = {genesis, account, ticker, operation, quantityInput, priceInput,
     height: s.height, block: s.at, lotSize: String(book.lot), fee: String(fee), free: String(free), nonce: String(nonce), request};
   const factor = UNIT / book.lot;
-  let side, quantity, price, total;
+  let side, quantity, price, total, sellPayment;
   if (operation === "cancelOrder") {
     check(typeof orderId === "string" && /^[1-9][0-9]{0,19}$/.test(orderId), "Invalid order ID.");
     let order = book.ownOrders.find(o => String(o.id) === orderId);
@@ -70,9 +70,16 @@ export async function reviewTrade(call, {genesis, account, ticker, operation, qu
   } else {
     quantity = decimal(quantityInput, "quantity");
     check(quantity <= U64 && quantity % book.lot === 0n, "The quantity must fit the chain limit and use whole market lots.");
-    side = operation === "ask" ? "Sell" : "Buy";
+    side = operation === "ask" || operation === "sell" ? "Sell" : "Buy";
     if (operation === "buy") {
       ({price, total} = book.readPage ? await pagedBuyQuote(book, quantity) : quoteBuy(book, quantity));
+      if (priceInput) check(price * factor <= decimal(priceInput, "maximum price"), "The asks exceed your maximum unit price.");
+    } else if (operation === "sell") {
+      check(book.readPage, "Immediate sales require paged order books.");
+      sellPayment = await reviewFee(s, {account,free,fee,choice:feeChoice,previous:feeQuote});
+      const soldForFee = sellPayment?.ticker === ticker ? BigInt(sellPayment.tokensSold) : 0n;
+      ({price,total} = await pagedImmediateQuote(book,quantity,"Buy",soldForFee));
+      if (priceInput) check(price * factor >= decimal(priceInput, "minimum price"), "The bids are below your minimum unit price.");
     } else {
       const perWhole = decimal(priceInput, "limit price");
       check(perWhole % factor === 0n && perWhole / factor <= U64, "Choose a price on this market’s price tick.");
@@ -87,9 +94,9 @@ export async function reviewTrade(call, {genesis, account, ticker, operation, qu
     request.quantity = String(quantity);
   }
   const maxTotal = quantity / book.lot * price;
-  check(maxTotal <= U64, "The total value exceeds the chain amount limit.");
+  check(maxTotal <= U64 && total <= U64, "The total value exceeds the chain amount limit.");
   const nativeSpend = operation !== "cancelOrder" && side === "Buy" ? maxTotal : 0n;
-  const payment = await reviewFee(s,{account,free,fee,nativeSpend,choice:feeChoice,previous:feeQuote});
+  const payment = operation === "sell" ? sellPayment : await reviewFee(s,{account,free,fee,nativeSpend,choice:feeChoice,previous:feeQuote});
   if ((operation === "bid" || operation === "ask") && book.counts[side] === book.sideCapacity) {
     // The fee sale runs first. Price/time priority means a sale removes at least
     // one order exactly when it consumes the first eligible bid in full.
@@ -105,9 +112,9 @@ export async function reviewTrade(call, {genesis, account, ticker, operation, qu
     Object.assign(request,feeInstruction(payment));
   }
   if (operation !== "cancelOrder") {
-    check(side !== "Buy" || free >= maxTotal + (payment ? 0n : fee), "Insufficient spendable SILT for the maximum order value and fee.");
+    check(side !== "Buy" || free >= maxTotal + (payment ? 0n : fee), "Your free SILT balance is too low for the maximum order value and fee.");
     const feeAlpha = payment?.ticker === ticker ? BigInt(payment.tokensSold) : 0n;
-    check(side !== "Sell" || book.balance >= quantity + feeAlpha, "Insufficient spendable alpha for this ask and its fee.");
+    check(side !== "Sell" || book.balance >= quantity + feeAlpha, "Your free alpha balance is too low for this ask and its fee.");
   }
   return {...result, side, quantity: String(quantity), pricePerWhole: String(price * factor), total: String(total), maxTotal: String(maxTotal)};
 }
@@ -121,7 +128,7 @@ export async function submitTrade(call, review, signed) {
       "The account, checkpoint or fee changed. Review the order again.");
     check(fresh.quantity === review.quantity && fresh.side === review.side &&
       (review.operation === "buy" ? BigInt(fresh.maxTotal) <= BigInt(review.maxTotal) && BigInt(fresh.total) <= BigInt(review.total) &&
-        BigInt(fresh.free) >= BigInt(review.maxTotal) + (review.feeQuote ? 0n : BigInt(review.fee)) : fresh.pricePerWhole === review.pricePerWhole),
+        BigInt(fresh.free) >= BigInt(review.maxTotal) + (review.feeQuote ? 0n : BigInt(review.fee)) : review.operation === "sell" ? BigInt(fresh.pricePerWhole) >= BigInt(review.pricePerWhole) && BigInt(fresh.total) >= BigInt(review.total) : fresh.pricePerWhole === review.pricePerWhole),
       "The available order or price changed. Review the order again.");
   } catch (error) {
     error.mayHaveBeenSubmitted = false;

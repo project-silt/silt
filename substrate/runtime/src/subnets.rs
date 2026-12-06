@@ -11,6 +11,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha384};
 use sp_runtime::TransactionOutcome;
 
+#[cfg(feature = "subnet-start-wire")]
+pub mod lifecycle;
+#[cfg(feature = "serving-wire")]
+pub mod identity;
 mod policy;
 pub use policy::{Assignment, Digest48, Instruction, Output, Policy, Reviewers, RulesText, Split};
 mod rounds;
@@ -300,6 +304,27 @@ pub enum SubnetCall {
     },
     #[codec(index = 32)]
     RegisterUid { id: AssetId, version: u32, proof_nonce: Option<u64>, coldkey: Option<Account>, max_admission: u64 },
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 33)]
+    RegisterNetwork { hotkey: Account, max_burn: u64 },
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 34)]
+    StartCall { netuid: u64 },
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 35)]
+    RegisterNamedNetwork { hotkey: Account, id: AssetId, rules: Rules, fixed: bool, lot_size: u64, max_burn: u64 },
+    #[cfg(feature = "subnet-start-wire")]
+    #[codec(index = 36)]
+    BurnedRegister { netuid: u64, hotkey: Account, version: u32, max_burn: u64 },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 37)]
+    RegisterNetworkWithIdentity { hotkey: Account, max_burn: u64, named: Option<identity::NamedNetwork>, identity: Option<identity::Identity> },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 38)]
+    SetSubnetIdentity { netuid: u64, identity: identity::Identity },
+    #[cfg(feature = "serving-wire")]
+    #[codec(index = 39)]
+    SetSubnetOwnerHotkey { netuid: u64, hotkey: Account },
 }
 
 impl SubnetCall {
@@ -321,7 +346,7 @@ pub(crate) type Netuids = StorageMap<SiltSubnets, Blake2_128Concat, AssetId, u64
 #[frame_support::storage_alias]
 pub(crate) type Symbols = StorageMap<SiltSubnets, Twox64Concat, u64, AssetId>;
 #[frame_support::storage_alias]
-type LastNetuid = StorageValue<SiltSubnets, u64, ValueQuery>;
+pub(crate) type LastNetuid = StorageValue<SiltSubnets, u64, ValueQuery>;
 #[frame_support::storage_alias]
 type IndexCursor = StorageValue<SiltSubnets, AssetId>;
 #[frame_support::storage_alias]
@@ -348,12 +373,14 @@ pub fn get(id: &AssetId) -> Option<Subnet> {
     Networks::get(id)
 }
 
-fn assign_netuid(id: &AssetId) {
-    // Even all possible twelve-character tickers combined fit in u64.
-    let netuid = LastNetuid::get() + 1;
+fn assign_netuid(id: &AssetId, _born: Option<u32>) -> Result<(), String> {
+    let netuid = LastNetuid::get().checked_add(1).ok_or("subnet netuid space exhausted")?;
     LastNetuid::put(netuid);
     Netuids::insert(id, netuid);
     Symbols::insert(netuid, id);
+    #[cfg(feature = "serving-v36")]
+    crate::subtensor_compat::record_network(netuid, id, _born);
+    Ok(())
 }
 
 /// On upgraded chains, index one previously registered ticker per staking block.
@@ -371,9 +398,7 @@ pub(crate) fn index_existing() {
         None => Networks::iter_keys(),
     };
     if let Some(id) = remaining.next() {
-        if !Netuids::contains_key(&id) {
-            assign_netuid(&id);
-        }
+        if !Netuids::contains_key(&id) && assign_netuid(&id, None).is_err() { return; }
         IndexCursor::put(id);
     } else {
         IndexCursor::kill();
@@ -622,6 +647,19 @@ struct WorkContext<'a> {
     height: u32,
 }
 
+fn pay_admission(id: &AssetId, payer: &Account, owner: &Account, asset: FeeAsset, amount: u64) -> Result<(), String> {
+    match asset {
+        FeeAsset::Silt => {
+            crate::debit_free(payer, amount)?;
+            crate::add_balance(owner, amount)
+        }
+        FeeAsset::Subnet => {
+            debit(id, payer, amount)?;
+            credit(id, owner, amount)
+        }
+    }
+}
+
 pub fn dispatch(
     actor: &Account,
     genesis: &[u8; 32],
@@ -648,75 +686,117 @@ pub fn dispatch(
     .map_err(|_| "subnet storage transaction unavailable".to_string())?
 }
 
+fn register(ctx: &WorkContext<'_>, call: &SubnetCall, owner_registration: bool) -> Result<(), String> {
+    let SubnetCall::Register { id, rules, fixed, lot_size, max_burn, bootstrap_miner } = call else {
+        return Err("registration parameters required".into());
+    };
+    let actor = ctx.actor;
+    let height = ctx.height;
+    if (!owner_registration && !valid_ticker(id)) || exists(id) {
+        return Err("invalid or registered subnet ticker".into());
+    }
+    if *lot_size == 0 || GRAIN_UNIT % lot_size != 0 {
+        return Err("lot size must divide one token".into());
+    }
+    rules.policy.validate(rules.split)?;
+    rules
+        .admission
+        .validate(u32::from(bootstrap_miner.is_some()))?;
+    if let Some(miner) = bootstrap_miner {
+        if !owner_registration && !matches!(
+            rules.admission,
+            Admission::Fee {
+                asset: FeeAsset::Subnet,
+                ..
+            }
+        ) {
+            return Err(
+                "bootstrap miner requires admission payable in this subnet token".into(),
+            );
+        }
+        Miners::insert(id, miner, ());
+    }
+    let price = registration_price(height)?;
+    if price > *max_burn {
+        return Err("registration exceeds signed maximum burn".into());
+    }
+    let net = Subnet {
+        owner: *actor,
+        born: height,
+        registration_burn: price,
+        lot_size: *lot_size,
+        fixed: *fixed,
+        version: 1,
+        rules: rules.clone(),
+        occupied: u32::from(bootstrap_miner.is_some()),
+        issued: 0,
+        sequence: 0,
+        active: None,
+        last: None,
+    };
+    if *fixed && !can_freeze(id, &net) {
+        return Err(
+            "unissued own-token admission requires an eligible bootstrap miner".into(),
+        );
+    }
+    crate::burn_free(actor, price)?;
+    LastRegistration::put((height, price));
+    Networks::insert(id, net);
+    assign_netuid(id, Some(height))?;
+    if let Policy::Epoch { config } = &rules.policy {
+        crate::epochs::initialize(id, height, config, !owner_registration)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn register_historical_fixture(actor: &Account, genesis: &[u8; 32], height: u32, call: &SubnetCall) -> Result<(), String> {
+    if matches!(call, SubnetCall::Register { .. }) {
+        return with_transaction_opaque_err(|| {
+            let result = register(&WorkContext { actor, genesis, height }, call, false);
+            if result.is_ok() { TransactionOutcome::Commit(result) } else { TransactionOutcome::Rollback(result) }
+        }).map_err(|_| "subnet storage transaction unavailable".to_string())?;
+    }
+    dispatch(actor, genesis, height, call)
+}
+
 fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
     use SubnetCall::*;
     let actor = ctx.actor;
     let height = ctx.height;
     match call {
-        Register {
-            id,
-            rules,
-            fixed,
-            lot_size,
-            max_burn,
-            bootstrap_miner,
-        } => {
-            if !valid_ticker(id) || exists(id) {
-                return Err("invalid or registered subnet ticker".into());
+        #[cfg(feature = "serving-v36")]
+        SetSubnetOwnerHotkey { netuid, hotkey } =>
+            crate::epochs::owner_hotkey::set(actor, *netuid, hotkey, height),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        SetSubnetOwnerHotkey { .. } => Err("setting the owner hotkey requires runtime v36".into()),
+        #[cfg(feature = "serving-v36")]
+        RegisterNetworkWithIdentity { hotkey, max_burn, named, identity } =>
+            identity::register(ctx, hotkey, *max_burn, named.as_ref(), identity.as_ref()),
+        #[cfg(feature = "serving-v36")]
+        SetSubnetIdentity {netuid, identity} => identity::set(actor, *netuid, identity),
+        #[cfg(all(feature = "serving-wire", not(feature = "serving-v36")))]
+        RegisterNetworkWithIdentity { .. } | SetSubnetIdentity { .. } => Err("subnet identity requires runtime v36".into()),
+        #[cfg(not(feature = "subnet-start-v35"))]
+        Register { .. } => register(ctx, call, false),
+        #[cfg(feature = "subnet-start-v35")]
+        Register { id, rules, .. } => {
+            if matches!(rules.policy, Policy::Epoch { .. }) {
+                return Err("use RegisterNetwork or RegisterNamedNetwork for an epoch subnet".into());
             }
-            if *lot_size == 0 || GRAIN_UNIT % lot_size != 0 {
-                return Err("lot size must divide one token".into());
-            }
-            rules.policy.validate(rules.split)?;
-            rules
-                .admission
-                .validate(u32::from(bootstrap_miner.is_some()))?;
-            if let Some(miner) = bootstrap_miner {
-                if !matches!(
-                    rules.admission,
-                    Admission::Fee {
-                        asset: FeeAsset::Subnet,
-                        ..
-                    }
-                ) {
-                    return Err(
-                        "bootstrap miner requires admission payable in this subnet token".into(),
-                    );
-                }
-                Miners::insert(id, miner, ());
-            }
-            let price = registration_price(height)?;
-            if price > *max_burn {
-                return Err("registration exceeds signed maximum burn".into());
-            }
-            let net = Subnet {
-                owner: *actor,
-                born: height,
-                registration_burn: price,
-                lot_size: *lot_size,
-                fixed: *fixed,
-                version: 1,
-                rules: rules.clone(),
-                occupied: u32::from(bootstrap_miner.is_some()),
-                issued: 0,
-                sequence: 0,
-                active: None,
-                last: None,
-            };
-            if *fixed && !can_freeze(id, &net) {
-                return Err(
-                    "unissued own-token admission requires an eligible bootstrap miner".into(),
-                );
-            }
-            crate::burn_free(actor, price)?;
-            LastRegistration::put((height, price));
-            Networks::insert(id, net);
-            assign_netuid(id);
-            if let Policy::Epoch { config } = &rules.policy {
-                crate::epochs::activate(id, height, config)?;
-            }
+            register(ctx, call, false)?;
+            lifecycle::mark_task(id);
             Ok(())
         }
+        #[cfg(feature = "subnet-start-v35")]
+        RegisterNetwork { hotkey, max_burn } => lifecycle::register_network(ctx, hotkey, *max_burn),
+        #[cfg(feature = "subnet-start-v35")]
+        RegisterNamedNetwork { hotkey, id, rules, fixed, lot_size, max_burn } =>
+            lifecycle::register_named(ctx, hotkey, id, rules, *fixed, *lot_size, *max_burn),
+        #[cfg(feature = "subnet-start-v35")]
+        StartCall { netuid } => lifecycle::start(actor, *netuid, height),
+        #[cfg(all(feature = "subnet-start-wire", not(feature = "subnet-start-v35")))]
+        RegisterNetwork { .. } | RegisterNamedNetwork { .. } | StartCall { .. } => Err("owner network activation requires runtime v35".into()),
         Transfer { id, to, amount } => {
             if *amount == 0 {
                 return Err("zero subnet transfer".into());
@@ -740,6 +820,8 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
                 );
             }
             if let Edit { rules, .. } = call {
+                #[cfg(feature = "subnet-start-v35")]
+                lifecycle::validate_policy(id, &rules.policy)?;
                 rules.policy.validate(rules.split)?;
                 rules.admission.validate(net.occupied)?;
                 match (&net.rules.policy, &rules.policy) {
@@ -764,6 +846,45 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             Networks::insert(id, net);
             Ok(())
         }
+        #[cfg(feature = "subnet-start-v35")]
+        BurnedRegister { netuid, hotkey, version, max_burn } => {
+            let id = Symbols::get(netuid).ok_or("unknown subnet netuid")?;
+            let net = get(&id).ok_or("unknown subnet")?;
+            if net.version != *version || !matches!(net.rules.policy, Policy::Epoch { .. }) {
+                return Err("current epoch subnet version required".into());
+            }
+            crate::epochs::ensure_current(&id, height)?;
+            if crate::epochs::enrolled(&id, hotkey) {
+                return Err("hotkey is already enrolled".into());
+            }
+            if !admitted(&id, hotkey) {
+                match &net.rules.admission {
+                    Admission::Open => {}
+                    Admission::Pow { .. } => return Err("the hotkey must first satisfy proof-of-work admission".into()),
+                    Admission::Fee { asset, amount, capacity } => {
+                        if *amount > *max_burn {
+                            return Err("admission fee exceeds the signed maximum".into());
+                        }
+                        if capacity.is_some_and(|limit| net.occupied >= limit) {
+                            crate::epochs::roster::make_gate_room(&id, height, &net.owner)?;
+                        }
+                        pay_admission(&id, actor, &net.owner, *asset, *amount)?;
+                        Networks::try_mutate(&id, |entry| -> Result<(), String> {
+                            let current = entry.as_mut().ok_or("unknown subnet")?;
+                            if capacity.is_some_and(|limit| current.occupied >= limit) {
+                                return Err("subnet admission is full".into());
+                            }
+                            current.occupied = current.occupied.checked_add(1).ok_or("miner slots exhausted")?;
+                            Ok(())
+                        })?;
+                        Miners::insert(&id, hotkey, ());
+                    }
+                }
+            }
+            crate::epochs::enroll_for_coldkey(&id, actor, hotkey, height)
+        }
+        #[cfg(all(feature = "subnet-start-wire", not(feature = "subnet-start-v35")))]
+        BurnedRegister { .. } => Err("coldkey registration requires runtime v35".into()),
         RegisterUid { id, version, proof_nonce, coldkey, max_admission } => {
             let net = get(id).ok_or("unknown subnet")?;
             if net.version != *version || !matches!(net.rules.policy, Policy::Epoch { .. }) {
@@ -811,16 +932,8 @@ fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), String> {
             }
             match &net.rules.admission {
                 Admission::Open => return Err("open admission requires no registration".into()),
-                Admission::Fee { asset, amount, .. } if proof_nonce.is_none() => match asset {
-                    FeeAsset::Silt => {
-                        crate::debit_free(actor, *amount)?;
-                        crate::add_balance(&net.owner, *amount)?;
-                    }
-                    FeeAsset::Subnet => {
-                        debit(id, actor, *amount)?;
-                        credit(id, &net.owner, *amount)?;
-                    }
-                },
+                Admission::Fee { asset, amount, .. } if proof_nonce.is_none() =>
+                    pay_admission(id, actor, &net.owner, *asset, *amount)?,
                 Admission::Pow { bits, .. } => {
                     let nonce = proof_nonce.ok_or("missing proof nonce")?;
                     let digest = admission_hash(

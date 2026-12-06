@@ -41,6 +41,45 @@ class WalletInputTests(unittest.TestCase):
 
 
 class RpcResponseTests(unittest.TestCase):
+    def test_read_retries_once_but_submissions_are_never_replayed(self):
+        reply = io.BytesIO(b'{"jsonrpc":"2.0","id":1,"result":"head"}')
+        with patch("sdk_wallet.urlopen", side_effect=[TimeoutError("timeout"), reply]) as connect:
+            self.assertEqual(sdk_wallet.rpc("http://localhost", "chain_getFinalizedHead", []), "head")
+            self.assertEqual(connect.call_count, 2)
+        with patch("sdk_wallet.urlopen", side_effect=ConnectionResetError("closed")) as connect:
+            with self.assertRaisesRegex(sdk_wallet.RpcReplyLost, "author_submitExtrinsic"):
+                sdk_wallet.rpc("http://localhost", "author_submitExtrinsic", ["0x01"])
+            connect.assert_called_once()
+
+    def test_lost_submission_reply_waits_for_the_original_hash(self):
+        chain = Mock()
+        account = bytes(32)
+        signed = dict(account=account.hex(), nonce=9, tx_id="fixture", extrinsic_hash="known-hash")
+        preview = dict(account=list(account), nonce=9, height=20, block="parent", action={"Paid": {}})
+        chain.submit.side_effect = sdk_wallet.RpcReplyLost("submission status unknown for known-hash")
+        chain.wait.return_value = dict(receipt={"error":None, "account":list(account), "nonce":9},
+                                       height=21, block="accepted")
+        result = sdk_wallet.Chain.submit_prepared(chain, signed, preview)
+        self.assertEqual(result["height"], 21)
+        chain.submit.assert_called_once_with(signed)
+        chain.wait.assert_called_once_with(signed, 20, True, "parent")
+        with self.assertRaisesRegex(sdk_wallet.RpcReplyLost, "known-hash"):
+            sdk_wallet.Chain.submit_prepared(chain, signed, preview, wait_for_receipt=False)
+        self.assertEqual(chain.wait.call_count, 1)
+
+    def test_python39_socket_timeout_is_retried_only_for_reads(self):
+        import socket
+        for error in (socket.timeout("timed out"), sdk_wallet.URLError(socket.timeout("timed out"))):
+            with self.subTest(error=type(error).__name__):
+                reply = io.BytesIO(b'{"jsonrpc":"2.0","id":1,"result":"practice"}')
+                with patch("sdk_wallet.urlopen", side_effect=[error, reply]) as connect:
+                    self.assertEqual(sdk_wallet.rpc("http://localhost", "system_chain", []), "practice")
+                    self.assertEqual(connect.call_count, 2)
+                with patch("sdk_wallet.urlopen", side_effect=error) as connect:
+                    with self.assertRaises(sdk_wallet.RpcReplyLost):
+                        sdk_wallet.rpc("http://localhost", "author_submitExtrinsic", ["0x01"])
+                    connect.assert_called_once()
+
     def rpc(self, response):
         with patch("sdk_wallet.urlopen", return_value=io.BytesIO(json.dumps(response).encode())):
             return sdk_wallet.rpc("http://localhost", "read", [])
@@ -64,13 +103,68 @@ class RpcResponseTests(unittest.TestCase):
         for raw in (b"<html>Explorer</html>", b"", b"\xff"):
             with patch("sdk_wallet.urlopen", return_value=io.BytesIO(raw)):
                 with self.assertRaisesRegex(ValueError, "invalid JSON for read"):
-                    sdk_wallet.rpc("https://localhost", "read", [])
+                    sdk_wallet.rpc("http://localhost", "read", [])
+
+    def test_public_rpc_requires_tls_and_an_independent_pin(self):
+        with patch("sdk_wallet.urlopen") as local, patch.dict(sdk_wallet.os.environ, {}, clear=True):
+            for url, reason in (("http://node.example/", "pinned https"), ("https://node.example/", "SILT_RPC_CERT")):
+                with self.assertRaisesRegex(ValueError, reason):
+                    sdk_wallet.rpc(url, "system_chain", [])
+            local.assert_not_called()
+
+    def test_private_tls_preserves_the_selected_port_and_fails_closed(self):
+        urls = ("https://127.0.0.1:21945/", "https://observer.silt-private.test:21945/")
+        with patch("sdk_wallet.urlopen") as plain, patch("sdk_wallet._public_rpc") as tls:
+            for endpoint in urls:
+                with self.subTest(endpoint=endpoint):
+                    tls.return_value = b'{"jsonrpc":"2.0","id":1,"result":"private"}'
+                    self.assertEqual(sdk_wallet.rpc(endpoint, "system_chain", []), "private")
+                    self.assertEqual(tls.call_args.args[0], endpoint)
+            tls.side_effect = sdk_wallet.RpcReplyLost("invalid certificate")
+            with self.assertRaisesRegex(sdk_wallet.RpcReplyLost, "invalid certificate"):
+                sdk_wallet.rpc(urls[0], "author_submitExtrinsic", ["0x01"])
+            with self.assertRaisesRegex(ValueError, "port 443"):
+                sdk_wallet.rpc("https://unrelated.example:21945/", "system_chain", [])
+            plain.assert_not_called()
+
+    def test_public_submission_uses_only_the_packaged_transport_once(self):
+        env = {"SILT_RPC_CERT": "/release/rpc.pem", "SILT_PQ_RPC_BIN": "/bin/silt-pq-rpc"}
+        failed = sdk_wallet.subprocess.CompletedProcess([], 1, b"", b"certificate mismatch")
+        with patch.dict(sdk_wallet.os.environ, env), patch("sdk_wallet.urlopen") as local, \
+                patch("sdk_wallet.subprocess.run", return_value=failed) as helper:
+            with self.assertRaisesRegex(sdk_wallet.RpcReplyLost, "certificate mismatch"):
+                sdk_wallet.rpc("https://node.example", "author_submitExtrinsic", ["0x01"])
+            self.assertEqual(helper.call_args.args[0], [env["SILT_PQ_RPC_BIN"], "--endpoint", "https://node.example/",
+                                                       "--certificate", env["SILT_RPC_CERT"]])
+            helper.assert_called_once()
+            local.assert_not_called()
 
     def test_malformed_reply_fails_with_a_client_error(self):
         base = {"jsonrpc": "2.0", "id": 1}
         for reply in ([], base, {**base, "error": {}, "result": None}, {**base, "id": True, "result": 0}):
             with self.subTest(reply=reply), self.assertRaisesRegex(ValueError, "RPC response"):
                 self.rpc(reply)
+
+
+class LegacyStakeDestinationTests(unittest.TestCase):
+    def test_current_hotkey_checks_the_ledger_at_the_stable_operator(self):
+        chain = Mock()
+        asset, operator, hot = list(b"ABC"), [3] * 32, [7] * 32
+        chain.query.return_value = [{"uid": 1, "hotkey": hot, "account": operator}]
+        chain.call.return_value = None
+        with self.assertRaisesRegex(ValueError, "publishing its subnet commission"):
+            sdk_wallet.check_legacy_stake_destination(chain, asset, hot, "snapshot")
+        method, storage_key, at = chain.call.call_args.args
+        self.assertEqual((method, at), ("state_getStorageHash", "snapshot"))
+        self.assertTrue(storage_key.endswith(bytes(operator).hex()))
+        self.assertIn("0c414243", storage_key)
+        chain.call.return_value = "0x" + "11" * 32
+        sdk_wallet.check_legacy_stake_destination(chain, asset, operator, "snapshot")
+        self.assertEqual(chain.call.call_args.args[1], storage_key)
+        chain.query.return_value = []
+        chain.call.reset_mock()
+        sdk_wallet.check_legacy_stake_destination(chain, asset, hot, "snapshot")
+        chain.call.assert_not_called()
 
 
 class ServiceTests(unittest.TestCase):
@@ -209,6 +303,15 @@ class ServiceTests(unittest.TestCase):
         self.purchase = None
         self.assert_rejected(action, "purchase is closed")
 
+    def test_v38_refund_uses_prepaid_v37_reserve_and_rejects_a_short_reserve(self):
+        self.chain.call.return_value = {"specName":"silt-pq", "specVersion":38, "transactionVersion":1}
+        self.fee_grains = 100_000
+        self.purchase["deadline"] = 8
+        action = {"Paid": {"fee": "Service", "call": {"Service": {"Refund": {"order": self.order_id}}}}}
+        self.assertEqual(self.chain.prepare("buyer.key", action)["action"], action)
+        self.purchase["refund_fee"] = 99_999
+        self.assert_rejected(action, "no reserved refund fee")
+
 
 class AdmissionPreviewTests(unittest.TestCase):
     def test_fee_quote_is_bound_to_policy_price_and_skips_an_existing_gate(self):
@@ -241,6 +344,25 @@ class AdmissionPreviewTests(unittest.TestCase):
 
 
 class SigningVersionTests(unittest.TestCase):
+    def test_v42_is_scoped_to_the_private_scp_signing_domain(self):
+        self.assertTrue(sdk_wallet.supports_runtime({"specName": "silt-scp-lab", "specVersion": 42}))
+        for name, version in (("silt-sdk", 42), ("silt-pq", 42), ("silt-scp-lab", 43)):
+            with self.subTest(name=name, version=version):
+                self.assertFalse(sdk_wallet.supports_runtime({"specName": name, "specVersion": version}))
+
+
+    def test_v42_preflight_refuses_a_classical_signer_and_native_election_bond(self):
+        chain = object.__new__(sdk_wallet.Chain)
+        chain.query = Mock()
+        version = {"specName": "silt-scp-lab", "specVersion": 42, "transactionVersion": 1}
+        for scheme, reason in (("sr25519", "ML-DSA-65"), ("ML-DSA-65", "Native NPoS")):
+            with self.subTest(scheme=scheme):
+                chain.call = Mock(side_effect=[version, "0x01000000"])
+                with self.assertRaisesRegex(ValueError, reason):
+                    chain.prepare(None, {"Bond": {"amount": 1}}, snapshot=(400001, "pinned"),
+                                  identity={"scheme": scheme, "account": "21" * 32})
+                chain.query.assert_not_called()
+
     def test_known_runtime_for_each_scheme_and_pinned_snapshot(self):
         chain = object.__new__(sdk_wallet.Chain)
         chain.wallet = "wallet"
@@ -265,7 +387,11 @@ class SigningVersionTests(unittest.TestCase):
                 ("silt-pq", 32, "ed25519", False), ("silt-pq", 31, "ML-DSA-65", False),
                 ("silt-sdk", 32, "ML-DSA-65", False), ("silt-pq", 33, "ML-DSA-65", True),
                 ("silt-pq", 33, "sr25519", False), ("silt-sdk", 33, "ML-DSA-65", False),
-                ("silt-pq", 34, "ML-DSA-65", True), ("silt-pq", 35, "ML-DSA-65", False)):
+                ("silt-pq", 34, "ML-DSA-65", True), ("silt-pq", 35, "ML-DSA-65", True),
+                ("silt-pq", 36, "ML-DSA-65", True), ("silt-pq", 36, "sr25519", False),
+                ("silt-scp-lab", 39, "ML-DSA-65", True), ("silt-scp-lab", 40, "ML-DSA-65", True),
+                ("silt-scp-lab", 40, "sr25519", False), ("silt-scp-lab", 38, "ML-DSA-65", False),
+                ("silt-pq", 40, "ML-DSA-65", False), ("silt-pq", sdk_wallet.MAX_SDK_VERSION + 1, "ML-DSA-65", False)):
             chain.call = Mock(return_value={"specName": name, "specVersion": version, "transactionVersion": 1})
             key = {"scheme": scheme, "account": "21" * 32}
             with self.subTest(name=name, version=version, scheme=scheme):
@@ -446,6 +572,34 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual((result["height"], result["block"]), (7, block_hash(7)))
         with self.assertRaises(ValueError):
             sdk_wallet.extrinsic_bytes("0x" + upgraded.hex())  # signed user payload limit still applies
+
+    @patch("sdk_wallet.time.sleep")
+    def test_lost_block_and_receipt_reads_resume_at_the_uninspected_height(self, _):
+        chain, signed, _, h = self.finalized_chain([8, 8, 8])
+        rpc = chain.call.side_effect
+        inspected = []
+
+        def timed_rpc(method, *args):
+            if method == "chain_getBlock":
+                inspected.append(args[0])
+                if args[0] == h(6) and inspected.count(h(6)) == 1:
+                    raise sdk_wallet.RpcReplyLost("block body timeout")
+            return rpc(method, *args)
+
+        chain.call.side_effect = timed_rpc
+        chain.query.side_effect = [sdk_wallet.RpcReplyLost("receipt timeout"), {"fee": 1_000_000}]
+        record = chain.wait(signed, 4, parent=h(4))
+        self.assertEqual((record["height"], record["extrinsic_hash"]), (7, signed["extrinsic_hash"]))
+        self.assertEqual(inspected, [h(5), h(6), h(6), h(7), h(7)])
+
+    @patch("sdk_wallet.time.sleep")
+    def test_unavailable_receipt_times_out_with_original_hash(self, _):
+        chain, signed, _, h = self.finalized_chain([8])
+        chain.head = Mock(side_effect=sdk_wallet.RpcReplyLost("head unavailable"))
+        with patch("sdk_wallet.time.monotonic", side_effect=[0, 0, 2]), \
+                self.assertRaisesRegex(TimeoutError, signed["extrinsic_hash"]):
+            chain.wait(signed, 4, parent=h(4))
+        chain.head.assert_called_once()
 
     def test_unavailable_or_disconnected_finalized_history_returns_no_receipt(self):
         for problem in ("missing head hash", "missing ancestry", "wrong height", "wrong parent"):

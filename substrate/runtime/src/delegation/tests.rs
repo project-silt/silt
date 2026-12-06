@@ -255,6 +255,196 @@ fn buy_and_stake_reverts_entire_purchase_on_invalid_delegate_or_short_depth() {
     });
 }
 
+#[cfg(feature = "subnet-start-v35")]
+#[test]
+fn first_funded_stake_to_a_registered_hotkey_on_an_owner_only_subnet() {
+    use crate::epochs::{self, Config, EpochCall, Mode};
+    sp_io::TestExternalities::default().execute_with(|| {
+        let asset: AssetId = b"OWN".to_vec().try_into().unwrap();
+        let registration = 16;
+        let close = 31;
+        let rules = Rules {
+            policy: Policy::Epoch {
+                config: Config {
+                    mode: Mode::Yuma,
+                    tempo: 16,
+                    permits: 3,
+                    activity_cutoff: 32,
+                    bonds_moving_average: 900_000,
+                    kappa: 32_767,
+                    bonds_penalty: u16::MAX,
+                },
+            },
+            admission: Admission::Open,
+            split: Split {
+                miner: 0,
+                reviewers: 0,
+                owner: 10_000,
+            },
+        };
+        add_balance(&ISSUER, subnets::GRAIN_UNIT).unwrap();
+        subnets::dispatch(
+            &ISSUER,
+            &[9; 32],
+            registration,
+            &SubnetCall::RegisterNamedNetwork {
+                id: asset.clone(),
+                hotkey: [8; 32],
+                rules,
+                lot_size: 1,
+                fixed: true,
+                max_burn: subnets::GRAIN_UNIT,
+            },
+        )
+        .unwrap();
+        let purchased = [6; 32];
+        let retired = [7; 32];
+        for hotkey in [VALI, ALT, purchased, retired] {
+            subnets::dispatch(
+                &OTHER,
+                &[9; 32],
+                registration,
+                &SubnetCall::BurnedRegister {
+                    netuid: 1,
+                    hotkey,
+                    version: 1,
+                    max_burn: 0,
+                },
+            )
+            .unwrap();
+        }
+        subnets::dispatch(
+            &ISSUER,
+            &[9; 32],
+            registration,
+            &SubnetCall::StartCall { netuid: 1 },
+        )
+        .unwrap();
+        epochs::on_height(close).unwrap();
+        assert_eq!(
+            subnets::balance(&asset, &ISSUER),
+            15 * crate::INITIAL_SUBSIDY
+        );
+        assert_eq!(validators(&asset, None, 64).unwrap().entries.len(), 0);
+        let deposit = |target, amount| {
+            dispatch(
+                &HOLDER,
+                close,
+                &DelegationCall::Stake {
+                    asset: asset.clone(),
+                    validator: target,
+                    amount,
+                },
+            )
+        };
+        assert!(deposit(VALI, 0).is_err());
+        assert!(deposit(VALI, 1).is_err()); // Holder has no liquid alpha yet.
+        fund(&asset, &HOLDER, 100);
+        assert!(deposit([99; 32], 1).is_err());
+        let operator = epochs::operator_for(&asset, &retired);
+        epochs::dispatch(
+            &OTHER,
+            close,
+            &EpochCall::RetireHotkey {
+                asset: asset.clone(),
+                operator,
+            },
+        )
+        .unwrap();
+        assert!(deposit(retired, 1).is_err());
+        assert!(deposit(operator, 1).is_err());
+        assert!(dispatch(
+            &HOLDER,
+            close,
+            &DelegationCall::SetRewardDestination {
+                asset: asset.clone(),
+                validator: Some(VALI),
+            }
+        )
+        .is_err());
+        assert_eq!(validators(&asset, None, 64).unwrap().entries.len(), 0);
+        assert_eq!(token_escrow(&asset), 0);
+
+        #[cfg(not(feature = "serving-v36"))]
+        {
+            assert_eq!(deposit(VALI, 100).unwrap_err(), "unknown subnet validator");
+            assert_eq!(subnets::balance(&asset, &HOLDER), 100);
+        }
+        #[cfg(feature = "serving-v36")]
+        {
+            deposit(VALI, 100).unwrap();
+            let active = epochs::operator_for(&asset, &VALI);
+            let pool = validator(&asset, &active).unwrap();
+            assert_eq!(
+                (pool.take, pool.stake, pool.shares),
+                (MAX_TAKE, 100, 100 * INITIAL_SHARES)
+            );
+            assert_eq!(position(&asset, &HOLDER, &VALI).stake, 100);
+            assert_eq!(position(&asset, &HOLDER, &active).stake, 100);
+            assert_eq!(subnets::balance(&asset, &HOLDER), 0);
+
+            // A different destination inherits globally published terms on first funding.
+            let alternate = epochs::operator_for(&asset, &ALT);
+            publish_terms(&alternate, registration, 200).unwrap();
+            dispatch(
+                &HOLDER,
+                close,
+                &DelegationCall::Switch {
+                    asset: asset.clone(),
+                    from: VALI,
+                    to: alternate,
+                    amount: Some(35),
+                },
+            )
+            .unwrap();
+            let pool = validator(&asset, &alternate).unwrap();
+            assert_eq!(
+                (pool.take, pool.last_take_change, pool.stake),
+                (200, registration, 35)
+            );
+            assert_eq!(position(&asset, &HOLDER, &VALI).stake, 65);
+            assert_eq!(position(&asset, &HOLDER, &ALT).stake, 35);
+
+            add_balance(&HOLDER, 100).unwrap();
+            market::dispatch(
+                &ISSUER,
+                close,
+                &MarketCall::Place {
+                    asset: asset.clone(),
+                    side: Side::Sell,
+                    quantity: 9,
+                    price: 3,
+                },
+            )
+            .unwrap();
+            let buy = |target, amount| {
+                dispatch(
+                    &HOLDER,
+                    close,
+                    &DelegationCall::BuyAndStake {
+                        asset: asset.clone(),
+                        validator: target,
+                        amount,
+                        max_price: 3,
+                        max_spend: 30,
+                    },
+                )
+            };
+            assert!(buy([99; 32], 9).is_err());
+            assert!(buy(purchased, 10).is_err());
+            assert!(!has_pool(&asset, &purchased));
+            assert_eq!(Free::<Runtime>::get(HOLDER), 100);
+            assert_eq!(market::token_escrow(&asset), 9);
+            buy(purchased, 9).unwrap();
+            assert_eq!(position(&asset, &HOLDER, &purchased).stake, 9);
+            assert_eq!(Free::<Runtime>::get(HOLDER), 73);
+            assert_eq!(market::token_escrow(&asset), 0);
+            assert_eq!(token_escrow(&asset), 109);
+        }
+        check(&asset);
+    });
+}
+
 #[test]
 fn rounding_conserves_funded_grains_through_partial_and_full_exits() {
     sp_io::TestExternalities::default().execute_with(|| {
@@ -543,7 +733,8 @@ mod position_fees {
     use silt_consensus::Signer;
 
     const GENESIS: [u8; 32] = [9; 32];
-    const PRICE: u64 = 600_000;
+    const PRICE: u64 = BASE_FEE * 3 / 5;
+    const CHANGE: u64 = 2 * PRICE - BASE_FEE;
 
     fn bid(asset: &AssetId, quantity: u64) {
         add_balance(&OTHER, quantity * PRICE).unwrap();
@@ -564,7 +755,7 @@ mod position_fees {
             asset: asset.clone(),
             min_price: PRICE,
             max_tokens: 2,
-            max_change: Some(200_000),
+            max_change: Some(CHANGE),
             valid_until: 20,
         }
     }
@@ -623,9 +814,9 @@ mod position_fees {
             let last = crate::economy::receipts().pop().unwrap();
             assert_eq!(
                 (last.fee, last.asset_sold, last.native_change),
-                (BASE_FEE, 2, 200_000)
+                (BASE_FEE, 2, CHANGE)
             );
-            assert_eq!(Free::<Runtime>::get(who), 200_000);
+            assert_eq!(Free::<Runtime>::get(who), CHANGE);
             assert_eq!(
                 submit(&signed(&signer, fee(&asset), withdrawal(&asset, None))),
                 Ok((BASE_FEE, true))
@@ -713,7 +904,7 @@ mod position_fees {
                     ..fee_limits(&asset)
                 },
                 market::BookFee {
-                    max_change: Some(199_999),
+                    max_change: Some(CHANGE - 1),
                     ..fee_limits(&asset)
                 },
             ] {

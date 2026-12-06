@@ -97,7 +97,7 @@ pub extern "C" fn sign_buy_plan(
     // sign() inserts a reviewed book fee in place of the native fee tag, when selected.
     payload[8..11].copy_from_slice(&[3, 0, 9]);
     let len = match operation {
-        0 if (2..=12).contains(&ticker_len)
+        0 | 2 if (2..=12).contains(&ticker_len)
             && ticker[0].is_ascii_uppercase()
             && ticker
                 .iter()
@@ -107,7 +107,7 @@ pub extern "C" fn sign_buy_plan(
             && price > 0
             && spend > 0 =>
         {
-            payload[11] = 0; // Configure
+            payload[11] = operation as u8; // Configure or ConfigureAttendance
             payload[12] = (ticker_len << 2) as u8;
             let end = 13 + ticker_len;
             payload[13..end].copy_from_slice(ticker);
@@ -148,7 +148,7 @@ pub extern "C" fn sign_trade(
         return 0;
     }
     let variant = match (operation, price) {
-        (0, 1..) => 5, // Immediate (buy the exact quantity)
+        (0 | 4, 1..) => 5, // Immediate, with an exact minimum fill
         (1, 1..) => 7, // PassiveBuy
         (2, 1..) => 3, // PassiveSell
         (3, 0) => 1,   // Cancel
@@ -159,8 +159,8 @@ pub extern "C" fn sign_trade(
     payload[8..13].copy_from_slice(&[3, 0, 1, variant, (ticker_len << 2) as u8]);
     let mut end = 13 + ticker_len;
     payload[13..end].copy_from_slice(ticker);
-    if operation == 0 {
-        payload[end] = 0; // Side::Buy
+    if operation == 0 || operation == 4 {
+        payload[end] = u8::from(operation == 4); // Side::Buy or Side::Sell
         end += 1;
     }
     payload[end..end + 8].copy_from_slice(&amount.to_le_bytes()); // quantity or order ID
@@ -169,7 +169,7 @@ pub extern "C" fn sign_trade(
         payload[end..end + 8].copy_from_slice(&price.to_le_bytes());
         end += 8;
     }
-    if operation == 0 {
+    if operation == 0 || operation == 4 {
         payload[end..end + 8].copy_from_slice(&amount.to_le_bytes()); // min_fill = quantity
         end += 8;
     }
@@ -188,12 +188,30 @@ pub extern "C" fn sign_stake(operation: u32, nonce: u64, amount: u64, ticker_len
     let mut payload = [0u8; 66];
     payload[..8].copy_from_slice(&nonce.to_le_bytes());
     let len = match operation {
+        11 if ticker.is_empty() && amount == 0 && io[112] == 0 => {
+            payload[8..11].copy_from_slice(&[3, 0, 11]); // Paid, Native, BondScpParticipation
+            11
+        }
         0 if ticker.is_empty() && amount > 0 => {
             payload[8] = 1; // Action::Nominate
             payload[9..17].copy_from_slice(&amount.to_le_bytes());
             payload[17] = 4; // one AccountId32
             payload[18..50].copy_from_slice(&io[80..112]);
             50
+        }
+        7 | 8 if ticker.is_empty() && amount == 0 => {
+            // Stake::SetPayee; Free=0, Staked=1.
+            payload[8..13].copy_from_slice(&[3, 0, 6, 8, (operation - 7) as u8]);
+            13
+        }
+        9 | 10 if ticker.is_empty() && amount > 0 => {
+            // Stake::NominateWithPayee, including the reviewed reward destination.
+            payload[8..12].copy_from_slice(&[3, 0, 6, 9]);
+            payload[12..20].copy_from_slice(&amount.to_le_bytes());
+            payload[20] = 4;
+            payload[21..53].copy_from_slice(&io[80..112]);
+            payload[53] = (operation - 9) as u8;
+            54
         }
         1 | 6 if ticker.is_empty() && amount > 0 => {
             let kind = if operation == 6 { 1 } else { 2 }; // Stake::{UnbondSelf, UnbondNomination}

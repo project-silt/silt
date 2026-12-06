@@ -16,7 +16,7 @@ from sdk_graded_work import ROOT, practice_node
 from sdk_subnet_compat import brief, demo_wallet
 from personal_rehearsal import wait_for
 from graded_epoch import settled_epoch
-from sdk_wallet import local, require
+from sdk_wallet import local, PQ_SPEC_NAMES, require, supports_runtime
 from sdk_custody import audit
 from silt_subtensor import SiltSubtensor, subnet_graph
 
@@ -37,14 +37,16 @@ def signed_bytes(statement):
 
 
 def exercise(chain, operator, home, meta, worker):
-    transport = SiltSubtensor(chain.endpoint, chain.genesis, chain.wallet)
+    transport = SiltSubtensor(chain.endpoint, chain.genesis, chain.wallet, allow_legacy_plaintext_axons=True)
     owner_key = home / "wallets/accounts/operator/wallet.key"
     backer_key = home / "passive.key"
     backer = local(chain.wallet, "keygen", backer_key)
     backer_id = list(bytes.fromhex(backer["account"]))
     actors = {role: demo_wallet(role, home / "participants") for role in ("miner", "validator")}
     receipts = {}
-    quantum = chain.call("state_getRuntimeVersion", chain.genesis)["specName"] == "silt-pq"
+    runtime = chain.call("state_getRuntimeVersion", chain.head()[1])
+    require(supports_runtime(runtime), "unsupported runtime for the private Stocktensor rehearsal")
+    quantum = runtime["specName"] in PQ_SPEC_NAMES
     keys = {}
     addresses = {}
     if quantum:
@@ -415,8 +417,17 @@ def run(image, wallet, out, worker, *, funded_runtime=None, explorer=False):
 
 
 if __name__ == "__main__":
-    from stocktensor_v11 import worker
-    parser = argparse.ArgumentParser(description=__doc__)
+    verification = argparse.ArgumentParser(add_help=False)
+    verification.add_argument("--verify-receipt", type=Path)
+    receipt_path = verification.parse_known_args()[0].verify_receipt
+    archived = receipt_path and "gradeAttestation" not in json.loads(receipt_path.read_bytes())
+    if not archived and "--historical-reference" not in sys.argv:
+        import runpy
+        runpy.run_module("private_worker_payout", run_name="__main__")
+        sys.exit(0)
+    from stocktensor_v11 import historical_worker
+    parser = argparse.ArgumentParser(description="Replay an archived v11 integration or run the explicit historical local reference")
+    parser.add_argument("--historical-reference", action="store_true", help="run the original upstream transport in an isolated historical rehearsal")
     parser.add_argument("--verify-receipt", type=Path, help="offline replay of signed forecasts and accounting")
     parser.add_argument("--image", help="local Silt node image")
     parser.add_argument("--four-validator-v28", action="store_true", help=argparse.SUPPRESS)
@@ -435,6 +446,6 @@ if __name__ == "__main__":
         require(args.wallet.is_file() and args.wallet.with_name("silt-custody").is_file(),
                 "build the host wallet and custody binaries first")
         require(not args.explorer or args.four_validators, "explorer evidence needs the four-validator rehearsal")
-        run(args.image, args.wallet, args.output, worker,
+        run(args.image, args.wallet, args.output, historical_worker,
             funded_runtime=33 if args.four_validators else (28 if args.four_validator_v28 else None),
             explorer=args.explorer)

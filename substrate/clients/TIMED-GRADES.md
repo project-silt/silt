@@ -26,9 +26,20 @@ siltcli --account grader subnet reveal-weights VECTOR --reveal-file reveal.json
 
 Preparation is offline. It creates an owner-only file with 256 fresh random salt bits, refuses to overwrite a previous file and prints only its location. Keep this file on private storage until its reveal has finalized. Losing it loses the grade. Changing the row, recreating the salt or selecting another mechanism changes the commitment. Use the same `--mechanism` on the commit and reveal when grading a secondary mechanism. A subnet participant who can read a private input or reveal file can learn the scores immediately.
 
-Use explicit manual commands if secrecy until reveal matters. The timed route below posts encrypted data publicly and relies on the classical BLS-based drand Quicknet beacon. A future quantum attacker might read those grades early. The normal adapter's `set_weights` selects the timed route on an enabled subnet. Each grader controls what it releases through its own worker or monitoring systems. [ML-DSA authentication for worker messages](PRIVATE-WORK.md)
+On a protected `silt-pq` subnet, the current adapter requires `set_weights(..., save_reveal=path)` or an explicit salted commit and reveal. The v37 runtime rejects every new drand timed commitment, including delegated and secondary-mechanism submissions. Earlier grades published ciphertext whose confidentiality depends on the classical BLS-based Quicknet beacon. A future quantum attacker could read those grades early. [ML-DSA authentication for worker messages](PRIVATE-WORK.md)
 
-## Submit once and let the validator go offline
+The Silt CLI can quantize relative weights, create the private file and submit the commitment in one step. Supply the same work account and mechanism at reveal.
+
+```sh
+siltcli -w validator/default weights set --netuid 1 --uids 3 --weights 1 --save-reveal ./round-1.json --yes
+siltcli -w validator/default subnet reveal-weights VECTOR --reveal-file ./round-1.json --yes
+```
+
+Run the second command in the scheduled reveal epoch. Choose a new filename for every commitment. The explicit `--save-reveal` request also creates the file during a dry run or interactive preview. After a preview, use `subnet commit-weights VECTOR --reveal-file ./round-1.json` with the same work account to submit that exact hash. After an interrupted submission, inspect finalized commitments before retrying. For Docker localnet use an absolute path under `/wallets` with both commands. Private testnet uses `/silt/cli`.
+
+Python workers on protected Silt subnets can use `set_weights(..., save_reveal=path)` on a new private path. Load the saved JSON in the reveal epoch and call `reveal_weights(wallet, netuid, row["uids"], row["weights"], row["salt"], mechid=mechid, version_key=row["version_key"])`. A worker can also retain its own private preimage for explicit `commit_weights` and `reveal_weights`. The commit receipt alone does not deliver a grade. A subnet with public grading continues to accept a direct row. An explicitly private submission stops if the policy has become public.
+
+## Historical Quicknet submissions
 
 The owner enables a reveal period as for a manual commitment. A validator prepares a local JSON file, for example `{"uids":[1,2],"weights":[10,10],"version_key":0}`. Keep that file private until grading opens. Install the Bittensor cryptography binding in the Python environment running `siltcli`. New operators can install `bittensor-core==0.1.14` on Python 3.10 or later. The existing `bittensor-drand==1.3.0` binding also works for older worker environments.
 
@@ -39,7 +50,7 @@ siltcli --account validator subnet timed-weights VECTOR --scores-file grades.jso
 siltcli subnet timed-grade VECTOR --operator "$VALIDATOR_STAKING_ADDRESS"
 ```
 
-A worker using `SiltSubtensor.set_weights(...)` or its async equivalent can keep the same call. With public grading it publishes the row directly. Once the owner enables commit/reveal it encrypts and commits the row automatically. `commit_reveal_enabled(netuid, block=height)` reads the active policy. Workers managing their own salting and reveal timing can use the explicit `commit_weights` and `reveal_weights` methods. Direct public submissions require the owner to turn commit/reveal off and wait for activation.
+These submission commands apply to historical mixed-key SDK chains. Current Silt clients refuse new Quicknet-encrypted grades on `silt-pq`. The v36 runtime could still accept envelopes from older clients. After the v37 upgrade, a relay may finish an unexpired commitment that was recorded before activation. The original reveal epoch, committed hash and payout rules apply. A validator starting a protected grade on v37 uses the salted workflow above.
 
 On a personal practice chain, use `siltcli localnet subnet` for the same commands. Supply score files, reveal files and pulse directories by their host paths. The first encrypted submission or relay builds a cached Docker image with the matching wallet and hash-pinned Quicknet binding. Preparing a private reveal file runs locally and also works before the node starts.
 
@@ -69,6 +80,8 @@ The relay pays the ordinary transaction fee. Its normal fee options include spon
 
 **Availability and confidentiality.** The wallet estimates a future beacon round from Silt's three-second target. Beacon time advances by wall clock and Silt reveal windows advance by settled epochs. Chain delays can make the ciphertext decryptable before Silt accepts it. A validator publishing a custom envelope can also choose a public past round or disclose its own scores. The chain enforces the reveal epoch and the signed grade hash. A dropped pulse, unavailable relayer or an unusually fast epoch can let the reveal window expire. The previous valid grade then follows the ordinary activity and scoring rules. The subnet continues to settle. A drand threshold controls early decryption, and drand's BLS timelock uses classical cryptography. All v32 chain transactions require an ML-DSA-65 account signature. Subtensor imports beacon pulses and decrypts inside its runtime. Silt uses the same beacon with permissionless preimage delivery and independent on-chain authorization. [drand security model](https://docs.drand.love/docs/timelock-encryption/) · [Upstream encrypted submissions](https://github.com/RaoFoundation/subtensor/blob/24e1fc7b12ea7ce9d390925dac602ba961997824/pallets/subtensor/src/subnets/weights.rs) · [Bittensor binding](https://pypi.org/project/bittensor-core/0.1.14/)
 
-## Localnet result
+## Localnet results
+
+On a disposable chain, a validator committed a grade under v36 at block 83 using recorded Quicknet round 1000. At block 84 the local v37 candidate activated with the same pending envelope. A separately funded account relayed the matching grade at block 95. The queue cleared and settlement at block 106 paid the graded miner 1.23 subnet tokens. [Finalized upgrade receipt](../localnet/verified-v37-grade-upgrade.json) · [Rehearsal](../localnet/sdk_grade_upgrade.py)
 
 On an isolated SDK v18 Docker chain, the same worker called `set_weights` twice. At block 49 it published scores directly. After the owner enabled commit/reveal, the call committed an encrypted row at block 56. The test deleted the disposable grader’s private key and withheld the archived beacon pulse from the relay. Once the pulse arrived, the relay used its own key and paid 0.001 SILT at block 64. Repeating the reveal changed neither its balance nor its nonce. The period ending at block 70 paid each of the two graded miners 0.41 GRADES. Separate submissions that missed the coverage minimum, exceeded the share limit or violated the cooldown were rejected. This local run substituted a genuine recorded pulse for the wallet’s projected future round so it could run offline. [Finalized receipt](../localnet/verified-sdk-v18-timed-grades.json) · [Rehearsal](../localnet/sdk_timed_grades.py)

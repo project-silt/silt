@@ -6,7 +6,7 @@ export async function reviewFee(s, {account, free, fee, choice, previous, native
   const mode = previous ? previous.source : choice?.mode || "native";
   const native = mode === "native" || (mode === "auto" && BigInt(free) >= fee + nativeSpend);
   if (native) {
-    if (BigInt(free) < fee) throw new Error("Keep enough spendable SILT for the transaction fee, or choose a subnet token for the network fee.");
+    if (BigInt(free) < fee) throw new Error("Your free SILT balance is too low for the network fee. Choose a subnet token or add SILT.");
     return null;
   }
   if (!["auto","token","withdrawal"].includes(mode)) throw new Error("Unknown fee source.");
@@ -21,7 +21,7 @@ export async function reviewFee(s, {account, free, fee, choice, previous, native
     const balance = h.u64(); h.flag(); h.done();
     if (balance < BigInt(quote.tokensSold)) {
       if (mode === "auto" && withdrawal?.ticker === ticker) source = "withdrawal";
-      else throw new Error("The fee sale requires " + formatUnits(quote.tokensSold) + " spendable " + ticker + ".");
+      else throw new Error("The fee sale requires " + formatUnits(quote.tokensSold) + " " + ticker + " from your free balance.");
     }
   }
   if (source === "withdrawal" && (withdrawal?.ticker !== ticker || !withdrawal.validator ||

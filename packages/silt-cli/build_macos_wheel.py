@@ -16,12 +16,12 @@ sys.path.insert(0, str(ROOT / "packages/silt-testnet"))
 from check_public_sources import Review
 
 PROJECT = "project_silt_cli"
-NATIVE = ("silt-wallet", "silt-custody")
+NATIVE = ("silt-wallet", "silt-custody", "silt-pq-rpc")
 CLIENT_FILES = (
-    "sdk_custody.py", "sdk_market_custody.py", "sdk_wallet.py", "silt_bittensor_wallet.py",
+    "sdk_custody.py", "sdk_market_custody.py", "sdk_wallet.py", "silt_axon.py", "silt_bittensor_wallet.py",
     "silt_childkeys.py", "silt_cli_guide.py", "silt_cli_status.py", "silt_market_pages.py", "silt_nominations.py",
     "silt_rewards.py", "silt_subnet.py", "silt_subtensor.py", "silt_timed_grades.py",
-    "silt_weight_commits.py", "siltcli",
+    "silt_weight_commits.py", "silt_weights_cli.py", "silt_work.py", "siltcli",
 )
 
 
@@ -88,6 +88,8 @@ def build(native, output, version, rust_library_notices=None):
             shutil.copyfile(native / name, dest)
             dest.chmod(0o755)
             floors.append(platform_floor(dest))
+        for license_name in ("GO-LICENSE.txt", "WEBSOCKET-LICENSE.txt"):
+            shutil.copyfile(ROOT / "tools/silt-wallet/apps/extension/public/silt-pq" / license_name, info / license_name)
         tag = f"py3-none-macosx_{max(floors)}_0_arm64"
         (info / "WHEEL").write_text(f"Wheel-Version: 1.0\nGenerator: Silt CLI packaging\nRoot-Is-Purelib: false\nTag: {tag}\n")
         (info / "METADATA").write_text(
@@ -114,7 +116,7 @@ def build(native, output, version, rust_library_notices=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--native-bin-dir", required=True, type=Path, help="matching release silt-wallet and silt-custody")
+    parser.add_argument("--native-bin-dir", required=True, type=Path, help="matching release silt-wallet, silt-custody and silt-pq-rpc")
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--rust-library-notices", type=Path,

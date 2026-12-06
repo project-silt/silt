@@ -238,3 +238,36 @@ test('reviewed book fee and staked-withdrawal limits match independent native si
   }
   await assert.rejects(signStake(vault,password,{...common,operation:'nominate',validator,amount,fee}));
 });
+
+test('immediate sells sign the sell side, minimum price and exact minimum fill', async () => {
+  const {vault} = await importWalletKey(seed,password);
+  const signed = await signTrade(vault,password,{...common,operation:'sell',ticker:'VEC',quantity:'15000',price:'80'});
+  const bytes = Buffer.from(signed.extrinsic.slice(2),'hex').subarray(5);
+  assert.deepEqual([...bytes.subarray(8,17)],[3,0,1,5,12,...Buffer.from('VEC'),1]);
+  assert.equal(bytes.readBigUInt64LE(17),15000n);
+  assert.equal(bytes.readBigUInt64LE(25),80n);
+  assert.equal(bytes.readBigUInt64LE(33),15000n);
+});
+
+test('staking signer binds both payee variants and freezes the choice before password unlock', async () => {
+  const {vault} = await importWalletKey(seed,password);
+  const validator = '29'.repeat(32);
+  for (const [destination, tag] of [['Free',0],['Staked',1]]) {
+    const change = {operation:'setPayee',destination,...common};
+    const pending = signStake(vault,password,change);
+    change.destination = tag ? 'Free' : 'Staked';
+    const signed = await pending;
+    const raw = Buffer.from(signed.extrinsic.slice(2),'hex');
+    assert.deepEqual([...raw.subarray(13,18)],[3,0,6,8,tag]);
+    const nomination = await signStake(vault,password,{...common,operation:'nominate',validator,amount:'5',destination});
+    const bytes = Buffer.from(nomination.extrinsic.slice(2),'hex');
+    assert.deepEqual([...bytes.subarray(13,17)],[3,0,6,9]);
+    assert.equal(bytes.readBigUInt64LE(17),5n);
+    assert.equal(bytes[25],4);
+    assert.equal(bytes.subarray(26,58).toString('hex'),validator);
+    assert.equal(bytes[58],tag);
+  }
+  for (const fields of [{operation:'setPayee',destination:'unknown'},{operation:'withdraw',destination:'Free'},
+    {operation:'setPayee',destination:'Staked',amount:'1'}, {operation:'nominate',validator,amount:'2',destination:1}])
+    await assert.rejects(signStake(vault,password,{...common,...fields}));
+});

@@ -28,8 +28,24 @@ pub fn current(asset: &AssetId, operator: &Account) -> Option<Envelope> {
     .then_some(envelope)
 }
 
+/// The original call discriminants stay decodable for historical blocks and
+/// pending reveals. All entry points for creating another drand envelope close together.
+#[cfg(feature = "pq-grades-v37")]
+pub(crate) fn allow_submission(call: &EpochCall) -> Result<()> {
+    match call {
+        EpochCall::CommitTimedWeights { .. }
+        | EpochCall::MechanismGrade { grade: lane_grade::Grade::Timed { .. }, .. }
+        | EpochCall::CommitTimedMechanismWeightsFor { .. } => {
+            Err("new drand timed grades are disabled; use salted commit/reveal".into())
+        }
+        _ => Ok(()),
+    }
+}
+
 /// A competing relay or an expired window cannot consume the relayer's fee.
 pub(crate) fn check_open(call: &EpochCall) -> Result<()> {
+    #[cfg(feature = "pq-grades-v37")]
+    allow_submission(call)?;
     if matches!(call,EpochCall::RelayTimedWeights{..} | EpochCall::MechanismGrade{grade:lane_grade::Grade::Relay{..},..}) {
         let asset=call.asset();
         let envelope = matching(call).ok_or("no matching pending timed grade")?;

@@ -3,6 +3,7 @@
 import importlib.util
 from pathlib import Path
 import sys
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -91,6 +92,70 @@ class WorkerQueries(unittest.TestCase):
                 self.assertEqual((name,fields), ("CommitTimedWeights",{"ciphertext":[7]}) if not mechid else
                                  ("MechanismGrade",{"mechanism":1,"grade":{"Timed":{"ciphertext":[7]}}}))
 
+    def test_protected_pq_worker_commits_only_a_persisted_row(self):
+        from silt_weight_commits import fields_from_file, weight_hash
+        self.s.chain.call.return_value = {"specName":"silt-pq", "specVersion":36}
+        policy = {"period":1, "pending":None, "epoch":4}
+        queue = {"policy": policy, "commits":[]}
+        views = {"SubnetSymbol":[65], "WeightCommitments":queue, "MechanismCommitments":queue,
+                 "UidLimits":{"current":{"roster":256, "weight_targets":257}}}
+        self.s.chain.query.side_effect = lambda q, h: views[next(iter(q))]
+        self.s._epoch = Mock(return_value={"finalized":True})
+        wallet = {"account":"03"*32}
+        with tempfile.TemporaryDirectory() as tmp, patch("silt_timed_grades.seal") as seal:
+            with self.assertRaisesRegex(ValueError, "save_reveal"):
+                self.s.set_weights(wallet, 1, [3], [4])
+            with self.assertRaisesRegex(ValueError, "Quicknet timelocks are disabled"):
+                self.s.commit_timelocked_weights(wallet, 1, [3], [4])
+            for lane in (0, 1):
+                target = Path(tmp) / str(lane)
+                self.s.set_weights(wallet, 1, [3], [4], mechid=lane, save_reveal=target)
+                name, body = self.s._epoch.call_args.args[2:]
+                self.assertEqual(name, "MechanismGrade" if lane else "CommitWeights")
+                fields = fields_from_file(target, bytes.fromhex(wallet["account"]))
+                self.assertEqual(fields["values"], [65535])
+                digest = list(weight_hash(1, fields, lane))
+                self.assertEqual(body["grade"]["Commit"] if lane else body, {"commit_hash":digest})
+                queue["commits"] = [{"epoch":4, "hash":digest}]
+                self.s._epoch.reset_mock()
+                policy["epoch"] = 4
+                with self.assertRaisesRegex(ValueError, "wait for reveal epoch 5"):
+                    self.s.reveal_weights(wallet, 1, fields["uids"], fields["values"], fields["salt"], mechid=lane)
+                self.s._epoch.assert_not_called()
+                policy["epoch"] = 5
+                self.s.reveal_weights(wallet, 1, fields["uids"], fields["values"], fields["salt"], mechid=lane)
+                self.assertTrue(self.s._epoch.called)
+            seal.assert_not_called()
+
+    def test_delegate_commit_uses_grantor_hash_and_revocation_hides_reveal(self):
+        from silt_weight_commits import fields_from_file, weight_hash
+        signer, grantor = [3] * 32, [9] * 32
+        wallet = {"account": bytes(signer).hex()}
+        self.s.chain.call.return_value = {"specName": "silt-pq", "specVersion": 37}
+        self.s.chain.account.return_value = grantor
+        queue = {"policy": {"period": 1, "pending": None, "epoch": 4}, "commits": []}
+        views = {"SubnetSymbol": [65], "WeightCommitments": queue, "MechanismCommitments": queue,
+                 "UidLimits": {"current": {"roster": 256, "weight_targets": 257}}, "MechWeightDelegate": signer}
+        self.s.chain.query.side_effect = lambda q, at: views[next(iter(q))]
+        self.s._epoch = Mock(return_value={"finalized": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reveal.json"
+            self.s.set_weights(wallet, 1, [3], [1], mechid=1, save_reveal=path, for_hotkey="validator")
+            name, wire = self.s._epoch.call_args.args[2:]
+            fields = fields_from_file(path, grantor)
+            digest = list(weight_hash(1, fields, 1))
+            self.assertEqual((name, wire), ("CommitMechanismWeightsFor",
+                             dict(mechanism=1, hotkey=grantor, commit_hash=digest)))
+            queue["commits"].append({"hash": digest, "epoch": 4})
+            queue["policy"]["epoch"] = 5
+            self.s.reveal_weights(wallet, 1, [3], [65535], fields["salt"], 1, for_hotkey="validator")
+            self.assertEqual(self.s._epoch.call_args.args[2:], ("RevealMechanismWeightsFor", dict(fields, mechanism=1)))
+            self.s._epoch.reset_mock()
+            views["MechWeightDelegate"] = None
+            with self.assertRaisesRegex(ValueError, "not the current weight delegate"):
+                self.s.reveal_weights(wallet, 1, [3], [65535], fields["salt"], 1, for_hotkey="validator")
+            self.s._epoch.assert_not_called()
+
     def test_v18_grading_queries_use_active_limits_at_the_requested_block(self):
         self.s.chain.call.return_value = {"specVersion": 18}
         active = dict(min_allowed_weights=11, weights_rate_limit=9, max_weights_limit=32768)
@@ -146,6 +211,7 @@ class WorkerQueries(unittest.TestCase):
         self.s.chain.account.return_value = [61] * 32
         self.s.chain.query.side_effect = [[1], []]
         self.s._epoch = Mock(return_value={"finalized": True})
+        self.s.allow_legacy_plaintext_axons = True
         self.s.serve_axon(1, axon)
         endpoint = self.s._epoch.call_args.args[3]["endpoint"]
         self.assertEqual((endpoint["version"], endpoint["protocol"]), (1003000, 4))
@@ -204,6 +270,8 @@ class StockGraphTests(unittest.TestCase):
         self.s._snapshot = Mock(return_value=(13, "hash"))
 
     def test_bytes_match_stock_weight_and_bond_conversions(self):
+        self.s.allow_legacy_plaintext_axons = True
+        self.s.chain.call.return_value = {"specName":"silt-sdk", "specVersion":17}
         import numpy as np
         from bittensor.utils.weight_utils import (
             convert_bond_uids_and_vals_to_tensor,
@@ -238,6 +306,29 @@ class StockGraphTests(unittest.TestCase):
             g.metadata(), dict(netuid=1, n=4, block=13, network="silt", version=settings.__version__)
         )
 
+    def test_metagraph_never_gives_plain_dendrites_a_current_runtime_dial_target(self):
+        miner = row(0)
+        miner["axon"] = dict(ip="192.0.2.5", port=8443, ip_type=4, version=1, protocol=4)
+        with patch("silt_subtensor.subnet_graph", return_value=graph([miner])):
+            for version in (35, 36, 37):
+                self.s.chain.call.return_value = {"specName":"silt-pq", "specVersion":version}
+                self.s.allow_legacy_plaintext_axons = False
+                self.assertIsNone(Metagraph(self.s, 1).axons[0])
+                self.s.allow_legacy_plaintext_axons = True
+                self.assertEqual(Metagraph(self.s, 1).axons[0] is None, version >= 36)
+
+    def test_upstream_axon_server_is_rejected_even_with_enrolled_wallet_and_ca(self):
+        from bittensor import Axon
+        axon = Axon.__new__(Axon)
+        axon.fast_server = Mock()
+        axon.external_ip, axon.external_port, axon.ip = "192.0.2.5", 8443, "127.0.0.1"
+        self.s.chain.call.return_value = {"specName":"silt-pq", "specVersion":37}
+        with patch("silt_subtensor.local", return_value={"account": "01" * 32}), patch("silt_axon.verify_worker_ca"):
+            with self.assertRaisesRegex(ValueError, "upstream Axon"):
+                self.s.serve_axon(1, axon, wallet=Path("miner.key"), tls_name="miner.test",
+                                  ca_der=b"CA", version=0, protocol=4)
+        self.s.chain.query.assert_not_called()
+
     def test_epoch_display_amount_is_separate_from_settled_earnings(self):
         import numpy as np
 
@@ -271,6 +362,7 @@ class StockGraphTests(unittest.TestCase):
             info=lambda: SimpleNamespace(version=7, protocol=4),
         )
         self.s._epoch = Mock()
+        self.s.allow_legacy_plaintext_axons = True
         self.assertIs(Axon.serve(axon, netuid=1, subtensor=self.s), axon)
         self.s._epoch.assert_not_called()
         for args in ({"certificate": b"TLS"}, {"period": 32}):

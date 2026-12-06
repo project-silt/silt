@@ -242,7 +242,11 @@ pub(crate) fn dispatch(
         }
         ServiceCall::Refund { order } => {
             let p = Purchases::get(order).ok_or("unknown purchase")?;
-            if p.buyer != *actor || height <= p.deadline || (sponsored && p.refund_fee != BASE_FEE)
+            #[cfg(not(feature = "private-fee-v38"))]
+            if sponsored && p.refund_fee != BASE_FEE {
+                return Err("refund unavailable".into());
+            }
+            if p.buyer != *actor || height <= p.deadline || (sponsored && p.refund_fee < BASE_FEE)
             {
                 return Err("refund unavailable".into());
             }
@@ -264,8 +268,12 @@ fn settle(id: &Id, p: &Purchase, payee: &Account, use_reserve: bool) -> Result<(
     })?;
     if p.refund_fee != 0 {
         release(p.refund_fee)?;
-        if !use_reserve {
-            add_balance(&p.provider, p.refund_fee)?;
+        // Sponsored refunds use today's fee from the original reservation; unused
+        // collateral always belongs to the provider, including after a fee reduction.
+        let charged = if use_reserve { BASE_FEE } else { 0 };
+        let change = p.refund_fee.checked_sub(charged).ok_or("refund reservation is underfunded")?;
+        if change > 0 {
+            add_balance(&p.provider, change)?;
         }
     }
     Purchases::remove(id);

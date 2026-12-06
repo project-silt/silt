@@ -13,7 +13,7 @@ mod overdue_exit;
 mod market_capacity;
 mod stake_capacity;
 
-fn config() -> Genesis {
+pub(super) fn config() -> Genesis {
     Genesis {
         pow_blocks: 9,
         snapshot_height: 6,

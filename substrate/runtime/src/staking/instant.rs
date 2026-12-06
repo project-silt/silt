@@ -48,6 +48,8 @@ pub(crate) fn mining() -> bool {
 }
 
 pub(crate) fn active() -> bool {
+    #[cfg(feature = "private-scp-v40")]
+    if crate::sdk::scp::migrated() && MiningExits::exists() { return true; }
     mining() || ExitReserve::exists()
 }
 

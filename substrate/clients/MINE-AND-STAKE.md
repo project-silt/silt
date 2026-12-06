@@ -1,4 +1,6 @@
-# Mine SILT and stake it
+# Historical mining and NPoS staking walkthrough
+
+The staking commands and receipts below describe the earlier NPoS practice launcher. The current checkout creates a private v42 SCP genesis and uses pinned quantum-resistant RPC. Use the current personal guide for a fresh wallet and mining practice. [Private v42 personal localnet](../../packages/silt-testnet/PERSONAL-LOCALNET.md)
 
 On a fresh Silt chain, miners earn the first SILT by producing proof-of-work blocks. A miner can keep that SILT, send it to another account or bond some to become a chain validator. After the handoff to nominated proof of stake (NPoS), elected validators sign blocks and can share rewards with people who nominate them. Both roles earn SILT.
 

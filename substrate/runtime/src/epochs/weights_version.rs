@@ -16,6 +16,9 @@ pub fn get(asset: &AssetId) -> VersionPolicy {
 
 pub(crate) fn check(call: &EpochCall) -> Result<()> {
     let version = match call {
+        #[cfg(feature = "serving-v36")]
+        EpochCall::SetMechanismWeightsFor { version_key, .. }
+        | EpochCall::RevealMechanismWeightsFor { version_key, .. } => *version_key,
         EpochCall::MechanismGrade { grade, .. } => match grade.version() {Some(v)=>v,None=>return Ok(())},
         EpochCall::SetWeights { .. } => 0,
         EpochCall::SetWeightsVersioned { version_key, .. }

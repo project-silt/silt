@@ -118,7 +118,7 @@ export function mountMarkets(select) {
     marketSupply(s,book.ticker).then(values=>{
       if(active!==revision)return;
       node("market-issued").textContent=units(values.circulating)+" "+book.ticker;
-      const entries=[["Spendable",values.free],["Staked",values.staked],["In sell orders",values.asks],["Reserved for work and services",values.reserved]].map(([a,n])=>[a,units(n)+" "+book.ticker]);
+      const entries=[["In free balances",values.free],["Staked",values.staked],["In sell orders",values.asks],["Reserved for work and services",values.reserved]].map(([a,n])=>[a,units(n)+" "+book.ticker]);
       if (values.burned > 0n) entries.push(["Total issued",units(values.issued)+" "+book.ticker],
         ["Permanently burned",units(values.burned)+" "+book.ticker]);
       const bidLabel = book.pages?.Buy.next ? "SILT funding the first page of bids" : "SILT funding buy orders";

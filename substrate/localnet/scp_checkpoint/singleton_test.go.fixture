@@ -1,0 +1,98 @@
+// Observe one real SCP node with one ML-DSA identity and no external messages.
+// A timeout is recorded as an observation so a successful future engine can use the same test.
+package main
+
+import (
+	"context"
+	"crypto/mldsa"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/bobg/scp"
+)
+
+type singletonObservation struct {
+	Encoding       string         `json:"quorumEncoding"`
+	SignedMessages map[string]int `json:"verifiedMessagesByPhase"`
+	Externalized   bool           `json:"externalized"`
+	ElapsedMS      int64          `json:"elapsedMs"`
+}
+
+func TestObserveSingleton(t *testing.T) {
+	value := os.Getenv("CHECKPOINT_VALUE")
+	if !validDigest(value) {
+		t.Fatal("provide a 32-byte reference block hash")
+	}
+	id := scp.NodeID("founder")
+	// The upstream code includes the local validator implicitly in every slice.
+	cases := []struct {
+		name string
+		q    scp.QSet
+	}{
+		{"one explicit self member", scp.QSet{T: 1, M: []scp.QSetMember{{N: &id}}}},
+		{"implicit self with zero required peers", scp.QSet{T: 0}},
+	}
+	var observations []singletonObservation
+	for _, c := range cases {
+		key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+		if err != nil {
+			t.Fatal(err)
+		}
+		public := map[scp.NodeID]*mldsa.PublicKey{id: key.PublicKey()}
+		var nonce [32]byte
+		rand.Read(nonce[:])
+		session := hex.EncodeToString(nonce[:])
+		msgs := make(chan *scp.Msg, 128)
+		node := scp.NewNode(id, c.q, msgs, nil)
+		go node.Run(context.Background())
+		observation := singletonObservation{Encoding: c.name, SignedMessages: make(map[string]int)}
+		started := time.Now()
+		timer := time.NewTimer(8 * time.Second)
+		node.Handle(scp.NewMsg(id, 1, c.q, &scp.NomTopic{X: scp.ValueSet{digest(value)}}))
+	observe:
+		for {
+			select {
+			case <-timer.C:
+				break observe
+			case msg := <-msgs:
+				env, err := seal(session, id, key, msg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := verify(session, public, env); err != nil {
+					t.Fatal(err)
+				}
+				observation.SignedMessages[phase(msg.T)]++
+				if ext, ok := msg.T.(*scp.ExtTopic); ok {
+					if ext.C.X.String() != value {
+						t.Fatal("unexpected candidate")
+					}
+					observation.Externalized = true
+					break observe
+				}
+				node.Handle(env.Msg)
+			}
+		}
+		timer.Stop()
+		if observation.SignedMessages["nominate"] == 0 {
+			t.Fatal("node did not emit a signed nomination")
+		}
+		observation.ElapsedMS = time.Since(started).Milliseconds()
+		observations = append(observations, observation)
+	}
+	report := map[string]any{"value": value, "engine": "bobg/scp bd9cd44cb8d3", "slot": 1,
+		"observationLimitMs": 8000, "nominationIntervalMs": scp.NomRoundInterval.Milliseconds(),
+		"validatingIdentities": 1, "externalPeers": 0, "scheme": "ML-DSA-65", "cases": observations}
+	data, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(os.Getenv("CHECKPOINT_DIRECTORY"), "verified-singleton.json"), append(data, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+}

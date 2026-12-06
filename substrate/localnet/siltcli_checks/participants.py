@@ -43,6 +43,8 @@ def exercise(s):
         rendered = s.text("operator", "subnet", verb, symbol, *args)
         return text_receipt_block(s.chain, rendered)
 
+    quote = s.cli("operator", "subnet", "create-cost")
+    require(quote["open"] and quote["burn_grains"] == 10**9, "first registration quote differs from the floor")
     created = call("operator", "create", "--mode", "Null", "--tempo", "10", "--permits", "1",
                    "--lot-grains", "1", "--max-burn", "1")
     netuid = query("Netuid", created["block"])

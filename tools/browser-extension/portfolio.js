@@ -37,7 +37,7 @@ export function mountPortfolio(root, openMarket) {
     }));
     root.querySelector("table").hidden = visible.length === 0;
     status.textContent = !page ? "Connect a node to see your tokens." : holdings == null ? "Balances unavailable."
-      : visible.length ? "" : page.next || previous ? "No spendable alpha on this page." : "No spendable subnet tokens.";
+      : visible.length ? "" : page.next || previous ? "No tokens on this page have a free balance." : "No subnet tokens have a free balance.";
     status.hidden = !status.textContent;
   };
 }

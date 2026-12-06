@@ -25,8 +25,9 @@ def storage_pages(endpoint, block, store, prefix):
 
 
 def rows(endpoint, block, decoder, store, prefix, version=10):
+    mode = "decode-v38" if version >= 38 else "decode-v11" if version >= 11 else "decode"
     for pairs in storage_pages(endpoint, block, store, prefix):
-        decoded = local(decoder, "decode-v11" if version >= 11 else "decode", store, data=pairs)
+        decoded = local(decoder, mode, store, data=pairs)
         require(len(decoded) == len(pairs), "incomplete SCALE decode")
         yield from decoded
 
@@ -126,6 +127,26 @@ def reward_purchase_custody(scan, scalar, networks):
     return total
 
 
+def grant_custody(scan, version):
+    grants = scan("SiltEconomy.Grants")
+    if version < 38:
+        return sum(grants) * 1_000_000
+    reserves = {}
+    for key, amount in scan("SiltEconomy.GrantReserves"):
+        key = tuple(key)
+        require(key not in reserves and amount > 0, "invalid fee grant reserve")
+        reserves[key] = amount
+    # Grants created before v38 carry their original implicit denomination.
+    seen, total = set(), 0
+    for key in grants:
+        key = tuple(key)
+        require(key not in seen, "duplicate fee grant")
+        seen.add(key)
+        total += reserves.pop(key, 1_000_000)
+    require(not reserves, "fee reserve without a corresponding grant")
+    return total
+
+
 def reconcile(height, last_mined, scan, version=10):
     require(supports_sdk(version), "unsupported custody version")
     def scalar(store, default=0):
@@ -156,7 +177,7 @@ def reconcile(height, last_mined, scan, version=10):
             "native bucket total disagrees with underlying accounts")
     unlocking = sum(sum(chunks) for chunks in scan("SiltStake.Unlocking"))
     require(unlocking == scalar("SiltStake.UnlockTotal"), "unbonding escrow mismatch")
-    grants = sum(scan("SiltEconomy.Grants")) * 1_000_000
+    grants = grant_custody(scan, version)
     require(grants == scalar("SiltEconomy.GrantEscrow"), "fee grant escrow mismatch")
     buyers, reserved_refunds = Counter(), 0
     for asset, price, reserve in scan("SiltServices.Purchases"):
@@ -261,7 +282,7 @@ def audit(endpoint, decoder, requested_height):
     require(supports_runtime(version),
             "unsupported custody layout for this runtime version")
     spec = version["specVersion"]
-    prefixes = local(decoder, "prefixes-v25" if spec >= 25 else "prefixes")
+    prefixes = local(decoder, "prefixes-v38" if spec >= 38 else "prefixes-v25" if spec >= 25 else "prefixes")
     counts = defaultdict(int)
     def scan(store):
         require(store in prefixes, f"custody decoder missing {store} for runtime {spec}")

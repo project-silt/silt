@@ -208,7 +208,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     write("stake-unit", unit);
     write("stake-position-comment", alpha ? (v ? "Subnet validator " + compact(address(v.account)) : "Select a subnet validator to view your position.") :
       (hasAmount(data.nominated) && !hasAmount(data.active) ? "Your nomination is awaiting election allocation." : "Stake assigned to the current chain validator set."));
-    const rows = [["Spendable", tokenAmount(data.free, unit)]];
+    const rows = [["Free balance", tokenAmount(data.free, unit)]];
     if (alpha) {
       rows.push(["Position earnings", v ? tokenAmount(v.earnings, unit) : "—"]);
       if (v?.commission != null) rows.push(["Published commission", commission(v.commission)]);
@@ -261,7 +261,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
         else details.push("You can request up to " + tokenAmount(data.nominated,unit) + " from your nomination.");
       }
       if (exit.step === "empty") details.push("Your account has no nomination or validator self-bond.");
-      if (exit.step === "collect") details.push(tokenAmount(exit.ready,unit) + " can move to your spendable balance now.");
+      if (exit.step === "collect") details.push(tokenAmount(exit.ready,unit) + " can move to your free balance now.");
       if (exit.held > 0n) details.push(tokenAmount(exit.held,unit) + " has matured and still backs the elected validators.");
       if (exit.nextHeight !== null) details.push("Next maturity at block " + exit.nextHeight.toLocaleString("en-US") + ".");
       write("stake-exit-status",details.join(" "));
@@ -280,12 +280,12 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     $("stake-amount").required = !isWithdrawal && !fullExit;
     const helpText = {
       nominate: "The next funded election can assign your nomination to a chain validator.",
-      unbond: data.instantExit ? "The amount returns to your spendable SILT balance in this transaction." : "Sign to start the " + data.unbondDelay + "-block wait. Once the election releases your SILT, return here to sign for collection. Each signature submits a transaction with its own fee.",
+      unbond: data.instantExit ? "The amount returns to your free SILT balance in this transaction." : "Sign to start the " + data.unbondDelay + "-block wait. Once the election releases your SILT, return here to sign for collection. Each signature submits a transaction with its own fee.",
       unbondSelf: data.instantExit ? "SILT returns in this transaction if enough validator self-bonds remain. Keep signing while elected." : (data.elected ? "Your current election duties continue after this request. " : "") +
         "After " + data.unbondDelay + " blocks and election release, return here to sign for collection. Each transaction has its own fee.",
       withdraw: "Sign once to collect all eligible SILT. The collection has its own network fee.",
       delegate: "Stake with the selected validator. Dividends are credited in " + unit + ".",
-      undelegate: "One signed transaction returns " + unit + " to your spendable balance.",
+      undelegate: "One signed transaction returns " + unit + " to your free balance.",
     };
     const wrongTarget = operation === "nominate" && data.targets.length > 0 &&
       (data.targets.length !== 1 || data.targets[0] !== v?.account);
@@ -298,7 +298,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
     else if (operation === "unbond" && !hasAmount(data.nominated)) blocked = "You have no nomination to unbond.";
     else if (isWithdrawal && !hasAmount(data.withdrawable)) blocked = "No SILT is currently ready to withdraw.";
     else if (operation === "undelegate" && !hasAmount(v?.allocation)) blocked = "You have no redeemable stake with this validator.";
-    else if ((operation === "delegate" || operation === "nominate") && !hasAmount(data.free)) blocked = "There is no spendable " + unit + " available to stake.";
+    else if ((operation === "delegate" || operation === "nominate") && !hasAmount(data.free)) blocked = "Your free " + unit + " balance is zero.";
     write("stake-action-help", blocked || helpText[operation]);
     $("stake-review").disabled = !canAct || !!blocked || signing;
     write("stake-review", {nominate:"Review stake",unbond:"Review unstake request",unbondSelf:"Review validator unstake",withdraw:"Review collection",delegate:"Review stake",undelegate:"Review unstake"}[operation]);
@@ -460,7 +460,7 @@ export function mountStaking(root, {getContext, onSign, openAccounts, openSettin
         if (elected) terms.push(["Current duties",sole && !data.instantExit ? "You are the only elected validator. Keep signing until a replacement is elected. Stopping now can halt finality and keep your bond locked." : "Keep signing while you are elected."]);
       }
       if (data.instantExit) {
-        terms.push(["Spendable","When this unstake is included."]);
+        terms.push(["Returns to free balance","When this unstake is included."]);
         if (review.selfExit) terms.push(["Network requirement","Enough validator self-bonds must remain for the next committee. A rejected request can incur the network fee."]);
       } else terms.push(["Maturity",data.unbondDelay + " blocks after inclusion"],["Collection","Return to Unstake after election release and sign a second transaction with its own fee."]);
     }

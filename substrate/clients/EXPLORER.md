@@ -1,8 +1,6 @@
 # Explore Silt blocks with Polkadot.js Apps
 
-Use Siltapp to find a mined block, a transaction or a receiving address on mainnet. Use Polkadot.js Apps to inspect a known block’s header, parent, extrinsics and events. Both work without a wallet. [Siltapp block explorer](https://siltapp.io/#explorer) · [Mainnet account history](https://siltapp.io/#accounts) · [Open Polkadot.js Apps on Silt](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer)
-
-In Polkadot.js Apps, check that the selected network is Silt and open **Network → Explorer → Block details**. To compare two tools on a known mainnet block, copy its hash from Siltapp into Block details. The public WebSocket is `wss://rpc.siltnetwork.org/ws`. Block 1 contains the mining call `siltTransactions.begin` and one success event. During early proof of work, a node can receive many mined blocks before the first checkpoint is finalized. [Block 1 in Siltapp](https://siltapp.io/#explorer/1) · [The same block in Polkadot.js Apps](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer/query/0x3593f0fbc768389f97d0050d25255c71eb71ead5a99d544501977bd862e9a383)
+Polkadot.js Apps can read a Silt SDK v18 node. Its header follows the best block, and **Network → Explorer → Block details** shows a block’s hash, parent, extrinsics and events. The **Chain info → recent blocks** list currently stays empty on Silt. Use Block details for individual lookups. [Browser rehearsal](../localnet/verified-sdk-v18-explorer.json)
 
 ## Open the explorer on your computer
 
@@ -20,15 +18,15 @@ In Polkadot.js Apps, check that the selected network is Silt and open **Network 
 3. Open [the local explorer](http://127.0.0.1:8080/#/explorer). Check the network name and runtime at the top. Run `./siltcli localnet status` and copy its **finalized hash**. In **Block details**, paste that hash into the block lookup. This picks a block your node has finalized. During early PoW, the finalized hash may still point to genesis.
 4. Press Ctrl-C in the explorer terminal when finished. The Silt node runs separately.
 
-The browser connects directly to your local node over WebSocket. To connect to a different network, use its operator’s secure WebSocket address and independently verified genesis hash. [Upstream Docker instructions](https://github.com/polkadot-js/apps) · [Polkadot.js WebSocket provider](https://polkadot.js.org/docs/api/start/create/)
+The Apps image is pinned to the version used in the browser rehearsal. The browser connects directly to your node over WebSocket. Reading blocks requires no wallet, seed or signing key. For a shared testnet, the operator would publish a secure WebSocket endpoint and a genesis hash so users can confirm which chain they are viewing. [Upstream Docker instructions](https://github.com/polkadot-js/apps) · [Polkadot.js WebSocket provider](https://polkadot.js.org/docs/api/start/create/)
 
 ## What Silt exposes
 
 | What you want to see | Where it works today |
 | --- | --- |
-| Best height, a known block, its calls and events | Polkadot.js Apps → **Block details**. Silt economic actions use `siltTransactions.submit`. The Silt receipt’s `error` field shows whether the action succeeded. |
-| A stream of newly finalized heads | Subscribe with `api.rpc.chain.subscribeFinalizedHeads`. During PoW use the best head as well if you need provisional blocks. |
-| Recent mined blocks and reward unlocks | Siltapp shows the mining history. The Apps **recent blocks** list can stay empty because it expects a standard Timestamp pallet. [Local browser check](../localnet/verified-sdk-v18-explorer.json) |
-| Silt balances, subnet positions and funded order books | Use Silt Wallet or `siltcli`. Siltapp offers public account, subnet and market views as the network enters each phase. |
+| Best height, a known block, its calls and events | Polkadot.js Apps. A real bond block showed two extrinsics and three events, including `siltTransactions.TransactionSettled`. |
+| A stream of newly finalized heads | The stock `@polkadot/api` subscription `api.rpc.chain.subscribeFinalizedHeads`. The test observed two consecutive finalized heights. |
+| Recent blocks on the Apps home screen | In two runs the best height advanced while the list stayed empty. Apps reported an error reading `now`. Silt v18 metadata has no standard Timestamp pallet. |
+| Balances, validator backing, alpha rewards, order books, or the outcome of a signed action | Silt Wallet or `siltcli`. The runtime exposes Silt-specific storage and calls. The outer FRAME success event confirms inclusion. The Silt receipt’s `error` field tells you whether the requested action succeeded. |
 
-The node reports the SILT symbol, nine decimals and SS58 prefix 42. Its metadata exposes System, Silt and SiltTransactions. Standard Polkadot.js balance and staking screens expect different pallets. Use a Silt signer for transactions. [Silt CLI commands](SILTCLI.md) · [Developer guide](../../docs/developers.md)
+The node reports the SILT symbol, nine decimals and SS58 prefix 42. Its metadata exposes System and SiltTransactions. Standard Polkadot.js balance and staking screens expect other pallets. Use Silt’s signer for transactions. A future Silt site can use the same public RPC to show subnet and market activity, while linking to individual blocks for verification. [Silt CLI commands](SILTCLI.md) · [Runtime receipt](../runtime/src/economy.rs#L114)

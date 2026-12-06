@@ -55,6 +55,7 @@ const STORES: &[&str] = &[
     "SiltRewardBuy.Tail",
 ];
 const MEMBER_SHARES_V2: &str = "SiltDelegation.MemberSharesV2";
+const GRANT_RESERVES: &str = "SiltEconomy.GrantReserves";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn prefix(store: &str) -> Vec<u8> {
@@ -315,23 +316,38 @@ fn decode(store: &str, mut key: &[u8], mut data: &[u8], v11: bool) -> Result<Val
     Ok(result)
 }
 
+fn grant_row(store: &str, mut key: &[u8], mut data: &[u8]) -> Result<Value> {
+    let (sponsor, worker, nonce) = concat_key::<(Account, Account, u64)>(&mut key)?;
+    if !key.is_empty() {
+        return Err("unexpected fee grant key suffix".into());
+    }
+    let id = json!([hex::encode(sponsor), hex::encode(worker), nonce]);
+    if store == GRANT_RESERVES {
+        return Ok(json!([id, u64::decode_all(&mut data)?]));
+    }
+    <([u8; 32], u32)>::decode_all(&mut data)?;
+    Ok(id)
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
-    if args == ["prefixes"] || args == ["prefixes-v25"] {
+    if args == ["prefixes"] || args == ["prefixes-v25"] || args == ["prefixes-v38"] {
         let keys: BTreeMap<_, _> = STORES
             .iter()
             .copied()
-            .chain((args[0] == "prefixes-v25").then_some(MEMBER_SHARES_V2))
+            .chain((args[0] != "prefixes").then_some(MEMBER_SHARES_V2))
+            .chain((args[0] == "prefixes-v38").then_some(GRANT_RESERVES))
             .map(|k| (k, format!("0x{}", hex::encode(prefix(k)))))
             .collect();
         println!("{}", serde_json::to_string(&keys)?);
         return Ok(());
     }
     if args.len() != 2
-        || !matches!(args[0].as_str(), "decode" | "decode-v11")
-        || !(STORES.contains(&args[1].as_str()) || args[1] == MEMBER_SHARES_V2)
+        || !matches!(args[0].as_str(), "decode" | "decode-v11" | "decode-v38")
+        || !(STORES.contains(&args[1].as_str()) || args[1] == MEMBER_SHARES_V2
+            || (args[0] == "decode-v38" && args[1] == GRANT_RESERVES))
     {
-        return Err("expected prefixes, prefixes-v25, decode <store>, or decode-v11 <store>".into());
+        return Err("expected a supported prefixes or decode command and storage layout".into());
     }
     let store = &args[1];
     let p = prefix(store);
@@ -346,7 +362,11 @@ fn main() -> Result<()> {
             let suffix = key
                 .strip_prefix(p.as_slice())
                 .ok_or("incorrect storage prefix")?;
-            decode(store, suffix, &raw(value)?, args[0] == "decode-v11")
+            let data = raw(value)?;
+            if args[0] == "decode-v38" && (store == "SiltEconomy.Grants" || store == GRANT_RESERVES) {
+                return grant_row(store, suffix, &data);
+            }
+            decode(store, suffix, &data, args[0] != "decode")
         })
         .collect::<Result<Vec<_>>>()?;
     println!("{}", serde_json::to_string(&values)?);
@@ -361,6 +381,19 @@ mod tests {
     fn concat(value: impl Encode) -> Vec<u8> {
         let encoded = value.encode();
         [blake2_128(&encoded).as_slice(), encoded.as_slice()].concat()
+    }
+
+    #[test]
+    fn explicit_grant_reserves_use_the_same_validated_key_as_legacy_grants() {
+        let key = concat(([1u8; 32], [2u8; 32], 7u64));
+        let grant = ([3u8; 32], 42u32).encode();
+        let reserve = 100_000u64.encode();
+        let id = grant_row("SiltEconomy.Grants", &key, &grant).unwrap();
+        assert_eq!(grant_row(GRANT_RESERVES, &key, &reserve).unwrap(), json!([id, 100_000]));
+        let mut bad_key = key.clone();
+        bad_key[0] ^= 1;
+        assert!(grant_row(GRANT_RESERVES, &bad_key, &reserve).is_err());
+        assert!(grant_row(GRANT_RESERVES, &key, &reserve[1..]).is_err());
     }
 
     #[test]

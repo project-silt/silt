@@ -366,7 +366,9 @@ fn successful_fee_and_payment_match_reference_vectors() {
                 max_change: Some(values["fee_change"]),
                 valid_until: 4,
             };
-            let charge = charge_book_fee(&WORKER, 4, &fee, crate::BASE_FEE).unwrap();
+            // These shared wire vectors specify the historical one-million-grain invoice.
+            let invoice_fee = values["fee_lots"] * values["fee_price"] - values["fee_change"];
+            let charge = charge_book_fee(&WORKER, 4, &fee, invoice_fee).unwrap();
             assert_eq!(
                 (charge.tokens_sold, charge.native_change),
                 (values["fee_input"], values["fee_change"])

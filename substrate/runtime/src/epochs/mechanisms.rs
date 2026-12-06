@@ -1,7 +1,8 @@
 //! Independent grade and bond histories over one UID roster and one issuance budget.
 use super::*;
 
-pub type Shares = BoundedVec<u16, ConstU32<8>>;
+pub(super) const MAX_MECHANISMS: u32 = 8;
+pub type Shares = BoundedVec<u16, ConstU32<MAX_MECHANISMS>>;
 #[derive(Default, Debug, Clone, PartialEq, Eq, Encode, Decode, TypeInfo, Serialize)]
 pub struct Policy {
     pub split: Shares,
@@ -129,6 +130,8 @@ pub(super) fn advance(asset: &AssetId, state: &mut State) -> Result<()> {
     };
     if let Some((split, v)) = p.pending.take() {
         subnets::apply_epoch_config(asset, v, state.config)?;
+        #[cfg(feature = "serving-v36")]
+        super::weight_delegates::retire_lanes(asset, split.len()..p.split.len(), v);
         for id in split.len()..p.split.len() {
             Histories::remove(asset, id as u8);
             LastTerms::remove(asset, id as u8);

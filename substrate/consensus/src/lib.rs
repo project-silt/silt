@@ -4,6 +4,8 @@
 //! body before committing its separately computed Substrate header hash.
 extern crate alloc;
 pub mod checkpoint;
+#[cfg(feature = "private-scp")]
+pub mod scp;
 #[cfg(feature = "std")]
 pub mod driver;
 
@@ -88,6 +90,15 @@ fn verify_signature(domain: &[u8], message: &[u8], vote: &Vote) -> Result<Accoun
 
 pub fn verify_action(genesis: &Hash, payload: &[u8], vote: &Vote) -> Result<Account, &'static str> {
     verify_signature(ACTION_DOMAIN, &(genesis, payload).encode(), vote)
+}
+
+/// Individual attendance authenticates a finalized parent separately from its consensus ballot.
+pub fn verify_scp_attendance(genesis: &Hash, height: u32, hash: &Hash, vote: &Vote) -> Result<Account, &'static str> {
+    verify_signature(b"silt-scp/parent-attendance/v1", &(genesis, height, hash).encode(), vote)
+}
+
+pub fn verify_scp_manifest(genesis: &Hash, height: u32, hash: &Hash, count: u32, root: &Hash, vote: &Vote) -> Result<Account, &'static str> {
+    verify_signature(b"silt-scp/attendance-manifest/v1", &(genesis, height, hash, count, root).encode(), vote)
 }
 
 pub fn verify_vote(proposal: &Proposal, vote: &Vote) -> Result<Account, &'static str> {

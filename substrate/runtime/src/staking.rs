@@ -279,7 +279,11 @@ fn unbond(
     }
     #[cfg(feature = "instant-exit-v29")]
     if instant::active() {
-        if self_bond {
+        #[cfg(feature = "private-scp-v40")]
+        let protect = self_bond && !crate::sdk::scp::migrated();
+        #[cfg(not(feature = "private-scp-v40"))]
+        let protect = self_bond;
+        if protect {
             instant::protect_exit(spec, height, stash)?;
         }
         return crate::add_balance(stash, amount);

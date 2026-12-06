@@ -12,12 +12,14 @@ import sys
 import tempfile
 
 
-def verify(wheel, rpc, genesis, *, index_url=None, version=None, sha256=None):
+def verify(wheel, rpc, genesis, *, index_url=None, version=None, sha256=None, rpc_cert=None):
     with tempfile.TemporaryDirectory(prefix="silt-cli-install-") as tmp:
         home = Path(tmp)
         venv = home / "venv"
         env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "SILTCLI_HOME": str(home / "client-home"),
                "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_CONFIG_FILE": os.devnull}
+        if rpc_cert:
+            env["SILT_RPC_CERT"] = str(Path(rpc_cert).resolve(strict=True))
         subprocess.run([sys.executable, "-m", "venv", venv], cwd=home, env=env, check=True)
         python = venv / "bin/python"
         install = [python, "-m", "pip", "--isolated", "--disable-pip-version-check", "install",
@@ -72,7 +74,7 @@ def verify(wheel, rpc, genesis, *, index_url=None, version=None, sha256=None):
             "import pathlib, project_silt_cli as c; print(pathlib.Path(c.__file__).parent)"],
             cwd=home, env=env, text=True).strip())
         helpers = {n: hashlib.sha256((installed / "bin" / n).read_bytes()).hexdigest()
-                   for n in ("silt-wallet", "silt-custody")}
+                   for n in ("silt-wallet", "silt-custody", "silt-pq-rpc")}
         decoded = json.loads(subprocess.check_output([installed / "bin/silt-wallet", "decode-address",
                                                      wallet["address"]], cwd=home, env=env))
         prefixes = json.loads(subprocess.check_output([installed / "bin/silt-custody", "prefixes-v25"],
@@ -116,6 +118,7 @@ if __name__ == "__main__":
     parser.add_argument("--sha256", help="trusted digest of the published wheel for this platform")
     parser.add_argument("--rpc")
     parser.add_argument("--genesis")
+    parser.add_argument("--rpc-cert", type=Path, help="release-pinned public ML-DSA certificate for HTTPS RPC")
     args = parser.parse_args()
     if bool(args.rpc) != bool(args.genesis):
         parser.error("--rpc and --genesis must be provided together")
@@ -124,4 +127,4 @@ if __name__ == "__main__":
     if not args.index_url and (args.version or args.sha256):
         parser.error("--version and --sha256 apply to index installs")
     print(json.dumps(verify(args.wheel.resolve() if args.wheel else None, args.rpc, args.genesis,
-                            index_url=args.index_url, version=args.version, sha256=args.sha256), indent=2))
+                            index_url=args.index_url, version=args.version, sha256=args.sha256, rpc_cert=args.rpc_cert), indent=2))
