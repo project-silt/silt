@@ -53,6 +53,30 @@ def run_paged(
             )
         )
 
+    certificates = {}
+    wallet_pages = []
+
+    def verify_wallet_page(height, block, participants, original_height):
+        if not args.proof_wallet:
+            return
+        target = participants[-1].removeprefix("0x")
+        signers = [account.removeprefix("0x") for account in participants[:-1]]
+        keys = json.loads(call([args.proof_wallet, "scp-participation-keys", target,
+                                *signers, "--round", str(original_height)]))
+        body = rpc("chain_getBlock", block)["block"]
+        parent_hash = body["header"]["parentHash"]
+        witness = dict(
+            ancestry=[rpc("chain_getHeader", rpc("chain_getBlockHash", i)) for i in range(400001, height - 1)],
+            parent=rpc("chain_getHeader", parent_hash), header=body["header"],
+            certificate=certificates[height], extrinsics=body["extrinsics"],
+            before=rpc("state_getReadProof", keys, parent_hash), after=rpc("state_getReadProof", keys, block),
+        )
+        proof = json.loads(call([args.proof_wallet, "verify-scp-participation", out / "anchor.json",
+                                 str(height), target], input=json.dumps(witness)))
+        if proof["paidHeight"] != original_height or proof["signers"] != 65 or proof["credited"] != balances(block)[participants[-1]] - initial[participants[-1]]:
+            raise ValueError("native wallet disagrees with certified attendance payout")
+        wallet_pages.append(proof)
+
     records = []
     decisions = {}
     def certify(height, parent, cand, mesh):
@@ -62,6 +86,8 @@ def run_paged(
         imported = rpc("silt_privateScpImport", cand["block"], "0x" + json.dumps(cert).encode().hex())
         if imported != cand["hash"]:
             raise ValueError("author import differs from quorum")
+        if args.proof_wallet:
+            certificates[height] = cert
         return len(cert["envelopes"])
 
     with PersistentBallots(
@@ -124,6 +150,7 @@ def run_paged(
                     or sum(after64[a] != initial[a] for a in leaves) != 64
                 ):
                     raise ValueError("first page failed to pay exactly 64 wallets")
+                verify_wallet_page(height, parent, leaves[:64], original_height)
                 stop()
                 start("--private-scp-anchor", "/lab/anchor.json")
                 if (
@@ -144,6 +171,7 @@ def run_paged(
                     raise ValueError(
                         "65 individual balances disagree with the original escrow"
                     )
+                verify_wallet_page(height, parent, leaves[64:], original_height)
                 phase = "replay"
             elif phase == "replay":
                 if balances(parent) != final:
@@ -165,6 +193,8 @@ def run_paged(
                     blocks=records,
                     finalHashes=observers.everywhere("chain_getFinalizedHead"),
                 )
+                if wallet_pages:
+                    result["nativeWalletProofs"] = wallet_pages
                 if result["finalHashes"] != [parent] * 3:
                     raise ValueError("independent SDKs disagree")
                 save(out / "paged-attendance.json", result)
