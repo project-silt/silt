@@ -1,6 +1,6 @@
 # Join Silt mainnet
 
-Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can follow its blocks and look up a public receiving address in Siltapp. To sync or mine, the signed founding release includes a Linux ARM64 Docker node and command-line wallet. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. [Explore mainnet blocks](https://siltapp.io/#explorer) · [Look up an account](https://siltapp.io/#accounts) · [Founding release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v1-linux-arm64)
+Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can follow its blocks and look up a public receiving address in Siltapp. To sync or mine, the signed v2 release includes a Linux ARM64 Docker node and command-line wallet. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. [Explore mainnet blocks](https://siltapp.io/#explorer) · [Look up an account](https://siltapp.io/#accounts) · [Download the signed node](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v2-pq-linux-arm64)
 
 ## Network details
 
@@ -11,8 +11,8 @@ Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can fol
 | Earliest mining time | December 4, 2026 at 19:30 UTC |
 | Wallet HTTPS RPC | `https://rpc.siltnetwork.org/` |
 | Explorer WebSocket | `wss://rpc.siltnetwork.org/ws` |
-| Founding bootnode | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS` |
-| Archive observer bootnode | `/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn` |
+| Founding bootnode | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J` |
+| Archive observer bootnode | `/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT` |
 
 Polkadot.js Apps can also inspect a block, its extrinsics and events through the public WebSocket. [Open the Polkadot.js explorer](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer)
 
@@ -33,11 +33,9 @@ f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
 Start in an empty directory that you own. Run the commands in order in one terminal. The verifier below is pinned to the reviewed source commit. If you already have an authenticated copy, use it.
 
 ```sh
-RELEASE=silt-mainnet-v1-linux-arm64
+RELEASE=silt-mainnet-v2-pq-linux-arm64
 GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 PIN=f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-FOUNDING_PEER=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
-ARCHIVE_PEER=/ip4/137.184.226.45/tcp/30334/p2p/12D3KooWR7FAFLwvURQ1HSP27qRWgYCBUaSgxPUuJoJE9xntCZKn
 curl -fLO "https://github.com/project-silt/silt/releases/download/$RELEASE/$RELEASE.tar.gz"
 python3 -m tarfile --filter data -e "$RELEASE.tar.gz" .
 curl -fLo release-verifier.mjs https://raw.githubusercontent.com/project-silt/silt/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/packages/silt-testnet/release_manifest.mjs
@@ -47,13 +45,13 @@ node release-verifier.mjs verify --mainnet-genesis \
   --pin "$PIN" --release "$RELEASE" --expected-genesis "$GENESIS"
 ```
 
-Look for `Verified silt-mainnet-v1-linux-arm64` and the block-zero hash above before loading the node. For the browser wallet alone, download the latest signed Silt Wallet ZIP. Follow its signature and checksum instructions, extract it, then select the folder containing `manifest.json` under **Load unpacked** in Chrome. [Silt Wallet releases](https://github.com/project-silt/wallet/releases/latest) · [Wallet setup and backups](browser-wallet.md)
+Look for `Verified silt-mainnet-v2-pq-linux-arm64` and the block-zero hash above before loading the node. For the browser wallet alone, download the latest signed Silt Wallet ZIP. Follow its signature and checksum instructions, extract it, then select the folder containing `manifest.json` under **Load unpacked** in Chrome. [Silt Wallet releases](https://github.com/project-silt/wallet/releases/latest) · [Wallet setup and backups](browser-wallet.md)
 
 ## Sync an observer
 
 During mining, start an observer to check that your machine can join the public network. The signed release supports syncing and mining now. Joining the planned SCP phase will require compatible node software and the initial validator trust configuration. [Planned handoff](tokenomics.md#what-triggers-the-switch)
 
-The command gives your node two peers to contact. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.
+The signed chain specification supplies two bootnodes. On first start your node creates an ML-DSA-65 peer identity. Node connections require TLS 1.3 with X25519MLKEM768. Peer discovery runs over those connections automatically. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.
 
 ```sh
 docker image load --input downloads/artifacts/operator.tar
@@ -68,11 +66,10 @@ start_silt_peer() {
     --user "$(id -u):$(id -g)" -e HOME=/state \
     --mount "type=bind,src=$SILT_DATA/node,dst=/state" \
     --mount "type=bind,src=$ARTIFACTS,dst=/release,readonly" \
-    -p 127.0.0.1:9944:9944 "$SILT_IMAGE" silt-sdk-node \
+    "$SILT_IMAGE" silt-sdk-node \
     --chain /release/silt-mainnet.raw.json --base-path /state \
     --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
-    --bootnodes "$FOUNDING_PEER" "$ARCHIVE_PEER" --listen-addr /ip4/0.0.0.0/tcp/30333 \
-    --no-mdns --no-telemetry --rpc-external --rpc-methods safe "$@"
+    --no-mdns --no-telemetry --rpc-methods safe "$@"
 }
 start_silt_peer
 ```
@@ -81,9 +78,11 @@ Check your local node. Its block-zero hash must match the network hash, and it s
 
 ```sh
 rpc() {
-  curl -fsS -H 'Content-Type: application/json' \
-    --data "$(jq -nc --arg m "$1" --argjson p "$2" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')" \
-    http://127.0.0.1:9944/ | jq -er .result
+  docker exec silt-peer python3 -c '
+import json, sys, urllib.request
+body = json.dumps(dict(jsonrpc="2.0", id=1, method=sys.argv[1], params=json.loads(sys.argv[2])))
+request = urllib.request.Request("http://127.0.0.1:9944", data=body.encode(), headers={"Content-Type": "application/json"})
+print(json.dumps(json.load(urllib.request.urlopen(request, timeout=10))["result"]))' "$1" "$2" | jq -er .
 }
 rpc chain_getBlockHash '[0]'
 rpc system_health '[]'
