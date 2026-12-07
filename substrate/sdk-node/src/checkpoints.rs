@@ -18,9 +18,10 @@ const MAINNET_GENESIS: &str = "3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777
 const MAINNET: &[(u32, &str)] = &[
     // Archive checkpoint verified for the v45 activation plan.
     (61_233, "61e3333bef0ff04efe7a18172701a613600d0e11354639396eb0583f5fc74b49"),
-    // Public history index on Dec 7, 2026, cross-checked against block 80,001's parent.
-    // Re-check against the founding miner's own node before signing the release.
+    // Confirmed on Dec 7, 2026 against the founding miner, both mainnet observers
+    // and the public history index.
     (80_000, "7a0d50f4c8c7fb492c6ea3c9b5dabdaa566e836efbb83692d135a60c0b2bcb37"),
+    (82_000, "babea9693c354c7fe5b153644408bc357e215980a37680e7a7cb7a2430654f60"),
 ];
 
 /// Rejects a mainnet block that conflicts with a checkpoint.
