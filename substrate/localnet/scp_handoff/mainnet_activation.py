@@ -10,6 +10,8 @@ from roster_commitment import bonded_founder, commitment
 GENESIS = "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b"
 FOUNDING_WASM = "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc"
 FIRST_LEGACY_ELECTION = 371_200
+# Mainnet launch release: v45 consensus with closed SCP admission.
+MAINNET_SCP_SPEC = 46
 
 
 def prepare(build, history, founding, bridge_height):
@@ -90,8 +92,8 @@ def bonded_plan(build, history, founding, bridge_height):
         if len(numbers) != 12:
             raise ValueError("missing runtime version")
         versions.append((spec, struct.unpack("<III", numbers)[1]))
-    if versions != [("silt-pq", 45)]:
-        raise ValueError("expected a public silt-pq v45 successor; private rehearsal artifacts cannot stage this upgrade")
+    if versions != [("silt-pq", MAINNET_SCP_SPEC)]:
+        raise ValueError(f"expected a public silt-pq v{MAINNET_SCP_SPEC} successor; private rehearsal artifacts cannot stage this upgrade")
     template = transition_template(founding, bridge_height)
     bridge = (build / "bridge.wasm").read_bytes()
     if digest(bridge) != plan["artifactSha256"]["bridge.wasm"]:
@@ -99,7 +101,7 @@ def bonded_plan(build, history, founding, bridge_height):
     if not bridge.startswith(b"\0asm\x01\0\0\0") or template not in bridge or raw not in bridge:
         raise ValueError("bridge does not embed the selected successor, founding key and activation height")
     plan["transitionTemplateSha256"] = digest(template)
-    return dict(plan, successorRuntime={"specName":"silt-pq","specVersion":45})
+    return dict(plan, successorRuntime={"specName":"silt-pq","specVersion":MAINNET_SCP_SPEC})
 
 
 def load_founding_roster(path):

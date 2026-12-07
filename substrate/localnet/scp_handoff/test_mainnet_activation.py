@@ -5,7 +5,7 @@ from hashlib import sha256
 import tempfile
 import unittest
 
-from mainnet_activation import FIRST_LEGACY_ELECTION, GENESIS, bonded_plan, prepare, transition_template
+from mainnet_activation import FIRST_LEGACY_ELECTION, GENESIS, bonded_plan, prepare, transition_template, MAINNET_SCP_SPEC
 from roster_commitment import commitment
 
 
@@ -45,7 +45,7 @@ class MainnetPlan(unittest.TestCase):
                 (build/artifact).write_bytes(b"fixture")
             def wasm(spec):
                 field = spec.encode()
-                version = bytes([len(field)*4]) + field + b"\x04x" + bytes(4) + (45).to_bytes(4, "little") + bytes(4)
+                version = bytes([len(field)*4]) + field + b"\x04x" + bytes(4) + (MAINNET_SCP_SPEC).to_bytes(4, "little") + bytes(4)
                 section = bytes([15]) + b"runtime_version" + version
                 return b"\0asm\x01\0\0\0\0" + bytes([len(section)]) + section
             with patch("mainnet_activation.FOUNDING_WASM", sha256(b"fixture").hexdigest()):
@@ -58,4 +58,4 @@ class MainnetPlan(unittest.TestCase):
                 (build/"bridge.wasm").write_bytes(b"\0asm\x01\0\0\0" + transition_template(founding, 300000) + wasm("silt-pq"))
                 with self.assertRaisesRegex(ValueError, "does not embed"):
                     bonded_plan(build, history, founding, 300001)
-                self.assertEqual(bonded_plan(build, history, founding, 300000)["successorRuntime"]["specVersion"], 45)
+                self.assertEqual(bonded_plan(build, history, founding, 300000)["successorRuntime"]["specVersion"], MAINNET_SCP_SPEC)

@@ -29,12 +29,12 @@ def resolve(rpc, genesis, founding, destination, *, require_mainnet_transition=F
     if rpc("state_getStorage", key, terminal) != "0x" + commitment:
         raise ValueError("terminal state does not authorize this founding roster")
     if require_mainnet_transition:
-        from mainnet_activation import GENESIS, FOUNDING_WASM, FIRST_LEGACY_ELECTION
+        from mainnet_activation import GENESIS, FOUNDING_WASM, FIRST_LEGACY_ELECTION, MAINNET_SCP_SPEC
 
         if genesis != GENESIS:
             raise ValueError("expected the production genesis")
         version = rpc("state_getRuntimeVersion", terminal)
-        if (version.get("specName"), version.get("specVersion")) != ("silt-pq", 45):
+        if (version.get("specName"), version.get("specVersion")) != ("silt-pq", MAINNET_SCP_SPEC):
             raise ValueError("terminal block lacks the production SCP runtime")
         marker = "0x" + b"silt/private-scp/pow-transition/v1".hex()
         raw = bytes.fromhex((rpc("state_getStorage", marker, terminal) or "0x")[2:])

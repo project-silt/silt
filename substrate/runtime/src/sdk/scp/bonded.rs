@@ -264,6 +264,9 @@ pub(crate) fn begin(batch: Batch) -> Result<(), &'static str> {
         let bonded = rotation::checkin_owner(&who, h + 2)?;
         #[cfg(not(feature = "private-scp-v45"))]
         let bonded = who;
+        if !super::admitted(&bonded) {
+            return Err("check-in from an account not yet admitted");
+        }
         if !ScpBondedAt::get(bonded).is_some_and(|at| at <= h)
             || next
                 .insert(who, v.public_key.try_into().map_err(|_| "bad key")?)
