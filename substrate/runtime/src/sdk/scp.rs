@@ -110,9 +110,30 @@ pub(crate) fn accepts_action(action: &Action) -> bool {
         )
 }
 
+/// Mainnet launch: only the founding validator may bond or vote until a later
+/// runtime upgrade sets this flag. A silent newcomer could otherwise freeze
+/// finality (every block needs >2/3 of the roster) and 128 seats could be
+/// bought outright. Consensus v2 replaces this gate.
+#[frame_support::storage_alias(verbatim)]
+type ScpAdmissionOpen = StorageValue<ScpAdmissionOpen, bool, ValueQuery>;
+
+/// Account of the founding validator's ML-DSA voting key
+/// (5HHbhj9wvioCS1w9FXFziS7rtbZY2pxrbuTjQuQJRWxEfNGP).
+pub const FOUNDING_VALIDATOR: Account = [
+    231, 2, 164, 10, 50, 141, 28, 115, 252, 139, 217, 116, 151, 9, 85, 219,
+    198, 168, 229, 162, 202, 59, 200, 55, 35, 159, 240, 137, 98, 187, 166, 123,
+];
+
+pub(crate) fn admitted(owner: &Account) -> bool {
+    !cfg!(feature = "mainnet-scp-v45") || ScpAdmissionOpen::get() || *owner == FOUNDING_VALIDATOR
+}
+
 pub(crate) fn bond(actor: &Account, height: u32) -> Result<(), String> {
     if !active() || ScpBondedAt::contains_key(actor) {
         return Err("private SCP participation unavailable or account already bonded".into());
+    }
+    if !admitted(actor) {
+        return Err("SCP bonding is closed until joining opens in a later upgrade".into());
     }
     #[cfg(feature = "private-scp-v45")]
     if bonded::rotation::owner(actor) != *actor {
@@ -512,6 +533,21 @@ mod tests {
             );
             initialize(&draft(height + 2, second.hash(), clock_tag(height + 2)));
             assert!(apply(extrinsic(votes(vec![good]))).is_err());
+        });
+    }
+}
+
+#[cfg(all(test, feature = "mainnet-scp-v45"))]
+mod admission_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_founding_validator_is_admitted_until_joining_opens() {
+        sp_io::TestExternalities::default().execute_with(|| {
+            assert!(admitted(&FOUNDING_VALIDATOR));
+            assert!(!admitted(&[7; 32]));
+            ScpAdmissionOpen::put(true);
+            assert!(admitted(&[7; 32]));
         });
     }
 }

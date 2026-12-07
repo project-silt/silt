@@ -523,7 +523,7 @@ impl ImportVerifier {
         if *header.number() > 400_000 {
             let version = self.client.runtime_api().version(*header.parent_hash()).map_err(|e| e.to_string())?;
             let spec = version.spec_name.as_ref();
-            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == 45) {
+            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == crate::checkpoints::MAINNET_SCP_SPEC) {
                 return Err("SCP blocks require the authorized SCP import path".into());
             }
         }
@@ -681,6 +681,11 @@ impl Verifier<Block> for ImportVerifier {
         {
             return Err("new block does not extend finalized history".into());
         }
+        crate::checkpoints::check(
+            &format!("{:x}", info.genesis_hash),
+            height,
+            &format!("{:x}", hash),
+        )?;
         #[cfg(feature = "private-scp")]
         if let Some(anchor) = &self.scp {
             let terminal = silt_consensus::scp::TERMINAL_HEIGHT;
@@ -695,7 +700,7 @@ impl Verifier<Block> for ImportVerifier {
         if height > 400_000 {
             let version = self.client.runtime_api().version(parent).map_err(|e| e.to_string())?;
             let spec = version.spec_name.as_ref();
-            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == 45) {
+            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == crate::checkpoints::MAINNET_SCP_SPEC) {
                 return Err("SCP blocks require the authorized SCP import path".into());
             }
         }

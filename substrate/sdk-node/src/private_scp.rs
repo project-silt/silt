@@ -12,9 +12,11 @@ use sp_blockchain::HeaderBackend;
 use sp_runtime::{generic::DigestItem, traits::Header as _};
 use std::sync::Arc;
 
+use crate::checkpoints::MAINNET_SCP_SPEC;
+
 pub(crate) fn mainnet_runtime(spec: &str, version: u32) -> bool {
     cfg!(feature = "mainnet-scp-v45")
-        && spec == "silt-pq" && version == 45
+        && spec == "silt-pq" && version == MAINNET_SCP_SPEC
 }
 
 #[cfg(feature = "mainnet-scp-v45")]
@@ -150,7 +152,7 @@ fn timed_scp(client: &Client, parent: sp_core::H256) -> Result<bool, String> {
 }
 
 fn bonded_version(version: u32) -> bool {
-    (version == 43 && cfg!(feature="private-scp-v43")) || (version == 44 && cfg!(feature="private-scp-v44")) || (version == 45 && cfg!(feature="private-scp-v45"))
+    (version == 43 && cfg!(feature="private-scp-v43")) || (version == 44 && cfg!(feature="private-scp-v44")) || ((version == 45 || (version == MAINNET_SCP_SPEC && cfg!(feature = "mainnet-scp-v45"))) && cfg!(feature="private-scp-v45"))
 }
 
 fn clock_slot(data: &[u8]) -> Result<u64, String> {

@@ -12,6 +12,7 @@ import time
 from urllib.error import URLError
 
 from bonded_native_peer import rpc, ballot_id, compact_vote
+from mainnet_activation import MAINNET_SCP_SPEC
 from bonded_wire import batch, vector, unpack
 
 VOTERS = "0x" + "60e157355048e5285c9250d1afa73ff1" * 2
@@ -210,7 +211,7 @@ def run(args,password,anchor):
                 if rpc("chain_getBlockHash",0)!="0x"+anchor["genesis"] or rpc("chain_getBlockHash",400000)!="0x"+anchor["terminal"]:
                     raise ValueError("validator chain differs from pinned terminal")
                 v=rpc("state_getRuntimeVersion",parent)
-                if (v["specName"],v["specVersion"])!=(("silt-pq" if args.production else "silt-scp-lab"),45):
+                if (v["specName"],v["specVersion"])!=(("silt-pq",MAINNET_SCP_SPEC) if args.production else ("silt-scp-lab",45)):
                     raise ValueError("unexpected validator runtime")
                 h=num+1
                 keys=anchor["publicKeys"] if h==400001 else roster_at(parent)

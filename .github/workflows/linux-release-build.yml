@@ -7,7 +7,7 @@ name: Linux release build
 on:
   workflow_dispatch:
   push:
-    branches: [mainnet-v45-source]
+    branches: [mainnet-v45-source, mainnet-v46-launch]
     paths:
       - "substrate/**"
       - ".github/workflows/linux-release-build.yml"
@@ -40,7 +40,7 @@ jobs:
       - name: Install build tools
         run: |
           apt-get update -qq
-          apt-get install -y --no-install-recommends cmake protobuf-compiler clang pkg-config
+          apt-get install -y --no-install-recommends cmake protobuf-compiler clang pkg-config python3
           rustup target add wasm32v1-none
 
       - name: Build node
@@ -49,6 +49,38 @@ jobs:
           --manifest-path substrate/sdk-node/Cargo.toml
           --features mainnet-scp-v45,steward-wire
           --bin silt-sdk-node
+
+      - name: Test closed SCP admission (mainnet runtime)
+        if: matrix.arch == 'amd64'
+        run: >
+          cargo test --locked --release
+          --manifest-path substrate/runtime/Cargo.toml
+          --features sdk,mainnet-scp-v45
+          admission_tests
+
+      - name: Test node checkpoints
+        if: matrix.arch == 'amd64'
+        run: >
+          cargo test --locked --release
+          --manifest-path substrate/sdk-node/Cargo.toml
+          --features mainnet-scp-v45,steward-wire
+          --lib checkpoints
+
+      - name: Build the block-300,000 bridge and successor runtimes
+        if: matrix.arch == 'amd64'
+        run: |
+          cargo fetch --locked --manifest-path substrate/runtime/Cargo.toml
+          python3 substrate/localnet/scp_handoff/build_mainnet_runtime.py \
+            --output out-wasm --target /target-wasm \
+            --roster packages/mainnet/v46/founder-public.json --height 300000
+          cd out-wasm && sha256sum *.wasm *.scale | tee SHA256SUMS-wasm
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'amd64'
+        with:
+          name: silt-mainnet-runtimes
+          path: out-wasm/
+          retention-days: 30
 
       - name: Build wallet
         run: >

@@ -169,8 +169,9 @@ sdk_version!(40, "silt-scp-lab");
 sdk_version!(42, "silt-scp-lab");
 #[cfg(all(feature = "private-scp-v45", not(feature = "mainnet-scp-v45")))]
 sdk_version!(45, "silt-scp-lab");
+// Mainnet launch release: v45 consensus with closed SCP admission and checkpoints.
 #[cfg(feature = "mainnet-scp-v45")]
-sdk_version!(45, "silt-pq");
+sdk_version!(46, "silt-pq");
 #[cfg(all(feature = "private-scp-v44", not(feature = "private-scp-v45")))]
 sdk_version!(44, "silt-scp-lab");
 #[cfg(all(feature = "private-scp-v43", not(feature = "private-scp-v44")))]

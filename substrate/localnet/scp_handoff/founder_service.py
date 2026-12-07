@@ -61,9 +61,10 @@ def run(args):
                     if rpc("chain_getBlockHash",400000) != "0x"+config["terminal"]:
                         raise ValueError("unexpected terminal ancestry")
                 version = rpc("state_getRuntimeVersion",parent)
-                expected_spec = "silt-pq" if getattr(args, "production", False) else "silt-scp-lab"
-                if version["specName"] != expected_spec or version["specVersion"] != 45:
-                    raise ValueError("this service is staged for the private v45 runtime")
+                from mainnet_activation import MAINNET_SCP_SPEC
+                expected = ("silt-pq", MAINNET_SCP_SPEC) if getattr(args, "production", False) else ("silt-scp-lab", 45)
+                if (version["specName"], version["specVersion"]) != expected:
+                    raise ValueError("this service is staged for a different SCP runtime")
                 h = num + 1
                 first = h == 400001
                 roster = {"founder" if first else identity: pk}
