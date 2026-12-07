@@ -1,0 +1,910 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "section": "network",
+  "commands": {
+    "wallet create": {
+      "command": [
+        "wallet",
+        "create",
+        "--no-password"
+      ],
+      "kind": "local",
+      "publicHotkey": "5ChevQLAcDKVzJMrYkgH7LztbaPtqzSDQ2ynoBzuoZvjWjs8",
+      "publicColdkey": "5Fms4YC3WF8X2HrkA3aRQ8GqsFwSVxTJu4Vzm2WPkBAKmzFR"
+    },
+    "wallet new-hotkey": {
+      "command": [
+        "wallet",
+        "new-hotkey"
+      ],
+      "kind": "local",
+      "publicHotkey": "5C5piZU24J5PzgcmytBd1rvncu3pZYY1vCBPWtuXF8YBKGLS",
+      "publicColdkey": "5Fms4YC3WF8X2HrkA3aRQ8GqsFwSVxTJu4Vzm2WPkBAKmzFR"
+    },
+    "subnets create": {
+      "command": [
+        "subnets",
+        "create"
+      ],
+      "state": {
+        "count": 3,
+        "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "netuid": 2
+      },
+      "height": 36,
+      "hash": "0x9ab1976b2c3619fe4aed17cf81a25b4a71280a429b9f4471033b43207b8115e4",
+      "index": "36-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.register_network",
+          "index": "0x073b"
+        }
+      ],
+      "feeRao": 1731779,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 1731779
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RegistrationAllowed",
+          "fields": [
+            2,
+            true
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedUidsSet",
+          "fields": [
+            2,
+            256
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedValidatorsSet",
+          "fields": [
+            2,
+            64
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MinAllowedWeightSet",
+          "fields": [
+            2,
+            1
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ImmunityPeriodSet",
+          "fields": [
+            2,
+            5000
+          ]
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "free_balance": 1000000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 1000000000000
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetOwnerHotkeySet",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NetworkAdded",
+          "fields": [
+            2,
+            1
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 1731779,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 7026839000,
+                "proof_size": 46517
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "sudo start": {
+      "command": [
+        "sudo",
+        "start",
+        "--netuid",
+        "2"
+      ],
+      "state": {
+        "netuid": 2,
+        "registered_at": 36,
+        "start_call_delay": 0,
+        "earliest_start_block": 36,
+        "current_block": 47,
+        "first_emission_block": 48
+      },
+      "height": 47,
+      "hash": "0x2705d8c597dc9865f8bbf981d921dff1abdc07eca8d725ef8535dbe00de8f595",
+      "index": "47-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.start_call",
+          "index": "0x075c"
+        }
+      ],
+      "feeRao": 172344,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 172344
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "FirstEmissionBlockNumberSet",
+          "fields": [
+            2,
+            48
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 172344,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 689157000,
+                "proof_size": 8781
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx register-subnet": {
+      "command": [
+        "tx",
+        "register-subnet",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "state": {
+        "count": 4,
+        "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "netuid": 3
+      },
+      "height": 55,
+      "hash": "0x79ff0502e3fe629767da2bf161366744e6d905e0d184963c53e78ebc51b9f372",
+      "index": "55-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.register_network",
+          "index": "0x073b"
+        }
+      ],
+      "feeRao": 1731779,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 1731779
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RegistrationAllowed",
+          "fields": [
+            3,
+            true
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedUidsSet",
+          "fields": [
+            3,
+            256
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedValidatorsSet",
+          "fields": [
+            3,
+            64
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MinAllowedWeightSet",
+          "fields": [
+            3,
+            1
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ImmunityPeriodSet",
+          "fields": [
+            3,
+            5000
+          ]
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "free_balance": 1999811507954
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 1999811507954
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetOwnerHotkeySet",
+          "fields": [
+            3,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NetworkAdded",
+          "fields": [
+            3,
+            1
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 1731779,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 7026839000,
+                "proof_size": 46517
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "hparams start": {
+      "command": [
+        "hparams",
+        "start",
+        "--netuid",
+        "3"
+      ],
+      "state": {
+        "netuid": 3,
+        "registered_at": 55,
+        "start_call_delay": 0,
+        "earliest_start_block": 55,
+        "current_block": 64,
+        "first_emission_block": 65
+      },
+      "height": 64,
+      "hash": "0xa554684a2774583e8771cde8fd521969d41c3e7ba5419245b4217957a64323d0",
+      "index": "64-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.start_call",
+          "index": "0x075c"
+        }
+      ],
+      "feeRao": 172344,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 172344
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "FirstEmissionBlockNumberSet",
+          "fields": [
+            3,
+            65
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 172344,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 689157000,
+                "proof_size": 8781
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx register_subnet": {
+      "command": [
+        "tx",
+        "register_subnet",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "state": {
+        "count": 5,
+        "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "netuid": 4
+      },
+      "height": 72,
+      "hash": "0x2deb9d17c01b9f5e8c4c0d7a751dc53b3cf6fe90bab311afebf716101c592f46",
+      "index": "72-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.register_network",
+          "index": "0x073b"
+        }
+      ],
+      "feeRao": 1731779,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 1731779
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RegistrationAllowed",
+          "fields": [
+            4,
+            true
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedUidsSet",
+          "fields": [
+            4,
+            256
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedValidatorsSet",
+          "fields": [
+            4,
+            64
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MinAllowedWeightSet",
+          "fields": [
+            4,
+            1
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ImmunityPeriodSet",
+          "fields": [
+            4,
+            5000
+          ]
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvrL4piRVdZKCyMCuumcQ1SGZJsHwmeE"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvrL4piRVdZKCyMCuumcQ1SGZJsHwmeE",
+            "free_balance": 3999285746125
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvrL4piRVdZKCyMCuumcQ1SGZJsHwmeE",
+            "amount": 3999285746125
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetOwnerHotkeySet",
+          "fields": [
+            4,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NetworkAdded",
+          "fields": [
+            4,
+            1
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 1731779,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 7026839000,
+                "proof_size": 46517
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx start-call": {
+      "command": [
+        "tx",
+        "start-call",
+        "--netuid",
+        "4"
+      ],
+      "state": {
+        "netuid": 4,
+        "registered_at": 72,
+        "start_call_delay": 0,
+        "earliest_start_block": 72,
+        "current_block": 81,
+        "first_emission_block": 82
+      },
+      "height": 81,
+      "hash": "0x2d4dd9d4913ae91b7f6563c942d2b7010e8f9dc506486a4cbb927a217fe5a811",
+      "index": "81-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.start_call",
+          "index": "0x075c"
+        }
+      ],
+      "feeRao": 172344,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 172344
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "FirstEmissionBlockNumberSet",
+          "fields": [
+            4,
+            82
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 172344,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 689157000,
+                "proof_size": 8781
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "subnet create": {
+      "command": [
+        "subnet",
+        "create"
+      ],
+      "state": {
+        "count": 6,
+        "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "netuid": 5
+      },
+      "height": 90,
+      "hash": "0x5ff52729e67116ad58ebb3be29f199f1df1025ddb77b711c2fa3dd1cd1020780",
+      "index": "90-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.register_network",
+          "index": "0x073b"
+        }
+      ],
+      "feeRao": 1731779,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 1731779
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RegistrationAllowed",
+          "fields": [
+            5,
+            true
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedUidsSet",
+          "fields": [
+            5,
+            256
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxAllowedValidatorsSet",
+          "fields": [
+            5,
+            64
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MinAllowedWeightSet",
+          "fields": [
+            5,
+            1
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ImmunityPeriodSet",
+          "fields": [
+            5,
+            5000
+          ]
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvrborG1c8EWfXT5eai7wx8728k2DHK7"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5EYCAe5jLQhn6ofDSvrborG1c8EWfXT5eai7wx8728k2DHK7",
+            "free_balance": 7997857334096
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvrborG1c8EWfXT5eai7wx8728k2DHK7",
+            "amount": 7997857334096
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetOwnerHotkeySet",
+          "fields": [
+            5,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NetworkAdded",
+          "fields": [
+            5,
+            1
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 1731779,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 7026839000,
+                "proof_size": 46517
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx start_call": {
+      "command": [
+        "tx",
+        "start_call",
+        "--netuid",
+        "5"
+      ],
+      "state": {
+        "netuid": 5,
+        "registered_at": 90,
+        "start_call_delay": 0,
+        "earliest_start_block": 90,
+        "current_block": 99,
+        "first_emission_block": 100
+      },
+      "height": 99,
+      "hash": "0xffa32d9a17eda99e0474831f057039d4e7fba1dceb7035598a5abcb7c618bf61",
+      "index": "99-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.start_call",
+          "index": "0x075c"
+        }
+      ],
+      "feeRao": 172344,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 172344
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "FirstEmissionBlockNumberSet",
+          "fields": [
+            5,
+            100
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 172344,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 689157000,
+                "proof_size": 8781
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "complete": true
+}

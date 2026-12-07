@@ -1,0 +1,148 @@
+{
+  "scope": "Owner signed public swap calls on disposable localnet",
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "spec": 499,
+  "runtimeCode": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "btcli": "11.3.8",
+  "netuid": 2,
+  "operations": {
+    "toggle_user_liquidity": {
+      "args": {
+        "netuid": 2,
+        "enable": true
+      },
+      "height": 43,
+      "block": "0x12cb7d9a870e217757dc3b69b1970dca3013969c520229a1147edd3772d5b143",
+      "extrinsic": "43-0002",
+      "error": {
+        "message": "The extrinsic is deprecated",
+        "name": "Deprecated",
+        "code": "disabled",
+        "remediation": "this call or feature is switched off on this network",
+        "description": "The extrinsic has been removed and always fails, e.g. `schedule_swap_coldkey`, the swap pallet's user-liquidity calls, `sudo_set_total_issuance`, or the owner-cut setters `sudo_set_subnet_owner_cut` / `sudo_set_owner_cut_enabled` (replaced by `sudo_set_subnet_emission_weights`, `btcli subnets emission`). Migrate to the replacement call noted in the deprecation (for coldkey swaps, `btcli wallet announce-coldkey-swap` then `btcli wallet swap-coldkey`).",
+        "docs_url": "https://www.bittensor.com/docs/errors/chain/Deprecated"
+      },
+      "feeRao": 61322,
+      "nonceBefore": 1,
+      "nonceAfter": 2,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 61322
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 61322,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 28,
+                "error": "0x0c000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 245070000,
+                "proof_size": 4198
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "add_liquidity": {
+      "args": {
+        "netuid": 2,
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "tick_low": -100,
+        "tick_high": 100,
+        "liquidity": 10000000
+      },
+      "height": 52,
+      "block": "0xa4f16edcebf1ec387969106c72805fe9805dd7218a1176980594e4fabfd78579",
+      "extrinsic": "52-0002",
+      "error": {
+        "message": "The extrinsic is deprecated",
+        "name": "Deprecated",
+        "code": "disabled",
+        "remediation": "this call or feature is switched off on this network",
+        "description": "The extrinsic has been removed and always fails, e.g. `schedule_swap_coldkey`, the swap pallet's user-liquidity calls, `sudo_set_total_issuance`, or the owner-cut setters `sudo_set_subnet_owner_cut` / `sudo_set_owner_cut_enabled` (replaced by `sudo_set_subnet_emission_weights`, `btcli subnets emission`). Migrate to the replacement call noted in the deprecation (for coldkey swaps, `btcli wallet announce-coldkey-swap` then `btcli wallet swap-coldkey`).",
+        "docs_url": "https://www.bittensor.com/docs/errors/chain/Deprecated"
+      },
+      "feeRao": 61341,
+      "nonceBefore": 2,
+      "nonceAfter": 3,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 61341
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 61341,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 28,
+                "error": "0x0c000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 245049000,
+                "proof_size": 4198
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

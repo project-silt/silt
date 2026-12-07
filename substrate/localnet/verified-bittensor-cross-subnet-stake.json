@@ -1,0 +1,1625 @@
+{
+  "scenario": "Private cross-subnet stake movement and recipient exit",
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "spec": 499,
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "sourceNetuid": 2,
+  "targetNetuid": 3,
+  "cases": {
+    "unbackedMove": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--origin-netuid",
+        2,
+        "--dest-netuid",
+        3,
+        "--amount-alpha",
+        "0.2"
+      ],
+      "tx": {
+        "success": false,
+        "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+        "block_hash": "0x43d439ceed2a9beb746c40dacd16be0fbc4e3b567223a0090948546679b208c0",
+        "extrinsic_id": "152-0002",
+        "fee_tao": 0.001094385,
+        "error": {
+          "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+          "name": "NotEnoughStakeToWithdraw",
+          "code": "insufficient_balance",
+          "remediation": "lower the amount or use the hotkey that actually holds the stake (`btcli stake list`); lock target and stake hotkey can differ",
+          "description": "An unstake, stake move, swap, or transfer requested more alpha than the hotkey-coldkey pair holds on that subnet. Compare the requested amount against that specific position (`btcli stake list`) \u2014 conviction locks are coldkey-wide, so stake may sit on a different hotkey than the lock target; move stake onto the origin hotkey first or pass the hotkey that actually holds the balance.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NotEnoughStakeToWithdraw"
+        }
+      },
+      "dispatch": {
+        "call_index": "0x0795",
+        "call_function": "move_stake_limit",
+        "call_module": "SubtensorModule",
+        "call_args": [
+          {
+            "name": "origin_hotkey",
+            "type": "AccountId",
+            "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          },
+          {
+            "name": "destination_hotkey",
+            "type": "AccountId",
+            "value": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          },
+          {
+            "name": "origin_netuid",
+            "type": "NetUid",
+            "value": 2
+          },
+          {
+            "name": "destination_netuid",
+            "type": "NetUid",
+            "value": 3
+          },
+          {
+            "name": "alpha_amount",
+            "type": "AlphaBalance",
+            "value": 200000000
+          },
+          {
+            "name": "limit_price",
+            "type": "TaoBalance",
+            "value": 956778617
+          },
+          {
+            "name": "allow_partial",
+            "type": "bool",
+            "value": false
+          }
+        ],
+        "call_hash": "0x8741a5b7418c4078180e9a3e2d7b9f575991faf3fe7394e0425991f8df04e16e"
+      },
+      "before": {
+        "height": 151,
+        "block": "0x8e2dfacb325971e26c88a570832e8cdd29f3cfeef699c952dfd3520415698d88",
+        "accounts": {
+          "first": {
+            "free": 95999130715,
+            "nonce": 1,
+            "source": 3982065568,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100000000000,
+            "nonce": 0,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 152,
+        "block": "0x43d439ceed2a9beb746c40dacd16be0fbc4e3b567223a0090948546679b208c0",
+        "accounts": {
+          "first": {
+            "free": 95999130715,
+            "nonce": 1,
+            "source": 3982065568,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 1094385,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 1094385
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "actual_fee": 1094385,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x09000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 5369608000,
+                "proof_size": 14239
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "crossMove": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--origin-netuid",
+        2,
+        "--dest-netuid",
+        3,
+        "--amount-alpha",
+        "0.2"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xed56ea086b0a203c6e81cbaa9ec0c03a857fa62609f44bf68e82a60394d5b122",
+        "extrinsic_id": "167-0002",
+        "fee_tao": 0.001094385
+      },
+      "dispatch": {
+        "call_index": "0x0795",
+        "call_function": "move_stake_limit",
+        "call_module": "SubtensorModule",
+        "call_args": [
+          {
+            "name": "origin_hotkey",
+            "type": "AccountId",
+            "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          },
+          {
+            "name": "destination_hotkey",
+            "type": "AccountId",
+            "value": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          },
+          {
+            "name": "origin_netuid",
+            "type": "NetUid",
+            "value": 2
+          },
+          {
+            "name": "destination_netuid",
+            "type": "NetUid",
+            "value": 3
+          },
+          {
+            "name": "alpha_amount",
+            "type": "AlphaBalance",
+            "value": 200000000
+          },
+          {
+            "name": "limit_price",
+            "type": "TaoBalance",
+            "value": 956778617
+          },
+          {
+            "name": "allow_partial",
+            "type": "bool",
+            "value": false
+          }
+        ],
+        "call_hash": "0x8741a5b7418c4078180e9a3e2d7b9f575991faf3fe7394e0425991f8df04e16e"
+      },
+      "before": {
+        "height": 166,
+        "block": "0x41f2c27defec78c23ff8bea2a5ff568632cb682772031eec941ade3acf3ba64f",
+        "accounts": {
+          "first": {
+            "free": 95999130715,
+            "nonce": 1,
+            "source": 3982065568,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 167,
+        "block": "0xed56ea086b0a203c6e81cbaa9ec0c03a857fa62609f44bf68e82a60394d5b122",
+        "accounts": {
+          "first": {
+            "free": 95998036330,
+            "nonce": 2,
+            "source": 3782065568,
+            "targetSameKey": 0,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 1094385,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1094385
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 201460442
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 101475
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            201460442,
+            199899291,
+            2,
+            100709
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 201460442
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 0
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            201460442,
+            201264985,
+            3,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeMoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            3,
+            201460442
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 1094385,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 6069608000,
+                "proof_size": 14239
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "crossSwap": {
+      "command": [
+        "stake",
+        "swap",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--origin-netuid",
+        2,
+        "--dest-netuid",
+        3,
+        "--amount-alpha",
+        "0.15"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xfbdfac32fa626509d8693a92197cc8b256c7e30efee226e0e0c24a2dbf9cfe5f",
+        "extrinsic_id": "176-0003",
+        "fee_tao": 0.001088119
+      },
+      "dispatch": {
+        "call_index": "0x075a",
+        "call_function": "swap_stake_limit",
+        "call_module": "SubtensorModule",
+        "call_args": [
+          {
+            "name": "hotkey",
+            "type": "AccountId",
+            "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          },
+          {
+            "name": "origin_netuid",
+            "type": "NetUid",
+            "value": 2
+          },
+          {
+            "name": "destination_netuid",
+            "type": "NetUid",
+            "value": 3
+          },
+          {
+            "name": "alpha_amount",
+            "type": "AlphaBalance",
+            "value": 150000000
+          },
+          {
+            "name": "limit_price",
+            "type": "TaoBalance",
+            "value": 956201917
+          },
+          {
+            "name": "allow_partial",
+            "type": "bool",
+            "value": false
+          }
+        ],
+        "call_hash": "0x669db47fb430cc0ccabe1e1257b8771c18133ffc104bdc26646d2c0005559a03"
+      },
+      "before": {
+        "height": 175,
+        "block": "0xa1cda9ec3c8a0e47289e2807148432de9b323c8aebfeb98a46dd380a1fc9022a",
+        "accounts": {
+          "first": {
+            "free": 95998036330,
+            "nonce": 2,
+            "source": 3782065568,
+            "targetSameKey": 0,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 176,
+        "block": "0xfbdfac32fa626509d8693a92197cc8b256c7e30efee226e0e0c24a2dbf9cfe5f",
+        "accounts": {
+          "first": {
+            "free": 95996948211,
+            "nonce": 3,
+            "source": 3632065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 1088119,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1088119
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 151042251
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 76083
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            151042251,
+            149924468,
+            2,
+            75532
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 151042251
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 0
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            151042251,
+            150869129,
+            3,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeSwapped",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            3,
+            151042251
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 1088119,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 6062437000,
+                "proof_size": 11645
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "crossTransfer": {
+      "command": [
+        "stake",
+        "transfer",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-coldkey",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--origin-netuid",
+        2,
+        "--dest-netuid",
+        3,
+        "--amount-alpha",
+        "0.12"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x7d0f64e36d93816970ad837445bfdc75889da7d7f0c2ff9b847314cce7e6595a",
+        "extrinsic_id": "185-0002",
+        "fee_tao": 0.000402631
+      },
+      "dispatch": {
+        "call_index": "0x0756",
+        "call_function": "transfer_stake",
+        "call_module": "SubtensorModule",
+        "call_args": [
+          {
+            "name": "destination_coldkey",
+            "type": "AccountId",
+            "value": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r"
+          },
+          {
+            "name": "hotkey",
+            "type": "AccountId",
+            "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          },
+          {
+            "name": "origin_netuid",
+            "type": "NetUid",
+            "value": 2
+          },
+          {
+            "name": "destination_netuid",
+            "type": "NetUid",
+            "value": 3
+          },
+          {
+            "name": "alpha_amount",
+            "type": "AlphaBalance",
+            "value": 120000000
+          }
+        ],
+        "call_hash": "0xb4380a9978e8c2fa0f12ce945a39cd9b6d366390fc108a8781e32bf6b03e498c"
+      },
+      "before": {
+        "height": 184,
+        "block": "0x55cd74394e40ff0e03ea768ee184f109a3b138cb3a5a9338110d692b31f6cd5e",
+        "accounts": {
+          "first": {
+            "free": 95996948211,
+            "nonce": 3,
+            "source": 3632065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 185,
+        "block": "0x7d0f64e36d93816970ad837445bfdc75889da7d7f0c2ff9b847314cce7e6595a",
+        "accounts": {
+          "first": {
+            "free": 95996545580,
+            "nonce": 4,
+            "source": 3512065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 120646208,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 402631,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 402631
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 120801059
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 60851
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            120801059,
+            119939575,
+            2,
+            60425
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 120801059
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 0
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            120801059,
+            120646208,
+            3,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeTransferred",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            3,
+            120801059
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 402631,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 2996546000,
+                "proof_size": 10798
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "recipientExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        3,
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-alpha",
+        "all"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xcecf6ee35d800a8f7389750aed33df1734db7d85505d82e20360c85f7f3f1cc8",
+        "extrinsic_id": "196-0002",
+        "fee_tao": 0.000663868
+      },
+      "dispatch": {
+        "call_index": "0x0759",
+        "call_function": "remove_stake_limit",
+        "call_module": "SubtensorModule",
+        "call_args": [
+          {
+            "name": "hotkey",
+            "type": "AccountId",
+            "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          },
+          {
+            "name": "netuid",
+            "type": "NetUid",
+            "value": 3
+          },
+          {
+            "name": "amount_unstaked",
+            "type": "AlphaBalance",
+            "value": 120646208
+          },
+          {
+            "name": "limit_price",
+            "type": "TaoBalance",
+            "value": 951276755
+          },
+          {
+            "name": "allow_partial",
+            "type": "bool",
+            "value": false
+          }
+        ],
+        "call_hash": "0xd1ccbbcc3b8687c827bb96feadd3063b32aaf41d8ea427fd6df5401af2420597"
+      },
+      "before": {
+        "height": 195,
+        "block": "0x226fc76ee8cb49bba6853d32053a4d2e1e80605384bda9d224f40ae2b5ade31f",
+        "accounts": {
+          "first": {
+            "free": 95996545580,
+            "nonce": 4,
+            "source": 3512065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 99998905615,
+            "nonce": 1,
+            "source": 0,
+            "targetSameKey": 120646208,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 196,
+        "block": "0xcecf6ee35d800a8f7389750aed33df1734db7d85505d82e20360c85f7f3f1cc8",
+        "accounts": {
+          "first": {
+            "free": 95996545580,
+            "nonce": 4,
+            "source": 3512065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100118981980,
+            "nonce": 2,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 120740233
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 60825
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            120740233,
+            120585457,
+            3,
+            60751
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3422093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "recipientEmptyExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        3,
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-alpha",
+        "all"
+      ],
+      "tx": {
+        "error": "nothing to unstake: no stake on 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y at netuid 3"
+      },
+      "before": {
+        "height": 197,
+        "block": "0xccd81ebd0f12dd184e5f394625f53dfbd07b1374236e6a812ca537c897858cfd",
+        "accounts": {
+          "first": {
+            "free": 95996545580,
+            "nonce": 4,
+            "source": 3512065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100118981980,
+            "nonce": 2,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 197,
+        "block": "0xccd81ebd0f12dd184e5f394625f53dfbd07b1374236e6a812ca537c897858cfd",
+        "accounts": {
+          "first": {
+            "free": 95996545580,
+            "nonce": 4,
+            "source": 3512065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100118981980,
+            "nonce": 2,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 0
+    },
+    "bulkExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--all",
+        "--all-positions",
+        "--include-small"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x6ba77393fecafaeedf3f047c42672011afb118023d4b951c31c5e361eb6bf71f",
+        "extrinsic_id": "210-0002",
+        "fee_tao": 0.001934543
+      },
+      "dispatch": {
+        "call_index": "0x0b02",
+        "call_function": "batch_all",
+        "call_module": "Utility",
+        "call_args": [
+          {
+            "name": "calls",
+            "type": "Vec<RuntimeCall>",
+            "value": [
+              {
+                "call_index": "0x0759",
+                "call_function": "remove_stake_limit",
+                "call_module": "SubtensorModule",
+                "call_args": [
+                  {
+                    "name": "hotkey",
+                    "type": "AccountId",
+                    "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+                  },
+                  {
+                    "name": "netuid",
+                    "type": "NetUid",
+                    "value": 2
+                  },
+                  {
+                    "name": "amount_unstaked",
+                    "type": "AlphaBalance",
+                    "value": 3512065568
+                  },
+                  {
+                    "name": "limit_price",
+                    "type": "TaoBalance",
+                    "value": 956708242
+                  },
+                  {
+                    "name": "allow_partial",
+                    "type": "bool",
+                    "value": false
+                  }
+                ],
+                "call_hash": "0x1d0359da8a91d523041dee0806f2d7e401e67ea6b733e26083578648a4b7ac00"
+              },
+              {
+                "call_index": "0x0759",
+                "call_function": "remove_stake_limit",
+                "call_module": "SubtensorModule",
+                "call_args": [
+                  {
+                    "name": "hotkey",
+                    "type": "AccountId",
+                    "value": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+                  },
+                  {
+                    "name": "netuid",
+                    "type": "NetUid",
+                    "value": 3
+                  },
+                  {
+                    "name": "amount_unstaked",
+                    "type": "AlphaBalance",
+                    "value": 201264985
+                  },
+                  {
+                    "name": "limit_price",
+                    "type": "TaoBalance",
+                    "value": 951161913
+                  },
+                  {
+                    "name": "allow_partial",
+                    "type": "bool",
+                    "value": false
+                  }
+                ],
+                "call_hash": "0xd58029788c1ea535b2f6d6ccd845a705f330913e6d35d4af10b20f394145e523"
+              },
+              {
+                "call_index": "0x0759",
+                "call_function": "remove_stake_limit",
+                "call_module": "SubtensorModule",
+                "call_args": [
+                  {
+                    "name": "hotkey",
+                    "type": "AccountId",
+                    "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+                  },
+                  {
+                    "name": "netuid",
+                    "type": "NetUid",
+                    "value": 3
+                  },
+                  {
+                    "name": "amount_unstaked",
+                    "type": "AlphaBalance",
+                    "value": 150869129
+                  },
+                  {
+                    "name": "limit_price",
+                    "type": "TaoBalance",
+                    "value": 951161913
+                  },
+                  {
+                    "name": "allow_partial",
+                    "type": "bool",
+                    "value": false
+                  }
+                ],
+                "call_hash": "0x9a5d903ceedd381664c06f2c4316611ca2b840954ed0b7b6b847d7042d47eecf"
+              }
+            ]
+          }
+        ],
+        "call_hash": "0xc337c44c389ecc40b9af7914990364f7b90d038595908e12abfd1cee13d5abd8"
+      },
+      "before": {
+        "height": 209,
+        "block": "0x4ee281b0741106d65d172c92871321913468466b35d6649f6c8bd4f245852348",
+        "accounts": {
+          "first": {
+            "free": 95996545580,
+            "nonce": 4,
+            "source": 3512065568,
+            "targetSameKey": 150869129,
+            "targetNewKey": 201264985,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100118981980,
+            "nonce": 2,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 210,
+        "block": "0x6ba77393fecafaeedf3f047c42672011afb118023d4b951c31c5e361eb6bf71f",
+        "accounts": {
+          "first": {
+            "free": 99869611393,
+            "nonce": 5,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100118981980,
+            "nonce": 2,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 1934543,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1934543
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 3522675150
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 1768495
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            3522675150,
+            3510297076,
+            2,
+            1768492
+          ]
+        },
+        {
+          "module": "Utility",
+          "name": "ItemCompleted",
+          "fields": null
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 201389405
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 101449
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            201389405,
+            201163639,
+            3,
+            101346
+          ]
+        },
+        {
+          "module": "Utility",
+          "name": "ItemCompleted",
+          "fields": null
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 150935801
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 76035
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            150935801,
+            150793160,
+            3,
+            75969
+          ]
+        },
+        {
+          "module": "Utility",
+          "name": "ItemCompleted",
+          "fields": null
+        },
+        {
+          "module": "Utility",
+          "name": "BatchCompleted",
+          "fields": null
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 1934543,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 11028446820,
+                "proof_size": 37109
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "emptyValidatorRootClaim": {
+      "command": [
+        "tx",
+        "claim-root-with-hotkey",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x6b158c11a094947d335662ec084829ead1e8eadae74e23ed2f4ca2adf3b620ae",
+        "extrinsic_id": "219-0002",
+        "fee_tao": 0.001730601
+      },
+      "dispatch": {
+        "call_index": "0x0794",
+        "call_function": "claim_root_with_hotkey",
+        "call_module": "SubtensorModule",
+        "call_args": [
+          {
+            "name": "hotkey",
+            "type": "AccountId",
+            "value": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          }
+        ],
+        "call_hash": "0x268bf984088840454ff82ac03fbf8f9e9489a26ce082e62e0d8bec3da2d5d5b5"
+      },
+      "before": {
+        "height": 218,
+        "block": "0x3725032e20b4bd1a0ab674de4a44e6f4501daf25a0a70d4076930ad0f798083d",
+        "accounts": {
+          "first": {
+            "free": 99869611393,
+            "nonce": 5,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100118981980,
+            "nonce": 2,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "after": {
+        "height": 219,
+        "block": "0x6b158c11a094947d335662ec084829ead1e8eadae74e23ed2f4ca2adf3b620ae",
+        "accounts": {
+          "first": {
+            "free": 99869611393,
+            "nonce": 5,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          },
+          "second": {
+            "free": 100117251379,
+            "nonce": 3,
+            "source": 0,
+            "targetSameKey": 0,
+            "targetNewKey": 0,
+            "rootOwnerKey": 0
+          }
+        }
+      },
+      "feeRao": 1730601,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 7534512
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RootClaimed",
+          "fields": {
+            "coldkey": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "tao": 0
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 5803911
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "actual_fee": 1730601,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 6922124379,
+                "proof_size": 21980
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "setup": {
+    "unfreeze": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xa97e437faec001acf4b13fa45c4282125ae959077a5218dcc95dfce566bf3c7f",
+      "extrinsic_id": "34-0002",
+      "fee_tao": 0.0
+    },
+    "createA": {
+      "success": true,
+      "message": "Subnet 2 registered.",
+      "block_hash": "0x7e2191205b5d7b9add7d7173b2457bda33fd2ba198ed02f67b3f863d9b480830",
+      "extrinsic_id": "45-0002",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 2,
+        "registration_mode": "immediate",
+        "registered_at_block": 45,
+        "registration_price_rao": 1000000000000
+      }
+    },
+    "tradingA": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x33a8768ce93a63d5bb968ffc2da4face577968e7de529312d0c0658d02276854",
+      "extrinsic_id": "49-0003",
+      "fee_tao": 0.0
+    },
+    "createB": {
+      "success": true,
+      "message": "Subnet 3 registered.",
+      "block_hash": "0x5743994cbd46fe96eb9bf6aee306de69675bd6fef4f7ea6534a4687fc79dd8fd",
+      "extrinsic_id": "58-0002",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 3,
+        "registration_mode": "immediate",
+        "registered_at_block": 58,
+        "registration_price_rao": 1999871031758
+      }
+    },
+    "tradingB": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xdaafede6bbbc0cb02e508e5294cbe158e602df0281231adb78dba78ef3b88d1b",
+      "extrinsic_id": "63-0002",
+      "fee_tao": 0.0
+    },
+    "fund-first": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xda65163cfd98d3db81e6de92d035a3a1f631935aa9c2c349cf9d0960a67e4bdb",
+      "extrinsic_id": "75-0002",
+      "fee_tao": 0.000101875
+    },
+    "fund-second": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x5e79986fb069899d3ec7fd00b7594002847837346f7ca0fdbd234e0b3c313ce4",
+      "extrinsic_id": "78-0003",
+      "fee_tao": 0.000101875
+    },
+    "fund-miner": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x95eae48d7d1c249c8c7cc709431a1599f298ff19ec52a9cc98f8bb0c6c2d78d9",
+      "extrinsic_id": "81-0002",
+      "fee_tao": 0.000101875
+    },
+    "enrollDestination": {
+      "inclusions": [
+        {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xbdd3a7f167d877167226fadf8f4c4a6c712de8232f745cdeae42c3af3382dee8",
+          "extrinsic_id": "130-0003",
+          "fee_tao": 0.001202935,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0x18489253544b289231964a538d85fcee1209c176b5158fb7bfeb153fe7d1f141",
+            "shield_carrier_fee_rao": 113294,
+            "shield_inner_fee_rao": 1089641
+          }
+        }
+      ],
+      "confirmedAt": 132,
+      "uid": 1
+    },
+    "fundOriginPosition": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xe6494c5ba2880c05c65f48143cdec912e58ca84c9130ce7436100aeb5fb4e155",
+      "extrinsic_id": "149-0002",
+      "fee_tao": 0.000869285
+    }
+  }
+}

@@ -462,6 +462,7 @@ pub fn drive(shared: &Shared, peers: &[http::Peer]) -> Result<()> {
         return Err("awaiting checkpoint view wishes".into());
     }
     let committee = Committee {
+        equal_votes: false,
         members: &members,
         min_signers,
         min_stake,
@@ -548,6 +549,7 @@ mod tests {
     fn ordinary_collection_discards_unusable_replies_and_stops_at_the_quorum() {
         let members = [([1; 32], 1), ([2; 32], 1), ([3; 32], 1), ([4; 32], 1)];
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 1,
             min_stake: 0,

@@ -1,0 +1,246 @@
+{
+  "scope": "Native reward sidecar following live finalized Stellar Core heads",
+  "lockedGrains": "1000000000000",
+  "totalPaidGrains": "1250000000",
+  "stock": {
+    "engine": "Stellar Core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)",
+    "container_image": "stellar/stellar-core@sha256:eb7a7c81a29b8665c8878d55e1b3979f0d7527426350c4ff258a9c7647ae5c51",
+    "network_id": "0050c06a38c54f29e5b1f1eb322474cfcbfdef0e59cd5acb32b150e54b0f114f",
+    "threshold": 4,
+    "validator_public_keys": [
+      "GC2JP4JPHRJ5DIE2UTNXBOAYDGBOCJFF3KDQ4KVUHFECC2CRUQLJ7Z5W",
+      "GBFJFGVS4PY2V4MZYOHPJKITUZXA77AES7UE2XFDQOA7P7646M7KCCVO",
+      "GBWW3GMFWGAWSV5ABJKZWONIMCR6CVN5PEO4MYOBPINRZ4EQYYZ3CWE2",
+      "GC3ZFSO2JZODPYJNJB644JTGIRQRB4R2SQH5NUK6XZJENGSSUMYXPELA",
+      "GCXGSBB3QYWCNNNKIF3LVB5ALPD7VC434OLIL5Z4GKYRICGXOPGN3E5P"
+    ],
+    "founder_index": 0,
+    "all_online": [
+      {
+        "height": 2,
+        "hash": "b841eefac5ebc92fad8e1336930b239bef00615ff85610c0975796ca4ee7253a",
+        "parent": "fb100be6276314b71500ffc7d9f6565093a756e2b18ffa63567758126dc17efb",
+        "observed_by": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 3,
+        "hash": "5e1cbf21aab61757a8d9d7f1b7d754854412ecbc713191d409b8b968d3a21aa8",
+        "parent": "b841eefac5ebc92fad8e1336930b239bef00615ff85610c0975796ca4ee7253a",
+        "observed_by": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 4,
+        "hash": "b33e2f7cc4ddd09625b2d65c1deb0721a2430251cd3e2a233ac24c2818c126f3",
+        "parent": "5e1cbf21aab61757a8d9d7f1b7d754854412ecbc713191d409b8b968d3a21aa8",
+        "observed_by": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ],
+    "founder_offline": [
+      {
+        "height": 6,
+        "hash": "45852fa9051794522cac31b55c44977a2cb569f8c383b25f945da3c640b69128",
+        "parent": "3e3bf7fa2ee248107a55639f588d5b609342e42698036df696fa6ea39f5fc5b2",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 7,
+        "hash": "39e2d4042f3b0c46aa849c64d395f3473ee8139a915546136f63bc4697f46c34",
+        "parent": "45852fa9051794522cac31b55c44977a2cb569f8c383b25f945da3c640b69128",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 8,
+        "hash": "5357945be4b2557a7721430a6ef0e00609061754cc5d305b26db0a82290334b0",
+        "parent": "39e2d4042f3b0c46aa849c64d395f3473ee8139a915546136f63bc4697f46c34",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 9,
+        "hash": "445698a4d0855fd809e4c59a3ab5429459777b084d64ace8eff99511a398fe3c",
+        "parent": "5357945be4b2557a7721430a6ef0e00609061754cc5d305b26db0a82290334b0",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 10,
+        "hash": "e69ec3fdad66c390a2c7690a814579b8bc0922e3ed4a6f17719ba4569abf1a70",
+        "parent": "445698a4d0855fd809e4c59a3ab5429459777b084d64ace8eff99511a398fe3c",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ],
+    "founder_and_second_offline": {
+      "height": 10,
+      "hash": "e69ec3fdad66c390a2c7690a814579b8bc0922e3ed4a6f17719ba4569abf1a70",
+      "observed_by": [
+        2,
+        3,
+        4
+      ],
+      "unchanged_seconds": 12
+    },
+    "second_returned_founder_still_offline": [
+      {
+        "height": 11,
+        "hash": "5dde3a94d47220cbe574096ffebbceaf9dbe2ceecc5ba33a3de63fcc94994e22",
+        "parent": "e69ec3fdad66c390a2c7690a814579b8bc0922e3ed4a6f17719ba4569abf1a70",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 12,
+        "hash": "2305248943fd31b1edf12bca769f7f16bdeb7923d8ea72ef4f0e108634eeb632",
+        "parent": "5dde3a94d47220cbe574096ffebbceaf9dbe2ceecc5ba33a3de63fcc94994e22",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "height": 13,
+        "hash": "db58241abf5e24be3902289fb9975cdee4a708d568c0b104b9401a20b3fcd02e",
+        "parent": "2305248943fd31b1edf12bca769f7f16bdeb7923d8ea72ef4f0e108634eeb632",
+        "observed_by": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  "rewards": [
+    {
+      "parent": "3e3bf7fa2ee248107a55639f588d5b609342e42698036df696fa6ea39f5fc5b2",
+      "type": "settled",
+      "height": 6,
+      "hash": "45852fa9051794522cac31b55c44977a2cb569f8c383b25f945da3c640b69128",
+      "shareCount": 100,
+      "paidGrains": "250000000",
+      "shareBaseGrains": "2500000",
+      "extraGrainRecipients": 0,
+      "proofBytes": 331304,
+      "signatureBytes": 330900,
+      "settlementDigest": "d8d967abd1a47f72a5641886ec6e21a85d1625f95c3bf9db79eff03b326566f7",
+      "totalPaidGrains": "250000000",
+      "signAndEncodeMs": 41.962791000001744,
+      "verifyAndSettleMs": 14.683333999997558,
+      "localTotalMs": 56.6461249999993
+    },
+    {
+      "parent": "45852fa9051794522cac31b55c44977a2cb569f8c383b25f945da3c640b69128",
+      "type": "settled",
+      "height": 7,
+      "hash": "39e2d4042f3b0c46aa849c64d395f3473ee8139a915546136f63bc4697f46c34",
+      "shareCount": 100,
+      "paidGrains": "250000000",
+      "shareBaseGrains": "2500000",
+      "extraGrainRecipients": 0,
+      "proofBytes": 331304,
+      "signatureBytes": 330900,
+      "settlementDigest": "2a862babcbcb75897ea10d15d52f6157adcb27af5f03b0f68aaefd611d8cbe24",
+      "totalPaidGrains": "500000000",
+      "signAndEncodeMs": 40.18183300000237,
+      "verifyAndSettleMs": 14.889584000000468,
+      "localTotalMs": 55.07141700000284
+    },
+    {
+      "parent": "39e2d4042f3b0c46aa849c64d395f3473ee8139a915546136f63bc4697f46c34",
+      "type": "settled",
+      "height": 8,
+      "hash": "5357945be4b2557a7721430a6ef0e00609061754cc5d305b26db0a82290334b0",
+      "shareCount": 100,
+      "paidGrains": "250000000",
+      "shareBaseGrains": "2500000",
+      "extraGrainRecipients": 0,
+      "proofBytes": 331304,
+      "signatureBytes": 330900,
+      "settlementDigest": "e46ebac5c3e870d4632c389f443e32f99e9b1fc218040c03f6d6e6a9659914d7",
+      "totalPaidGrains": "750000000",
+      "signAndEncodeMs": 55.56016600000294,
+      "verifyAndSettleMs": 20.589874999997846,
+      "localTotalMs": 76.15004100000078
+    },
+    {
+      "parent": "5357945be4b2557a7721430a6ef0e00609061754cc5d305b26db0a82290334b0",
+      "type": "settled",
+      "height": 9,
+      "hash": "445698a4d0855fd809e4c59a3ab5429459777b084d64ace8eff99511a398fe3c",
+      "shareCount": 100,
+      "paidGrains": "250000000",
+      "shareBaseGrains": "2500000",
+      "extraGrainRecipients": 0,
+      "proofBytes": 331304,
+      "signatureBytes": 330900,
+      "settlementDigest": "38f383004cbfcb3a5013ca14a76244c864b66a2d26499c44684a1c99c58ce40d",
+      "totalPaidGrains": "1000000000",
+      "signAndEncodeMs": 52.776333000001614,
+      "verifyAndSettleMs": 93.06687500000407,
+      "localTotalMs": 145.8432080000057
+    },
+    {
+      "parent": "445698a4d0855fd809e4c59a3ab5429459777b084d64ace8eff99511a398fe3c",
+      "type": "settled",
+      "height": 10,
+      "hash": "e69ec3fdad66c390a2c7690a814579b8bc0922e3ed4a6f17719ba4569abf1a70",
+      "shareCount": 100,
+      "paidGrains": "250000000",
+      "shareBaseGrains": "2500000",
+      "extraGrainRecipients": 0,
+      "proofBytes": 331304,
+      "signatureBytes": 330900,
+      "settlementDigest": "a5cef57329b3bf35bba88c061e720a141460bff19be736aa31cee57142bf5895",
+      "totalPaidGrains": "1250000000",
+      "signAndEncodeMs": 60.24816699999792,
+      "verifyAndSettleMs": 14.483000000000175,
+      "localTotalMs": 74.7311669999981
+    }
+  ]
+}

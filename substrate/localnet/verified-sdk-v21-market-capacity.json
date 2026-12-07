@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "compactProofBytes": 757342,
+      "declaredProofBytes": 2338279,
+      "declaredTimePs": 835816314000,
+      "encodedProofBytes": 811406,
+      "maxNs": 403049750,
+      "medianNs": 108429750,
+      "name": "baseline",
+      "p95Ns": 390113500,
+      "stateRoot": "0xb2a85aaf4548a25e1f20d52b407ab8a474062d5a3caceff1194efb2b31570340",
+      "wireBytes": 89674
+    },
+    {
+      "compactProofBytes": 872415,
+      "declaredProofBytes": 2862542,
+      "declaredTimePs": 995816314000,
+      "encodedProofBytes": 926738,
+      "maxNs": 101214708,
+      "medianNs": 91448500,
+      "name": "cancel",
+      "p95Ns": 100379084,
+      "stateRoot": "0x6032657e138d35684de2495a5106f8ebb3d6d2fbd35ad52c99380bdbc19af553",
+      "wireBytes": 89649
+    },
+    {
+      "compactProofBytes": 872415,
+      "declaredProofBytes": 3386847,
+      "declaredTimePs": 1155816314000,
+      "encodedProofBytes": 926738,
+      "maxNs": 103538416,
+      "medianNs": 92102000,
+      "name": "replace",
+      "p95Ns": 97160792,
+      "stateRoot": "0x920ca747d8240aa87e614b7dd39972c0b729302ee212901db407c71dce0415e2",
+      "wireBytes": 89666
+    },
+    {
+      "compactProofBytes": 883347,
+      "declaredProofBytes": 2862559,
+      "declaredTimePs": 995816314000,
+      "encodedProofBytes": 948214,
+      "maxNs": 138423541,
+      "medianNs": 122829292,
+      "name": "immediate",
+      "p95Ns": 129999833,
+      "stateRoot": "0xa4e79916727bff29b231b45d0e66531a359cb988126445d733743209d43dcff4",
+      "wireBytes": 89666
+    },
+    {
+      "compactProofBytes": 1160218,
+      "declaredProofBytes": 3911199,
+      "declaredTimePs": 1315816314000,
+      "encodedProofBytes": 1252601,
+      "maxNs": 388351792,
+      "medianNs": 287554375,
+      "name": "path_and_book_fee",
+      "p95Ns": 384696417,
+      "stateRoot": "0xf1ac9d2e0603eef870786e6e6772d18a60eae3a163e73bf3100e6d11f199a6c8",
+      "wireBytes": 89730
+    },
+    {
+      "compactProofBytes": 1199368,
+      "declaredProofBytes": 5674394,
+      "declaredTimePs": 1821357099000,
+      "encodedProofBytes": 1324253,
+      "maxNs": 547942125,
+      "medianNs": 345424250,
+      "name": "six_sweeps",
+      "p95Ns": 412215208,
+      "stateRoot": "0x5c36e42384338c6d8ed288c8e85f9f0fe12c79e4aff8e10b6c29eb60b887cab8",
+      "wireBytes": 116221
+    }
+  ],
+  "chainSigners": 16,
+  "makersFilledPerLegOfPathAndFee": 256,
+  "pairs": 3,
+  "parentRoot": "0xa856106eed2d4ddc0d29aae43da34445c89b9fc784789cc6ef2d419e401d7832",
+  "restingOrdersPerSidePerPair": 1024,
+  "runtimeWasmSha256": "0b7e63637f3d2943ff654f0a1c3ef73637a7e553acfe956f4532268a08e87c5a",
+  "samplesPerCase": 24,
+  "scope": "Complete signed sibling blocks imported in release Wasm on one host, in-memory trie. Excludes disk commit, peer propagation and distributed finality.",
+  "skippedSelfOrdersPerTradeLeg": 768,
+  "stakingRewardRecipients": 1024,
+  "host": "Darwin 27.2.1 arm64",
+  "seeding": "Synthetic parent fixture. Three alpha/SILT pairs registered with real registration burns and funded through objective task settlement. The fixture placed all 6,144 orders through runtime dispatch before capturing the parent. Only the measured blocks went through the signed block import path."
+}

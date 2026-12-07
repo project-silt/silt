@@ -45,11 +45,21 @@ impl<C: AuxStore> Retained<C> {
             .transpose()
     }
 
-    pub fn remember(&self, candidate: &Candidate) -> Result<(), String> {
+    pub fn remember(&self, candidate: &Candidate, locally_finalized: Option<u32>) -> Result<(), String> {
         let _guard = self.lock.lock().map_err(|e| e.to_string())?;
         let value = &candidate.value;
+        let finalized = locally_finalized.map(u64::from);
+        if finalized.is_some_and(|height| value.height <= height) {
+            return Err("candidate already finalized".into());
+        }
         let key = key(value.height, value.hash);
-        let head = self.read::<Head>(HEAD)?;
+        let mut head = self.read::<Head>(HEAD)?;
+        if let Some(old) = head.as_ref().filter(|old| finalized.is_some_and(|height| old.height <= height)) {
+            // The client verified finality for the old height. One bounded
+            // local cleanup page can make room without waiting for network
+            // catch-up. If more remain, retry and keep the old head indexed.
+            head = self.prune_page(old)?;
+        }
         if head.as_ref().is_some_and(|h| h.height != value.height) {
             return Err("waiting for cleanup of the previous finalized candidate set".into());
         }
@@ -92,6 +102,11 @@ impl<C: AuxStore> Retained<C> {
         if head.height > u64::from(finalized) {
             return Ok(());
         }
+        self.prune_page(&head).map(|_| ())
+    }
+
+    // Caller holds the retention lock and has checked local finality.
+    fn prune_page(&self, head: &Head) -> Result<Option<Head>, String> {
         let mut hash = Some(head.hash);
         let mut deleted = vec![];
         for _ in 0..PAGE {
@@ -103,25 +118,21 @@ impl<C: AuxStore> Retained<C> {
                 .previous;
             deleted.push(k);
         }
-        let replacement = hash.map(|h| {
-            Head {
-                height: head.height,
-                hash: h,
-            }
-            .encode()
-        });
+        let replacement = hash.map(|hash| Head { height: head.height, hash });
         if replacement.is_none() {
             deleted.push(HEAD.to_vec());
         }
         let deletes: Vec<_> = deleted.iter().map(Vec::as_slice).collect();
-        let writes: Vec<_> = replacement
+        let head_bytes = replacement.as_ref().map(Encode::encode);
+        let writes: Vec<_> = head_bytes
             .as_ref()
             .map(|v| (HEAD, v.as_slice()))
             .into_iter()
             .collect();
         self.db
             .insert_aux(&writes, &deletes)
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        Ok(replacement)
     }
 }
 
@@ -172,9 +183,9 @@ mod tests {
         let db = Arc::new(Db::default());
         let c = Retained::new(db.clone());
         for id in 0..20 {
-            c.remember(&candidate(32, id)).unwrap();
+            c.remember(&candidate(32, id), None).unwrap();
         }
-        c.remember(&candidate(32, 19)).unwrap();
+        c.remember(&candidate(32, 19), None).unwrap();
         c.prune(31).unwrap();
         let reopened = Retained::new(db.clone());
         assert_eq!(
@@ -183,9 +194,29 @@ mod tests {
         );
         reopened.prune(32).unwrap();
         assert_eq!(db.0.lock().unwrap().len(), 5);
-        assert!(reopened.remember(&candidate(33, 80)).is_err());
+        assert!(reopened.remember(&candidate(33, 80), None).is_err());
         Retained::new(db.clone()).prune(32).unwrap();
         assert!(db.0.lock().unwrap().is_empty());
-        reopened.remember(&candidate(33, 80)).unwrap();
+        reopened.remember(&candidate(33, 80), None).unwrap();
+    }
+
+    #[test]
+    fn live_vote_prunes_only_finalized_pages_without_waiting_for_a_catchup_peer() {
+        let db = Arc::new(Db::default());
+        let store = Retained::new(db.clone());
+        for id in 0..20 {
+            store.remember(&candidate(41, id), Some(40)).unwrap();
+        }
+        let next = candidate(42, 80);
+        assert!(store.remember(&next, Some(40)).is_err());
+        assert_eq!(db.0.lock().unwrap().len(), 21);
+        assert!(store.remember(&next, Some(41)).is_err());
+        assert_eq!(db.0.lock().unwrap().len(), 5);
+        let reopened = Retained::new(db.clone());
+        reopened.remember(&next, Some(41)).unwrap();
+        assert_eq!(db.0.lock().unwrap().len(), 2);
+        assert_eq!(reopened.load(&next.value).unwrap(), Some(next.body));
+        assert!(reopened.remember(&candidate(41, 5), Some(41)).is_err());
+        assert_eq!(db.0.lock().unwrap().len(), 2);
     }
 }

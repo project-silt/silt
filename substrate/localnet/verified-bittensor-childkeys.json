@@ -1,0 +1,753 @@
+{
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "spec": 499,
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "netuid": 4,
+  "explicitCooldown": 5,
+  "activeAt": 565,
+  "clearedAt": 605,
+  "clearedState": {
+    "children": [],
+    "parents": [],
+    "pending": [
+      [],
+      0
+    ],
+    "take": 6553
+  },
+  "operations": {
+    "create": {
+      "success": true,
+      "message": "Subnet 4 registered.",
+      "block_hash": "0xdc64d84e7c70350558a3cc15be09bb467eeaca6c63f089ee25c005cd61bb41c7",
+      "extrinsic_id": "279-0002",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 4,
+        "registration_mode": "immediate",
+        "registered_at_block": 279,
+        "registration_price_rao": 3995357425726
+      }
+    },
+    "unfreeze": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x577404e7718dd32613adc8ffd63fad3f9f5722523901845c67987b2c77a45dad",
+      "extrinsic_id": "282-0002",
+      "fee_tao": 0.0
+    },
+    "publicWeights": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x8837c02a9b6b2ca66fc24db6c665e47cf412c090ac3991476760149c0bd91eba",
+      "extrinsic_id": "291-0002",
+      "fee_tao": 0.0
+    },
+    "noRateLimit": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xdbca463c71fee433066c496d7c41f871bf5354a3f2bf1ebcc7be8b872346748d",
+      "extrinsic_id": "300-0002",
+      "fee_tao": 0.0
+    },
+    "trading": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xa0bcbb7fca3e43c7c78b3b0ba770a2907db582c32f4da48cd7d6207728ba2ae8",
+      "extrinsic_id": "309-0002",
+      "fee_tao": 0.0
+    },
+    "fund-miner": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x74d990656cf9b728cde8d4fdc520466d8256d3ae8b7d8c81cfc26f1830470f27",
+      "extrinsic_id": "318-0002",
+      "fee_tao": 0.000101875
+    },
+    "enroll-miner": {
+      "inclusions": [
+        {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x3f18a7e19eca5c45eebc25f898987c24544df6620b62a356ec594c87edc8553a",
+          "extrinsic_id": "399-0003",
+          "fee_tao": 0.001202935,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0x349ad257181897b8c912f9a801b3102dc5d912455b63a661a5a4f840918c7baa",
+            "shield_carrier_fee_rao": 113294,
+            "shield_inner_fee_rao": 1089641
+          }
+        }
+      ],
+      "confirmedAt": 401,
+      "uid": 1
+    },
+    "fund-validator": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x9b047d2405e5dcb01f703ade68bc36777ed7c7490764c642f3421252d75013ee",
+      "extrinsic_id": "410-0003",
+      "fee_tao": 0.000101875
+    },
+    "enroll-validator": {
+      "inclusions": [
+        {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xc9f98437e9e7b21738177cbee8fa3768bf3518fce40753a1ddd1516affbf5649",
+          "extrinsic_id": "460-0003",
+          "fee_tao": 0.001202935,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0x595279596dd5afcba947084e18a9a0fd6bdb041effa62e7ba8278fc71f5c3065",
+            "shield_carrier_fee_rao": 113294,
+            "shield_inner_fee_rao": 1089641
+          }
+        }
+      ],
+      "confirmedAt": 462,
+      "uid": 2
+    },
+    "activate": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x8b6f129761097c7ac3a96577fbd07d70d54cca3ca14cb7acb4bde21c45e1fade",
+      "extrinsic_id": "471-0002",
+      "fee_tao": 0.000172344
+    },
+    "shortCooldown": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x4f0cb3495633bce32b8800c4c9d03bc08bc6b94b8fa147834bfe404eb52bc7ab",
+      "extrinsic_id": "474-0002",
+      "fee_tao": 0.0
+    },
+    "noTakeRate": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x6273fc7f320b34eff270d3177d05aef0fe8e77d3236b77ac64eb8c400d1e09d8",
+      "extrinsic_id": "483-0002",
+      "fee_tao": 0.0
+    },
+    "minimumStake": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x75d8d81a93adb516b49e4d15f1eed49cbfeb7096ce240f5d5be362e394b3dff7",
+      "extrinsic_id": "491-0002",
+      "fee_tao": 0.0
+    },
+    "minerSigningFunds": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xf843d809de0c4abbff1ea419c998ef01a11f9add1d2bb64e4cb2498b6833834a",
+      "extrinsic_id": "500-0002",
+      "fee_tao": 0.000101875
+    },
+    "ownerStake": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x8417492ffa08fb6eb60dacabdaefe59f31d39beb89782ca78e2e4524f2ee2d8b",
+      "extrinsic_id": "523-0002",
+      "fee_tao": 0.000869285
+    },
+    "minerStake": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x9595d198866a747144b9c9b8f2020762ae188a486cf0275b82cb4104eb500008",
+      "extrinsic_id": "546-0003",
+      "fee_tao": 0.000869285
+    },
+    "foreignTake": {
+      "command": [
+        "stake",
+        "child",
+        "take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        6553
+      ],
+      "height": 549,
+      "block": "0x16a0a57f5cbf1637f148533876dfea5dc87d588567a2b0e16973c1fb4582c7cb",
+      "tx": {
+        "success": false,
+        "message": "Request to stake, unstake or subscribe is made by a coldkey that is not associated with the hotkey account.",
+        "block_hash": "0x16a0a57f5cbf1637f148533876dfea5dc87d588567a2b0e16973c1fb4582c7cb",
+        "extrinsic_id": "549-0002",
+        "fee_tao": 0.000167861,
+        "error": {
+          "message": "Request to stake, unstake or subscribe is made by a coldkey that is not associated with the hotkey account.",
+          "name": "NonAssociatedColdKey",
+          "code": "not_authorized",
+          "remediation": "sign with the coldkey that owns the hotkey (`btcli wallet registrations`) or its gamma deposit (`btcli gamma show`); a gamma transfer whose destination hotkey holds another coldkey's deposit, or holds none and is another coldkey's hotkey, fails the same way: send to the receiver's balance or one of its deposits",
+          "description": "The signing coldkey does not own the hotkey it is trying to operate on (stake, swap, serve, children or take changes), or the gamma deposit at the hotkey belongs to another coldkey. Check the hotkey's `Owner` (`btcli wallet registrations`) or the gamma deposit's coldkey (`btcli gamma show`), and sign with the coldkey that owns it. A gamma transfer whose destination hotkey holds another coldkey's deposit, or holds none and is another coldkey's hotkey, fails the same way; send to the receiver's balance or one of its deposits.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NonAssociatedColdKey"
+        }
+      },
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x07000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "children": [],
+        "parents": [],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 0
+      },
+      "after": {
+        "children": [],
+        "parents": [],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 0
+      },
+      "accounts": [
+        {
+          "free": 2199109556416,
+          "nonce": 2
+        },
+        {
+          "free": 2199109388555,
+          "nonce": 3
+        }
+      ]
+    },
+    "setChildren": {
+      "command": [
+        "stake",
+        "child",
+        "set",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[18446744073709551615, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 558,
+      "block": "0x33a6472b37f5dc58a9fed806dc12f16b718705d64a05454bdc9288d2123879e9",
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x33a6472b37f5dc58a9fed806dc12f16b718705d64a05454bdc9288d2123879e9",
+        "extrinsic_id": "558-0002",
+        "fee_tao": 0.000231045
+      },
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            4,
+            563,
+            [
+              [
+                18446744073709551615,
+                "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              ]
+            ]
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "children": [],
+        "parents": [],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 0
+      },
+      "after": {
+        "children": [],
+        "parents": [],
+        "pending": [
+          [
+            [
+              18446744073709551615,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          563
+        ],
+        "take": 0
+      },
+      "accounts": [
+        {
+          "free": 992296764694300,
+          "nonce": 21
+        },
+        {
+          "free": 992296764463255,
+          "nonce": 22
+        }
+      ]
+    },
+    "setTake": {
+      "command": [
+        "stake",
+        "child",
+        "take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        6553
+      ],
+      "height": 567,
+      "block": "0xe97ea0688128297320ea0433d241d0731dce8857b9ca2d37c5228dda18137b03",
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xe97ea0688128297320ea0433d241d0731dce8857b9ca2d37c5228dda18137b03",
+        "extrinsic_id": "567-0002",
+        "fee_tao": 0.000167861
+      },
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            6553
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "children": [
+          [
+            18446744073709551615,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "parents": [
+          [
+            18446744073709551615,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        ],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 0
+      },
+      "after": {
+        "children": [
+          [
+            18446744073709551615,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "parents": [
+          [
+            18446744073709551615,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        ],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 6553
+      },
+      "accounts": [
+        {
+          "free": 1000297332473846,
+          "nonce": 5
+        },
+        {
+          "free": 1000297332305985,
+          "nonce": 6
+        }
+      ]
+    },
+    "readChildren": {
+      "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+      "netuid": 4,
+      "children": [
+        [
+          18446744073709551615,
+          "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+        ]
+      ]
+    },
+    "childGrade": {
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x6032dbb9059f1d9e803c6362cd3a8bf17dc07b6a8404094a3b9ca20096256033",
+        "extrinsic_id": "580-0002",
+        "fee_tao": 0.0
+      },
+      "height": 580,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            4,
+            1
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ],
+      "feeRao": 0
+    },
+    "childSettlement": {
+      "height": 585,
+      "block": "0xfb3b072e9c66b8bee9b17bb9cc746c1c956a8f07a725c0ffa3b61ed67f905006",
+      "before": {
+        "owner": {
+          "position": 105486008007,
+          "localDividend": 5979206434
+        },
+        "miner": {
+          "position": 2077387616,
+          "localDividend": 744868624
+        },
+        "validator": {
+          "position": 0,
+          "localDividend": 0
+        }
+      },
+      "after": {
+        "owner": {
+          "position": 110904747586,
+          "localDividend": 2967420561
+        },
+        "miner": {
+          "position": 2558625134,
+          "localDividend": 394616968
+        },
+        "validator": {
+          "position": 4100022880,
+          "localDividend": 0
+        }
+      },
+      "creditedAlphaAtomic": {
+        "owner": 5418739579,
+        "miner": 481237518,
+        "validator": 4100022880
+      },
+      "active": {
+        "children": [
+          [
+            18446744073709551615,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "parents": [
+          [
+            18446744073709551615,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        ],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 6553
+      },
+      "weights": [
+        [
+          2,
+          65535
+        ]
+      ]
+    },
+    "clearChildren": {
+      "command": [
+        "stake",
+        "child",
+        "revoke",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "height": 597,
+      "block": "0xca9b48072a5e393eb6f493760422ccb95e330e36998bbe8e8391f77163dfbfe0",
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xca9b48072a5e393eb6f493760422ccb95e330e36998bbe8e8391f77163dfbfe0",
+        "extrinsic_id": "597-0002",
+        "fee_tao": 0.000231025
+      },
+      "feeRao": 231025,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231025
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            4,
+            602,
+            []
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231025,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "children": [
+          [
+            18446744073709551615,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "parents": [
+          [
+            18446744073709551615,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        ],
+        "pending": [
+          [],
+          0
+        ],
+        "take": 6553
+      },
+      "after": {
+        "children": [
+          [
+            18446744073709551615,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "parents": [
+          [
+            18446744073709551615,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        ],
+        "pending": [
+          [],
+          602
+        ],
+        "take": 6553
+      },
+      "accounts": [
+        {
+          "free": 992296764463255,
+          "nonce": 22
+        },
+        {
+          "free": 992296764232230,
+          "nonce": 23
+        }
+      ]
+    }
+  },
+  "passed": true
+}

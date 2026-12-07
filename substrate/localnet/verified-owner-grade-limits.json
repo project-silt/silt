@@ -1,0 +1,579 @@
+{
+  "finneyFinalized": {
+    "endpoint": "wss://entrypoint-finney.opentensor.ai:443",
+    "netuid": 1,
+    "block": "0x6f77dd905845ce919209e823a93a3f0103e33316c3d580d7c607bc162ad3c325",
+    "height": 9657759,
+    "spec": 498,
+    "values": {
+      "MaxWeightsLimit": 65535,
+      "WeightsSetRateLimit": 100
+    }
+  },
+  "officialLocalnet": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+    "spec": 499,
+    "netuid": 2,
+    "ownerRegistered": {
+      "success": true,
+      "message": "Subnet 2 registered.",
+      "block_hash": "0xe69975f019fa9f72840b408f36776062a9e5b77239332b01d359b8cc05378977",
+      "extrinsic_id": "27-0002",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 2,
+        "registration_mode": "immediate",
+        "registered_at_block": 27,
+        "registration_price_rao": 1000000000000
+      }
+    },
+    "readsAndRefusals": [
+      {
+        "cli": "11.0.1",
+        "name": "max_weights_limit",
+        "read": {
+          "netuid": 2,
+          "name": "max_weights_limit",
+          "value": 65535,
+          "normalized": 1.0,
+          "kind": "u16",
+          "doc": "Cap on any single normalized weight a validator can assign to one miner. Stored as u16 (65535 = 1.0 \u2014 no cap).",
+          "owner_settable": false
+        },
+        "refused": {
+          "error": "unknown or owner-unsettable hyperparameter 'max_weights_limit'; settable: ['activity_cutoff_factor', 'adjustment_alpha', 'alpha_high', 'alpha_low', 'alpha_sigmoid_steepness', 'bonds_moving_avg', 'bonds_penalty', 'bonds_reset_enabled', 'burn_half_life', 'burn_increase_mult', 'collateral_drain_ratio', 'collateral_lock_share', 'commit_reveal_period', 'commit_reveal_weights_enabled', 'immunity_period', 'liquid_alpha_enabled', 'max_allowed_uids', 'max_burn', 'max_difficulty', 'min_allowed_weights', 'min_burn', 'min_childkey_take', 'network_pow_registration_allowed', 'owner_cut_auto_lock_enabled', 'owner_cut_enabled', 'owner_immune_neuron_limit', 'rho', 'serving_rate_limit', 'tempo', 'transfers_enabled', 'weights_version', 'yuma3_enabled']",
+          "help": "`btcli sudo get --netuid 2 --name max_weights_limit` explains the parameter and the value forms it accepts"
+        },
+        "unchangedNonce": 1
+      },
+      {
+        "cli": "11.0.1",
+        "name": "weights_rate_limit",
+        "read": {
+          "netuid": 2,
+          "name": "weights_rate_limit",
+          "value": 100,
+          "normalized": null,
+          "kind": "blocks",
+          "doc": "Minimum blocks a validator must wait between weight submissions.",
+          "owner_settable": false
+        },
+        "refused": {
+          "error": "unknown or owner-unsettable hyperparameter 'weights_rate_limit'; settable: ['activity_cutoff_factor', 'adjustment_alpha', 'alpha_high', 'alpha_low', 'alpha_sigmoid_steepness', 'bonds_moving_avg', 'bonds_penalty', 'bonds_reset_enabled', 'burn_half_life', 'burn_increase_mult', 'collateral_drain_ratio', 'collateral_lock_share', 'commit_reveal_period', 'commit_reveal_weights_enabled', 'immunity_period', 'liquid_alpha_enabled', 'max_allowed_uids', 'max_burn', 'max_difficulty', 'min_allowed_weights', 'min_burn', 'min_childkey_take', 'network_pow_registration_allowed', 'owner_cut_auto_lock_enabled', 'owner_cut_enabled', 'owner_immune_neuron_limit', 'rho', 'serving_rate_limit', 'tempo', 'transfers_enabled', 'weights_version', 'yuma3_enabled']",
+          "help": "`btcli sudo get --netuid 2 --name weights_rate_limit` explains the parameter and the value forms it accepts"
+        },
+        "unchangedNonce": 1
+      },
+      {
+        "cli": "11.3.8",
+        "name": "max_weights_limit",
+        "read": {
+          "netuid": 2,
+          "name": "max_weights_limit",
+          "value": 65535,
+          "normalized": 1.0,
+          "kind": "u16",
+          "doc": "Cap on any single normalized weight a validator can assign to one miner. Stored as u16 (65535 = 1.0 \u2014 no cap).",
+          "owner_settable": false
+        },
+        "refused": {
+          "error": "unknown or owner-unsettable hyperparameter 'max_weights_limit'; settable: ['activity_cutoff_factor', 'adjustment_alpha', 'alpha_high', 'alpha_low', 'alpha_sigmoid_steepness', 'bonds_moving_avg', 'bonds_penalty', 'bonds_reset_enabled', 'burn_half_life', 'burn_increase_mult', 'collateral_drain_ratio', 'collateral_lock_share', 'commit_reveal_period', 'commit_reveal_weights_enabled', 'epoch_consensus', 'gamma_enabled', 'immunity_period', 'liquid_alpha_enabled', 'max_allowed_uids', 'max_burn', 'max_difficulty', 'min_allowed_weights', 'min_burn', 'min_childkey_take', 'network_pow_registration_allowed', 'owner_cut_auto_lock_enabled', 'owner_immune_neuron_limit', 'registration_allowed', 'rho', 'serving_rate_limit', 'tempo', 'transfers_enabled', 'weights_version', 'yuma3_enabled']",
+          "help": "`btcli hparams get --netuid 2 --name max_weights_limit` explains the parameter and the value forms it accepts"
+        },
+        "unchangedNonce": 1
+      },
+      {
+        "cli": "11.3.8",
+        "name": "weights_rate_limit",
+        "read": {
+          "netuid": 2,
+          "name": "weights_rate_limit",
+          "value": 100,
+          "normalized": null,
+          "kind": "blocks",
+          "doc": "Minimum blocks a validator must wait between weight submissions.",
+          "owner_settable": false
+        },
+        "refused": {
+          "error": "unknown or owner-unsettable hyperparameter 'weights_rate_limit'; settable: ['activity_cutoff_factor', 'adjustment_alpha', 'alpha_high', 'alpha_low', 'alpha_sigmoid_steepness', 'bonds_moving_avg', 'bonds_penalty', 'bonds_reset_enabled', 'burn_half_life', 'burn_increase_mult', 'collateral_drain_ratio', 'collateral_lock_share', 'commit_reveal_period', 'commit_reveal_weights_enabled', 'epoch_consensus', 'gamma_enabled', 'immunity_period', 'liquid_alpha_enabled', 'max_allowed_uids', 'max_burn', 'max_difficulty', 'min_allowed_weights', 'min_burn', 'min_childkey_take', 'network_pow_registration_allowed', 'owner_cut_auto_lock_enabled', 'owner_immune_neuron_limit', 'registration_allowed', 'rho', 'serving_rate_limit', 'tempo', 'transfers_enabled', 'weights_version', 'yuma3_enabled']",
+          "help": "`btcli hparams get --netuid 2 --name weights_rate_limit` explains the parameter and the value forms it accepts"
+        },
+        "unchangedNonce": 1
+      }
+    ],
+    "ownerRawRateRejection": {
+      "success": false,
+      "message": "BadOrigin",
+      "block_hash": "0x5e9e4c9a2f0cafb74779c785c0682ff3d6c0e575ec4bcaec9b38c7f76d3ff370",
+      "extrinsic_id": "62-0002",
+      "error": {
+        "message": "BadOrigin",
+        "name": "BadOrigin",
+        "code": "not_authorized",
+        "remediation": "sign with the key or origin that owns the target object, then retry",
+        "description": "The call was dispatched with the wrong origin: the signing key (or the unsigned/root origin used) is not allowed to make this call.",
+        "docs_url": "https://www.bittensor.com/docs/errors/not-authorized"
+      }
+    },
+    "rootRawRate": [
+      {
+        "value": 18446744073709551615,
+        "before": 100,
+        "atInclusion": 18446744073709551615,
+        "receipt": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x54e9942ba24d34bf1d09f10a4bef0965a3c293b7952ac2cae5c8ef6700b4cf65",
+          "extrinsic_id": "72-0002",
+          "fee_tao": 0.0
+        },
+        "height": 72
+      },
+      {
+        "value": 0,
+        "before": 18446744073709551615,
+        "atInclusion": 0,
+        "receipt": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xdf3903536a1d2333ef1126e521cd812d4f4a3075cf06870774af5f996d8e59e6",
+          "extrinsic_id": "82-0002",
+          "fee_tao": 0.0
+        },
+        "height": 82
+      }
+    ]
+  },
+  "siltCandidate": {
+    "scenario": "owner-grade-limits",
+    "passed": true,
+    "started": "2026-12-05T19:10:05.580985+00:00",
+    "commands": [
+      {
+        "command": "wallet create",
+        "format": "json"
+      },
+      {
+        "command": "wallet create",
+        "format": "json"
+      },
+      {
+        "command": "transfer",
+        "format": "json",
+        "block": "0xa007d92523d8540b137084cd6722d8f5cd4bae94040459f19fe92e6749808498",
+        "height": 35,
+        "extrinsic_hash": "0xd225a320e6dfe2beaf5b6d892fdce1506e5b4be04d61bb2d6bbc764ad3e24c7c",
+        "finalized": true,
+        "state": "finalized"
+      },
+      {
+        "command": "transfer",
+        "format": "json",
+        "block": "0xae553f569a15854844784c645f950bff8cecf07ab5c194f776ad0ec9a02f8d3a",
+        "height": 36,
+        "extrinsic_hash": "0xab11a44ec10dabd0c4064b2f954368ad0ce6fa84c2c01c55456928a22fabb699",
+        "finalized": true,
+        "state": "finalized"
+      },
+      {
+        "command": "tx register-subnet",
+        "format": "json",
+        "block": "0xdbe15a7e98166c613b4c79a8dacb13cf55879650e18fd51c7f52cc583867c950",
+        "height": 37,
+        "extrinsic_hash": "0xdb29d1da851c2218b557cf8e9b57bb535ea4383e6a0ae3c81fbcca1eb266a6af",
+        "finalized": true
+      },
+      {
+        "command": "sudo start",
+        "format": "json",
+        "block": "0x25b80d0fa986a36f3759c8dbb58f935334e7ca4f0d3beff54d446811a89a445e",
+        "height": 38,
+        "extrinsic_hash": "0x7f7adbe873b678631f269fb33ea5c6350a6b1ede787311c1a9b4948beb0f3990",
+        "finalized": true
+      },
+      {
+        "command": "query token-symbols",
+        "format": "json"
+      },
+      {
+        "command": "query subnet-start-schedule",
+        "format": "json"
+      },
+      {
+        "command": "query subnet-start-schedule",
+        "format": "json"
+      },
+      {
+        "command": "sudo get",
+        "format": "json",
+        "block": "0x9a7bde102391a30cdbd8ee9ad31c9aa5b0dd355844090309678ee32b86113a66",
+        "height": 39
+      },
+      {
+        "command": "hparams get",
+        "format": "json",
+        "block": "0x9a7bde102391a30cdbd8ee9ad31c9aa5b0dd355844090309678ee32b86113a66",
+        "height": 39
+      },
+      {
+        "command": "sudo get",
+        "format": "json",
+        "block": "0x9a7bde102391a30cdbd8ee9ad31c9aa5b0dd355844090309678ee32b86113a66",
+        "height": 39
+      },
+      {
+        "command": "hparams get",
+        "format": "json",
+        "block": "0x47f7b3719e479637d22b7a13055ccee5d8d8cd043895d380af48efbfb24e9f0a",
+        "height": 40
+      },
+      {
+        "command": "subnet schedule-grade-policy",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0xa941ac0f134135e83c54d0f2d33d1839c005984227503b08856ce3be758373c1",
+        "height": 41,
+        "extrinsic_hash": "0x29723b46062c5d119b621f9e3b13908fe6d0daeadaee163cb118c3fbef7962d8",
+        "finalized": true
+      },
+      {
+        "command": "sudo get",
+        "format": "json",
+        "block": "0xb9d63f011549b4e9539637b09205245fd44b220f5dabc088cfbced87b893ddd8",
+        "height": 44
+      },
+      {
+        "command": "subnet schedule-grade-policy",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0x26d4824379815800b678f191111bfb1e56b286fdda5d598d2361cb1581621f4f",
+        "height": 45,
+        "extrinsic_hash": "0xa55362b3a91b3ed4dd1783711f3572f21f19ba1e56b0bb833f382167e5da33e5",
+        "finalized": true
+      },
+      {
+        "command": "hparams get",
+        "format": "json",
+        "block": "0x0e3e5c2ad34c3dbcd6ad6c8004baa722f9a964ae0bedb57d0c33a772b96df2d8",
+        "height": 52
+      },
+      {
+        "command": "subnet schedule-grade-policy",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0xe57943a17f372d81f89a0dede65589312988977ed928a4b5f019426133b76bc2",
+        "height": 53,
+        "extrinsic_hash": "0x5a93ecf57b04232ca22cc5933bd34b59efdc6c1817d6e8cd858a0ed176d914ea",
+        "finalized": true
+      },
+      {
+        "command": "hparams get",
+        "format": "json",
+        "block": "0xe1f53dd9323d2fb4fd815f8686b113359f1ef0781c1eb5c10df3d9409e161f54",
+        "height": 60
+      },
+      {
+        "command": "subnet schedule-grade-policy",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0xd9f1a60df7cc999204b20797c5f58089309625b70c5c728091f8e94f75bd75d8",
+        "height": 61,
+        "extrinsic_hash": "0xfbd2b8f3d5ce0cb31a732e2d437a4ae8d1ee99af2172ebd750916aa368b3b58c",
+        "finalized": true
+      },
+      {
+        "command": "sudo get",
+        "format": "json",
+        "block": "0x07298355bb9ce21440bcf4b848b1eb597adbd6b83425d797561eef4105750a3f",
+        "height": 68
+      }
+    ],
+    "checks": {
+      "stockNativeRaw": [
+        {
+          "cli": "11.0.1",
+          "stockSymbols": {
+            "0": "SILT",
+            "1": "LIMITS"
+          },
+          "nativeSymbols": {
+            "0": "SILT",
+            "1": "LIMITS"
+          },
+          "stockSchedule": {
+            "netuid": 1,
+            "registered_at": 37,
+            "start_call_delay": 0,
+            "earliest_start_block": 37,
+            "current_block": 38
+          },
+          "nativeSchedule": {
+            "netuid": 1,
+            "registered_at": 37,
+            "start_call_delay": 0,
+            "earliest_start_block": 37,
+            "current_block": 38
+          },
+          "finalizedBefore": 38,
+          "bestAfter": 38
+        },
+        {
+          "cli": "11.3.8",
+          "stockSymbols": {
+            "0": "SILT",
+            "1": "LIMITS"
+          },
+          "nativeSymbols": {
+            "0": "SILT",
+            "1": "LIMITS"
+          },
+          "stockSchedule": {
+            "netuid": 1,
+            "registered_at": 37,
+            "start_call_delay": 0,
+            "earliest_start_block": 37,
+            "current_block": 39
+          },
+          "nativeSchedule": {
+            "netuid": 1,
+            "registered_at": 37,
+            "start_call_delay": 0,
+            "earliest_start_block": 37,
+            "current_block": 38
+          },
+          "finalizedBefore": 38,
+          "bestAfter": 39
+        }
+      ],
+      "gradeLimits": {
+        "netuid": 1,
+        "created": "0xdbe15a7e98166c613b4c79a8dacb13cf55879650e18fd51c7f52cc583867c950",
+        "start": "0x25b80d0fa986a36f3759c8dbb58f935334e7ca4f0d3beff54d446811a89a445e",
+        "rejected": [
+          {
+            "wallet": "owner",
+            "entry": "sudo",
+            "name": "max_weights_limit",
+            "value": 7,
+            "nonce": 2,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'max_weights_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "visitor",
+            "entry": "sudo",
+            "name": "max_weights_limit",
+            "value": 7,
+            "nonce": 0,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'max_weights_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "owner",
+            "entry": "hparams",
+            "name": "max_weights_limit",
+            "value": 7,
+            "nonce": 2,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'max_weights_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "visitor",
+            "entry": "hparams",
+            "name": "max_weights_limit",
+            "value": 7,
+            "nonce": 0,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'max_weights_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "owner",
+            "entry": "subnet schedule-grade-policy",
+            "name": "max_weights_limit",
+            "value": -1,
+            "nonce": 2,
+            "error": "subnet schedule-grade-policy exited 1: siltcli: invalid coverage, weight limit or cooldown"
+          },
+          {
+            "wallet": "owner",
+            "entry": "subnet schedule-grade-policy",
+            "name": "max_weights_limit",
+            "value": 65536,
+            "nonce": 2,
+            "error": "subnet schedule-grade-policy exited 1: siltcli: invalid coverage, weight limit or cooldown"
+          },
+          {
+            "wallet": "owner",
+            "entry": "sudo",
+            "name": "weights_rate_limit",
+            "value": 7,
+            "nonce": 2,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'weights_rate_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "visitor",
+            "entry": "sudo",
+            "name": "weights_rate_limit",
+            "value": 7,
+            "nonce": 0,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'weights_rate_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "owner",
+            "entry": "hparams",
+            "name": "weights_rate_limit",
+            "value": 7,
+            "nonce": 2,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'weights_rate_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "visitor",
+            "entry": "hparams",
+            "name": "weights_rate_limit",
+            "value": 7,
+            "nonce": 0,
+            "error": "siltcli sudo set: error: argument --name/--param: unknown or owner-unsettable hyperparameter 'weights_rate_limit' (settable: commit_reveal_period, min_allowed_weights, serving_rate_limit, sn_owner_hotkey, weights_version)"
+          },
+          {
+            "wallet": "owner",
+            "entry": "subnet schedule-grade-policy",
+            "name": "weights_rate_limit",
+            "value": -1,
+            "nonce": 2,
+            "error": "subnet schedule-grade-policy exited 1: siltcli: invalid coverage, weight limit or cooldown"
+          },
+          {
+            "wallet": "owner",
+            "entry": "subnet schedule-grade-policy",
+            "name": "weights_rate_limit",
+            "value": 4294967296,
+            "nonce": 2,
+            "error": "subnet schedule-grade-policy exited 1: siltcli: invalid coverage, weight limit or cooldown"
+          }
+        ],
+        "changes": [
+          {
+            "name": "max_weights_limit",
+            "value": 0,
+            "effectiveBy": 44,
+            "effectiveBlock": "0xb9d63f011549b4e9539637b09205245fd44b220f5dabc088cfbced87b893ddd8",
+            "before": {
+              "max_weights_limit": 65535,
+              "min_allowed_weights": 0,
+              "weights_rate_limit": 0
+            },
+            "atInclusion": {
+              "active": {
+                "max_weights_limit": 65535,
+                "min_allowed_weights": 0,
+                "weights_rate_limit": 0
+              },
+              "pending": [
+                {
+                  "max_weights_limit": 0,
+                  "min_allowed_weights": 0,
+                  "weights_rate_limit": 0
+                },
+                1
+              ]
+            },
+            "height": 41,
+            "block": "0xa941ac0f134135e83c54d0f2d33d1839c005984227503b08856ce3be758373c1",
+            "extrinsic": "0x29723b46062c5d119b621f9e3b13908fe6d0daeadaee163cb118c3fbef7962d8"
+          },
+          {
+            "name": "weights_rate_limit",
+            "value": 4294967295,
+            "effectiveBy": 52,
+            "effectiveBlock": "0x0e3e5c2ad34c3dbcd6ad6c8004baa722f9a964ae0bedb57d0c33a772b96df2d8",
+            "before": {
+              "max_weights_limit": 0,
+              "min_allowed_weights": 0,
+              "weights_rate_limit": 0
+            },
+            "atInclusion": {
+              "active": {
+                "max_weights_limit": 0,
+                "min_allowed_weights": 0,
+                "weights_rate_limit": 0
+              },
+              "pending": [
+                {
+                  "max_weights_limit": 0,
+                  "min_allowed_weights": 0,
+                  "weights_rate_limit": 4294967295
+                },
+                2
+              ]
+            },
+            "height": 45,
+            "block": "0x26d4824379815800b678f191111bfb1e56b286fdda5d598d2361cb1581621f4f",
+            "extrinsic": "0xa55362b3a91b3ed4dd1783711f3572f21f19ba1e56b0bb833f382167e5da33e5"
+          },
+          {
+            "name": "max_weights_limit",
+            "value": 65535,
+            "effectiveBy": 60,
+            "effectiveBlock": "0xe1f53dd9323d2fb4fd815f8686b113359f1ef0781c1eb5c10df3d9409e161f54",
+            "before": {
+              "max_weights_limit": 0,
+              "min_allowed_weights": 0,
+              "weights_rate_limit": 4294967295
+            },
+            "atInclusion": {
+              "active": {
+                "max_weights_limit": 0,
+                "min_allowed_weights": 0,
+                "weights_rate_limit": 4294967295
+              },
+              "pending": [
+                {
+                  "max_weights_limit": 65535,
+                  "min_allowed_weights": 0,
+                  "weights_rate_limit": 4294967295
+                },
+                3
+              ]
+            },
+            "height": 53,
+            "block": "0xe57943a17f372d81f89a0dede65589312988977ed928a4b5f019426133b76bc2",
+            "extrinsic": "0x5a93ecf57b04232ca22cc5933bd34b59efdc6c1817d6e8cd858a0ed176d914ea"
+          },
+          {
+            "name": "weights_rate_limit",
+            "value": 0,
+            "effectiveBy": 68,
+            "effectiveBlock": "0x07298355bb9ce21440bcf4b848b1eb597adbd6b83425d797561eef4105750a3f",
+            "before": {
+              "max_weights_limit": 65535,
+              "min_allowed_weights": 0,
+              "weights_rate_limit": 4294967295
+            },
+            "atInclusion": {
+              "active": {
+                "max_weights_limit": 65535,
+                "min_allowed_weights": 0,
+                "weights_rate_limit": 4294967295
+              },
+              "pending": [
+                {
+                  "max_weights_limit": 65535,
+                  "min_allowed_weights": 0,
+                  "weights_rate_limit": 0
+                },
+                4
+              ]
+            },
+            "height": 61,
+            "block": "0xd9f1a60df7cc999204b20797c5f58089309625b70c5c728091f8e94f75bd75d8",
+            "extrinsic": "0xfbd2b8f3d5ce0cb31a732e2d437a4ae8d1ee99af2172ebd750916aa368b3b58c"
+          }
+        ]
+      }
+    },
+    "genesis": "0x210cb9b55f2ca80c83b539943a238d83ae2b19e1f9493d05ae14536878bd4e0c",
+    "image": "sha256:7e77f0c2ff7e5f12db916ea65789cd6c052b56b41b2b2241a1f2d7dc6e35c3e5",
+    "genesisDifficulty": 600000,
+    "firstElectionHeight": 20,
+    "terminalMiningHeight": 32,
+    "spec": 36,
+    "runtimeCodeHash": "0x0f072e3afcbda65943d780214b9ff7613f98e6c4296b3900f75162e952dc6599"
+  }
+}

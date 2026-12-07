@@ -1,0 +1,11 @@
+{
+  "scope": "private v44 SDK, same on-disk database",
+  "genesis": "0xee6132d009589aceba4c88a365d86c86f1d57231ec54c45632e56d7c9c3d1978",
+  "parent": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382",
+  "height": 400023,
+  "recoveredHash": "0xcee6f01fda4ccd58c6d8b31833f67c74f77345740ebaeb05736b49ae7e732314",
+  "rejectedSibling": "0x5ce9f65555824eec1223d84894b2bfe2faf47bfc71383fc094475fb3dde3a768",
+  "afterRestartAcceptedExactBody": true,
+  "conflictingVoteError": "voting decision already saved for this height",
+  "expiredSiblingError": "new proposal has an expired SCP slot"
+}

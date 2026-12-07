@@ -1,0 +1,116 @@
+{
+  "scenario": "Registered Stocktensor forecast held in flight across expiry and rotation",
+  "genesis": "0x310ddc2d752a39d82c21d39cf221fa77b2d96f8c952882280dd16ad903b8cf83",
+  "runtime": 37,
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "operatorImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "workerImage": "sha256:3e5ca19cb4135c82b653e3879fad8e2f4315e1f957cd051250cc2e2bfac3d7a9",
+  "gatewayImage": "sha256:1ac6d5e56932f5d86c455634026d87903310028f6760236d19440c026b7761e2",
+  "roleAccounts": {
+    "miner": "33f23b7cd162f5260359df0cfc4af5f915dc44e27fa511a4d28ff48954341bdf",
+    "validator": "bedf29c9469febea2f0956b5e4e62d730a28c606cb274774e8e38e348b9cebc0"
+  },
+  "netuid": 1,
+  "negotiated": "TLS 1.3 / X25519MLKEM768 / ML-DSA-65",
+  "historyCalls": 7,
+  "cases": {
+    "minerLeafExpiry": {
+      "shortLeaf": {
+        "fingerprintSha256": "fec642831d663e455565e898d0edd4d984841330a8ee2b4d74c4fb5e967c08ff",
+        "notAfter": 1796512550
+      },
+      "renewedLeaf": {
+        "fingerprintSha256": "66f713d1a1e128a905c3465694ed1839e4d7e37737f5c717706e9f34f4c7ad24",
+        "notAfter": 1796598957
+      },
+      "acceptedAt": 1796512532.9503407,
+      "deliveredAt": 1796512554.74801,
+      "freshHandshakeRejected": "certificate has expired",
+      "ordinaryNewConnectionError": "RemoteDisconnected",
+      "outstandingJob": {
+        "challenge": "6aa93723b5d676350d7317901cb7a9d768a912f6f782215562a474e6eeb664b8",
+        "http": 200,
+        "workSigner": "33f23b7cd162f5260359df0cfc4af5f915dc44e27fa511a4d28ff48954341bdf",
+        "resultSha256": "97a4a3116c4618dcd337d6a02f79c73241e782907daf00cfc9466428f8f77a81",
+        "duplicateAnswerRefused": true
+      },
+      "replayAfterRenewalStatus": 401,
+      "freshJob": {
+        "challenge": "ba098c1c1f66c9500023943ba86ccba37a17476b9e0e6d862dc69e0df3f2bf4b",
+        "http": 200,
+        "workSigner": "33f23b7cd162f5260359df0cfc4af5f915dc44e27fa511a4d28ff48954341bdf",
+        "resultSha256": "97a4a3116c4618dcd337d6a02f79c73241e782907daf00cfc9466428f8f77a81",
+        "duplicateAnswerRefused": true
+      }
+    },
+    "graderLeafExpiry": {
+      "shortLeaf": {
+        "fingerprintSha256": "7d4fa4a4d1a653d17f41585f6ae897c969f87b84c77e5eadd1514df9cb0fab4e",
+        "notAfter": 1796512576
+      },
+      "renewedLeaf": {
+        "fingerprintSha256": "454da83a3fff259893792ffecd19b555cca3cd4382f5856341e2a608d1b8bd8b",
+        "notAfter": 1796598977
+      },
+      "acceptedAt": 1796512559.098884,
+      "deliveredAt": 1796512577.686274,
+      "freshHandshakeRejected": "certificate expired",
+      "ordinaryNewConnectionError": "RemoteDisconnected",
+      "outstandingJob": {
+        "challenge": "4b1c8f2544016d95b1ad1e6d488742e544834aae5b9b35cb926d03fad9e9d5e3",
+        "http": 200,
+        "workSigner": "33f23b7cd162f5260359df0cfc4af5f915dc44e27fa511a4d28ff48954341bdf",
+        "resultSha256": "97a4a3116c4618dcd337d6a02f79c73241e782907daf00cfc9466428f8f77a81",
+        "duplicateAnswerRefused": true
+      },
+      "replayAfterRenewalStatus": 401,
+      "freshJob": {
+        "challenge": "02c736120c532ab311848dee8c528c5b0f4ad07f5b9cb94f0bba997174943e5c",
+        "http": 200,
+        "workSigner": "33f23b7cd162f5260359df0cfc4af5f915dc44e27fa511a4d28ff48954341bdf",
+        "resultSha256": "97a4a3116c4618dcd337d6a02f79c73241e782907daf00cfc9466428f8f77a81",
+        "duplicateAnswerRefused": true
+      }
+    },
+    "trustAnchorRotation": {
+      "initialPublication": {
+        "block": "0x402e7347c080c779ad05287c5b7ff07b693e1325f914898fb7dd69060641fe4a",
+        "height": 215,
+        "extrinsic_hash": "0x8a8ecc25b431a547ad795bfa779079618ea732a13007d3aedf6e17eb84611324"
+      },
+      "replacementPublication": {
+        "block": "0x638e2fadf1e7414eb9eaeac06571c57eb804e0eff4153f6054ce290e228ac91a",
+        "height": 265,
+        "extrinsic_hash": "0x6a3abc62555fee9740414dec3550f3f5ef791a95bcca8dc512ce7e15d1e19b7e"
+      },
+      "freshAnchorBeforePublication": "worker endpoint or trust anchor differs from finalized commitment",
+      "retiredAnchorAfterPublication": "worker endpoint or trust anchor differs from finalized commitment",
+      "retiredServerTrustControl": "certificate verify failed",
+      "retiredClientControl": "unknown ca",
+      "startedAt": 1796512678.4407568,
+      "challenge": "dd72a11482f44436dfb0664603e12b3c28c2b95f241ab3abe715fbb3b62fcee5",
+      "interruptedDelivery": "RemoteDisconnected",
+      "minerSignedResultSha256": "97a4a3116c4618dcd337d6a02f79c73241e782907daf00cfc9466428f8f77a81",
+      "graderRecordedResult": false,
+      "originalRetryStatus": 401,
+      "freshJob": {
+        "challenge": "708e0cdf2c7ddd39746bc295de608474447e42d563294aee4044b9de61fba58c",
+        "http": 200,
+        "workSigner": "33f23b7cd162f5260359df0cfc4af5f915dc44e27fa511a4d28ff48954341bdf",
+        "resultSha256": "97a4a3116c4618dcd337d6a02f79c73241e782907daf00cfc9466428f8f77a81",
+        "duplicateAnswerRefused": true
+      },
+      "minerCaSha384": [
+        "73e3a8bbda42da414ff1b0582be89c57a38f19aa4bbe2159eee3a601960d6486bb11e44bbbbd7bf803577179e9a65309",
+        "c66d24c85b4dcd04232ec0cd1ce5cfdb2bac609387c6ce9b00200c09403a4f64920746e71cde70c8abc9f07edd3f4c1a"
+      ]
+    },
+    "jobDeadline": {
+      "challenge": "d1bcced08dba667ef3c2f04f310132c3c828157b6ff6e0361147fe0164de934e",
+      "acceptedAt": 1796512683.0325422,
+      "expires": 1796512690,
+      "http": 400,
+      "freshTls": "TLS 1.3 / X25519MLKEM768 / ML-DSA-65"
+    }
+  }
+}

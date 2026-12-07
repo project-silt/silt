@@ -1,0 +1,518 @@
+{
+  "scope": "Private SDK v39. Seeded state through 399999; real PoW, full Wasm execution and ML-DSA-65 SCP finality thereafter. Four separate SDK databases and three live successor signer namespaces on one physical host.",
+  "runtimeSha256": "4b8ef423b39e609acd489b75feef01b7e731234ae645df52731e162fa5dfc119",
+  "sdkNodeSha256": "82bbdf157e21468e2f20537e7556e61b03a4587c01b40752672bfc11e57447fc",
+  "hostSignerSha256": "80200675d31aad8a1aeeb8b7a89f0fbf31dfcd432ef748174db7f8903c2c2533",
+  "linuxSignerSha256": "7117b20a48f0edad9cf750c4e4c439c7f5d682d6b7b880c118f69d8a5a88932d",
+  "nativeWalletSha256": "24a80f1d03ec4615f9f5c3e8777c29d17f57c64db07137918e1b56bfc080b179",
+  "genesis": "0xd7ecfa8d2829e003681ea2f51047e97e4a395a79f8cf28088e23c6aad7fcf2d6",
+  "terminal": "0x74ff0e2d3716fd57e3018eabd831b3f93e86b54cfb15e1fcd0451add99048496",
+  "firstSCP": "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+  "firstSuccessor": "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+  "finalPayoutHash": "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+  "withoutQuorumSeconds": 6.28,
+  "founderCertificateRetried": true,
+  "serviceRestoredAnchorAfterRestart": true,
+  "quorum": {
+    "startHeight": 400002,
+    "threshold": 3,
+    "online": [
+      "v0",
+      "v1",
+      "v2"
+    ],
+    "offline": [
+      "v3"
+    ],
+    "transport": "TLS 1.3 / ML-DSA-65 / X25519MLKEM768",
+    "refusals": [
+      "classical exchange",
+      "classical signature",
+      "missing client certificate",
+      "direct native ballot port"
+    ],
+    "isolatedSignersStalled": true,
+    "verifiedPeerActivity": {
+      "v0": {
+        "phases": {
+          "nominate": 36,
+          "nominate_prepare": 36,
+          "prepare": 18,
+          "confirm": 18,
+          "externalize": 18
+        },
+        "received": {
+          "envelopes": 252
+        },
+        "sent": {
+          "30342": 126,
+          "30341": 126
+        }
+      },
+      "v1": {
+        "phases": {
+          "nominate": 36,
+          "nominate_prepare": 36,
+          "prepare": 18,
+          "confirm": 18,
+          "externalize": 18
+        },
+        "received": {
+          "envelopes": 252
+        },
+        "sent": {
+          "30342": 126,
+          "30340": 126
+        }
+      },
+      "v2": {
+        "phases": {
+          "nominate": 36,
+          "nominate_prepare": 36,
+          "prepare": 18,
+          "confirm": 18,
+          "externalize": 18
+        },
+        "received": {
+          "envelopes": 252
+        },
+        "sent": {
+          "30340": 126,
+          "30341": 126
+        }
+      }
+    }
+  },
+  "invalidCandidates": {
+    "invalidStateRoot": "Execution failed: Execution aborted due to trap: wasm trap: wasm `unreachable` instruction executed\nWASM backtrace:\nerror while executing at wasm backtrace:\n    0: 0x2338a8 - <unknown>!<wasm function 2998>\n    1: 0x255d1d - <unknown>!<wasm function 3358>\n    2: 0x251872 - <unknown>!<wasm function 3344>\n    3: 0x1c912d - <unknown>!<wasm function 2335>\n    4:  0x6b54b - <unknown>!<wasm function 576>\n    5: 0x16aaf7 - <unknown>!<wasm function 1809>",
+    "postTerminalMining": "expected exactly the private SCP pre-runtime digest",
+    "emptyCertificate": "SCP certificate does not cover the required block or quorum"
+  },
+  "independentExecution": [
+    {
+      "height": 400001,
+      "candidate": "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+      "executedBeforeBallots": [
+        "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+        "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+        "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca"
+      ],
+      "finalizedAfterCertificate": [
+        "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+        "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+        "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca"
+      ]
+    },
+    {
+      "height": 400002,
+      "candidate": "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+      "executedBeforeBallots": [
+        "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+        "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+        "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435"
+      ],
+      "finalizedAfterCertificate": [
+        "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+        "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+        "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435"
+      ]
+    },
+    {
+      "height": 400003,
+      "candidate": "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d",
+      "executedBeforeBallots": [
+        "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d",
+        "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d",
+        "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d"
+      ],
+      "finalizedAfterCertificate": [
+        "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d",
+        "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d",
+        "0x041fa322ff743c9447dc2220b7bdf0f9cf538654802ccaab43474c6866c0576d"
+      ]
+    },
+    {
+      "height": 400004,
+      "candidate": "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441",
+      "executedBeforeBallots": [
+        "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441",
+        "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441",
+        "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441"
+      ],
+      "finalizedAfterCertificate": [
+        "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441",
+        "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441",
+        "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441"
+      ]
+    },
+    {
+      "height": 400005,
+      "candidate": "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2",
+      "executedBeforeBallots": [
+        "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2",
+        "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2",
+        "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2"
+      ],
+      "finalizedAfterCertificate": [
+        "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2",
+        "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2",
+        "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2"
+      ]
+    },
+    {
+      "height": 400006,
+      "candidate": "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412",
+      "executedBeforeBallots": [
+        "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412",
+        "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412",
+        "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412"
+      ],
+      "finalizedAfterCertificate": [
+        "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412",
+        "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412",
+        "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412"
+      ]
+    },
+    {
+      "height": 400007,
+      "candidate": "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f",
+      "executedBeforeBallots": [
+        "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f",
+        "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f",
+        "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f"
+      ],
+      "finalizedAfterCertificate": [
+        "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f",
+        "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f",
+        "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f"
+      ]
+    },
+    {
+      "height": 400008,
+      "candidate": "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161",
+      "executedBeforeBallots": [
+        "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161",
+        "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161",
+        "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161"
+      ],
+      "finalizedAfterCertificate": [
+        "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161",
+        "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161",
+        "0xd0e509d63547d69dbcf34ee20d4382a5883b52b452646d78b121616f0ae40161"
+      ]
+    },
+    {
+      "height": 400009,
+      "candidate": "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4",
+      "executedBeforeBallots": [
+        "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4",
+        "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4",
+        "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4"
+      ],
+      "finalizedAfterCertificate": [
+        "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4",
+        "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4",
+        "0xfde7aaf2e672dc18a3a3b5158c18806787663f6904f46aaf61dd087eed059cc4"
+      ]
+    },
+    {
+      "height": 400010,
+      "candidate": "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a",
+      "executedBeforeBallots": [
+        "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a",
+        "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a",
+        "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a"
+      ],
+      "finalizedAfterCertificate": [
+        "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a",
+        "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a",
+        "0x1e9c25c5f609bfa6457998481b4dbac6657c4c261e1a6104f6e5e49cf3e41c1a"
+      ]
+    },
+    {
+      "height": 400011,
+      "candidate": "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0",
+      "executedBeforeBallots": [
+        "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0",
+        "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0",
+        "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0"
+      ],
+      "finalizedAfterCertificate": [
+        "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0",
+        "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0",
+        "0x473028f5af38ad913297d9e8603073895ff2bc719e661f1c81132e9a2e5e76b0"
+      ]
+    },
+    {
+      "height": 400012,
+      "candidate": "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b",
+      "executedBeforeBallots": [
+        "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b",
+        "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b",
+        "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b"
+      ],
+      "finalizedAfterCertificate": [
+        "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b",
+        "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b",
+        "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b"
+      ]
+    },
+    {
+      "height": 400013,
+      "candidate": "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16",
+      "executedBeforeBallots": [
+        "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16",
+        "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16",
+        "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16"
+      ],
+      "finalizedAfterCertificate": [
+        "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16",
+        "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16",
+        "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16"
+      ]
+    },
+    {
+      "height": 400014,
+      "candidate": "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676",
+      "executedBeforeBallots": [
+        "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676",
+        "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676",
+        "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676"
+      ],
+      "finalizedAfterCertificate": [
+        "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676",
+        "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676",
+        "0x8f8b5e619f147d2b7964cfed88d50b4e2e7e736c714f633d6aee1d0a6b510676"
+      ]
+    },
+    {
+      "height": 400015,
+      "candidate": "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1",
+      "executedBeforeBallots": [
+        "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1",
+        "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1",
+        "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1"
+      ],
+      "finalizedAfterCertificate": [
+        "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1",
+        "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1",
+        "0xf1108961a1c233bd46e7fece2d06ef37cb35b8d8b029af76f5dd257cfe7530f1"
+      ]
+    },
+    {
+      "height": 400016,
+      "candidate": "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc",
+      "executedBeforeBallots": [
+        "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc",
+        "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc",
+        "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc"
+      ],
+      "finalizedAfterCertificate": [
+        "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc",
+        "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc",
+        "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc"
+      ]
+    },
+    {
+      "height": 400017,
+      "candidate": "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf",
+      "executedBeforeBallots": [
+        "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf",
+        "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf",
+        "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf"
+      ],
+      "finalizedAfterCertificate": [
+        "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf",
+        "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf",
+        "0xffe9af5f7e3378e839ddb24dd5f4040e5496674b38e4a5e63852f014efe3decf"
+      ]
+    },
+    {
+      "height": 400018,
+      "candidate": "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9",
+      "executedBeforeBallots": [
+        "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9",
+        "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9",
+        "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9"
+      ],
+      "finalizedAfterCertificate": [
+        "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9",
+        "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9",
+        "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9"
+      ]
+    },
+    {
+      "height": 400019,
+      "candidate": "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+      "executedBeforeBallots": [
+        "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740"
+      ],
+      "finalizedAfterCertificate": [
+        "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740"
+      ]
+    }
+  ],
+  "participationPayment": {
+    "account": "120c94a8665f267b490dda602bd7ae7a9df0885d66cc11a7b8dcee85a9ad7dfc",
+    "after": 99990250000000,
+    "before": 99990000000000,
+    "block": "0x15fb6be552bfa722e20df95dd5bfec4239029dcdb69409bf9ea9e5aa16d9c435",
+    "bondedAt": 400000,
+    "credited": 250000000,
+    "height": 400002,
+    "nextEscrow": 250000000,
+    "paidHeight": 400001,
+    "parent": "0xabf04d420350bf51e6a4e8664c6a8e8a3e24f7209e7a12bc17c0cb0663d1cfca",
+    "parentEscrow": 250000000,
+    "signers": 1
+  },
+  "walletRefusalControls": [
+    "wrongWallet",
+    "modifiedAttendanceExtrinsic",
+    "absentExtrinsics",
+    "oldAttendanceBody",
+    "absentParentBondAndEscrowProof",
+    "parentStateAsPaidBalance",
+    "payoutForWrongHeight",
+    "noGenesisRosterWitness",
+    "alteredTrustConfiguration",
+    "missingFoundingCertificate",
+    "successorSubstitutedForFoundingProof"
+  ],
+  "subnetFlow": {
+    "walletProofSha256": "a9acea713779f0fa67f292ff06074f31f7bdecd8d5e8af50d8fd6accfe34787c",
+    "genesis": "0xd7ecfa8d2829e003681ea2f51047e97e4a395a79f8cf28088e23c6aad7fcf2d6",
+    "terminal": "74ff0e2d3716fd57e3018eabd831b3f93e86b54cfb15e1fcd0451add99048496",
+    "netuid": 1,
+    "asset": "SCPT",
+    "scope": "Private SDK node, native wallet-signed extrinsics, local signed work fixture and independently verified finalized trie reads.",
+    "transactions": {
+      "register subnet": {
+        "height": 400004,
+        "hash": "0x0a73fb1cb149f7a88c8457d52e0323b5b56683cec61e806d8a39a85b3f556441",
+        "extrinsic": "0x3e5a082ba3e3546d3ba38d7d4dddabe140ed1970ec393da30847e7d7a8b66c44",
+        "fee": 100000
+      },
+      "register miner": {
+        "height": 400005,
+        "hash": "0xeff740024ae5af8b808eaefd2194f68dff8e5426da05d647e463e081cf2f44d2",
+        "extrinsic": "0x877b2ff0b9810de37f183f04efe01a5b174bd19e026fb4153a8375c418e4fac7",
+        "fee": 100000
+      },
+      "register validator": {
+        "height": 400006,
+        "hash": "0xbfd79bcfb8539c35e79a69df1574e82ab59520c97379a73dacaaad733e029412",
+        "extrinsic": "0x143d3eb6db388e9ea973f09d26eebc7694fbb8498eaa605738c1041b12088ff3",
+        "fee": 100000
+      },
+      "start subnet": {
+        "height": 400007,
+        "hash": "0xb0496d3cf3ac015b34d17d1edfe406e7d7c2a7196362535a151f0f8ec26fab5f",
+        "extrinsic": "0x3cb798fb7610857318b8a6d98ddf8b7baf3c96bcfa792646ba92cbbb30795973",
+        "fee": 100000
+      },
+      "fund validator stake": {
+        "height": 400012,
+        "hash": "0x25773946ae8aafdb1227f1e90f6e34989fd56158790c20e6c0f4f482cd3f633b",
+        "extrinsic": "0xfe6a6c90ebc5966456e62ad9bd13314fa266bc11af8a3bc02c0ea869379f5bec",
+        "fee": 100000
+      },
+      "stake validator": {
+        "height": 400013,
+        "hash": "0x6a61b475cffcd1fbe16dde369ec198b2d11ce37bda68f825e18e112148098b16",
+        "extrinsic": "0x1e145fc067c2279bb55ce3b192d19ef8e3a92570db77e5b4b27cf94a81e39753",
+        "fee": 100000
+      },
+      "submit work grade": {
+        "height": 400016,
+        "hash": "0x585819bbcbd852d7d8fa66ef04ae26c4d58ab7081552a6e320c41b06ced042dc",
+        "extrinsic": "0xda5aca91731e3b973ca586439214d075fc408eaa2f34ec2d6e155817ec63cc65",
+        "fee": 100000
+      }
+    },
+    "signedJobSha256": "bf291f45c718738c3cdb2e4e84e938561545b4afd41bf9fe15bcab4a22bbdbf0",
+    "resultSha256": "df4d85cc54679f97a99ae1761e92873628877441b1f06e0ec3e4f688277c9a30",
+    "rejectedWork": [
+      "unsigned job",
+      "modified signed result"
+    ],
+    "gradeHeight": 400016,
+    "firstGradedPayoutHeight": 400019,
+    "block": "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+    "proofs": {
+      "owner": {
+        "after": 1123333333,
+        "asset": "SCPT",
+        "before": 943333333,
+        "block": "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "cold": "0339dbd008e7896573cfa941189c993c07543df7e5c87555e33d9aa6f26dee40",
+        "credited": 180000000,
+        "epochThrough": 400019,
+        "grossDividend": 0,
+        "height": 400019,
+        "mining": 0,
+        "operator": "82b62c9af6305832c4873814ced26906ebb7502c12e138feb5265d308e3da7a1",
+        "ownerReward": 180000000,
+        "parent": "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9"
+      },
+      "miner": {
+        "after": 683333333,
+        "asset": "SCPT",
+        "before": 273333333,
+        "block": "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "cold": "ef61bfef278f92df4814d58b66db973199f713706c651a38cd6a19ee4873925e",
+        "credited": 410000000,
+        "epochThrough": 400019,
+        "grossDividend": 0,
+        "height": 400019,
+        "mining": 410000000,
+        "operator": "fa0cae371e6f04fe90de437b80c0fccf9f6dd454608d937e2904f625b601ae74",
+        "ownerReward": 0,
+        "parent": "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9"
+      },
+      "validator": {
+        "after": 783333334,
+        "asset": "SCPT",
+        "before": 373333334,
+        "block": "0xdf13e6f15176767783ca01060bd79a1ab5f6c4e0a6d6677f61b19c71e928e740",
+        "cold": "8d420971954828583704724f6e6472c566c276bb0dc27546df85c18a8cc78409",
+        "credited": 410000000,
+        "epochThrough": 400019,
+        "grossDividend": 410000000,
+        "height": 400019,
+        "mining": 0,
+        "operator": "2342ee22a1259ac2ee3930606c432c95492020fa37caa08c59902de52e08da4e",
+        "ownerReward": 0,
+        "parent": "0x837ee786169f6ffe4aa732bf9f69e4750e10071e778b6eb89bd53b7a1abeedb9"
+      }
+    },
+    "passed": true
+  },
+  "lateEnrollment": {
+    "genesis": "0x3080a88333e2bceb7dd0805d92e391321aabdc79443e586dddb678d64ca96871",
+    "terminal": "0x58ee2f3cf876a0d136678d9bc09ab04a28a1b3776c1e9e213fb36e9674bbaa73",
+    "block": "0x55bdaf29049d7eab7fd43d06d05dc0a36280e25df0b06405a11653722e4ecea2",
+    "bondIncludedAt": 400002,
+    "unassignedGrains": {
+      "400001": 0,
+      "400002": 250000000,
+      "400003": 250000000
+    },
+    "freeBalanceGrains": {
+      "400001": 100000000000000,
+      "400002": 99989999900000,
+      "400003": 99990250000000
+    },
+    "untakenPriorSubsidyGrains": 250000000
+  },
+  "publicFiles": {
+    "verified-v39-anchor.json": "4603f69d39c8b0035a321ca511c2342eb0c98de89f665376bd01d950e1c4b386",
+    "verified-v39-subnet-witness.json.gz": "a9acea713779f0fa67f292ff06074f31f7bdecd8d5e8af50d8fd6accfe34787c",
+    "verified-v39-attendance-witness.json.gz": "8ac478f624c524702493d12c20066db324b3b460d5a1d150e67cb2b41da4ff93"
+  },
+  "passed": true
+}

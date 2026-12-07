@@ -1,0 +1,58 @@
+{
+  "runtime": 32,
+  "image": "sha256:36f32f208213654dc36416e6910e155430d55f7f3307b1308078bc734ac33ebe",
+  "genesis": "0x02f4a5becf8b3677deaadb613188801a865e711da83a2a8fd2c1a47a59aa392d",
+  "netuid": 1,
+  "paidAt": 65,
+  "paidBlock": "0x841435e7a797c412721bf5caec0a6854fffd8e40d02fb566950702949fc93cc8",
+  "split": [
+    45875,
+    19660
+  ],
+  "sdkSplitPercent": [
+    70,
+    30
+  ],
+  "ownAlphaStakeBefore": [
+    3331250000,
+    256250000,
+    256250000,
+    256250000
+  ],
+  "scoringStake": [
+    0,
+    3587500000,
+    256250000,
+    256250000
+  ],
+  "miners": [
+    0,
+    0,
+    717507821,
+    307492179
+  ],
+  "dividends": [
+    624606197,
+    272268802,
+    64062500,
+    64062501
+  ],
+  "childTakeU16": 16384,
+  "returnedToParent": 624606197,
+  "owner": 450000000,
+  "grossIssuedThisEpoch": 2500000000,
+  "custody": {
+    "issued": 7500000000,
+    "lot": 1,
+    "tasks": 0,
+    "liquid": 1350000000,
+    "asks": 0,
+    "services": 0,
+    "staked": 6150000000,
+    "burned": 0,
+    "circulating": 7500000000
+  },
+  "childrenCleared": true,
+  "secondaryTimedCommit": 76,
+  "secondaryTimedReveal": 86
+}

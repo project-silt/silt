@@ -1,0 +1,17 @@
+{
+  "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+  "historyStatus": 200,
+  "version": "3.7.9",
+  "wrongCertificateRejected": true,
+  "connectPolicy": "connect-src 'self' wss://rpc.siltnetwork.org",
+  "sameExtensionId": true,
+  "accountPreserved": true,
+  "beforeBalance": "0",
+  "afterBalance": "0",
+  "disposableAccount": true,
+  "release": "https://github.com/project-silt/wallet/releases/tag/v3.7.9",
+  "previousVersion": "3.7.8",
+  "sha256": "0fa657583d69df0fa1303862f37f509aa03705e118e29c1febd8ca4c0c0eb616",
+  "downloadedZipMatched": true,
+  "downloadedChecksumFoundingSignatureVerified": true
+}

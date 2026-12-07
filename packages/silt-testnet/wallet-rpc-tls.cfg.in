@@ -1,0 +1,48 @@
+global
+    maxconn 512
+defaults
+    mode http
+    timeout connect 3s
+    timeout client 30s
+    timeout server 30s
+    timeout http-request 10s
+
+frontend wallet_https
+    bind @LISTEN@:443 ssl crt /link/identity.pem ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768
+    http-request deny unless { hdr(host) -i @RPC_HOST@ @RPC_HOST@:443 }
+    acl wallet_path path /
+    acl wallet_method method POST OPTIONS
+    acl explorer_path path /ws
+    acl websocket_method method GET
+    acl websocket_upgrade hdr(Upgrade) -i websocket
+    acl has_origin hdr_cnt(Origin) gt 0
+    acl explorer_origin hdr(Origin) -i https://polkadot.js.org https://siltapp.io
+    acl siltapp_mainnet hdr(host) -i rpc.siltnetwork.org rpc.siltnetwork.org:443
+    acl siltapp_origin hdr(Origin) -m str https://siltapp.io
+    acl history_path path_beg /history/v1/
+    acl history_read method GET
+    http-request deny unless wallet_path wallet_method or explorer_path websocket_method websocket_upgrade or siltapp_mainnet history_path history_read
+    http-request deny if wallet_path websocket_upgrade
+    http-request deny if history_path websocket_upgrade
+    http-request deny if history_path has_origin !siltapp_origin
+    http-request deny if explorer_path has_origin !explorer_origin
+    # The explorer sends application/json. Its browser asks permission for Content-Type.
+    acl one_origin hdr_cnt(Origin) eq 1
+    acl post_requested hdr(Access-Control-Request-Method) -m str POST
+    acl json_header_requested req.fhdr(Access-Control-Request-Headers) -i content-type
+    acl siltapp_preflight method OPTIONS
+    http-request return status 204 hdr Access-Control-Allow-Origin https://siltapp.io hdr Access-Control-Allow-Methods POST hdr Access-Control-Allow-Headers Content-Type hdr Vary Origin,Access-Control-Request-Method,Access-Control-Request-Headers if siltapp_mainnet wallet_path siltapp_preflight one_origin siltapp_origin post_requested json_header_requested
+    http-request set-path / if explorer_path
+    http-request set-header Host 127.0.0.1:9944
+    use_backend explorer_history if history_path
+    default_backend observer_rpc
+
+backend observer_rpc
+    option http-server-close
+    timeout tunnel 1h
+    server observer 127.0.0.1:9944
+
+backend explorer_history
+    timeout server 8s
+    timeout queue 1s
+    server history 127.0.0.1:8796 maxconn 24 maxqueue 48

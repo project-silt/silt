@@ -188,7 +188,7 @@ fn run(size: u32) {
             black_box(subnets::page(None, 16).unwrap());
         });
         sample("all_subnets_snapshot", size, 5, |_| {
-            black_box(economy::snapshot());
+            black_box(economy::snapshot().unwrap());
         });
     });
     for makers in [1u32, 32, 256] {

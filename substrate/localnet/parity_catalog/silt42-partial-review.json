@@ -1,0 +1,743 @@
+{
+  "originalPartial": 37,
+  "testedPartial": 37,
+  "remainingPartial": 0,
+  "originalMissingSetters": 4,
+  "exercisedSetters": 4,
+  "sources": {
+    "stock": "silt42-partials-btcli.json",
+    "silt": "silt42-partials-siltcli.json",
+    "operator": "silt42-partials-operator.json",
+    "stockBalances": "silt42-balances-btcli.json",
+    "siltBalances": "silt42-balances-siltcli.json",
+    "stockAdmission": "silt42-admission-btcli.json",
+    "siltAdmission": "silt42-admission-siltcli.json",
+    "stockChildren": "silt42-child-controls-btcli.json",
+    "stockChildSignatures": "silt42-child-controls-signed.json",
+    "siltChildren": "silt42-child-controls-siltcli.json",
+    "stockFinal": "silt42-final-controls-btcli.json",
+    "siltFinal": "silt42-final-controls-siltcli.json"
+  },
+  "rows": [
+    {
+      "call": "Balances.transfer_allow_death",
+      "palletIndex": 5,
+      "index": 0,
+      "status": "tested difference",
+      "stockBalances": [
+        "explicit-leave-one-rao",
+        "explicit-allow-death-boundary",
+        "refund-dead-account",
+        "new-recipient-below-deposit",
+        "new-recipient-at-deposit"
+      ],
+      "siltBalances": [
+        "leave-one-grain",
+        "drain-explicit-amount",
+        "one-over-spendable-node",
+        "below-fee-node-refusal",
+        "spend-after-refunding"
+      ],
+      "outcome": "Bittensor reaps a plain sender below its deposit and resets its nonce. Silt retains a zero balance entry and the advanced nonce."
+    },
+    {
+      "call": "Balances.transfer_all",
+      "palletIndex": 5,
+      "index": 4,
+      "status": "tested difference",
+      "stockBalances": [
+        "wallet-default-sweep",
+        "allow-death-sweep",
+        "deposit-only-refused",
+        "refund-after-sweep",
+        "spend-after-refunding"
+      ],
+      "siltBalances": [
+        "drain-explicit-amount",
+        "face-balance-refused",
+        "spend-after-refunding"
+      ],
+      "outcome": "Stock sweeps resolve the amount at dispatch and optionally preserve the source. Silt sends an explicit amount sized against the finalized balance and fee."
+    },
+    {
+      "call": "SubtensorModule.batch_set_weights",
+      "palletIndex": 7,
+      "index": 80,
+      "status": "tested difference",
+      "stock": [
+        "set-mixed",
+        "set-length-mismatch",
+        "set-length-mismatch-runtime"
+      ],
+      "silt": [
+        "set-first",
+        "set-invalid",
+        "set-after-failure"
+      ],
+      "outcome": "Mixed stock batch applies valid items in one inclusion. Silt finalizes each valid submission separately."
+    },
+    {
+      "call": "SubtensorModule.batch_commit_weights",
+      "palletIndex": 7,
+      "index": 100,
+      "status": "tested difference",
+      "stock": [
+        "commit-mixed"
+      ],
+      "silt": [
+        "commit-first",
+        "commit-invalid",
+        "commit-after-failure"
+      ],
+      "outcome": "Two commitments survive the invalid middle entry on both chains. Silt requires two successful inclusions."
+    },
+    {
+      "call": "SubtensorModule.batch_reveal_weights",
+      "palletIndex": 7,
+      "index": 98,
+      "status": "tested difference",
+      "stock": [
+        "reveal-bad-second",
+        "reveal-bad-second-runtime",
+        "reveal-corrected"
+      ],
+      "silt": [
+        "reveal-first",
+        "reveal-bad-second",
+        "reveal-corrected"
+      ],
+      "outcome": "Stock retains both commitments on a bad second opening. Silt has already consumed the first independently finalized opening."
+    },
+    {
+      "call": "SubtensorModule.sudo_set_tx_childkey_take_rate_limit",
+      "palletIndex": 7,
+      "index": 69,
+      "status": "tested difference",
+      "stockChildren": [
+        "child-take-rate",
+        "early-child-increase",
+        "child-increase-after-cooldown",
+        "child-take-throttle-boundary"
+      ],
+      "siltChildren": [
+        "child-take-100",
+        "child-take-decrease",
+        "child-take-increase",
+        "allocation-effective"
+      ],
+      "outcome": "Stock applies a child take immediately and rate-limits increases. Silt stages multiple changes within an epoch."
+    },
+    {
+      "call": "SubtensorModule.sudo_set_min_childkey_take",
+      "palletIndex": 7,
+      "index": 76,
+      "status": "tested difference",
+      "stockChildren": [
+        "child-min",
+        "below-global-floor",
+        "below-subnet-floor"
+      ],
+      "siltChildren": [
+        "child-take-decrease",
+        "foreign-child-take"
+      ],
+      "outcome": "Stock has a configurable global floor. Silt accepted a child take of zero."
+    },
+    {
+      "call": "SubtensorModule.sudo_set_max_childkey_take",
+      "palletIndex": 7,
+      "index": 77,
+      "status": "tested difference",
+      "stockChildren": [
+        "child-max",
+        "above-child-max",
+        "child-at-max"
+      ],
+      "siltChildren": [
+        "child-take-100",
+        "child-take-decrease"
+      ],
+      "outcome": "Stock enforced the configured ceiling. Silt accepted the full u16 child take."
+    },
+    {
+      "call": "SubtensorModule.set_pending_childkey_cooldown",
+      "palletIndex": 7,
+      "index": 109,
+      "status": "tested difference",
+      "stockChildren": [
+        "initial-cooldown",
+        "shorten-pending-delay",
+        "early-replace",
+        "replace-25",
+        "allocation-effective",
+        "list-throttle-boundary"
+      ],
+      "siltChildren": [
+        "allocate-60",
+        "replace-25",
+        "allocation-effective"
+      ],
+      "outcome": "Stock replacement has a list throttle and a new ready height. Silt replaces the staged graph for its next settlement."
+    },
+    {
+      "call": "SubtensorModule.dispute_coldkey_swap",
+      "palletIndex": 7,
+      "index": 127,
+      "status": "tested difference",
+      "stock": [
+        "dispute",
+        "execute-too-early",
+        "wrong-destination",
+        "swap-complete"
+      ],
+      "operator": [
+        "custody-offer",
+        "custody-cancel",
+        "accept-stale-offer",
+        "accept-current-offer",
+        "operator-offer",
+        "operator-accept",
+        "operator-activate-work-key"
+      ],
+      "outcome": "Stock acts on the coldkey-wide swap and reservation. Silt's controllers can offer, cancel and accept individual roles."
+    },
+    {
+      "call": "SubtensorModule.reset_coldkey_swap",
+      "palletIndex": 7,
+      "index": 128,
+      "status": "tested difference",
+      "stock": [
+        "reset-unlock",
+        "execute-too-early",
+        "wrong-destination",
+        "swap-complete"
+      ],
+      "operator": [
+        "custody-offer",
+        "custody-cancel",
+        "accept-stale-offer",
+        "accept-current-offer",
+        "operator-offer",
+        "operator-accept",
+        "operator-activate-work-key"
+      ],
+      "outcome": "Stock acts on the coldkey-wide swap and reservation. Silt's controllers can offer, cancel and accept individual roles."
+    },
+    {
+      "call": "SubtensorModule.reset_coldkey_swap_keep_locked",
+      "palletIndex": 7,
+      "index": 156,
+      "status": "tested difference",
+      "stock": [
+        "reset-keep-locked",
+        "execute-too-early",
+        "wrong-destination",
+        "swap-complete"
+      ],
+      "operator": [
+        "custody-offer",
+        "custody-cancel",
+        "accept-stale-offer",
+        "accept-current-offer",
+        "operator-offer",
+        "operator-accept",
+        "operator-activate-work-key"
+      ],
+      "outcome": "Stock acts on the coldkey-wide swap and reservation. Silt's controllers can offer, cancel and accept individual roles."
+    },
+    {
+      "call": "SubtensorModule.clear_coldkey_swap_announcement",
+      "palletIndex": 7,
+      "index": 133,
+      "status": "tested difference",
+      "stock": [
+        "clear-announcement",
+        "execute-too-early",
+        "wrong-destination",
+        "swap-complete"
+      ],
+      "operator": [
+        "custody-offer",
+        "custody-cancel",
+        "accept-stale-offer",
+        "accept-current-offer",
+        "operator-offer",
+        "operator-accept",
+        "operator-activate-work-key"
+      ],
+      "outcome": "Stock acts on the coldkey-wide swap and reservation. Silt's controllers can offer, cancel and accept individual roles."
+    },
+    {
+      "call": "SubtensorModule.release_own_coldkey_swap_destination_reservation",
+      "palletIndex": 7,
+      "index": 154,
+      "status": "tested difference",
+      "stock": [
+        "release-reservation",
+        "execute-too-early",
+        "wrong-destination",
+        "swap-complete"
+      ],
+      "operator": [
+        "custody-offer",
+        "custody-cancel",
+        "accept-stale-offer",
+        "accept-current-offer",
+        "operator-offer",
+        "operator-accept",
+        "operator-activate-work-key"
+      ],
+      "outcome": "Stock acts on the coldkey-wide swap and reservation. Silt's controllers can offer, cancel and accept individual roles."
+    },
+    {
+      "call": "SubtensorModule.set_auto_parent_delegation_enabled",
+      "palletIndex": 7,
+      "index": 135,
+      "status": "tested difference",
+      "stockChildren": [
+        "foreign-auto",
+        "auto-off",
+        "auto-on",
+        "root-opt-in-registration",
+        "root-opt-out-registration"
+      ],
+      "siltChildren": [
+        "register-child",
+        "allocate-60"
+      ],
+      "outcome": "Stock root admission can automatically delegate to subnet owners. The Silt SCP subnet began with an empty child list and used explicit custody-signed allocation."
+    },
+    {
+      "call": "AdminUtils.sudo_set_default_take",
+      "palletIndex": 19,
+      "index": 1,
+      "status": "tested difference",
+      "stockChildren": [
+        "delegate-max",
+        "commission-above-max",
+        "commission-at-ceiling"
+      ],
+      "siltChildren": [
+        "high-commission",
+        "commission-ceiling"
+      ],
+      "outcome": "The stock setter updated MaxDelegateTake. Silt used its fixed 11796 ceiling."
+    },
+    {
+      "call": "AdminUtils.sudo_set_min_difficulty",
+      "palletIndex": 19,
+      "index": 4,
+      "status": "tested difference",
+      "stockAdmission": [
+        "min_difficulty",
+        "pow-harder"
+      ],
+      "siltAdmission": [
+        "raise-work",
+        "pow-rule-changed"
+      ],
+      "outcome": "A higher stock floor invalidated a still-fresh proof. Silt signs the version of the owner's explicit bit target."
+    },
+    {
+      "call": "AdminUtils.sudo_set_max_difficulty",
+      "palletIndex": 19,
+      "index": 5,
+      "status": "tested difference",
+      "stockAdmission": [
+        "max_difficulty",
+        "pow-harder"
+      ],
+      "siltAdmission": [
+        "raise-work",
+        "pow-register"
+      ],
+      "outcome": "Stock stores a separate upper bound. Silt specifies one bit target per policy version."
+    },
+    {
+      "call": "AdminUtils.sudo_set_adjustment_interval",
+      "palletIndex": 19,
+      "index": 8,
+      "status": "tested difference",
+      "stockAdmission": [
+        "adjustment_interval",
+        "compare-adjustment_interval",
+        "decay-baseline",
+        "decay-adjustment_interval"
+      ],
+      "siltAdmission": [
+        "fee-policy",
+        "raise-price"
+      ],
+      "outcome": "Changing the stock interval from 31 to 1 reproduced the same eight-block difficulty curve. Silt's owner sets a fixed price or proof target."
+    },
+    {
+      "call": "AdminUtils.sudo_set_adjustment_alpha",
+      "palletIndex": 19,
+      "index": 9,
+      "status": "tested difference",
+      "stockAdmission": [
+        "adjustment_alpha",
+        "compare-adjustment_alpha",
+        "decay-baseline",
+        "decay-adjustment_alpha"
+      ],
+      "siltAdmission": [
+        "fee-policy",
+        "raise-work"
+      ],
+      "outcome": "Stock accepted maximum smoothing and reproduced the same eight-block difficulty curve. Silt admission has no matching smoothing field."
+    },
+    {
+      "call": "AdminUtils.sudo_set_network_registration_allowed",
+      "palletIndex": 19,
+      "index": 19,
+      "status": "tested difference",
+      "stockAdmission": [
+        "fee-gate-off",
+        "gate-off",
+        "both-gates-off-refused"
+      ],
+      "siltAdmission": [
+        "fee-register",
+        "pow-policy"
+      ],
+      "outcome": "Stock can switch paid registration off while PoW stays enabled. Silt selects one admission policy."
+    },
+    {
+      "call": "AdminUtils.sudo_set_network_pow_registration_allowed",
+      "palletIndex": 19,
+      "index": 20,
+      "status": "tested difference",
+      "stockAdmission": [
+        "network_pow_registration_allowed",
+        "pow-gate-disabled",
+        "stock-pow-register"
+      ],
+      "siltAdmission": [
+        "pow-policy",
+        "pow-rule-changed",
+        "pow-register"
+      ],
+      "outcome": "Stock has an independent PoW flag and refused to close both gates. Silt changes the subnet policy version when selecting PoW."
+    },
+    {
+      "call": "AdminUtils.sudo_set_target_registrations_per_interval",
+      "palletIndex": 19,
+      "index": 21,
+      "status": "tested difference",
+      "stockAdmission": [
+        "target_registrations_per_interval",
+        "compare-target_registrations_per_interval",
+        "decay-target_registrations_per_interval",
+        "cheaper",
+        "stock-pow-register"
+      ],
+      "siltAdmission": [
+        "pow-policy",
+        "capacity-full"
+      ],
+      "outcome": "With the stock interval target at zero, both fee and PoW registration succeeded on the non-root subnet. Silt bounded occupied slots."
+    },
+    {
+      "call": "AdminUtils.sudo_set_min_burn",
+      "palletIndex": 19,
+      "index": 22,
+      "status": "tested difference",
+      "stockAdmission": [
+        "min_burn",
+        "raise-fee-floor",
+        "price-rise"
+      ],
+      "siltAdmission": [
+        "fee-price-changed",
+        "fee-over-cap"
+      ],
+      "outcome": "Stock enforces the signed maximum against the new burn. A Silt fee change also requires signing the new policy version."
+    },
+    {
+      "call": "AdminUtils.sudo_set_max_burn",
+      "palletIndex": 19,
+      "index": 23,
+      "status": "tested difference",
+      "stockAdmission": [
+        "max_burn",
+        "reduce-fee-ceiling",
+        "cheaper"
+      ],
+      "siltAdmission": [
+        "fee-price-fell",
+        "fee-register"
+      ],
+      "outcome": "Stock used the reduced price for an existing signature. Silt required a new signature even for a reduction."
+    },
+    {
+      "call": "AdminUtils.sudo_set_difficulty",
+      "palletIndex": 19,
+      "index": 24,
+      "status": "tested difference",
+      "stockAdmission": [
+        "difficulty",
+        "pow-harder",
+        "stock-pow-register"
+      ],
+      "siltAdmission": [
+        "wrong-pow",
+        "pow-register"
+      ],
+      "outcome": "Stock maintains a current numeric difficulty. Silt verifies leading zero bits under the signed policy."
+    },
+    {
+      "call": "AdminUtils.sudo_set_max_registrations_per_block",
+      "palletIndex": 19,
+      "index": 27,
+      "status": "tested difference",
+      "stockAdmission": [
+        "max_registrations_per_block",
+        "block-cap",
+        "pow-zero-cap"
+      ],
+      "siltAdmission": [
+        "pow-register",
+        "capacity-full"
+      ],
+      "outcome": "Zero blocked stock PoW while a paid register_limit succeeded. The Silt gate bounded occupied slots across blocks."
+    },
+    {
+      "call": "AdminUtils.sudo_set_tx_delegate_take_rate_limit",
+      "palletIndex": 19,
+      "index": 45,
+      "status": "tested difference",
+      "stockChildren": [
+        "delegate-rate",
+        "early-commission-increase",
+        "commission-at-ceiling",
+        "delegate-throttle-boundary"
+      ],
+      "siltChildren": [
+        "commission-lowered",
+        "early-commission-increase"
+      ],
+      "outcome": "Stock accepted a rise after its configured cooldown. Silt enforces a fixed 864000-block increase interval."
+    },
+    {
+      "call": "AdminUtils.sudo_set_min_delegate_take",
+      "palletIndex": 19,
+      "index": 46,
+      "status": "tested difference",
+      "stockChildren": [
+        "delegate-min",
+        "commission-below-min",
+        "commission-at-floor"
+      ],
+      "siltChildren": [
+        "commission-lowered",
+        "foreign-commission"
+      ],
+      "outcome": "Stock enforced its configured minimum. A Silt custody signature lowered validator commission to zero."
+    },
+    {
+      "call": "AdminUtils.sudo_set_min_childkey_take_per_subnet",
+      "palletIndex": 19,
+      "index": 93,
+      "status": "tested difference",
+      "stockChildren": [
+        "subnet-floor",
+        "foreign-subnet-floor",
+        "below-subnet-floor",
+        "child-at-floor"
+      ],
+      "siltChildren": [
+        "child-take-decrease",
+        "foreign-child-take"
+      ],
+      "outcome": "The stock subnet owner can tighten the global minimum. Silt uses custody-authorized individual terms."
+    },
+    {
+      "call": "AdminUtils.sudo_trim_to_max_allowed_uids",
+      "palletIndex": 19,
+      "index": 78,
+      "status": "tested difference",
+      "stockFinal": [
+        "trim-yuma",
+        "below-floor",
+        "oversized-direct-null",
+        "foreign-trim"
+      ],
+      "siltFinal": [
+        "occupied-shrink",
+        "voluntary-retirement",
+        "vacant-shrink"
+      ],
+      "outcome": "Stock can evict occupied UIDs while preserving the removed participant's stake. Silt lowers its ceiling only after every occupied UID fits."
+    },
+    {
+      "call": "AdminUtils.sudo_trim_null_uids_batch",
+      "palletIndex": 19,
+      "index": 112,
+      "status": "tested difference",
+      "stockFinal": [
+        "batch-in-yuma",
+        "first-null-batch",
+        "second-null-batch",
+        "finished-null-batch",
+        "foreign-null-trim"
+      ],
+      "siltFinal": [
+        "switch-null",
+        "null-occupied-shrink",
+        "voluntary-retirement",
+        "vacant-shrink"
+      ],
+      "outcome": "Stock Null pruned 64 UIDs and then one to the same target. Silt refused to evict its occupied UID in Null mode."
+    },
+    {
+      "call": "AdminUtils.sudo_set_min_allowed_uids",
+      "palletIndex": 19,
+      "index": 79,
+      "status": "tested difference",
+      "stockFinal": [
+        "min-equals-population",
+        "set-minimum",
+        "below-floor",
+        "foreign-minimum"
+      ],
+      "siltFinal": [
+        "capacity-two",
+        "occupied-shrink",
+        "full-roster",
+        "foreign-capacity",
+        "zero-capacity",
+        "vacant-shrink"
+      ],
+      "outcome": "Stock root can set a per-subnet floor below population. Silt has an owner-set ceiling, a positive lower bound and a rule protecting occupied UIDs."
+    },
+    {
+      "call": "AdminUtils.sudo_set_max_mechanism_count",
+      "palletIndex": 19,
+      "index": 88,
+      "status": "tested difference",
+      "stockFinal": [
+        "max-zero",
+        "max-sixteen",
+        "max-seventeen",
+        "lower-global-to-one",
+        "above-new-limit",
+        "retire-second",
+        "foreign-max-mechanisms"
+      ],
+      "siltFinal": [
+        "eight-mechanisms",
+        "nine-mechanisms",
+        "foreign-mechanisms",
+        "eighth-lane-settled",
+        "retire-seven-mechanisms",
+        "retired-lane-grade"
+      ],
+      "outcome": "Lowering the stock global maximum preserved the existing two lanes until a subnet change. Silt has a fixed maximum of eight and schedules per-subnet changes at settlement."
+    },
+    {
+      "call": "AdminUtils.sudo_set_start_call_delay",
+      "palletIndex": 19,
+      "index": 85,
+      "status": "tested difference",
+      "stockFinal": [
+        "start-delay",
+        "activation-boundary",
+        "owner-start",
+        "duplicate-start",
+        "foreign-start-delay"
+      ],
+      "siltFinal": [
+        "create",
+        "owner-start",
+        "foreign-start",
+        "duplicate-start"
+      ],
+      "outcome": "Stock root changed the global delay from zero to 36 blocks. Silt v42 has a fixed zero-block delay. Both owners started emissions for the next block."
+    },
+    {
+      "call": "AdminUtils.sudo_set_coldkey_swap_announcement_delay",
+      "palletIndex": 19,
+      "index": 86,
+      "status": "tested difference",
+      "stock": [
+        "swap-announcement-delay",
+        "execute-too-early",
+        "clear-announcement"
+      ],
+      "silt": [
+        "custody-offer",
+        "accept-current-offer"
+      ],
+      "outcome": "Stock root sets a network-wide delay. Silt binds acceptance to the recipient, current controller and policy version."
+    },
+    {
+      "call": "AdminUtils.sudo_set_coldkey_swap_reannouncement_delay",
+      "palletIndex": 19,
+      "index": 87,
+      "status": "tested difference",
+      "stock": [
+        "swap-reannouncement-delay",
+        "execute-too-early",
+        "clear-announcement"
+      ],
+      "silt": [
+        "custody-offer",
+        "accept-current-offer"
+      ],
+      "outcome": "Stock root sets a network-wide delay. Silt binds acceptance to the recipient, current controller and policy version."
+    },
+    {
+      "call": "AdminUtils.sudo_set_kappa",
+      "palletIndex": 19,
+      "index": 16,
+      "status": "CLI setter exercised",
+      "stock": [
+        "setter-kappa"
+      ],
+      "silt": [
+        "kappa"
+      ],
+      "outcome": "Stock requires root. The Silt subnet owner schedules the field."
+    },
+    {
+      "call": "AdminUtils.sudo_set_activity_cutoff",
+      "palletIndex": 19,
+      "index": 18,
+      "status": "CLI setter exercised",
+      "stock": [
+        "setter-activity_cutoff"
+      ],
+      "silt": [
+        "activity_cutoff"
+      ],
+      "outcome": "The stock absolute setter writes legacy storage. Its epoch uses the tempo-scaled factor. Silt uses the configured block count."
+    },
+    {
+      "call": "AdminUtils.sudo_set_bonds_moving_average",
+      "palletIndex": 19,
+      "index": 26,
+      "status": "CLI setter exercised",
+      "stock": [
+        "setter-bonds_moving_avg"
+      ],
+      "silt": [
+        "bonds_moving_avg"
+      ],
+      "outcome": "Both recorded the same raw parts-per-million value. Silt schedules activation at an epoch boundary."
+    },
+    {
+      "call": "AdminUtils.sudo_set_bonds_penalty",
+      "palletIndex": 19,
+      "index": 60,
+      "status": "CLI setter exercised",
+      "stock": [
+        "setter-bonds_penalty"
+      ],
+      "silt": [
+        "bonds_penalty"
+      ],
+      "outcome": "Both recorded the same raw u16 value. Silt schedules activation at an epoch boundary."
+    }
+  ]
+}

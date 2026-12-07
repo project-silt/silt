@@ -1,0 +1,2570 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "commands": {
+    "w transfer": {
+      "command": [
+        "w",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount-tao",
+        "0.1"
+      ],
+      "before": 0,
+      "after": 100000000,
+      "height": 32,
+      "hash": "0x356bf23dda47064ccd615d90f1d40590f9c3e953f48e0402c1d54de13964397e",
+      "index": "32-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "free_balance": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "wallet transfer": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount-tao",
+        "0.1"
+      ],
+      "before": 100000000,
+      "after": 200000000,
+      "height": 43,
+      "hash": "0xab6e7b1fead3af740e89c8148728fedaa1978617eb69f52fb1bfbe6d9f72ecf8",
+      "index": "43-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "wallets transfer": {
+      "command": [
+        "wallets",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount-tao",
+        "0.1"
+      ],
+      "before": 200000000,
+      "after": 300000000,
+      "height": 51,
+      "hash": "0x99b3effe4b264886b203351c6a9756529bfd2a05969330db634c2f5dff3195e2",
+      "index": "51-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx transfer": {
+      "command": [
+        "tx",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount-tao",
+        "0.1"
+      ],
+      "before": 300000000,
+      "after": 400000000,
+      "height": 60,
+      "hash": "0xb8e8e3ceb48770208f3f5a9ba24192d16c5236ce98c0ce6ece8b52bf38d5317e",
+      "index": "60-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "hparams set-identity": {
+      "command": [
+        "hparams",
+        "set-identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Flow0"
+      ],
+      "before": null,
+      "after": {
+        "subnet_name": "Flow0",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 87,
+      "hash": "0x6141e87f831facfacfa5b8e2958d0fb4884b84d335a9675076bedc0248776b05",
+      "index": "87-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "hparams set_identity": {
+      "command": [
+        "hparams",
+        "set_identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Flow1"
+      ],
+      "before": {
+        "subnet_name": "Flow0",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow1",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 99,
+      "hash": "0xc971b2c2136f14935940a7ed42518bb62b625e75262046d2ba09b1ae73faaa24",
+      "index": "99-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "su set-identity": {
+      "command": [
+        "su",
+        "set-identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Flow2"
+      ],
+      "before": {
+        "subnet_name": "Flow1",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow2",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 108,
+      "hash": "0xf20c5ae2674189999ef0faedc697ef82347180f970eedc7530e8e4bac454e7b0",
+      "index": "108-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "su set_identity": {
+      "command": [
+        "su",
+        "set_identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Flow3"
+      ],
+      "before": {
+        "subnet_name": "Flow2",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow3",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 117,
+      "hash": "0xe43a110a6753ad6189eff3a31f2c2d86b4ef617169c81ab91a0830abb3632207",
+      "index": "117-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "sudo set-identity": {
+      "command": [
+        "sudo",
+        "set-identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Flow4"
+      ],
+      "before": {
+        "subnet_name": "Flow3",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow4",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 126,
+      "hash": "0xbc2e1d33cde8af85da2fe468b6c379634a41aff7628337b0ec20e792d95544df",
+      "index": "126-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "sudo set_identity": {
+      "command": [
+        "sudo",
+        "set_identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Flow5"
+      ],
+      "before": {
+        "subnet_name": "Flow4",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow5",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 139,
+      "hash": "0x0f4c63f3075312e56a825721cf4809b3ae3c90d097bd39159fc2f391e66ecc62",
+      "index": "139-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx set-subnet-identity": {
+      "command": [
+        "tx",
+        "set-subnet-identity",
+        "--netuid",
+        "2",
+        "--subnet-name",
+        "Flow6"
+      ],
+      "before": {
+        "subnet_name": "Flow5",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow6",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 152,
+      "hash": "0xd28367d4728909c378f9133eff66b3f67517e43d9f4d415f2ec3007df3563f65",
+      "index": "152-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx set_subnet_identity": {
+      "command": [
+        "tx",
+        "set_subnet_identity",
+        "--netuid",
+        "2",
+        "--subnet-name",
+        "Flow7"
+      ],
+      "before": {
+        "subnet_name": "Flow6",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "after": {
+        "subnet_name": "Flow7",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      },
+      "height": 161,
+      "hash": "0xf3433575ef86ed84edd6747ef6670fca31780a1d8438b9ece324062a0a5711b2",
+      "index": "161-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "feeRao": 101600,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101600
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SubnetIdentitySet",
+          "fields": 2
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101600,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 406157000,
+                "proof_size": 8401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "st add": {
+      "command": [
+        "st",
+        "add",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-tao",
+        "1",
+        "--no-mev-shield"
+      ],
+      "before": 90179995233,
+      "after": 91032949491,
+      "height": 174,
+      "hash": "0x708715e03e06e86a54bf3fc8f8d1a2efa6dfcde78c73c5299c9be478fc8fce45",
+      "index": "174-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.add_stake_limit",
+          "index": "0x0758"
+        }
+      ],
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 503547
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            1000000000,
+            852954258,
+            2,
+            503547
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "stake add": {
+      "command": [
+        "stake",
+        "add",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-tao",
+        "1",
+        "--no-mev-shield"
+      ],
+      "before": 121032949428,
+      "after": 121846361366,
+      "height": 199,
+      "hash": "0xb59b6afd01d2cfea7f8d45c51957642a1e6bdbe01245c0e69be0a0110826669e",
+      "index": "199-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.add_stake_limit",
+          "index": "0x0758"
+        }
+      ],
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 503547
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            1000000000,
+            813411938,
+            2,
+            503547
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx add-stake": {
+      "command": [
+        "tx",
+        "add-stake",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-tao",
+        "1",
+        "--no-mev-shield"
+      ],
+      "before": 131846361345,
+      "after": 132645294316,
+      "height": 208,
+      "hash": "0x38c2521ea4f033237ec7af848a0192ab360c7f4958ba035555d5e7e572fdc456",
+      "index": "208-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.add_stake_limit",
+          "index": "0x0758"
+        }
+      ],
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 503547
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            1000000000,
+            798932971,
+            2,
+            503547
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx add_stake": {
+      "command": [
+        "tx",
+        "add_stake",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-tao",
+        "1",
+        "--no-mev-shield"
+      ],
+      "before": 132645294316,
+      "after": 143430131481,
+      "height": 217,
+      "hash": "0xf0147c363574d69f8d9a5c6f2f89fbc911ac0910c2c4b81a9c19dbcf4a632135",
+      "index": "217-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.add_stake_limit",
+          "index": "0x0758"
+        }
+      ],
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 503547
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            1000000000,
+            784837186,
+            2,
+            503547
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx remove-stake": {
+      "command": [
+        "tx",
+        "remove-stake",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-alpha",
+        "0.01",
+        "--no-mev-shield"
+      ],
+      "before": 143430131481,
+      "after": 143420131481,
+      "height": 226,
+      "hash": "0xf6e92e904ab1b2c038774d87b863003b87db17c1edf0585215e0ecdf780f1551",
+      "index": "226-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.remove_stake_limit",
+          "index": "0x0759"
+        }
+      ],
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 12943726
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 6520
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            12943726,
+            9994965,
+            2,
+            5035
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx remove_stake": {
+      "command": [
+        "tx",
+        "remove_stake",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-alpha",
+        "0.01",
+        "--no-mev-shield"
+      ],
+      "before": 163420131439,
+      "after": 163410131439,
+      "height": 239,
+      "hash": "0x992d5bfa3c0aace2dfe5c7028693b1f7f877ab0cfeb22bad609fb5ab12eb4ac5",
+      "index": "239-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.remove_stake_limit",
+          "index": "0x0759"
+        }
+      ],
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 13240842
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 6670
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            13240842,
+            9994965,
+            2,
+            5035
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "s show": {
+      "command": [
+        "s",
+        "show",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "name": "Flow7",
+        "symbol": "\u03b2",
+        "owner_coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "owner_hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "registered_at": 69,
+        "tempo": 10,
+        "burn_tao": 0.705746544,
+        "neurons": 1,
+        "state": "started",
+        "pool_emission_enabled": true,
+        "max_neurons": 256,
+        "identity": {
+          "subnet_name": "Flow7",
+          "github_repo": "",
+          "subnet_contact": "",
+          "subnet_url": "",
+          "discord": "",
+          "description": "",
+          "logo_url": "",
+          "additional": ""
+        }
+      }
+    },
+    "subnet show": {
+      "command": [
+        "subnet",
+        "show",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "name": "Flow7",
+        "symbol": "\u03b2",
+        "owner_coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "owner_hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "registered_at": 69,
+        "tempo": 10,
+        "burn_tao": 0.701681742,
+        "neurons": 1,
+        "state": "started",
+        "pool_emission_enabled": true,
+        "max_neurons": 256,
+        "identity": {
+          "subnet_name": "Flow7",
+          "github_repo": "",
+          "subnet_contact": "",
+          "subnet_url": "",
+          "discord": "",
+          "description": "",
+          "logo_url": "",
+          "additional": ""
+        }
+      }
+    },
+    "subnets show": {
+      "command": [
+        "subnets",
+        "show",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "name": "Flow7",
+        "symbol": "\u03b2",
+        "owner_coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "owner_hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "registered_at": 69,
+        "tempo": 10,
+        "burn_tao": 0.697640351,
+        "neurons": 1,
+        "state": "started",
+        "pool_emission_enabled": true,
+        "max_neurons": 256,
+        "identity": {
+          "subnet_name": "Flow7",
+          "github_repo": "",
+          "subnet_contact": "",
+          "subnet_url": "",
+          "discord": "",
+          "description": "",
+          "logo_url": "",
+          "additional": ""
+        }
+      }
+    },
+    "s burn-cost": {
+      "command": [
+        "s",
+        "burn-cost",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "burn_cost": "\u03c40.693622237",
+        "tao": 0.693622237
+      }
+    },
+    "s burn_cost": {
+      "command": [
+        "s",
+        "burn_cost",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "burn_cost": "\u03c40.688300728",
+        "tao": 0.688300728
+      }
+    },
+    "subnet burn-cost": {
+      "command": [
+        "subnet",
+        "burn-cost",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "burn_cost": "\u03c40.685655303",
+        "tao": 0.685655303
+      }
+    },
+    "subnet burn_cost": {
+      "command": [
+        "subnet",
+        "burn_cost",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "burn_cost": "\u03c40.681706218",
+        "tao": 0.681706218
+      }
+    },
+    "subnets burn-cost": {
+      "command": [
+        "subnets",
+        "burn-cost",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "burn_cost": "\u03c40.679086138",
+        "tao": 0.679086138
+      }
+    },
+    "subnets burn_cost": {
+      "command": [
+        "subnets",
+        "burn_cost",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "burn_cost": "\u03c40.676476129",
+        "tao": 0.676476129
+      }
+    },
+    "s create-cost": {
+      "command": [
+        "s",
+        "create-cost"
+      ],
+      "kind": "read",
+      "result": {
+        "create_cost": "\u03c41,997.956349396",
+        "tao": 1997.956349396
+      }
+    },
+    "s create_cost": {
+      "command": [
+        "s",
+        "create_cost"
+      ],
+      "kind": "read",
+      "result": {
+        "create_cost": "\u03c41,997.936508128",
+        "tao": 1997.936508128
+      }
+    },
+    "subnet create-cost": {
+      "command": [
+        "subnet",
+        "create-cost"
+      ],
+      "kind": "read",
+      "result": {
+        "create_cost": "\u03c41,997.906746226",
+        "tao": 1997.906746226
+      }
+    },
+    "subnet create_cost": {
+      "command": [
+        "subnet",
+        "create_cost"
+      ],
+      "kind": "read",
+      "result": {
+        "create_cost": "\u03c41,997.886904958",
+        "tao": 1997.886904958
+      }
+    },
+    "subnets create-cost": {
+      "command": [
+        "subnets",
+        "create-cost"
+      ],
+      "kind": "read",
+      "result": {
+        "create_cost": "\u03c41,997.857143056",
+        "tao": 1997.857143056
+      }
+    },
+    "subnets create_cost": {
+      "command": [
+        "subnets",
+        "create_cost"
+      ],
+      "kind": "read",
+      "result": {
+        "create_cost": "\u03c41,997.837301788",
+        "tao": 1997.837301788
+      }
+    },
+    "s price": {
+      "command": [
+        "s",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "tao_per_alpha": 1.444736179,
+        "price_rao": 1444736179
+      }
+    },
+    "subnet price": {
+      "command": [
+        "subnet",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "tao_per_alpha": 1.449548066,
+        "price_rao": 1449548066
+      }
+    },
+    "subnets price": {
+      "command": [
+        "subnets",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "tao_per_alpha": 1.454367953,
+        "price_rao": 1454367953
+      }
+    },
+    "w show": {
+      "command": [
+        "w",
+        "show",
+        "--offline"
+      ],
+      "kind": "local",
+      "result": {
+        "coldkey_crypto_type": "sr25519",
+        "coldkey_account_type": "standard",
+        "coldkey_signing_scheme": "sr25519",
+        "hotkey": "default",
+        "hotkey_crypto_type": "sr25519",
+        "hotkey_account_type": "standard",
+        "hotkey_signing_scheme": "sr25519",
+        "coldkey_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp1limv5eu/wallets"
+      }
+    },
+    "wallet show": {
+      "command": [
+        "wallet",
+        "show",
+        "--offline"
+      ],
+      "kind": "local",
+      "result": {
+        "coldkey_crypto_type": "sr25519",
+        "coldkey_account_type": "standard",
+        "coldkey_signing_scheme": "sr25519",
+        "hotkey": "default",
+        "hotkey_crypto_type": "sr25519",
+        "hotkey_account_type": "standard",
+        "hotkey_signing_scheme": "sr25519",
+        "coldkey_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp1limv5eu/wallets"
+      }
+    },
+    "wallets show": {
+      "command": [
+        "wallets",
+        "show",
+        "--offline"
+      ],
+      "kind": "local",
+      "result": {
+        "coldkey_crypto_type": "sr25519",
+        "coldkey_account_type": "standard",
+        "coldkey_signing_scheme": "sr25519",
+        "hotkey": "default",
+        "hotkey_crypto_type": "sr25519",
+        "hotkey_account_type": "standard",
+        "hotkey_signing_scheme": "sr25519",
+        "coldkey_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp1limv5eu/wallets"
+      }
+    },
+    "w registrations": {
+      "command": [
+        "w",
+        "registrations"
+      ],
+      "kind": "read",
+      "result": [
+        {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "hotkeys": [
+            {
+              "name": "default",
+              "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              "local": true,
+              "registrations": [
+                {
+                  "netuid": 2,
+                  "uid": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "wallet registrations": {
+      "command": [
+        "wallet",
+        "registrations"
+      ],
+      "kind": "read",
+      "result": [
+        {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "hotkeys": [
+            {
+              "name": "default",
+              "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              "local": true,
+              "registrations": [
+                {
+                  "netuid": 2,
+                  "uid": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "wallets registrations": {
+      "command": [
+        "wallets",
+        "registrations"
+      ],
+      "kind": "read",
+      "result": [
+        {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "hotkeys": [
+            {
+              "name": "default",
+              "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              "local": true,
+              "registrations": [
+                {
+                  "netuid": 2,
+                  "uid": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "w inspect": {
+      "command": [
+        "w",
+        "inspect"
+      ],
+      "kind": "read",
+      "result": {
+        "balance": {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "free": "\u03c4998,995.618255273",
+          "free_tao": 998995.618255273,
+          "stake_positions": 1,
+          "stake_subnets": 1,
+          "stake_value": "\u03c4347.961313221",
+          "stake_value_tao": 347.961313221,
+          "beta_value": "\u03c40.000000000",
+          "beta_value_tao": 0.0,
+          "total_value": "\u03c4999,343.579568494",
+          "total_value_tao": 999343.579568494,
+          "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+          "block": 309,
+          "beta_tokens": 0,
+          "beta_validators": 0,
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        },
+        "stakes": [
+          {
+            "netuid": 2,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "stake": "233.410131292\u03b1\u2082",
+            "stake_amount": 233.410131292,
+            "stake_unit": "alpha (netuid 2)",
+            "value": "\u03c4347.961313221",
+            "value_tao": 347.961313221,
+            "registered": true,
+            "subnet_state": "started",
+            "accrued_basket_yield": "\u03c40.000000000",
+            "accrued_basket_yield_tao": 0.0,
+            "root_staked": "\u03c40.000000000",
+            "root_staked_tao": 0.0,
+            "personal_yield": null,
+            "auto_claim": false
+          }
+        ],
+        "delegations": [],
+        "baskets": [],
+        "identity": null,
+        "accrued_basket_yield": "\u03c40.000000000",
+        "accrued_basket_yield_tao": 0.0,
+        "root_staked": "\u03c40.000000000",
+        "root_staked_tao": 0.0,
+        "personal_yield": null,
+        "auto_claim": false
+      }
+    },
+    "wallet inspect": {
+      "command": [
+        "wallet",
+        "inspect"
+      ],
+      "kind": "read",
+      "result": {
+        "balance": {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "free": "\u03c4998,995.618255273",
+          "free_tao": 998995.618255273,
+          "stake_positions": 1,
+          "stake_subnets": 1,
+          "stake_value": "\u03c4349.102195567",
+          "stake_value_tao": 349.102195567,
+          "beta_value": "\u03c40.000000000",
+          "beta_value_tao": 0.0,
+          "total_value": "\u03c4999,344.720450840",
+          "total_value_tao": 999344.72045084,
+          "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+          "block": 311,
+          "beta_tokens": 0,
+          "beta_validators": 0,
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        },
+        "stakes": [
+          {
+            "netuid": 2,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "stake": "233.410131292\u03b1\u2082",
+            "stake_amount": 233.410131292,
+            "stake_unit": "alpha (netuid 2)",
+            "value": "\u03c4349.102195567",
+            "value_tao": 349.102195567,
+            "registered": true,
+            "subnet_state": "started",
+            "accrued_basket_yield": "\u03c40.000000000",
+            "accrued_basket_yield_tao": 0.0,
+            "root_staked": "\u03c40.000000000",
+            "root_staked_tao": 0.0,
+            "personal_yield": null,
+            "auto_claim": false
+          }
+        ],
+        "delegations": [],
+        "baskets": [],
+        "identity": null,
+        "accrued_basket_yield": "\u03c40.000000000",
+        "accrued_basket_yield_tao": 0.0,
+        "root_staked": "\u03c40.000000000",
+        "root_staked_tao": 0.0,
+        "personal_yield": null,
+        "auto_claim": false
+      }
+    },
+    "wallets inspect": {
+      "command": [
+        "wallets",
+        "inspect"
+      ],
+      "kind": "read",
+      "result": {
+        "balance": {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "free": "\u03c4998,995.618255273",
+          "free_tao": 998995.618255273,
+          "stake_positions": 1,
+          "stake_subnets": 1,
+          "stake_value": "\u03c4350.817020122",
+          "stake_value_tao": 350.817020122,
+          "beta_value": "\u03c40.000000000",
+          "beta_value_tao": 0.0,
+          "total_value": "\u03c4999,346.435275395",
+          "total_value_tao": 999346.435275395,
+          "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+          "block": 314,
+          "beta_tokens": 0,
+          "beta_validators": 0,
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        },
+        "stakes": [
+          {
+            "netuid": 2,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "stake": "233.410131292\u03b1\u2082",
+            "stake_amount": 233.410131292,
+            "stake_unit": "alpha (netuid 2)",
+            "value": "\u03c4350.817020122",
+            "value_tao": 350.817020122,
+            "registered": true,
+            "subnet_state": "started",
+            "accrued_basket_yield": "\u03c40.000000000",
+            "accrued_basket_yield_tao": 0.0,
+            "root_staked": "\u03c40.000000000",
+            "root_staked_tao": 0.0,
+            "personal_yield": null,
+            "auto_claim": false
+          }
+        ],
+        "delegations": [],
+        "baskets": [],
+        "identity": null,
+        "accrued_basket_yield": "\u03c40.000000000",
+        "accrued_basket_yield_tao": 0.0,
+        "root_staked": "\u03c40.000000000",
+        "root_staked_tao": 0.0,
+        "personal_yield": null,
+        "auto_claim": false
+      }
+    },
+    "st show": {
+      "command": [
+        "st",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "result": {
+        "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "netuid": 2,
+        "stake": "233.410131292\u03b1\u2082",
+        "stake_amount": 233.410131292,
+        "stake_unit": "alpha (netuid 2)"
+      }
+    },
+    "stake show": {
+      "command": [
+        "stake",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "result": {
+        "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "netuid": 2,
+        "stake": "243.410131271\u03b1\u2082",
+        "stake_amount": 243.410131271,
+        "stake_unit": "alpha (netuid 2)"
+      }
+    },
+    "hparams get": {
+      "command": [
+        "hparams",
+        "get",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "su get": {
+      "command": [
+        "su",
+        "get",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "sudo get": {
+      "command": [
+        "sudo",
+        "get",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "hparams mech count": {
+      "command": [
+        "hparams",
+        "mech",
+        "count",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "mechanism_count": 1
+      }
+    },
+    "hparams mechanisms count": {
+      "command": [
+        "hparams",
+        "mechanisms",
+        "count",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "mechanism_count": 1
+      }
+    },
+    "su mech count": {
+      "command": [
+        "su",
+        "mech",
+        "count",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "mechanism_count": 1
+      }
+    },
+    "su mechanisms count": {
+      "command": [
+        "su",
+        "mechanisms",
+        "count",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "mechanism_count": 1
+      }
+    },
+    "sudo mech count": {
+      "command": [
+        "sudo",
+        "mech",
+        "count",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "mechanism_count": 1
+      }
+    },
+    "sudo mechanisms count": {
+      "command": [
+        "sudo",
+        "mechanisms",
+        "count",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "mechanism_count": 1
+      }
+    },
+    "hparams mech emissions": {
+      "command": [
+        "hparams",
+        "mech",
+        "emissions",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "split": []
+      }
+    },
+    "hparams mechanisms emissions": {
+      "command": [
+        "hparams",
+        "mechanisms",
+        "emissions",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "split": []
+      }
+    },
+    "su mech emissions": {
+      "command": [
+        "su",
+        "mech",
+        "emissions",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "split": []
+      }
+    },
+    "su mechanisms emissions": {
+      "command": [
+        "su",
+        "mechanisms",
+        "emissions",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "split": []
+      }
+    },
+    "sudo mech emissions": {
+      "command": [
+        "sudo",
+        "mech",
+        "emissions",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "split": []
+      }
+    },
+    "sudo mechanisms emissions": {
+      "command": [
+        "sudo",
+        "mechanisms",
+        "emissions",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "result": {
+        "netuid": 2,
+        "split": []
+      }
+    }
+  },
+  "netuid": 2
+}

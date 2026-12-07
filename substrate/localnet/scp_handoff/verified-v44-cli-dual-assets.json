@@ -1,0 +1,82 @@
+{
+  "finality": {
+    "block": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382",
+    "certificatesChecked": 22,
+    "genesis": "ee6132d009589aceba4c88a365d86c86f1d57231ec54c45632e56d7c9c3d1978",
+    "height": 400022,
+    "stateRoot": "0x7f1c840af31bd0a87d83d2707b3439716560e9cdbaa8b4d7b727729e6869c8c7",
+    "account": {
+      "id": "060603772ed50232c94a6e6c95f6ae2ee0be5d19a2091d9bf773d8016e0c62d7",
+      "freeGrains": 49529337,
+      "bondedAt": 400002,
+      "nextHeight": 400023,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400022,
+      "voteHeight": 400019,
+      "grossVoteRewardGrains": 2501000
+    }
+  },
+  "balance": {
+    "address": "5CCbvwg51qS4KhFcJyko9WRR7M42d64ygHS6YqGa3HJfwC9c",
+    "freeGrains": 49529337,
+    "height": 400022,
+    "block": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382",
+    "genesis": "0xee6132d009589aceba4c88a365d86c86f1d57231ec54c45632e56d7c9c3d1978",
+    "finalized": true
+  },
+  "alpha": {
+    "height": 400022,
+    "block": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382",
+    "balance": 20000
+  },
+  "status": {
+    "chain": "Silt Testnet",
+    "genesis": "0xee6132d009589aceba4c88a365d86c86f1d57231ec54c45632e56d7c9c3d1978",
+    "phase": "SCP",
+    "best": {
+      "height": 400022,
+      "hash": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382"
+    },
+    "finalized": {
+      "height": 400022,
+      "hash": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382"
+    },
+    "snapshot": {
+      "height": 400022,
+      "hash": "0x6931b1bbad452c2aec18754d222e90e4c78b3121bf889d9104b0153db189e382",
+      "finalized": true
+    },
+    "terminalMiningHeight": 400000,
+    "earliestTerminalHeight": 400000,
+    "nextMiningDifficulty": null,
+    "maturityBlocks": 1,
+    "account": {
+      "id": "060603772ed50232c94a6e6c95f6ae2ee0be5d19a2091d9bf773d8016e0c62d7",
+      "freeGrains": 49529337,
+      "bondedGrains": 0,
+      "nominatedGrains": 0,
+      "immatureGrains": 0,
+      "nextMaturityHeight": null,
+      "nextMaturityGrains": null,
+      "pendingRewards": [],
+      "maturityScanComplete": true,
+      "maturityCheckedThrough": 400022,
+      "attendanceBondedAt": 400002,
+      "attendancePurchasePlan": false
+    },
+    "signing": null,
+    "bondedVoting": {
+      "nextHeight": 400023,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400022,
+      "voteHeight": 400019,
+      "grossVoteRewardGrains": 2501000
+    },
+    "handoff": "SCP",
+    "address": "5CCbvwg51qS4KhFcJyko9WRR7M42d64ygHS6YqGa3HJfwC9c"
+  }
+}

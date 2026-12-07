@@ -11,7 +11,11 @@ use scale_info::TypeInfo;
 use serde::{Deserialize, Serialize};
 use sp_runtime::TransactionOutcome;
 
-pub const BASE_FEE: u64 = 1_000_000;
+const HISTORICAL_BASE_FEE: u64 = 1_000_000;
+#[cfg(not(feature = "private-fee-v38"))]
+pub const BASE_FEE: u64 = HISTORICAL_BASE_FEE;
+#[cfg(feature = "private-fee-v38")]
+pub const BASE_FEE: u64 = 100_000;
 #[derive(
     Clone,
     Debug,
@@ -28,7 +32,14 @@ pub enum FeePayment {
     Native,
     Book(market::BookFee),
     Service,
-    Grant { sponsor: Account },
+    Grant {
+        sponsor: Account,
+    },
+    /// The signed withdrawal returns its net amount after this funded bid sale.
+    StakedBook {
+        validator: Account,
+        limits: market::BookFee,
+    },
 }
 #[derive(
     Clone,
@@ -61,8 +72,57 @@ pub enum EconomicCall {
         nonce: u64,
     },
     Stake(crate::staking::StakeCall),
+    Delegation(crate::delegation::DelegationCall),
+    Epoch(crate::epochs::EpochCall),
+    RewardBuy(crate::reward_buy::RewardBuyCall),
+    #[cfg(feature = "key-migration-wire")]
+    Custody(crate::migration::Call),
+    #[cfg(any(feature = "private-scp-v39", feature = "scp-rewards-wire"))]
+    #[codec(index = 11)]
+    BondScpParticipation,
+    #[cfg(feature = "private-scp-v45")]
+    #[codec(index = 12)]
+    ScheduleScpVotingKey { activate_at: u32, possession: silt_consensus::Vote },
 }
-#[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, TypeInfo, Serialize)]
+
+impl EconomicCall {
+    fn requires_sdk11(&self) -> bool {
+        use market::MarketCall;
+        use subnets::{Policy, Rules, SubnetCall};
+        matches!(
+            self,
+            Self::Delegation(_)
+                | Self::Epoch(_)
+                | Self::Subnet(SubnetCall::RegisterUid { .. })
+                | Self::RewardBuy(_)
+                | Self::Subnet(
+                    SubnetCall::Register {
+                        rules: Rules {
+                            policy: Policy::Epoch { .. },
+                            ..
+                        },
+                        ..
+                    } | SubnetCall::Edit {
+                        rules: Rules {
+                            policy: Policy::Epoch { .. },
+                            ..
+                        },
+                        ..
+                    }
+                )
+                | Self::Market(
+                    MarketCall::PassiveSell { .. }
+                        | MarketCall::PassiveBuy { .. }
+                        | MarketCall::Replace { .. }
+                        | MarketCall::Immediate { .. }
+                        | MarketCall::PathSend { .. }
+                )
+        )
+    }
+}
+#[derive(
+    Clone, Debug, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, TypeInfo, Serialize,
+)]
 pub struct Receipt {
     pub tx: [u8; 32],
     pub account: Account,
@@ -76,6 +136,11 @@ pub struct Receipt {
 type Recent = StorageValue<SiltEconomy, BoundedVec<Receipt, ConstU32<64>>, ValueQuery>;
 #[frame_support::storage_alias(verbatim)]
 type Grants = StorageMap<SiltEconomy, Blake2_128Concat, (Account, Account, u64), ([u8; 32], u32)>;
+// A cold v37 grant has only its original Grants row and reserved the historical fee.
+// Preserve that wire format. Record the exact reservation alongside every new grant.
+#[cfg(feature = "private-fee-v38")]
+#[frame_support::storage_alias(verbatim)]
+type GrantReserves = StorageMap<SiltEconomy, Blake2_128Concat, (Account, Account, u64), u64>;
 #[frame_support::storage_alias(verbatim)]
 type GrantEscrow = StorageValue<SiltEconomy, u64, ValueQuery>;
 
@@ -94,9 +159,17 @@ pub fn grant_terms(sponsor: Account, worker: Account, nonce: u64) -> Option<([u8
 pub fn call_hash(call: &EconomicCall) -> [u8; 32] {
     sp_io::hashing::blake2_256(&call.encode())
 }
-pub fn grant_deadline(sponsor:&Account, actor:&Account, nonce:u64, call:&EconomicCall, height:u32)->Result<u32,String> {
-    let (hash,expires)=Grants::get((*sponsor,*actor,nonce)).ok_or("missing fee grant")?;
-    if height>expires || hash!=call_hash(call){return Err("fee grant does not authorize this call".into());}
+pub fn grant_deadline(
+    sponsor: &Account,
+    actor: &Account,
+    nonce: u64,
+    call: &EconomicCall,
+    height: u32,
+) -> Result<u32, String> {
+    let (hash, expires) = Grants::get((*sponsor, *actor, nonce)).ok_or("missing fee grant")?;
+    if height > expires || hash != call_hash(call) {
+        return Err("fee grant does not authorize this call".into());
+    }
     Ok(expires)
 }
 pub fn tx_id(tx: &SignedTx) -> [u8; 32] {
@@ -110,13 +183,16 @@ fn atomic<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     .map_err(|_| "unable to open economic transaction")?
 }
 
-fn consume_grant(sponsor: &Account, worker: &Account, nonce: u64) -> Result<(), String> {
-    Grants::take((*sponsor, *worker, nonce)).ok_or("unknown fee grant")?;
+fn consume_grant(sponsor: &Account, worker: &Account, nonce: u64) -> Result<u64, String> {
+    let key = (*sponsor, *worker, nonce);
+    Grants::take(key).ok_or("unknown fee grant")?;
+    #[cfg(feature = "private-fee-v38")]
+    let reserved = GrantReserves::take(key).unwrap_or(HISTORICAL_BASE_FEE);
+    #[cfg(not(feature = "private-fee-v38"))]
+    let reserved = BASE_FEE;
     GrantEscrow::try_mutate(|n| {
-        *n = n
-            .checked_sub(BASE_FEE)
-            .ok_or("fee grant custody mismatch")?;
-        Ok(())
+        *n = n.checked_sub(reserved).ok_or("fee grant custody mismatch")?;
+        Ok(reserved)
     })
 }
 fn dispatch(
@@ -128,7 +204,21 @@ fn dispatch(
     sponsored: bool,
 ) -> Result<(), String> {
     match call {
-        EconomicCall::Stake(c) if crate::SessionsEnabled::<Runtime>::get() => crate::staking::dispatch(genesis,spec,height,actor,c),
+        #[cfg(feature = "key-migration-wire")]
+        EconomicCall::Custody(c) => crate::migration::dispatch(actor, height, c),
+        #[cfg(feature = "private-scp-v39")]
+        EconomicCall::BondScpParticipation => crate::sdk::scp::bond(actor, height),
+        #[cfg(all(feature = "scp-rewards-wire", not(feature = "private-scp-v39")))]
+        EconomicCall::BondScpParticipation => Err("SCP participation requires an active SCP chain".into()),
+        #[cfg(feature = "private-scp-v45")]
+        EconomicCall::ScheduleScpVotingKey { activate_at, possession } =>
+            crate::sdk::scp::bonded::rotation::schedule(actor, height, *activate_at, possession),
+        EconomicCall::Delegation(c) => crate::delegation::dispatch(actor, height, c),
+        EconomicCall::Epoch(c) => crate::epochs::dispatch(actor, height, c),
+        EconomicCall::RewardBuy(c) => crate::reward_buy::dispatch(actor, height, c),
+        EconomicCall::Stake(c) if crate::SessionsEnabled::<Runtime>::get() => {
+            crate::staking::dispatch(genesis, spec, height, actor, c)
+        }
         EconomicCall::Stake(_) => Err("staking changes require a session-enabled chain".into()),
         EconomicCall::Subnet(c) => subnets::dispatch(actor, genesis, height, c),
         EconomicCall::Market(c) => market::dispatch(actor, height, c),
@@ -160,11 +250,13 @@ fn dispatch(
                 Ok::<_, String>(())
             })?;
             Grants::insert(key, (*call_hash, *expires));
+            #[cfg(feature = "private-fee-v38")]
+            GrantReserves::insert(key, BASE_FEE);
             Ok(())
         }
         EconomicCall::Revoke { worker, nonce } => {
-            consume_grant(actor, worker, *nonce)?;
-            add_balance(actor, BASE_FEE)
+            let reserved = consume_grant(actor, worker, *nonce)?;
+            add_balance(actor, reserved)
         }
     }
 }
@@ -178,17 +270,53 @@ pub(super) fn execute_signed(
 ) -> Result<(u64, bool), String> {
     let mut sold = 0;
     let mut change = 0;
-    if let Action::Paid { call: EconomicCall::Subnet(call), .. } = &tx.action {
+    if let Action::Paid { fee, call } = &tx.action {
+        // Outdated validator software can reject a score before spending a
+        // balance, consuming a fee grant, or crossing the alpha order book.
+        if let EconomicCall::Epoch(grade) = call {
+            crate::epochs::weights_version::check(grade)?;
+            crate::epochs::timed_grades::check_open(grade)?;
+        }
+        if (call.requires_sdk11() || matches!(fee, FeePayment::StakedBook { .. }))
+            && !crate::sdk_economy()
+        {
+            return Err("this call requires the SDK subnet staking runtime".into());
+        }
+    }
+    if let Action::Paid {
+        call: EconomicCall::Subnet(call),
+        ..
+    } = &tx.action
+    {
         if call.requires_parallel_work() && !subnets::parallel_work_enabled() {
             return Err("parallel work is unavailable on this chain".into());
         }
     }
     let result = match &tx.action {
         Action::Paid { fee, call } => {
-            if !TerminalPow::<Runtime>::exists() {
+            #[cfg(feature = "instant-exit-v29")]
+            let early_exit = crate::staking::instant::mining() && crate::staking::instant::mining_call(&tx.action);
+            #[cfg(not(feature = "instant-exit-v29"))]
+            let early_exit = false;
+            #[cfg(feature = "private-scp-v39")]
+            let early_exit = early_exit || (crate::sdk::scp::active() && matches!(call, EconomicCall::BondScpParticipation) && matches!(fee, FeePayment::Native));
+            if !TerminalPow::<Runtime>::exists() && !early_exit {
                 return Err("subnet economy opens after the first finalized PoS block".into());
             }
             match fee {
+                FeePayment::StakedBook { validator, limits } => {
+                    let EconomicCall::Delegation(withdrawal) = call else {
+                        return Err("staked book fees require a subnet stake withdrawal".into());
+                    };
+                    let quote = atomic(|| {
+                        crate::delegation::withdraw_with_staked_fee(
+                            actor, height, withdrawal, validator, limits, BASE_FEE,
+                        )
+                    })?;
+                    sold = quote.tokens_sold;
+                    change = quote.native_change;
+                    Ok(())
+                }
                 FeePayment::Service => {
                     if !matches!(
                         call,
@@ -212,10 +340,14 @@ pub(super) fn execute_signed(
                             change = q.native_change;
                         }
                         FeePayment::Grant { sponsor } => {
-                            grant_deadline(sponsor,actor,tx.nonce,call,height)?;
-                            consume_grant(sponsor, actor, tx.nonce)?;
+                            grant_deadline(sponsor, actor, tx.nonce, call, height)?;
+                            let reserved = consume_grant(sponsor, actor, tx.nonce)?;
+                            let change = reserved.checked_sub(BASE_FEE).ok_or("fee grant is underfunded")?;
+                            if change > 0 {
+                                add_balance(sponsor, change)?;
+                            }
                         }
-                        FeePayment::Service => unreachable!(),
+                        FeePayment::Service | FeePayment::StakedBook { .. } => unreachable!(),
                     }
                     atomic(|| dispatch(genesis, spec, height, actor, call, false))
                 }
@@ -242,7 +374,9 @@ pub(super) fn execute_signed(
     #[cfg(feature = "sdk")]
     if crate::sdk::transactions::Enabled::<Runtime>::get() {
         crate::sdk::transactions::Pallet::<Runtime>::deposit_event(
-            crate::sdk::transactions::Event::TransactionSettled { receipt: receipt.clone() },
+            crate::sdk::transactions::Event::TransactionSettled {
+                receipt: receipt.clone(),
+            },
         );
     }
     Recent::try_mutate(|rows| {
@@ -262,6 +396,8 @@ pub struct SubnetView {
     pub last_round: Option<subnets::RoundSettlement>,
     pub balances: Vec<(Account, u64)>,
     pub book: market::Book,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub partial_book: Option<market::BookDepth>,
     pub service_escrow: u64,
 }
 #[derive(Serialize)]
@@ -274,20 +410,24 @@ pub struct Snapshot {
     pub purchases: Vec<(services::Id, services::Purchase)>,
     pub receipts: Vec<Receipt>,
 }
-pub fn snapshot() -> Snapshot {
+pub fn snapshot() -> Result<Snapshot, String> {
     let height = crate::System::block_number();
     let subnets = subnets::entries()
-        .map(|(id, subnet)| SubnetView {
-            round: subnets::round(&id),
-            last_round: subnets::last_round(&id),
-            book: market::book(&id).expect("registered subnet has a market"),
-            balances: subnets::balances(&id),
-            service_escrow: services::token_escrow(&id),
-            id,
-            subnet,
+        .map(|(id, subnet)| {
+            let (book, partial_book) = market::snapshot_book(&id)?;
+            Ok(SubnetView {
+                round: subnets::round(&id),
+                last_round: subnets::last_round(&id),
+                book,
+                partial_book,
+                balances: subnets::balances(&id),
+                service_escrow: services::token_escrow(&id),
+                id,
+                subnet,
+            })
         })
-        .collect();
-    Snapshot {
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(Snapshot {
         height,
         next_registration: height
             .checked_add(1)
@@ -297,5 +437,8 @@ pub fn snapshot() -> Snapshot {
         offers: services::offers(),
         purchases: services::orders(),
         receipts: receipts(),
-    }
+    })
 }
+
+#[cfg(all(test, feature = "private-fee-v38"))]
+mod private_fee_tests;

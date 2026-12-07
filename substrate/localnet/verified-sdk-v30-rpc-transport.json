@@ -1,0 +1,32 @@
+{
+  "scope": "OpenSSL-backed TLS clients and private loopback CA; real Silt node",
+  "openssl": "3.6.3",
+  "probes": [
+    {
+      "tlsVersion": "TLSv1.3",
+      "requiredGroup": "X25519MLKEM768",
+      "certificatePathKeyTypes": [
+        "ec",
+        "ec"
+      ],
+      "requiredHandshakeSignature": null,
+      "genesis": "0xb60c3a65f4656b7fe6dda9c21e344ab84fe7c40d070abbe06d14ee4fe40373fa"
+    },
+    {
+      "tlsVersion": "TLSv1.3",
+      "requiredGroup": "X25519MLKEM768",
+      "certificatePathKeyTypes": [
+        "ml-dsa-65",
+        "ml-dsa-65"
+      ],
+      "requiredHandshakeSignature": "mldsa65",
+      "genesis": "0xb60c3a65f4656b7fe6dda9c21e344ab84fe7c40d070abbe06d14ee4fe40373fa"
+    }
+  ],
+  "rejected": [
+    "classical-only key exchange refused",
+    "classical-only certificate rejected in strict mode",
+    "untrusted CA refused",
+    "wrong genesis refused"
+  ]
+}

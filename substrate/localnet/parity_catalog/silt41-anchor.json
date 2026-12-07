@@ -1,0 +1,73 @@
+{
+  "genesis": "0x41294dc4e6a2ca9c391b054ff507560da30e25e7e1bfecbc828fcd9c3f58b873",
+  "block": "0x67fc7815e0f040dadaed2e77c4c6737aaf70f00fd9e8c4e861417d63d9625dd8",
+  "runtime": {
+    "specName": "silt-scp-lab",
+    "implName": "silt-sdk",
+    "authoringVersion": 1,
+    "specVersion": 41,
+    "implVersion": 1,
+    "apis": [
+      [
+        "0xcb0c40eb4ba0b5a2",
+        1
+      ],
+      [
+        "0x39e0ed4bab8bb493",
+        1
+      ],
+      [
+        "0xdf6acb689907609b",
+        5
+      ],
+      [
+        "0xfbc577b9d747efd6",
+        1
+      ],
+      [
+        "0x37e397fc7c91f5e4",
+        2
+      ],
+      [
+        "0x40fe3ad401f8959a",
+        6
+      ],
+      [
+        "0xd2bc9897eed08f15",
+        3
+      ],
+      [
+        "0xab3c0572291feb8b",
+        2
+      ],
+      [
+        "0xfa4d305b303456f6",
+        1
+      ],
+      [
+        "0xc6886e2f8e598b0a",
+        1
+      ],
+      [
+        "0x50660e5f442e90bf",
+        1
+      ],
+      [
+        "0x4b72a90fed294c09",
+        1
+      ],
+      [
+        "0xfb02f3c5a3454dc8",
+        1
+      ],
+      [
+        "0x72e46ebc44a855fe",
+        3
+      ]
+    ],
+    "transactionVersion": 1,
+    "systemVersion": 2,
+    "stateVersion": 2
+  },
+  "wrappedMetadataSha256": "1b7c42daf099337fe57f7a033176e13ffc68682add7b16249b6ed9ec9b2f623b"
+}

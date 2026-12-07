@@ -1,0 +1,239 @@
+{
+  "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+  "approach": "Independent finalized state traversal, paginated raw storage keys and a native SCALE decoder; integer grains.",
+  "decoderSha256": "60478c6715d363396c676a03e1ef505edf20e7fdcb7576d735021d8954281540",
+  "snapshots": {
+    "legacyRows": {
+      "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+      "block": "0xa860bcb7ec1855a39fa1786b1273d94479754067539951b31a6bf754eabb9ac2",
+      "state_root": "0xc67c89c76ed80fde98dc51a1cf4e688fa49e0f0cc14a6e5033077c97792460e6",
+      "storage_rows": {
+        "Silt.TerminalPow": 1,
+        "Silt.PowIssued": 1,
+        "Silt.PosIssued": 1,
+        "Silt.Free": 10,
+        "Silt.Bonds": 4,
+        "SiltTransactions.NativeTotals": 1,
+        "SiltEconomy.Grants": 2,
+        "SiltEconomy.GrantEscrow": 1,
+        "SiltServices.Purchases": 3,
+        "SiltServices.Offers": 2,
+        "SiltServices.Sponsors": 1,
+        "SiltSubnets.Networks": 1,
+        "SiltSubnets.Holdings": 2,
+        "SiltServices.Escrow": 1,
+        "SiltDelegation.Pools": 2,
+        "SiltDelegation.MemberSharesV2": 2,
+        "SiltDelegation.TotalStaked": 1,
+        "Silt.NativeBurned": 1
+      },
+      "height": 90,
+      "last_mining_height": 32,
+      "pow_issued": 8000000000,
+      "pos_issued": 14500000000,
+      "burned": 1000000000,
+      "existing": 21500000000,
+      "custody": {
+        "liquid": 20892000000,
+        "bonded": 600000000,
+        "nominated": 0,
+        "immature": 0,
+        "unbonding": 0,
+        "bids": 0,
+        "service_reserves": 6000000,
+        "fee_grants": 2000000,
+        "reward_purchases": 0
+      },
+      "funded_positions": {
+        "candidates": 4,
+        "nominators": 0
+      },
+      "subnets": {
+        "EDGES": {
+          "issued": 5540000000,
+          "lot": 1000,
+          "tasks": 0,
+          "liquid": 1439997000,
+          "asks": 0,
+          "services": 3000,
+          "staked": 4100000000,
+          "burned": 0,
+          "circulating": 5540000000
+        }
+      }
+    },
+    "mixedGrants": {
+      "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+      "block": "0x01e72643e7ea32f67151ea62397e87ab2d27fd33da9200fac78db96d8650a993",
+      "state_root": "0xea505733dd3537befe38840066f89c2eb06d2409e8fba6a547f36db8d2708669",
+      "storage_rows": {
+        "Silt.TerminalPow": 1,
+        "Silt.PowIssued": 1,
+        "Silt.PosIssued": 1,
+        "Silt.Free": 10,
+        "Silt.Bonds": 4,
+        "SiltTransactions.NativeTotals": 1,
+        "SiltEconomy.GrantReserves": 1,
+        "SiltEconomy.Grants": 3,
+        "SiltEconomy.GrantEscrow": 1,
+        "SiltServices.Purchases": 3,
+        "SiltServices.Offers": 2,
+        "SiltServices.Sponsors": 1,
+        "SiltSubnets.Networks": 1,
+        "SiltSubnets.Holdings": 2,
+        "SiltServices.Escrow": 1,
+        "SiltDelegation.Pools": 2,
+        "SiltDelegation.MemberSharesV2": 2,
+        "SiltDelegation.TotalStaked": 1,
+        "Silt.NativeBurned": 1
+      },
+      "height": 109,
+      "last_mining_height": 32,
+      "pow_issued": 8000000000,
+      "pos_issued": 19250000000,
+      "burned": 1000000000,
+      "existing": 26250000000,
+      "custody": {
+        "liquid": 25641900000,
+        "bonded": 600000000,
+        "nominated": 0,
+        "immature": 0,
+        "unbonding": 0,
+        "bids": 0,
+        "service_reserves": 6000000,
+        "fee_grants": 2100000,
+        "reward_purchases": 0
+      },
+      "funded_positions": {
+        "candidates": 4,
+        "nominators": 0
+      },
+      "subnets": {
+        "EDGES": {
+          "issued": 9080000000,
+          "lot": 1000,
+          "tasks": 0,
+          "liquid": 2519997000,
+          "asks": 0,
+          "services": 3000,
+          "staked": 6560000000,
+          "burned": 0,
+          "circulating": 9080000000
+        }
+      }
+    },
+    "mixedServiceOrders": {
+      "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+      "block": "0x81857ad5a70f17627134d172051611114fdf7f87c861d8972c8f4116f7bc52d0",
+      "state_root": "0x5acbed2846b0a282c31522e38b4bad6372958f7382489168583a50b839aa91ab",
+      "storage_rows": {
+        "Silt.TerminalPow": 1,
+        "Silt.PowIssued": 1,
+        "Silt.PosIssued": 1,
+        "Silt.Free": 10,
+        "Silt.Bonds": 4,
+        "SiltTransactions.NativeTotals": 1,
+        "SiltEconomy.GrantEscrow": 1,
+        "SiltServices.Purchases": 4,
+        "SiltServices.Offers": 2,
+        "SiltServices.Sponsors": 1,
+        "SiltSubnets.Networks": 1,
+        "SiltSubnets.Holdings": 2,
+        "SiltServices.Escrow": 1,
+        "SiltDelegation.Pools": 2,
+        "SiltDelegation.MemberSharesV2": 2,
+        "SiltDelegation.TotalStaked": 1,
+        "Silt.NativeBurned": 1
+      },
+      "height": 122,
+      "last_mining_height": 32,
+      "pow_issued": 8000000000,
+      "pos_issued": 22500000000,
+      "burned": 1000000000,
+      "existing": 29500000000,
+      "custody": {
+        "liquid": 28894100000,
+        "bonded": 600000000,
+        "nominated": 0,
+        "immature": 0,
+        "unbonding": 0,
+        "bids": 0,
+        "service_reserves": 5900000,
+        "fee_grants": 0,
+        "reward_purchases": 0
+      },
+      "funded_positions": {
+        "candidates": 4,
+        "nominators": 0
+      },
+      "subnets": {
+        "EDGES": {
+          "issued": 10850000000,
+          "lot": 1000,
+          "tasks": 0,
+          "liquid": 3059996000,
+          "asks": 0,
+          "services": 4000,
+          "staked": 7790000000,
+          "burned": 0,
+          "circulating": 10850000000
+        }
+      }
+    },
+    "allSettled": {
+      "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+      "block": "0x017f9f9d84680c96c5250acbc3db2a7f016dd3727ba8e9c9532e73685ed5139e",
+      "state_root": "0xb80853daaf73781242ba250925989690d3559b8a170eff17384fd32e3ebd542d",
+      "storage_rows": {
+        "Silt.TerminalPow": 1,
+        "Silt.PowIssued": 1,
+        "Silt.PosIssued": 1,
+        "Silt.Free": 10,
+        "Silt.Bonds": 4,
+        "SiltTransactions.NativeTotals": 1,
+        "SiltEconomy.GrantEscrow": 1,
+        "SiltServices.Sponsors": 1,
+        "SiltSubnets.Networks": 1,
+        "SiltSubnets.Holdings": 3,
+        "SiltDelegation.Pools": 2,
+        "SiltDelegation.MemberSharesV2": 2,
+        "SiltDelegation.TotalStaked": 1,
+        "Silt.NativeBurned": 1
+      },
+      "height": 130,
+      "last_mining_height": 32,
+      "pow_issued": 8000000000,
+      "pos_issued": 24500000000,
+      "burned": 1000000000,
+      "existing": 31500000000,
+      "custody": {
+        "liquid": 30900000000,
+        "bonded": 600000000,
+        "nominated": 0,
+        "immature": 0,
+        "unbonding": 0,
+        "bids": 0,
+        "service_reserves": 0,
+        "fee_grants": 0,
+        "reward_purchases": 0
+      },
+      "funded_positions": {
+        "candidates": 4,
+        "nominators": 0
+      },
+      "subnets": {
+        "EDGES": {
+          "issued": 10850000000,
+          "lot": 1000,
+          "tasks": 0,
+          "liquid": 3060000000,
+          "asks": 0,
+          "services": 0,
+          "staked": 7790000000,
+          "burned": 0,
+          "circulating": 10850000000
+        }
+      }
+    }
+  }
+}

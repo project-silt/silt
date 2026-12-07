@@ -10,7 +10,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from build_package import ROOT, build_revision
+from build_package import ROOT, build_revision, public_source_name
 
 sys.path.insert(0, str(ROOT / "substrate" / "localnet"))
 from sdk_checkpoints import verify_workload_checkpoint
@@ -88,13 +88,16 @@ def verify_image_origins(path):
 def verify_source(archive, revision):
     with tarfile.open(archive, "r:gz") as tar:
         base = "silt-sdk-testnet/"
+        members = tar.getmembers()
+        check(all(m.isfile() and m.name.startswith(base) and public_source_name(m.name[len(base):])
+                  for m in members), "unexpected source archive member")
         manifest = tar.extractfile(base + "FILES.sha256").read().decode().splitlines()
         expected = {}
         for line in manifest:
             digest, name = line.split("  ", 1)
             check(name not in expected, "duplicate source inventory entry")
             expected[name] = digest
-        names = [member.name for member in tar.getmembers()]
+        names = [member.name for member in members]
         check(len(names) == len(set(names)) and
               set(names) == {base + name for name in [*expected, "FILES.sha256"]},
               "unexpected source archive members")

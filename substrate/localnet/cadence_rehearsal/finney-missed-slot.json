@@ -1,0 +1,43 @@
+{
+  "network": "Bittensor Finney",
+  "rpc": "https://entrypoint-finney.opentensor.ai:443",
+  "genesis": "0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+  "observed_utc": "2026-12-03",
+  "slot_duration_ms": 12000,
+  "blocks": [
+    {
+      "hash": "0x4bd89b8a18b2ec6d75a31fcbf4a2d14e180d3fb7db30d79794076340a61b9c30",
+      "header": {
+        "digest": {
+          "logs": [
+            "0x066175726120121aec0800000000",
+            "0x0466726f6e09010119d0b98fe28afbda3145d5a47852041d2430885dcd2f48adfecd315bc458fea6047edfba11e5734eb041e00462355408f2195c345323b922590ad241f91833877c",
+            "0x05617572610101b0ecf74f6918c678f5526c74a57f8571188fc46f14ac6a3ac8e0431fff960747ad5298937edc9e1e6fa14f8c9019d4d8d7c596d70529c93da3ca805eeec33d8b"
+          ]
+        },
+        "extrinsicsRoot": "0x075785b969bd1c49c9b5466a7149d812b2324eed773e63f24ce87a6e02cc30e3",
+        "number": "0x931a6e",
+        "parentHash": "0xaafddf3e511cb0c4edb9860836699b3b55b0019d74c4596afd4fffd105fcd7ca",
+        "stateRoot": "0x3313a170b9c7c921be33d41c072297f3318075aab297f5d76bd05d79270292ca"
+      },
+      "timestamp_extrinsic": "0x280502000bc00b463ba201"
+    },
+    {
+      "hash": "0x515b3adc9aa413c1ca8787c26bf0009676474bd60ea1a8afa6a021987f0a0434",
+      "header": {
+        "digest": {
+          "logs": [
+            "0x066175726120141aec0800000000",
+            "0x0466726f6e090201d10bcb84ed3cb6d71ada120cd52fcaff346d940cc7d0ba386513918af99dd6bf0ca5886c9977f3ef3216c59f0cfdd848410dc7848e55b19daca92c0389afe6d63a9cf25070b94ae501c83d65723debdc94255f6cb561b1e0bcfe545904a2c803da54bc0b6f75ef20b3a6108a47af2cd5417fde0e8508b95e5c286c65b0ea76911e",
+            "0x05617572610101ac0a444c55a6891ad4d6e6742b6f287840d9eb90569e141505ee517f08ed7755eb9945eaff766948c831c3ccfaba28c3ca8606c4685c921f9203f402f3b84e8a"
+          ]
+        },
+        "extrinsicsRoot": "0xdc51b71d6e44fc012555f3d209215afc3cb6b305f30a5a2b1ad49c72daf332b5",
+        "number": "0x931a6f",
+        "parentHash": "0x4bd89b8a18b2ec6d75a31fcbf4a2d14e180d3fb7db30d79794076340a61b9c30",
+        "stateRoot": "0xf64521954c93ba631dbf786fe78b8c290cb7e4e93c0d9bb359d0f35c55d00649"
+      },
+      "timestamp_extrinsic": "0x280502000b8069463ba201"
+    }
+  ]
+}

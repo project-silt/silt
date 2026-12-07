@@ -1,0 +1,12 @@
+FROM toolchain AS trial-build
+ARG TARGETARCH
+ARG CARGO_BUILD_JOBS=2
+ENV CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 OPENSSL_NO_VENDOR=1 OPENSSL_STATIC=0
+COPY substrate ./substrate
+RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=silt-sdk-target-${TARGETARCH}-epoch0-default,target=/target,sharing=locked \
+    find substrate -type f -exec touch {} + \
+    && cargo build --locked --release --manifest-path substrate/sdk-node/Cargo.toml --features steward-wire \
+    && install -D /target/release/silt-sdk-node /out/silt-sdk-node
+FROM ${CONTROL}
+COPY --from=trial-build /out/silt-sdk-node /usr/local/bin/silt-sdk-node

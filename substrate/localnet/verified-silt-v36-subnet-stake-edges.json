@@ -1,0 +1,466 @@
+{
+  "scenario": "stake-book-edges",
+  "passed": true,
+  "started": "2026-12-05T18:42:04.134241+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x290b58f137afcde55f1f974f505f73657126928fb3acf8b94b7d046b7e72e106",
+      "height": 36,
+      "extrinsic_hash": "0x504c975f76fbde52b841990b9014938093e6f39832c18f7f6e4ac0d4771183b6",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x9f56bb2866dfd74fc17c0e9cef933a58d54613b0e73d5d9cfc6ad9dcba69ed74",
+      "height": 37,
+      "extrinsic_hash": "0x13c4e305d3a0bbfdbd85ec4a2ac9a3011bd256cdf4f9d3e2f48becbf4c8f9605",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x613fb7b9b3ce402719a05b55f9e2e7648224f7d2a72f9fbd15d21ef0676e9c5b",
+      "height": 38,
+      "extrinsic_hash": "0x6294c84b335a960c4f70ce5e966cb2402b43e4ea7b4130aadfc34831cf9fba12",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet create",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xb56767b38b4da9dc426e8f5fafa3cde6ed0c6f28d1bad1960681097e6ea7e93c",
+      "height": 39,
+      "extrinsic_hash": "0xa169f85879e92adcde825383613d2fe3ca802a763124c2ad614ddec47d8351f0",
+      "finalized": true
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x0ff44d5ee92f469311e5bb5a884b41fe3f70cf12474916e93099cd9a8cddafc1",
+      "height": 40,
+      "extrinsic_hash": "0x5f8586ed836a53a284eaea0e82c901e485172aebb81a8916bdff90835859c120",
+      "finalized": true
+    },
+    {
+      "command": "sudo start",
+      "format": "json",
+      "block": "0x2633d97376792e0a12c3efd753ce07b2c3373dba42a572397062eb18e69f4d26",
+      "height": 41,
+      "extrinsic_hash": "0xa6c2e9cdade7cec755ac5472fbdd5a7f28b3f4fc2e935df03d9bc9fc6cf5ea8d",
+      "finalized": true
+    },
+    {
+      "command": "subnet stake",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xabaa4f1eecd79408e5cc9e7713e411feb0d131a87355a4fa20c8e97514377be2",
+      "height": 50,
+      "extrinsic_hash": "0x5d158507f8ab3549407707d5401284b79a37c0686d3eb1893925cb2126e2af00",
+      "finalized": true
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "block": "0xd32d5c4c9a1adcdbb8103a4a30714c46896c5597ec3077ac43d878443aad9428",
+      "height": 54,
+      "extrinsic_hash": "0x682f462ab3c69773256999b16b2ac80c67c199fa5eb2d22256807762546e0c8a",
+      "finalized": true
+    },
+    {
+      "command": "stake remove",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake remove",
+      "format": "json",
+      "block": "0x4dabf50429b35b7bdc8abde37800737c2c1f65694f288842773dc14c6978ccdc",
+      "height": 55,
+      "extrinsic_hash": "0x7cb1bb652d3a194552b71f4cf3a719c437fdd04fc9aa4b06164bd643efb9314c",
+      "finalized": true
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0xf762de09482c7f4276b9f70085525da3c419daf15491fad14b581cc4422df3a7",
+      "height": 56,
+      "extrinsic_hash": "0x1556d2677493a9bec8587964b7c0c980627dea811ba41f79bd97cedcc061c46c",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "block": "0x454e3b616b3ee69a9b3bde8c7fd504a1fbe3a3deb288f418d74fd3226731e4af",
+      "height": 57,
+      "extrinsic_hash": "0x62c8a22ef968b016018f15f68554249d56d6d0b46763a8dedeb3a6a613f015b4",
+      "finalized": true
+    },
+    {
+      "command": "subnet stake",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xf8cb747ffd780eb6322f910e4bbbcd61e5236e85c559e34a1ee7954eec0985ec",
+      "height": 59,
+      "extrinsic_hash": "0x7604d495728d4efcd30b9e0d1bb8176dc8268028df4059cc7d41bcbe3e3e6a92",
+      "finalized": true
+    },
+    {
+      "command": "stake remove",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake remove",
+      "format": "json",
+      "block": "0x67b0499a33131681491fe03014a2229a9c09ca85f4777dab5f8557e0ce62b5a0",
+      "height": 60,
+      "extrinsic_hash": "0xa5bff4064d244e5959c4bc0ba8bd5c06ae0a835e5af099bd0beac619ea3502ca",
+      "finalized": true
+    },
+    {
+      "command": "subnet withdraw",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xfd45618b8523fc2ec1b509c7028a268d312b5a3023522f24c64eb755839ed904",
+      "height": 61,
+      "extrinsic_hash": "0x4ea3493c6cca9222d6f210a4435e33d01fddb5d344830765df12bc00e7ab5a1f",
+      "finalized": true
+    }
+  ],
+  "checks": {
+    "stakeEdges": {
+      "validatorHotkeyOffline": true,
+      "traderHotkeyOffline": true,
+      "netuid": 1,
+      "buyAll": {
+        "block": "0xd32d5c4c9a1adcdbb8103a4a30714c46896c5597ec3077ac43d878443aad9428",
+        "height": 54,
+        "before": {
+          "trader": {
+            "free": 11000000,
+            "nonce": 0
+          },
+          "hotkey": {
+            "free": 0,
+            "nonce": 0
+          },
+          "alphaStaked": 0
+        },
+        "after": {
+          "trader": {
+            "free": 1000000,
+            "nonce": 1
+          },
+          "hotkey": {
+            "free": 0,
+            "nonce": 0
+          },
+          "alphaStaked": 9000000
+        },
+        "fee": 1000000
+      },
+      "sellAll": {
+        "block": "0x4dabf50429b35b7bdc8abde37800737c2c1f65694f288842773dc14c6978ccdc",
+        "height": 55,
+        "before": {
+          "trader": {
+            "free": 1000000,
+            "nonce": 1
+          },
+          "hotkey": {
+            "free": 0,
+            "nonce": 0
+          },
+          "alphaStaked": 9000000
+        },
+        "after": {
+          "trader": {
+            "free": 4500000,
+            "nonce": 2
+          },
+          "hotkey": {
+            "free": 0,
+            "nonce": 0
+          },
+          "alphaStaked": 0
+        },
+        "fee": 1000000
+      },
+      "roundedBuy": {
+        "block": "0x454e3b616b3ee69a9b3bde8c7fd504a1fbe3a3deb288f418d74fd3226731e4af",
+        "height": 57,
+        "before": {
+          "trader": {
+            "free": 8500000,
+            "nonce": 2
+          },
+          "hotkey": {
+            "free": 0,
+            "nonce": 0
+          },
+          "alphaStaked": 0
+        },
+        "after": {
+          "trader": {
+            "free": 7499000,
+            "nonce": 3
+          },
+          "hotkey": {
+            "free": 0,
+            "nonce": 0
+          },
+          "alphaStaked": 1000
+        },
+        "fee": 1000000
+      },
+      "rejections": [
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "0.01",
+            "--yes"
+          ],
+          "reason": "stake add exited 1: siltcli: insufficient funded orders within the price limit for this amount"
+        },
+        {
+          "role": "maker",
+          "side": "add",
+          "args": [
+            "--amount",
+            "0.000001",
+            "--yes"
+          ],
+          "reason": "stake add exited 1: siltcli: insufficient funded orders within the price limit for this amount"
+        },
+        {
+          "role": "maker",
+          "side": "remove",
+          "args": [
+            "--amount",
+            "0.000002",
+            "--yes"
+          ],
+          "reason": "stake remove exited 1: siltcli: insufficient funded orders within the price limit for this amount"
+        },
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "0",
+            "--yes"
+          ],
+          "reason": "NT] [--netuid NETUID]\n                         [--chain-stake] [--hotkey STAKE_HOTKEY] [--all]\n                         [--max-price STAKE_PRICE] [--validator VALIDATOR]\n                         [amount] [targets ...]\nsiltcli stake add: error: argument --amount: amount is outside the supported range"
+        },
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "-0.1",
+            "--yes"
+          ],
+          "reason": "                         [--chain-stake] [--hotkey STAKE_HOTKEY] [--all]\n                         [--max-price STAKE_PRICE] [--validator VALIDATOR]\n                         [amount] [targets ...]\nsiltcli stake add: error: argument --amount: enter a positive SILT amount with up to nine decimal places"
+        },
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "NaN",
+            "--yes"
+          ],
+          "reason": "                         [--chain-stake] [--hotkey STAKE_HOTKEY] [--all]\n                         [--max-price STAKE_PRICE] [--validator VALIDATOR]\n                         [amount] [targets ...]\nsiltcli stake add: error: argument --amount: enter a positive SILT amount with up to nine decimal places"
+        },
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "0.0000000001",
+            "--yes"
+          ],
+          "reason": "                         [--chain-stake] [--hotkey STAKE_HOTKEY] [--all]\n                         [--max-price STAKE_PRICE] [--validator VALIDATOR]\n                         [amount] [targets ...]\nsiltcli stake add: error: argument --amount: enter a positive SILT amount with up to nine decimal places"
+        },
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "0.001",
+            "--all",
+            "--yes"
+          ],
+          "reason": "stake add exited 2: usage: siltcli [OPTIONS] COMMAND ...\nsiltcli: error: choose an --amount or --all for subnet staking"
+        },
+        {
+          "role": "holder",
+          "side": "add",
+          "args": [
+            "--amount",
+            "0.001",
+            "--max-price",
+            "999",
+            "--yes"
+          ],
+          "reason": "stake add exited 1: siltcli: insufficient funded orders within the price limit for this amount"
+        },
+        {
+          "role": "holder",
+          "side": "remove",
+          "args": [
+            "--amount",
+            "0.000000999",
+            "--yes"
+          ],
+          "reason": "stake remove exited 1: siltcli: sell a whole number of 1000-grain alpha lots"
+        },
+        {
+          "role": "holder",
+          "side": "remove",
+          "args": [
+            "--all",
+            "--min-price",
+            "501",
+            "--yes"
+          ],
+          "reason": "stake remove exited 1: siltcli: insufficient funded orders within the price limit for this amount"
+        },
+        {
+          "role": "holder",
+          "side": "remove",
+          "args": [
+            "--all",
+            "--yes"
+          ],
+          "reason": "stake remove exited 1: siltcli: no whole market lot is available. To withdraw the alpha, run siltcli subnet withdraw --netuid 1 5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk all -w holder"
+        }
+      ],
+      "terminalCancel": {
+        "add": "Stake on a subnet or the chain [subnet]: \nSubnet ID: 1\n  amount in SILT\n--amount: all\n  subnet validator's work address\n--hotkey: 5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk\nWallet [operator]: holder\nBuy and stake alpha preview\n  Network        http://127.0.0.1:57498\n  From           holder  5EqtFtHbWx1CkfX4wbPmEPGkdQgsHFVRWT9Wk81BQqyKjw4j\n  Validator      5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk\n  Subnet         DUST\n  Amount         0.009 DUST\n  Effect         Spend 0.009 SILT on funded asks and stake the alpha\n  Price limit    Up to 1050 SILT grains per lot, 9000000 SILT grains total\n  Network fee    0.001 SILT\n  Exit fee reserve 0.001 SILT\n  Total debit    0.01 SILT\nSubmit this transaction? [y/N] \nTransaction cancelled.\n",
+        "remove": "Stake on a subnet or the chain [subnet]: \nSubnet ID: 1\n  amount in subnet alpha with --netuid, otherwise SILT\n--amount: all\n  subnet validator's work address\n--hotkey: 5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk\nWallet [operator]: holder\nUnstake and sell alpha preview\n  Network        http://127.0.0.1:57498\n  From           holder  5EqtFtHbWx1CkfX4wbPmEPGkdQgsHFVRWT9Wk81BQqyKjw4j\n  Validator      5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk\n  Subnet         DUST\n  Amount         0.009 DUST\n  Effect         Sell the withdrawn alpha for an estimated 0.0045 SILT\n  Price limit    At least 475 SILT grains per lot\n  Network fee    0.001 SILT\nSubmit this transaction? [y/N] \nTransaction cancelled.\n"
+      },
+      "fractionalExit": {
+        "preview": {
+          "state": "preview",
+          "operation": "Unstake and sell alpha",
+          "network": "http://127.0.0.1:57498",
+          "genesis": "0x97c6cc933ca3aa62678b4d2ba6e967a6053df0de64077728299085c5db507e90",
+          "wallet": "holder",
+          "address": "5EqtFtHbWx1CkfX4wbPmEPGkdQgsHFVRWT9Wk81BQqyKjw4j",
+          "fee_grains": 1000000,
+          "subnet": "DUST",
+          "quantity": "0.000002 DUST",
+          "validator": "5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk",
+          "limit": "At least 475 SILT grains per lot",
+          "effect": "Sell the withdrawn alpha for an estimated 0.000001 SILT",
+          "remaining_alpha": "0.000000001 DUST",
+          "in_kind_exit": "siltcli subnet withdraw --netuid 1 5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk all -w holder"
+        },
+        "sale": {
+          "block": "0x67b0499a33131681491fe03014a2229a9c09ca85f4777dab5f8557e0ce62b5a0",
+          "height": 60,
+          "before": {
+            "trader": {
+              "free": 6499000,
+              "nonce": 4
+            },
+            "hotkey": {
+              "free": 0,
+              "nonce": 0
+            },
+            "alphaStaked": 2001
+          },
+          "after": {
+            "trader": {
+              "free": 5500000,
+              "nonce": 5
+            },
+            "hotkey": {
+              "free": 0,
+              "nonce": 0
+            },
+            "alphaStaked": 1
+          },
+          "fee": 1000000
+        },
+        "inKindExit": "siltcli subnet withdraw --netuid 1 5DdvCJtxALkVveCrH6YPRKYGP3qCWqx1fL77qmBMcsXEreQk all -w holder",
+        "recovered": 1,
+        "block": "0xfd45618b8523fc2ec1b509c7028a268d312b5a3023522f24c64eb755839ed904"
+      }
+    }
+  },
+  "genesis": "0x97c6cc933ca3aa62678b4d2ba6e967a6053df0de64077728299085c5db507e90",
+  "image": "sha256:08fda4afd15ccb8f30345032a1a76555f72c87510aef910a542d2ff1f6e1aa80",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 36,
+  "runtimeCodeHash": "0x9e8d0b244019668a5a65b8dec5209ed7728d7ac3e5ba19b87c663a1299e2c014",
+  "beforeFix": {
+    "feeReserve": {
+      "genesis": "0xbe04db358812b64e668d1f133c1c46fe020129ae0b61cd601332ecdf33884f53",
+      "extrinsic": {
+        "command": "stake add",
+        "format": "json",
+        "block": "0xc42758097a777a13804e61e09d6b754091e024630e8e2bddbd90cd22b3a2b7e7",
+        "height": 48,
+        "extrinsic_hash": "0xbe8f9f2f165874244aa98913e71f37b673b1533a12134dc7082b94a5947c95fb",
+        "finalized": true
+      },
+      "initialFree": 11000000,
+      "spentOnAlpha": 10000000,
+      "networkFee": 1000000,
+      "finalFree": 0,
+      "unableToPayExit": true,
+      "fundedExitBid": true,
+      "exitError": "insufficient SILT to pay the network fee"
+    },
+    "fractionalPosition": {
+      "genesis": "0x90581ccaaab7742ce0e10cf58dac616effe97e4ae80db3606db29348001a895f",
+      "position": 2001,
+      "error": "stake remove exited 1: siltcli: sell a whole number of 1000-grain alpha lots"
+    }
+  }
+}

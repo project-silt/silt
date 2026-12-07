@@ -1,0 +1,22 @@
+{
+  "scope": "isolated Docker network with disposable identities",
+  "genesis": "0xd5869a8e8f5b89dbe7bbf3d44aecd7c43c9947055e549b59cccf87067906327f",
+  "syncedBlock4": "0x4b6e9b7e737f3b3454f4c1cd6ae1d61239d9e0a71ce5578fd722e8b6c4239791",
+  "enrolledNativePeer": "12D3KooWQbRP8UWcSmGKUFNnKquWMK5JhspJKZovbKC85zvJkgT4",
+  "tls": "TLS 1.3 / X25519MLKEM768 / ML-DSA-65",
+  "wallet": {
+    "endpoint": "http://127.0.0.1:19946/",
+    "genesis": "0xd5869a8e8f5b89dbe7bbf3d44aecd7c43c9947055e549b59cccf87067906327f",
+    "profile": "Silt mainnet (PQ connector)"
+  },
+  "refused": [
+    "wrong pin",
+    "wrong hostname",
+    "classical group",
+    "classical signature",
+    "missing relay client",
+    "untrusted relay client",
+    "direct public SSH tunnel key"
+  ],
+  "rpcRecoveredAfterTunnelRestart": true
+}

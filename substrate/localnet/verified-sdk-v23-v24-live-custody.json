@@ -1,0 +1,350 @@
+{
+  "activationHeight": 460,
+  "approval": {
+    "codeHash": "43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25",
+    "earliest": 36,
+    "version": 24
+  },
+  "checkpoints": [
+    {
+      "block": "0x4674caade6699467825696512dc6d2d750ce06ec1c45fbfa14a3170ffddbbf86",
+      "custody": {
+        "burned": 1000000000,
+        "custody": {
+          "bids": 428032,
+          "bonded": 150000000,
+          "fee_grants": 0,
+          "immature": 0,
+          "liquid": 113589571968,
+          "nominated": 10000000,
+          "reward_purchases": 0,
+          "service_reserves": 0,
+          "unbonding": 0
+        },
+        "existing": 113750000000,
+        "funded_positions": {
+          "candidates": 1,
+          "nominators": 1
+        },
+        "height": 459,
+        "last_mining_height": 32,
+        "pos_issued": 106750000000,
+        "pow_issued": 8000000000,
+        "subnets": {
+          "SOAK": {
+            "asks": 4096000,
+            "burned": 0,
+            "circulating": 250000000,
+            "issued": 250000000,
+            "liquid": 245104000,
+            "lot": 1000,
+            "services": 0,
+            "staked": 800000,
+            "tasks": 0
+          }
+        }
+      },
+      "height": 459,
+      "parent": "0x253e3c675b77f51da85addf55ce25b0f4ed9225fa2b9b19a3766a296d925573d",
+      "stateRoot": "0x77c93cbe3726b2400d80644ca53209c2976e6186a6d5f37b1cdf64db3fc0ed7e",
+      "version": 23,
+      "wasmSha256": "67d5b91ffe4bc119028f1c6ba6a9f930574ae452620141463c042afe48227c7f"
+    },
+    {
+      "block": "0x19198608330e7ce5942204d11709820eb786f710cd8fd63416704c25cf50b0d3",
+      "custody": {
+        "burned": 1000000000,
+        "custody": {
+          "bids": 428032,
+          "bonded": 150000000,
+          "fee_grants": 0,
+          "immature": 0,
+          "liquid": 113839571968,
+          "nominated": 10000000,
+          "reward_purchases": 0,
+          "service_reserves": 0,
+          "unbonding": 0
+        },
+        "existing": 114000000000,
+        "funded_positions": {
+          "candidates": 1,
+          "nominators": 1
+        },
+        "height": 460,
+        "last_mining_height": 32,
+        "pos_issued": 107000000000,
+        "pow_issued": 8000000000,
+        "subnets": {
+          "SOAK": {
+            "asks": 4096000,
+            "burned": 0,
+            "circulating": 250000000,
+            "issued": 250000000,
+            "liquid": 245104000,
+            "lot": 1000,
+            "services": 0,
+            "staked": 800000,
+            "tasks": 0
+          }
+        }
+      },
+      "height": 460,
+      "parent": "0x4674caade6699467825696512dc6d2d750ce06ec1c45fbfa14a3170ffddbbf86",
+      "stateRoot": "0xf14c8b6716832a8af429ea04fb71c832baf98a27bc8b63593297ba4d269275a7",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777"
+    },
+    {
+      "block": "0xfca824cc20100bf29cb2a634dc7bdae9a342a9fcd5349d5ece8065d1d1858c26",
+      "custody": {
+        "burned": 1000000000,
+        "custody": {
+          "bids": 428032,
+          "bonded": 150000000,
+          "fee_grants": 0,
+          "immature": 0,
+          "liquid": 114089571968,
+          "nominated": 10000000,
+          "reward_purchases": 0,
+          "service_reserves": 0,
+          "unbonding": 0
+        },
+        "existing": 114250000000,
+        "funded_positions": {
+          "candidates": 1,
+          "nominators": 1
+        },
+        "height": 461,
+        "last_mining_height": 32,
+        "pos_issued": 107250000000,
+        "pow_issued": 8000000000,
+        "subnets": {
+          "SOAK": {
+            "asks": 4096000,
+            "burned": 0,
+            "circulating": 250000000,
+            "issued": 250000000,
+            "liquid": 245104000,
+            "lot": 1000,
+            "services": 0,
+            "staked": 800000,
+            "tasks": 0
+          }
+        }
+      },
+      "height": 461,
+      "parent": "0x19198608330e7ce5942204d11709820eb786f710cd8fd63416704c25cf50b0d3",
+      "stateRoot": "0xa5e9692064e26f47f60e4c0fdd4e5e313e4e02122ebb9f8d6eb40d9ef194453c",
+      "version": 24,
+      "wasmSha256": "8e79b5c60ec89b356e2a483242610ee8cd588c26177d27420ecefb1e79bc4777"
+    }
+  ],
+  "checks": "Three adjacent finalized states. All open orders, their owners and indexes, individual alpha balances, staking shares, bonds, nominations and escrow rows compared by full storage keys and values. Each free SILT account reconciled against the independently calculated subsidy share from parent-signing stake.",
+  "enactment": {
+    "codeHash": "43f58a3299290ab10d399a5c3bca2f2e637e1c7c5ef0bdb7a327fa167fa41c25",
+    "from": 23,
+    "height": 460,
+    "to": 24
+  },
+  "genesis": "0x074ea778bf9a88344d36d518a341fc9d09da5e5f00261b43a1c9d4713c3c430e",
+  "independentAlphaPositions": 1,
+  "marketKeyValueBytes": 603917,
+  "marketOrderCounts": {
+    "SOAK": {
+      "Buy": 1024,
+      "Sell": 1024
+    }
+  },
+  "marketStorage": {
+    "SiltMarket.BookState": {
+      "keyBytes": 53,
+      "records": 1,
+      "valueBytes": 32
+    },
+    "SiltMarket.Books": {
+      "keyBytes": 0,
+      "records": 0,
+      "valueBytes": 0
+    },
+    "SiltMarket.ById": {
+      "keyBytes": 124928,
+      "records": 2048,
+      "valueBytes": 18432
+    },
+    "SiltMarket.ByOwner": {
+      "keyBytes": 190464,
+      "records": 2048,
+      "valueBytes": 18432
+    },
+    "SiltMarket.OrderPages": {
+      "keyBytes": 134960,
+      "records": 1928,
+      "valueBytes": 116616
+    }
+  },
+  "nativeFreeAccountsCompared": 65,
+  "reconciledRewardsGrains": [
+    {
+      "height": 460,
+      "recipients": {
+        "11c823f428c20ed54fbd30758e0e9066183b569316b00bc3dbaf8b481265d6bd": 15625000,
+        "5fee9616dad268ab022c051603c0ab4483df58228a9b4fd712e36644369592dd": 234375000
+      },
+      "total": 250000000
+    },
+    {
+      "height": 461,
+      "recipients": {
+        "11c823f428c20ed54fbd30758e0e9066183b569316b00bc3dbaf8b481265d6bd": 15625000,
+        "5fee9616dad268ab022c051603c0ab4483df58228a9b4fd712e36644369592dd": 234375000
+      },
+      "total": 250000000
+    }
+  ],
+  "unchangedStores": {
+    "Silt.Bonds": {
+      "records": 1,
+      "sha256": "78284e995bcb377285d11d60be587637832cd58dc00352f4833a71e81c69188b"
+    },
+    "Silt.Immature": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "Silt.NativeBurned": {
+      "records": 1,
+      "sha256": "8debe3aa07acb40904a50374b486885788a2e1fee8c9a717e9c37995cece135f"
+    },
+    "Silt.Nominees": {
+      "records": 1,
+      "sha256": "7869fda8c0a1a3a5ac4b1d1467d0caf81d11ec40fa4935ed7da9d656736099f7"
+    },
+    "Silt.PowIssued": {
+      "records": 1,
+      "sha256": "a9856cd1fb837e593dc3c31051109e9afac70f6548ec690e1c0c47fd76170e79"
+    },
+    "Silt.TerminalPow": {
+      "records": 1,
+      "sha256": "5fba2724a83f145bc62b7426a8c3e4ff3f753de40c9dfbdcf168ac2df2d738b0"
+    },
+    "SiltDelegation.ExitAdvances": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltDelegation.ExitBounds": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltDelegation.ExitShares": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltDelegation.Exits": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltDelegation.Members": {
+      "records": 2,
+      "sha256": "82ab59693767c6064d12b0b2ed070085957be3e92a280cb401379df31813a94e"
+    },
+    "SiltDelegation.Pools": {
+      "records": 1,
+      "sha256": "b082ca5f1e5b16bc3ca101a907044cd440f46281036ed544df555b71252d11c3"
+    },
+    "SiltDelegation.TotalStaked": {
+      "records": 1,
+      "sha256": "f12134ae0458ec0c55c4936477da82d12ec7c75063ae01b522dccc16f6020596"
+    },
+    "SiltDelegation.ValidatorExitShares": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltEconomy.GrantEscrow": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltEconomy.Grants": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltMarket.BookState": {
+      "records": 1,
+      "sha256": "3de6bc12e4578bb26f2c65cadf829d5c306d1bb36df9fc1c42d4af0631d55f07"
+    },
+    "SiltMarket.Books": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltMarket.ById": {
+      "records": 2048,
+      "sha256": "c1046d391815bca496d52c338ef42119f58d1b8a340ae26e43222f30843572a6"
+    },
+    "SiltMarket.ByOwner": {
+      "records": 2048,
+      "sha256": "502653fd6feaacbff1d27120913b89964de718028b49f3c63d8fde3e6437ecca"
+    },
+    "SiltMarket.NativeEscrow": {
+      "records": 1,
+      "sha256": "0e8c1a649078c3e3063d48e22171ca0493d68a9aec998827b2675c9b8b7b6b18"
+    },
+    "SiltMarket.OrderPages": {
+      "records": 1928,
+      "sha256": "f8f33d2c3107941e4d6210c6d5076b5eb7ab1b53d790db64965b84030ce20151"
+    },
+    "SiltRewardBuy.Escrow": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltRewardBuy.Head": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltRewardBuy.Plans": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltRewardBuy.Queue": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltRewardBuy.Tail": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltServices.Escrow": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltServices.Offers": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltServices.Purchases": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltServices.Sponsors": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltStake.UnlockTotal": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltStake.Unlocking": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltSubnets.Burned": {
+      "records": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "SiltSubnets.Holdings": {
+      "records": 65,
+      "sha256": "e0fa5ea7878c5f05a2911cc9c3d0a8a743507f21b6ec428820e5d30c212c52ce"
+    },
+    "SiltSubnets.Networks": {
+      "records": 1,
+      "sha256": "6b7892cfb564a278af28d1c0e30739fd1e6b10b07eacd032e75e71dcb9b41e1e"
+    }
+  }
+}

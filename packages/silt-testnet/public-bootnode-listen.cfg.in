@@ -1,0 +1,12 @@
+global
+    maxconn 128
+defaults
+    mode tcp
+    timeout connect 3s
+    timeout client 2m
+    timeout server 2m
+frontend public_bootstrap
+    bind @LISTEN_IP@:30334 ssl crt /link/identity.pem ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768 sigalgs mldsa65
+    default_backend native_node
+backend native_node
+    server node 127.0.0.1:30333

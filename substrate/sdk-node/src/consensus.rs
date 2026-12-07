@@ -1,6 +1,6 @@
 use crate::{service::Client, Block};
 use codec::{DecodeAll, Encode};
-use sc_client_api::AuxStore;
+use sc_client_api::{backend::Backend, AuxStore};
 use sc_consensus::{
     import_queue::Verifier, BlockImportParams, ForkChoiceStrategy, JustificationImport, StateAction,
 };
@@ -9,7 +9,7 @@ use silt_consensus::{
     Proposal,
 };
 use silt_runtime::{
-    sdk::{ConsensusState, SiltApi},
+    sdk::{slots, ConsensusState, SiltApi, SiltFinalityApi, SiltSlotApi},
     Account, Header,
 };
 use sp_api::{Core, ProvideRuntimeApi};
@@ -23,7 +23,23 @@ use std::{
 };
 
 pub const ENGINE: [u8; 4] = *b"SILT";
+pub(crate) const SCP_ANCHOR_KEY: &[u8] = b"silt-sdk/private-scp-anchor/v1";
 const ANCHOR_KEY: &[u8] = b"silt-sdk/first-election/v1";
+// A staking block may carry the digest that FRAME independently regenerates
+// when executing its authorized code update. Mining seals remain distinct.
+pub(crate) fn staking_digest(logs: &[DigestItem]) -> bool {
+    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated]) || staking_slot(logs).is_some()
+}
+
+pub(crate) fn staking_slot(logs: &[DigestItem]) -> Option<u64> {
+    let data = match logs {
+        [DigestItem::PreRuntime(slots::ENGINE, data)]
+        | [DigestItem::PreRuntime(slots::ENGINE, data), DigestItem::RuntimeEnvironmentUpdated] => data,
+        _ => return None,
+    };
+    u64::decode_all(&mut &data[..]).ok()
+}
+
 const MAX_CERTIFICATE_BYTES: usize = 1_048_576;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, codec::Encode, codec::Decode)]
@@ -46,8 +62,11 @@ impl FromStr for LaunchAnchor {
 }
 
 pub(crate) fn now_millis() -> Result<u64, String> {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+    unix_millis(SystemTime::now())
+}
+
+pub(crate) fn unix_millis(at: SystemTime) -> Result<u64, String> {
+    at.duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_millis()
         .try_into()
@@ -56,6 +75,19 @@ pub(crate) fn now_millis() -> Result<u64, String> {
 
 pub(crate) fn work_key(hash: H256) -> Vec<u8> {
     (b"silt-sdk/work/v1", hash).encode()
+}
+
+/// Check the announced opening against this node's clock. Header clock drift
+/// tolerance applies only once mining has opened.
+pub(crate) fn mining_open(now: u64, opening: u64) -> bool {
+    now >= opening
+}
+
+#[test]
+fn genesis_start_is_independent_of_header_clock_tolerance() {
+    assert!(!mining_open(9_999, 10_000));
+    assert!(mining_open(10_000, 10_000));
+    assert!(mining_open(10_001, 10_000));
 }
 
 fn target_work(difficulty: u32) -> Result<u128, String> {
@@ -125,6 +157,7 @@ mod work_tests {
 /// The same fork-specific anchor and signing electorate are used for local signing
 /// and verification of peer certificates. Only a certificate may advance finality.
 pub struct Ballot {
+    pub equal_votes: bool,
     pub instance: Instance,
     pub members: Vec<(Account, u64)>,
     pub min_signers: u32,
@@ -135,11 +168,59 @@ pub struct Ballot {
 #[derive(Clone)]
 pub struct ImportVerifier {
     pub client: Arc<Client>,
+    backend: Arc<sc_service::TFullBackend<Block>>,
     anchor: Option<LaunchAnchor>,
+    #[cfg(feature = "private-scp")]
+    pub(crate) scp: Option<Arc<silt_consensus::scp::Anchor>>,
+    #[cfg(feature = "private-scp")]
+    pub(crate) scp_import_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl ImportVerifier {
-    pub fn new(client: Arc<Client>, requested: Option<LaunchAnchor>) -> Result<Self, String> {
+    pub(crate) fn slot_floor(&self, parent: H256) -> Result<Option<u64>, String> {
+        let api = self.client.runtime_api();
+        let version = api.version(parent).map_err(|e| e.to_string())?;
+        if version.spec_version < 33 || version.spec_name.as_ref() != "silt-pq" {
+            return Ok(None);
+        }
+        api.staking_slot_floor(parent)
+            .map_err(|e| e.to_string())?
+            .map_err(|_| "missing staking schedule in parent state".into())
+    }
+
+    fn check_staking_header(&self, parent: H256, header: &Header) -> Result<(), String> {
+        let logs = header.digest().logs.as_slice();
+        match self.slot_floor(parent)? {
+            Some(floor) => {
+                let slot = staking_slot(logs).ok_or("invalid shared-slot staking header")?;
+                slots::check_child(floor, slot).map_err(str::to_owned)
+            }
+            None if matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated]) => Ok(()),
+            None => Err("unexpected staking header digest".into()),
+        }
+    }
+
+    pub fn new(
+        client: Arc<Client>,
+        backend: Arc<sc_service::TFullBackend<Block>>,
+        requested: Option<LaunchAnchor>,
+    ) -> Result<Self, String> {
+        Self::open(client, backend, requested, None)
+    }
+
+    pub(crate) fn open(
+        client: Arc<Client>,
+        backend: Arc<sc_service::TFullBackend<Block>>,
+        requested: Option<LaunchAnchor>,
+        private_anchor: Option<&[u8]>,
+    ) -> Result<Self, String> {
+        let stored = client.get_aux(SCP_ANCHOR_KEY).map_err(|e| e.to_string())?;
+        #[cfg(not(feature = "private-scp"))]
+        if stored.is_some() || private_anchor.is_some() {
+            return Err("this database requires the private SCP node build".into());
+        }
+        #[cfg(feature = "private-scp")]
+        let scp = crate::private_scp::load(&client, stored.as_deref(), private_anchor)?;
         let old = client
             .get_aux(ANCHOR_KEY)
             .map_err(|e| e.to_string())?
@@ -159,10 +240,24 @@ impl ImportVerifier {
         }
         let verifier = Self {
             client,
+            backend,
             anchor: old.or(requested),
+            #[cfg(feature = "private-scp")]
+            scp,
+            #[cfg(feature = "private-scp")]
+            scp_import_lock: Default::default(),
         };
         verifier.resume_finality()?;
         Ok(verifier)
+    }
+
+    pub(crate) fn justification_engine(&self, height: u32) -> [u8; 4] {
+        #[cfg(feature = "private-scp")]
+        if self.scp.is_some() && height > silt_consensus::scp::TERMINAL_HEIGHT {
+            return silt_consensus::scp::ENGINE;
+        }
+        let _ = height;
+        ENGINE
     }
 
     pub fn state(&self, hash: H256) -> Result<ConsensusState, String> {
@@ -185,17 +280,22 @@ impl ImportVerifier {
             if *header.number() < height {
                 return Err("ancestor is above the branch".into());
             }
-            if self
-                .client
-                .hash(*header.number())
-                .map_err(|e| e.to_string())?
-                == Some(hash)
             {
-                return self
+                // Both canonical-height lookups must see the same chain.
+                // Release the read guard before walking another side-branch header.
+                let _import_guard = self.backend.get_import_lock().read();
+                if self
                     .client
-                    .hash(height)
+                    .hash(*header.number())
                     .map_err(|e| e.to_string())?
-                    .ok_or("missing canonical ancestor".into());
+                    == Some(hash)
+                {
+                    return self
+                        .client
+                        .hash(height)
+                        .map_err(|e| e.to_string())?
+                        .ok_or("missing canonical ancestor".into());
+                }
             }
             hash = *header.parent_hash();
         }
@@ -292,7 +392,56 @@ impl ImportVerifier {
 
     /// Terminal height and election are derived from funded state; they may move together.
     pub fn ballot_context(&self, branch: H256) -> Result<Ballot, String> {
+        #[cfg(feature = "private-scp")]
+        if self.scp.is_some() {
+            return Err("private SCP chain does not use the NPoS ballot protocol".into());
+        }
         let state = self.state(branch)?;
+        let info = self.client.info();
+        if info.finalized_number != 0
+            && self.ancestor(branch, info.finalized_number)? != info.finalized_hash
+        {
+            return Err("branch does not extend finalized history".into());
+        }
+        self.ballot_after(branch, state, info.finalized_number)
+    }
+
+    /// Recreate the electorate that signed an already certified reward parent.
+    /// At handoff the preceding finalized checkpoint is the mining snapshot.
+    /// At session turnover the just-installed electorate signs the *next* height.
+    pub fn reward_parent_ballot(&self, value: &Proposal) -> Result<Ballot, String> {
+        let branch = H256(value.parent);
+        let state = self.state(branch)?;
+        let terminal = state.terminal_height.ok_or("missing terminal height")?;
+        let height = u32::try_from(value.height).map_err(|e| e.to_string())?;
+        if height < terminal {
+            return Err("checkpoint precedes the terminal mining block".into());
+        }
+        let preceding = if height == terminal {
+            let offset = state
+                .first_election
+                .and_then(|h| h.checked_sub(state.bootstrap_height))
+                .ok_or("invalid first election")?;
+            state
+                .snapshot_height
+                .checked_add(offset)
+                .ok_or("snapshot height overflow")?
+        } else {
+            height - 1
+        };
+        let ballot = self.ballot_after(branch, state, preceding)?;
+        if ballot.instance.height != value.height || ballot.instance.genesis != value.genesis {
+            return Err("wrong historical reward ballot".into());
+        }
+        Ok(ballot)
+    }
+
+    fn ballot_after(
+        &self,
+        branch: H256,
+        state: ConsensusState,
+        finalized: u32,
+    ) -> Result<Ballot, String> {
         let first = state
             .first_election
             .ok_or("waiting for a funded election")?;
@@ -300,16 +449,10 @@ impl ImportVerifier {
             .anchor
             .ok_or("waiting for the verified launch election")?;
         let info = self.client.info();
-        let finalized = info.finalized_number;
         if first != manifest.height
             || (finalized < first && self.ancestor(branch, first)? != manifest.hash)
         {
             return Err("branch does not contain the verified funded election".into());
-        }
-        // After the network finalizes the first checkpoint, every candidate must
-        // extend current finality, including when the local best mining tip moves.
-        if finalized != 0 && self.ancestor(branch, finalized)? != info.finalized_hash {
-            return Err("branch does not extend finalized history".into());
         }
         let offset = first
             .checked_sub(state.bootstrap_height)
@@ -351,7 +494,14 @@ impl ImportVerifier {
             self.ancestor(branch, electorate)?
         };
         let voting = self.state(electorate_hash)?;
+        // Both current and replayed ballots use the rules of their electorate's state.
+        // When upgrading, this can differ from the version on the chain tip.
+        let api = self.client.runtime_api();
+        let version = api.version(electorate_hash).map_err(|e| e.to_string())?;
+        let equal_votes = version.spec_version >= 30
+            && api.equal_votes(electorate_hash).map_err(|e| e.to_string())?;
         Ok(Ballot {
+            equal_votes,
             instance: Instance {
                 genesis: info.genesis_hash.0,
                 anchor: anchor_hash.0,
@@ -370,6 +520,13 @@ impl ImportVerifier {
         bytes: &[u8],
         mined: bool,
     ) -> Result<(), String> {
+        if *header.number() > 400_000 {
+            let version = self.client.runtime_api().version(*header.parent_hash()).map_err(|e| e.to_string())?;
+            let spec = version.spec_name.as_ref();
+            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == 45) {
+                return Err("SCP blocks require the authorized SCP import path".into());
+            }
+        }
         if bytes.len() > MAX_CERTIFICATE_BYTES {
             return Err("oversized Silt justification".into());
         }
@@ -391,6 +548,7 @@ impl ImportVerifier {
             &ballot.instance,
             &cert,
             &Committee {
+                equal_votes: ballot.equal_votes,
                 members: &ballot.members,
                 min_signers: ballot.min_signers,
                 min_stake: ballot.min_stake,
@@ -413,6 +571,7 @@ impl ImportVerifier {
         let actual = self.ballot_context(parent)?;
         if actual.instance != ballot.instance
             || actual.members != ballot.members
+            || actual.equal_votes != ballot.equal_votes
             || actual.mined != ballot.mined
             || candidate.value
                 != (Proposal {
@@ -436,8 +595,11 @@ impl ImportVerifier {
             if preferred && self.client.hash(h).map_err(|e| e.to_string())? != Some(sealed.hash()) {
                 return Err("waiting for the preferred mined checkpoint".into());
             }
-        } else if !sealed.digest().logs.is_empty() || parent != self.client.info().finalized_hash {
-            return Err("staking proposal must extend the finalized tip".into());
+        } else {
+            self.check_staking_header(parent, &sealed)?;
+            if parent != self.client.info().finalized_hash {
+                return Err("staking proposal must extend the finalized tip".into());
+            }
         }
         // This executes every signed action, the one stage reward and both trie
         // root checks in the actual parent Wasm. Dropping this API drops its overlay.
@@ -459,14 +621,19 @@ impl ImportVerifier {
             return Err("invalid mining seal".into());
         };
         let nonce = u64::decode_all(&mut &bytes[..]).map_err(|e| e.to_string())?;
-        let [DigestItem::PreRuntime(ENGINE, data)] = header.digest().logs.as_slice() else {
-            return Err("expected one timed mining digest".into());
+        let data = match header.digest().logs.as_slice() {
+            [DigestItem::PreRuntime(ENGINE, data)] => data,
+            #[cfg(feature = "private-scp-v40")]
+            [DigestItem::PreRuntime(ENGINE, data), DigestItem::RuntimeEnvironmentUpdated] => data,
+            _ => return Err("expected one timed mining digest".into()),
         };
         let (timestamp, difficulty) =
             <(u64, u32)>::decode_all(&mut &data[..]).map_err(|e| e.to_string())?;
-        if difficulty != state.next_difficulty
+        let now = now_millis()?;
+        if !mining_open(now, state.mining_start_ms)
+            || difficulty != state.next_difficulty
             || timestamp <= state.last_timestamp
-            || timestamp > now_millis()?.saturating_add(6_000)
+            || timestamp > now.saturating_add(6_000)
         {
             return Err("incorrect mining difficulty or timestamp".into());
         }
@@ -514,6 +681,24 @@ impl Verifier<Block> for ImportVerifier {
         {
             return Err("new block does not extend finalized history".into());
         }
+        #[cfg(feature = "private-scp")]
+        if let Some(anchor) = &self.scp {
+            let terminal = silt_consensus::scp::TERMINAL_HEIGHT;
+            if height > terminal {
+                self.check_scp_import(&mut block, anchor)?;
+                return Ok(block);
+            }
+            if height == terminal && hash.0 != anchor.terminal() {
+                return Err("terminal PoW block disagrees with the private launch anchor".into());
+            }
+        }
+        if height > 400_000 {
+            let version = self.client.runtime_api().version(parent).map_err(|e| e.to_string())?;
+            let spec = version.spec_name.as_ref();
+            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == 45) {
+                return Err("SCP blocks require the authorized SCP import path".into());
+            }
+        }
         let state = self.state(parent)?;
         let mined = !state.pos_active && state.terminal_height.is_none_or(|last| height <= last);
         let proof = block
@@ -537,9 +722,7 @@ impl Verifier<Block> for ImportVerifier {
             block.post_digests.push(seal);
             Some(difficulty)
         } else {
-            if !sealed.digest().logs.is_empty() {
-                return Err("unexpected staking header digest".into());
-            }
+            self.check_staking_header(parent, &sealed)?;
             None
         };
         let mut wins = select_by_work(&mut block, difficulty, hash, info.best_hash, |h| {
@@ -581,7 +764,7 @@ impl JustificationImport<Block> for ImportVerifier {
         proof: Justification,
     ) -> Result<(), Self::Error> {
         let bad = |msg: &str| sp_consensus::Error::ClientImport(msg.to_owned());
-        if proof.0 != ENGINE {
+        if proof.0 != self.justification_engine(number) {
             return Err(bad("unknown justification engine"));
         }
         let header = self

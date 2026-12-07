@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "quorumEncoding": "one explicit self member",
+      "verifiedMessagesByPhase": {
+        "nominate": 2
+      },
+      "externalized": false,
+      "elapsedMs": 8000
+    },
+    {
+      "quorumEncoding": "implicit self with zero required peers",
+      "verifiedMessagesByPhase": {
+        "nominate": 2
+      },
+      "externalized": false,
+      "elapsedMs": 8001
+    }
+  ],
+  "engine": "bobg/scp bd9cd44cb8d3",
+  "externalPeers": 0,
+  "nominationIntervalMs": 20,
+  "observationLimitMs": 8000,
+  "scheme": "ML-DSA-65",
+  "slot": 1,
+  "validatingIdentities": 1,
+  "value": "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff"
+}

@@ -1,0 +1,64 @@
+{
+  "scope": "Two independent, disposable single-host Docker runs with the short rehearsal parameters. Amounts are integer grains.",
+  "image": "sha256:2f3a7b222682f572988cbf3979f8bd669cc3f80e0353c2b43148769cec829ad9",
+  "binaries_sha256": {
+    "silt-sdk-node": "919b29906f3e399b6668e86abf5df68e1427f02a21aa659e6efcb81bd225bfa1",
+    "silt-wallet": "3111b7edffae65381f11664538467293c2e2cbe19e9c5108b9b2ef4ba15385aa",
+    "silt-custody": "9625c52e37b7824dcb6b4ed22a6584c695deb60d7053a3111a3c16ab1c1b0e41",
+    "runtime.wasm": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a"
+  },
+  "handoff_receipt_sha256": "a5e321cd90355e326640aef19123c0b99930444962c4d308aebcd6920147a2ee",
+  "outage_receipt_sha256": "d3c6e641b4f75464b8ec0f518419b45f9393870928e458fa886a445541cd724e",
+  "partition": {
+    "groups": 2,
+    "last_shared_block": 23,
+    "separate_block_32_hashes": [
+      "0xdb5caab7dac55f9a19accaba3324a9a0a6803499dde0db33e6c988626c05f6c4",
+      "0xf5f815da39398c1098533607c6d15611514a57311dc41b3acb2d69ee97514b45"
+    ],
+    "selected_terminal": "0xf5f815da39398c1098533607c6d15611514a57311dc41b3acb2d69ee97514b45",
+    "first_staking_block": "0x67c3ec63c942d6d6bf8516be6b2cdd712e721e486812c52ef61fee8589a08c67",
+    "pow_issued_at_32": 8000000000,
+    "pos_issued_at_32": 0,
+    "pow_issued_at_33": 8000000000,
+    "pos_issued_at_33": 250000000
+  },
+  "subnet_workload": {
+    "common_finalized": {
+      "height": 104,
+      "hash": "0xec77da1722ff7910572dcb5603c5e5d307eb9bd044fdbde518514bdfcae0f137",
+      "stateRoot": "0x5624092956791130222cc365db9721151f8a834ea04817fd89bbafba09eaab17",
+      "nodes": 5
+    },
+    "recorded_events": 55
+  },
+  "market": {
+    "depth_before_trade": [
+      {
+        "symbol": "SCI",
+        "bid_levels": 3,
+        "ask_levels": 3
+      },
+      {
+        "symbol": "VEC",
+        "bid_levels": 3,
+        "ask_levels": 3
+      }
+    ],
+    "crossing_height": 119,
+    "bought": "VEC",
+    "grains_received": 2000000,
+    "observer_verified_hash": "0xd9507d46f3ee95fabd082b68635709f34d7a2b296884b2091cdbb1c9cd08231a"
+  },
+  "validator_outage": {
+    "first_payout": 52,
+    "last_payout": 56,
+    "offline_validator_credit": 0,
+    "offline_backer_credit": 0,
+    "validator_bonded_principal": 150000000,
+    "backer_nominated_principal": 30000000,
+    "burned_for_missed_signatures": 0,
+    "recovery_agreeing_nodes": 5,
+    "recovery_hash": "0xaa09b33914435635914360aeb89f7b80881716ba2cdf5459f2b7adeeb9255fb1"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "siltcli": {
+    "paths": 442,
+    "help": 442,
+    "receiptBearing": 227,
+    "finalizedWrite": 107,
+    "readOrLocal": 96,
+    "refusal": 52,
+    "noLiteralReceipt": 215,
+    "explicitPairedChecks": 101,
+    "pairedIncludingFollowups": 109,
+    "invocationError": 0
+  },
+  "standalone": {
+    "paths": 219,
+    "help": 219,
+    "receiptBearing": 219,
+    "finalizedWrite": 107,
+    "readOrLocal": 88,
+    "refusal": 51,
+    "noLiteralReceipt": 0,
+    "explicitPairedChecks": 101,
+    "pairedIncludingFollowups": 109,
+    "invocationError": 0
+  },
+  "btcli": {
+    "paths": 993,
+    "help": 993,
+    "receiptBearing": 520,
+    "finalizedWrite": 100,
+    "readOrLocal": 390,
+    "refusal": 36,
+    "noLiteralReceipt": 473,
+    "explicitPairedChecks": 296,
+    "pairedIncludingFollowups": 298,
+    "invocationError": 0
+  },
+  "stockScope": {
+    "client-specific tooling": {
+      "paths": 29,
+      "help": 29,
+      "receiptBearing": 7,
+      "finalizedWrite": 0,
+      "readOrLocal": 4,
+      "refusal": 3,
+      "noLiteralReceipt": 22,
+      "explicitPairedChecks": 0,
+      "pairedIncludingFollowups": 0,
+      "invocationError": 0
+    },
+    "compare an intentional difference": {
+      "paths": 332,
+      "help": 332,
+      "receiptBearing": 101,
+      "finalizedWrite": 20,
+      "readOrLocal": 75,
+      "refusal": 8,
+      "noLiteralReceipt": 231,
+      "explicitPairedChecks": 16,
+      "pairedIncludingFollowups": 18,
+      "invocationError": 0
+    },
+    "compare user workflow": {
+      "paths": 298,
+      "help": 298,
+      "receiptBearing": 298,
+      "finalizedWrite": 80,
+      "readOrLocal": 202,
+      "refusal": 20,
+      "noLiteralReceipt": 0,
+      "explicitPairedChecks": 280,
+      "pairedIncludingFollowups": 280,
+      "invocationError": 0
+    },
+    "private successor requirement": {
+      "paths": 15,
+      "help": 15,
+      "receiptBearing": 2,
+      "finalizedWrite": 0,
+      "readOrLocal": 2,
+      "refusal": 0,
+      "noLiteralReceipt": 13,
+      "explicitPairedChecks": 0,
+      "pairedIncludingFollowups": 0,
+      "invocationError": 0
+    },
+    "stock-specific facility": {
+      "paths": 319,
+      "help": 319,
+      "receiptBearing": 112,
+      "finalizedWrite": 0,
+      "readOrLocal": 107,
+      "refusal": 5,
+      "noLiteralReceipt": 207,
+      "explicitPairedChecks": 0,
+      "pairedIncludingFollowups": 0,
+      "invocationError": 0
+    }
+  },
+  "sharedSpellings": {
+    "total": 75,
+    "observedOnBoth": 75,
+    "finalizedWriteOnBoth": 35,
+    "missingSiltReceipt": [],
+    "missingStockReceipt": []
+  },
+  "facilityDecisions": {
+    "omit from private v42": 163,
+    "use scoped Silt workflow": 46,
+    "successor design": 10
+  },
+  "stockFinalizedExtrinsicContents": {
+    "total": 370,
+    "outer": 61,
+    "outerOrNested": 85
+  },
+  "controlCoverage": {
+    "partial": 37,
+    "setters": 4
+  }
+}

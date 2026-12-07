@@ -1,0 +1,135 @@
+{
+  "date": "2026-12-06",
+  "scope": "Private v43 on a stopped lab checkpoint at 400008. Separate SDK nodes and ParityDB on a Mac and an x86 observer Droplet (ARM SDK under QEMU), both operated by the project.",
+  "genesis": "0x0ef6790bcb539b861cfe7246a04753950755e770df43ee9c6eb4be6e9cd5d680",
+  "binaries": {
+    "silt-sdk-node": "994cf79b480490ae931c8c7613c29ee8c022d4c79ba5d091ed4458a54be122fa",
+    "successor.wasm": "0c655ed1b9a621ec85632ec98172c8c829028b09cb37f564461803570b027cd0"
+  },
+  "transport": {
+    "protocol": "genesis-scoped /silt/private-bonded-ballots/1 over native litep2p TCP with mandatory PQ TLS, paired private peer IDs",
+    "accountsPerMachine": [
+      50,
+      50
+    ],
+    "rpc": "loopback on each host",
+    "ssh": "setup, fault injection and public observations only",
+    "cut": "observer test network namespace rejected new traffic on the peer port and destroyed the established TCP socket; both SDKs stayed online",
+    "reconnect": "removed rejection rule; same reserved peers reconnected and resumed from local batch cursors",
+    "macPeer": "QmfTVPHTDosJT315JjiroJKYiGWnLPnANYLqWYipdG1yoY",
+    "observerPeer": "QmT61U1wZBZEJo7wtf3Bp4fJKkmjw67pfvCFAFLNfrAtAq"
+  },
+  "method": {
+    "firstProposal": "Both SDKs built a fresh candidate from the same archived parent payout at an agreed slot. Each validated it before voting.",
+    "secondProposal": "Proposer sent the next body across the native connection and the other SDK validated it locally.",
+    "rewardWindow": "18 seconds starting at the local signer observing 67 final votes; target withheld from both receivers until both windows closed",
+    "settlement": "Compared all 100 free balances on each machine between 400009 and 400010.",
+    "limitations": "Two machines under one administrator. Test drivers waited for all 100 eventual final votes and window approvals before importing with 67 signatures. No permanent-loss timing or unattended production signer proven."
+  },
+  "mac": {
+    "rows": [
+      {
+        "height": 400009,
+        "head": "0xdb7b3be905378b9ac8229d75f64c2a5d996ef2c68e38651fba034c27ee4ec21b",
+        "authenticatedFinalVotes": 100,
+        "timelyVotes": 99,
+        "windowApprovals": 100,
+        "minimumCertificate": 67,
+        "peerReads": 14,
+        "failedPeerReads": 692
+      },
+      {
+        "height": 400010,
+        "head": "0x2d751db826f2eeedb11dd9b0ed595243b3713f841ba3155e43407e354e379f6a",
+        "authenticatedFinalVotes": 100,
+        "timelyVotes": 100,
+        "windowApprovals": 100,
+        "minimumCertificate": 67,
+        "peerReads": 28,
+        "failedPeerReads": 692
+      }
+    ],
+    "lateAccount": "07de7a0073dc0a4125b21dbaff1e165d10c7bf1a348aa3da0abad3e20fcba90f",
+    "latePaymentGrains": 0,
+    "paidAccounts": 99,
+    "totalPaidGrains": 250000000,
+    "partition": {
+      "head": "0xdf2591b277febe26ff703f4ebb4a2ea537bb836d652432e26c6fda16a3f8c027",
+      "peerRequestFailed": true,
+      "finalVotesSeen": 0,
+      "localAccounts": 50,
+      "threshold": 67
+    }
+  },
+  "observer": {
+    "rows": [
+      {
+        "height": 400009,
+        "head": "0xdb7b3be905378b9ac8229d75f64c2a5d996ef2c68e38651fba034c27ee4ec21b",
+        "authenticatedFinalVotes": 100,
+        "timelyVotes": 99,
+        "windowApprovals": 100,
+        "minimumCertificate": 67,
+        "peerReads": 14,
+        "failedPeerReads": 618
+      },
+      {
+        "height": 400010,
+        "head": "0x2d751db826f2eeedb11dd9b0ed595243b3713f841ba3155e43407e354e379f6a",
+        "authenticatedFinalVotes": 100,
+        "timelyVotes": 100,
+        "windowApprovals": 100,
+        "minimumCertificate": 67,
+        "peerReads": 30,
+        "failedPeerReads": 618
+      }
+    ],
+    "lateAccount": "07de7a0073dc0a4125b21dbaff1e165d10c7bf1a348aa3da0abad3e20fcba90f",
+    "latePaymentGrains": 0,
+    "paidAccounts": 99,
+    "totalPaidGrains": 250000000,
+    "partition": {
+      "head": "0xdf2591b277febe26ff703f4ebb4a2ea537bb836d652432e26c6fda16a3f8c027",
+      "peerRequestFailed": true,
+      "finalVotesSeen": 0,
+      "localAccounts": 50,
+      "threshold": 67
+    }
+  },
+  "asymmetricReplay": {
+    "scope": "Replayed the 100 actual signed externalize envelopes from height 400010 in verification-only signer processes on both machines; no second signatures were produced and no new block was attempted.",
+    "mac": {
+      "replayHeight": 400010,
+      "authenticatedFinalVotes": 100,
+      "graceMilliseconds": 500,
+      "targetDelayed": false,
+      "localBondedAccounts": 50,
+      "decisions": {
+        "99": "omitted timely final vote",
+        "100": "accepted"
+      },
+      "signedApprovals": 0
+    },
+    "observer": {
+      "replayHeight": 400010,
+      "authenticatedFinalVotes": 100,
+      "graceMilliseconds": 500,
+      "targetDelayed": true,
+      "localBondedAccounts": 50,
+      "decisions": {
+        "99": "accepted",
+        "100": "late vote in window"
+      },
+      "signedApprovals": 0
+    },
+    "consequence": "Each possible payout list has at most 50 eligible approvals under these observations. The runtime requires 67, so the next payout-bearing block cannot be certified under this rule."
+  },
+  "mainnetObservation": {
+    "utc": "2026-12-06T23:45:11Z",
+    "height": 58341,
+    "runtime": 33,
+    "hash": "0x10770dafd7acdf8ec879f9d10fb35589ea860b42bf92cdb670bb2211c0224d4c",
+    "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "source": "read-only best header on the existing mainnet observer"
+  }
+}

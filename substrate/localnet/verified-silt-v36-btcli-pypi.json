@@ -1,0 +1,58 @@
+{
+  "scenario": "endpoint-identity-v36",
+  "passed": true,
+  "started": "2026-12-05T18:36:00.954502+00:00",
+  "genesis": "0x2141fe51cb287ee53572f272ac51887286e9b97dadc6fe246ea8bf995f3299e7",
+  "image": "sha256:08fda4afd15ccb8f30345032a1a76555f72c87510aef910a542d2ff1f6e1aa80",
+  "spec": 36,
+  "package": "bittensor==11.3.8",
+  "index": "https://pypi.org/pypi/bittensor/11.3.8/json",
+  "wheel": "bittensor-11.3.8-py3-none-any.whl",
+  "sha256": "e4fec88ba812bb44e007e4383bdfa585f782f131f16c7655a9872d1e8e96866a",
+  "reads": {
+    "stateCall": "0x00ca9a3b00000000",
+    "clients": [
+      {
+        "cli": "11.3.8",
+        "reply": {
+          "create_cost": "τ1.000000000",
+          "tao": 1.0
+        },
+        "symbols": {
+          "0": "SILT",
+          "1": "SN-1"
+        },
+        "afterRegistration": {
+          "create_cost": "τ2.000000000",
+          "tao": 2.0
+        },
+        "schedule": {
+          "netuid": 1,
+          "registered_at": 38,
+          "start_call_delay": 0,
+          "earliest_start_block": 38,
+          "current_block": 38
+        },
+        "unknownSchedule": {
+          "netuid": 65535,
+          "registered_at": 0,
+          "start_call_delay": 0,
+          "earliest_start_block": 0,
+          "current_block": 39
+        }
+      }
+    ]
+  },
+  "releasedSiltComparison": {
+    "distribution": "project-silt-cli==1.0.0rc3",
+    "publicGitHubRelease": "https://github.com/project-silt/silt/releases/tag/siltcli-1.0.0rc3-macos-arm64",
+    "officialWheel": "project_silt_cli-1.0.0rc3-py3-none-macosx_11_0_arm64.whl",
+    "verifiedSha256": "0c5d04effbd577602f995b3b43176225058ee6e3514ff303f25020781824971d",
+    "verifiedManifestSignature": true,
+    "pypiDistributionStatus": 404,
+    "stakeAddAcceptsNetuid": false,
+    "stakeRemoveAcceptsNetuid": false,
+    "subnetCreateRequiresTicker": true,
+    "sudoStartHelpExit": 2
+  }
+}

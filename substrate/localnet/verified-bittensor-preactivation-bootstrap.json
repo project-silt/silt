@@ -1,0 +1,296 @@
+{
+  "scenario": "upstream-preactivation-roster-first-owner-credit",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "cli": "11.0.1",
+  "netuid": 2,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "specVersion": 499,
+  "registration": 85,
+  "start": 152,
+  "firstEarningBlock": 153,
+  "schedule": {
+    "netuid": 2,
+    "registered_at": 85,
+    "start_call_delay": 0,
+    "earliest_start_block": 85,
+    "current_block": 88
+  },
+  "enrollment": {
+    "miner": [
+      {
+        "receipt": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x2ae71cf90ca62ceda05256d51722aaa76f091bcc09160e5b840b291985098e01",
+          "extrinsic_id": "103-0002",
+          "fee_tao": 0.000113294,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0xc0f9ff78f6c0a350f8370da88fc94d932ef574dfc0a8dc1032a9dd7d726bc695"
+          }
+        },
+        "checkedAt": 104,
+        "enrolledUid": 1
+      }
+    ],
+    "validator": [
+      {
+        "receipt": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x72cf3d13eb41b05655a9b1b84a47c02e36aacb40394acc454d57e0135a9afe02",
+          "extrinsic_id": "129-0002",
+          "fee_tao": 0.000113294,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0x297b2b438b24b05e7ee14784ff5a04a7502fed08edcf6e021326e32f95091116"
+          }
+        },
+        "checkedAt": 130,
+        "enrolledUid": 2
+      }
+    ]
+  },
+  "preactivation": {
+    "height": 130,
+    "block": "0x06e84f782698fd0a1c5c3fd694614cb50ab5db85b15da9e74048c7b6e8f433e5",
+    "firstEmissionBlock": null,
+    "epochConsensus": "Yuma",
+    "tempo": 10,
+    "permit": [
+      true,
+      false,
+      false
+    ],
+    "roles": {
+      "owner": {
+        "uid": 0,
+        "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "weights": [],
+        "stake": 0
+      },
+      "miner": {
+        "uid": 1,
+        "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+        "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+        "weights": [],
+        "stake": 0
+      },
+      "validator": {
+        "uid": 2,
+        "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+        "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+        "weights": [],
+        "stake": 0
+      }
+    }
+  },
+  "activationStates": {
+    "151": {
+      "SubtokenEnabled": false,
+      "FirstEmissionBlockNumber": null,
+      "SubnetAlphaOut": 0
+    },
+    "152": {
+      "SubtokenEnabled": true,
+      "FirstEmissionBlockNumber": 153,
+      "SubnetAlphaOut": 0
+    },
+    "153": {
+      "SubtokenEnabled": true,
+      "FirstEmissionBlockNumber": 153,
+      "SubnetAlphaOut": 1000000000
+    }
+  },
+  "immediatelyBefore": {
+    "height": 152,
+    "block": "0x67269ba28fa22ec0dc6112f1362c8398b01cb573427c7084b311562169b8acc0",
+    "firstEmissionBlock": 153,
+    "epochConsensus": "Yuma",
+    "tempo": 10,
+    "permit": [
+      true,
+      false,
+      false
+    ],
+    "roles": {
+      "owner": {
+        "uid": 0,
+        "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "weights": [],
+        "stake": 0
+      },
+      "miner": {
+        "uid": 1,
+        "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+        "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+        "weights": [],
+        "stake": 0
+      },
+      "validator": {
+        "uid": 2,
+        "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+        "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+        "weights": [],
+        "stake": 0
+      }
+    }
+  },
+  "firstOwnerPayout": {
+    "height": 153,
+    "block": "0x48a44f2eedcf5b753db5d8535b376b99d8080e4914804b244f05c3a9411fbbd1",
+    "firstEmissionBlock": 153,
+    "epochConsensus": "Yuma",
+    "tempo": 10,
+    "permit": [
+      true,
+      false,
+      false
+    ],
+    "roles": {
+      "owner": {
+        "uid": 0,
+        "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "weights": [],
+        "stake": 179995422
+      },
+      "miner": {
+        "uid": 1,
+        "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+        "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+        "weights": [],
+        "stake": 0
+      },
+      "validator": {
+        "uid": 2,
+        "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+        "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+        "weights": [],
+        "stake": 0
+      }
+    }
+  },
+  "creditedAlphaAtomic": {
+    "owner": 179995422,
+    "miner": 0,
+    "validator": 0
+  },
+  "finalizedHeadObserved": "0x2b97b7a1ba731d2052f161ca7a84023c72fca0b1739f10eb1612feb0cdb34f1a",
+  "noStakeOrWeightTransactionsSubmitted": true,
+  "precedingIndependentRun": {
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+    "registration": 85,
+    "start": 153,
+    "firstEarningBlock": 154,
+    "preactivation": {
+      "height": 125,
+      "block": "0x1637f91f4909f077337514e101105f59c02da1e47a4262dd3772864a66db4787",
+      "firstEmissionBlock": null,
+      "permit": [
+        true,
+        false,
+        false
+      ],
+      "roles": {
+        "owner": {
+          "uid": 0,
+          "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "weights": [],
+          "stake": 0
+        },
+        "miner": {
+          "uid": 1,
+          "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+          "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+          "weights": [],
+          "stake": 0
+        },
+        "validator": {
+          "uid": 2,
+          "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+          "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+          "weights": [],
+          "stake": 0
+        }
+      }
+    },
+    "immediatelyBefore": {
+      "height": 162,
+      "block": "0xfeea1dfaf4b761b81218242de1a6d99900f261b02e303353d6f74521fe39fcd3",
+      "firstEmissionBlock": 154,
+      "permit": [
+        true,
+        false,
+        false
+      ],
+      "roles": {
+        "owner": {
+          "uid": 0,
+          "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "weights": [],
+          "stake": 0
+        },
+        "miner": {
+          "uid": 1,
+          "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+          "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+          "weights": [],
+          "stake": 0
+        },
+        "validator": {
+          "uid": 2,
+          "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+          "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+          "weights": [],
+          "stake": 0
+        }
+      }
+    },
+    "firstOwnerPayout": {
+      "height": 163,
+      "block": "0xff41b992eca4e0ae2e6e3dd5feaba88d4d80adb09f92e94132574d0a8acf3648",
+      "firstEmissionBlock": 154,
+      "permit": [
+        true,
+        false,
+        false
+      ],
+      "roles": {
+        "owner": {
+          "uid": 0,
+          "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "weights": [],
+          "stake": 1799954220
+        },
+        "miner": {
+          "uid": 1,
+          "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+          "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+          "weights": [],
+          "stake": 0
+        },
+        "validator": {
+          "uid": 2,
+          "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+          "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+          "weights": [],
+          "stake": 0
+        }
+      }
+    },
+    "creditedAlphaAtomic": {
+      "owner": 1799954220,
+      "miner": 0,
+      "validator": 0
+    },
+    "finalizedHeadObserved": "0x7c8e9e09f7348e288af1df73dd8461db124345f40b3d4d48463361a39809b7c1"
+  }
+}

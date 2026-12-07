@@ -1,0 +1,402 @@
+{
+  "metadata": {
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "block": "0x5c97b9aa5f06b1733af7dd12a9904a673a31d2db809f76eca3bc4808ed83f111",
+    "height": 25,
+    "codeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+    "spec": 499,
+    "wrappedMetadataSha256": "586171a0ff9ee894aba5fd9bffc8a549922d9b8446e565bc3d1abb5c3f64e7cc"
+  },
+  "cli": "11.3.8",
+  "netuid": 2,
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "cases": {
+    "partial": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--netuid",
+        2,
+        "--amount-alpha",
+        "0.1",
+        "--no-mev-shield"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xa0caee8d6c022cf61ef241e2cc46888bc4d009c40277a85a3b730c837caeb339",
+        "extrinsic_id": "259-0002",
+        "fee_tao": 0.000388381
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 388381
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            100541880,
+            100000000,
+            2,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            100541880,
+            100000000,
+            2,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeMoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2,
+            100541880
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 388381,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3093833000,
+                "proof_size": 10959
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 258,
+        "block": "0x7d28b90dbef608cd97127caf2bd68bc1f3bf58f24c6559097efe44ff29151306",
+        "free": 97999130715,
+        "nonce": 1,
+        "originAlpha": 1992190755,
+        "destinationAlpha": 0,
+        "spot": 1005418808
+      },
+      "after": {
+        "height": 259,
+        "block": "0xa0caee8d6c022cf61ef241e2cc46888bc4d009c40277a85a3b730c837caeb339",
+        "free": 97998742334,
+        "nonce": 2,
+        "originAlpha": 1892190755,
+        "destinationAlpha": 100000000,
+        "spot": 1005418808
+      },
+      "feeRao": 388381
+    },
+    "unbacked": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--netuid",
+        2,
+        "--amount-alpha",
+        "0.1",
+        "--no-mev-shield"
+      ],
+      "tx": {
+        "success": false,
+        "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+        "block_hash": "0x614986f10f43520d5343f043f9a0349d2fba4958fc2745be8b0c42f930edb78a",
+        "extrinsic_id": "276-0002",
+        "fee_tao": 0.000388381,
+        "error": {
+          "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+          "name": "NotEnoughStakeToWithdraw",
+          "code": "insufficient_balance",
+          "remediation": "lower the amount or use the hotkey that actually holds the stake (`btcli stake list`); lock target and stake hotkey can differ",
+          "description": "An unstake, stake move, swap, or transfer requested more alpha than the hotkey-coldkey pair holds on that subnet. Compare the requested amount against that specific position (`btcli stake list`) \u2014 conviction locks are coldkey-wide, so stake may sit on a different hotkey than the lock target; move stake onto the origin hotkey first or pass the hotkey that actually holds the balance.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NotEnoughStakeToWithdraw"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 388381
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "actual_fee": 388381,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x09000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 2393833000,
+                "proof_size": 10959
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 275,
+        "block": "0xc096988a0796020b6766069eaf5d03ec16722ff2095fda4e321e0973e12688d9",
+        "free": 100000000000,
+        "nonce": 0,
+        "originAlpha": 0,
+        "destinationAlpha": 0,
+        "spot": 1005418808
+      },
+      "after": {
+        "height": 276,
+        "block": "0x614986f10f43520d5343f043f9a0349d2fba4958fc2745be8b0c42f930edb78a",
+        "free": 99999611619,
+        "nonce": 1,
+        "originAlpha": 0,
+        "destinationAlpha": 0,
+        "spot": 1005418808
+      },
+      "feeRao": 388381
+    },
+    "remainder": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--netuid",
+        2,
+        "--amount-alpha",
+        "all",
+        "--no-mev-shield"
+      ],
+      "tx": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x43eeedf659c13ded7d5dfeb35afcd95e8b5c17f8faf0134c8901df118316f920",
+        "extrinsic_id": "288-0002",
+        "fee_tao": 0.000388381
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 388381
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            1902444173,
+            1892190755,
+            2,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1902444173,
+            1892190755,
+            2,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeMoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2,
+            1902444173
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 388381,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 2743833000,
+                "proof_size": 10959
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 287,
+        "block": "0x585421f382d055d8e0cab2e8cdc61eb6bbee2e37c40ced30b4a39e2114bb2d3f",
+        "free": 97998742334,
+        "nonce": 2,
+        "originAlpha": 1892190755,
+        "destinationAlpha": 100000000,
+        "spot": 1005418808
+      },
+      "after": {
+        "height": 288,
+        "block": "0x43eeedf659c13ded7d5dfeb35afcd95e8b5c17f8faf0134c8901df118316f920",
+        "free": 97998353953,
+        "nonce": 3,
+        "originAlpha": 0,
+        "destinationAlpha": 1992190755,
+        "spot": 1005418808
+      },
+      "feeRao": 388381
+    }
+  },
+  "setup": {
+    "inclusions": [
+      {
+        "success": false,
+        "message": "The pool marked the extrinsic invalid after submission.",
+        "error": {
+          "message": "The pool marked the extrinsic invalid after submission.",
+          "name": "Invalid",
+          "code": "invalid_argument",
+          "remediation": "the pool marked the extrinsic invalid after submission; resign and resubmit with current nonce/era",
+          "description": "The pool marked the extrinsic invalid after submission.",
+          "docs_url": "https://www.bittensor.com/docs/errors/invalid-argument"
+        },
+        "data": {
+          "submission_outcome_unknown": true
+        }
+      },
+      {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x86ece776f65ca343d9b37adf2b4c0fb8d3df4d601d23f2efcd88ee116a6dd011",
+        "extrinsic_id": "217-0003",
+        "fee_tao": 0.001202935,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0x7b28b8b718133f9f70cf9ef708f787d3ab24c15d9fa3f4bf8c39a4e91e0c1093",
+          "shield_carrier_fee_rao": 113294,
+          "shield_inner_fee_rao": 1089641
+        }
+      }
+    ],
+    "confirmedAt": 219,
+    "uid": 1
+  }
+}

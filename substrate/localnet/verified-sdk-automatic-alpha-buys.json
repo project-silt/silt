@@ -1,0 +1,774 @@
+{
+  "scope": "Five disposable nodes on one local Docker host.",
+  "clientSource": "packaged executables and clients",
+  "image": "sha256:62c2b4cc70f76b9af553d304dba63022349c7c2f67883bf446fb92b514dde3ad",
+  "clientSha256": {
+    "siltcli": "72e6c45453c781a7678117f6ac470fa26580ad98b4a53172db48dbe3b78b8cea",
+    "silt_cli_status.py": "98c1da5e09f1b4c91882fec361adf0cba8645efc15a05b2be090133d78daebd9",
+    "sdk_wallet.py": "4e809813d0f6c6178288bae12c04f4f1795ab9f1f672cf042da446b7f33edc2b",
+    "sdk_custody.py": "20d6c59a70603f86daba6e071e23ffe01415b9bdcb2cd0fc4a644f73ef1afaf7",
+    "silt_nominations.py": "0ce36a03a3e2c4e97ef2b2165a202ecaa4277235799d50c3737ac866dc9647a8",
+    "silt_rewards.py": "d881f32585ac080f1b4c5bd59c458977873d097b1c95f4f59105fa5d551a959d",
+    "silt_subnet.py": "f1f29e3839696c6168ed2e4f6f5d418b25421dd3392e0007d3751be52c4e9870"
+  },
+  "rawSpecSha256": "77ae1706d7519d328643331ece116b432bfc1161751789708372d92a51069ce5",
+  "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+  "wallets": [
+    "5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk",
+    "5EN7epYuLJbKRqkGko2JZn6sfKhNcj5Vj85Wuk9s6Mwr9UQM",
+    "5E6s2w6ZVbXh7hY214FtaWRueUDKDKFCeuwixzJezgzsv8ys",
+    "5GyeK8XeNfcAj88soi1BVKfBpRDUs9kUC91d8MfpYdpEkQVo"
+  ],
+  "mining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+      "phase": "PoW",
+      "best": {
+        "height": 3,
+        "hash": "0xa3f0996791de8e69100e6099cb469366f9e0a5239ed4711c28e8a5d19f31241a"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725"
+      },
+      "snapshot": {
+        "height": 3,
+        "hash": "0xa3f0996791de8e69100e6099cb469366f9e0a5239ed4711c28e8a5d19f31241a",
+        "finalized": false
+      },
+      "firstElectionHeight": null,
+      "terminalMiningHeight": null,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 18000000,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 0,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "5f0e784f2a477377ad7819a838137877c59c25b90112e95f66a6a52406e747a3",
+        "signingKey": "5f0e784f2a477377ad7819a838137877c59c25b90112e95f66a6a52406e747a3",
+        "freeGrains": 500000000,
+        "bondedGrains": 0,
+        "nominatedGrains": 0,
+        "eligible": false,
+        "elected": false,
+        "signingFor": null,
+        "electedBackingGrains": 0,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 4,
+        "pendingRewards": [
+          {
+            "height": 4,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 4
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 3   Finalized block 0\nFinalized hash  0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725\nAccount and election state at provisional mined tip 3.\nWaiting for the first funded election (earliest block 20).\nCommittee  0 of 4 seats\nWallet     operator  5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk\nSpendable  0.5 SILT\nBonded     0 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 4)\nValidator  Not elected\nSigning    no recent finalized certificate available",
+    "miningWalletFiles": [
+      "account.json"
+    ]
+  },
+  "electionAnchor": "20:0x3ccc68f8aaf4dbf869d516d957d7730ecb0fa154f30c85126abe7c9bf69812e6",
+  "electedDuringMining": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+      "phase": "PoW",
+      "best": {
+        "height": 20,
+        "hash": "0x3ccc68f8aaf4dbf869d516d957d7730ecb0fa154f30c85126abe7c9bf69812e6"
+      },
+      "finalized": {
+        "height": 0,
+        "hash": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725"
+      },
+      "snapshot": {
+        "height": 20,
+        "hash": "0x3ccc68f8aaf4dbf869d516d957d7730ecb0fa154f30c85126abe7c9bf69812e6",
+        "finalized": false
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": 12034096,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "5f0e784f2a477377ad7819a838137877c59c25b90112e95f66a6a52406e747a3",
+        "signingKey": "5f0e784f2a477377ad7819a838137877c59c25b90112e95f66a6a52406e747a3",
+        "freeGrains": 2353000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 250000000,
+        "nextMaturityHeight": 21,
+        "pendingRewards": [
+          {
+            "height": 21,
+            "grains": 250000000
+          }
+        ],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 21
+      },
+      "signing": {
+        "observed": false,
+        "lastObservedHeight": null,
+        "phases": [],
+        "certificatesRead": 0,
+        "blocksChecked": 0,
+        "missingBodies": 0
+      },
+      "address": "5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoW\nBest block 20   Finalized block 0\nFinalized hash  0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725\nAccount and election state at provisional mined tip 20.\nFirst election at block 20. Terminal mining block 32.\nCommittee  4 of 4 seats\nWallet     operator  5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk\nSpendable  2.353 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nMining rewards awaiting maturity  0.25 SILT (next unlock at block 21)\nValidator  Elected\nSigning    no recent finalized certificate available"
+  },
+  "bonds": [
+    {
+      "state": "mined",
+      "height": 14,
+      "block": "0x8e9e813b65ab02e8ca34a8b780b6f9fc33a42ae203d9e101eee98149f1344e86",
+      "extrinsic_hash": "0x14c8ff7e49cd75bde003a80362d03d8a6c4464dd452689e20e801b66f87c1942",
+      "tx_id": "7f7828d0c8b4dd23a0e662be98ddc6c83cb12dc5cab220a073cf4985a6f5fac3",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 14,
+      "block": "0x8e9e813b65ab02e8ca34a8b780b6f9fc33a42ae203d9e101eee98149f1344e86",
+      "extrinsic_hash": "0x32425552279bfa111b5d6ecf0f9af1865908907fec8436f45117cda4cf40c833",
+      "tx_id": "2e0c319ef32f3b94df1c976f1824a41cc0dcda33022f7c6046ba4bf390bd8644",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 14,
+      "block": "0x8e9e813b65ab02e8ca34a8b780b6f9fc33a42ae203d9e101eee98149f1344e86",
+      "extrinsic_hash": "0x1642da6c19a0985cf786637335b0cef4cea569b101f8bd3f1c7299a318494763",
+      "tx_id": "417acbfad74f7277cc513524da576c10326381875fcc6b88bdffb5d19d9f2075",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    },
+    {
+      "state": "mined",
+      "height": 14,
+      "block": "0x8e9e813b65ab02e8ca34a8b780b6f9fc33a42ae203d9e101eee98149f1344e86",
+      "extrinsic_hash": "0x4b74bbd94d804ed6583f45d60b4335bd046b8bfbb08da85c86d38d671eea3f1e",
+      "tx_id": "5b812da394052960062d97d19a318d58ca898b18bfa56558ec2fa4b3e537d1b0",
+      "bond_grains": 150000000,
+      "fee_grains": 1000000
+    }
+  ],
+  "staking": {
+    "status": {
+      "chain": "Silt Testnet",
+      "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+      "phase": "PoS",
+      "best": {
+        "height": 34,
+        "hash": "0x0abc74a9fc4427232788f1ad77ffb50bd2dd34ccd4bf0ab1ca9989aaeef36044"
+      },
+      "finalized": {
+        "height": 34,
+        "hash": "0x0abc74a9fc4427232788f1ad77ffb50bd2dd34ccd4bf0ab1ca9989aaeef36044"
+      },
+      "snapshot": {
+        "height": 34,
+        "hash": "0x0abc74a9fc4427232788f1ad77ffb50bd2dd34ccd4bf0ab1ca9989aaeef36044",
+        "finalized": true
+      },
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "earliestElectionHeight": 20,
+      "earliestTerminalHeight": 32,
+      "nextMiningDifficulty": null,
+      "seats": 4,
+      "minimumBondGrains": 150000000,
+      "maturityBlocks": 1,
+      "electedCount": 4,
+      "minSigners": 3,
+      "minSigningStakeGrains": 450000000,
+      "account": {
+        "id": "5f0e784f2a477377ad7819a838137877c59c25b90112e95f66a6a52406e747a3",
+        "signingKey": "5f0e784f2a477377ad7819a838137877c59c25b90112e95f66a6a52406e747a3",
+        "freeGrains": 5728000000,
+        "bondedGrains": 150000000,
+        "nominatedGrains": 0,
+        "eligible": true,
+        "elected": true,
+        "signingFor": null,
+        "electedBackingGrains": 150000000,
+        "immatureGrains": 0,
+        "nextMaturityHeight": null,
+        "pendingRewards": [],
+        "maturityScanComplete": true,
+        "maturityCheckedThrough": 34
+      },
+      "signing": {
+        "observed": true,
+        "lastObservedHeight": 33,
+        "phases": [
+          "prepare",
+          "commit"
+        ],
+        "certificatesRead": 2,
+        "blocksChecked": 2,
+        "missingBodies": 0
+      },
+      "address": "5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk",
+      "walletName": "operator"
+    },
+    "display": "Silt Testnet  |  PoS\nBest block 34   Finalized block 34\nFinalized hash  0x0abc74a9fc4427232788f1ad77ffb50bd2dd34ccd4bf0ab1ca9989aaeef36044\nStaking started at block 33.\nCommittee  4 of 4 seats\nWallet     operator  5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk\nSpendable  5.728 SILT\nBonded     0.15 SILT  (minimum 0.15 SILT)\nValidator  Elected\nSigning    observed at finalized block 33 (prepare, commit)"
+  },
+  "handoff": {
+    "minedHeight": 32,
+    "minedHash": "0x7b177354fc151ee662beb337072c06d6178d6b787c8e8fc312fe609436860218",
+    "stakingHeight": 33,
+    "stakingHash": "0x4fd08027f2b8cd610b2b085d7ed155ce7e1a70fc19f5fe9de70cb38a5cb8df9f",
+    "powIssuedGrains": 8000000000,
+    "firstPosIssuedGrains": 250000000,
+    "agreeingNodes": 5
+  },
+  "automaticPurchases": {
+    "intervalBlocks": 12,
+    "firstFundingHeight": 65,
+    "firstFundingBlock": "0xde1cc7615f88cab324eb657189101c4b4b0c179a5369ea777e11c109c296845b",
+    "sharedFirstDue": 76,
+    "amountUnit": "one billionth of the named token",
+    "alpha": "VEC",
+    "askGrains": 15000000,
+    "siltGrainsPerLot": 1,
+    "alphaGrainsPerLot": 1,
+    "percent": 10,
+    "capGrains": 10000000,
+    "seller": "5EDLhpohwAxmus813ZaSw5gR6QiYURhVP63vcUKrsziK1gWk",
+    "setup": {
+      "registration": {
+        "height": 36,
+        "block": "0x4bc0fc7ba71525a4f8dae7b4e685a201de3f266a68629ce137cef0ce1d7c38e9",
+        "txId": "49c165b0adbf13b5fdf66446526b8e301091049b951c04eb325cdbf2a2f9dddf",
+        "extrinsicHash": "0x623db2fdbc0addfc5dc0e044f2cdae58306550a5f7edeb8115c4b285ae865f50",
+        "feeGrains": 1000000,
+        "nonce": 1
+      },
+      "assignment": {
+        "height": 37,
+        "block": "0xc8ea7a37bfcc1ba353580917bac9df04a22d06c63f9f208f4abc7fdc339a3374",
+        "txId": "0454699b24a4f2be033d21eafb0c0a54d053cc835068cb86f44996ea18573941",
+        "extrinsicHash": "0x9efb106c964ae161c2e67304c76368680a9424b8aed6076e8d44b245626ef4a7",
+        "feeGrains": 1000000,
+        "nonce": 2
+      },
+      "earnedAlpha": {
+        "height": 38,
+        "block": "0xdcf1613b3f54ad340d97f8483c7cc406b55d29537300b457de792dd7c3c1cb1c",
+        "txId": "8149614edeb0956f62683aa459db36d58163eadb0373dde475519ebf710af33b",
+        "extrinsicHash": "0x0c8ca09d03747fdfd792be06cb20e902d13735917d7c01011305f461b811096c",
+        "feeGrains": 1000000,
+        "nonce": 3
+      },
+      "ask": {
+        "height": 39,
+        "block": "0xc4375c95f54dd655bff7c5d942a9717ea5a928cbe6808eeb69f35be0636f5ca8",
+        "txId": "c8621cf378ace65b1ed2acb5b3f6c36fe98fa9552cbd9b5105f03daa50c6c90d",
+        "extrinsicHash": "0x448ac70da12ca213809c835430bc887c7832e8804d19727915f4a9fe5c3e4632",
+        "feeGrains": 1000000,
+        "nonce": 4
+      }
+    },
+    "holders": [
+      {
+        "account": "8ad26685e6962101ab3fc12cabcf263bb7833794eb2a967dcda0452248c9c8f4",
+        "address": "5FCiy45HC9w8rgxFB6UcDyJAKY4183QoaJv8GouUZ4xBocsY",
+        "funding": {
+          "height": 40,
+          "block": "0x7ded2c516f42fa4d6bfde4408cad5a2fdf491fa9d2003361c36f0d2888537c30",
+          "txId": "4021cf02956f7f70f75ebf05f7184643e0e8ee5ae52827d967696611630bc1c1",
+          "extrinsicHash": "0x0c3e06ac0c5d25cd2476f10f3da1678ae35d0689133b6370cd671d40f422c271",
+          "feeGrains": 1000000,
+          "nonce": 1
+        },
+        "plan": {
+          "height": 41,
+          "block": "0x43adca74485559e8911c32241867317e62916cd93cd3961a9ffc0a1642411ee3",
+          "txId": "ecd3ebebea121d70bf840f3fe218ae6014513382b11b0abfe7e4864904d0b98d",
+          "extrinsicHash": "0x1eb51a9caff9a73c4916f1c8bcd29f3d68cd94577c304f23db548ab1b7920e09",
+          "feeGrains": 1000000,
+          "nonce": 0
+        },
+        "nomination": {
+          "height": 49,
+          "block": "0x007d9e345ebc28c786fb8df3a64f5112eb5c5fd013a9051ae876bdefbb736d7c",
+          "txId": "8b8808e09af08aa3fc257fb2eb6b277758ef3ed72763fd90697f0cfd1ee5b939",
+          "extrinsicHash": "0xa88c3cde6ec668de649349389729d521c036c872518c4bff992b83a8bfb40af6",
+          "feeGrains": 1000000,
+          "nonce": 1
+        }
+      },
+      {
+        "account": "3df42164e75970929af48bca2aed9d3205f1dfa63965b8040899c8edb1196422",
+        "address": "5DTwJMWmdpMPHkbQdbJoMQ8QuUWREbEa6BdkeBatEueru7db",
+        "funding": {
+          "height": 40,
+          "block": "0x7ded2c516f42fa4d6bfde4408cad5a2fdf491fa9d2003361c36f0d2888537c30",
+          "txId": "1df49150d5c8c37a9d82daa64017967da6a44c4973f5c3c9cada19da727e7d54",
+          "extrinsicHash": "0xd1368d01eee8aa91883f2817a53727b810efeb5551f77191cffd714353bd0a1b",
+          "feeGrains": 1000000,
+          "nonce": 1
+        },
+        "plan": {
+          "height": 41,
+          "block": "0x43adca74485559e8911c32241867317e62916cd93cd3961a9ffc0a1642411ee3",
+          "txId": "ca6284cff5ba29a16407e875bdf98a1d93f8f6812cdb8b1e057ef2e7d52f167b",
+          "extrinsicHash": "0x785c1f20e9bb7dfff4249b2a64a316d199af3bfaf9a4ac5a683152e44c22aabe",
+          "feeGrains": 1000000,
+          "nonce": 0
+        },
+        "nomination": {
+          "height": 49,
+          "block": "0x007d9e345ebc28c786fb8df3a64f5112eb5c5fd013a9051ae876bdefbb736d7c",
+          "txId": "f6cf4be983c91cd27221327ef4c1892ab952e624f1fd53a001035599cf301d0b",
+          "extrinsicHash": "0xaa3410755e893e2d34365f0247bb407f92be36332e18e57c5b9f0ad77a86484a",
+          "feeGrains": 1000000,
+          "nonce": 1
+        }
+      },
+      {
+        "account": "9c833ac7827cf9b86b7e873b0a6bce8ef6f7053e98192bd8b0dd2ca35200d8f4",
+        "address": "5FbvJxowCncGXMCFrU5UELFc3VTEa88tVRWN1AZPgirx5kPT",
+        "funding": {
+          "height": 40,
+          "block": "0x7ded2c516f42fa4d6bfde4408cad5a2fdf491fa9d2003361c36f0d2888537c30",
+          "txId": "1613d22117659b8fd0052b6829d5f3f51c35d22ebb3faac53f5b6000c674d0c0",
+          "extrinsicHash": "0xa06c1d70758a340f65a869ec908c9a792abd91dec74d01c9b81e93c647fb57c6",
+          "feeGrains": 1000000,
+          "nonce": 1
+        },
+        "plan": {
+          "height": 41,
+          "block": "0x43adca74485559e8911c32241867317e62916cd93cd3961a9ffc0a1642411ee3",
+          "txId": "379183b66ba7754b028e50945b5b73a2bf8615c2f0950b26d77a06a429cadc12",
+          "extrinsicHash": "0xe9c83762e8ddacb75f34e5d8d378daf767ac796131eaae78ce14547d2f88d585",
+          "feeGrains": 1000000,
+          "nonce": 0
+        },
+        "nomination": {
+          "height": 49,
+          "block": "0x007d9e345ebc28c786fb8df3a64f5112eb5c5fd013a9051ae876bdefbb736d7c",
+          "txId": "37968da021b1fb607d1f55f3a6f95e25069881e2cdcdbef7b0f2ffa65bcc8e52",
+          "extrinsicHash": "0x0ae225443ae044189e1c65d09cafb6e31beb6078f18f5e7cdc09fe15803fb96d",
+          "feeGrains": 1000000,
+          "nonce": 1
+        }
+      }
+    ],
+    "firstFundingQueue": [
+      "3df42164e75970929af48bca2aed9d3205f1dfa63965b8040899c8edb1196422",
+      "8ad26685e6962101ab3fc12cabcf263bb7833794eb2a967dcda0452248c9c8f4",
+      "9c833ac7827cf9b86b7e873b0a6bce8ef6f7053e98192bd8b0dd2ca35200d8f4"
+    ],
+    "cycles": [
+      {
+        "firstExecutionHeight": 76,
+        "startingHash": "0x56006d983681366ec505fdc35dabb5b4eea1ff306067f0f0b7aff1503ee299cc",
+        "agreeingPeers": 5,
+        "outcomes": [
+          {
+            "account": "3df42164e75970929af48bca2aed9d3205f1dfa63965b8040899c8edb1196422",
+            "address": "5DTwJMWmdpMPHkbQdbJoMQ8QuUWREbEa6BdkeBatEueru7db",
+            "block": "0x397681fc132f7551b5637004141b325b61f89e6b2bc81c355f79e7c84f09738f",
+            "reserved": 10000000,
+            "freeSiltBefore": 201333337,
+            "freeSiltAfter": 218000004,
+            "stakingReward": 16666667,
+            "alphaBefore": 0,
+            "alphaAfter": 10000000,
+            "nonce": 2,
+            "asksRemaining": 5000000,
+            "blockExtrinsics": 1,
+            "bought": 10000000,
+            "height": 76,
+            "refunded": 0,
+            "spent": 10000000
+          },
+          {
+            "account": "8ad26685e6962101ab3fc12cabcf263bb7833794eb2a967dcda0452248c9c8f4",
+            "address": "5FCiy45HC9w8rgxFB6UcDyJAKY4183QoaJv8GouUZ4xBocsY",
+            "block": "0x444619e6d3aed8540eea20ce023680f7ee525f9a1be530e60201534aac8a78bd",
+            "reserved": 10000000,
+            "freeSiltBefore": 218000004,
+            "freeSiltAfter": 239666671,
+            "stakingReward": 16666667,
+            "alphaBefore": 0,
+            "alphaAfter": 5000000,
+            "nonce": 2,
+            "asksRemaining": 0,
+            "blockExtrinsics": 1,
+            "bought": 5000000,
+            "height": 77,
+            "refunded": 5000000,
+            "spent": 5000000
+          },
+          {
+            "account": "9c833ac7827cf9b86b7e873b0a6bce8ef6f7053e98192bd8b0dd2ca35200d8f4",
+            "address": "5FbvJxowCncGXMCFrU5UELFc3VTEa88tVRWN1AZPgirx5kPT",
+            "block": "0x1e3562d6b3ad9cca35a7c0e08c446d66fb03e22e67ec9cb19753630b6c57c1bf",
+            "reserved": 10000000,
+            "freeSiltBefore": 234666658,
+            "freeSiltAfter": 261333324,
+            "stakingReward": 16666666,
+            "alphaBefore": 0,
+            "alphaAfter": 0,
+            "nonce": 2,
+            "asksRemaining": 0,
+            "blockExtrinsics": 1,
+            "bought": 0,
+            "height": 78,
+            "refunded": 10000000,
+            "spent": 0
+          }
+        ],
+        "startingCustody": {
+          "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+          "block": "0x56006d983681366ec505fdc35dabb5b4eea1ff306067f0f0b7aff1503ee299cc",
+          "state_root": "0x145913f625a1c2e7a5c1bbe836f09ecc052b2c826d9c46482e088f79e3926f5b",
+          "storage_rows": {
+            "Silt.TerminalPow": 1,
+            "Silt.PowIssued": 1,
+            "Silt.PosIssued": 1,
+            "Silt.Free": 7,
+            "Silt.Bonds": 4,
+            "Silt.Nominees": 3,
+            "SiltTransactions.NativeTotals": 1,
+            "SiltSubnets.Networks": 1,
+            "SiltSubnets.Holdings": 1,
+            "SiltMarket.Books": 1,
+            "Silt.NativeBurned": 1,
+            "SiltRewardBuy.Plans": 3,
+            "SiltRewardBuy.Escrow": 1,
+            "SiltRewardBuy.Queue": 3,
+            "SiltRewardBuy.Head": 1,
+            "SiltRewardBuy.Tail": 1
+          },
+          "height": 75,
+          "last_mining_height": 32,
+          "pow_issued": 8000000000,
+          "pos_issued": 10750000000,
+          "burned": 1000000000,
+          "existing": 17750000000,
+          "custody": {
+            "liquid": 16970000000,
+            "bonded": 600000000,
+            "nominated": 150000000,
+            "immature": 0,
+            "unbonding": 0,
+            "bids": 0,
+            "service_reserves": 0,
+            "fee_grants": 0,
+            "reward_purchases": 30000000
+          },
+          "funded_positions": {
+            "candidates": 4,
+            "nominators": 3
+          },
+          "subnets": {
+            "VEC": {
+              "issued": 250000000,
+              "lot": 1,
+              "tasks": 0,
+              "liquid": 235000000,
+              "asks": 15000000,
+              "services": 0,
+              "staked": 0
+            }
+          }
+        },
+        "endingCustody": {
+          "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+          "block": "0x1e3562d6b3ad9cca35a7c0e08c446d66fb03e22e67ec9cb19753630b6c57c1bf",
+          "state_root": "0xac39107a8d3c3dd9249059a08d0323c90bf40eefe49a036630d87312313f0be9",
+          "storage_rows": {
+            "Silt.TerminalPow": 1,
+            "Silt.PowIssued": 1,
+            "Silt.PosIssued": 1,
+            "Silt.Free": 7,
+            "Silt.Bonds": 4,
+            "Silt.Nominees": 3,
+            "SiltTransactions.NativeTotals": 1,
+            "SiltSubnets.Networks": 1,
+            "SiltSubnets.Holdings": 3,
+            "SiltMarket.Books": 1,
+            "Silt.NativeBurned": 1,
+            "SiltRewardBuy.Plans": 3,
+            "SiltRewardBuy.Escrow": 1,
+            "SiltRewardBuy.Queue": 2,
+            "SiltRewardBuy.Head": 1,
+            "SiltRewardBuy.Tail": 1
+          },
+          "height": 78,
+          "last_mining_height": 32,
+          "pow_issued": 8000000000,
+          "pos_issued": 11500000000,
+          "burned": 1000000000,
+          "existing": 18500000000,
+          "custody": {
+            "liquid": 17745000001,
+            "bonded": 600000000,
+            "nominated": 150000000,
+            "immature": 0,
+            "unbonding": 0,
+            "bids": 0,
+            "service_reserves": 0,
+            "fee_grants": 0,
+            "reward_purchases": 4999999
+          },
+          "funded_positions": {
+            "candidates": 4,
+            "nominators": 3
+          },
+          "subnets": {
+            "VEC": {
+              "issued": 250000000,
+              "lot": 1,
+              "tasks": 0,
+              "liquid": 250000000,
+              "asks": 0,
+              "services": 0,
+              "staked": 0
+            }
+          }
+        },
+        "sellerStakingReward": 150000000,
+        "sellerFreeSiltIncrease": 165000000
+      },
+      {
+        "firstExecutionHeight": 88,
+        "startingHash": "0x97247d8b5050872ccef243c3bac4054287cb81111a3ac2597f8c06f418a30486",
+        "agreeingPeers": 5,
+        "outcomes": [
+          {
+            "account": "3df42164e75970929af48bca2aed9d3205f1dfa63965b8040899c8edb1196422",
+            "address": "5DTwJMWmdpMPHkbQdbJoMQ8QuUWREbEa6BdkeBatEueru7db",
+            "block": "0x694da67da2e13fa1fad7a1aa52410a03c67fa87b9ec2fdc4f7ac63d61fdfd283",
+            "reserved": 10000000,
+            "freeSiltBefore": 391333341,
+            "freeSiltAfter": 418000008,
+            "stakingReward": 16666667,
+            "alphaBefore": 10000000,
+            "alphaAfter": 10000000,
+            "nonce": 2,
+            "asksRemaining": 0,
+            "blockExtrinsics": 1,
+            "bought": 0,
+            "height": 88,
+            "refunded": 10000000,
+            "spent": 0
+          },
+          {
+            "account": "8ad26685e6962101ab3fc12cabcf263bb7833794eb2a967dcda0452248c9c8f4",
+            "address": "5FCiy45HC9w8rgxFB6UcDyJAKY4183QoaJv8GouUZ4xBocsY",
+            "block": "0x7d726d9db858916526e7d87f0dc02dbefdac61a7d96247f28eaa9b8f207b14c6",
+            "reserved": 10000000,
+            "freeSiltBefore": 413000008,
+            "freeSiltAfter": 439666675,
+            "stakingReward": 16666667,
+            "alphaBefore": 5000000,
+            "alphaAfter": 5000000,
+            "nonce": 2,
+            "asksRemaining": 0,
+            "blockExtrinsics": 1,
+            "bought": 0,
+            "height": 89,
+            "refunded": 10000000,
+            "spent": 0
+          },
+          {
+            "account": "9c833ac7827cf9b86b7e873b0a6bce8ef6f7053e98192bd8b0dd2ca35200d8f4",
+            "address": "5FbvJxowCncGXMCFrU5UELFc3VTEa88tVRWN1AZPgirx5kPT",
+            "block": "0x268ee15acf6580a1257570bf609d8ae4b21eb4350b60ab90002b07507da44de1",
+            "reserved": 10000000,
+            "freeSiltBefore": 434666650,
+            "freeSiltAfter": 461333316,
+            "stakingReward": 16666666,
+            "alphaBefore": 0,
+            "alphaAfter": 0,
+            "nonce": 2,
+            "asksRemaining": 0,
+            "blockExtrinsics": 1,
+            "bought": 0,
+            "height": 90,
+            "refunded": 10000000,
+            "spent": 0
+          }
+        ],
+        "startingCustody": {
+          "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+          "block": "0x97247d8b5050872ccef243c3bac4054287cb81111a3ac2597f8c06f418a30486",
+          "state_root": "0x93b318fc073a94d48207ee05c1af8b2ffeca137347b00ad756d52db839a2968c",
+          "storage_rows": {
+            "Silt.TerminalPow": 1,
+            "Silt.PowIssued": 1,
+            "Silt.PosIssued": 1,
+            "Silt.Free": 7,
+            "Silt.Bonds": 4,
+            "Silt.Nominees": 3,
+            "SiltTransactions.NativeTotals": 1,
+            "SiltSubnets.Networks": 1,
+            "SiltSubnets.Holdings": 3,
+            "SiltMarket.Books": 1,
+            "Silt.NativeBurned": 1,
+            "SiltRewardBuy.Plans": 3,
+            "SiltRewardBuy.Escrow": 1,
+            "SiltRewardBuy.Queue": 3,
+            "SiltRewardBuy.Head": 1,
+            "SiltRewardBuy.Tail": 1
+          },
+          "height": 87,
+          "last_mining_height": 32,
+          "pow_issued": 8000000000,
+          "pos_issued": 13750000000,
+          "burned": 1000000000,
+          "existing": 20750000000,
+          "custody": {
+            "liquid": 19970000000,
+            "bonded": 600000000,
+            "nominated": 150000000,
+            "immature": 0,
+            "unbonding": 0,
+            "bids": 0,
+            "service_reserves": 0,
+            "fee_grants": 0,
+            "reward_purchases": 30000000
+          },
+          "funded_positions": {
+            "candidates": 4,
+            "nominators": 3
+          },
+          "subnets": {
+            "VEC": {
+              "issued": 250000000,
+              "lot": 1,
+              "tasks": 0,
+              "liquid": 250000000,
+              "asks": 0,
+              "services": 0,
+              "staked": 0
+            }
+          }
+        },
+        "endingCustody": {
+          "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+          "block": "0x268ee15acf6580a1257570bf609d8ae4b21eb4350b60ab90002b07507da44de1",
+          "state_root": "0x4fec76cdf3e4cbe967a711349c27c14a4c067d2d92e46deb2196185f825adee7",
+          "storage_rows": {
+            "Silt.TerminalPow": 1,
+            "Silt.PowIssued": 1,
+            "Silt.PosIssued": 1,
+            "Silt.Free": 7,
+            "Silt.Bonds": 4,
+            "Silt.Nominees": 3,
+            "SiltTransactions.NativeTotals": 1,
+            "SiltSubnets.Networks": 1,
+            "SiltSubnets.Holdings": 3,
+            "SiltMarket.Books": 1,
+            "Silt.NativeBurned": 1,
+            "SiltRewardBuy.Plans": 3,
+            "SiltRewardBuy.Escrow": 1,
+            "SiltRewardBuy.Queue": 2,
+            "SiltRewardBuy.Head": 1,
+            "SiltRewardBuy.Tail": 1
+          },
+          "height": 90,
+          "last_mining_height": 32,
+          "pow_issued": 8000000000,
+          "pos_issued": 14500000000,
+          "burned": 1000000000,
+          "existing": 21500000000,
+          "custody": {
+            "liquid": 20744999999,
+            "bonded": 600000000,
+            "nominated": 150000000,
+            "immature": 0,
+            "unbonding": 0,
+            "bids": 0,
+            "service_reserves": 0,
+            "fee_grants": 0,
+            "reward_purchases": 5000001
+          },
+          "funded_positions": {
+            "candidates": 4,
+            "nominators": 3
+          },
+          "subnets": {
+            "VEC": {
+              "issued": 250000000,
+              "lot": 1,
+              "tasks": 0,
+              "liquid": 250000000,
+              "asks": 0,
+              "services": 0,
+              "staked": 0
+            }
+          }
+        },
+        "sellerStakingReward": 150000000,
+        "sellerFreeSiltIncrease": 150000000
+      }
+    ]
+  },
+  "profilesAtGenesis": {
+    "scope": "Each packaged Wasm on its own fresh observer with Docker networking disabled. Queried at finalized genesis via SiltApi_holder_query. Matched each genesis :code storage hash to the selected artifact.",
+    "profiles": {
+      "normal": {
+        "wasmArtifact": "runtime.wasm",
+        "wasmSha256": "d8f586ec4ecd92760a8777b0fafded1b2e1c8727c772d95d2284bd2669a4f0dc",
+        "onChainCodeBlake2b256": "0xc0ff42ed59e3f2523e95e014d29fc9ee4875285edf7a928f87645d5bc7e960a0",
+        "rawSpecSha256": "3def67747296a7960b9d32024a15fb95986879660dac08ece68f702ace302bf7",
+        "genesis": "0x66bb6707618c1757cd310ed91cdf4b48d382fee767fc6d8a6681b65578b30c90",
+        "genesisStateRoot": "0x21deb3d7f0b4036bd98d81429175f5d8cf02091be16461b36627ac20ba73673b",
+        "finalizedHeight": 0,
+        "rewardBuyIntervalBlocks": 28800,
+        "parametersSha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793"
+      },
+      "short": {
+        "wasmArtifact": "reward-buy-localnet-12.wasm",
+        "wasmSha256": "e12010a3d8df4c30de103be92d84b4917ec90567c6c8f9b6be505ff11b19489f",
+        "onChainCodeBlake2b256": "0x718f1143e47b2738b8f6377d024f8b36662acbcf80f3910afd976439d2a870b7",
+        "rawSpecSha256": "77ae1706d7519d328643331ece116b432bfc1161751789708372d92a51069ce5",
+        "genesis": "0x014d2b3b3475c55710a8097991db14254e559e75458ffc2eb745d216e4fdd725",
+        "genesisStateRoot": "0x15d46633d375a7d7df19e4588c6c230eb82d168598df4f5ad6ee151f4b685315",
+        "finalizedHeight": 0,
+        "rewardBuyIntervalBlocks": 12,
+        "parametersSha256": "6f5ec0558f71c59c34b2e3bdc0979ee50727e19ab98d7c74e940e7a961d13793"
+      }
+    }
+  }
+}

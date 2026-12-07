@@ -1,0 +1,62 @@
+{
+  "genesis": "0x700651eb4a53012f36de67f4c92814e9e376db73f3005762f764b7bdda718149",
+  "runtime": 38,
+  "runtimeCode": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+  "image": "sha256:8017e044d0421776fc24ad33dd31898771bd59f64694a6553fdc4c7f2d1a3c05",
+  "signedGradeSha256": "b8a95c8c10dd32ed4ac48eee637f0c279a71ea7f2342e8f0ab6278af006bfe93",
+  "bundleDigest": "8459f33e42ba18c27e0e8ae78418ba9f87894ab31279e43b802ca51c57fdb66d",
+  "commit": {
+    "height": 71,
+    "block": "0xe14d90edf7324089739fe3a9f95a6561ab30b19a4e7e9b6f89c46a58b3545d60",
+    "extrinsic_hash": "0x723860291bbc4cd4a69a1764b8851fae76c288e1982330fda323db66720bf6a6"
+  },
+  "reveal": {
+    "height": 79,
+    "block": "0x12e5ec7f86044f3538f0cfb4bd66f7cf66c3786ff58aff13f50adf0bf35370ef",
+    "extrinsic_hash": "0x8148ba06ed93ebd5ecd54c9500ea090dd52fb9e748aa8904e8f79e3776219f83"
+  },
+  "settlement": 90,
+  "paid": {
+    "owner": {
+      "uid": 0,
+      "before": 3116666666,
+      "after": 3656666666,
+      "mining": 0,
+      "dividend": 0,
+      "ownerReward": 540000000
+    },
+    "miner": {
+      "uid": 1,
+      "before": 546666667,
+      "after": 1776666667,
+      "mining": 1230000000,
+      "dividend": 0,
+      "ownerReward": 0
+    },
+    "validator": {
+      "uid": 2,
+      "before": 1876666667,
+      "after": 3106666667,
+      "mining": 0,
+      "dividend": 1230000000,
+      "ownerReward": 0
+    }
+  },
+  "gradeUpdated": 71,
+  "validatorNonceAfterFirst": 2,
+  "validatorNonceAfterRetry": 2,
+  "sameWork": true,
+  "samePayout": true,
+  "reconstructedAfterLostResult": true,
+  "originalExpiry": 1796517616,
+  "originalRoundCheckpoint": [
+    67,
+    "0x00511931b2175ceae22592174ee0800552f43680b981c54271ff0bd3e5787d46"
+  ],
+  "freshProbeCheckedAt": 1796517648,
+  "sameJobsAndBundleAfterExpiry": true,
+  "matchedFinalityVotes": {
+    "prepare": 3,
+    "commit": 4
+  }
+}

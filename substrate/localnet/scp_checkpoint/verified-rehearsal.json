@@ -1,0 +1,96 @@
+{
+  "scope": "One independent shadow vote on private v38's finalized block hash; fixed trust graph, in-memory SCP.",
+  "sourceReceipt": "verified-private-v38-worker-grade-handoff.json",
+  "sourceReceiptSha256": "b9deebd4711afad12a84aaaf94a6131ad87b0abcaace765a3f095716965913fa",
+  "genesis": "0x5d982a833a779452d144ae5a6f16c0bb0a4931a75ff46de69a5ad4da5a6a0536",
+  "runtime": 38,
+  "runtimeCode": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+  "sourceFinalizedHeight": 102,
+  "expectedValue": "0x6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff",
+  "goConsensusSources": {
+    "candidates.go": "435e3dbe5689a2abf6e0a76bd59f99cd5dfc1c35a0897fb8bfd84c158c300378",
+    "envelope.go": "9e9932270b85135898030f6737576d769ea1ccefab084ed5a1a0b9aa55171529",
+    "go.mod": "6fc114abd74ac04cc1e2adff72c304a954d5cc5ad142a1505bb8050be9e19f8c",
+    "go.sum": "db5f6651af1766d99782a4089433ba1524a08694ff5b64a89d639be8778eeea1",
+    "main.go": "ecb7ff73ed97a8feb1130a927087e0852b53679df6c7b2453265fa006ec6c76b",
+    "main_test.go": "7c94a909c3b3eec62c44647a43709c2cb5ba38764585fd5fa038d333637f2301"
+  },
+  "goVersion": "go version go1.27.4 darwin/arm64",
+  "nodeVersion": "v26.5.0",
+  "goTestsPassed": [
+    "TestExportPrivateCheckpoint",
+    "TestEnvelopeBindsStatementAndSender",
+    "TestFounderLossQuorumLossAndRecovery",
+    "TestDissentingNomination",
+    "TestWinnerCanDifferFromDefaultNomination",
+    "TestRejectsInvalidValueInEachSCPPhase"
+  ],
+  "goSlot": {
+    "height": 1,
+    "parent": "0000000000000000000000000000000000000000000000000000000000000000",
+    "value": "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff",
+    "status": "externalized",
+    "externalized_by": [
+      "v1",
+      "v2",
+      "v3",
+      "v4",
+      "v5"
+    ],
+    "phase_messages": {
+      "confirm": 5,
+      "externalize": 5,
+      "nominate": 10,
+      "nominate_prepare": 10,
+      "prepare": 5
+    },
+    "verified_mldsa65_deliveries": 140,
+    "elapsed_ms": 174,
+    "signed_nomination_values": {
+      "v1": [
+        "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff"
+      ],
+      "v2": [
+        "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff"
+      ],
+      "v3": [
+        "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff"
+      ],
+      "v4": [
+        "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff"
+      ],
+      "v5": [
+        "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff"
+      ]
+    }
+  },
+  "separateNodeVerification": {
+    "slot": 1,
+    "value": "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff",
+    "signedBy": [
+      "v1",
+      "v2",
+      "v3",
+      "v4",
+      "v5"
+    ]
+  },
+  "controlsRejected": [
+    "four genuine votes",
+    "repeated vote",
+    "different pinned session",
+    "different pinned slot",
+    "different pinned value",
+    "substituted validator keys",
+    "one key at two roster positions",
+    "different signed network",
+    "earlier phase",
+    "different quorum threshold",
+    "different signed candidate",
+    "altered signature"
+  ],
+  "rosterSha256": "75d7bf06230a8cf8a646ad9c1706a97f7481f1300842f4422dd694a8c0dda3d2",
+  "certificateSha256": "c5003c53dc5f2418011ba8bcb7b87a27d82c2592a5a12f5830612e5328f1cebf",
+  "verifierSha256": "0e9b8d55d34b40a10bc1d2628c07b9fe90cbda400ef29dfa885860f2cfd03803",
+  "passed": true
+}

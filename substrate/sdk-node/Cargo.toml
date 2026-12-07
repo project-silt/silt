@@ -5,6 +5,19 @@ edition = "2021"
 license = "Apache-2.0"
 publish = false
 
+[features]
+localnet-delayed-commit = []
+private-scp = ["silt-consensus/private-scp", "silt-runtime/private-scp-v39"]
+private-scp-fixture = ["private-scp"]
+private-scp-v40 = ["private-scp", "silt-runtime/private-scp-v40"]
+mainnet-scp-v45 = ["private-scp-v45", "silt-runtime/mainnet-scp-v45"]
+private-scp-v45 = ["private-scp-v44", "silt-runtime/private-scp-v45"]
+private-scp-v44 = ["private-scp-v43", "silt-runtime/private-scp-v44"]
+private-scp-v43 = ["private-scp-v41", "silt-runtime/private-scp-v43"]
+private-scp-v42 = ["private-scp-v41", "silt-runtime/private-scp-v42"]
+private-scp-v41 = ["private-scp-v40", "silt-runtime/private-scp-v41"]
+steward-wire = ["silt-runtime/steward-wire"]
+
 [dependencies]
 async-trait = "0.1"
 async-channel = "1.9"
@@ -25,14 +38,14 @@ sc-transaction-pool = "=50.0.0"
 sc-transaction-pool-api = "=49.0.0"
 serde_json = "1"
 silt-consensus = { path = "../consensus" }
-silt-runtime = { path = "../runtime", features = ["sdk"] }
+silt-runtime = { path = "../runtime", features = ["sdk", "finality-wire", "key-migration-wire", "slot-wire", "staking-payee-wire", "subnet-start-wire", "serving-wire"] }
 sp-api = "=45.0.0"
 sp-blockchain = "=48.0.0"
 sp-consensus = "=0.51.0"
 sp-core = "=44.0.0"
 sp-io = "=50.0.0"
 sp-runtime = "=50.0.0"
-tokio = { version = "1", features = ["rt", "time"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
 
 [dev-dependencies]
 sc-client-db = { version = "=0.57.0", default-features = false }
@@ -40,3 +53,18 @@ tempfile = "3"
 
 [profile.dev]
 debug = 0
+
+# Backport the upstream Hickory 0.26 integrations to this SDK's libp2p Core ABI.
+[patch.crates-io]
+litep2p = { path = "vendor/litep2p-0.17.0" }
+sc-network = { path = "vendor/sc-network-0.62.0" }
+libp2p-dns = { path = "vendor/libp2p-dns" }
+libp2p-mdns = { path = "vendor/libp2p-mdns" }
+
+[[example]]
+name = "seed_private_scp_fixture"
+required-features = ["private-scp-fixture"]
+
+[[example]]
+name = "seed_archive_boundary"
+required-features = ["private-scp-fixture"]

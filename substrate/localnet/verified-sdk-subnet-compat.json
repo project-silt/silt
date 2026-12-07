@@ -1,0 +1,246 @@
+{
+  "genesis": "0x85cffb0b611f2a67a90239aee85871cbe6d3e9739ef0797baa3fa6f4763dbfed",
+  "image": "sha256:2e7bff1eeb79f044ea7909b60104829cbb5c930ee82106e83a44897279ed4ade",
+  "runtime": 16,
+  "bittensor": "9.12.2",
+  "bittensorWallet": "4.0.1",
+  "netuid": 1,
+  "registration": {
+    "height": 39,
+    "block": "0x6aa9a792c210ba7bb29b352803d64cfb5a0f4df9c4dce1c645db21bf5a1bcd3a",
+    "tx_id": "5f034a0c5648ecfef3de6937ed96fa4d00a1e4d2184ce37f64d48a4b48f024fa",
+    "extrinsic_hash": "0x4051e67214dc201719c654154539f81604253fb9873901be171e2bb34f823ea5"
+  },
+  "roles": {
+    "miner": {
+      "hotkey": "5HHMEcQtjC1k7wRTEMpCH6cxPQu77DZBhSFFmzzRQ1wZ9BLF",
+      "coldkey": "5G1PDbLkVRfWoFCG7Gd4U8n7mTfEK1LJvthefAnVJx6dVZkC",
+      "uid": 0,
+      "registration": {
+        "height": 41,
+        "block": "0x48ea83b44521475ddfc92032bae4f0734f46ccc59ea352b9288f4e5f2de93267",
+        "tx_id": "c1a1cd083857d0d13e4d3bc9731f2efc6dd74da4f0adce0ca07ec79f8c2095ff",
+        "extrinsic_hash": "0x69d309cce11b001f94752c29955d93a896f3d3e643def60bb747898085129f6c"
+      },
+      "stakingAddress": "5ExdthADG7i9VerbfbZ91Hupksmg4MdfnBaHw5gZ125dxDhr",
+      "before": 1537500000,
+      "after": 2562500000,
+      "minerGrains": 1025000000,
+      "dividendGrains": 0,
+      "metagraphEmission": 1.024999976158142,
+      "validatorTrust": 0.0
+    },
+    "validator": {
+      "hotkey": "5CyhwgNnvtAkbWXxonCXLSvhyqRuigcaKgozQQ2j6YScBcfG",
+      "coldkey": "5FTimZuN6Ex43WVKD1Ey62R7zuHzGvhkooPBeyv2AiEf3SDW",
+      "uid": 1,
+      "registration": {
+        "height": 43,
+        "block": "0x04cb877d894e10945b9552962557a4d09b7bfecb3ef6769044bf0689892d7df3",
+        "tx_id": "4542b86a43a4d5dcd457167137ba8b4d8955d9e177b9dae5830b78ef969016b9",
+        "extrinsic_hash": "0x2d261e81867c0dc3f5c08d502f14254de541bf935ef8a3ded9456c4f1ed38b97"
+      },
+      "stakingAddress": "5FQ2hZtNAXumb19pEfgenzsqCRsYAjpDVSMJVanQ1tH5srFN",
+      "before": 1537500000,
+      "after": 2562500000,
+      "minerGrains": 0,
+      "dividendGrains": 1025000000,
+      "metagraphEmission": 1.024999976158142,
+      "validatorTrust": 1.0
+    }
+  },
+  "work": {
+    "work": {
+      "challenge": "0xd381cc0e0b5b1fe47b4a7da4daca8c68a27c134d5c897cf394db929c121ba012",
+      "terms": [
+        3,
+        -5,
+        40978
+      ],
+      "answer": 40976,
+      "miner": "5HHMEcQtjC1k7wRTEMpCH6cxPQu77DZBhSFFmzzRQ1wZ9BLF",
+      "validator": "5CyhwgNnvtAkbWXxonCXLSvhyqRuigcaKgozQQ2j6YScBcfG",
+      "request": {
+        "message": "1796095684417929047.5CyhwgNnvtAkbWXxonCXLSvhyqRuigcaKgozQQ2j6YScBcfG.5HHMEcQtjC1k7wRTEMpCH6cxPQu77DZBhSFFmzzRQ1wZ9BLF.38071cfa-ed37-11f1-aebd-4ecf3aafd2e3.a69d1746a9c4eaf1aae71e6394294692aa80ddf0127f7cd3e721256fe2bad272",
+        "signature": "0xa034758eb4d6f11f2c47ff69ca00e67347c541cffdea2df572ebcff74afd9f57f64f900ebf3161eae312265c63c5ca1a5097cdf437d58e6f30562e90c1c52b8a",
+        "body_hash": "a69d1746a9c4eaf1aae71e6394294692aa80ddf0127f7cd3e721256fe2bad272"
+      },
+      "answer_signature": "2a3038c1c8130afacfe3707f0c871b504f7c83cb213b7ccad5a23c1b48d75c40630456e5070becb7df1e8c233c681ed646e07c4431ee7ad688f8e413c2fb108a",
+      "bittensor": "10.3.0"
+    },
+    "endpoint": {
+      "ip": "172.18.0.2",
+      "port": 8091,
+      "version": 10003000,
+      "ip_type": 4,
+      "hotkey": "5HHMEcQtjC1k7wRTEMpCH6cxPQu77DZBhSFFmzzRQ1wZ9BLF",
+      "coldkey": "5G1PDbLkVRfWoFCG7Gd4U8n7mTfEK1LJvthefAnVJx6dVZkC",
+      "protocol": 4
+    },
+    "score": 1,
+    "miner_uid": 0,
+    "serve": {
+      "tx_id": "6dce97ddf95e6b95f2d93d867e642ede2548013b8d2fb90c6c757f252da69432",
+      "block": "0xd381cc0e0b5b1fe47b4a7da4daca8c68a27c134d5c897cf394db929c121ba012",
+      "height": 60,
+      "extrinsic_hash": "0xb83b19e7b25ce4e6372de7863ac85e2ad96ffde99bdff1de97e313baf12ce269"
+    },
+    "validator_uid": 1,
+    "weights": {
+      "tx_id": "3e2d372eb4d2bf748c72853f20fc1a87bec478c79ae94037452ee6abb9aab15c",
+      "block": "0xee39d3dd1b43f46896163f43a3ae531277629314ac7ab753d435a91e105e8319",
+      "height": 62,
+      "extrinsic_hash": "0x96d5c2f6a70c7c3281d193bfc25f637aaa63a246fa6fa398dd2f1f25874f19ec"
+    }
+  },
+  "paidBlock": {
+    "height": 69,
+    "hash": "0x4bcb4fe86e25a92a816a9cefb0badaf885ca568093d5ffff55dbdcb954e19051",
+    "parent": "0xed8423842d488abee2dfe7eaa3b6666e59eacfb270954e6219f626c31c3e16ec"
+  },
+  "ownerGrains": 450000000,
+  "custody": {
+    "issued": 6475000000,
+    "lot": 1000,
+    "tasks": 0,
+    "liquid": 1350000000,
+    "asks": 0,
+    "services": 0,
+    "staked": 5125000000,
+    "burned": 0,
+    "circulating": 6475000000
+  },
+  "initialPermitsAt": 59,
+  "commitReveal": {
+    "policy": {
+      "height": 81,
+      "block": "0xd28e4179f3c6d926bc6922d49d53e20cbb1defa34fe1ffa632f597459e9b25b7",
+      "tx_id": "596ae6aa024abe54fd596057812e29cd8568e91d350dac97727d4cfe1ddf9389",
+      "extrinsic_hash": "0x1538dd77ada81dbfbab02d38c8135ee4dd362577d2f7c4da37f0a20c20f9f6fb"
+    },
+    "enabled": {
+      "height": 89,
+      "block": "0xcfa427ff625729d03de638a41d1db656abb0a9ffa6738db3af1b0e4c69d8289b"
+    },
+    "minimumVersion": {
+      "ownerChange": {
+        "height": 70,
+        "block": "0x27339af3c381fbca1487b4df07a269aa6b66a1e72bbb2b7eb3596d2cbeebe1d8",
+        "tx_id": "80350b7a8fd84adf7311ef4baaadf8f1a5aa82e077a2dd28582a8d7a9f1c957d",
+        "extrinsic_hash": "0x5c56c9af5812dcba7f31a0000cb2fd0e04b5b19264661d2008a88f9b7b48af62"
+      },
+      "minimum": 17,
+      "oldVersion": 0,
+      "obsoleteAttemptChangedBalanceOrNonce": false,
+      "acceptedPublicGrade": {
+        "height": 80,
+        "block": "0xfd5db715fc4f690b27533c37a190b312e6b40bce143e4e733abed87713946afb",
+        "tx_id": "b5a94be1100db03dd6ea65ab73db11e830f23fa6982707a386a6aa0f3616f5f8",
+        "extrinsic_hash": "0xa11dd665c76021c4f4678899673312aefb164f56d256da1e348fc11f7f021110"
+      }
+    },
+    "stockSdkHash": "0xb6f368ed77440a84d0f1debd2f6f273d21bc679c2a8b5dc142c7a2c5a9d0f71a",
+    "validator": "5CyhwgNnvtAkbWXxonCXLSvhyqRuigcaKgozQQ2j6YScBcfG",
+    "netuid": 1,
+    "minerUid": 0,
+    "uids": [
+      0,
+      1
+    ],
+    "values": [
+      65535,
+      1
+    ],
+    "salt": [
+      30067,
+      64471,
+      34935,
+      50648,
+      16749,
+      14891,
+      56543,
+      63753
+    ],
+    "versionKey": 17,
+    "commit": {
+      "height": 90,
+      "block": "0x796127c38bfbabaaa9a2e47cb3a1f8e7bf17cf7de4b00e5ae4db2b41a5089003",
+      "tx_id": "03de235191a33e7c2bfc1a9529b07b21ab47e87b7bc35a465f0866c481bfeb0c",
+      "extrinsic_hash": "0x255f9109a19c773a36775b840335734a72e54ab5b636e59cbf458e39ea6748a5"
+    },
+    "reveal": {
+      "height": 100,
+      "block": "0x695d2fb3f415191279da350f72dfa70ea08e2f60eed0d50c0cf52697dd59a2b8",
+      "tx_id": "71ca8ae20a98c2b9055ededc6368f73839395280d8fca69b5e607ea92a6693cb",
+      "extrinsic_hash": "0x5def0ddac1002f9e0cea8e7cab83ed0d0f3fe505acf4b6c4ef7813d9e52fcb82"
+    },
+    "commitEpoch": 1,
+    "revealEpoch": 2,
+    "blocksBetween": 10,
+    "rowAfterCommit": {
+      "weights": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "updated": 90
+    },
+    "rowAfterReveal": {
+      "weights": [
+        [
+          0,
+          65535
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "updated": 90
+    },
+    "outstandingAfterReveal": 0
+  },
+  "namedReads": {
+    "block": "0x695d2fb3f415191279da350f72dfa70ea08e2f60eed0d50c0cf52697dd59a2b8",
+    "validatorUid": 1,
+    "validatorStakeGrains": 5637500000
+  },
+  "alphaStaking": {
+    "redeemMinerReward": {
+      "height": 101,
+      "block": "0x3fbf4b38885bdf7fdc8d30426c49032aeec611cdef71fb023ca5e7556016858e",
+      "tx_id": "8500fc2b342c70ee1d056a1676c45a154b6139f1592cefc5a6c88fdba10dbb92",
+      "extrinsic_hash": "0x247e76998bbb2f6734b112e1dca6c86ecba2b19b21376579348ca26b5263b695"
+    },
+    "stake": {
+      "height": 102,
+      "block": "0xcf002c5f4463231fb0c4fa49c184313e8b65780bdec7cd1862b50016b0000eb3",
+      "tx_id": "2f6b10736ef2bc55eda85c416bf7e3a8f78db39a8dc74af95cef20f98d98999c",
+      "extrinsic_hash": "0x76fcfbc94d7cca122c141ff37d98e55f69ef14fa25868862f027cbf0c0ba11d6"
+    },
+    "withdraw": {
+      "height": 110,
+      "block": "0xf0045ef937b268e044584ed602c4ac056c133b354ed145dddb2e961f1dc96acb",
+      "tx_id": "6e39e42845890b0e2fd948aa911e20a17d73b311a1463001246356837c6c37a1",
+      "extrinsic_hash": "0x5315dcb1c04d516532b897f4a0482c32b7fd2286c2cc5cf249a42e8e45ab4c86"
+    },
+    "depositGrains": 10000000,
+    "redeemableAtDeposit": 9999999,
+    "earnedAtHeight": 109,
+    "redeemableAfterDividend": 11488277,
+    "redeemableBeforeExit": 11488277,
+    "withdrawnGrains": 11488277,
+    "custody": {
+      "issued": 16475000000,
+      "lot": 1000,
+      "tasks": 0,
+      "liquid": 3161488277,
+      "asks": 0,
+      "services": 0,
+      "staked": 13313511723,
+      "burned": 0,
+      "circulating": 16475000000
+    }
+  }
+}

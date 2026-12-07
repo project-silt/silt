@@ -1,0 +1,74 @@
+{
+  "started": "2026-12-05T20:49:04.728584+00:00",
+  "passed": true,
+  "nodeImage": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+  "runtime": "silt-pq",
+  "spec": 36,
+  "runtimeCodeHash": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119",
+  "walletBinarySha256": "a14cd9f470876f8b22e55a10193c3ad73ce6c73d682eba7bd9215f8596799d7e",
+  "genesis": "0x0e726b5fcbd09826ab383ce7f501c6b141f3de9c9c58c1f35bf6b7ec7aa818cb",
+  "rpc": {
+    "endpoint": "https://rpc.silt.test/",
+    "client": "packaged native Go TLS client",
+    "wrongPinRejected": true,
+    "remoteProtocol": "TLS 1.3 / X25519MLKEM768 / pinned ML-DSA-65",
+    "browserOperation": "signed transfer"
+  },
+  "scope": "Installed Chromium MV3 wallet on a disposable v36 chain. The release profile is pinned to rpc.silt.test and this local genesis.",
+  "funding": {
+    "role": "operator",
+    "command": "transfer 0.03",
+    "block": "0x4c2dff70b5ceec29eb31812c008b4e5b66f433a6f6efb18d3a1fa8afc3452f0a",
+    "height": 45,
+    "extrinsic_hash": "0xb748e266f5547c17a069ea158dbff1d324429ab5a25020d35ce513ef4198e231",
+    "finalized": true
+  },
+  "browser": {
+    "endpoint": "https://rpc.silt.test/",
+    "genesis": "0x0e726b5fcbd09826ab383ce7f501c6b141f3de9c9c58c1f35bf6b7ec7aa818cb",
+    "profile": "Silt mainnet",
+    "transfer": {
+      "sender": "5CRXkSN2sHtHuu3MRpTFRAPuid1od4nPLz9UJH7LpqmLSzbd",
+      "recipient": "5DiaqBUdNeRGidHaPcH3hLxYMohazTLFVMJrJHnTemMoGQJf",
+      "amount": 10000000,
+      "hash": "0x0808d0b5b9f49db183d83610f9033a0ed3b5bfb535bb05bb3d00a07825d2300e",
+      "block": "0x9d5c55c32cf466e3eacd49eb1d58d18a1d6010a5441902b3432aa0d21678db0b",
+      "height": 46,
+      "fee": "1000000",
+      "error": null,
+      "kind": "transfer",
+      "specName": "silt-pq",
+      "specVersion": 36,
+      "transactionVersion": 1,
+      "parent": "0x4c2dff70b5ceec29eb31812c008b4e5b66f433a6f6efb18d3a1fa8afc3452f0a",
+      "senderBalances": [
+        {
+          "free": 30000000,
+          "nonce": 0
+        },
+        {
+          "free": 19000000,
+          "nonce": 1
+        }
+      ],
+      "recipientBalances": [
+        {
+          "free": 0,
+          "nonce": 0
+        },
+        {
+          "free": 10000000,
+          "nonce": 0
+        }
+      ]
+    },
+    "manifestSha256": "a09c36135eaccb9b06412569267afdb1efa4cc6eda5b0a6305eac887bfef114d",
+    "wrongIdentityRejected": true,
+    "extensionFilesSha256": "62828ce4e5281991e0d9d7fa6f590fd9f6c12866d1a0faa3da14c48df062834c",
+    "assetInventorySha256": "9c637eabf8dd07cf0502f34d1e09aaafc9523cc497ae8152239c20a3ce85ed78",
+    "inventoriedAssets": 113,
+    "bundledDOMPurify": "3.5.0",
+    "builtinTlsSha256": "ad35e2352ab07e42cb4c814e46c4133f06fe06d35cf8fd19ebb0ce0b0f8ed514"
+  },
+  "fullLifecycleReportSha256": "00a49ede572e9865d3480baa5a8228a72bfb1cb349c8ad2b451bc934b34f8b8c"
+}

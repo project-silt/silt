@@ -1,0 +1,297 @@
+{
+  "scope": "Disposable one-validator Silt Personal Localnet, NPoS SDK v11. Brave loaded the unpacked wallet in a temporary profile. An actual popup-sized page opened the expanded staking tab through the Expand control. A watch-only account previewed a nomination, then its disposable signing key was imported for five actions through the browser forms. Independent native SDK queries checked the finalized receipt, sender, nonce, fee and stake or balance changes at each height.",
+  "runtime": 11,
+  "asset": "GAMMA",
+  "genesis": "0x4f86f5b65bd8cdae85c5fbbfe09adc9b0387941496115b062ed0c457a02ac614",
+  "stakeHolder": "5H8d89UQBDP1g5RVWZwKYsBCJeEtNEBaKcSccteWrgAFed8j",
+  "validator": "76ea2ec3b7afe723041bc2eca8f9f12432a9a2eb56891dea756ad0da4c6ae7cc",
+  "wasmSha256": "4eb8f28e4190284d0d026bb02d5a59c58bcd42cee2a73244f338f036c6b45cb0",
+  "actions": [
+    {
+      "operation": "nominate",
+      "tx": "460ee4c67fb16a94e808c4bc488a0580b8af99c582ce0bfb1babfbc80be1f9f9",
+      "extrinsicHash": "0x157defbcfd60f6e0a4c418eadf39d849ac01b00a6266ed213cfd2b89c9641a17",
+      "height": 139,
+      "block": "0xf7d2e8d964efc4cd5487df76a6e785e54242b31714fb896cedc32aef6f163d98",
+      "nonce": 1,
+      "feeGrains": 1000000,
+      "review": [
+        "Amount",
+        "0.05 SILT",
+        "Validator",
+        "5Ekd5GLQU8QZiu3a6VT2UzyDtjqD2drtvuXP5gZ4K8iXummt",
+        "Network fee",
+        "0.001 SILT",
+        "Account",
+        "5H8d89UQBDP1g5RVWZwKYsBCJeEtNEBaKcSccteWrgAFed8j",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "138"
+      ],
+      "before": {
+        "freeSilt": 999000000,
+        "nominated": 0,
+        "activeSilt": 0,
+        "unlocking": [],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      },
+      "after": {
+        "freeSilt": 948000000,
+        "nominated": 50000000,
+        "activeSilt": 0,
+        "unlocking": [],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      }
+    },
+    {
+      "operation": "unbond",
+      "tx": "1952dfca8e1bcd42e8216a7d9f5dc40053d805d672c1d5a8e6dd19b05d8f9e82",
+      "extrinsicHash": "0x7a95d79454f0ece20a96b0061a38f40818c080f59d26536ae58eb42757ccf1ed",
+      "height": 145,
+      "block": "0x7e8bee773e3e30c8cc2f7312425a9efde588b7d2b00eb7f94bf2ba8ce2d63f24",
+      "nonce": 2,
+      "feeGrains": 1000000,
+      "review": [
+        "Amount",
+        "0.05 SILT",
+        "Maturity",
+        "32 blocks after inclusion",
+        "Network fee",
+        "0.001 SILT",
+        "Account",
+        "5H8d89UQBDP1g5RVWZwKYsBCJeEtNEBaKcSccteWrgAFed8j",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "144"
+      ],
+      "before": {
+        "freeSilt": 948000000,
+        "nominated": 50000000,
+        "activeSilt": 50000000,
+        "unlocking": [],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      },
+      "after": {
+        "freeSilt": 1009750000,
+        "nominated": 0,
+        "activeSilt": 50000000,
+        "unlocking": [
+          [
+            177,
+            50000000
+          ]
+        ],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      }
+    },
+    {
+      "operation": "delegate",
+      "tx": "7d61c75932195e910a390692bc620354432e278670fe73b5cdb436d8c85f9367",
+      "extrinsicHash": "0xa9c95af8714171abbcee15ee54f5f41de7f4d642410359060fe04264e1702e70",
+      "height": 146,
+      "block": "0x042978bc2983cb6836b38e2edf9ef8f984654c0a6a58f3752dcd3824c5c51d54",
+      "nonce": 3,
+      "feeGrains": 1000000,
+      "review": [
+        "Amount",
+        "0.02 GAMMA",
+        "Validator",
+        "5Ekd5GLQU8QZiu3a6VT2UzyDtjqD2drtvuXP5gZ4K8iXummt",
+        "Published commission",
+        "4.999%",
+        "Network fee",
+        "0.001 SILT",
+        "Account",
+        "5H8d89UQBDP1g5RVWZwKYsBCJeEtNEBaKcSccteWrgAFed8j",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "145"
+      ],
+      "before": {
+        "freeSilt": 1009750000,
+        "nominated": 0,
+        "activeSilt": 50000000,
+        "unlocking": [
+          [
+            177,
+            50000000
+          ]
+        ],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      },
+      "after": {
+        "freeSilt": 1071500000,
+        "nominated": 0,
+        "activeSilt": 50000000,
+        "unlocking": [
+          [
+            177,
+            50000000
+          ]
+        ],
+        "freeGamma": 480000000,
+        "stakedGamma": 20000000,
+        "gammaShares": "368934881474191032320000000"
+      }
+    },
+    {
+      "operation": "undelegate",
+      "tx": "61f1eb32b3cf86b5bbed5019e12ae3c44f5132fdade2da68eff0ff5c09c94d1b",
+      "extrinsicHash": "0x223baf9a2f85cb8a63223319ea0202065bbcf88f01ddd83b0024260e3b162bce",
+      "height": 148,
+      "block": "0xcb862b167d39003b2ceaf817ee5925a5a5808fe1f7f76e21db92684773a776b2",
+      "nonce": 4,
+      "feeGrains": 1000000,
+      "review": [
+        "Amount",
+        "0.02 GAMMA",
+        "Validator",
+        "5Ekd5GLQU8QZiu3a6VT2UzyDtjqD2drtvuXP5gZ4K8iXummt",
+        "Published commission",
+        "4.999%",
+        "Position",
+        "Withdraw all shares at execution",
+        "Network fee",
+        "0.001 SILT",
+        "Account",
+        "5H8d89UQBDP1g5RVWZwKYsBCJeEtNEBaKcSccteWrgAFed8j",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "147"
+      ],
+      "before": {
+        "freeSilt": 1134000000,
+        "nominated": 0,
+        "activeSilt": 50000000,
+        "unlocking": [
+          [
+            177,
+            50000000
+          ]
+        ],
+        "freeGamma": 480000000,
+        "stakedGamma": 20000000,
+        "gammaShares": "368934881474191032320000000"
+      },
+      "after": {
+        "freeSilt": 1195750000,
+        "nominated": 0,
+        "activeSilt": 50000000,
+        "unlocking": [
+          [
+            177,
+            50000000
+          ]
+        ],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "tx": "35a5c02f2b9bed725cbd29ffe68a7a5d5469952b3b4ece7ed7e2ab5d70e29f5b",
+      "extrinsicHash": "0xd57e79b5b500b961d59db2405fd5765216f1aaa50f2ca166bb7afc384e567f1e",
+      "height": 178,
+      "block": "0x171af18c6d5c99d89530dd7802992366d4c18e080cfa9c78e382d36f620b4394",
+      "nonce": 5,
+      "feeGrains": 1000000,
+      "review": [
+        "Amount",
+        "0.05 SILT",
+        "Withdrawal",
+        "All eligible funds at execution",
+        "Network fee",
+        "0.001 SILT",
+        "Account",
+        "5H8d89UQBDP1g5RVWZwKYsBCJeEtNEBaKcSccteWrgAFed8j",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "177"
+      ],
+      "before": {
+        "freeSilt": 1945750000,
+        "nominated": 0,
+        "activeSilt": 0,
+        "unlocking": [
+          [
+            177,
+            50000000
+          ]
+        ],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      },
+      "after": {
+        "freeSilt": 1994750000,
+        "nominated": 0,
+        "activeSilt": 0,
+        "unlocking": [],
+        "freeGamma": 500000000,
+        "stakedGamma": 0,
+        "gammaShares": "0"
+      }
+    }
+  ],
+  "watchOnlyPreview": true,
+  "popupToFullPage": true,
+  "nominationActiveAtOrBefore": 144,
+  "minerReport": {
+    "label": "Miner rewards earned",
+    "total": "3.28 GAMMA",
+    "period": "Finalized blocks 148\u2013179",
+    "history": [
+      "Scoring period",
+      "Paid at block 176",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 172",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 168",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 164",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 160",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 156",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 152",
+      "+0.41 GAMMA",
+      "Scoring period",
+      "Paid at block 148",
+      "+0.41 GAMMA"
+    ],
+    "independentMinerGrains": 3280000000,
+    "independentPayoutBlocks": [
+      148,
+      152,
+      156,
+      160,
+      164,
+      168,
+      172,
+      176
+    ]
+  }
+}

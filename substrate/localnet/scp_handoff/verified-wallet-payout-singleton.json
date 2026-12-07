@@ -1,0 +1,73 @@
+{
+  "scope": "v38 FRAME native runtime dispatch with initialized private state and fixture headers",
+  "trustedGenesis": "36db9698ccb198630d7c6abf56de2a21c0c4be4694cb1791235302dd64c92904",
+  "terminal": "0764b55a059d4fc22b2aab7c07249c37c967a0eb24cbdd36388c8e86ff3fa284",
+  "certifiedHeader": {
+    "block": "0xb62839c3064d0acc7747a6d6467fca0a32fd39101638adefe40f8ceee09173ba",
+    "height": 400001,
+    "stateRoot": "0x567e5da8b044c2f1211690db239646ce8d21152b3dd048f16e781ae04ead9e81"
+  },
+  "distribution": {
+    "owner": {
+      "after": 1010000000,
+      "asset": "SCPT",
+      "before": 830000000,
+      "block": "0xb62839c3064d0acc7747a6d6467fca0a32fd39101638adefe40f8ceee09173ba",
+      "cold": "7cdbcddd2dce3e56b4058bb71e2a80fa474ef0b4f9b8441717add308a3e6b231",
+      "credited": 180000000,
+      "epochThrough": 400001,
+      "grossDividend": 0,
+      "height": 400001,
+      "mining": 0,
+      "operator": "1be57c7c552f7d8c3626ffe3ae020d76fae97030c10e0fbee98815af9bd3c7dd",
+      "ownerReward": 180000000,
+      "parent": "0x0764b55a059d4fc22b2aab7c07249c37c967a0eb24cbdd36388c8e86ff3fa284"
+    },
+    "miner": {
+      "after": 615000000,
+      "asset": "SCPT",
+      "before": 205000000,
+      "block": "0xb62839c3064d0acc7747a6d6467fca0a32fd39101638adefe40f8ceee09173ba",
+      "cold": "0831e3ae087bd86b4983feaabaada95dadd2bbdd8d1d6ea09303ae6936ffc5c3",
+      "credited": 410000000,
+      "epochThrough": 400001,
+      "grossDividend": 0,
+      "height": 400001,
+      "mining": 410000000,
+      "operator": "29e0bcdaef9db6b0d44b80b32bec5d25a09b6905b28ef6aae5a33ae797c8400d",
+      "ownerReward": 0,
+      "parent": "0x0764b55a059d4fc22b2aab7c07249c37c967a0eb24cbdd36388c8e86ff3fa284"
+    },
+    "validator": {
+      "after": 715000000,
+      "asset": "SCPT",
+      "before": 305000000,
+      "block": "0xb62839c3064d0acc7747a6d6467fca0a32fd39101638adefe40f8ceee09173ba",
+      "cold": "f6299ccb413ca93824693183a91b49f86627b63b0f7d2e6b4ed574ea9c3b1ea3",
+      "credited": 410000000,
+      "epochThrough": 400001,
+      "grossDividend": 410000000,
+      "height": 400001,
+      "mining": 0,
+      "operator": "3f7fd89e4499d58e0005c95f7f02b2368e78e79c69a8499eb92debab4a56826f",
+      "ownerReward": 0,
+      "parent": "0x0764b55a059d4fc22b2aab7c07249c37c967a0eb24cbdd36388c8e86ff3fa284"
+    }
+  },
+  "refused": {
+    "wrong target height": "unexpected SCP target height or ancestry length",
+    "wrong wallet coldkey": "wrong wallet for this operator",
+    "wrong subnet symbol": "missing paid subnet epoch",
+    "wrong stable operator": "wrong wallet for this operator",
+    "wrong parent read proof": "read proof block or size is invalid",
+    "no child trie nodes": "invalid state trie proof: Invalid execution proof",
+    "modified authenticated trie witness": "invalid state trie proof: Trie lookup error: Database missing expected key: 0x385d764d24db9c55353aef4928724e228e3349df19514b4ef359a247c874846e",
+    "substituted candidate state root": "SCP certificate does not cover the required block or quorum",
+    "substituted terminal header": "parent differs from trusted terminal PoW header",
+    "insufficient final votes": "SCP certificate does not cover the required block or quorum"
+  },
+  "issued": 1000000000,
+  "anchorSha256": "c136b5e09741d1dfe67d24c85b9cc8681b39e2e752eace4e882514aac4a4d4af",
+  "certificateSha256": "dfd030aae0cc1186eac067677151a806a4a10f8beccd086a5e5703eab9b02391",
+  "passed": true
+}

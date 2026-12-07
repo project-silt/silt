@@ -1,0 +1,467 @@
+{
+  "scenario": "endpoint-identity-v36",
+  "passed": true,
+  "started": "2026-12-05T18:19:19.204919+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x860e63ab39350acf0f9da8a0a1ec9856eab648418929b25f84569dffa80d1a81",
+      "height": 36,
+      "extrinsic_hash": "0xef44207567a3f126e80c73fdf5b23292b460dadb2d025010dfb39bafc4788bce",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x61754766b5e6cbea8718d8d1ef59a1262f537c3e151d7e4fd6b706043e87d5c1",
+      "height": 37,
+      "extrinsic_hash": "0x7352c241c8379e2b449c2ab6c39632c66e1b3e82b853f466d34c3d7a81fd3533",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet create",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xf302d0d5a6204b661f9fe3846330cae75e77aac396f2d415ff66dff4abd4ac3e",
+      "height": 38,
+      "extrinsic_hash": "0x6e11a9b4cfbe340ca4be93a0fa50d607484946f7da22f0cf4419e89b030e1505",
+      "finalized": true
+    },
+    {
+      "command": "sudo set-identity",
+      "format": "json",
+      "block": "0x470680639a9a45a35a52d03ce01251015c42d5ea6715ade52e6a0c78b0ece8b4",
+      "height": 40,
+      "extrinsic_hash": "0x6c06d6ac2ca4873a0c5a757bcbdef1c2dba19201ded200b0b332f1d29cd6a8c4",
+      "finalized": true
+    },
+    {
+      "command": "tx",
+      "format": "json",
+      "block": "0x34a3e2a4e7e290089296b9444d81abeb0ecf932ee337c2d596bddf938334515b",
+      "height": 41,
+      "extrinsic_hash": "0x899e1c13e7daa094c5a0980f85610dbd1226d7fece87eb9dfc756bdedb52ea8a",
+      "finalized": true
+    },
+    {
+      "command": "query",
+      "format": "json",
+      "block": "0x34a3e2a4e7e290089296b9444d81abeb0ecf932ee337c2d596bddf938334515b",
+      "height": 41
+    },
+    {
+      "command": "axon set",
+      "format": "json",
+      "block": "0x2546789647c280b62ea7e21f6246de783de93dd33d6b08ca61014ef1728c128a",
+      "height": 42,
+      "extrinsic_hash": "0x36cfe207bf1609cf37b5a1f34ec5f059ab9b9af5a012eae268ca59b45d1402a1",
+      "finalized": true
+    },
+    {
+      "command": "tx",
+      "format": "json",
+      "block": "0x5aaa098694a179ef5866662096a460ff7a97b398722cf838b615890376d54cf7",
+      "height": 43,
+      "extrinsic_hash": "0xa996434701f73518547298f4c26b8db8e7b0c476efd6f68f44a1bb0e232703c8",
+      "finalized": true
+    },
+    {
+      "command": "sudo set",
+      "format": "json",
+      "block": "0x29305e0bbd0aa38f55a91365fc7382324d7cfa3a74d91c9a4d8e6c8c01239681",
+      "height": 44,
+      "extrinsic_hash": "0xb5b01a76881a136598a5741207363b9aa75331079e5eab9f571da51f61f05f42",
+      "finalized": true
+    },
+    {
+      "command": "axon reset",
+      "format": "json",
+      "block": "0x1da5c87ddc4528de2e9f8b11834d4fa0a3243464e0903cc3679a371b54910927",
+      "height": 46,
+      "extrinsic_hash": "0x82f40441598723a4f63fb3255d6b612ad55163d853530f4c8647688b25cd2efd",
+      "finalized": true
+    },
+    {
+      "command": "axon show",
+      "format": "json",
+      "block": "0x1da5c87ddc4528de2e9f8b11834d4fa0a3243464e0903cc3679a371b54910927",
+      "height": 46
+    }
+  ],
+  "checks": {
+    "stockCreateCost": {
+      "stateCall": "0x00ca9a3b00000000",
+      "clients": [
+        {
+          "cli": "11.0.1",
+          "reply": {
+            "create_cost": "τ1.000000000",
+            "tao": 1.0
+          },
+          "symbols": {
+            "0": "SILT",
+            "1": "SN-1"
+          },
+          "afterRegistration": {
+            "create_cost": "τ2.000000000",
+            "tao": 2.0
+          },
+          "schedule": {
+            "netuid": 1,
+            "registered_at": 38,
+            "start_call_delay": 0,
+            "earliest_start_block": 38,
+            "current_block": 38
+          },
+          "unknownSchedule": {
+            "netuid": 65535,
+            "registered_at": 0,
+            "start_call_delay": 0,
+            "earliest_start_block": 0,
+            "current_block": 38
+          }
+        },
+        {
+          "cli": "11.3.9.dev0",
+          "reply": {
+            "create_cost": "τ1.000000000",
+            "tao": 1.0
+          },
+          "symbols": {
+            "0": "SILT",
+            "1": "SN-1"
+          },
+          "afterRegistration": {
+            "create_cost": "τ1.999895834",
+            "tao": 1.999895834
+          },
+          "schedule": {
+            "netuid": 1,
+            "registered_at": 38,
+            "start_call_delay": 0,
+            "earliest_start_block": 38,
+            "current_block": 39
+          },
+          "unknownSchedule": {
+            "netuid": 65535,
+            "registered_at": 0,
+            "start_call_delay": 0,
+            "earliest_start_block": 0,
+            "current_block": 39
+          }
+        }
+      ]
+    },
+    "identity": {
+      "netuid": 1,
+      "initial": {
+        "subnet_name": "Original",
+        "github_repo": "https://example.org/repo",
+        "subnet_contact": "team@example.org",
+        "subnet_url": "https://example.org",
+        "discord": "sample",
+        "description": "initial",
+        "logo_url": "https://example.org/icon",
+        "additional": "extra"
+      },
+      "overwritten": {
+        "subnet_name": "Updated",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "second",
+        "logo_url": "",
+        "additional": ""
+      },
+      "create": "0xf302d0d5a6204b661f9fe3846330cae75e77aac396f2d415ff66dff4abd4ac3e",
+      "patch": "0x470680639a9a45a35a52d03ce01251015c42d5ea6715ade52e6a0c78b0ece8b4",
+      "replace": "0x34a3e2a4e7e290089296b9444d81abeb0ecf932ee337c2d596bddf938334515b",
+      "nonOwner": "tx exited 1: siltcli: only the subnet owner can change its identity"
+    },
+    "serving": {
+      "netuid": 1,
+      "hotkey": "5Fc98GuYJkRe31anbXFpz5oe2S1SvqqGUmzZSk9fVdTcciyV",
+      "initial": {
+        "axon": null,
+        "certificate": null,
+        "prometheus": null,
+        "rate_limit": 50
+      },
+      "first": {
+        "axon": [
+          42,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              192,
+              0,
+              2,
+              7
+            ],
+            "ip_type": 4,
+            "port": 8091,
+            "protocol": 4,
+            "version": 1
+          }
+        ],
+        "certificate": {
+          "algorithm": 1,
+          "public_key": [
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171
+          ]
+        },
+        "prometheus": null,
+        "rate_limit": 50
+      },
+      "afterMetrics": {
+        "axon": [
+          42,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              192,
+              0,
+              2,
+              7
+            ],
+            "ip_type": 4,
+            "port": 8091,
+            "protocol": 4,
+            "version": 1
+          }
+        ],
+        "certificate": {
+          "algorithm": 1,
+          "public_key": [
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171
+          ]
+        },
+        "prometheus": [
+          43,
+          {
+            "ip": [
+              32,
+              1,
+              13,
+              184,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              7
+            ],
+            "ip_type": 6,
+            "port": 9001,
+            "version": 1
+          }
+        ],
+        "rate_limit": 50
+      },
+      "afterReset": {
+        "axon": [
+          46,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ip_type": 4,
+            "port": 1,
+            "protocol": 4,
+            "version": 0
+          }
+        ],
+        "certificate": {
+          "algorithm": 1,
+          "public_key": [
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171,
+            171
+          ]
+        },
+        "prometheus": [
+          43,
+          {
+            "ip": [
+              32,
+              1,
+              13,
+              184,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              7
+            ],
+            "ip_type": 6,
+            "port": 9001,
+            "version": 1
+          }
+        ],
+        "rate_limit": 3
+      },
+      "rateChange": "0x29305e0bbd0aa38f55a91365fc7382324d7cfa3a74d91c9a4d8e6c8c01239681",
+      "rejectedEarly": "axon set exited 1: siltcli: the next endpoint update is eligible at block 92"
+    }
+  },
+  "genesis": "0x2fb2dbc278908ce2b5cd1fc243a85a375e2fee5ca9621cd122fa121ea28d447b",
+  "image": "sha256:bc8d09700512111af36deb50d699ca668248719f63704d0f0835459230ed906c",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 36,
+  "runtimeCodeHash": "0x54bb52da50ed684a845d1d4141caecede0aa732a0b00275bdd56fd6b66da28d5"
+}

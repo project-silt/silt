@@ -1,0 +1,52 @@
+{
+  "scope": "private installed wheel in an isolated environment, explicit private native verifier via --wallet-bin",
+  "wheel": "project_silt_cli-1.0.0rc45-py3-none-macosx_13_0_arm64.whl",
+  "wheelSha256": "94024e556f8ed8f2cb71a54ebcfbd2ee7a081e4f14fde743b22f2fbb95ccbfa1",
+  "walletSha256": "69896eff68f862a4636d3a5be2cd63edb495e30b5d7bbe55a1197ed692e8240a",
+  "twoMachineReadback": {
+    "address": "5C4yjec7DW3BaJUZWWAGYStNeFjasFz4a8wwhqPbtj7C9Ch5",
+    "freeSiltGrains": 71970337,
+    "freeAlphaGrains": 40000,
+    "ticker": "LOAD",
+    "finality": {
+      "block": "0x8a77b19919e29d3a6d37f5aee1bd99e236106d5211b6348c06df4f4a8032297e",
+      "certificatesChecked": 31,
+      "genesis": "560f7055194b03da4212e1bfd2f9fc9174671c606ab5ab16508a437ecd584796",
+      "height": 400031,
+      "stateRoot": "0x0259aabc4152f767f71201e2103b716417fa5b9bb2aa9f43aa2754dfbde363c3",
+      "account": {
+        "id": "003574113aa7a3daccd829a4f0ced45ac0600e2ca605d3a3b9fd091174684290",
+        "freeGrains": 71970337,
+        "bondedAt": 400002,
+        "nextHeight": 400032,
+        "eligibleAccounts": 100,
+        "requiredVotes": 67,
+        "accountEligible": true,
+        "paidAt": 400031,
+        "voteHeight": 400028,
+        "grossVoteRewardGrains": 2501000
+      }
+    }
+  },
+  "rotation": {
+    "block": "0xb591dbecebee6568fddb346e8cf809d1054f2e8951df46dd3cfa84070532a62b",
+    "certificatesChecked": 12,
+    "genesis": "e444fd0772321392c51d476f21214cb7dcf7b47bd5737cf3e54637e2601794f1",
+    "height": 400012,
+    "stateRoot": "0x75b7ca5c1dfca70b9b046427337049ea10ad96b3d4a88e1765bae64f68474fc4",
+    "account": {
+      "id": "9bb6c7775becefb601065506f48fb4a64f317bea90a0d1492694e0c2bbe202f2",
+      "freeGrains": 98991025066667,
+      "bondedAt": 400000,
+      "nextHeight": 400013,
+      "eligibleAccounts": 3,
+      "requiredVotes": 3,
+      "votingKeyActivationHeight": 400009,
+      "nextVotingKeyId": "fa55d73653473004020fb5d85f80ad4abc8bf1bb5456fa1e85880d9077cef5ae",
+      "accountEligible": true,
+      "paidAt": 400012,
+      "voteHeight": 400009,
+      "grossVoteRewardGrains": 83333333
+    }
+  }
+}

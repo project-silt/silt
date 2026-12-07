@@ -1,0 +1,426 @@
+{
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "spec": 499,
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "netuid": 2,
+  "cases": {
+    "delay": {
+      "height": 94,
+      "hash": "0x0a28e8119ce34bbf4eb4b3bd0a7d72c8cdf69545f70611442a5732e476f2b060",
+      "index": "94-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Sudo.sudo",
+          "index": "0x0c00"
+        },
+        {
+          "call": "SubtensorModule.set_pending_childkey_cooldown",
+          "index": "0x076d"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 109551
+          }
+        },
+        {
+          "module": "Sudo",
+          "name": "Sudid",
+          "fields": {
+            "sudo_result": {
+              "Ok": []
+            }
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 109551
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 437968000,
+                "proof_size": 9913
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "min": {
+      "height": 102,
+      "hash": "0xdedc0c52a4e1faf2d9b96572813f4580f5e711db39bf752fbaac7f686f90802b",
+      "index": "102-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Sudo.sudo",
+          "index": "0x0c00"
+        },
+        {
+          "call": "AdminUtils.sudo_set_min_delegate_take",
+          "index": "0x132e"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 110497
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MinDelegateTakeSet",
+          "fields": 300
+        },
+        {
+          "module": "Sudo",
+          "name": "Sudid",
+          "fields": {
+            "sudo_result": {
+              "Ok": []
+            }
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 110497
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 441767000,
+                "proof_size": 9913
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "max": {
+      "height": 110,
+      "hash": "0xef0a1198201a66c29f644baf91f32829e14f7f1cc5343d7c670d2b491c3a1c28",
+      "index": "110-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Sudo.sudo",
+          "index": "0x0c00"
+        },
+        {
+          "call": "AdminUtils.sudo_set_default_take",
+          "index": "0x1301"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 110502
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MaxDelegateTakeSet",
+          "fields": 9000
+        },
+        {
+          "module": "Sudo",
+          "name": "Sudid",
+          "fields": {
+            "sudo_result": {
+              "Ok": []
+            }
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 110502
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 441787000,
+                "proof_size": 9913
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "pending-list": {
+      "height": 119,
+      "hash": "0x82c3481bf80cb1535ac7881806effda86727ade24df3df36d627d91d7006bd23",
+      "index": "119-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            419,
+            [
+              [
+                9223372036854775808,
+                "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              ]
+            ]
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "foreign-commission": {
+      "observation": "node refusal",
+      "reason": "Invalid Transaction: Custom error: 25",
+      "feeRao": 0,
+      "height": 129,
+      "hash": "0x528c083a884b5779addcacf69bb39159c21b2567f61f8d1af961a1babfd38e1d",
+      "before": {
+        "nonce": 1,
+        "free": 1998843490315,
+        "take": 11796,
+        "pending": [
+          [
+            [
+              9223372036854775808,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          419
+        ]
+      },
+      "after": {
+        "nonce": 1,
+        "free": 1998843490315,
+        "take": 11796,
+        "pending": [
+          [
+            [
+              9223372036854775808,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          419
+        ]
+      },
+      "signer": "validator",
+      "apply": "0x01000719",
+      "extrinsicHash": "0x26d069b118e6490769415db187fa2c3be272eacc635c8ddeb703982904e7dfd1"
+    },
+    "commission-below-min": {
+      "observation": "node refusal",
+      "reason": "Invalid Transaction: Custom error: 26",
+      "feeRao": 0,
+      "height": 138,
+      "hash": "0x741d3ed108c7cb6653c71ffff59229e63c4dc65bb21c29d50587a83f38aa6e28",
+      "before": {
+        "nonce": 1,
+        "free": 999999065882409,
+        "take": 11796,
+        "pending": [
+          [
+            [
+              9223372036854775808,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          419
+        ]
+      },
+      "after": {
+        "nonce": 1,
+        "free": 999999065882409,
+        "take": 11796,
+        "pending": [
+          [
+            [
+              9223372036854775808,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          419
+        ]
+      },
+      "signer": "miner",
+      "apply": "0x0100071a",
+      "extrinsicHash": "0xac5c504d49a215cddc8efe8473a22813be105c8598a450ab7d06ceaf43fb79df"
+    },
+    "commission-above-max": {
+      "observation": "node refusal",
+      "reason": "Invalid Transaction: Custom error: 27",
+      "feeRao": 0,
+      "height": 146,
+      "hash": "0xdd2f4095f529955260715b8c8633f7e0c3f93a5135876c42ac50a4ab3f488edc",
+      "before": {
+        "nonce": 1,
+        "free": 999999065882409,
+        "take": 11796,
+        "pending": [
+          [
+            [
+              9223372036854775808,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          419
+        ]
+      },
+      "after": {
+        "nonce": 1,
+        "free": 999999065882409,
+        "take": 11796,
+        "pending": [
+          [
+            [
+              9223372036854775808,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          419
+        ]
+      },
+      "signer": "miner",
+      "apply": "0x0100071b",
+      "extrinsicHash": "0x32fd3e201cd10e12b2410966ad25755d6f3843adcc89b86900b55624e015a7a7"
+    }
+  }
+}

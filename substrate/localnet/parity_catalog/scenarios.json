@@ -1,0 +1,899 @@
+[
+  {
+    "topic": "Owner creates a subnet",
+    "btcli": [
+      "subnet create"
+    ],
+    "siltcli": [
+      "subnet create"
+    ],
+    "local499Calls": [
+      "SubtensorModule.register_network"
+    ],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/create",
+      "verified-pq-subnet-lifecycle-v37-multi.json#/owner/registered"
+    ]
+  },
+  {
+    "topic": "Owner authorizes activation",
+    "btcli": [
+      "sudo start"
+    ],
+    "siltcli": [
+      "sudo start"
+    ],
+    "local499Calls": [
+      "SubtensorModule.start_call"
+    ],
+    "silt37Variants": [
+      "SubnetCall.StartCall"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/start",
+      "verified-pq-subnet-lifecycle-v37-multi.json#/owner/start"
+    ]
+  },
+  {
+    "topic": "Enroll miner at an ordinary UID",
+    "btcli": [
+      "subnet register"
+    ],
+    "siltcli": [
+      "subnet register"
+    ],
+    "local499Calls": [
+      "SubtensorModule.burned_register"
+    ],
+    "silt37Variants": [
+      "SubnetCall.BurnedRegister"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/minerEnrolled",
+      "verified-v37-stake-identity-edges.json#/cases/registerMiner"
+    ]
+  },
+  {
+    "topic": "Initial owner emission without a work grade",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-preactivation-bootstrap.json#/firstOwnerPayout",
+      "verified-pq-subnet-lifecycle-v37-multi.json#/owner/firstAccrualGrains"
+    ]
+  },
+  {
+    "topic": "Settlement for owner, miner and validator",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-owner-miner-validator-payout.json#/payouts",
+      "verified-pq-subnet-lifecycle-v37-multi.json#/firstPayouts"
+    ]
+  },
+  {
+    "topic": "Buy stake with an external backer",
+    "btcli": [
+      "stake add"
+    ],
+    "siltcli": [
+      "stake add"
+    ],
+    "local499Calls": [],
+    "silt37Variants": [
+      "DelegationCall.BuyAndStake"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/fundedBuy",
+      "verified-v37-stake-identity-edges.json#/cases/buyAndStake"
+    ]
+  },
+  {
+    "topic": "Sell part of a position",
+    "btcli": [
+      "stake remove"
+    ],
+    "siltcli": [
+      "stake remove"
+    ],
+    "local499Calls": [],
+    "silt37Variants": [
+      "DelegationCall.WithdrawAndSell"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/partialExit",
+      "verified-v37-stake-identity-edges.json#/cases/withdrawAndSell"
+    ]
+  },
+  {
+    "topic": "Stake amount exceeds available balance",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.add_stake"
+    ],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/rawOverBalanceBuy",
+      "verified-v37-stake-identity-edges.json#/cases/overBalanceDispatch"
+    ]
+  },
+  {
+    "topic": "Withdrawal with no position",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.remove_stake"
+    ],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/rawNoPositionExit",
+      "verified-v37-stake-identity-edges.json#/cases/noStakeDispatch"
+    ]
+  },
+  {
+    "topic": "Withdrawal exceeds position",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/rawOverPositionExit",
+      "verified-v37-stake-identity-edges.json#/cases/overPositionDispatch"
+    ]
+  },
+  {
+    "topic": "Authorized work-key rotation preserves position",
+    "btcli": [
+      "wallet swap-hotkey"
+    ],
+    "siltcli": [
+      "subnet prepare-hotkey",
+      "subnet accept-hotkey"
+    ],
+    "local499Calls": [
+      "SubtensorModule.swap_hotkey"
+    ],
+    "silt37Variants": [
+      "EpochCall.PrepareHotkey",
+      "EpochCall.AcceptHotkey"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/rotate",
+      "verified-v37-stake-identity-edges.json#/cases/acceptRotation"
+    ]
+  },
+  {
+    "topic": "Foreign key attempts rotation",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/foreignRotation",
+      "verified-v37-stake-identity-edges.json#/cases/foreignRotation"
+    ]
+  },
+  {
+    "topic": "Old work key tries to act after rotation",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/oldWorkKeyRefused",
+      "verified-v37-stake-identity-edges.json#/cases/retiredKeyCannotAct"
+    ]
+  },
+  {
+    "topic": "UID replacement at capacity",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/enroll-validator",
+      "verified-v37-stake-identity-edges.json#/cases/replaceAtCapacity"
+    ]
+  },
+  {
+    "topic": "Backer exits an evicted operator",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-stake-rotation-uid-reuse.json#/operations/withdrawAfterUidReuse",
+      "verified-v37-stake-identity-edges.json#/cases/withdrawFormerPosition"
+    ]
+  },
+  {
+    "topic": "Authorize a lane delegate",
+    "btcli": [
+      "weights delegate set"
+    ],
+    "siltcli": [
+      "weights delegate set",
+      "weights delegate show"
+    ],
+    "local499Calls": [
+      "SubtensorModule.set_mech_weight_delegate"
+    ],
+    "silt37Variants": [
+      "EpochCall.SetMechWeightDelegate"
+    ],
+    "upstreamReadCommands": [
+      "weights delegate show"
+    ],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/grantPrimary",
+      "verified-v37-delegated-grading.json#/delegation/primaryGrant"
+    ]
+  },
+  {
+    "topic": "Reject an unauthorized lane",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.set_mechanism_weights_for"
+    ],
+    "silt37Variants": [
+      "EpochCall.SetMechanismWeightsFor"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/wrongLane",
+      "verified-v37-delegated-grading.json#/delegation/wrongMechanism"
+    ]
+  },
+  {
+    "topic": "Delegated public grade and work-derived payment",
+    "btcli": [
+      "weights set"
+    ],
+    "siltcli": [
+      "weights set"
+    ],
+    "local499Calls": [
+      "SubtensorModule.set_mechanism_weights_for"
+    ],
+    "silt37Variants": [
+      "EpochCall.SetMechanismWeightsFor"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/firstMinerReward",
+      "verified-v37-delegated-grading.json#/delegation/firstDelegatedPayout"
+    ]
+  },
+  {
+    "topic": "Commit a delegated grade",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.commit_mechanism_weights_for"
+    ],
+    "silt37Variants": [
+      "EpochCall.CommitMechanismWeightsFor"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/primaryCommit",
+      "verified-v37-delegated-grading.json#/delegation/primaryCommit"
+    ]
+  },
+  {
+    "topic": "Replace a delegate mid-commitment",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/replacePrimary",
+      "verified-v37-delegated-grading.json#/delegation/replacement"
+    ]
+  },
+  {
+    "topic": "Replacement reveals an existing commitment",
+    "btcli": [
+      "weights reveal"
+    ],
+    "siltcli": [
+      "subnet reveal-weights"
+    ],
+    "local499Calls": [
+      "SubtensorModule.reveal_mechanism_weights_for"
+    ],
+    "silt37Variants": [
+      "EpochCall.RevealMechanismWeightsFor"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/primaryRevealByReplacement",
+      "verified-v37-delegated-grading.json#/delegation/replacementReveal"
+    ]
+  },
+  {
+    "topic": "Revoke a delegated lane",
+    "btcli": [
+      "weights delegate revoke"
+    ],
+    "siltcli": [
+      "weights delegate revoke"
+    ],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/revokeLane0",
+      "verified-v37-delegated-grading.json#/delegation/primaryRevoke"
+    ]
+  },
+  {
+    "topic": "Revoked signer attempts a grade",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/revokedDeniedLane0",
+      "verified-v37-delegated-grading.json#/delegation/revokedSigner"
+    ]
+  },
+  {
+    "topic": "Settlement after revocation",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-delegated-payout.json#/operations/settlementAfterRevocation",
+      "verified-v37-delegated-grading.json#/delegation/payoutAfterRevocation"
+    ]
+  },
+  {
+    "topic": "Grantor rotates with a pending grade",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-pending-grade-identity.json#/operations/grading-rotatedRowSettlement",
+      "verified-v37-pending-grade-turnover.json#/settlements/freshRotationGrade"
+    ]
+  },
+  {
+    "topic": "Grantor's UID turns over with a pending grade",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-pending-grade-identity.json#/operations/grading-incomingSettlement",
+      "verified-v37-pending-grade-turnover.json#/settlements/freshEntrantGrade"
+    ]
+  },
+  {
+    "topic": "Scored miner rotates under an unchanged grantor",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-pending-grade-identity.json#/operations/grading-destinationRotationReveal",
+      "verified-v37-pending-grade-destination.json#/boundaries/scoredMinerRotation"
+    ]
+  },
+  {
+    "topic": "Scored miner's UID turns over under an unchanged grantor",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-pending-grade-identity.json#/operations/grading-destinationReuseSettlement",
+      "verified-v37-pending-grade-destination.json#/settlements/firstAfterScoredUidReuse"
+    ]
+  },
+  {
+    "topic": "First settlement after fresh grade to incoming miner",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-pending-grade-identity.json#/operations/grading-freshCommitToRevealTimeline",
+      "verified-v37-pending-grade-destination.json#/settlements/gradedEntrant"
+    ]
+  },
+  {
+    "topic": "Finite buy at executable price boundary",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.add_stake_limit"
+    ],
+    "silt37Variants": [
+      "DelegationCall.BuyAndStake"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-amm-price-dust.json#/operations/market-fixed-buyAtFiniteBoundary",
+      "verified-v37-market-fill-edges.json#/cases/buyTwoLevelsAtLimit"
+    ]
+  },
+  {
+    "topic": "Finite sale at executable price boundary",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.remove_stake_limit"
+    ],
+    "silt37Variants": [
+      "DelegationCall.WithdrawAndSell"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-amm-price-dust.json#/operations/market-fixed-sellAtFiniteBoundary",
+      "verified-v37-market-fill-edges.json#/cases/sellTwoLevelsAtLimit"
+    ]
+  },
+  {
+    "topic": "Partially executable constrained buy",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [
+      "MarketCall.Immediate"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-amm-price-dust.json#/operations/market-fixed-tightBuyPartial",
+      "verified-v37-market-fill-edges.json#/cases/iocBuyAcceptsPartial"
+    ]
+  },
+  {
+    "topic": "Partially executable constrained sale",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [
+      "MarketCall.Immediate"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-amm-price-dust.json#/operations/market-fixed-tightSellPartial",
+      "verified-v37-market-fill-edges.json#/cases/iocSellAcceptsPartial"
+    ]
+  },
+  {
+    "topic": "Residual alpha after sale",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-amm-price-dust.json#/operations/market-fixed-fullResidualExit",
+      "verified-v37-market-fill-edges.json#/cases/withdrawLast501AlphaInKind"
+    ]
+  },
+  {
+    "topic": "Held buy crosses its signed protection limit",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.add_stake_limit"
+    ],
+    "silt37Variants": [],
+    "upstreamReadCommands": [
+      "query quote-stake"
+    ],
+    "references": [
+      "verified-bittensor-preview-inclusion.json#/cases/buy-strictAdverse",
+      "verified-v37-market-quote-changes.json#/heldTransactions/buyAfterAskMovesAboveCap"
+    ]
+  },
+  {
+    "topic": "Held sale crosses its signed protection limit",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.remove_stake_limit"
+    ],
+    "silt37Variants": [],
+    "upstreamReadCommands": [
+      "query quote-unstake"
+    ],
+    "references": [
+      "verified-bittensor-preview-inclusion.json#/cases/sell-strictAdverse",
+      "verified-v37-market-quote-changes.json#/heldTransactions/sellAfterBidMovesBelowFloor"
+    ]
+  },
+  {
+    "topic": "Held buy encounters a better price",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-preview-inclusion.json#/cases/buy-strictFavorable",
+      "verified-v37-market-quote-changes.json#/heldTransactions/buyAfterAskImproves"
+    ]
+  },
+  {
+    "topic": "Held sale encounters a better price",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-preview-inclusion.json#/cases/sell-strictFavorable",
+      "verified-v37-market-quote-changes.json#/heldTransactions/sellAfterBidImproves"
+    ]
+  },
+  {
+    "topic": "Held partial buy after liquidity changes",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-preview-inclusion.json#/cases/buy-partialAdverse",
+      "verified-v37-market-quote-changes.json#/heldTransactions/heldBuyPartial"
+    ]
+  },
+  {
+    "topic": "Held partial sale after liquidity changes",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-preview-inclusion.json#/cases/sell-partialAdverse",
+      "verified-v37-market-quote-changes.json#/heldTransactions/heldSellPartial"
+    ]
+  },
+  {
+    "topic": "Same-subnet partial stake move",
+    "btcli": [
+      "stake move"
+    ],
+    "siltcli": [
+      "stake move"
+    ],
+    "local499Calls": [
+      "SubtensorModule.move_stake"
+    ],
+    "silt37Variants": [
+      "DelegationCall.Switch"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-same-subnet-move.json#/cases/partial",
+      "verified-v37-same-subnet-move.json#/cases/partial"
+    ]
+  },
+  {
+    "topic": "Move with no origin position",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-same-subnet-move.json#/cases/unbacked",
+      "verified-v37-same-subnet-move.json#/cases/unbacked"
+    ]
+  },
+  {
+    "topic": "Move remaining position to second enrolled hotkey",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-same-subnet-move.json#/cases/remainder",
+      "verified-v37-same-subnet-move.json#/cases/remainder"
+    ]
+  },
+  {
+    "topic": "Change subnet and validator for a stake position",
+    "btcli": [
+      "stake move"
+    ],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.move_stake_limit"
+    ],
+    "silt37Variants": [],
+    "relationship": "Bittensor includes the cross-subnet move. Silt refuses the cross-subnet selector before signing.",
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/crossMove",
+      "verified-private-v38-cross-subnet-stake.json#/cases/crossMove"
+    ]
+  },
+  {
+    "topic": "Convert stake between two subnet assets",
+    "btcli": [
+      "stake swap"
+    ],
+    "siltcli": [
+      "subnet withdraw-sell",
+      "stake add"
+    ],
+    "local499Calls": [
+      "SubtensorModule.swap_stake_limit"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "DelegationCall.WithdrawAndSell",
+      "DelegationCall.BuyAndStake"
+    ],
+    "relationship": "One protected Bittensor swap. Silt's two funded book transactions independently finalize.",
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/crossSwap",
+      "verified-private-v38-cross-subnet-stake.json#/cases/crossSwap",
+      "verified-private-v38-cross-subnet-stake.json#/cases/sellSource",
+      "verified-private-v38-cross-subnet-stake.json#/cases/missingDestinationAsk",
+      "verified-private-v38-cross-subnet-stake.json#/cases/buyDestination"
+    ]
+  },
+  {
+    "topic": "Give another coldkey a position on a different subnet",
+    "btcli": [
+      "stake transfer"
+    ],
+    "siltcli": [
+      "subnet withdraw",
+      "subnet transfer-alpha",
+      "subnet stake"
+    ],
+    "local499Calls": [
+      "SubtensorModule.transfer_stake"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "DelegationCall.Withdraw",
+      "SubnetCall.Transfer",
+      "DelegationCall.Stake"
+    ],
+    "relationship": "Bittensor moves ownership during conversion. Silt separately converts, redeems, transfers and restakes.",
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/crossTransfer",
+      "verified-private-v38-cross-subnet-stake.json#/cases/crossTransfer",
+      "verified-private-v38-cross-subnet-stake.json#/cases/buyDestination",
+      "verified-private-v38-cross-subnet-stake.json#/cases/withdrawForHandoff",
+      "verified-private-v38-cross-subnet-stake.json#/cases/sendAlpha",
+      "verified-private-v38-cross-subnet-stake.json#/cases/recipientRestake"
+    ]
+  },
+  {
+    "topic": "Recipient sells transferred stake",
+    "btcli": [
+      "stake remove"
+    ],
+    "siltcli": [
+      "stake remove"
+    ],
+    "local499Calls": [
+      "SubtensorModule.remove_stake_limit"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "DelegationCall.WithdrawAndSell"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/recipientExit",
+      "verified-private-v38-cross-subnet-stake.json#/cases/recipientSale"
+    ]
+  },
+  {
+    "topic": "Recipient retries a full exit on an empty position",
+    "btcli": [
+      "stake remove"
+    ],
+    "siltcli": [
+      "stake remove"
+    ],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/recipientEmptyExit",
+      "verified-private-v38-cross-subnet-stake.json#/cases/recipientEmptyExit"
+    ]
+  },
+  {
+    "topic": "Exit the wallet's remaining positions on both subnets",
+    "btcli": [
+      "stake remove"
+    ],
+    "siltcli": [
+      "subnet withdraw"
+    ],
+    "local499Calls": [
+      "SubtensorModule.remove_stake_limit",
+      "Utility.batch_all"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "DelegationCall.Withdraw"
+    ],
+    "relationship": "Bittensor atomically sells three positions into TAO. Silt releases each holding in its own subnet unit.",
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/bulkExit",
+      "verified-private-v38-cross-subnet-stake.json#/cases/bulkExit",
+      "verified-private-v38-cross-subnet-stake.json#/cases/exitOriginInKind",
+      "verified-private-v38-cross-subnet-stake.json#/cases/exitDestinationInKind"
+    ]
+  },
+  {
+    "topic": "Claim with no outstanding root or native withdrawal",
+    "btcli": [
+      "tx claim-root-with-hotkey"
+    ],
+    "siltcli": [
+      "stake withdraw"
+    ],
+    "local499Calls": [
+      "SubtensorModule.claim_root_with_hotkey"
+    ],
+    "silt37Variants": [],
+    "relationship": "Different entitlements. The Bittensor root basket and the Silt v38 native unbonding ledger were both empty.",
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-cross-subnet-stake.json#/cases/emptyValidatorRootClaim",
+      "verified-private-v38-cross-subnet-stake.json#/cases/emptyNativeClaim"
+    ]
+  },
+  {
+    "topic": "Foreign coldkey attempts to change child commission",
+    "btcli": [
+      "stake child take"
+    ],
+    "siltcli": [],
+    "local499Calls": [
+      "SubtensorModule.set_childkey_take"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "EpochCall.SetChildTake"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-childkeys.json#/operations/foreignTake",
+      "verified-private-v38-childkeys.json#/cases/foreignTake"
+    ]
+  },
+  {
+    "topic": "Assign all parent stake weight to one child",
+    "btcli": [
+      "stake child set"
+    ],
+    "siltcli": [
+      "subnet set-children"
+    ],
+    "local499Calls": [
+      "SubtensorModule.set_children"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "EpochCall.SetChildren"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-childkeys.json#/operations/setChildren",
+      "verified-private-v38-childkeys.json#/cases/setChildren"
+    ]
+  },
+  {
+    "topic": "Authorize child commission",
+    "btcli": [
+      "stake child take"
+    ],
+    "siltcli": [
+      "subnet child-take"
+    ],
+    "local499Calls": [
+      "SubtensorModule.set_childkey_take"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "EpochCall.SetChildTake"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-childkeys.json#/operations/setTake",
+      "verified-private-v38-childkeys.json#/cases/setTake"
+    ]
+  },
+  {
+    "topic": "Child scores another participant",
+    "btcli": [
+      "weights set"
+    ],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "EpochCall.SetWeights"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-childkeys.json#/operations/childGrade",
+      "verified-private-v38-childkeys.json#/cases/childGrade"
+    ]
+  },
+  {
+    "topic": "Child, parent and scored miner receive settlement",
+    "btcli": [],
+    "siltcli": [],
+    "local499Calls": [],
+    "silt37Variants": [],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-childkeys.json#/operations/childSettlement",
+      "verified-private-v38-childkeys.json#/childSettlement"
+    ]
+  },
+  {
+    "topic": "Clear the child relationship",
+    "btcli": [
+      "stake child revoke"
+    ],
+    "siltcli": [
+      "subnet set-children"
+    ],
+    "local499Calls": [
+      "SubtensorModule.set_children"
+    ],
+    "silt37Variants": [],
+    "silt38Variants": [
+      "EpochCall.SetChildren"
+    ],
+    "upstreamReadCommands": [],
+    "references": [
+      "verified-bittensor-childkeys.json#/operations/clearChildren",
+      "verified-private-v38-childkeys.json#/cases/clearChildren"
+    ]
+  }
+]

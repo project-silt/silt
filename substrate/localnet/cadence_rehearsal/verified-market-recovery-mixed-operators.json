@@ -1,0 +1,132 @@
+{
+  "images": {
+    "old": {
+      "image": "sha256:2ff9806d2e6e6fe842fe1723d0288b1bad55ffcc5b103354d38807ead34e1bf5",
+      "hostSha256": "49db2ef70652c9ec450cad2938c74ec36d47b523bfef6e5b996feeb6906efdc0",
+      "wasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc"
+    },
+    "new": {
+      "image": "sha256:e69b2014531d27f345fd704813426390de0ff2576438ebf512d0337d6b937d43",
+      "hostSha256": "7bbecf54b032da05d9b3bed0b537d698fc56368c94d508eb4d5b0d0b1289f604",
+      "wasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc"
+    }
+  },
+  "scope": "fresh four-validator Docker localnet; all online",
+  "transfers": [
+    {
+      "height": 35,
+      "block": "0x40a306681c0a81d0235c7e9555078a7d15e9c4d18b22ab9b72ae92f19b7a757b",
+      "parent": "0xd4b229ad65921db5760fdb2ac4d080f877ac89ba2334d41744cc71cfa0774f9d",
+      "txId": "d1906cd30f8bcc0bb8b0e1145b20e64bdabea4afe65f63cbc03615abfa867db6",
+      "extrinsicHash": "0x1710c2949211f90acb3f605602daf1eba4d81b899cbb0c3eed2d7b65e01d4034",
+      "feeGrains": 1000000,
+      "nonce": 0
+    },
+    {
+      "height": 36,
+      "block": "0xc4f4f24482708232c9dec9077340776041ce9240024bba1398ad34738361e0b7",
+      "parent": "0x40a306681c0a81d0235c7e9555078a7d15e9c4d18b22ab9b72ae92f19b7a757b",
+      "txId": "73de432de3af29c7e174af5af88e41c8ef2c26f086c2624705b28af83aa8ec92",
+      "extrinsicHash": "0xb9d737dfd36505322a4dc4ff99ff34eddcf410dadbb5adf2220a037dba628e09",
+      "feeGrains": 1000000,
+      "nonce": 1
+    },
+    {
+      "height": 37,
+      "block": "0x9ddb48b2265b20a760511b0c9ddf4949f421d6e9281c8c1d567b46e274c44b2d",
+      "parent": "0xc4f4f24482708232c9dec9077340776041ce9240024bba1398ad34738361e0b7",
+      "txId": "c961d91be210c90522a5b0333e2b2a8c3589a0d4e1cc1770b9528ae6904d8b17",
+      "extrinsicHash": "0xfcf0951badd6d536b2aa6ac241ea8c141e0b1455209e594a4e93f993a7aaf610",
+      "feeGrains": 1000000,
+      "nonce": 2
+    }
+  ],
+  "newLeader": {
+    "height": 35,
+    "block": "0x40a306681c0a81d0235c7e9555078a7d15e9c4d18b22ab9b72ae92f19b7a757b",
+    "parent": "0xd4b229ad65921db5760fdb2ac4d080f877ac89ba2334d41744cc71cfa0774f9d",
+    "txId": "d1906cd30f8bcc0bb8b0e1145b20e64bdabea4afe65f63cbc03615abfa867db6",
+    "extrinsicHash": "0x1710c2949211f90acb3f605602daf1eba4d81b899cbb0c3eed2d7b65e01d4034",
+    "feeGrains": 1000000,
+    "nonce": 0,
+    "round": 0,
+    "initialProposer": "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7",
+    "roundLeader": "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7",
+    "prepare": [
+      "1f467a2577ab30fed2c1aeafe0a2330f24d7dfa4ef29afdc53c240d99daa1380",
+      "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+      "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7"
+    ],
+    "commit": [
+      "1f467a2577ab30fed2c1aeafe0a2330f24d7dfa4ef29afdc53c240d99daa1380",
+      "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+      "94f9025da9bc2cba7142dcf0456c0182c5bb7123e068b79ef5684c5bf4c5461f",
+      "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7"
+    ]
+  },
+  "oldLeader": {
+    "height": 37,
+    "block": "0x9ddb48b2265b20a760511b0c9ddf4949f421d6e9281c8c1d567b46e274c44b2d",
+    "parent": "0xc4f4f24482708232c9dec9077340776041ce9240024bba1398ad34738361e0b7",
+    "txId": "c961d91be210c90522a5b0333e2b2a8c3589a0d4e1cc1770b9528ae6904d8b17",
+    "extrinsicHash": "0xfcf0951badd6d536b2aa6ac241ea8c141e0b1455209e594a4e93f993a7aaf610",
+    "feeGrains": 1000000,
+    "nonce": 2,
+    "round": 0,
+    "initialProposer": "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+    "roundLeader": "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+    "prepare": [
+      "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+      "94f9025da9bc2cba7142dcf0456c0182c5bb7123e068b79ef5684c5bf4c5461f",
+      "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7"
+    ],
+    "commit": [
+      "1f467a2577ab30fed2c1aeafe0a2330f24d7dfa4ef29afdc53c240d99daa1380",
+      "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+      "94f9025da9bc2cba7142dcf0456c0182c5bb7123e068b79ef5684c5bf4c5461f",
+      "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7"
+    ]
+  },
+  "genesis": "0x80a5e34d0218ad799cff09a951217d75e5655d93aa57ddb1ded364ce32db3ac0",
+  "launch": {
+    "genesis": "0x80a5e34d0218ad799cff09a951217d75e5655d93aa57ddb1ded364ce32db3ac0",
+    "rawSpecSha256": "b7482e583707f0ab9192da938d00d79bdb28e2c67fa8164a2f3c64097c035083",
+    "minimumLaunchValidators": 4,
+    "minimumSigners": 3,
+    "electionHeight": 20,
+    "electionHash": "0x39e54edc9ccee4bb3c01ac81945ffa3b33f383d353d31339668a391d31a33647",
+    "electedStakeGrains": {
+      "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7": 150000000,
+      "1f467a2577ab30fed2c1aeafe0a2330f24d7dfa4ef29afdc53c240d99daa1380": 150000000,
+      "94f9025da9bc2cba7142dcf0456c0182c5bb7123e068b79ef5684c5bf4c5461f": 150000000,
+      "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1": 150000000
+    },
+    "finalMiningHeight": 32,
+    "firstStakingHeight": 33,
+    "firstStakingHash": "0x380e444af604d675a3832e82f98490007dfa5d2124606abe699578fa1a393356",
+    "agreeingNodes": 5
+  },
+  "upgradedValidator": "c51e86563df9aacdac46fe47c4920cee6b8fc586d24a991e9dd68846a1c2cae7",
+  "legacyValidators": [
+    "1f467a2577ab30fed2c1aeafe0a2330f24d7dfa4ef29afdc53c240d99daa1380",
+    "78871748fb9553bfe02fdbadfe1dbfbca037cf42fbc19ff30a71a3db30ce3cc1",
+    "94f9025da9bc2cba7142dcf0456c0182c5bb7123e068b79ef5684c5bf4c5461f"
+  ],
+  "observer": "legacy",
+  "agreement": {
+    "nodes": 5,
+    "height": 38,
+    "hash": "0xa22e735cd859942ee8c183a87b12de1788368748e67d2f95edc4854e58267955",
+    "finalizedHistories": [
+      "9492d4861bf785a455b86a77e39d4faf152c39ccb67c737a2e194d78a1a4c8c6",
+      "9492d4861bf785a455b86a77e39d4faf152c39ccb67c737a2e194d78a1a4c8c6",
+      "9492d4861bf785a455b86a77e39d4faf152c39ccb67c737a2e194d78a1a4c8c6",
+      "9492d4861bf785a455b86a77e39d4faf152c39ccb67c737a2e194d78a1a4c8c6",
+      "9492d4861bf785a455b86a77e39d4faf152c39ccb67c737a2e194d78a1a4c8c6"
+    ],
+    "checkedTransfers": 3,
+    "endingSenderGrains": 1967000000,
+    "endingRecipientGrains": 30000000
+  },
+  "passed": true
+}

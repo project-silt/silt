@@ -1,0 +1,9 @@
+**
+!substrate/
+!substrate/clients/
+!substrate/clients/*.py
+!substrate/localnet/
+!substrate/localnet/stocktensor_pq_worker.py
+!substrate/localnet/stocktensor_pq_crypto.py
+!substrate/localnet/stocktensor_worker.py
+!substrate/localnet/stocktensor_grade_outbox.py

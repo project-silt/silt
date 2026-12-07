@@ -1,0 +1,61 @@
+// Loaded only in a temporary copy of the separate private SCP prototype.
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/bobg/scp"
+)
+
+func TestExportPrivateCheckpoint(t *testing.T) {
+	directory, value := os.Getenv("CHECKPOINT_DIRECTORY"), os.Getenv("CHECKPOINT_VALUE")
+	if directory == "" || len(value) != 64 {
+		t.Fatal("the private exporter requires an output directory and a 32-byte candidate")
+	}
+	write := func(name string, document any) {
+		t.Helper()
+		bytes, err := json.MarshalIndent(document, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(directory, name), append(bytes, '\n'), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := newNetwork()
+	public := make(map[scp.NodeID][]byte)
+	for _, id := range identities {
+		public[id] = n.public[id].Bytes()
+	}
+	// Provision this verifier's expected value and independent local trust input before nomination.
+	write("verified-trust.json", map[string]any{
+		"network": "silt-scp-private-rehearsal", "session": n.session, "publicKeys": public,
+		"slot": 1, "value": value,
+	})
+	got, err := n.slot(request{Height: 1, Parent: n.head, Value: value, Offline: []string{"founder", "v6"}}, 8*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "externalized" || len(got.ExternalizedBy) != 5 || got.Value != value {
+		t.Fatalf("unexpected SCP outcome: %+v", got)
+	}
+	type signed struct {
+		Statement []byte `json:"statement"`
+		Signature []byte `json:"signature"`
+	}
+	certificate := []signed{}
+	for _, name := range got.ExternalizedBy {
+		e := n.commits[1][scp.NodeID(name)]
+		wire, err := statementBytes(n.session, e.Msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		certificate = append(certificate, signed{wire, e.signature})
+	}
+	write("verified-certificate.json", map[string]any{"slot": 1, "value": value, "envelopes": certificate})
+	write("slot.json", got)
+}

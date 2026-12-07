@@ -1,0 +1,42 @@
+{
+  "genesis": "0xd77b70499312558ad7f80ae445f38fdf096f1bb5c62746c72f6ff90efbc44e14",
+  "image": "sha256:6749b44ef168ad26e449d7a1fa71e0c04ad322101d2ca7dfe17be30697e2b7fe",
+  "rawSpecSha256": "f79dcc065858f21454904e6a624657e5154c1f3af7d501262652a62de7e5d5b7",
+  "anchor": "20:0xa2dae15afdb5b91399112ab9b6a22268c035e4d6c34cd1711da6e60ca2392ccc",
+  "firstStaking": {
+    "height": 33,
+    "hash": "0xdeb65b81b9ca5a83c3e5f3953b950747d57b9556a3f4177c3e4bb077a203d65a"
+  },
+  "stoppedContainers": 5,
+  "stoppedGatewayComponents": 20,
+  "priorHeight": 122,
+  "priorHashOnAllRecoveredPeers": "0x077b4c01f91d2de9d07262b95c737f2758da1624c6cf5c344329a0d7222d8b6d",
+  "highestFinalizedWhenProcessesReturned": 122,
+  "successorHeight": 124,
+  "successorHashOnAllRecoveredPeers": "0xf40ec0f5c390fa67f3ffe22aee9aee8f7222b592640a248c975cc15ddef44fbc",
+  "peerIdsBeforeAndAfter": [
+    "12D3KooWBd2DapHYk2CoLQMtvThYp3vU3NWD8Y1cc2UW9TfVrVYF",
+    "12D3KooWKAPpnBJJxrWHPTqJWShTGbtdsKqMRZJ3EbCYgREqyzCy",
+    "12D3KooWHeFqxufHvAUZYQ6nV5HzM66aNjj3aj81KmP6uj3qogNL",
+    "12D3KooWEDafCmoLZEUvQBND1g2EMzRhybo1U6fN7342qxecShcu",
+    "12D3KooWNyU8r2jM2QeK4Ro1JK9pTg9BWMvrqsZV8AgmR9aL3SjJ"
+  ],
+  "validatorAccountsBeforeAndAfter": [
+    "9e391e41b4fc41d8de1297091644318fe163248dbc8210c5e08d0cb834cd7b1c",
+    "86dca432fb51ede8714bb1cfc1d504b57803485bf4e5ef433b5962b166c680a6",
+    "cba22ad0e64d62ffdcbc79391ae54f0312247e2502f5236771166e31fe350759",
+    "be7d298631eb51191dc3360b0b39a104250cc47dc26a12c201d28c3836c8c576"
+  ],
+  "verifiedTransportPinsBeforeAndAfter": {
+    "v1:rpc": "af37fd5eae036bcac882f4296018a437a72c625292663fb3b4a5631a3d6fd482",
+    "v1:peer": "f9a72813344909f0210def8c409bda3c9abe9ca2962e69d6fd5358c4be95f4f7",
+    "v2:rpc": "132be99bd8b4e7882c685ed48818c213e09eddb9de9fca0069fbeb5df92597fb",
+    "v2:peer": "609d575a8103dbc24d4c5988afd83892984643bbb0d618ec448f4babb7ddbb93",
+    "v3:rpc": "80964b4f815c571e4bd9494ae6be10fcf5871ac673c7ee974c65d8f1510c40e5",
+    "v3:peer": "f7549dae74905240e2378bbd8b06f8748e3eaed66a6d12d961392e144d0b3697",
+    "v4:rpc": "0a5cede4e9a9a2fc0b793df8fe572ea011c28bb919921b820818278f3ea9bace",
+    "v4:peer": "3600bcb080abf88dcbc9749702c6601ff86e95259f7939f4b1a9083e241098db",
+    "observer:rpc": "a0ab8c9823c826fcbb4a3ff40b74da317d46b562309a70ee04a52036f2da077f",
+    "observer:peer": "edffd40b011f261caa23306ad1d933644bcd3f7f1b218b3d98773ebffe06fa36"
+  }
+}

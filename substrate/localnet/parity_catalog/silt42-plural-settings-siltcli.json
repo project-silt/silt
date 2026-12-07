@@ -1,0 +1,795 @@
+{
+  "runtime": 42,
+  "genesis": "0x8b6b0c6311eb4de40ffc83f95cb4a2ac8eb414acf1a86943b06c0b46391511f8",
+  "metadataBlock": "0xc9f0998ee378ccfe1e2f800bbb53a7fd0769f57efebcebfd5f0f8ed8432bfd2f",
+  "quorum": "3/4",
+  "commands": {
+    "transfer": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EVfCCHweiDp7e4AofLJqmff5pYKwX8DsqmRpNMzTBu4StfU",
+        "--amount",
+        "5"
+      ],
+      "signer": "funder",
+      "height": 400005,
+      "hash": "0x04a4d1c886ee8bac044076b8e039409a5bb453644a7f7534f858aa2602c990d1",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x69195bc9975d8d34cd72ca0e029d3a6438edd07923977c0837dac86fb769d320",
+      "txId": "bf9f61c03ae268d7d817baa2db7df129a34bb138e65c88e0e01dbb8d0d5d334e",
+      "state": {
+        "recipientIncrease": 5000000000
+      }
+    },
+    "fund-hot": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5C7bptG6w551TbgihgM5kECSDu5nncCW9T4XyjBE5mgbjKWi",
+        "--amount",
+        "0.3"
+      ],
+      "signer": "funder",
+      "height": 400009,
+      "hash": "0x7f65fe9a4ac0f7b11ecd2dd8e2f8a2bf44a816b2164ed1ba6e8eadfb95f1211b",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xda9b666acc66daedd29fd9bb5bfdf684e567282d9cf31894e1ff41f567ab7260",
+      "txId": "f1c8826b4e5582e8ce6890eb81575bc1ade679ff7beb6ed731cfd9f9ada46e88",
+      "state": 300000000
+    },
+    "create": {
+      "command": [
+        "subnets",
+        "create",
+        "PARITY",
+        "--max-burn",
+        "1",
+        "-H",
+        "default",
+        "--tempo",
+        "3",
+        "--permits",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400013,
+      "hash": "0xe442854d7ad3b529d23d32d1583d15dbdb35114be1335e055943c7ebd6b304ac",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x497ef6c570b11ebe94e5f8512042ec441492c7560233457c12b7541c2425b772",
+      "txId": "2b459a921f7a5a56b4588512eab4a0a9bb71dbc7617e062aea34a5afac9fff28",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "hotkey": [
+          2,
+          53,
+          111,
+          83,
+          30,
+          66,
+          210,
+          232,
+          78,
+          66,
+          148,
+          48,
+          109,
+          25,
+          57,
+          118,
+          23,
+          168,
+          161,
+          234,
+          241,
+          110,
+          50,
+          122,
+          212,
+          151,
+          244,
+          76,
+          50,
+          231,
+          54,
+          210
+        ],
+        "netuid": 1,
+        "registered_at": 400013
+      }
+    },
+    "start": {
+      "command": [
+        "sudo",
+        "start",
+        "--netuid",
+        "1"
+      ],
+      "signer": "owner",
+      "height": 400017,
+      "hash": "0x66ea5fd0a2b52a2fe1a86e19c47c3daad863f79af56527f4a7c7018420cb39d3",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x97732b207f9ff9d69bb957235bf4597461ddb030dda81fc4dc35e866c2a63e22",
+      "txId": "bdc2544ad9dbc2eca80faeda9574b8d7ec8e48135d2d15fa724dad9fa1d7ef67",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "earliest_start_block": 400013,
+        "first_emission_block": 400018,
+        "gross_emission": 0,
+        "lapsed_emission": 0,
+        "legacy": false,
+        "netuid": 1,
+        "owner": [
+          107,
+          128,
+          162,
+          237,
+          204,
+          92,
+          18,
+          9,
+          41,
+          146,
+          160,
+          110,
+          166,
+          115,
+          209,
+          57,
+          179,
+          67,
+          134,
+          31,
+          134,
+          51,
+          200,
+          123,
+          233,
+          205,
+          133,
+          226,
+          242,
+          118,
+          255,
+          176
+        ],
+        "pending_emission": 0,
+        "registered_at": 400013,
+        "settled_emission": 0,
+        "start_call_delay": 0
+      }
+    },
+    "axon-classical": {
+      "command": [
+        "axon",
+        "set",
+        "--netuid",
+        "1",
+        "-H",
+        "default",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8091",
+        "--tls",
+        "--certificate",
+        "0x01abababababababababababababababababababababababababababababababab"
+      ],
+      "refusal": "siltcli: v37 axons require --ca-file and --tls-name or a Silt worker endpoint pin in --certificate\n"
+    },
+    "identity-edit": {
+      "command": [
+        "sudo",
+        "set-identity",
+        "--netuid",
+        "1",
+        "--name",
+        "Parity",
+        "--description",
+        "private"
+      ],
+      "signer": "owner",
+      "height": 400021,
+      "hash": "0x72688035d4c995d036d3e9cb81b553389c8e9c937921c99f80a52ea2c676f09e",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x415ddbb3f35c30c5ad0789badbb9a6b5519af7cc7fc5dc27572f76374f824229",
+      "txId": "afa7379cf3d32123141b9ef8fc7c98b941f33c42b82025cfc9e7a6e4d28a0ce2",
+      "state": {
+        "additional": "",
+        "description": "private",
+        "discord": "",
+        "github_repo": "",
+        "logo_url": "",
+        "subnet_contact": "",
+        "subnet_name": "Parity",
+        "subnet_url": ""
+      }
+    },
+    "identity-replace": {
+      "command": [
+        "tx",
+        "set_subnet_identity",
+        "--netuid",
+        "1",
+        "--subnet-name",
+        "Replaced"
+      ],
+      "signer": "owner",
+      "height": 400025,
+      "hash": "0x4460c2bd46a8987fa98eaf15325135287291ec6011b00a226fa730fb1446402f",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xfa8939c8ee2b15c9846b4762e22388eada5d669794f78e0f562529f1c4bae482",
+      "txId": "195afac90840a12ebbfbd6fe86e4078d17094bcb369507975ec8f84ae22fcb2b",
+      "state": {
+        "additional": "",
+        "description": "",
+        "discord": "",
+        "github_repo": "",
+        "logo_url": "",
+        "subnet_contact": "",
+        "subnet_name": "Replaced",
+        "subnet_url": ""
+      }
+    },
+    "weights_version": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "1",
+        "--name",
+        "weights_version",
+        "--value",
+        "6"
+      ],
+      "signer": "owner",
+      "height": 400029,
+      "hash": "0xfc2de9cbd06d3cb63c1dbd0fd82ec9ff0d557617ee9eaa66ab16bcd0238f1bb8",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x5fc76e5c57117e474308ed8654f58121b8206f1a778f9de1d6367c78d2ed60b0",
+      "txId": "c45dba4dc82a2d1ae7c43c6a36cdddbe78297520ee92226a22bb47c394f5a28c",
+      "state": {
+        "parameters": {
+          "weights_version": 6
+        },
+        "pending": {},
+        "block": "0xeff04269cee5dc8de0d1f442d9b2262a49d283b10ad6b7113562438f0a668d22"
+      }
+    },
+    "min_allowed_weights": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "1",
+        "--name",
+        "min_allowed_weights",
+        "--value",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400033,
+      "hash": "0x880f51f910e9d54c7ff2fe139f342a5001928ebed094b4e7323544c97b8cb07f",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x9970e9ce40d29ea4d00f3a65c61eda1a700f2338085d11777f962cdf2f4b98b4",
+      "txId": "dade6e1c371a28d25ab555a417100f0cdffaddad8082cbffad6bd79da127b1c0",
+      "state": {
+        "parameters": {
+          "min_allowed_weights": 2
+        },
+        "pending": {},
+        "block": "0x8b5abf357bf1d92b5a264447973e885aebf4b86871b24a9b966d96252744fd8b"
+      }
+    },
+    "commit_reveal_period": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "1",
+        "--name",
+        "commit_reveal_period",
+        "--value",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400037,
+      "hash": "0xeef551e348cc3e118a16c8b5b6395922fdc168810c41e7b2d297798c2f644bcd",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x451f5aa030a7fa601ad8063255a0a16c6d680c4ea7ddf3df76317dc5aebc87c7",
+      "txId": "fb8df2276a9a689ad633dc9c7ad54abde95f19a90ec4e13f5acf34b44457b031",
+      "state": {
+        "parameters": {
+          "commit_reveal_period": 2
+        },
+        "pending": {},
+        "block": "0xb05f8aebe1ea32b1455bde15142983abff6791e60234ee70a8174eeeb19e4615"
+      }
+    },
+    "roster": {
+      "command": [
+        "subnets",
+        "set-roster-policy",
+        "--netuid",
+        "1",
+        "--capacity",
+        "64",
+        "--when-full",
+        "replace",
+        "--immunity-blocks",
+        "12",
+        "--protect-owner-uids",
+        "2",
+        "--min-nonimmune",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400041,
+      "hash": "0x619f7d78b7bc22a14ba14a3ae2bce2fffe3a7541ea336384987b3dd95f531592",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x481105a46bb9e51966430e6d09b2ba18f357dde278e6b4f1fe9ed58f0fe6de4c",
+      "txId": "f4aa09e156a95fe347c0a962a04b4585509fa47c288b9bfba4894e08d8e1a574",
+      "state": {
+        "capacity": 64,
+        "replacement": {
+          "immunity_blocks": 12,
+          "min_nonimmune": 2,
+          "owner_protected": 2
+        }
+      }
+    },
+    "grade-cooldown": {
+      "command": [
+        "subnets",
+        "schedule-grade-policy",
+        "--netuid",
+        "1",
+        "--min-allowed-weights",
+        "2",
+        "--max-weights-limit",
+        "65535",
+        "--weights-rate-limit",
+        "4"
+      ],
+      "signer": "owner",
+      "height": 400045,
+      "hash": "0xdac7dced6205d2a8c657dd0874edcc3893d1fb150bdea76d6986d05a5e55bee9",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xc489fae2ae0a5b2fbdc191e4a9e7d9f98df7ff3a3614ad1a432f9762e16ef1e3",
+      "txId": "f986df84f8a8872114a1657347a4ba127997bc753c818207f96cfc00777f1419",
+      "state": {
+        "block": "0xd7dacbceb1ccb88ff668b424810425f94182cb307bd91c5e8cb12125db380489",
+        "value": {
+          "max_weights_limit": 65535,
+          "min_allowed_weights": 2,
+          "weights_rate_limit": 4
+        }
+      }
+    },
+    "commit-enabled": {
+      "command": [
+        "subnets",
+        "schedule-commit-reveal",
+        "--netuid",
+        "1",
+        "--period",
+        "0"
+      ],
+      "signer": "owner",
+      "height": 400049,
+      "hash": "0xbf81907c10639bfb32ac19f218125095fa73e26a241f48344ed88cdd9bc2d988",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x1e34415f72424bbb89f1bb7a426718335fea1edd5f2143bc640686007c244f00",
+      "txId": "2c6f00cdfd5aab560c841646a0c0ac0d16371911f70a692706d8a3892e3d530f",
+      "state": {
+        "block": "0x812dab3fc992bb0d305ed919ef791adb5fcfb6ac0ca1edfa3eded8e4293568bd",
+        "value": {
+          "height": 400051,
+          "block": "0x1123532581d106df081658c63ba84f46ba466279494969674f5d252f16413d3e",
+          "netuid": 1,
+          "parameters": {
+            "commit_reveal_period": 0
+          },
+          "pending": {}
+        }
+      }
+    },
+    "mode-null": {
+      "command": [
+        "subnets",
+        "mode",
+        "--netuid",
+        "1",
+        "--mode",
+        "Null",
+        "--tempo",
+        "4",
+        "--permits",
+        "1"
+      ],
+      "signer": "owner",
+      "height": 400053,
+      "hash": "0x149c45681f5746f43b706fc832a6365090fb603ac66a321a5bb884ef86badf53",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xa088593d47da49c0228b6306e383ee9c8d254b14643043595bfc107acd49d6a7",
+      "txId": "656e1a771d6ab2d96f7115fffa5aa41ff9524b5f564c8748d5056eb053a32a69",
+      "state": {
+        "block": "0x21252f3a82fb551a71aa729659245b274bdabaf71cc0558d1abd7fac8155f332",
+        "value": {
+          "activity_cutoff": 6,
+          "bonds_moving_average": 900000,
+          "bonds_penalty": 65535,
+          "kappa": 32767,
+          "mode": "Null",
+          "permits": 1,
+          "tempo": 4
+        }
+      }
+    },
+    "mode-liquid": {
+      "command": [
+        "subnets",
+        "mode",
+        "--netuid",
+        "1",
+        "--mode",
+        "YumaLiquid",
+        "--alpha-low",
+        "15000",
+        "--alpha-high",
+        "55000",
+        "--steepness",
+        "9",
+        "--consensus-source",
+        "Previous"
+      ],
+      "signer": "owner",
+      "height": 400057,
+      "hash": "0x3d1317856fdc76852333ad1a829600331b2fcb14913efde40ac96a781384ea20",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x635f42a2780ef476a2654dbde95fc583187a9484c7a50b274893f272e6132017",
+      "txId": "895ffe69a95469506079b2183ae2a182df74956b7c9674dbf52bebf60ed91306",
+      "state": {
+        "block": "0x803c65d45feed7fa5d0fc35698ff462361c99c5dc80b30fa5fbf5bd0c3d5957b",
+        "value": {
+          "activity_cutoff": 6,
+          "bonds_moving_average": 900000,
+          "bonds_penalty": 65535,
+          "kappa": 32767,
+          "mode": {
+            "YumaLiquid": {
+              "consensus": "Previous",
+              "high": 55000,
+              "low": 15000,
+              "steepness": 9
+            }
+          },
+          "permits": 1,
+          "tempo": 4
+        }
+      }
+    },
+    "mechanisms": {
+      "command": [
+        "subnets",
+        "set-mechanisms",
+        "--netuid",
+        "1",
+        "50,50"
+      ],
+      "signer": "owner",
+      "height": 400061,
+      "hash": "0x281db529facb1d44b9a39d5db2aeeb40128c35727ece7608c7b5de3542606697",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x4a00e9ec3efc79da459006ec68eb6adaac33c64dfb5e6dde12d773c6830ebc0b",
+      "txId": "977ea9d59f1066144b61753764663e5f34f732a6f1f000d3b9cc8b5e9d0dbdaa",
+      "state": {
+        "block": "0x5530bc1e1254ffa676a5932e67df72c3cc00a8aac25928cbcb14444c98b32c24",
+        "value": {
+          "pending": null,
+          "split": [
+            32768,
+            32767
+          ]
+        }
+      }
+    },
+    "sn_owner_hotkey": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "1",
+        "--name",
+        "sn_owner_hotkey",
+        "--value",
+        "5DtnbthvUaK4RCHzVDtzZx5CfM4WZGDC7Qdu3zTAzgYchaAc"
+      ],
+      "signer": "owner",
+      "height": 400065,
+      "hash": "0x5e3daf81a277e2318fecb118f879617f101de37bb2321c026f7710fb2719743d",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x64c8321a180ded90b27054eccf9644e9b1ba88e8a7fb5f965678641096253f87",
+      "txId": "3e49311804dae12435ad5baff9272c8b4e84831397659157774ee20b5e4e6311",
+      "state": {
+        "hotkey": [
+          80,
+          231,
+          252,
+          155,
+          32,
+          150,
+          253,
+          54,
+          80,
+          203,
+          193,
+          171,
+          78,
+          10,
+          53,
+          191,
+          21,
+          108,
+          145,
+          111,
+          112,
+          32,
+          32,
+          150,
+          158,
+          121,
+          28,
+          31,
+          27,
+          1,
+          90,
+          47
+        ],
+        "last_updated": 400065,
+        "next_allowed": 601665,
+        "rate_limit": 201600,
+        "uid": null
+      }
+    },
+    "mode-tempo": {
+      "command": [
+        "subnets",
+        "mode",
+        "--netuid",
+        "1",
+        "--mode",
+        "Yuma",
+        "--tempo",
+        "361",
+        "--permits",
+        "1"
+      ],
+      "signer": "owner",
+      "height": 400069,
+      "hash": "0x1e406231c4f938c897457ae626a6762128b3a70ef1c4177366da3b0cb2f874dc",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x7736eafea2050d8266df778ab1d6db52f01cf07f8460e6f1faa5f4db8cd3640c",
+      "txId": "ec4852e334f53db3fcf6aa2fb23843ff56efd3a5d80c664815f1f599b7853239",
+      "state": {
+        "block": "0x6afb139b222f914a7fb62df73dfcdca82a72978b9509cc86ddd1dc35dc6ef1e6",
+        "value": {
+          "activity_cutoff": 361,
+          "bonds_moving_average": 900000,
+          "bonds_penalty": 65535,
+          "kappa": 32767,
+          "mode": "Yuma",
+          "permits": 1,
+          "tempo": 361
+        }
+      }
+    },
+    "serving_rate_limit": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "1",
+        "--name",
+        "serving_rate_limit",
+        "--value",
+        "3"
+      ],
+      "signer": "owner",
+      "height": 400073,
+      "hash": "0x2fb726d1d3e9112145ace176062cd0894315fd61c3f914ed83b7524ea78f8d20",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xa2cfe5575713c0089ee2015945c36cda94cc7ec0da388705751b027cc16fa38f",
+      "txId": "e1b95e3536b2dfedcd29acf84cd6d540fd20c632224d5b7873d3eaad4282972c",
+      "state": {
+        "parameters": {
+          "serving_rate_limit": 3
+        },
+        "pending": {},
+        "block": "0x2fb726d1d3e9112145ace176062cd0894315fd61c3f914ed83b7524ea78f8d20"
+      }
+    },
+    "axon-tls": {
+      "command": [
+        "axon",
+        "set",
+        "--tls",
+        "--certificate",
+        "0xf05357317f81013ca49cfd181fbd38425d2166213a9220a829bd5bbed24ee42e692163f87db372b7bce41cadfec21e212c94a278",
+        "--netuid",
+        "1",
+        "-H",
+        "default",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8091"
+      ],
+      "signer": "owner",
+      "height": 400077,
+      "hash": "0xa605b3c04f5e20d6b20304b7c99b38104d5b40ba3fd4292b2c0fa19cff4ba458",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x8b0bce9f30dce890f01ae33ebb371d1b0d6e96572b0e497a30f9a0ac21d88f01",
+      "txId": "bcaf3f132b1027ab0b4d7cf390e21eddb0322d35eb951ec21ccd091083ac8cd5",
+      "state": [
+        400077,
+        {
+          "ip": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            192,
+            0,
+            2,
+            8
+          ],
+          "ip_type": 4,
+          "port": 8091,
+          "protocol": 4,
+          "version": 1
+        }
+      ]
+    },
+    "axon-tls-tx": {
+      "command": [
+        "tx",
+        "serve_axon_tls",
+        "--certificate",
+        "0xf05357315a4cb74fc190f2124cc58e24e98f8450e6ab6d7b9ddc3a03f2930f46fabd0e859837eb4ccf4cd1f955e8a46585e32a76",
+        "--netuid",
+        "1",
+        "-H",
+        "default",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8092"
+      ],
+      "signer": "owner",
+      "height": 400081,
+      "hash": "0xdf1ea03e7f58bb6f48ab3d399e6d909a2d173b6991be9cc34b331965593ef735",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x02d64348ce6221c4efa1dcbe7121b78e8400262cde24b603917ec80480122616",
+      "txId": "eb5921a857e578c3d999b65a619db31d80428568d4ea675b2232014ffbff7eb0",
+      "state": [
+        400081,
+        {
+          "ip": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            192,
+            0,
+            2,
+            8
+          ],
+          "ip_type": 4,
+          "port": 8092,
+          "protocol": 4,
+          "version": 1
+        }
+      ]
+    },
+    "prometheus": {
+      "command": [
+        "tx",
+        "serve_prometheus",
+        "--netuid",
+        "1",
+        "-H",
+        "default",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "9001"
+      ],
+      "signer": "owner",
+      "height": 400085,
+      "hash": "0xbb13a703ca87a74976629db8cb4a36e26526e830926d1d13dfed1f68f9ef4588",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x8e899661a2010c252e3f478929371a72db5ba54cee3f2f175bac79fcdab09d03",
+      "txId": "f05fcb28c58bfea1cc250e0d71afc026fe76e96c9b602edbd29ca9c804f123de",
+      "state": [
+        400085,
+        {
+          "ip": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            192,
+            0,
+            2,
+            8
+          ],
+          "ip_type": 4,
+          "port": 9001,
+          "version": 1
+        }
+      ]
+    },
+    "identity-read": {
+      "command": [
+        "sudo",
+        "get-identity",
+        1
+      ],
+      "state": {
+        "additional": "",
+        "description": "",
+        "discord": "",
+        "github_repo": "",
+        "logo_url": "",
+        "subnet_contact": "",
+        "subnet_name": "Replaced",
+        "subnet_url": ""
+      }
+    }
+  },
+  "certificateSha256": "484c39b146af7cb8a134d712fa8e327adc12e4e51b639b834f57733ab6b5e01d",
+  "cliSha256": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "verifiedBySdkNodes": 4
+}

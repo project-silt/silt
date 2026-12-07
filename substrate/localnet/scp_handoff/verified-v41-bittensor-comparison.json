@@ -1,0 +1,65 @@
+{
+  "scope": "Two disposable networks, independent genesis hashes, three registered roles. Each chain uses its own earning schedule.",
+  "silt": {
+    "version": 41,
+    "genesis": "0x930b5531f8a7c0c353d7306d4f6651f7f4ec7c900cc7c914d23b0119768e7457",
+    "work": "three recorded Stocktensor forecasts",
+    "gradeHeight": 400017,
+    "firstPaymentUnderWorkGrade": {
+      "height": 400019,
+      "payout": {
+        "owner": 180000000,
+        "miner": 410000000,
+        "validator": 410000000
+      },
+      "hash": "0xfbd789d0cfdcb18bc823e046345914633e2c3b52fd9d5992d8bac7694fa9122f",
+      "streamedHeaders": 19
+    },
+    "weights": [
+      [
+        1,
+        65535
+      ]
+    ]
+  },
+  "bittensor": {
+    "version": 499,
+    "btcli": "11.0.1",
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "work": "reference validator submits one weight row",
+    "firstObservedCredits": {
+      "owner": {
+        "height": 102,
+        "increase": 1439963376,
+        "block": "0x76aa0f093857b52dd81b7fa1a1e11df28f804d5e4b336f434f0a7d48e20fd808"
+      },
+      "miner": {
+        "height": 262,
+        "increase": 4100022880,
+        "block": "0x44f5d9f4f2a94dd3ea58fe2a0438d16b498f29c2b41baba57d1327deda126d84"
+      },
+      "validator": {
+        "height": 192,
+        "increase": 86564793,
+        "block": "0x04621782524385c9ce2b7d3c5c6dbd12713ba576349204a73828927ab67ce703"
+      }
+    },
+    "gradeAtFirstMinerCredit": {
+      "submittedAt": 260,
+      "rowFirstVisibleAt": 262,
+      "rowFirstVisibleBlock": "0x44f5d9f4f2a94dd3ea58fe2a0438d16b498f29c2b41baba57d1327deda126d84",
+      "atParent": [],
+      "atPayment": [
+        [
+          1,
+          65535
+        ]
+      ],
+      "payoutBlock": "0x44f5d9f4f2a94dd3ea58fe2a0438d16b498f29c2b41baba57d1327deda126d84"
+    }
+  },
+  "sourceSha256": {
+    "verified-v41-handoff-and-payout.json": "48554e1d9d9b457085ce8c1ea113c352494cab198b36f5de339acf11efe917d2",
+    "verified-v41-bittensor-reference.json": "83b1a2f15239f3020e0ef4d8e16444bfc5b79437f07d9af6a73f194fa2458dbb"
+  }
+}

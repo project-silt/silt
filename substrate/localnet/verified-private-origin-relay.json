@@ -1,0 +1,19 @@
+{
+  "scope": "One Docker host, test keys, byte-echo services, no host ports",
+  "respondedBefore": {
+    "443": true,
+    "30333": true
+  },
+  "respondedWithTunnelOffline": {
+    "443": false,
+    "30333": false
+  },
+  "respondedAfterReconnect": {
+    "443": true,
+    "30333": true
+  },
+  "offlinePrivateOriginIPv4AndIPv6Unreachable": [
+    true,
+    true
+  ]
+}

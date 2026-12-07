@@ -1,0 +1,26 @@
+{
+  "upstreamLocalSpec": 499,
+  "siltPrivateSpec": 42,
+  "btcli": "11.3.8",
+  "upstreamDispatches": 370,
+  "previouslyUnmapped": 298,
+  "previouslyIndexed": 72,
+  "reviewedDispositions": {
+    "SCP difference": 5,
+    "absent control": 44,
+    "absent facility": 175,
+    "consensus difference": 1,
+    "grouped setting": 15,
+    "partial semantics": 37,
+    "quantum-resistance difference": 5,
+    "runtime field only": 4,
+    "upstream deprecated": 3,
+    "workflow counterpart": 9
+  },
+  "newlyReviewedWithComparableWrites": 24,
+  "newlyReviewedWithAllListedComparisonsPassing": 24,
+  "incompleteComparisons": [],
+  "standaloneSiltPaths": 219,
+  "upstreamPathsIncludingAliases": 993,
+  "pairedCommandComparisons": 26
+}

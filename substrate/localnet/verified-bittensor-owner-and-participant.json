@@ -1,0 +1,378 @@
+{
+  "cli": "11.0.1",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "netuid": 2,
+  "registered": 86,
+  "start": 100,
+  "first": 101,
+  "schedule": {
+    "netuid": 2,
+    "registered_at": 86,
+    "start_call_delay": 0,
+    "earliest_start_block": 86,
+    "current_block": 91
+  },
+  "states": {
+    "99": {
+      "SubtokenEnabled": false,
+      "FirstEmissionBlockNumber": null,
+      "SubnetAlphaOut": 0
+    },
+    "100": {
+      "SubtokenEnabled": true,
+      "FirstEmissionBlockNumber": 101,
+      "SubnetAlphaOut": 0
+    },
+    "101": {
+      "SubtokenEnabled": true,
+      "FirstEmissionBlockNumber": 101,
+      "SubnetAlphaOut": 1000000000
+    }
+  },
+  "participants": {
+    "miner": {
+      "uid": 1,
+      "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+      "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+      "funding": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xb2c5a2f8257799a3c12e971d6528da69a6c8dc9f9789e4cec9f7863d8b0012d1",
+        "extrinsic_id": "105-0002",
+        "fee_tao": 0.000101875
+      },
+      "registration": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x413f1ec65021aa3ac5c2feffabb4657181e40359a16a0593c3e3cea72eea9aa9",
+        "extrinsic_id": "132-0002",
+        "fee_tao": 0.000113294,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0xe144ab0916ce4ef9c3f6a629ea96ab2eb175d9905f01f93e2dc97ea208f12c90"
+        }
+      },
+      "registrationQuote": {
+        "burn_cost": "\u03c40.962223828",
+        "tao": 0.962223828
+      },
+      "served": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xcb4531a1cc41b52d3a675720c9cce847bd718166fb2cab46670b8ef6f7239f84",
+        "extrinsic_id": "150-0002",
+        "fee_tao": 0.0
+      },
+      "endpoint": {
+        "block": 150,
+        "version": 1,
+        "ip": 3221226008,
+        "port": 8091,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "reset": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xe90a9dc8129d07183d98a1813adabdbe7037c2f7553903c4f1f28371e68d92de",
+        "extrinsic_id": "264-0002",
+        "fee_tao": 0.0
+      },
+      "endpointAfterReset": {
+        "block": 264,
+        "version": 0,
+        "ip": 0,
+        "port": 1,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      }
+    },
+    "validator": {
+      "uid": 2,
+      "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+      "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+      "funding": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x61900a185d4de28b5efba157adaca5320d9d13efcfff7110f0fd6521743a7dac",
+        "extrinsic_id": "136-0002",
+        "fee_tao": 0.000101875
+      },
+      "registration": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xac1422f85e110dcd9d112b4e07b875d8c634a7391b84c7ccf3b2f950720b705c",
+        "extrinsic_id": "145-0002",
+        "fee_tao": 0.000113294,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0xf857b722f830a1a55f31fa5ee2fd5572df3afe4d6aaf37ac71ea371139a8f16a"
+        }
+      },
+      "registrationQuote": {
+        "burn_cost": "\u03c41.142153875",
+        "tao": 1.142153875
+      },
+      "stake": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xe664dc6a27d0d0919fec1f2f87f872f19598c03c2e99f49455bb93516d46e6ca",
+        "extrinsic_id": "158-0003",
+        "fee_tao": 0.000113302,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0x2d15e9282f211dced465890196b4c104c86601fd36be252b8b9aa00542ec02ef"
+        }
+      },
+      "weightsSetRateLimit": 100,
+      "lastUpdate": 145,
+      "permitObservedAt": 245,
+      "permitAtSubmission": [
+        true,
+        false,
+        true
+      ],
+      "weightsSubmitted": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x1056cb239f7215b08b795de1516d107c5b2ea06e991aedd79c9f34c92c4d4a36",
+        "extrinsic_id": "250-0002",
+        "fee_tao": 0.0,
+        "data": {
+          "reveal_round": 34563699
+        }
+      },
+      "permitAfterReveal": [
+        true,
+        false,
+        true
+      ],
+      "weightsAfterReveal": [
+        [
+          1,
+          65535
+        ]
+      ]
+    }
+  },
+  "isolatedDockerBridge": true,
+  "createCancelledNoNewSubnet": true,
+  "startCancelledStillInactive": true,
+  "uidZero": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+  "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+  "registrationPrompt": "owner\r\n\r\nimmediate \u00b7 no deregistration needed\r\nregister a new subnet for 1,000.000000000 TAO?",
+  "activationPrompt": "owner\r\n\r\nrequires: subnet owner coldkey\r\nactivate subnet 2?",
+  "repeatRun": {
+    "chain": {
+      "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+      "finalized": "0xb2298db9e24a3b343f7f46ba824e20443db7c5404bbea12b3a1bdbb4eccfee29",
+      "specVersion": 499,
+      "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649"
+    },
+    "cli": "11.0.1",
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "netuid": 2,
+    "registered": 87,
+    "start": 101,
+    "first": 102,
+    "schedule": {
+      "netuid": 2,
+      "registered_at": 87,
+      "start_call_delay": 0,
+      "earliest_start_block": 87,
+      "current_block": 92
+    },
+    "states": {
+      "100": {
+        "SubtokenEnabled": false,
+        "FirstEmissionBlockNumber": null,
+        "SubnetAlphaOut": 0
+      },
+      "101": {
+        "SubtokenEnabled": true,
+        "FirstEmissionBlockNumber": 102,
+        "SubnetAlphaOut": 0
+      },
+      "102": {
+        "SubtokenEnabled": true,
+        "FirstEmissionBlockNumber": 102,
+        "SubnetAlphaOut": 1000000000
+      }
+    },
+    "participants": {
+      "miner": {
+        "uid": 1,
+        "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+        "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+        "funding": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x2c347a817a0c58887a6cbc91e3cf953f7d387fa59a1339f48a6616f5f897d3a4",
+          "extrinsic_id": "116-0002",
+          "fee_tao": 0.000101875
+        },
+        "registration": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x6c9ef2eed1fc191d31524904d9950707e54e68af5fb2e46934f3f54327bc567a",
+          "extrinsic_id": "133-0002",
+          "fee_tao": 0.000113294,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0xc2d6887d40b44717502a0197dba1f515871a0bef481c8f08501754ae169b7ed4"
+          }
+        },
+        "registrationQuote": {
+          "burn_cost": "\u03c40.945693394",
+          "tao": 0.945693394
+        },
+        "registrationAttempts": [
+          {
+            "receipt": {
+              "success": true,
+              "message": "Success",
+              "block_hash": "0x6c9ef2eed1fc191d31524904d9950707e54e68af5fb2e46934f3f54327bc567a",
+              "extrinsic_id": "133-0002",
+              "fee_tao": 0.000113294,
+              "data": {
+                "shielded": true,
+                "inner_extrinsic_hash": "0xc2d6887d40b44717502a0197dba1f515871a0bef481c8f08501754ae169b7ed4"
+              }
+            },
+            "checkedAt": 134,
+            "enrolledUid": 1
+          }
+        ],
+        "served": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x52dcc7e728591366915b1f580a5f9def08ae1872d041ee5b6fabb767169e7276",
+          "extrinsic_id": "169-0002",
+          "fee_tao": 0.0
+        },
+        "endpoint": {
+          "block": 169,
+          "version": 1,
+          "ip": 3221226008,
+          "port": 8091,
+          "ip_type": 4,
+          "protocol": 4,
+          "placeholder1": 0,
+          "placeholder2": 0
+        },
+        "reset": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x81dbe918d50463c5934057170492ebc8a0385267642aebc0889c2cdbd9d72324",
+          "extrinsic_id": "281-0003",
+          "fee_tao": 0.0
+        },
+        "endpointAfterReset": {
+          "block": 281,
+          "version": 0,
+          "ip": 0,
+          "port": 1,
+          "ip_type": 4,
+          "protocol": 4,
+          "placeholder1": 0,
+          "placeholder2": 0
+        }
+      },
+      "validator": {
+        "uid": 2,
+        "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+        "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+        "funding": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x00035b976e800865420a34df9b38535830e4201b07581940421a4119130d3027",
+          "extrinsic_id": "144-0003",
+          "fee_tao": 0.000101875
+        },
+        "registration": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x001935cd42625a4cd7f83827b81a6ecb58244ff4e3162eb9d55298139521a09b",
+          "extrinsic_id": "159-0002",
+          "fee_tao": 0.000113294,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0x5ec7b1acdadae317b915f95ad64b2f2caeb6cf001db3a40f5fed07980fe7acb9"
+          }
+        },
+        "registrationQuote": {
+          "burn_cost": "\u03c41.124695767",
+          "tao": 1.124695767
+        },
+        "registrationAttempts": [
+          {
+            "receipt": {
+              "success": true,
+              "message": "Success",
+              "block_hash": "0x001935cd42625a4cd7f83827b81a6ecb58244ff4e3162eb9d55298139521a09b",
+              "extrinsic_id": "159-0002",
+              "fee_tao": 0.000113294,
+              "data": {
+                "shielded": true,
+                "inner_extrinsic_hash": "0x5ec7b1acdadae317b915f95ad64b2f2caeb6cf001db3a40f5fed07980fe7acb9"
+              }
+            },
+            "checkedAt": 160,
+            "enrolledUid": 2
+          }
+        ],
+        "stake": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x66e3f14cc3d42d1b345c6aa9e5c57a38cfdc76341acb680b66f3dd28be698682",
+          "extrinsic_id": "185-0002",
+          "fee_tao": 0.000113302,
+          "data": {
+            "shielded": true,
+            "inner_extrinsic_hash": "0xc839dfb8d88fbae9bfe3380b3cb14bb18a1415c9599602427c77caaa283eb41e"
+          }
+        },
+        "weightsSetRateLimit": 100,
+        "lastUpdate": 159,
+        "permitObservedAt": 261,
+        "permitAtSubmission": [
+          true,
+          false,
+          true
+        ],
+        "weightsSubmitted": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x1337f8e8868f2b30fcaf127ffaf0e7cf89df1a54f00867e104b7042c30336a54",
+          "extrinsic_id": "268-0002",
+          "fee_tao": 0.0,
+          "data": {
+            "reveal_round": 34564901
+          }
+        },
+        "permitAfterReveal": [
+          true,
+          false,
+          true
+        ],
+        "weightsAfterReveal": [
+          [
+            1,
+            65535
+          ]
+        ]
+      }
+    },
+    "isolatedDockerBridge": true,
+    "createCancelledNoNewSubnet": true,
+    "startCancelledStillInactive": true,
+    "uidZero": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+    "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "registrationPrompt": "owner\r\n\r\nimmediate \u00b7 no deregistration needed\r\nregister a new subnet for 1,000.000000000 TAO?",
+    "activationPrompt": "owner\r\n\r\nrequires: subnet owner coldkey\r\nactivate subnet 2?"
+  }
+}

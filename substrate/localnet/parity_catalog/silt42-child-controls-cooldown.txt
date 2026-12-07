@@ -1,0 +1,5 @@
+#9 [stage-0 5/5] RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=shared --mount=type=cache,id=silt-sdk-target-arm64-epoch0-default,target=/target,sharing=shared cargo test --release --locked --offline --features private-scp-v42 --manifest-path substrate/runtime/Cargo.toml --lib take_limit_increase_delay_and_instant_decrease
+#9 18.70     Finished `release` profile [optimized] target(s) in 18.63s
+#9 18.72      Running unittests src/lib.rs (/target/release/build/silt-runtime/c99690d8fb4721a3/out/silt_runtime-c99690d8fb4721a3)
+#9 18.72 test delegation::tests::take_limit_increase_delay_and_instant_decrease ... ok
+#9 18.72 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 217 filtered out; finished in 0.00s

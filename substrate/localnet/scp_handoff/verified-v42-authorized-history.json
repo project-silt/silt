@@ -1,0 +1,58 @@
+{
+  "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+  "through": 27593,
+  "bestPowHash": "0x2ca2438c8ad8e682659f06c9b23d518218f70eb4f3cf4e07b2574646b3cb9ba1",
+  "blocksChecked": 27594,
+  "extrinsicsInArchivedBodies": 27594,
+  "canonicalHashSequenceSha256": "ee86f74aa1d62e492604ab99fe24aa887df74ef4118f06707b1fc72f5c9bfffe",
+  "tipStateRoot": "0xb31ead85468ea7d48ab4b9e54e94ffab29b35798389bed2e1deb4ce31abd1d71",
+  "archivedStateSamples": [
+    0,
+    13796,
+    27593
+  ],
+  "sourceBackup": {
+    "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "through": 27591,
+    "bestPowHash": "0xfe8f961cd4b34c6fb9291a7b74541348ac8a4cf9c30a42d0e74e4638f2970c77",
+    "blocksChecked": 27592,
+    "extrinsicsInArchivedBodies": 27592,
+    "canonicalHashSequenceSha256": "80f7da0208d3a6735a49e442418b1049587aa246d43067d3c7b183c815bd65d9",
+    "tipStateRoot": "0xbac835bfb4af4b17caf0a67b93604659eb4090b6a0ae2a5b82c42f0617f98ac5",
+    "archivedStateSamples": [
+      0,
+      13795,
+      27591
+    ]
+  },
+  "transitionHeight": 27592,
+  "transitionBlock": "0x0f6e5eaf63993fcb4fa54dde857723e0128a8067355850f801385b606bd689be",
+  "runtimeVersions": [
+    33,
+    42
+  ],
+  "nextBlockMinedUnderVersion": 42,
+  "privateRosterCommitment": "f410b33af94c6c00a680850e1c1dd84e109ca1831a23c71c6cb527c140be9e80",
+  "artifacts": {
+    "bridge.wasm": "c516168a8d6ab98d3d61c5749639f53acc7cc15e7fa2f38725767f2d83eba776",
+    "successor.wasm": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+    "silt-sdk-node": "468032b774dbcf5b310ccb3e76279610100957d0edd1d274149a0481dcf96cf4"
+  },
+  "retainedOriginalArchive": {
+    "sha256": "ced5ce9f6a18ef9cda3cad712a26b9a21fc8430d9627427d19404e9929db02c8",
+    "bytes": 110003512,
+    "restoredThrough": 27591,
+    "isolatedReadback": true
+  },
+  "privateOperatorApproval": {
+    "manifestSha256": "7d05dd9bdc0eb8861fb2586676d06f37e400d49806623563f77ca5ccbb2f2411",
+    "authoritySha256": "620b6bd8d38adf7ff58512988cd4f99827bb1407db031da1c2c09975937d544b",
+    "signers": [
+      "0",
+      "1",
+      "2"
+    ],
+    "threshold": 3,
+    "lastPowHeight": 400000
+  }
+}

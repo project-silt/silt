@@ -1,0 +1,339 @@
+{
+  "date": "2026-12-01",
+  "sdk": 19,
+  "imageId": "sha256:fa736803822c0c0adc06cb186b0e9743573b8efd52bed178bc39e9763cad3ea3",
+  "fixtureSha256": "10ec3f522249286a6863c26b8efb5e65c342365e8a51d9bf12aec9d3baa00877",
+  "v18NegativeControl": {
+    "wasmSha256": "19c8aa3b9f3e1f20987e04572dea59626461abc70fd0e52897d3fd905a7e3e58",
+    "sameFixture": true,
+    "height": 150,
+    "result": "Paid withdrawal returned the chain error: settle the completed subnet epoch first"
+  },
+  "blocks": 107,
+  "checkedWindows": 200,
+  "committeeSize": 1,
+  "custodyAudits": 100,
+  "extraExistingYumaSubnet": "VECTOR",
+  "finalHeight": 156,
+  "finalStateRoot": "0x27196ea7de8d6a0a7fba7610df0c576e8f43be09c4a44de72dcb04cc208b20a1",
+  "firstHeight": 50,
+  "fixtureSubnets": 100,
+  "maxImportMs": 57,
+  "maximumPayoutDelayBlocks": 6,
+  "medianImportMs": 3,
+  "observerRestartedAfterWithdrawal": true,
+  "paidBlocks": [
+    {
+      "hash": "0xe42b143363ca8e9dc39887c36cd41c12c0dfcb37ad75ed2a39f20474c428d82f",
+      "height": 99,
+      "paid": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "hash": "0xa556bfe673ac9d4ad12220efcb7103d4cdfa741d76e8551c5cf2ce45b9dc48d3",
+      "height": 100,
+      "paid": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ]
+    },
+    {
+      "hash": "0xb4698346a461ce4a088dbc538d98a67e349f4305c19c08ba0516dbcdcb52b259",
+      "height": 101,
+      "paid": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ]
+    },
+    {
+      "hash": "0x734e3b7ae9d3963473cfe8bffe393347225773d1c13bc7cf8174998d8e76fb21",
+      "height": 102,
+      "paid": [
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62
+      ]
+    },
+    {
+      "hash": "0xf6f58adb68aba70b47a918219460647c41f855611a57ded4a1c8bafd7eb03b3f",
+      "height": 103,
+      "paid": [
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78
+      ]
+    },
+    {
+      "hash": "0xb136bb808a992ada4c79f0daf22361d32dc2bcec6ca1090df4d49b283243f592",
+      "height": 104,
+      "paid": [
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94
+      ]
+    },
+    {
+      "hash": "0x49865af69c074f40b7064e1c015ffb570eb40abf609ee277d6122f736ff0ccf0",
+      "height": 105,
+      "paid": [
+        95,
+        96,
+        97,
+        98,
+        99
+      ]
+    },
+    {
+      "hash": "0x911c13a27d4e2c4a442c811c56fc15cc4a2fca20ef1001dcd745e889e57b945f",
+      "height": 149,
+      "paid": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "hash": "0xaac09e93392249829f5be3926a998c9c02d36a7051c3024dbf8d0c8d18a38dea",
+      "height": 150,
+      "paid": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ]
+    },
+    {
+      "hash": "0xe48304966b0a2d13a8a7da537a066c8779f647cfae77ed91d822bb96d88c57b4",
+      "height": 151,
+      "paid": [
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "hash": "0x9722b406fa47071a5a406cd4a5a0cac69b01adb720766c1858863d93fcfc0479",
+      "height": 152,
+      "paid": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ]
+    },
+    {
+      "hash": "0x36d433a5aa0bced920209e6dcfde5fad605f963afdbd88232cef54e8b1670619",
+      "height": 153,
+      "paid": [
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79
+      ]
+    },
+    {
+      "hash": "0xa8302ce28509bc6e1b1c3f3d656d88ad272d98cecbe993babb823352f1f6be4b",
+      "height": 154,
+      "paid": [
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95
+      ]
+    },
+    {
+      "hash": "0x61b65b32b8c5354750c6a5bd77f415c02f2eeaa8786f038424494dccb268df1f",
+      "height": 155,
+      "paid": [
+        96,
+        97,
+        98,
+        99
+      ]
+    }
+  ],
+  "paidGrainsPerSubnet": 25000000000,
+  "participantsPerSubnet": 1,
+  "productionWasmSha256": "18fc3514f3f51438e35d1785007e9a7d1584a7037db4f559b1007be0fec3b22a",
+  "scope": "Synthetic funded subnet state on one certified NPoS parent with independent production Wasm imports and one signed transaction in every block",
+  "tempo": 50,
+  "withdrawalEvidence": [
+    {
+      "hash": "0x911c13a27d4e2c4a442c811c56fc15cc4a2fca20ef1001dcd745e889e57b945f",
+      "height": 149,
+      "liquidGrains": 0,
+      "paidThrough": 99,
+      "stakedGrains": 12500000000
+    },
+    {
+      "hash": "0xaac09e93392249829f5be3926a998c9c02d36a7051c3024dbf8d0c8d18a38dea",
+      "height": 150,
+      "liquidGrains": 12500000000,
+      "paidThrough": 99,
+      "stakedGrains": 0
+    },
+    {
+      "hash": "0x61b65b32b8c5354750c6a5bd77f415c02f2eeaa8786f038424494dccb268df1f",
+      "height": 155,
+      "liquidGrains": 18750000000,
+      "paidThrough": 149,
+      "stakedGrains": 6250000000
+    }
+  ]
+}

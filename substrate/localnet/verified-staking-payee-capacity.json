@@ -1,0 +1,563 @@
+{
+  "candidateCounts": [
+    64,
+    512,
+    1024
+  ],
+  "configuredSeats": 64,
+  "nominationsByShape": [
+    960,
+    512,
+    0
+  ],
+  "results": {
+    "certificate_64": {
+      "callingThreadCpu": {
+        "maxNs": 17634375,
+        "medianNs": 17351542,
+        "n": 8,
+        "p95Ns": 17634375
+      },
+      "callingThreadCpuNsBySample": [
+        17355291,
+        17181916,
+        17351542,
+        17183958,
+        17620042,
+        17366375,
+        17109250,
+        17634375
+      ],
+      "processCpu": {
+        "maxNs": 17648000,
+        "medianNs": 17352000,
+        "n": 8,
+        "p95Ns": 17648000
+      },
+      "processCpuNsBySample": [
+        17357000,
+        17183000,
+        17352000,
+        17185000,
+        17622000,
+        17368000,
+        17110000,
+        17648000
+      ],
+      "productionMethod": "BlockBuilder_apply_extrinsic",
+      "proofBytes": 621957,
+      "stateRoot": "92a57376cb18f6709a204c9caa3579ef2d1606dc325c14e4964d1800292d1cb9",
+      "time": {
+        "maxNs": 17750209,
+        "medianNs": 17449791,
+        "n": 8,
+        "p95Ns": 17750209
+      },
+      "wallNsBySample": [
+        17469708,
+        17264125,
+        17452417,
+        17260458,
+        17750209,
+        17449791,
+        17182042,
+        17714125
+      ]
+    },
+    "founding_1024": {
+      "callingThreadCpu": {
+        "maxNs": 112730459,
+        "medianNs": 73570167,
+        "n": 8,
+        "p95Ns": 112730459
+      },
+      "callingThreadCpuNsBySample": [
+        73570167,
+        112730459,
+        86394958,
+        83232541,
+        76314542,
+        71124625,
+        69899417,
+        69466541
+      ],
+      "processCpu": {
+        "maxNs": 112738000,
+        "medianNs": 73581000,
+        "n": 8,
+        "p95Ns": 112738000
+      },
+      "processCpuNsBySample": [
+        73581000,
+        112738000,
+        86406000,
+        83243000,
+        76325000,
+        71127000,
+        69910000,
+        69510000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 109800,
+      "stateRoot": "66ed4214d66326fe822fbfccb6263859d1564927a18c42b24f6f1470042f269d",
+      "time": {
+        "maxNs": 123266250,
+        "medianNs": 73841750,
+        "n": 8,
+        "p95Ns": 123266250
+      },
+      "wallNsBySample": [
+        73841750,
+        123266250,
+        90657791,
+        83876333,
+        77550833,
+        72265750,
+        70359709,
+        69614959
+      ]
+    },
+    "founding_512": {
+      "callingThreadCpu": {
+        "maxNs": 128561458,
+        "medianNs": 98672875,
+        "n": 8,
+        "p95Ns": 128561458
+      },
+      "callingThreadCpuNsBySample": [
+        128561458,
+        99951542,
+        96566250,
+        98672875,
+        98918625,
+        99541292,
+        95791833,
+        92873292
+      ],
+      "processCpu": {
+        "maxNs": 128574000,
+        "medianNs": 98686000,
+        "n": 8,
+        "p95Ns": 128574000
+      },
+      "processCpuNsBySample": [
+        128574000,
+        99962000,
+        96580000,
+        98686000,
+        98932000,
+        99553000,
+        95804000,
+        92886000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 391171,
+      "stateRoot": "314632abef35eaab882b9a49da49c20106438ebc34b08b90fa3b05831a7b00e6",
+      "time": {
+        "maxNs": 134959125,
+        "medianNs": 99489833,
+        "n": 8,
+        "p95Ns": 134959125
+      },
+      "wallNsBySample": [
+        134959125,
+        100635583,
+        97040583,
+        99489833,
+        99645459,
+        100459958,
+        96131583,
+        93090416
+      ]
+    },
+    "founding_64": {
+      "callingThreadCpu": {
+        "maxNs": 213189375,
+        "medianNs": 192793584,
+        "n": 8,
+        "p95Ns": 213189375
+      },
+      "callingThreadCpuNsBySample": [
+        201930959,
+        170230084,
+        186240417,
+        195229084,
+        213189375,
+        180252250,
+        192793584,
+        193003375
+      ],
+      "processCpu": {
+        "maxNs": 2376823000,
+        "medianNs": 2125361000,
+        "n": 8,
+        "p95Ns": 2376823000
+      },
+      "processCpuNsBySample": [
+        2196325000,
+        1791947000,
+        2140834000,
+        2069339000,
+        2376823000,
+        1978125000,
+        2125361000,
+        2199317000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 166366,
+      "stateRoot": "32116bfb49c11c82b0e9dabbbe72a02f779d13ef73ab607d68a3620fac5c8ab6",
+      "time": {
+        "maxNs": 354183750,
+        "medianNs": 314820708,
+        "n": 8,
+        "p95Ns": 354183750
+      },
+      "wallNsBySample": [
+        331638292,
+        299597334,
+        320476875,
+        312151042,
+        354183750,
+        281695833,
+        314820708,
+        330221458
+      ]
+    },
+    "founding_64_warm": {
+      "callingThreadCpu": {
+        "maxNs": 156282833,
+        "medianNs": 133558417,
+        "n": 8,
+        "p95Ns": 156282833
+      },
+      "callingThreadCpuNsBySample": [
+        133857584,
+        140730458,
+        134121625,
+        133558417,
+        128697750,
+        156282833,
+        122633583,
+        122828958
+      ],
+      "processCpu": {
+        "maxNs": 156315000,
+        "medianNs": 133576000,
+        "n": 8,
+        "p95Ns": 156315000
+      },
+      "processCpuNsBySample": [
+        133875000,
+        140746000,
+        134134000,
+        133576000,
+        128707000,
+        156315000,
+        122649000,
+        122840000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 166366,
+      "stateRoot": "32116bfb49c11c82b0e9dabbbe72a02f779d13ef73ab607d68a3620fac5c8ab6",
+      "time": {
+        "maxNs": 161584375,
+        "medianNs": 139094542,
+        "n": 8,
+        "p95Ns": 161584375
+      },
+      "wallNsBySample": [
+        142098042,
+        149727792,
+        142263125,
+        139094542,
+        135191208,
+        161584375,
+        122977791,
+        123096500
+      ]
+    },
+    "payee_reward_1024": {
+      "callingThreadCpu": {
+        "maxNs": 248720333,
+        "medianNs": 225728750,
+        "n": 8,
+        "p95Ns": 248720333
+      },
+      "callingThreadCpuNsBySample": [
+        219733042,
+        219606750,
+        222422875,
+        225728750,
+        246381458,
+        238197417,
+        230814416,
+        248720333
+      ],
+      "processCpu": {
+        "maxNs": 248745000,
+        "medianNs": 225753000,
+        "n": 8,
+        "p95Ns": 248745000
+      },
+      "processCpuNsBySample": [
+        219765000,
+        219625000,
+        222440000,
+        225753000,
+        246422000,
+        238218000,
+        230850000,
+        248745000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 1290905,
+      "stateRoot": "26b70601f2512c72c7bb4ea1efa8287083d0dd8cba4e4c1d731edde96004951a",
+      "time": {
+        "maxNs": 264928833,
+        "medianNs": 227946708,
+        "n": 8,
+        "p95Ns": 264928833
+      },
+      "wallNsBySample": [
+        221108916,
+        220555916,
+        223634833,
+        227946708,
+        262767250,
+        254812916,
+        243385167,
+        264928833
+      ]
+    },
+    "reward_1024": {
+      "callingThreadCpu": {
+        "maxNs": 155089791,
+        "medianNs": 93586625,
+        "n": 8,
+        "p95Ns": 155089791
+      },
+      "callingThreadCpuNsBySample": [
+        84746125,
+        84037792,
+        84335916,
+        93586625,
+        96071375,
+        114680750,
+        155089791,
+        97902000
+      ],
+      "processCpu": {
+        "maxNs": 155114000,
+        "medianNs": 93600000,
+        "n": 8,
+        "p95Ns": 155114000
+      },
+      "processCpuNsBySample": [
+        84771000,
+        84048000,
+        84348000,
+        93600000,
+        96081000,
+        114698000,
+        155114000,
+        97917000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 1074690,
+      "stateRoot": "3255599f3f0e83c799ef0b98cfcd8eb9ae984c6bcbd09f922141cd7165a54f7d",
+      "time": {
+        "maxNs": 169911208,
+        "medianNs": 96633292,
+        "n": 8,
+        "p95Ns": 169911208
+      },
+      "wallNsBySample": [
+        85038584,
+        84339000,
+        84768709,
+        96633292,
+        97735000,
+        120625000,
+        169911208,
+        103711792
+      ]
+    },
+    "turnover_1024": {
+      "callingThreadCpu": {
+        "maxNs": 73502166,
+        "medianNs": 72458583,
+        "n": 8,
+        "p95Ns": 73502166
+      },
+      "callingThreadCpuNsBySample": [
+        72789292,
+        72265584,
+        72619625,
+        71933917,
+        72643792,
+        71678417,
+        73502166,
+        72458583
+      ],
+      "processCpu": {
+        "maxNs": 73521000,
+        "medianNs": 72470000,
+        "n": 8,
+        "p95Ns": 73521000
+      },
+      "processCpuNsBySample": [
+        72800000,
+        72287000,
+        72620000,
+        71957000,
+        72663000,
+        71680000,
+        73521000,
+        72470000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 117717,
+      "stateRoot": "80613b63579d3af8c71edbdc2b8be65a1084c46af770ee96b0ed39826a9f360e",
+      "time": {
+        "maxNs": 73623833,
+        "medianNs": 72742083,
+        "n": 8,
+        "p95Ns": 73623833
+      },
+      "wallNsBySample": [
+        72945916,
+        72516166,
+        72947083,
+        72079250,
+        72883541,
+        71853084,
+        73623833,
+        72742083
+      ]
+    },
+    "turnover_512": {
+      "callingThreadCpu": {
+        "maxNs": 146806250,
+        "medianNs": 108501917,
+        "n": 8,
+        "p95Ns": 146806250
+      },
+      "callingThreadCpuNsBySample": [
+        99277542,
+        99300333,
+        110955917,
+        103041250,
+        108501917,
+        146806250,
+        140164292,
+        111253625
+      ],
+      "processCpu": {
+        "maxNs": 146818000,
+        "medianNs": 108513000,
+        "n": 8,
+        "p95Ns": 146818000
+      },
+      "processCpuNsBySample": [
+        99289000,
+        99314000,
+        110968000,
+        103051000,
+        108513000,
+        146818000,
+        140185000,
+        111265000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 398989,
+      "stateRoot": "c624ef803ed7eae4bfb176878c90b5de82c3f7242c5d1c2e1b22be4e2d60bbc6",
+      "time": {
+        "maxNs": 156548458,
+        "medianNs": 112543667,
+        "n": 8,
+        "p95Ns": 156548458
+      },
+      "wallNsBySample": [
+        99986167,
+        100168541,
+        112543667,
+        104597083,
+        112784542,
+        156548458,
+        150163459,
+        116766875
+      ]
+    },
+    "turnover_64": {
+      "callingThreadCpu": {
+        "maxNs": 198030583,
+        "medianNs": 166318375,
+        "n": 8,
+        "p95Ns": 198030583
+      },
+      "callingThreadCpuNsBySample": [
+        157100917,
+        194205459,
+        166318375,
+        186650333,
+        198030583,
+        140291208,
+        161655416,
+        180811292
+      ],
+      "processCpu": {
+        "maxNs": 332130000,
+        "medianNs": 180833000,
+        "n": 8,
+        "p95Ns": 332130000
+      },
+      "processCpuNsBySample": [
+        314690000,
+        332130000,
+        166340000,
+        186671000,
+        198057000,
+        140321000,
+        161669000,
+        180833000
+      ],
+      "productionMethod": "BlockBuilder_finalize_block",
+      "proofBytes": 174081,
+      "stateRoot": "f49db2ada66b7a0f6d5ca0a374fb0743d39a684e66875838aec084586e7d501a",
+      "time": {
+        "maxNs": 241817208,
+        "medianNs": 172675708,
+        "n": 8,
+        "p95Ns": 241817208
+      },
+      "wallNsBySample": [
+        160964792,
+        199836667,
+        172675708,
+        216281958,
+        241817208,
+        141499458,
+        168476500,
+        188650042
+      ]
+    }
+  },
+  "scope": "Local single-host compiled Wasm runtime calls on funded synthetic stake; full core block import, disk, peer communications and vote creation are outside these timers.",
+  "targetsPerNomination": 16,
+  "totalFundedPositions": 1024,
+  "verifiedSignatures": 64,
+  "wasmSha256": "8ae54cc8ae658821358cac2fd88d08f13fc25ab5985f51f3a7fca688805cb3c6",
+  "payeeFixture": {
+    "selfBonds": 64,
+    "nominations": 960,
+    "optedInAccounts": 1024,
+    "newPurchasePlans": 1024,
+    "purchaseBasisPoints": 1000,
+    "validated": "Per-account state and method result agree with native on every measured guest run. The native fixture reconciles free, bond, nomination and escrow totals against the exact subsidy."
+  },
+  "artifact": {
+    "runtimeBytes": 2568503,
+    "governanceCodeHash": "0x01f917518c809487793272237f474fbbab9d2772b3ee18538e2653229784774b",
+    "comparison": "The founding and candidate runtime_apis custom sections have identical bytes. In the runtime_version section only the spec version changes, from 33 to 34."
+  }
+}

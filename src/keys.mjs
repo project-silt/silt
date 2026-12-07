@@ -62,19 +62,23 @@ function exactHex(value, length) {
   return typeof value === 'string' && value.length === length * 2 && !/[^0-9a-f]/.test(value);
 }
 
+export function verifyPqData(who, domain, data, signature) {
+  const protocol = typeof who === 'string' && who.length === 48 ? 9 : 5;
+  address(who, protocol);
+  fields(signature, ['publicKey', 'signature']);
+  need(exactHex(signature.publicKey, PQ_PUBLIC_BYTES) && exactHex(signature.signature, PQ_SIGNATURE_BYTES),
+    'invalid ML-DSA-65 signature encoding');
+  const raw = Buffer.from(signature.publicKey, 'hex');
+  need(who === pqAddress(raw, protocol), 'signature public key does not match account address');
+  const key = createPublicKey({key: Buffer.concat([PQ_PREFIX, raw]), type: 'spki', format: 'der'});
+  need(verify(null, bytes(5, domain, data), key, Buffer.from(signature.signature, 'hex')),
+    'invalid ' + domain + ' signature');
+}
+
 export function verifyData(who, domain, data, signature) {
   address(who);
-  if (who.startsWith(PQ_ADDRESS_PREFIX) || who.length === 48) {
-    fields(signature, ['publicKey', 'signature']);
-    need(exactHex(signature.publicKey, PQ_PUBLIC_BYTES) && exactHex(signature.signature, PQ_SIGNATURE_BYTES),
-      'invalid ML-DSA-65 signature encoding');
-    const raw = Buffer.from(signature.publicKey, 'hex');
-    need(who === pqAddress(raw, who.length === 48 ? 9 : 5), 'signature public key does not match account address');
-    const key = createPublicKey({key: Buffer.concat([PQ_PREFIX, raw]), type: 'spki', format: 'der'});
-    need(verify(null, bytes(5, domain, data), key, Buffer.from(signature.signature, 'hex')),
-      'invalid ' + domain + ' signature');
-    return;
-  }
+  if (who.startsWith(PQ_ADDRESS_PREFIX) || who.length === 48)
+    return verifyPqData(who, domain, data, signature);
   need(exactHex(signature, 64), 'invalid signature encoding');
   const key = createPublicKey({key: Buffer.concat([ED_PREFIX, Buffer.from(who, 'hex')]), type: 'spki', format: 'der'});
   need(verify(null, bytes(1, domain, data), key, Buffer.from(signature, 'hex')), 'invalid ' + domain + ' signature');

@@ -1,0 +1,92 @@
+{
+  "genesis": "0xf2582ddee2b43849f1d864d1abfc8c59c2e2c25d5ec0411d818be32bea11a311",
+  "netuid": 2,
+  "weightsCommand": "weights set --netuid 2 --uids 1,2 --weights 2,1",
+  "mode": "Yuma",
+  "plaintext": {
+    "height": 262,
+    "block": "0x7f462dee7f0af53a35707508475b56ed7fefc599e84bb975be3b43080eb7b02f",
+    "receipt": {
+      "account": "0x23c22e744fb57f561f7df602edf83ec29ff4bf88a42e551e3b372d97992db42b",
+      "asset_sold": 0,
+      "error": null,
+      "fee": 1000000,
+      "native_change": 0,
+      "nonce": 2,
+      "tx": "0x295de237f39a0428e0985df423fd7433dee67d85afb6ec0a8108fe3f2105f6f8"
+    },
+    "row": [
+      [
+        1,
+        65535
+      ],
+      [
+        2,
+        32768
+      ]
+    ],
+    "dryRun": true
+  },
+  "lastSubmissionStorage": 262,
+  "unregisteredHotkeyRejected": true,
+  "scheduledCommitReveal": {
+    "height": 263,
+    "block": "0x372094d5c97900f10475b9d2b0e2b5fd18657a51499f00c35fc2741e3cab7c6c",
+    "receipt": {
+      "account": "0x977d57cf911dc7fc4b60a538b0fe7c457eedddf361045373c537ae28c8c58e73",
+      "asset_sold": 0,
+      "error": null,
+      "fee": 1000000,
+      "native_change": 0,
+      "nonce": 5,
+      "tx": "0xfde736920ba25add5fabf6d2917e7109a695c7f2d19202eb62ab6ba743e7f62c"
+    }
+  },
+  "timed": {
+    "height": 268,
+    "block": "0xca8a7616f526e1327d8cb1858f02db39dae7b7ed2c358fb4a69ce62e4141be31",
+    "receipt": {
+      "account": "0x23c22e744fb57f561f7df602edf83ec29ff4bf88a42e551e3b372d97992db42b",
+      "asset_sold": 0,
+      "error": null,
+      "fee": 1000000,
+      "native_change": 0,
+      "nonce": 3,
+      "tx": "0x87dd06a2b867c35f4e690b32bc27fee44efb6fd3aa3933ab958b55b75766a135"
+    },
+    "revealRound": 34563896,
+    "revealEpoch": 3,
+    "ciphertextBytes": 376,
+    "hash": "b39b8ef2fca17e3f56c923a0e6d6708ef8aea3d422d73566290bc1ebae84403c"
+  },
+  "revealed": {
+    "height": 284,
+    "block": "0x385bb3412a41540e919250b2332bac9ec29128ed13323b676abf0d2336ae4699",
+    "row": [
+      [
+        1,
+        65535
+      ]
+    ],
+    "envelopeCleared": true,
+    "blockExtrinsicHashes": [
+      "0x66a11762f69b8760789df4bf83ca08775f034d2cc5d8c62fc64998e1ac2b7c80",
+      "0xdfd1e8edbc38f7aea75443705b8ea2e64b06938802c0f6ee3d1d9d3807265c19"
+    ],
+    "receipt": {
+      "account": "0x726d50974dadf3a72f9abcd9f7607cd0697830aa66a7cf4ba5e27c0bd6cb8ef3",
+      "asset_sold": 0,
+      "error": null,
+      "fee": 1000000,
+      "native_change": 0,
+      "nonce": 6,
+      "tx": "0xdd0501229be7dd876ce7738436712b36ec69175c539f00333a1fc949e601ffe6"
+    }
+  },
+  "runtimeCodeHash": "0x2fd66fea7d07dc552e9186138db63c2a0bc8fe1ea8e0629f7061f6115d30cfd9",
+  "bareTerminal": {
+    "transcript": "subnet ID\n--netuid: 2\n  comma-separated miner UIDs in the same order as --weights\n--uids: 1\n  comma-separated relative weights\n--weights: 1\nWallet [operator]: validator\nWeights preview\n  Network        http://127.0.0.1:54735\n  From           validator/default  5CsbDYUGoKTY2ab3qDVUiEjPitwzdFiZW4XLojimmNKGXn7J\n  Subnet         SECOND\n  Effect         Set timelocked weights for 1 targets as UID 2 on mechanism 0 (Quicknet round 34563976)\n  Network fee    0.001 SILT\nSubmit this transaction? [y/N] \nTransaction cancelled.",
+    "nonceBefore": 4,
+    "nonceAfter": 4
+  }
+}

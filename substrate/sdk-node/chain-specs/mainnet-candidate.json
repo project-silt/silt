@@ -1,0 +1,10 @@
+{
+  "pow_blocks": 400000,
+  "snapshot_height": 385600,
+  "bootstrap_height": 371200,
+  "anchored_launch": true,
+  "economy": true,
+  "sessions": true,
+  "min_launch_validators": 4,
+  "min_signers": 3
+}

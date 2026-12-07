@@ -1,0 +1,60 @@
+{
+  "genesis": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+  "observerCertificateSha256": "343523e0fd205e380f4c6889f7c019545dbaa4d584e74040d0288183e56f7a1b",
+  "readerCertificateDerSha256": {
+    "first": "e735a2cd46f8d44e64138adc343123c31c483514bd62b6193cf4f5e27e64dd20",
+    "replacement": "72860337ac9e8ebb7257c4445374945133338a496a2c97571e782391ea99c36a"
+  },
+  "tls": "TLS 1.3 / X25519MLKEM768 / ML-DSA-65",
+  "wrongObserverGenesis": "Cannot start history service: Observer genesis mismatch.",
+  "wrongObserverPin": "Cannot start history service: self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+  "missingProfile": {
+    "accepted": false,
+    "error": "An operator-pinned reader profile is required for live data.",
+    "chromium": "151.0.7922.34",
+    "externalRequests": []
+  },
+  "foreignSiteOriginRefused": true,
+  "classicalKeyExchangeRefused": true,
+  "classicalOnlySignatureRefused": true,
+  "firstBrowser": {
+    "genesis": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+    "viewHeight": 154,
+    "viewHash": "0xcfa99bb0d36254376609c7b1fdc02d011d785b0b5400413e523d3d76c3ac856f",
+    "runtimeCode": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+    "fee": "100000",
+    "version": 38,
+    "blockZero": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+    "indexedZero": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+    "indexedHeight": 95,
+    "unlistedMethodRefused": true,
+    "wrongHistoryGenesisRefused": true,
+    "rendered": "Private observer \u00b7 Finalized block 154",
+    "renderedBlockActivity": "History through #111 \u00b7 Observer at #154 \u00b7 Index update delayed",
+    "chromium": "151.0.7922.34",
+    "externalRequests": []
+  },
+  "retiredPin": {
+    "accepted": false,
+    "error": "tls: failed to verify certificate: x509: certificate signed by unknown authority (possibly because of \"x509: invalid signature: parent certificate cannot sign this kind of certificate\" while trying to verify candidate authority certificate \"reader\")",
+    "chromium": "151.0.7922.34",
+    "externalRequests": []
+  },
+  "replacementBrowser": {
+    "genesis": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+    "viewHeight": 154,
+    "viewHash": "0xcfa99bb0d36254376609c7b1fdc02d011d785b0b5400413e523d3d76c3ac856f",
+    "runtimeCode": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+    "fee": "100000",
+    "version": 38,
+    "blockZero": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+    "indexedZero": "0xacc76ed2b1d76fd0d6523de6961fbfb0f498b5747e937b2bd3d7bae57a05a11c",
+    "indexedHeight": 154,
+    "unlistedMethodRefused": true,
+    "wrongHistoryGenesisRefused": true,
+    "rendered": "Private observer \u00b7 Finalized block 154",
+    "renderedBlockActivity": "History through #154",
+    "chromium": "151.0.7922.34",
+    "externalRequests": []
+  }
+}

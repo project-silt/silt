@@ -1,0 +1,136 @@
+{
+  "scope": "Offline parser, signed disposable envelopes and artifact inventory. No network submissions.",
+  "wheel": {
+    "filename": "project_silt_cli-1.0.0rc37-py3-none-macosx_13_0_arm64.whl",
+    "sha256": "d50be91dfdd499f324b9525d8506037a8df709321c4af180d898ca9f2a13f5c8",
+    "installedPackageFilesMatched": 20,
+    "platform": "macOS 13+ arm64",
+    "offlineInstall": true,
+    "privateCandidate": true,
+    "clientFilesMatchingCheckout": [
+      "sdk_custody.py",
+      "sdk_market_custody.py",
+      "sdk_wallet.py",
+      "silt_bittensor_wallet.py",
+      "silt_childkeys.py",
+      "silt_cli_guide.py",
+      "silt_cli_status.py",
+      "silt_market_pages.py",
+      "silt_nominations.py",
+      "silt_rewards.py",
+      "silt_subnet.py",
+      "silt_subtensor.py",
+      "silt_timed_grades.py",
+      "silt_weight_commits.py",
+      "silt_weights_cli.py",
+      "siltcli"
+    ],
+    "helperSha256": {
+      "silt-custody": "1df7bfd9e8c0f5b59b10cd3f7e39ee00c58edb5ba40d61d5b136c72db36367fa",
+      "silt-pq-rpc": "b5f0b148302ecf5a4d546a71ae49c86f37a8843942211a321afc45da65f345ea",
+      "silt-wallet": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10"
+    },
+    "launcherMatchesCheckout": true
+  },
+  "checkoutHelp": {
+    "commandHelp": 467,
+    "privateForwardedHelp": 232,
+    "bareMenus": 27
+  },
+  "installedHelp": {
+    "commandHelp": 232,
+    "privateForwardedHelp": 0,
+    "bareMenus": 14
+  },
+  "actionCounts": {
+    "all": 440,
+    "standalone": 218,
+    "localnet": 216,
+    "testnet": 6
+  },
+  "installedParserDispatch": {
+    "show": {
+      "op": "show-weight-delegate",
+      "hotkey": "account",
+      "netuid": 1
+    },
+    "grant": {
+      "op": "set-weight-delegate",
+      "delegate": "worker-a",
+      "mechanism": 1
+    },
+    "replace": {
+      "op": "set-weight-delegate",
+      "delegate": "worker-b",
+      "mechanism": 1
+    },
+    "revoke": {
+      "op": "set-weight-delegate",
+      "delegate": null,
+      "mechanism": 1
+    },
+    "directAndProtectedGrades": {
+      "op": "weights",
+      "for_hotkey": "validator",
+      "mechanism": 1,
+      "save_reveal": "row.json"
+    },
+    "commit": {
+      "op": "commit-weights",
+      "for_hotkey": "validator",
+      "mechanism": 1,
+      "reveal_file": "row.json"
+    },
+    "reveal": {
+      "op": "reveal-weights",
+      "for_hotkey": "validator",
+      "mechanism": 1,
+      "reveal_file": "row.json"
+    }
+  },
+  "priorLocalWheel": {
+    "filename": "project_silt_cli-1.0.0rc5-py3-none-macosx_13_0_arm64.whl",
+    "sha256": "bbebb9726db92f0c17a09410c6c4db624fe444594140ecd8703721e3653d0e01",
+    "delegatedHelpFlags": {
+      "weights delegate show --hotkey": false,
+      "weights delegate set --delegate": false,
+      "weights delegate revoke --mechid": false,
+      "weights set --for-hotkey": false,
+      "weights set --save-reveal": true,
+      "subnet commit-weights --for-hotkey": false,
+      "subnet reveal-weights --for-hotkey": false
+    }
+  },
+  "candidateHelpFlags": {
+    "weights delegate show --hotkey": true,
+    "weights delegate set --delegate": true,
+    "weights delegate revoke --mechid": true,
+    "weights set --for-hotkey": true,
+    "weights set --save-reveal": true,
+    "subnet commit-weights --for-hotkey": true,
+    "subnet reveal-weights --for-hotkey": true
+  },
+  "nativeWalletCodec": {
+    "currentCandidate": {
+      "query": "0x6d044a000000000000000000000000000000000000000000000000000000000000000000",
+      "wireBytes": {
+        "SetMechWeightDelegate": 5318,
+        "SetMechanismWeightsFor": 5330,
+        "CommitMechanismWeightsFor": 5349,
+        "RevealMechanismWeightsFor": 5334
+      },
+      "historicalSr25519Disabled": true
+    },
+    "priorLocalRc5": {
+      "query": "0x6d044a000000000000000000000000000000000000000000000000000000000000000000",
+      "wireBytes": {
+        "SetMechWeightDelegate": 5318,
+        "SetMechanismWeightsFor": 5330,
+        "CommitMechanismWeightsFor": 5349,
+        "RevealMechanismWeightsFor": 5334
+      },
+      "historicalSr25519Disabled": true
+    }
+  },
+  "subnetWorkerScope": "The operator image and checkout carry the Python worker SDK. The standalone wheel packages the wallet CLI and RPC client."
+}

@@ -1,0 +1,51 @@
+{
+  "runtime": 41,
+  "upstream": {
+    "bittensor": "11.3.8",
+    "typer": "0.29.3"
+  },
+  "helpChecks": {
+    "commandHelp": 469,
+    "privateForwardedHelp": 233,
+    "bareMenus": 27
+  },
+  "parserSha256": {
+    "substrate/clients/siltcli": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63",
+    "silt-localnet": "4e63600c452d97c69f42d0c4a18e48f4c16fd747e4b4b32aef500ba24a01ec40",
+    "silt-testnet": "420afba12b8b79d24a53979685dd81ddfdbcde7be034d6ae7791598022fa095c"
+  },
+  "commandPaths": {
+    "standalone": 219,
+    "localnet": 217,
+    "testnet": 6
+  },
+  "upstreamPaths": 993,
+  "upstreamLocalDispatches": 370,
+  "siltFrameDeclarations": 19,
+  "nestedVariants": 115,
+  "runtimeApis": 28,
+  "standalonePathsWithV41LiveCliEvidence": 11,
+  "signedNativeCallsRejectedOnV41": [
+    "bond",
+    "nominate",
+    "auto-restake"
+  ],
+  "upstreamCliEvidence": {
+    "no paired command evidence indexed": 856,
+    "literal path only": 62,
+    "same handler as exercised path": 55,
+    "read in paired flow": 3,
+    "paired command in scoped flow": 17
+  },
+  "upstreamDispatchEvidence": {
+    "same FRAME name and declared argument types": 11,
+    "no current paired mapping indexed": 298,
+    "historical source mapping": 31,
+    "paired dispatch in scoped flow": 20,
+    "documented architectural difference": 10
+  },
+  "metadataSha256": "bd0f3afc0db58003c9b9ea3fb2f63344b8d30da4221babf41bd9bb6269b17c26",
+  "pairedScenarioCount": 56,
+  "upstreamPairedDispatches": 20,
+  "scope": "All paths and wire declarations inventoried. Help checks run offline. Historical paired executions retain their prior runtime versions."
+}

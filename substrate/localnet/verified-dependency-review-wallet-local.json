@@ -1,0 +1,111 @@
+{
+  "creation": {
+    "default": "ML-DSA-65",
+    "words": 24,
+    "backupChallenge": true,
+    "passwordConfirmation": true,
+    "address": "5EgQQfytUtgPwj2kuYMRTDgUFtbFj4Qix4mRCPw2Vsu8GETY"
+  },
+  "recoveredInSecondProfile": true,
+  "lock": {
+    "wrongPasswordDenied": true,
+    "correctPasswordOpenedPortfolio": true
+  },
+  "bittensorImport": {
+    "linkedDevelopmentAddress": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "siltAddress": "5DBEGYfHit6EMPizf43PPYNZoFCmdCnbQ9VwkeQvcvnVxy81",
+    "afterSignedTransfer": {
+      "height": 48,
+      "block": "0x4ae6e778702d874dd3675709eec1aad558476e9e8a8a5889c2fcd739ab3dbade",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 0
+    }
+  },
+  "transfer": {
+    "genesis": "0x0b79c4faf1efe188b09acd3a3ae228c3da80034db314c5bbc478a7fbe3c051b2",
+    "recipientCredit": 99000000,
+    "senderAfter": {
+      "height": 39,
+      "block": "0xed996e40c35bdb107b87e687eebeb15bc07d12a541d27dab60ffee6beee27df8",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 0
+    }
+  },
+  "alphaFees": {
+    "emptyBookBlockedBeforeSigning": true,
+    "before": {
+      "height": 44,
+      "block": "0xe36f6afb4511d78419f7e38f22f6a05ed0de86f839dbfdfa64169b2bac47a43b",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 100000001
+    },
+    "afterRefusal": {
+      "height": 44,
+      "block": "0xe36f6afb4511d78419f7e38f22f6a05ed0de86f839dbfdfa64169b2bac47a43b",
+      "free": 0,
+      "nonce": 1,
+      "alpha": 100000001
+    },
+    "afterFundedBid": {
+      "height": 46,
+      "block": "0x4b93b19de2522bdd845079a2b9eff86cfca37224db0b38e8d1263a9ab48f35f0",
+      "free": 0,
+      "nonce": 2,
+      "alpha": 90000000
+    },
+    "recipientGrains": 1
+  },
+  "watchOnly": {
+    "receivedAddress": "5C5W9gEewHbNMqJX7YQtfhBWXdsoZAd9DNUsD2Woi9KD6u6u"
+  },
+  "privateTestnet": {
+    "selected": {
+      "endpoint": "http://127.0.0.1:19945/",
+      "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3"
+    },
+    "personal": {
+      "endpoint": "http://127.0.0.1:9944/",
+      "genesis": "0xeca1bfe6c9a411f90aa809d0b22c052790ffcb1970b761155ceb2d0c5d258d4c"
+    },
+    "rejectedWrongGenesis": true,
+    "restoredSavedPin": true
+  },
+  "networkSwitchInFlight": {
+    "pages": 3,
+    "oldReadHeldAcrossSwitch": true,
+    "oldFundedReviewHeldAcrossSwitch": true,
+    "newChainVisibleBeforeRelease": true,
+    "staleResultAppeared": false,
+    "submissions": 0
+  },
+  "privateGammaMarket": {
+    "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3",
+    "depth": {
+      "Bids": [
+        [
+          "0.09",
+          "0.04"
+        ],
+        [
+          "0.08",
+          "0.04"
+        ]
+      ],
+      "Asks": [
+        [
+          "0.11",
+          "0.03"
+        ],
+        [
+          "0.12",
+          "0.04"
+        ]
+      ]
+    }
+  },
+  "manifestSha256": "d0a6f541efccf780a85cd5072161a01d9e8b2f6bbe9158041dfba81be89fbecb",
+  "inventorySha256": "58b78d14970b0399bbd678acab6571d145f6b0c722afd7d49d17ed24de80e8b4"
+}

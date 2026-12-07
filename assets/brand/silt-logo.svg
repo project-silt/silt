@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Silt</title>
+  <rect width="512" height="512" rx="70" fill="#d9e6a4"/>
+  <path fill="#273123" d="
+    M88 149h107l70-42h159v57H265l-70 42H88z
+    M88 249h107l70-42h159v57H265l-70 42H88z
+    M88 349h107l70-42h159v57H265l-70 42H88z"/>
+</svg>

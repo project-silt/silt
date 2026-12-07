@@ -1,0 +1,1136 @@
+{
+  "date": "2026-12-05",
+  "siltMainnet": {
+    "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "specVersion": 33,
+    "sampledFinalizedHeight": 0,
+    "registrationOpen": false,
+    "nextBurnGrains": 1000000000,
+    "feeGrains": 1000000
+  },
+  "finney": {
+    "height": 9657172,
+    "hash": "0x5f4acce33eccd6e46879bae515b7292d2389d14dc0e35a906b797f194f406d65",
+    "specVersion": 498,
+    "startDelayStorage": 0,
+    "startDelayDisplayedByInstalledCli": 0
+  },
+  "bittensorMinerColdkeyOnlyBeforeStart": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "cli": "11.0.1",
+    "netuid": 2,
+    "createdAt": "80-0002",
+    "registeredAt": "84-0002",
+    "registeredBlockHash": "0xe6d8b9cee5296a70d8e848b5e4bf0b6b2712215d4f3a2042c08fee5acb7b500b",
+    "shieldedInnerHash": "0xe8aae4f43c17ae30b597093033053dcfddf4e7b8042e6936215f9a42ece0e334",
+    "coldkey": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+    "hotkey": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+    "walletContainedMinerHotkeyFile": false,
+    "uid": 1,
+    "firstEmissionBlockAfterRegistration": null,
+    "quotedBurnRao": 1000000000,
+    "networkFeeRao": 113294
+  },
+  "bittensorServing": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "cli": "11.0.1",
+    "netuid": 2,
+    "tls": {
+      "block_hash": "0x8d44da73f815ee0f0e33dac5b669dd071f29cd302007fd43ce4547125d90e430",
+      "extrinsic_id": "21-0002",
+      "fee_tao": 0.0
+    },
+    "metrics": {
+      "block_hash": "0xa791388db6aae152d12cc72bc5ff5275e9871611d84c1005eeefb77ec05b23d1",
+      "extrinsic_id": "26-0002",
+      "fee_tao": 0.0
+    },
+    "reset": {
+      "block_hash": "0x4291fdb776e3a48bd22ae46da12547a6a5027c7a5c24150e9f84cc3f9146474c",
+      "extrinsic_id": "81-0002",
+      "fee_tao": 0.0
+    },
+    "ownerSetLimit": {
+      "block_hash": "0x3ae3ffa32e247656188a96842fe55253598df92e22cfb96d6709a1883aa9e7ae",
+      "extrinsic_id": "85-0002",
+      "fee_tao": 0.000117889
+    },
+    "initialLimit": 50,
+    "updatedLimit": 3,
+    "ipv4": {
+      "block": 21,
+      "version": 1,
+      "ip": 3221225991,
+      "port": 8091,
+      "ip_type": 4,
+      "protocol": 4,
+      "placeholder1": 0,
+      "placeholder2": 0
+    },
+    "ipv6": {
+      "block": 26,
+      "version": 1,
+      "ip": 42540766411282592856903984951653826567,
+      "port": 9001,
+      "ip_type": 6
+    },
+    "certificateAfterReset": {
+      "public_key": "0xabababababababababababababababababababababababababababababababab",
+      "algorithm": 1
+    },
+    "resetAxon": {
+      "block": 81,
+      "version": 0,
+      "ip": 0,
+      "port": 1,
+      "ip_type": 4,
+      "protocol": 4,
+      "placeholder1": 0,
+      "placeholder2": 0
+    },
+    "metricsSurvivedReset": true,
+    "earlyAxonRefused": true,
+    "earlyMetricsRefused": true
+  },
+  "bittensorSubnetIdentity": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "cli": "11.0.1",
+    "netuid": 2,
+    "create": {
+      "block_hash": "0xcbd178db19ee3a4c774dbee7f31539e7b0db7eb40ba005e7c6a5794c63d89cfc",
+      "extrinsic_id": "76-0002",
+      "fee_tao": 0.001651751
+    },
+    "update": {
+      "block_hash": "0xd1fb459ef965bc0580dc9c9a21e14a2408d686bfe501713cfb0c1f271682f8e3",
+      "extrinsic_id": "87-0002",
+      "fee_tao": 0.000101604
+    },
+    "registeredIdentity": {
+      "subnet_name": "Original",
+      "github_repo": "https://example.org/repo",
+      "subnet_contact": "team@example.org",
+      "subnet_url": "https://example.org",
+      "discord": "sample",
+      "description": "initial",
+      "logo_url": "https://example.org/icon",
+      "additional": "extra"
+    },
+    "overwrittenIdentity": {
+      "subnet_name": "Updated",
+      "github_repo": "",
+      "subnet_contact": "",
+      "subnet_url": "",
+      "discord": "",
+      "description": "second",
+      "logo_url": "",
+      "additional": ""
+    },
+    "wrongSignerResult": "NotSubnetOwner"
+  },
+  "bittensorOwnerParameterTiming": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "cli": "11.0.1",
+    "defaultFreeze": {
+      "weights_version": {
+        "before": 0,
+        "requested": 6,
+        "atInclusion": 6,
+        "extrinsic": "86-0002",
+        "blockHash": "0x96d7669d4a83e30cac44dbe3617912785323065b5cac78f5bba0923be1587fb3",
+        "freezeRejections": 13
+      },
+      "min_allowed_weights": {
+        "before": 1,
+        "requested": 2,
+        "atInclusion": 2,
+        "extrinsic": "156-0002",
+        "blockHash": "0xf48b3f3ea734dbcafa7cdfea258d8087112fb2fe475bb48e7406de9b3f2a3bf9",
+        "freezeRejections": 11
+      },
+      "commit_reveal_period": {
+        "before": 1,
+        "requested": 2,
+        "atInclusion": null,
+        "extrinsic": null,
+        "blockHash": null,
+        "freezeRejections": 25
+      }
+    },
+    "openWindow": {
+      "weights_version": {
+        "before": 0,
+        "requested": 6,
+        "atInclusion": 6,
+        "extrinsic": "31-0002",
+        "blockHash": "0x8686fa0c05d7719adaf0bf899d118f37ee5d438e82f51c5583dfddf927bde9a5",
+        "freezeRejections": 0
+      },
+      "min_allowed_weights": {
+        "before": 1,
+        "requested": 2,
+        "atInclusion": 2,
+        "extrinsic": "33-0002",
+        "blockHash": "0x1e8d10499491bc1b1b1bc71aaada392c4e5d6f41306c91a97a868785f6c95c5d",
+        "freezeRejections": 0
+      },
+      "commit_reveal_period": {
+        "before": 1,
+        "requested": 2,
+        "atInclusion": 2,
+        "extrinsic": "34-0002",
+        "blockHash": "0x269a988e37e5eef0d4b14f9e11f83a7ad504fff46a5f8f358c2611af1f223e9f",
+        "freezeRejections": 0
+      }
+    },
+    "fixtureOriginalFreeze": 10,
+    "fixtureFreeze": 0,
+    "fixtureRootTx": "21-0002"
+  },
+  "bittensorDesignatedOwnerHotkey": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "cli": "11.0.1",
+    "netuid": 2,
+    "secondNetuid": 3,
+    "before": {
+      "SubnetOwner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "SubnetOwnerHotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+      "ValidatorPermit": [
+        true
+      ],
+      "SubnetworkN": 1,
+      "uidZero": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+      "daveUid": null
+    },
+    "after": {
+      "SubnetOwner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "SubnetOwnerHotkey": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "ValidatorPermit": [
+        true
+      ],
+      "SubnetworkN": 1,
+      "uidZero": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+      "daveUid": null
+    },
+    "change": {
+      "included": "27-0002",
+      "block": "0xe30d918c7c798430ca8632ca001950c3140044c2446896dd28b2623190dc3a53",
+      "success": true,
+      "message": "Success"
+    },
+    "foreign": {
+      "included": "20-0002",
+      "block": "0xa5c277861bf0b3f59c0b11a23cd3df617ceeca04dc699199818b7a980a6242d0",
+      "success": false,
+      "message": "BadOrigin"
+    },
+    "duplicate": {
+      "included": "36-0002",
+      "block": "0x225d742d1034f32f471287843f3b2064a6bb4bb5c944a5aba4404dc179661fea",
+      "success": false,
+      "message": "Default transaction rate limit exceeded."
+    },
+    "sameKeyConsumedWindow": {
+      "included": "47-0002",
+      "block": "0xbc4a814427d918e53880ed5eb891aa46ae6a06d2ca99542faa058e2c32da839b",
+      "success": true,
+      "message": "Success"
+    },
+    "secondChangeBlocked": {
+      "included": "53-0002",
+      "block": "0xe4c56f9e0344976ec6ce24caf42dfa89794762b4ead510b45361980764db4e23",
+      "success": false,
+      "message": "Default transaction rate limit exceeded."
+    }
+  },
+  "bittensorLocal": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "cli": "11.0.1",
+    "netuid": 2,
+    "registeredAt": 195,
+    "registrationExtrinsic": "195-0002",
+    "registrationCostRao": 1000000000000,
+    "registrationFeeRao": 1731779,
+    "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "ownerHotkeyAndUidZero": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+    "schedule": {
+      "netuid": 2,
+      "registered_at": 195,
+      "start_call_delay": 0,
+      "earliest_start_block": 195,
+      "current_block": 341
+    },
+    "activationReceipt": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x4447fc9fa1984d41dfb9f7cf5483e6b8d52e5ffcea6ec53544379968c24ea83a",
+      "extrinsic_id": "344-0002",
+      "fee_tao": 0.000172344
+    },
+    "states": {
+      "343": {
+        "FirstEmissionBlockNumber": null,
+        "SubtokenEnabled": false,
+        "SubnetAlphaOut": 0
+      },
+      "344": {
+        "FirstEmissionBlockNumber": 345,
+        "SubtokenEnabled": true,
+        "SubnetAlphaOut": 0
+      },
+      "345": {
+        "FirstEmissionBlockNumber": 345,
+        "SubtokenEnabled": true,
+        "SubnetAlphaOut": 1000000000
+      }
+    },
+    "participantReceipts": {
+      "miner funding": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xc93e5a576d81999488239bb66abbcb55e6299902eb4f840f25a7797aecf830be",
+        "extrinsic_id": "975-0002",
+        "fee_tao": 0.000101876
+      },
+      "miner registration": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x8ceea566ad80d398a501f3f8c4a3e83b2436aa2cb72a63f4dbda70b7abd6b2c7",
+        "extrinsic_id": "978-0003",
+        "fee_tao": 0.000113294,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0xa1a932740bd5263bab30cf0d33b45d709134056774e0596cb2052ccc8aebe431"
+        }
+      },
+      "miner UID": 1,
+      "miner axon": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x5ac593e8625c68ba1322b63f95e7c936ba428659ecb2054f2d52de650a4e47c6",
+        "extrinsic_id": "980-0002",
+        "fee_tao": 0.0
+      },
+      "validator funding": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x3d94162640bea9e209351d6add4345332406bba3df9ad2bbdb499059dcbf285e",
+        "extrinsic_id": "983-0002",
+        "fee_tao": 0.000101876
+      },
+      "validator registration": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x03ce2a0093a1f730508f34e30aa106ac9731164ee0e67f05e6f0c1ce8b3f7716",
+        "extrinsic_id": "986-0002",
+        "fee_tao": 0.000113294,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0xf25b7199495ede98944942a9efc70c6053aa72d9161b86103d3ab8205b3972dc"
+        }
+      },
+      "validator UID": 2,
+      "validator stake": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x7ecb0220fb7f7aaa27b13dd4597857b528aa06d6d21636c718b4eee4d4829f4e",
+        "extrinsic_id": "1286-0002",
+        "fee_tao": 0.000869285
+      },
+      "validator grades": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xc29a241304d703ced568bed9f155e616e32b827d36dd657657bd4fc883fdfcac",
+        "extrinsic_id": "1295-0002",
+        "fee_tao": 0.0,
+        "data": {
+          "reveal_round": 34562512
+        }
+      },
+      "ValidatorPermit": [
+        true,
+        true,
+        true
+      ],
+      "Weights": [
+        [
+          1,
+          65535
+        ]
+      ],
+      "readbackBlock": 2424,
+      "Emission": [
+        7408408129,
+        386714670,
+        404922956
+      ],
+      "Incentive": [
+        0,
+        0,
+        0
+      ],
+      "Dividends": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "siltLocal": [
+    {
+      "scenario": "owners",
+      "spec": 33,
+      "genesis": "0xbc1e5b46932fdb8fb87763df49cae46114f5703fbf7d7b683c0010d09c05fe5f",
+      "image": "sha256:c108ca277f7dea2269fa752d31e89546a6c44ef7bdf0cd223b9abf1490ef6fd4",
+      "passed": true,
+      "checks": {
+        "ownerRegistration": {
+          "netuid": 1,
+          "registrationBlock": 35,
+          "registrationHash": "0x7ee8d56f478dd1e4d0a25c3d73a522f9dea8955fcc1c9aacc9f54fa74b112f95",
+          "burnGrains": 1000000000,
+          "issuedAtRegistration": 0,
+          "emptyEpochBlock": 43,
+          "firstIssuanceBlock": 51,
+          "firstIssuanceHash": "0xbf9b4c3b33973851c0b33d0851d8fed516b2af63e986508eaf3f2ac4982c5029",
+          "issuedGrains": 2000000000,
+          "ownerGrains": 360000000,
+          "defaultTempo": 360,
+          "exercisedTempo": 8,
+          "cancelledNonceUnchanged": true
+        }
+      },
+      "commands": [
+        {
+          "command": "subnets create-cost",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x1fa8cb4931471274c8e5185914684a518a42f0831899306da7ac1ac47698bd52",
+          "height": 34
+        },
+        {
+          "command": "subnet create-cost",
+          "format": "text"
+        },
+        {
+          "command": "subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x7a9d12dab94584b3e7792c3061c70940619411d0af1f53c29b47f404d23a1223",
+          "height": 44,
+          "extrinsic_hash": "0x798600612ab1d083615b5278016d45dda9224115d2e1935cdf4ea3143d6c1d0c",
+          "finalized": true
+        }
+      ]
+    },
+    {
+      "scenario": "owners",
+      "spec": 34,
+      "genesis": "0xf0ce629e266178a7a844a98b964950c9693b0f50bcf5b0dde67067cc4c735241",
+      "image": "sha256:5255564f57835e456f74d11fef54f4c49a66411369a2bf114013f437cac7975b",
+      "passed": true,
+      "checks": {
+        "ownerRegistration": {
+          "netuid": 1,
+          "registrationBlock": 36,
+          "registrationHash": "0x89410ec601ca12add94e183b5aa1bbf6c6d7d8e56fc74616413c7a2265906f91",
+          "burnGrains": 1000000000,
+          "issuedAtRegistration": 0,
+          "emptyEpochBlock": 44,
+          "firstIssuanceBlock": 52,
+          "firstIssuanceHash": "0x152b5be1d311ea9b7239dc552a1f086852fd07ac5b1d294d72ac7c6b8fb3d9eb",
+          "issuedGrains": 2000000000,
+          "ownerGrains": 360000000,
+          "defaultTempo": 360,
+          "exercisedTempo": 8,
+          "cancelledNonceUnchanged": true
+        }
+      },
+      "commands": [
+        {
+          "command": "subnets create-cost",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x664860b29880c3c9c0c0f489bf24bde54722846febda3d729f9e031065b08791",
+          "height": 34
+        },
+        {
+          "command": "subnet create-cost",
+          "format": "text"
+        },
+        {
+          "command": "subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x1e4688bf89fbff648ce12cffd6766607fc6f7fe2c3615bc3864aa5cd01bd5609",
+          "height": 45,
+          "extrinsic_hash": "0x72e97a39b9fbf2c0f1b54d77cec855114bc5b132497aa8dacf3e084ebe579aac",
+          "finalized": true
+        }
+      ]
+    },
+    {
+      "scenario": "participants",
+      "spec": 34,
+      "genesis": "0xe50602654cb92e6e896eef165fc719e3212070c96b0b48e2a8ef64344501ed21",
+      "image": "sha256:5255564f57835e456f74d11fef54f4c49a66411369a2bf114013f437cac7975b",
+      "passed": true,
+      "checks": {
+        "rosterPolicy": {
+          "capacity": 6,
+          "replacement": {
+            "immunity_blocks": 20,
+            "min_nonimmune": null,
+            "owner_protected": 1
+          }
+        },
+        "linkedUid": {
+          "uid": 2,
+          "publishedCommission": 3276,
+          "endpoint": {
+            "ip": "192.0.2.5",
+            "port": 8091,
+            "ip_type": 4,
+            "version": 7,
+            "protocol": 4,
+            "block": 52
+          }
+        },
+        "epochActivation": {
+          "height": 60,
+          "split": [
+            45875,
+            19660
+          ],
+          "childFraction": 9223372036854775807,
+          "childTake": 16383
+        },
+        "textCustodyReceipts": {
+          "offered": "0xda47c2008bfb26bd9b6d53510f1bc8cea54e69aff0806e439cd15f64f1b56e2b",
+          "cleared": "0x6a2a599a8fc6f4c940d99dd0bdec7fb4b35e101eeb275ca8f41e48ecbb6a4e74"
+        },
+        "ownerHandover": {
+          "height": 68,
+          "owner": "5CQYznAuyRC9vn4MakP4eEPt8RyEgDP8rmTsgzPdnDYR7sP2",
+          "offerCleared": true
+        }
+      },
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x96ce61724edf008e8b927dd0eb4130a1b6141d76a3c1cd4e9022c2867a292e8e",
+          "height": 35,
+          "extrinsic_hash": "0xc545455548a0baafb8958c957f5492088ff8fe28a6f4304732ca99c87e4c5448",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0xfa79e5d4926da3309fa51a0613b6faf7f8e4b20c81f9c8d6719fb995cc6b3a86",
+          "height": 36,
+          "extrinsic_hash": "0x665b582e6c8b64c37170fe870beae981961b1abae7cd504085b2145d522fba3d",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0xa75379ae8564dd5f084ee91e275887952ef6e5aba0da85933579325d3137e96e",
+          "height": 37,
+          "extrinsic_hash": "0x9e6d19ce7bcb66e282785bf6644fdac40c17c12683172f693d248e5cdc69771f",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0xaa9af04b13e8084f445d8b0c0eec1379098f7fbcfa4694f8684a4e11d28036df",
+          "height": 38,
+          "extrinsic_hash": "0xc8df82ba686b01fecdac98d8f232f2d4e9f63969e74476fd94fd83743d49f138",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0xa66d6bcbeb497a08a5a3272d3364398950e0f309b8977d0ec491f6238d0e38e6",
+          "height": 39,
+          "extrinsic_hash": "0xbcca448f90dca59ddf532cd69667076f35b6786e814d5670fc09c71d66ce02a8",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "subnet create-cost",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xa66d6bcbeb497a08a5a3272d3364398950e0f309b8977d0ec491f6238d0e38e6",
+          "height": 39
+        },
+        {
+          "command": "subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x0eae7122c0236a5e8941c11ae3e65dfcdca98e7c4734b02592bbda61d5de851e",
+          "height": 40,
+          "extrinsic_hash": "0x103c141dcb1fd1739bc287c2b0995f00067314fa81f47c6c6343136b46212ed9",
+          "finalized": true
+        },
+        {
+          "command": "subnets uid-limits",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet uid-limits",
+          "format": "text"
+        },
+        {
+          "command": "subnet set-roster-policy",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xa88679a679d70e4dc742cdd6ec235db807a9521db4e9fdcd3c0d4f61c3afc660",
+          "height": 41,
+          "extrinsic_hash": "0xa541f9c77e3e2b4be00f3f81d2e3ec2073d86eea4416d5830de74b322f674c91",
+          "finalized": true
+        },
+        {
+          "command": "subnets roster-policy",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet roster-policy",
+          "format": "text"
+        },
+        {
+          "command": "subnet enroll",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x03c1aba7308ad6dd35b299c3956a2de0f94e7d23c9e6df03b5640e1eca8258f7",
+          "height": 42,
+          "extrinsic_hash": "0x40d5218e38312bed8eb46171258e7e5a2ac4251d1e59d2231ef4dd30b0b26cbe",
+          "finalized": true
+        },
+        {
+          "command": "subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x76ec40998e8d058eaea7a32aa0d7758e01550a13847d18730ce3bda20695df23",
+          "height": 43,
+          "extrinsic_hash": "0xd3b3c9991a556d22f9485961d9b5ee4a4cdec32d51ee6a8aa7bf2765dd8db57c",
+          "finalized": true
+        },
+        {
+          "command": "subnet claim-uid",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x5f6009c82afe73493c24537d4f57e5e5c4bb15ff1612c2c6cf6db5cd53f2f33e",
+          "height": 44,
+          "extrinsic_hash": "0x79f035ee9b1d1c1cee2fe3be31a6bf229d75774bde1b6fecfa5823f4440df538",
+          "finalized": true
+        },
+        {
+          "command": "subnet resign",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xde1bd38539096dbaa078309cb566912f8a45b39dbceed637ce5f605033719543",
+          "height": 45,
+          "extrinsic_hash": "0x20816dcea70b2fa62231ac1e3903f4b065ceb34e184d4d94fa2b9d689ad3a2be",
+          "finalized": true
+        },
+        {
+          "command": "subnet prepare-hotkey",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x1ccfb1d17afa07458bdb5be313baa4dee10586edc72a2f4317a60a896642d55d",
+          "height": 46,
+          "extrinsic_hash": "0x9956172211bc3ed925607bffe4d822e89a61060b51d4fec249af356736a680ea",
+          "finalized": true
+        },
+        {
+          "command": "subnet cancel-hotkey",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x81c9a8c7dfb7a916ef0b12c71bcadd3c8bcb52150b422ef149c13dbec7d4d532",
+          "height": 47,
+          "extrinsic_hash": "0x6ec214b2072c2335b8e7b4c3aeade88e734df8f5aa55795332a32602f8e9e174",
+          "finalized": true
+        },
+        {
+          "command": "subnet prepare-hotkey",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xa524b9b5e3a967fffb3834d349b4afe300527cd37d4970c4965a2df52d3e52bc",
+          "height": 49,
+          "extrinsic_hash": "0x3c11ecf34fd22c04fd505af0e9721cc8cf4133591e8950697da2dc85fd5e946a",
+          "finalized": true
+        },
+        {
+          "command": "subnet accept-hotkey",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x6986080e728b7a18be355a99cafcd441c2919efd25eb02989bfba0bc3e269e91",
+          "height": 50,
+          "extrinsic_hash": "0x934e7680fed78e896de7953d58f02aba83b5ab4521474d0ae6d42bddc9d00249",
+          "finalized": true
+        },
+        {
+          "command": "subnets show",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": 50
+        },
+        {
+          "command": "subnet hotkey-commission",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x5ebd637a1eb81676ce0de7c4cc86dbef1c8e9361d1d9fea7a66af24c40c00dab",
+          "height": 51,
+          "extrinsic_hash": "0x28241659d313f9673727abb3a33bdba708faf56f1f43e68c684a69211ac44c61",
+          "finalized": true
+        },
+        {
+          "command": "subnet serve-axon",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x620c145ac123bbe74ae3608c43bc86f71c570499b33f6866c58e83e40aacdf0e",
+          "height": 52,
+          "extrinsic_hash": "0x88e97bdec1a6486ae20f5f26d3743ba3f1b2f4aaabe9b06d040a2e8d54a50756",
+          "finalized": true
+        },
+        {
+          "command": "subnet metagraph",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": 52
+        },
+        {
+          "command": "subnet show",
+          "format": "text"
+        },
+        {
+          "command": "subnets metagraph",
+          "format": "text"
+        },
+        {
+          "command": "subnet set-mechanisms",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xfa55483c950f68d8f438e5277f3fe5579b4a4c5f4eb41bb0198a8ed6c1831649",
+          "height": 53,
+          "extrinsic_hash": "0x87796baad94b2ec94e340c03cdc539b22b355fa975ea3bc9a6f4665fa360c846",
+          "finalized": true
+        },
+        {
+          "command": "subnets set-children",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xddde4a917e35805c04a88fda1d8483d20c74fcb58f2d0985e9f380ef8621d2df",
+          "height": 54,
+          "extrinsic_hash": "0x8bc0fedad7797bc640a221b9791987c4022524f29b87046ac09a444ffe7b9ed8",
+          "finalized": true
+        },
+        {
+          "command": "subnet child-take",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x69d63468edc0b0afd7bdb835e1e7e0d2be05002379d82f3099207a3116788868",
+          "height": 55,
+          "extrinsic_hash": "0x95591a8240fbd9577781fc9d7fc5cb9a5367b9798ad8f2b177f4e0b876d865a9",
+          "finalized": true
+        },
+        {
+          "command": "subnet mechanisms",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet children",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet children",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet mechanisms",
+          "format": "text"
+        },
+        {
+          "command": "subnet children",
+          "format": "text"
+        },
+        {
+          "command": "subnet retire-hotkey",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x515e0cd8dd12629de2935dbb459c6d8ec240f77074e1d3ed3f1e5ce56cd07c5a",
+          "height": 61,
+          "extrinsic_hash": "0xb350ca28203aa0c1154dd10ea5888fdb420dd2e27a114458dff6ffdd9fbae7f2",
+          "finalized": true
+        },
+        {
+          "command": "subnet offer-custody",
+          "format": "text"
+        },
+        {
+          "command": "subnet cancel-custody",
+          "format": "text"
+        },
+        {
+          "command": "subnet offer-custody",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x28a0a6e68d91649a0cce10e3a73a7a2b0c15c3946aab040675b00e6027eaa2f7",
+          "height": 64,
+          "extrinsic_hash": "0xdd9a00bc8a03264ba1a833ba30e6b1de650b83c5682530d0d0813d6edd320b35",
+          "finalized": true
+        },
+        {
+          "command": "subnet custody-offer",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet custody-offer",
+          "format": "text"
+        },
+        {
+          "command": "subnet cancel-custody",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x65fda49a46ba42eab9e386d796d18eb9d5a779eec83fbb2188664ffa637feede",
+          "height": 66,
+          "extrinsic_hash": "0x643e680548c6d6f1f0ded73853e8e83c0dbfc73792cf3566766daef67d15fd74",
+          "finalized": true
+        },
+        {
+          "command": "subnet custody-offer",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet offer-custody",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xedb5891f46352a13acd8df53d298484aec3f3ca910c80fced806c9e5f7c91c17",
+          "height": 67,
+          "extrinsic_hash": "0x67bbb7e9bae04906df6b9d8d38a801123906de2cc16026c3bea1454433408967",
+          "finalized": true
+        },
+        {
+          "command": "subnet accept-custody",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xdf92c2a6a291c08536f522b2119d1f4d4e7f318ec1af6234d5568d3cccfd0bbb",
+          "height": 68,
+          "extrinsic_hash": "0x38cccf2db02946f24ec480f72142ff59024e3cfc128025b30219025c8ce94a54",
+          "finalized": true
+        }
+      ]
+    },
+    {
+      "scenario": "grades",
+      "spec": 34,
+      "genesis": "0x043dc78fdd9a518e379a218c9cac6489ca2c02b6eba9d14d634f85727576e228",
+      "image": "sha256:5255564f57835e456f74d11fef54f4c49a66411369a2bf114013f437cac7975b",
+      "passed": true,
+      "checks": {
+        "cancelledMode": {
+          "scheduledAt": 40,
+          "cancelledAt": 41
+        },
+        "burn": {
+          "height": 54,
+          "weightBlock": 50,
+          "feesPaid": 1000000
+        },
+        "policies": {
+          "versionScheduledAt": 55,
+          "gradingScheduledAt": 62,
+          "minimumVersion": 1,
+          "activeLimits": {
+            "min_allowed_weights": 1,
+            "max_weights_limit": 65535,
+            "weights_rate_limit": 0
+          }
+        },
+        "manualReveal": {
+          "committed": 86,
+          "revealed": 98,
+          "epoch": 2,
+          "normalizedWeights": [
+            [
+              1,
+              65535
+            ]
+          ],
+          "commitQueueEmpty": true
+        },
+        "timedReveal": {
+          "submitted": 99,
+          "round": 34562525,
+          "relayed": {
+            "height": 113,
+            "block": "0x3e016496e5e1003ea2f99e37976452a454c9009a985f40611c3ffb6547c7cdb6",
+            "extrinsic_hash": "0xbebc109245003a7b6ebdcabeb754d5d8217fbacf9d06f0a78f2bb4267e1e0131"
+          },
+          "payer": "5FRkkhVaZvoWmPjcdamJvPM6aYR9MQ2iBQ2zHmfmBsYp99sG",
+          "paidFee": 1000000,
+          "normalizedWeights": [
+            [
+              0,
+              65535
+            ],
+            [
+              1,
+              65535
+            ]
+          ],
+          "repeatedScanEmpty": true,
+          "pulseSource": "public Quicknet API"
+        },
+        "settleOnCurrentSubnet": {
+          "result": "rejected before signing",
+          "feePaid": 0,
+          "nonce": 1
+        }
+      },
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x24273808fe8d9c40e87c7e9546b3605bffaa9657e7030209cfb6f52453a2750f",
+          "height": 35,
+          "extrinsic_hash": "0x0b2a9064d534f7406986df16d4de4700073360893843b4bac102299bf82fb8a2",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x3bc620322d4d58e47c2bb45d2e3c36c89e6b1147429d71aae9db0b0cdf94ab4f",
+          "height": 36,
+          "extrinsic_hash": "0xd7c4570281faff30772c8475e0f258902ac3843bd53b67a0fa49a72d3534df56",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x6d4210367d6c9bdfba5d59889f1f36e61a4f743b4f12d354480a1c8f3f879a02",
+          "height": 37,
+          "extrinsic_hash": "0x65ec973b92385a028099e65cba6c799fc88f39a5858a0e53d5dd736ea6ce71af",
+          "finalized": true
+        },
+        {
+          "command": "subnet enroll",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xfa186178b6b6fbda1c1f9af6742715c13ef8599815df448b3ba42114975dd7b7",
+          "height": 38,
+          "extrinsic_hash": "0xfc6523a09af3108eae9f8fe23fd5e2097cecbbbbe713985e4bfa77dfc8cd7183",
+          "finalized": true
+        },
+        {
+          "command": "subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x2076c5c734d20bb4b95e0d9ddccdc34cdf19ac35f578b3dfc949212b70482af6",
+          "height": 39,
+          "extrinsic_hash": "0x5a0332f945f6ee4cc3f150fcab1f6033efed38841e744c8cda09d41a46e5d1d3",
+          "finalized": true
+        },
+        {
+          "command": "subnet epoch",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet mode",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x148b5950ba08db0798032c57f194dc9fb36a28e70fb80300b0efe2aa2c110bf1",
+          "height": 40,
+          "extrinsic_hash": "0x8753420861402c86228f2394e5fb6f0d85c3713056dbccfebdfdb057624e830f",
+          "finalized": true
+        },
+        {
+          "command": "subnet cancel-mode",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x35587c547deb01605689dbfbc9fbde07a187dc209fa1d5773ea15afc47070ce4",
+          "height": 41,
+          "extrinsic_hash": "0x60da58f47690a23d1a17c54a6a443558a72507d6416ecf7e03843bff4acc3192",
+          "finalized": true
+        },
+        {
+          "command": "subnet weights",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x260256513bf967d7e4ffe0da7358e9e03a4cc24b77708d9498e880c088b3207b",
+          "height": 42,
+          "extrinsic_hash": "0xbc39c20e5e6ab5de55848a7aee2474642b51e2d5761587264f36098ed4f04a7b",
+          "finalized": true
+        },
+        {
+          "command": "subnet set-weights",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xa2be20f0448be3049856e80f19684057215fe2bd160d8a92396affc57b85068b",
+          "height": 43,
+          "extrinsic_hash": "0xa6c53a7d6708f28b2714423d49315e5101d808cf60b245f85da9bd5dfb57ad5d",
+          "finalized": true
+        },
+        {
+          "command": "subnet burn",
+          "format": "json",
+          "textRendererChecked": true,
+          "height": 54
+        },
+        {
+          "command": "subnet schedule-weights-version",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x85d71d512655aa0385fe83a1a1794a8d5e58955ff5865eb59939865a2da34516",
+          "height": 55,
+          "extrinsic_hash": "0xaec35bec8d431b13b0b6c0b21ee788e19875560fac6a09d794b96daa72db6fd5",
+          "finalized": true
+        },
+        {
+          "command": "subnet weights-version",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet schedule-grade-policy",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xdcd769a1971bf59155ea2526dd872d8c021df7f2f1262d90aaad79d7a86f8d1a",
+          "height": 62,
+          "extrinsic_hash": "0x475d4e8830f18b505e6ab664246fdb8257d8ace615cd848964a1457f6af67a2b",
+          "finalized": true
+        },
+        {
+          "command": "subnet grade-policy",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet grade-policy",
+          "format": "text"
+        },
+        {
+          "command": "subnet prepare-reveal",
+          "format": "json"
+        },
+        {
+          "command": "subnet prepare-reveal",
+          "format": "text"
+        },
+        {
+          "command": "subnet schedule-commit-reveal",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x11bc60afba7e6fcc0221f11cbf4d27596afa2360bb97ebcd0ea5fea50a488dda",
+          "height": 74,
+          "extrinsic_hash": "0x34ccbb989eb0a5fb5c0c650aacf13fbc8af597ad1ea7466ec7393427f25a0ea7",
+          "finalized": true
+        },
+        {
+          "command": "subnet commit-weights",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xe61d4a371c0b9e7f107f72ca5ef1279dc92c668766fe6603b807c96569ea3b31",
+          "height": 86,
+          "extrinsic_hash": "0x8475a3fb04215f260acb389ef50d24e2579631bf5e7346bdd0afdd562bfe5e52",
+          "finalized": true
+        },
+        {
+          "command": "subnet weight-commitments",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet weight-commitments",
+          "format": "text"
+        },
+        {
+          "command": "subnet reveal-weights",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x03527c5f29691461bfd75ee3d57da7e76d4b92f8df018428ecb4506791f2dad3",
+          "height": 98,
+          "extrinsic_hash": "0x5f725d99c2a38d34aa10844bd3a58ec7f7854121c4f108ac6b2f06b641749817",
+          "finalized": true
+        },
+        {
+          "command": "subnet timed-weights",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xda2664b2599c5a0e82dce57e04927c0edae327a8c7f3881d46c2c8966a22d4c3",
+          "height": 99,
+          "extrinsic_hash": "0xc7e39fb9cb7de4503b34daf14db546f75092df09a8f3bad9f1cbb183918bd4c0",
+          "finalized": true
+        },
+        {
+          "command": "subnet timed-grade",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet timed-grade",
+          "format": "text"
+        },
+        {
+          "command": "subnet relay-grades",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet timed-grade",
+          "format": "json",
+          "textRendererChecked": true
+        },
+        {
+          "command": "subnet relay-grades",
+          "format": "json",
+          "textRendererChecked": true
+        }
+      ]
+    }
+  ]
+}

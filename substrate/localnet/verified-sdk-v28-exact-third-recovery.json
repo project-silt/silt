@@ -1,0 +1,452 @@
+{
+  "scope": "Four validator nodes and an archive observer on one local Docker host.",
+  "image": "sha256:901e35be0f526803afc2782e2e76ff0da654845f7a5e2ac55864df3345ec5393",
+  "runtimeWasmSha256": "8fe348c81b6fe34d15d30364ee22c6ca2cf00df389fc1342967790405e70ad81",
+  "rawSpecSha256": "f30c80427379cabde45857a096bd66f4646d0121d6a6438ad1abd150557aab6d",
+  "parameters": {
+    "pow_blocks": 32,
+    "snapshot_height": 24,
+    "bootstrap_height": 20,
+    "anchored_launch": true,
+    "economy": true,
+    "sessions": true,
+    "difficulty": 600000,
+    "mining_start_ms": 1795910400000,
+    "seats": 4,
+    "min_signers": 3,
+    "min_self_bond": 150000000,
+    "min_signing_stake": 450000000,
+    "maturity": 1,
+    "min_launch_validators": 4
+  },
+  "genesis": "0x87b372eb55e9d9e466bb7f03ea2d2a64d04fc0501069b8f030d6c634d54604f8",
+  "runtimeVersion": 28,
+  "threeFunded": [
+    {
+      "height": 20,
+      "block": "0x58213253915168b38a7efaf4f9a95908cdabe2adbc86a0d98cbfa71a26adc906",
+      "firstElection": null,
+      "cutoff": null,
+      "bonds": [
+        200000000,
+        200000000,
+        200000000,
+        0
+      ],
+      "powGrains": 5000000000,
+      "posGrains": 0
+    },
+    {
+      "height": 32,
+      "block": "0x63b8e3968b4e148e811916be4d624edc5d82d09b4eee3f909b38c406ef135f60",
+      "firstElection": null,
+      "cutoff": null,
+      "bonds": [
+        200000000,
+        200000000,
+        200000000,
+        0
+      ],
+      "powGrains": 8000000000,
+      "posGrains": 0
+    },
+    {
+      "height": 34,
+      "block": "0x4ece17a75fb428d7d1ee75400d0ddd9d7b53ab3ac3c169a9d56d2b97cbe8d51a",
+      "firstElection": null,
+      "cutoff": null,
+      "bonds": [
+        200000000,
+        200000000,
+        200000000,
+        0
+      ],
+      "powGrains": 8500000000,
+      "posGrains": 0
+    }
+  ],
+  "cliAtThree": {
+    "minimumLaunchValidators": 4,
+    "minSigners": 3,
+    "phase": "PoW",
+    "terminalMiningHeight": null
+  },
+  "election": {
+    "height": 36,
+    "hash": "0xb59c63ee1c2b4c7944a05a1787a55961a75abadc0db5ddb0fa94c64dfe586447",
+    "cutoff": 48,
+    "committee": {
+      "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 200000000,
+      "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 200000000,
+      "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 300000000,
+      "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 200000000
+    }
+  },
+  "handoff": {
+    "lastMined": {
+      "height": 48,
+      "block": "0x29fb0515bb03c97bf66f1d7939c13ec6b00d73bf6ebb46ed59b5406c2c5523cd",
+      "powGrains": 12000000000,
+      "posGrains": 0
+    },
+    "firstStaked": {
+      "height": 49,
+      "block": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+      "signers": [
+        "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+        "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+        "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+        "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+      ],
+      "powGrains": 12000000000,
+      "posGrains": 250000000
+    }
+  },
+  "exactThirdRecovery": {
+    "offlineAccount": "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+    "offlineGrains": 300000000,
+    "onlineGrains": 600000000,
+    "totalGrains": 900000000,
+    "minimumSigners": 3,
+    "minimumSigningGrains": 450000000,
+    "onlineSigningValidators": 3,
+    "samples": [
+      {
+        "elapsedSeconds": 0.43,
+        "finalizedHeight": 49,
+        "finalizedHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "bestHeight": 49,
+        "bestHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "powGrains": 12000000000,
+        "posGrains": 250000000
+      },
+      {
+        "elapsedSeconds": 6.59,
+        "finalizedHeight": 49,
+        "finalizedHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "bestHeight": 49,
+        "bestHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "powGrains": 12000000000,
+        "posGrains": 250000000
+      },
+      {
+        "elapsedSeconds": 12.48,
+        "finalizedHeight": 49,
+        "finalizedHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "bestHeight": 49,
+        "bestHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "powGrains": 12000000000,
+        "posGrains": 250000000
+      },
+      {
+        "elapsedSeconds": 18.51,
+        "finalizedHeight": 49,
+        "finalizedHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "bestHeight": 49,
+        "bestHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "powGrains": 12000000000,
+        "posGrains": 250000000
+      },
+      {
+        "elapsedSeconds": 24.5,
+        "finalizedHeight": 49,
+        "finalizedHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "bestHeight": 49,
+        "bestHash": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "powGrains": 12000000000,
+        "posGrains": 250000000
+      }
+    ],
+    "samePeerIdentityAfterRestart": true,
+    "agreeingNodesAfterRestart": 5,
+    "recoveredBlocks": 6,
+    "finalizedStakingBlocks": [
+      {
+        "height": 49,
+        "block": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "parent": "0x29fb0515bb03c97bf66f1d7939c13ec6b00d73bf6ebb46ed59b5406c2c5523cd",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 55555555,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 55555556,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 55555556,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 83333333
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9303000000,
+            "afterGrains": 9608555555,
+            "miningUnlockedGrains": 250000000
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 549000000,
+            "afterGrains": 604555556,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 549000000,
+            "afterGrains": 604555556,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 449000000,
+            "afterGrains": 532333333,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 250000000
+      },
+      {
+        "height": 50,
+        "block": "0x15fed3483e8a4fe0638681ef040f10547584f5fd933b7d093b604eb65d0d0ccf",
+        "parent": "0x77c8618b10bca4981309fb4a03497cb3cd083548920d20a033d8e77f7281cf91",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 55555555,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 55555556,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 55555556,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 83333333
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9608555555,
+            "afterGrains": 9664111110,
+            "miningUnlockedGrains": 0
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 604555556,
+            "afterGrains": 660111112,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 604555556,
+            "afterGrains": 660111112,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 532333333,
+            "afterGrains": 615666666,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 500000000
+      },
+      {
+        "height": 51,
+        "block": "0x791f0459a512e8f5966aba667d1a82afea96def830c97ed2d1e555a32f97a06c",
+        "parent": "0x15fed3483e8a4fe0638681ef040f10547584f5fd933b7d093b604eb65d0d0ccf",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 55555555,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 55555556,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 55555556,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 83333333
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9664111110,
+            "afterGrains": 9719666665,
+            "miningUnlockedGrains": 0
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 660111112,
+            "afterGrains": 715666668,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 660111112,
+            "afterGrains": 715666668,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 615666666,
+            "afterGrains": 698999999,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 750000000
+      },
+      {
+        "height": 52,
+        "block": "0xd7f1dc25cd2f8e4032c6336d401289741082a46d1a43059dcb6a63131b49cf8f",
+        "parent": "0x791f0459a512e8f5966aba667d1a82afea96def830c97ed2d1e555a32f97a06c",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 55555555,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 55555556,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 55555556,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 83333333
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9719666665,
+            "afterGrains": 9775222220,
+            "miningUnlockedGrains": 0
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 715666668,
+            "afterGrains": 771222224,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 715666668,
+            "afterGrains": 771222224,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 698999999,
+            "afterGrains": 782333332,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 1000000000
+      },
+      {
+        "height": 53,
+        "block": "0xe17b4b2a34c70591fa1a1628ee4878c1167dc433320921d285d68e7854fc23ed",
+        "parent": "0xd7f1dc25cd2f8e4032c6336d401289741082a46d1a43059dcb6a63131b49cf8f",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 55555555,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 55555556,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 55555556,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 83333333
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9775222220,
+            "afterGrains": 9830777775,
+            "miningUnlockedGrains": 0
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 771222224,
+            "afterGrains": 826777780,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 771222224,
+            "afterGrains": 826777780,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 782333332,
+            "afterGrains": 865666665,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 1250000000
+      },
+      {
+        "height": 54,
+        "block": "0xc53f7e39d2d4ccd11e37922da82c172a327b36923b7e07a6ced64e9414f38483",
+        "parent": "0xe17b4b2a34c70591fa1a1628ee4878c1167dc433320921d285d68e7854fc23ed",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 55555555,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 55555556,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 55555556,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 83333333
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9830777775,
+            "afterGrains": 9886333330,
+            "miningUnlockedGrains": 0
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 826777780,
+            "afterGrains": 882333336,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 826777780,
+            "afterGrains": 882333336,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 865666665,
+            "afterGrains": 948999998,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 1500000000
+      },
+      {
+        "height": 55,
+        "block": "0x9345dac4863ac55222d0857ae0ab9ee266c931ef93c2b0f4a33a41b64ae69033",
+        "parent": "0xc53f7e39d2d4ccd11e37922da82c172a327b36923b7e07a6ced64e9414f38483",
+        "signers": [
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158",
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b",
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a"
+        ],
+        "stakingCreditsGrains": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": 71428571,
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": 0,
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": 71428572,
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": 107142857
+        },
+        "spendableBalances": {
+          "cffbafbc332704ecc489d0ad9d7e54cbd22be30006dcaa0a7aec4c8c109e5c2a": {
+            "beforeGrains": 9886333330,
+            "afterGrains": 9957761901,
+            "miningUnlockedGrains": 0
+          },
+          "4651372b7f0d20dcb5b0634724d628d6ef1b6321f71454d78e8c09a9b3e27c88": {
+            "beforeGrains": 882333336,
+            "afterGrains": 882333336,
+            "miningUnlockedGrains": 0
+          },
+          "301bf1b161177fb73ead7e756f22b16b9f9648f5b24eab03c59670cc3a9a6158": {
+            "beforeGrains": 882333336,
+            "afterGrains": 953761908,
+            "miningUnlockedGrains": 0
+          },
+          "51cde42a127751d467de5313ac60e4ffb0cc9004686c522b3a337dd518c3656b": {
+            "beforeGrains": 948999998,
+            "afterGrains": 1056142855,
+            "miningUnlockedGrains": 0
+          }
+        },
+        "powGrains": 12000000000,
+        "posGrains": 1750000000
+      }
+    ]
+  }
+}

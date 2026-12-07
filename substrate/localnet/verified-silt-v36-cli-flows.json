@@ -1,0 +1,3933 @@
+{
+  "coverage": {
+    "scope": "v36",
+    "allActionsExercised": false,
+    "requiredActions": 432,
+    "coveredActions": 48,
+    "missingActions": [
+      "addresses add",
+      "addresses list",
+      "addresses remove",
+      "addresses show",
+      "bond",
+      "config get",
+      "config set",
+      "config unset",
+      "election",
+      "hparams check-start",
+      "hparams get-identity",
+      "hparams get_identity",
+      "hparams set-identity",
+      "hparams set_identity",
+      "hparams start",
+      "legacy-wallet import-bittensor",
+      "legacy-wallet link-bittensor",
+      "localnet bond",
+      "localnet cli",
+      "localnet container",
+      "localnet election",
+      "localnet hparams check-start",
+      "localnet hparams get-identity",
+      "localnet hparams get_identity",
+      "localnet hparams set-identity",
+      "localnet hparams set_identity",
+      "localnet hparams start",
+      "localnet legacy-wallet import-bittensor",
+      "localnet legacy-wallet link-bittensor",
+      "localnet market book",
+      "localnet market orders",
+      "localnet mine",
+      "localnet nominate",
+      "localnet pause",
+      "localnet query subnet-start-schedule",
+      "localnet query subnet_identity",
+      "localnet query subnet_owner_hotkey",
+      "localnet query subnet_start_schedule",
+      "localnet query token-symbols",
+      "localnet query token_symbols",
+      "localnet rewards",
+      "localnet rotate-session",
+      "localnet set-payee",
+      "localnet stake",
+      "localnet stake bond",
+      "localnet stake list",
+      "localnet stake rewards",
+      "localnet stake set-payee",
+      "localnet stake withdraw",
+      "localnet status",
+      "localnet stop",
+      "localnet subnet accept-custody",
+      "localnet subnet accept-hotkey",
+      "localnet subnet balance",
+      "localnet subnet burn",
+      "localnet subnet burn-cost",
+      "localnet subnet buy-plan",
+      "localnet subnet buy-stake",
+      "localnet subnet cancel-buy-plan",
+      "localnet subnet cancel-custody",
+      "localnet subnet cancel-hotkey",
+      "localnet subnet cancel-mode",
+      "localnet subnet child-take",
+      "localnet subnet children",
+      "localnet subnet claim-uid",
+      "localnet subnet commission",
+      "localnet subnet commit-weights",
+      "localnet subnet create-cost",
+      "localnet subnet custody-offer",
+      "localnet subnet destination",
+      "localnet subnet enroll",
+      "localnet subnet epoch",
+      "localnet subnet grade-policy",
+      "localnet subnet hotkey-commission",
+      "localnet subnet list",
+      "localnet subnet mechanisms",
+      "localnet subnet metagraph",
+      "localnet subnet mode",
+      "localnet subnet offer-custody",
+      "localnet subnet position",
+      "localnet subnet prepare-hotkey",
+      "localnet subnet prepare-reveal",
+      "localnet subnet relay-grades",
+      "localnet subnet resign",
+      "localnet subnet retire-hotkey",
+      "localnet subnet reveal-weights",
+      "localnet subnet roster-policy",
+      "localnet subnet schedule-commit-reveal",
+      "localnet subnet schedule-grade-policy",
+      "localnet subnet schedule-weights-version",
+      "localnet subnet serve-axon",
+      "localnet subnet set-buy-plan",
+      "localnet subnet set-children",
+      "localnet subnet set-destination",
+      "localnet subnet set-mechanisms",
+      "localnet subnet set-roster-policy",
+      "localnet subnet set-weights",
+      "localnet subnet settle",
+      "localnet subnet show",
+      "localnet subnet stake",
+      "localnet subnet switch",
+      "localnet subnet timed-grade",
+      "localnet subnet timed-weights",
+      "localnet subnet transfer-alpha",
+      "localnet subnet uid-limits",
+      "localnet subnet unstake",
+      "localnet subnet validators",
+      "localnet subnet weight-commitments",
+      "localnet subnet weights",
+      "localnet subnet weights-version",
+      "localnet subnet withdraw",
+      "localnet subnet withdraw-sell",
+      "localnet subnets accept-custody",
+      "localnet subnets accept-hotkey",
+      "localnet subnets balance",
+      "localnet subnets burn",
+      "localnet subnets burn-cost",
+      "localnet subnets buy-plan",
+      "localnet subnets buy-stake",
+      "localnet subnets cancel-buy-plan",
+      "localnet subnets cancel-custody",
+      "localnet subnets cancel-hotkey",
+      "localnet subnets cancel-mode",
+      "localnet subnets child-take",
+      "localnet subnets children",
+      "localnet subnets claim-uid",
+      "localnet subnets commission",
+      "localnet subnets commit-weights",
+      "localnet subnets create",
+      "localnet subnets create-cost",
+      "localnet subnets custody-offer",
+      "localnet subnets destination",
+      "localnet subnets enroll",
+      "localnet subnets epoch",
+      "localnet subnets grade-policy",
+      "localnet subnets hotkey-commission",
+      "localnet subnets list",
+      "localnet subnets mechanisms",
+      "localnet subnets metagraph",
+      "localnet subnets mode",
+      "localnet subnets offer-custody",
+      "localnet subnets position",
+      "localnet subnets prepare-hotkey",
+      "localnet subnets prepare-reveal",
+      "localnet subnets register",
+      "localnet subnets relay-grades",
+      "localnet subnets resign",
+      "localnet subnets retire-hotkey",
+      "localnet subnets reveal-weights",
+      "localnet subnets roster-policy",
+      "localnet subnets schedule-commit-reveal",
+      "localnet subnets schedule-grade-policy",
+      "localnet subnets schedule-weights-version",
+      "localnet subnets serve-axon",
+      "localnet subnets set-buy-plan",
+      "localnet subnets set-children",
+      "localnet subnets set-destination",
+      "localnet subnets set-mechanisms",
+      "localnet subnets set-roster-policy",
+      "localnet subnets set-weights",
+      "localnet subnets settle",
+      "localnet subnets show",
+      "localnet subnets stake",
+      "localnet subnets switch",
+      "localnet subnets timed-grade",
+      "localnet subnets timed-weights",
+      "localnet subnets transfer-alpha",
+      "localnet subnets uid-limits",
+      "localnet subnets unstake",
+      "localnet subnets validators",
+      "localnet subnets weight-commitments",
+      "localnet subnets weights",
+      "localnet subnets weights-version",
+      "localnet subnets withdraw",
+      "localnet subnets withdraw-sell",
+      "localnet sudo check-start",
+      "localnet sudo get-identity",
+      "localnet sudo get_identity",
+      "localnet sudo set_identity",
+      "localnet tx burned_register",
+      "localnet tx register_subnet",
+      "localnet tx reset-axon",
+      "localnet tx reset_axon",
+      "localnet tx serve-axon",
+      "localnet tx serve-axon-tls",
+      "localnet tx serve_axon",
+      "localnet tx serve_axon_tls",
+      "localnet tx serve_prometheus",
+      "localnet tx set_subnet_identity",
+      "localnet tx start_call",
+      "localnet unbond",
+      "localnet unstake",
+      "localnet up",
+      "localnet validate",
+      "localnet validators",
+      "localnet wallet",
+      "localnet wallet accept-steward",
+      "localnet wallet approve-release",
+      "localnet wallet balance",
+      "localnet wallet encrypt-backup",
+      "localnet wallet list",
+      "localnet wallet new-hotkey",
+      "localnet wallet transfer",
+      "localnet wallet verify-backup",
+      "localnet withdraw",
+      "market book",
+      "market orders",
+      "mine",
+      "nominate",
+      "query subnet-start-schedule",
+      "query subnet_identity",
+      "query subnet_owner_hotkey",
+      "query subnet_start_schedule",
+      "query token-symbols",
+      "query token_symbols",
+      "rewards",
+      "rotate-session",
+      "set-payee",
+      "stake",
+      "stake bond",
+      "stake list",
+      "stake rewards",
+      "stake set-payee",
+      "stake withdraw",
+      "status",
+      "subnet accept-custody",
+      "subnet accept-hotkey",
+      "subnet balance",
+      "subnet burn",
+      "subnet burn-cost",
+      "subnet buy-plan",
+      "subnet buy-stake",
+      "subnet cancel-buy-plan",
+      "subnet cancel-custody",
+      "subnet cancel-hotkey",
+      "subnet cancel-mode",
+      "subnet child-take",
+      "subnet children",
+      "subnet claim-uid",
+      "subnet commission",
+      "subnet commit-weights",
+      "subnet create-cost",
+      "subnet custody-offer",
+      "subnet destination",
+      "subnet enroll",
+      "subnet epoch",
+      "subnet grade-policy",
+      "subnet hotkey-commission",
+      "subnet list",
+      "subnet mechanisms",
+      "subnet metagraph",
+      "subnet mode",
+      "subnet offer-custody",
+      "subnet position",
+      "subnet prepare-hotkey",
+      "subnet prepare-reveal",
+      "subnet relay-grades",
+      "subnet resign",
+      "subnet retire-hotkey",
+      "subnet reveal-weights",
+      "subnet roster-policy",
+      "subnet schedule-commit-reveal",
+      "subnet schedule-grade-policy",
+      "subnet schedule-weights-version",
+      "subnet serve-axon",
+      "subnet set-buy-plan",
+      "subnet set-children",
+      "subnet set-destination",
+      "subnet set-mechanisms",
+      "subnet set-roster-policy",
+      "subnet set-weights",
+      "subnet settle",
+      "subnet show",
+      "subnet stake",
+      "subnet switch",
+      "subnet timed-grade",
+      "subnet timed-weights",
+      "subnet transfer-alpha",
+      "subnet uid-limits",
+      "subnet unstake",
+      "subnet validators",
+      "subnet weight-commitments",
+      "subnet weights",
+      "subnet weights-version",
+      "subnet withdraw",
+      "subnet withdraw-sell",
+      "subnets accept-custody",
+      "subnets accept-hotkey",
+      "subnets balance",
+      "subnets burn",
+      "subnets burn-cost",
+      "subnets buy-plan",
+      "subnets buy-stake",
+      "subnets cancel-buy-plan",
+      "subnets cancel-custody",
+      "subnets cancel-hotkey",
+      "subnets cancel-mode",
+      "subnets child-take",
+      "subnets children",
+      "subnets claim-uid",
+      "subnets commission",
+      "subnets commit-weights",
+      "subnets create",
+      "subnets create-cost",
+      "subnets custody-offer",
+      "subnets destination",
+      "subnets enroll",
+      "subnets epoch",
+      "subnets grade-policy",
+      "subnets hotkey-commission",
+      "subnets list",
+      "subnets mechanisms",
+      "subnets metagraph",
+      "subnets mode",
+      "subnets offer-custody",
+      "subnets position",
+      "subnets prepare-hotkey",
+      "subnets prepare-reveal",
+      "subnets register",
+      "subnets relay-grades",
+      "subnets resign",
+      "subnets retire-hotkey",
+      "subnets reveal-weights",
+      "subnets roster-policy",
+      "subnets schedule-commit-reveal",
+      "subnets schedule-grade-policy",
+      "subnets schedule-weights-version",
+      "subnets serve-axon",
+      "subnets set-buy-plan",
+      "subnets set-children",
+      "subnets set-destination",
+      "subnets set-mechanisms",
+      "subnets set-roster-policy",
+      "subnets set-weights",
+      "subnets settle",
+      "subnets show",
+      "subnets stake",
+      "subnets switch",
+      "subnets timed-grade",
+      "subnets timed-weights",
+      "subnets transfer-alpha",
+      "subnets uid-limits",
+      "subnets unstake",
+      "subnets validators",
+      "subnets weight-commitments",
+      "subnets weights",
+      "subnets weights-version",
+      "subnets withdraw",
+      "subnets withdraw-sell",
+      "sudo check-start",
+      "sudo get-identity",
+      "sudo get_identity",
+      "sudo set_identity",
+      "testnet cli",
+      "testnet restart-check",
+      "testnet start",
+      "testnet status",
+      "testnet stop",
+      "testnet up",
+      "tx burned_register",
+      "tx register_subnet",
+      "tx reset-axon",
+      "tx reset_axon",
+      "tx serve-axon",
+      "tx serve-axon-tls",
+      "tx serve_axon",
+      "tx serve_axon_tls",
+      "tx serve_prometheus",
+      "tx set_subnet_identity",
+      "tx start_call",
+      "unbond",
+      "unstake",
+      "validate",
+      "validators",
+      "wallet",
+      "wallet accept-steward",
+      "wallet approve-release",
+      "wallet balance",
+      "wallet encrypt-backup",
+      "wallet list",
+      "wallet new-hotkey",
+      "wallet transfer",
+      "wallet verify-backup",
+      "withdraw"
+    ],
+    "incompleteRuns": [],
+    "directActions": 214,
+    "personalActions": 212,
+    "privateManagementActions": 6,
+    "scenarios": {
+      "endpoint-identity-v36": {
+        "executionsRecorded": 13,
+        "receiptSha256": "b6a8112336544972ebf976bf06c7b029375abf449b05f065b835719ebd1c8736",
+        "genesis": "0xe0ef4350c863e18ee7a1e5e240e9cfe8fae405f80d873dca6d096c12e271f6a6",
+        "checks": [
+          "identity",
+          "serving",
+          "stockCreateCost",
+          "stockIdentity"
+        ],
+        "finalizedActions": [
+          "axon reset",
+          "axon set",
+          "subnet create",
+          "sudo set",
+          "sudo set-identity",
+          "transfer",
+          "tx serve-prometheus",
+          "tx set-subnet-identity"
+        ],
+        "runtimeCodeHash": "0x8565acb745e6ed1b59dafe63a5ce6e7e68a442145d6ec08990b15f3c7bdad0ae",
+        "runtimeSpec": 36
+      },
+      "endpoint-identity-v36-localnet": {
+        "executionsRecorded": 13,
+        "receiptSha256": "ccde713dbeb430ba36af6898b822b866e4932fc0a6e85622c2e15758e201fc8c",
+        "genesis": "0xe2ae6fa136ab559be490c4750380233411a33c86064d1c4f9fffe709d4342363",
+        "checks": [
+          "identity",
+          "serving",
+          "stockCreateCost",
+          "stockIdentity"
+        ],
+        "finalizedActions": [
+          "localnet axon reset",
+          "localnet axon set",
+          "localnet subnet create",
+          "localnet sudo set",
+          "localnet sudo set-identity",
+          "localnet transfer",
+          "localnet tx serve-prometheus",
+          "localnet tx set-subnet-identity"
+        ],
+        "runtimeCodeHash": "0x8565acb745e6ed1b59dafe63a5ce6e7e68a442145d6ec08990b15f3c7bdad0ae",
+        "runtimeSpec": 36
+      },
+      "owner-hotkey": {
+        "executionsRecorded": 12,
+        "receiptSha256": "2b9910ce250734320b73106bc66278999ae44519f8e4c9b3bc6801921c6a9e83",
+        "genesis": "0x44e2b13313f475e733ef2685f55550c22d0fef908fdc6ef527dc5692bb347e22",
+        "checks": [
+          "designatedHotkey"
+        ],
+        "finalizedActions": [
+          "sudo set",
+          "transfer",
+          "tx register-subnet"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "owner-hotkey-localnet": {
+        "executionsRecorded": 12,
+        "receiptSha256": "c220a403b2eecf148180f21f248b711fe884a78fc45f830ab3dd7bffdb8f8cd7",
+        "genesis": "0xdc60d8ceb284937e48b85fbdd0c0a2a74e7eb78cc2d7e974009526831d26457a",
+        "checks": [
+          "designatedHotkey"
+        ],
+        "finalizedActions": [
+          "localnet sudo set",
+          "localnet transfer",
+          "localnet tx register-subnet"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "owner-weight-exception": {
+        "executionsRecorded": 15,
+        "receiptSha256": "b65e742d0e5f36fc04cf39d1971139e51e583ceaf4b3c03735e6dae21ccd6c4b",
+        "genesis": "0x56e57ffa5791fecc117255ac7f06c51d0a16ddf10d639199395b3ca73ca372c1",
+        "checks": [
+          "ownerWeightException"
+        ],
+        "finalizedActions": [
+          "subnet create",
+          "subnet register",
+          "sudo set",
+          "transfer",
+          "weights set"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "owner-weight-exception-localnet": {
+        "executionsRecorded": 15,
+        "receiptSha256": "a6c8cdc1c5b27bf0cfdfb8500da0c5200298e7a140e7a8b40998770380b4fe6f",
+        "genesis": "0x41012e9fb75806289600f147725c4b8ae7ce3c75e3d23334e1f2b604cc61e40a",
+        "checks": [
+          "ownerWeightException"
+        ],
+        "finalizedActions": [
+          "localnet subnet create",
+          "localnet subnet register",
+          "localnet sudo set",
+          "localnet transfer",
+          "localnet weights set"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "owner-hyperparameters": {
+        "executionsRecorded": 20,
+        "receiptSha256": "545161d9432899fd427030aa48b9c6eeaabda5ea8cfbb86aeb89c4f6ffdaf8d6",
+        "genesis": "0x31a3115975acbcdcc11546a0813fc0fac4fb5e11d6b716ccff85f363c49f061c",
+        "checks": [
+          "hyperparameters",
+          "ownerAliases"
+        ],
+        "finalizedActions": [
+          "hparams set",
+          "sudo set",
+          "transfer",
+          "tx burned-register",
+          "tx register-subnet",
+          "tx start-call"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "owner-hyperparameters-localnet": {
+        "executionsRecorded": 20,
+        "receiptSha256": "45c65c47cadee78a7b2b509e761b7941ecdcd4b193b11d5dc870376647bc396f",
+        "genesis": "0x9a7f56f583f9e0f4f588c8e5fe7265c726199dc835972a2888759e5488ed3766",
+        "checks": [
+          "hyperparameters",
+          "ownerAliases"
+        ],
+        "finalizedActions": [
+          "localnet hparams set",
+          "localnet sudo set",
+          "localnet transfer",
+          "localnet tx burned-register",
+          "localnet tx register-subnet",
+          "localnet tx start-call"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "subnet-stake": {
+        "executionsRecorded": 10,
+        "receiptSha256": "8ce7220db39b31aeb114f3f60bab5c5d02dd75ebab96cdeed562fa2164697917",
+        "genesis": "0x5f3a102b165e5a9bc8656dab811e4b3cd01f06deacf307974f10373e85e9eecd",
+        "checks": [
+          "fundedStake"
+        ],
+        "finalizedActions": [
+          "stake add",
+          "stake remove",
+          "subnet create",
+          "sudo start",
+          "transfer"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      },
+      "subnet-stake-localnet": {
+        "executionsRecorded": 10,
+        "receiptSha256": "6eb59b3f2f7efca33b4a4ccc96a6503dae943dda3a97c894ed0aa18fe3029d2e",
+        "genesis": "0xc07439f12846072cacb3c004f25bbd2766c4b29a820b913884643bbeca6a3d46",
+        "checks": [
+          "fundedStake"
+        ],
+        "finalizedActions": [
+          "localnet stake add",
+          "localnet stake remove",
+          "localnet subnet create",
+          "localnet sudo start",
+          "localnet transfer"
+        ],
+        "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+        "runtimeSpec": 36
+      }
+    },
+    "coverage": {
+      "axon reset": [
+        "endpoint-identity-v36"
+      ],
+      "axon set": [
+        "endpoint-identity-v36"
+      ],
+      "axon show": [
+        "endpoint-identity-v36"
+      ],
+      "hparams get": [
+        "owner-hyperparameters"
+      ],
+      "hparams set": [
+        "owner-hyperparameters"
+      ],
+      "localnet axon reset": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet axon set": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet axon show": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet hparams get": [
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet hparams set": [
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet query subnet-identity": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet query subnet-owner-hotkey": [
+        "owner-hotkey-localnet"
+      ],
+      "localnet stake add": [
+        "subnet-stake-localnet"
+      ],
+      "localnet stake remove": [
+        "subnet-stake-localnet"
+      ],
+      "localnet subnet create": [
+        "endpoint-identity-v36-localnet",
+        "owner-weight-exception-localnet",
+        "subnet-stake-localnet"
+      ],
+      "localnet subnet register": [
+        "owner-weight-exception-localnet"
+      ],
+      "localnet sudo get": [
+        "owner-hotkey-localnet",
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet sudo set": [
+        "endpoint-identity-v36-localnet",
+        "owner-hotkey-localnet",
+        "owner-weight-exception-localnet",
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet sudo set-identity": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet sudo start": [
+        "subnet-stake-localnet"
+      ],
+      "localnet transfer": [
+        "endpoint-identity-v36-localnet",
+        "owner-hotkey-localnet",
+        "owner-weight-exception-localnet",
+        "owner-hyperparameters-localnet",
+        "subnet-stake-localnet"
+      ],
+      "localnet tx burned-register": [
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet tx register-subnet": [
+        "owner-hotkey-localnet",
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet tx serve-prometheus": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet tx set-subnet-identity": [
+        "endpoint-identity-v36-localnet"
+      ],
+      "localnet tx start-call": [
+        "owner-hyperparameters-localnet"
+      ],
+      "localnet wallet create": [
+        "endpoint-identity-v36-localnet",
+        "owner-hotkey-localnet",
+        "owner-weight-exception-localnet",
+        "owner-hyperparameters-localnet",
+        "subnet-stake-localnet"
+      ],
+      "localnet wallet show": [
+        "endpoint-identity-v36-localnet",
+        "owner-hotkey-localnet",
+        "owner-weight-exception-localnet",
+        "owner-hyperparameters-localnet",
+        "subnet-stake-localnet"
+      ],
+      "localnet weights set": [
+        "owner-weight-exception-localnet"
+      ],
+      "query subnet-identity": [
+        "endpoint-identity-v36"
+      ],
+      "query subnet-owner-hotkey": [
+        "owner-hotkey"
+      ],
+      "stake add": [
+        "subnet-stake"
+      ],
+      "stake remove": [
+        "subnet-stake"
+      ],
+      "subnet create": [
+        "endpoint-identity-v36",
+        "owner-weight-exception",
+        "subnet-stake"
+      ],
+      "subnet register": [
+        "owner-weight-exception"
+      ],
+      "sudo get": [
+        "owner-hotkey",
+        "owner-hyperparameters"
+      ],
+      "sudo set": [
+        "endpoint-identity-v36",
+        "owner-hotkey",
+        "owner-weight-exception",
+        "owner-hyperparameters"
+      ],
+      "sudo set-identity": [
+        "endpoint-identity-v36"
+      ],
+      "sudo start": [
+        "subnet-stake"
+      ],
+      "transfer": [
+        "endpoint-identity-v36",
+        "owner-hotkey",
+        "owner-weight-exception",
+        "owner-hyperparameters",
+        "subnet-stake"
+      ],
+      "tx burned-register": [
+        "owner-hyperparameters"
+      ],
+      "tx register-subnet": [
+        "owner-hotkey",
+        "owner-hyperparameters"
+      ],
+      "tx serve-prometheus": [
+        "endpoint-identity-v36"
+      ],
+      "tx set-subnet-identity": [
+        "endpoint-identity-v36"
+      ],
+      "tx start-call": [
+        "owner-hyperparameters"
+      ],
+      "wallet create": [
+        "endpoint-identity-v36",
+        "owner-hotkey",
+        "owner-weight-exception",
+        "owner-hyperparameters",
+        "subnet-stake"
+      ],
+      "wallet show": [
+        "endpoint-identity-v36",
+        "owner-hotkey",
+        "owner-weight-exception",
+        "owner-hyperparameters",
+        "subnet-stake"
+      ],
+      "weights set": [
+        "owner-weight-exception"
+      ]
+    },
+    "commandsWithHumanOutputChecks": [
+      "localnet subnet create",
+      "localnet subnet register",
+      "subnet create",
+      "subnet register"
+    ],
+    "help": {
+      "commandHelp": 457,
+      "privateForwardedHelp": 227,
+      "bareMenus": 25
+    },
+    "passed": true
+  },
+  "receiptEncoding": "Each receipt SHA-256 is over UTF-8 JSON with two-space indentation, unescaped Unicode and a final newline.",
+  "reports": {
+    "endpoint-identity-v36": {
+      "scenario": "endpoint-identity-v36",
+      "passed": true,
+      "started": "2026-12-05T18:56:53.494930+00:00",
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x5ca190720024d5ffe04a27782e61f18c018e625c9365e34a2708f2bb9835acef",
+          "height": 37,
+          "extrinsic_hash": "0xf5082ecc273c7e880874966062b2921ef2be7f2ba2c68e4e0c191d692952a9e4",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x5ec2fab6ba8251cf35bc3647f101e5e6b88bfb5f006fbe74a47a78b1f3032056",
+          "height": 38,
+          "extrinsic_hash": "0xaa016ecd1b0fb691399067a2017a3666bf3f254ade39356db74af21a5f23eaf3",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xaa0ecb7f8c676d1d6043cc929354bfe0744fc833859d7407e9cb738544c7b567",
+          "height": 39,
+          "extrinsic_hash": "0x8438a45c42c6a982bbc5a8d8bb84b208cb2afc0275cb3152ef4d79b29043483e",
+          "finalized": true
+        },
+        {
+          "command": "sudo set-identity",
+          "format": "json",
+          "block": "0x87b364db2a3ac7064e58c5ece20fb63e7acf98fc1b0677c42e0250ff7d872c8f",
+          "height": 44,
+          "extrinsic_hash": "0xa58d3c52c084e222baf99e731f5db3d96462efd2cde690009856f8c79976e5c1",
+          "finalized": true
+        },
+        {
+          "command": "tx set-subnet-identity",
+          "format": "json",
+          "block": "0xe9fb5ff9598687732ef7fe910cd90a32fa2e7f3b1c01a2f4c0a988c95b04c943",
+          "height": 46,
+          "extrinsic_hash": "0xb858c1ff38d3965f83b8f50864cc4d857744b39a79d7baf6b278813f1795c3f3",
+          "finalized": true
+        },
+        {
+          "command": "query subnet-identity",
+          "format": "json",
+          "block": "0xe9fb5ff9598687732ef7fe910cd90a32fa2e7f3b1c01a2f4c0a988c95b04c943",
+          "height": 46
+        },
+        {
+          "command": "axon set",
+          "format": "json",
+          "block": "0x7758b2ff2eb2f13f6ead7accdd3fa45aa77924e8b6f4a001959789f016a5068c",
+          "height": 48,
+          "extrinsic_hash": "0x13647a51745dcb70445e1c247a978dee6b1db66373b75c8165e5ce8947d52cf4",
+          "finalized": true
+        },
+        {
+          "command": "tx serve-prometheus",
+          "format": "json",
+          "block": "0x1f0d6e4d04b4b97fa2cca9e480d19b56b48a922c94db0c4f4e531e55f294ed78",
+          "height": 49,
+          "extrinsic_hash": "0x403276434dd25f9b4e1090361e9fbdc71840aa4fdcbdc3f84adddd778650480d",
+          "finalized": true
+        },
+        {
+          "command": "sudo set",
+          "format": "json",
+          "block": "0x9549ab31a3ab3802a550de25f782263945de082667adf00d411a8febb76443d9",
+          "height": 50,
+          "extrinsic_hash": "0x2dad8a3b07f136c501d8449a4b651099e63cc089b2d073683942a7fba981e6c9",
+          "finalized": true
+        },
+        {
+          "command": "axon reset",
+          "format": "json",
+          "block": "0x5703c157373997fc8ea4e6f90bed26c5496b36af3a0609dda24ec5a26a5e5884",
+          "height": 52,
+          "extrinsic_hash": "0x0c36404eec37276e30d9aa31f48f410e95960c91acc54d58c00f38035192f003",
+          "finalized": true
+        },
+        {
+          "command": "axon show",
+          "format": "json",
+          "block": "0x5703c157373997fc8ea4e6f90bed26c5496b36af3a0609dda24ec5a26a5e5884",
+          "height": 52
+        }
+      ],
+      "checks": {
+        "stockCreateCost": {
+          "stateCall": "0x00ca9a3b00000000",
+          "clients": [
+            {
+              "cli": "11.0.1",
+              "reply": {
+                "create_cost": "τ1.000000000",
+                "tao": 1.0
+              },
+              "symbols": {
+                "0": "SILT",
+                "1": "SN-1"
+              },
+              "afterRegistration": {
+                "create_cost": "τ2.000000000",
+                "tao": 2.0
+              },
+              "schedule": {
+                "netuid": 1,
+                "registered_at": 39,
+                "start_call_delay": 0,
+                "earliest_start_block": 39,
+                "current_block": 40
+              },
+              "unknownSchedule": {
+                "netuid": 65535,
+                "registered_at": 0,
+                "start_call_delay": 0,
+                "earliest_start_block": 0,
+                "current_block": 40
+              },
+              "identity": {
+                "atRegistration": {
+                  "subnet_name": "Original",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterEdit": {
+                  "subnet_name": "Patched",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterReplacement": {
+                  "subnet_name": "Updated",
+                  "github_repo": "",
+                  "subnet_contact": "",
+                  "subnet_url": "",
+                  "discord": "",
+                  "description": "second",
+                  "logo_url": "",
+                  "additional": ""
+                }
+              }
+            },
+            {
+              "cli": "11.3.8",
+              "reply": {
+                "create_cost": "τ1.000000000",
+                "tao": 1.0
+              },
+              "symbols": {
+                "0": "SILT",
+                "1": "SN-1"
+              },
+              "afterRegistration": {
+                "create_cost": "τ1.999791667",
+                "tao": 1.999791667
+              },
+              "schedule": {
+                "netuid": 1,
+                "registered_at": 39,
+                "start_call_delay": 0,
+                "earliest_start_block": 39,
+                "current_block": 41
+              },
+              "unknownSchedule": {
+                "netuid": 65535,
+                "registered_at": 0,
+                "start_call_delay": 0,
+                "earliest_start_block": 0,
+                "current_block": 42
+              },
+              "identity": {
+                "atRegistration": {
+                  "subnet_name": "Original",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterEdit": {
+                  "subnet_name": "Patched",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterReplacement": {
+                  "subnet_name": "Updated",
+                  "github_repo": "",
+                  "subnet_contact": "",
+                  "subnet_url": "",
+                  "discord": "",
+                  "description": "second",
+                  "logo_url": "",
+                  "additional": ""
+                }
+              }
+            }
+          ]
+        },
+        "stockIdentity": {
+          "netuid": 1,
+          "clients": [
+            {
+              "cli": "11.0.1",
+              "stages": [
+                "afterEdit",
+                "afterReplacement",
+                "atRegistration"
+              ]
+            },
+            {
+              "cli": "11.3.8",
+              "stages": [
+                "afterEdit",
+                "afterReplacement",
+                "atRegistration"
+              ]
+            }
+          ]
+        },
+        "identity": {
+          "netuid": 1,
+          "initial": {
+            "subnet_name": "Original",
+            "github_repo": "https://example.org/repo",
+            "subnet_contact": "team@example.org",
+            "subnet_url": "https://example.org",
+            "discord": "sample",
+            "description": "initial",
+            "logo_url": "https://example.org/icon",
+            "additional": "extra"
+          },
+          "overwritten": {
+            "subnet_name": "Updated",
+            "github_repo": "",
+            "subnet_contact": "",
+            "subnet_url": "",
+            "discord": "",
+            "description": "second",
+            "logo_url": "",
+            "additional": ""
+          },
+          "create": "0xaa0ecb7f8c676d1d6043cc929354bfe0744fc833859d7407e9cb738544c7b567",
+          "patch": "0x87b364db2a3ac7064e58c5ece20fb63e7acf98fc1b0677c42e0250ff7d872c8f",
+          "replace": "0xe9fb5ff9598687732ef7fe910cd90a32fa2e7f3b1c01a2f4c0a988c95b04c943",
+          "nonOwner": "tx set-subnet-identity exited 1: siltcli: only the subnet owner can change its identity"
+        },
+        "serving": {
+          "netuid": 1,
+          "hotkey": "5G8CUAHG4qZUEiJK7RgVm8TveK38D4bRLTJ3KJ2CFNoLGtNs",
+          "initial": {
+            "axon": null,
+            "certificate": null,
+            "prometheus": null,
+            "rate_limit": 50
+          },
+          "first": {
+            "axon": [
+              48,
+              {
+                "ip": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  192,
+                  0,
+                  2,
+                  7
+                ],
+                "ip_type": 4,
+                "port": 8091,
+                "protocol": 4,
+                "version": 1
+              }
+            ],
+            "certificate": {
+              "algorithm": 1,
+              "public_key": [
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171
+              ]
+            },
+            "prometheus": null,
+            "rate_limit": 50
+          },
+          "afterMetrics": {
+            "axon": [
+              48,
+              {
+                "ip": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  192,
+                  0,
+                  2,
+                  7
+                ],
+                "ip_type": 4,
+                "port": 8091,
+                "protocol": 4,
+                "version": 1
+              }
+            ],
+            "certificate": {
+              "algorithm": 1,
+              "public_key": [
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171
+              ]
+            },
+            "prometheus": [
+              49,
+              {
+                "ip": [
+                  32,
+                  1,
+                  13,
+                  184,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  7
+                ],
+                "ip_type": 6,
+                "port": 9001,
+                "version": 1
+              }
+            ],
+            "rate_limit": 50
+          },
+          "afterReset": {
+            "axon": [
+              52,
+              {
+                "ip": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "ip_type": 4,
+                "port": 1,
+                "protocol": 4,
+                "version": 0
+              }
+            ],
+            "certificate": {
+              "algorithm": 1,
+              "public_key": [
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171
+              ]
+            },
+            "prometheus": [
+              49,
+              {
+                "ip": [
+                  32,
+                  1,
+                  13,
+                  184,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  7
+                ],
+                "ip_type": 6,
+                "port": 9001,
+                "version": 1
+              }
+            ],
+            "rate_limit": 3
+          },
+          "rateChange": "0x9549ab31a3ab3802a550de25f782263945de082667adf00d411a8febb76443d9",
+          "rejectedEarly": "axon set exited 1: siltcli: the next endpoint update is eligible at block 98"
+        }
+      },
+      "genesis": "0xe0ef4350c863e18ee7a1e5e240e9cfe8fae405f80d873dca6d096c12e271f6a6",
+      "image": "sha256:0f48d6d3fc6298ddbcdd5b2b65857edb78c165945a1c29a5ed94e1bbb8833f0c",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x8565acb745e6ed1b59dafe63a5ce6e7e68a442145d6ec08990b15f3c7bdad0ae"
+    },
+    "endpoint-identity-v36-localnet": {
+      "scenario": "endpoint-identity-v36",
+      "passed": true,
+      "started": "2026-12-05T19:02:24.010077+00:00",
+      "commands": [
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0xc62b3296d4429a1ad2da1ac95127b7c6122115924ee92bc5d8403e9d52292d1d",
+          "height": 38,
+          "extrinsic_hash": "0x7e452cfa6dae430eb6c983447932cf825d7316e81c158769ff1ef0f1401c45da",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x314d4d29acb23026695fd2cfe57c192eee3f62e301e11e83648c798964fb2cbb",
+          "height": 39,
+          "extrinsic_hash": "0x592415527b9cf0ba26b24458472a2ae9cb6f5bd8c92ad3723b173941c453471d",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x827b86b29b49e250b53583a3af49d99d8e88a646e1ce089c055f8d755adc6428",
+          "height": 40,
+          "extrinsic_hash": "0x1f40db503a76f337a9c5edb440467fa951fb5a75a00bd9b85d3363aa31af63f2",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo set-identity",
+          "format": "json",
+          "block": "0xbf334c31a5a5da4bd83bd0d51c481af61212ddae5773b8191258962e73c917d1",
+          "height": 45,
+          "extrinsic_hash": "0xfc4fb2ca8ab726bf822c81b7f834a3b5ff9afe7f639a29f599c301daaedeee7c",
+          "finalized": true
+        },
+        {
+          "command": "localnet tx set-subnet-identity",
+          "format": "json",
+          "block": "0x17c6bac8882a36f7c9c79a218dfb26b105aa7e06310c5e5d321715a4f6b3b237",
+          "height": 47,
+          "extrinsic_hash": "0x0e01d002eb0cf854847771c1d28c3d19840d50e9ee0c13001b9fbe6aedc05e3d",
+          "finalized": true
+        },
+        {
+          "command": "localnet query subnet-identity",
+          "format": "json",
+          "block": "0x4d4337de8d657bea9fd674cb2a8193695c9f85e67f8cfd53108e465c39777a84",
+          "height": 49
+        },
+        {
+          "command": "localnet axon set",
+          "format": "json",
+          "block": "0x84db61f65e3573f0e7545aea0618703916c13dffbb3e7f6ea40b67a277c0ad94",
+          "height": 51,
+          "extrinsic_hash": "0xcdf1fa5a1b7cf93b3b8c6b6e2ea0ad5ff5b2976fcca5b3959cd1edaf3b0def25",
+          "finalized": true
+        },
+        {
+          "command": "localnet tx serve-prometheus",
+          "format": "json",
+          "block": "0x8e60e804c463cc66dd71ea53a22399b02ee5158c16ff7091a0d847de7db23d30",
+          "height": 53,
+          "extrinsic_hash": "0x8cc9995cf615c2bbacb75119e4010f762cedafb8b34fb2b72b0daf483cc0f562",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo set",
+          "format": "json",
+          "block": "0xcd0073e0020d11d2cd33053b8ef2ba77867c328f5fe9ec5fc9ec73de5467b7f7",
+          "height": 55,
+          "extrinsic_hash": "0xec7723dd33572c977e237484941c559d01b0d080ac2e9c32ea8977dba5414d55",
+          "finalized": true
+        },
+        {
+          "command": "localnet axon reset",
+          "format": "json",
+          "block": "0xa4a6264e78ad7214023292ba45b3e9c13f068d52d89c8b7d2973f76ebd0b893a",
+          "height": 56,
+          "extrinsic_hash": "0xafa4de7460f818094679e4b1d16d0ae1ae47d1818668163dea925b80141725ea",
+          "finalized": true
+        },
+        {
+          "command": "localnet axon show",
+          "format": "json",
+          "block": "0xa4a6264e78ad7214023292ba45b3e9c13f068d52d89c8b7d2973f76ebd0b893a",
+          "height": 56
+        }
+      ],
+      "checks": {
+        "stockCreateCost": {
+          "stateCall": "0x00ca9a3b00000000",
+          "clients": [
+            {
+              "cli": "11.0.1",
+              "reply": {
+                "create_cost": "τ1.000000000",
+                "tao": 1.0
+              },
+              "symbols": {
+                "0": "SILT",
+                "1": "SN-1"
+              },
+              "afterRegistration": {
+                "create_cost": "τ2.000000000",
+                "tao": 2.0
+              },
+              "schedule": {
+                "netuid": 1,
+                "registered_at": 40,
+                "start_call_delay": 0,
+                "earliest_start_block": 40,
+                "current_block": 40
+              },
+              "unknownSchedule": {
+                "netuid": 65535,
+                "registered_at": 0,
+                "start_call_delay": 0,
+                "earliest_start_block": 0,
+                "current_block": 41
+              },
+              "identity": {
+                "atRegistration": {
+                  "subnet_name": "Original",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterEdit": {
+                  "subnet_name": "Patched",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterReplacement": {
+                  "subnet_name": "Updated",
+                  "github_repo": "",
+                  "subnet_contact": "",
+                  "subnet_url": "",
+                  "discord": "",
+                  "description": "second",
+                  "logo_url": "",
+                  "additional": ""
+                }
+              }
+            },
+            {
+              "cli": "11.3.8",
+              "reply": {
+                "create_cost": "τ1.000000000",
+                "tao": 1.0
+              },
+              "symbols": {
+                "0": "SILT",
+                "1": "SN-1"
+              },
+              "afterRegistration": {
+                "create_cost": "τ1.999791667",
+                "tao": 1.999791667
+              },
+              "schedule": {
+                "netuid": 1,
+                "registered_at": 40,
+                "start_call_delay": 0,
+                "earliest_start_block": 40,
+                "current_block": 43
+              },
+              "unknownSchedule": {
+                "netuid": 65535,
+                "registered_at": 0,
+                "start_call_delay": 0,
+                "earliest_start_block": 0,
+                "current_block": 43
+              },
+              "identity": {
+                "atRegistration": {
+                  "subnet_name": "Original",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterEdit": {
+                  "subnet_name": "Patched",
+                  "github_repo": "https://example.org/repo",
+                  "subnet_contact": "team@example.org",
+                  "subnet_url": "https://example.org",
+                  "discord": "sample",
+                  "description": "initial",
+                  "logo_url": "https://example.org/icon",
+                  "additional": "extra"
+                },
+                "afterReplacement": {
+                  "subnet_name": "Updated",
+                  "github_repo": "",
+                  "subnet_contact": "",
+                  "subnet_url": "",
+                  "discord": "",
+                  "description": "second",
+                  "logo_url": "",
+                  "additional": ""
+                }
+              }
+            }
+          ]
+        },
+        "stockIdentity": {
+          "netuid": 1,
+          "clients": [
+            {
+              "cli": "11.0.1",
+              "stages": [
+                "afterEdit",
+                "afterReplacement",
+                "atRegistration"
+              ]
+            },
+            {
+              "cli": "11.3.8",
+              "stages": [
+                "afterEdit",
+                "afterReplacement",
+                "atRegistration"
+              ]
+            }
+          ]
+        },
+        "identity": {
+          "netuid": 1,
+          "initial": {
+            "subnet_name": "Original",
+            "github_repo": "https://example.org/repo",
+            "subnet_contact": "team@example.org",
+            "subnet_url": "https://example.org",
+            "discord": "sample",
+            "description": "initial",
+            "logo_url": "https://example.org/icon",
+            "additional": "extra"
+          },
+          "overwritten": {
+            "subnet_name": "Updated",
+            "github_repo": "",
+            "subnet_contact": "",
+            "subnet_url": "",
+            "discord": "",
+            "description": "second",
+            "logo_url": "",
+            "additional": ""
+          },
+          "create": "0x827b86b29b49e250b53583a3af49d99d8e88a646e1ce089c055f8d755adc6428",
+          "patch": "0xbf334c31a5a5da4bd83bd0d51c481af61212ddae5773b8191258962e73c917d1",
+          "replace": "0x17c6bac8882a36f7c9c79a218dfb26b105aa7e06310c5e5d321715a4f6b3b237",
+          "nonOwner": "localnet tx set-subnet-identity exited 1: siltcli: only the subnet owner can change its identity"
+        },
+        "serving": {
+          "netuid": 1,
+          "hotkey": "5EzVNJRKQQHDBDvdFtdQ8VrfUreJEY9c2ioXVXfi6twF7jqa",
+          "initial": {
+            "axon": null,
+            "certificate": null,
+            "prometheus": null,
+            "rate_limit": 50
+          },
+          "first": {
+            "axon": [
+              51,
+              {
+                "ip": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  192,
+                  0,
+                  2,
+                  7
+                ],
+                "ip_type": 4,
+                "port": 8091,
+                "protocol": 4,
+                "version": 1
+              }
+            ],
+            "certificate": {
+              "algorithm": 1,
+              "public_key": [
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171
+              ]
+            },
+            "prometheus": null,
+            "rate_limit": 50
+          },
+          "afterMetrics": {
+            "axon": [
+              51,
+              {
+                "ip": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  192,
+                  0,
+                  2,
+                  7
+                ],
+                "ip_type": 4,
+                "port": 8091,
+                "protocol": 4,
+                "version": 1
+              }
+            ],
+            "certificate": {
+              "algorithm": 1,
+              "public_key": [
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171
+              ]
+            },
+            "prometheus": [
+              53,
+              {
+                "ip": [
+                  32,
+                  1,
+                  13,
+                  184,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  7
+                ],
+                "ip_type": 6,
+                "port": 9001,
+                "version": 1
+              }
+            ],
+            "rate_limit": 50
+          },
+          "afterReset": {
+            "axon": [
+              56,
+              {
+                "ip": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "ip_type": 4,
+                "port": 1,
+                "protocol": 4,
+                "version": 0
+              }
+            ],
+            "certificate": {
+              "algorithm": 1,
+              "public_key": [
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171,
+                171
+              ]
+            },
+            "prometheus": [
+              53,
+              {
+                "ip": [
+                  32,
+                  1,
+                  13,
+                  184,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  7
+                ],
+                "ip_type": 6,
+                "port": 9001,
+                "version": 1
+              }
+            ],
+            "rate_limit": 3
+          },
+          "rateChange": "0xcd0073e0020d11d2cd33053b8ef2ba77867c328f5fe9ec5fc9ec73de5467b7f7",
+          "rejectedEarly": "localnet axon set exited 1: siltcli: the next endpoint update is eligible at block 101"
+        }
+      },
+      "genesis": "0xe2ae6fa136ab559be490c4750380233411a33c86064d1c4f9fffe709d4342363",
+      "image": "sha256:0f48d6d3fc6298ddbcdd5b2b65857edb78c165945a1c29a5ed94e1bbb8833f0c",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x8565acb745e6ed1b59dafe63a5ce6e7e68a442145d6ec08990b15f3c7bdad0ae"
+    },
+    "owner-hotkey": {
+      "scenario": "owner-hotkey",
+      "passed": true,
+      "started": "2026-12-05T18:44:34.369936+00:00",
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x38cf8655057a213fc028cde39420b28c4f043986988185b110acc07f7f025c4e",
+          "height": 35,
+          "extrinsic_hash": "0x990fab16c6322400c7d4b0d6c8269ed53ff731c45084ba1c949007fb5834efcc",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x165663efe27184552a910f1f76a14e61fe65fd81490a0a9f2dde7c5d9f0a614d",
+          "height": 36,
+          "extrinsic_hash": "0x3a9a85ca1bf16da98a37d7816a9568f7c5eefc9f9719057e7ecbdf91dcb78c8f",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "tx register-subnet",
+          "format": "json",
+          "block": "0x014ef98d2dbd4958eb243d2ec6a569676546487f73ccf882748eb8e045227cd0",
+          "height": 37,
+          "extrinsic_hash": "0x4cdcc82da5e231fd4fe6e98cd7c4d87010e2968b8ea80594e62837d38363acad",
+          "finalized": true
+        },
+        {
+          "command": "sudo set",
+          "format": "json",
+          "block": "0xb522ae9f78955314d030f0a15e1ce3cb5b464334ece56b471b739a36055b1d43",
+          "height": 39,
+          "extrinsic_hash": "0xa30df9d45a61d7b5de6d6b3b6b3fee5fd24f7edb82c8b997031daf196e2ed171",
+          "finalized": true
+        },
+        {
+          "command": "query subnet-owner-hotkey",
+          "format": "json",
+          "block": "0xb522ae9f78955314d030f0a15e1ce3cb5b464334ece56b471b739a36055b1d43",
+          "height": 39
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0xb522ae9f78955314d030f0a15e1ce3cb5b464334ece56b471b739a36055b1d43",
+          "height": 39
+        },
+        {
+          "command": "tx register-subnet",
+          "format": "json",
+          "block": "0x74b52b64ff2947ac549c65529404c9bb6307c5d8ed83d1a20d90feaf4197a32c",
+          "height": 41,
+          "extrinsic_hash": "0xcb3d3199ff1b23343f1dbbffd309f299f22d1e16fbe4d87c8a8c1a0ec7999a96",
+          "finalized": true
+        },
+        {
+          "command": "sudo set",
+          "format": "json",
+          "block": "0x84b3a8aaf20b68f858c3e550d406baab534a82ef7f781db54f154f6382ebb33e",
+          "height": 42,
+          "extrinsic_hash": "0x7b43666605f1ef421fcfe22e2b310ab32612d6832cb9b660eea82070f50279cf",
+          "finalized": true
+        }
+      ],
+      "checks": {
+        "designatedHotkey": {
+          "netuid": 1,
+          "second": 2,
+          "initial": {
+            "hotkey": [
+              193,
+              202,
+              159,
+              159,
+              41,
+              47,
+              130,
+              155,
+              9,
+              126,
+              68,
+              234,
+              224,
+              140,
+              107,
+              158,
+              86,
+              156,
+              211,
+              216,
+              200,
+              243,
+              220,
+              231,
+              88,
+              85,
+              226,
+              241,
+              44,
+              44,
+              45,
+              29
+            ],
+            "last_updated": null,
+            "next_allowed": null,
+            "rate_limit": 201600,
+            "uid": 0
+          },
+          "new": {
+            "hotkey": [
+              220,
+              154,
+              149,
+              17,
+              134,
+              89,
+              56,
+              93,
+              148,
+              39,
+              9,
+              117,
+              108,
+              142,
+              69,
+              78,
+              208,
+              67,
+              72,
+              84,
+              29,
+              160,
+              62,
+              14,
+              94,
+              98,
+              57,
+              84,
+              45,
+              72,
+              191,
+              7
+            ],
+            "last_updated": 39,
+            "next_allowed": 201639,
+            "rate_limit": 201600,
+            "uid": null
+          },
+          "block": "0xb522ae9f78955314d030f0a15e1ce3cb5b464334ece56b471b739a36055b1d43",
+          "nonOwner": "sudo set exited 1: siltcli: only the subnet owner can change its parameters",
+          "repeat": "sudo set exited 1: siltcli: owner hotkey change is eligible at block 201639",
+          "sameKeyBlock": "0x84b3a8aaf20b68f858c3e550d406baab534a82ef7f781db54f154f6382ebb33e",
+          "afterSame": {
+            "hotkey": [
+              193,
+              202,
+              159,
+              159,
+              41,
+              47,
+              130,
+              155,
+              9,
+              126,
+              68,
+              234,
+              224,
+              140,
+              107,
+              158,
+              86,
+              156,
+              211,
+              216,
+              200,
+              243,
+              220,
+              231,
+              88,
+              85,
+              226,
+              241,
+              44,
+              44,
+              45,
+              29
+            ],
+            "last_updated": 42,
+            "next_allowed": 201642,
+            "rate_limit": 201600,
+            "uid": 0
+          },
+          "blockedAfterSame": "sudo set exited 1: siltcli: owner hotkey change is eligible at block 201642",
+          "read": {
+            "height": 39,
+            "block": "0xb522ae9f78955314d030f0a15e1ce3cb5b464334ece56b471b739a36055b1d43",
+            "netuid": 1,
+            "designation": {
+              "hotkey": [
+                220,
+                154,
+                149,
+                17,
+                134,
+                89,
+                56,
+                93,
+                148,
+                39,
+                9,
+                117,
+                108,
+                142,
+                69,
+                78,
+                208,
+                67,
+                72,
+                84,
+                29,
+                160,
+                62,
+                14,
+                94,
+                98,
+                57,
+                84,
+                45,
+                72,
+                191,
+                7
+              ],
+              "last_updated": 39,
+              "next_allowed": 201639,
+              "rate_limit": 201600,
+              "uid": null
+            }
+          },
+          "ownerParameter": {
+            "hotkey": [
+              220,
+              154,
+              149,
+              17,
+              134,
+              89,
+              56,
+              93,
+              148,
+              39,
+              9,
+              117,
+              108,
+              142,
+              69,
+              78,
+              208,
+              67,
+              72,
+              84,
+              29,
+              160,
+              62,
+              14,
+              94,
+              98,
+              57,
+              84,
+              45,
+              72,
+              191,
+              7
+            ],
+            "last_updated": 39,
+            "next_allowed": 201639,
+            "rate_limit": 201600,
+            "uid": null
+          }
+        }
+      },
+      "genesis": "0x44e2b13313f475e733ef2685f55550c22d0fef908fdc6ef527dc5692bb347e22",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "owner-hotkey-localnet": {
+      "scenario": "owner-hotkey",
+      "passed": true,
+      "started": "2026-12-05T18:46:09.673691+00:00",
+      "commands": [
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0xb0d56a5c0c2d8b1a48825c9b2a11a71cc83f28eca9a7d6f2dc5191790a51467f",
+          "height": 44,
+          "extrinsic_hash": "0x12226d2bcb6bfd062dfbf298027f89fbd59d8a46f5190c80c472c7e92971b926",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x2bd0a2291b161856eccbdab7d95230b76a68851f61fb1feac24bf9e2230a0440",
+          "height": 47,
+          "extrinsic_hash": "0xa6a9da76d01e5f5c9c0e66174251cb49e5a8518c62f032f195bfb56f47b6a10c",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet tx register-subnet",
+          "format": "json",
+          "block": "0x2a6447e86076e611438617c9699c33571b6d0ff908236f6fcd138df9db7480be",
+          "height": 49,
+          "extrinsic_hash": "0xdef6e487ac08b706edd1ccba145a5bdb77813884be7bbbeabd397162bc90d12c",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo set",
+          "format": "json",
+          "block": "0x9fdd29ece3e6c3f8865e5b2a5bf9c0415dbddbf984d0cacd56cf90a033f6220d",
+          "height": 52,
+          "extrinsic_hash": "0x2dcbb556408083c66219bb65a42b6d5cc13e6391a0a77108e96d7d480992dba1",
+          "finalized": true
+        },
+        {
+          "command": "localnet query subnet-owner-hotkey",
+          "format": "json",
+          "block": "0x9c30fa9598eea519cc78272a76dc7286e8e0b876199f98e278eaa907d22bcdcb",
+          "height": 53
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0xfc1e0f5c50b37061cc628b302408a6b3ebc2bb1e525309bac031d36c4fb3061b",
+          "height": 54
+        },
+        {
+          "command": "localnet tx register-subnet",
+          "format": "json",
+          "block": "0x8175fa73e0f80b4b2fc0d9b2145adb10b3142a53f498eea693e24b27235ee9ed",
+          "height": 57,
+          "extrinsic_hash": "0x6e3ea9e3fedf5e91b84f1f346ef0eb7873f86a8dcfd81502c9b2c2c562a9ac1d",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo set",
+          "format": "json",
+          "block": "0x6e5f5ab3fd8cd88f13c53430853587085725a41d7578a23903bdfcf26f83173a",
+          "height": 59,
+          "extrinsic_hash": "0xf981af2c3f89cd6799c4d70662a7a26e1eb195a529bc2c66cc4054daca48cde4",
+          "finalized": true
+        }
+      ],
+      "checks": {
+        "designatedHotkey": {
+          "netuid": 1,
+          "second": 2,
+          "initial": {
+            "hotkey": [
+              134,
+              43,
+              185,
+              170,
+              198,
+              207,
+              169,
+              252,
+              72,
+              102,
+              178,
+              78,
+              180,
+              135,
+              251,
+              136,
+              234,
+              31,
+              160,
+              91,
+              203,
+              12,
+              192,
+              116,
+              97,
+              37,
+              29,
+              146,
+              232,
+              214,
+              245,
+              252
+            ],
+            "last_updated": null,
+            "next_allowed": null,
+            "rate_limit": 201600,
+            "uid": 0
+          },
+          "new": {
+            "hotkey": [
+              66,
+              205,
+              30,
+              209,
+              215,
+              130,
+              75,
+              72,
+              125,
+              122,
+              93,
+              160,
+              178,
+              84,
+              29,
+              151,
+              177,
+              55,
+              58,
+              75,
+              130,
+              80,
+              37,
+              145,
+              220,
+              30,
+              218,
+              160,
+              124,
+              150,
+              166,
+              55
+            ],
+            "last_updated": 52,
+            "next_allowed": 201652,
+            "rate_limit": 201600,
+            "uid": null
+          },
+          "block": "0x9fdd29ece3e6c3f8865e5b2a5bf9c0415dbddbf984d0cacd56cf90a033f6220d",
+          "nonOwner": "localnet sudo set exited 1: siltcli: only the subnet owner can change its parameters",
+          "repeat": "localnet sudo set exited 1: siltcli: owner hotkey change is eligible at block 201652",
+          "sameKeyBlock": "0x6e5f5ab3fd8cd88f13c53430853587085725a41d7578a23903bdfcf26f83173a",
+          "afterSame": {
+            "hotkey": [
+              134,
+              43,
+              185,
+              170,
+              198,
+              207,
+              169,
+              252,
+              72,
+              102,
+              178,
+              78,
+              180,
+              135,
+              251,
+              136,
+              234,
+              31,
+              160,
+              91,
+              203,
+              12,
+              192,
+              116,
+              97,
+              37,
+              29,
+              146,
+              232,
+              214,
+              245,
+              252
+            ],
+            "last_updated": 59,
+            "next_allowed": 201659,
+            "rate_limit": 201600,
+            "uid": 0
+          },
+          "blockedAfterSame": "localnet sudo set exited 1: siltcli: owner hotkey change is eligible at block 201659",
+          "read": {
+            "height": 53,
+            "block": "0x9c30fa9598eea519cc78272a76dc7286e8e0b876199f98e278eaa907d22bcdcb",
+            "netuid": 1,
+            "designation": {
+              "hotkey": [
+                66,
+                205,
+                30,
+                209,
+                215,
+                130,
+                75,
+                72,
+                125,
+                122,
+                93,
+                160,
+                178,
+                84,
+                29,
+                151,
+                177,
+                55,
+                58,
+                75,
+                130,
+                80,
+                37,
+                145,
+                220,
+                30,
+                218,
+                160,
+                124,
+                150,
+                166,
+                55
+              ],
+              "last_updated": 52,
+              "next_allowed": 201652,
+              "rate_limit": 201600,
+              "uid": null
+            }
+          },
+          "ownerParameter": {
+            "hotkey": [
+              66,
+              205,
+              30,
+              209,
+              215,
+              130,
+              75,
+              72,
+              125,
+              122,
+              93,
+              160,
+              178,
+              84,
+              29,
+              151,
+              177,
+              55,
+              58,
+              75,
+              130,
+              80,
+              37,
+              145,
+              220,
+              30,
+              218,
+              160,
+              124,
+              150,
+              166,
+              55
+            ],
+            "last_updated": 52,
+            "next_allowed": 201652,
+            "rate_limit": 201600,
+            "uid": null
+          }
+        }
+      },
+      "genesis": "0xdc60d8ceb284937e48b85fbdd0c0a2a74e7eb78cc2d7e974009526831d26457a",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "owner-weight-exception": {
+      "scenario": "owner-weight-exception",
+      "passed": true,
+      "started": "2026-12-05T18:46:40.104207+00:00",
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x099ff2c75a598414e0494743a379f15740b72e1c1d2f02f7d8c9e0a8a6c26fa9",
+          "height": 35,
+          "extrinsic_hash": "0x78a644280989c0c03c415e667fb4383f8ee8162875c4909b0929f729a6bf7b8f",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x32d0dcdb504028ece036fde1decd2becefc200ea53957aa8ba95eaab98e3dfb6",
+          "height": 36,
+          "extrinsic_hash": "0x827cb8ffe4957d9a9b6f47baf22b711ab61121b4f508baf0012bb40c8f72f546",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x2570dab24821d41432cb78933d0dd7819c50848927e339523fe501a627bc8aa8",
+          "height": 37,
+          "extrinsic_hash": "0x7f9ebb2c55f8f8b20e5640ebbd793f8c6913dbb9dce44257df1a79897620a070",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x546cb26f2849945f7a6e17b294666083012d69d699ba9fc8440266c8fc3e9ea4",
+          "height": 38,
+          "extrinsic_hash": "0x9469af7b7e84566e0479bf5217e93cc13b1d249916431e5faa842e7cc05c40f8",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xb751548e597aebc795b601a3d50e5d3e302592c92885a6a52d98577aa5f73603",
+          "height": 39,
+          "extrinsic_hash": "0x5457ee8b61167e24a3ede94770f23bee7f9aa2231c8d5a26f326693b5b243b81",
+          "finalized": true
+        },
+        {
+          "command": "subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x954d887e2687c9689b7c6e331601649953c61e773207918c57a3442f13f61756",
+          "height": 41,
+          "extrinsic_hash": "0xadf22ec338e5d3caca68422e05966e7542930d8c04220234731750c908f4a5f3",
+          "finalized": true
+        },
+        {
+          "command": "subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x244d418cbdbe2d3cffdfaca496b7cefcb2729cfac5574dec14ef9dd697c30225",
+          "height": 42,
+          "extrinsic_hash": "0x48a6cb3e4f4af94aba41f035ae9bc62d053212663a172b7f5afec0f76f5f17c6",
+          "finalized": true
+        },
+        {
+          "command": "subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xee35aff2d081e8cef101eca8d0e4903d15ea69e443001f23d3c4c1796c0b4143",
+          "height": 43,
+          "extrinsic_hash": "0x2ab3350b491aa73bef2ec43f2e7d73f1a83cb0f0b0e3db26189b68a9987976fb",
+          "finalized": true
+        },
+        {
+          "command": "weights set",
+          "format": "json",
+          "block": "0xac45c36e44f98d94aa173480b18d419a9b35e9e1c756580d3da1b14dc70c7bc1",
+          "height": 44,
+          "extrinsic_hash": "0x2901e2067eb7d14b5d9ed12b3cce7547a32a2941b7aebea4efb0ed432c6fed0e",
+          "finalized": true
+        },
+        {
+          "command": "sudo set",
+          "format": "json",
+          "block": "0xe8af7205dd0146fd4c419df60efe14ce0cf8c35387b54971d02c0d96a8647392",
+          "height": 45,
+          "extrinsic_hash": "0x1ef7e8237d539a9a9d8cb8d8abbe36f37b83d7c47dc1187fa0087e018b6c0d66",
+          "finalized": true
+        },
+        {
+          "command": "weights set",
+          "format": "json",
+          "block": "0x04bc856859c6650ffdd7beb1c7d13d256ac7573557bb07afb74e5dbdc9034f67",
+          "height": 46,
+          "extrinsic_hash": "0x2590e8b342bf386bed13411ad1acbad98edde44000e9c27f06eacbbec885c7fc",
+          "finalized": true
+        }
+      ],
+      "checks": {
+        "ownerWeightException": {
+          "yumaNetuid": 1,
+          "nullNetuid": 2,
+          "permitBefore": false,
+          "roleRegisteredAtUid": 0,
+          "ownerYuma": {
+            "height": 44,
+            "block": "0xac45c36e44f98d94aa173480b18d419a9b35e9e1c756580d3da1b14dc70c7bc1",
+            "extrinsic_hash": "0x2901e2067eb7d14b5d9ed12b3cce7547a32a2941b7aebea4efb0ed432c6fed0e",
+            "receipt": {
+              "account": [
+                238,
+                193,
+                38,
+                95,
+                247,
+                122,
+                74,
+                114,
+                38,
+                220,
+                168,
+                198,
+                235,
+                145,
+                99,
+                85,
+                138,
+                244,
+                95,
+                58,
+                55,
+                90,
+                5,
+                5,
+                34,
+                49,
+                199,
+                71,
+                53,
+                13,
+                247,
+                3
+              ],
+              "asset_sold": 0,
+              "error": null,
+              "fee": 1000000,
+              "native_change": 0,
+              "nonce": 0,
+              "tx": [
+                46,
+                11,
+                2,
+                233,
+                211,
+                13,
+                196,
+                22,
+                97,
+                186,
+                107,
+                59,
+                189,
+                246,
+                82,
+                113,
+                99,
+                163,
+                38,
+                44,
+                71,
+                46,
+                145,
+                120,
+                202,
+                208,
+                194,
+                191,
+                99,
+                214,
+                208,
+                83
+              ]
+            }
+          },
+          "ownerRow": [
+            [
+              1,
+              65535
+            ]
+          ],
+          "normalYumaRejected": {
+            "nonceBefore": 0,
+            "nonceAfter": 0,
+            "target": 0
+          },
+          "unelectedNullOwnerRejected": {
+            "nonceBefore": 0,
+            "nonceAfter": 0,
+            "target": 1
+          },
+          "reassign": {
+            "height": 45,
+            "block": "0xe8af7205dd0146fd4c419df60efe14ce0cf8c35387b54971d02c0d96a8647392",
+            "extrinsic_hash": "0x1ef7e8237d539a9a9d8cb8d8abbe36f37b83d7c47dc1187fa0087e018b6c0d66",
+            "receipt": {
+              "account": [
+                182,
+                224,
+                26,
+                36,
+                20,
+                27,
+                36,
+                193,
+                41,
+                189,
+                37,
+                48,
+                188,
+                201,
+                148,
+                159,
+                182,
+                202,
+                234,
+                22,
+                119,
+                146,
+                229,
+                101,
+                241,
+                232,
+                170,
+                72,
+                102,
+                2,
+                97,
+                122
+              ],
+              "asset_sold": 0,
+              "error": null,
+              "fee": 1000000,
+              "native_change": 0,
+              "nonce": 2,
+              "tx": [
+                228,
+                56,
+                180,
+                151,
+                183,
+                247,
+                140,
+                198,
+                35,
+                185,
+                101,
+                188,
+                22,
+                162,
+                213,
+                234,
+                135,
+                144,
+                105,
+                24,
+                199,
+                163,
+                58,
+                165,
+                96,
+                24,
+                75,
+                207,
+                37,
+                143,
+                138,
+                179
+              ]
+            }
+          },
+          "formerOwnerRejected": {
+            "nonceBefore": 1,
+            "nonceAfter": 1,
+            "target": 1
+          },
+          "replacement": {
+            "height": 46,
+            "block": "0x04bc856859c6650ffdd7beb1c7d13d256ac7573557bb07afb74e5dbdc9034f67",
+            "extrinsic_hash": "0x2590e8b342bf386bed13411ad1acbad98edde44000e9c27f06eacbbec885c7fc",
+            "receipt": {
+              "account": [
+                194,
+                8,
+                141,
+                64,
+                205,
+                188,
+                6,
+                111,
+                17,
+                5,
+                254,
+                157,
+                9,
+                181,
+                194,
+                95,
+                123,
+                223,
+                199,
+                184,
+                171,
+                21,
+                71,
+                113,
+                133,
+                208,
+                128,
+                79,
+                73,
+                249,
+                17,
+                148
+              ],
+              "asset_sold": 0,
+              "error": null,
+              "fee": 1000000,
+              "native_change": 0,
+              "nonce": 0,
+              "tx": [
+                196,
+                97,
+                194,
+                192,
+                74,
+                202,
+                238,
+                69,
+                253,
+                167,
+                69,
+                73,
+                254,
+                207,
+                3,
+                246,
+                22,
+                64,
+                196,
+                139,
+                200,
+                113,
+                195,
+                217,
+                154,
+                54,
+                251,
+                215,
+                178,
+                127,
+                191,
+                47
+              ]
+            }
+          },
+          "replacementPermit": false,
+          "replacementRow": [
+            [
+              0,
+              65535
+            ]
+          ]
+        }
+      },
+      "genesis": "0x56e57ffa5791fecc117255ac7f06c51d0a16ddf10d639199395b3ca73ca372c1",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "owner-weight-exception-localnet": {
+      "scenario": "owner-weight-exception",
+      "passed": true,
+      "started": "2026-12-05T18:47:34.637334+00:00",
+      "commands": [
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x14723ff152f58e025db9f1c1e18fef22808887cecfb7caf3159189e2f3ee4d3b",
+          "height": 37,
+          "extrinsic_hash": "0xc13a108075e204929f54a2604dd5ad3ce662d694ce20f5a2b61e3f9360e1d7ba",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0xc8beb2b88fd05d695d78e925c9487544af12ed285163804f2363169e171a648f",
+          "height": 38,
+          "extrinsic_hash": "0x7722a8fe2b361dc2521ec51a61a7b4dca7dbc3fa7a387c405ac7b79f8424d0ac",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x3c69914ea9f9f38ec7eca44739d170059f4e9f325122ad4f71d8da3dcb47eb1e",
+          "height": 40,
+          "extrinsic_hash": "0x691483c5f56fff78a688b15b64b47f6bcb1a1566a77b6ffb7cc47ff88baa944f",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x7c3e7c3f638d1acfe3a83d7075eebb1485460d410a2d5e2144f8f7aff2ad8534",
+          "height": 41,
+          "extrinsic_hash": "0x655c1089d347129bed875c342cd8316eb74793dc70736d534132831ac72acd4e",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x2906a2a0c64e548e336be1ebebd6dbd096a42e3e540fea45100501684a94e56c",
+          "height": 43,
+          "extrinsic_hash": "0x8e25307f7747d9f933780af99a07f545924383f12fc233a1e45f0099634c9b4c",
+          "finalized": true
+        },
+        {
+          "command": "localnet subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x6de1c7436661614adceb2924412bd7d335a359515384ede862fe243c76d1baf6",
+          "height": 45,
+          "extrinsic_hash": "0x9cdc2f53d0b89931589453c2e0f13b52031320918529b42b74559bf40e75bb20",
+          "finalized": true
+        },
+        {
+          "command": "localnet subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x0505723b5f41faedae686e13bf2a80ab21347116983fe182d861414b0f0ed048",
+          "height": 47,
+          "extrinsic_hash": "0x454cbf3ec25a5aaf9bd33573a6470118cb07ed1a536c5f0eb26e499820d41a0d",
+          "finalized": true
+        },
+        {
+          "command": "localnet subnet register",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0xbe8abb5e6050e25965e4be3fa896b214373e6221eeec366fbe131f71053a4425",
+          "height": 49,
+          "extrinsic_hash": "0x7fba0352e8fb2db6de75668acad289d7c439236e56bb2a5708de9a685c8fe3ad",
+          "finalized": true
+        },
+        {
+          "command": "localnet weights set",
+          "format": "json",
+          "block": "0x30cd66ebf6bcfaca517f3b5edd8223befc83ecd01f5c0294b2111a5ac0aceddb",
+          "height": 56,
+          "extrinsic_hash": "0xd8329b3d4669b3d8fb26a17090134200a98d0d79730c76e7e441083763abbc8f",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo set",
+          "format": "json",
+          "block": "0xc957372b8f46665895dbf403908903956378d3d23a37fa6a6d31ef8f74ddbfc4",
+          "height": 58,
+          "extrinsic_hash": "0x35645f86821f21b58718692e7a29f9e5396eb6e3dd68c4966a5ad7eea48850ac",
+          "finalized": true
+        },
+        {
+          "command": "localnet weights set",
+          "format": "json",
+          "block": "0x9c6bee10801706a6fcf274fd990fb194d0cc00f28135e13cb632f202c98983fa",
+          "height": 61,
+          "extrinsic_hash": "0x942c7ad54c994d1ce79cdaf0df71c2daceff4f9320a3f2f3ce854f1df800277e",
+          "finalized": true
+        }
+      ],
+      "checks": {
+        "ownerWeightException": {
+          "yumaNetuid": 1,
+          "nullNetuid": 2,
+          "permitBefore": false,
+          "roleRegisteredAtUid": 0,
+          "ownerYuma": {
+            "height": 56,
+            "block": "0x30cd66ebf6bcfaca517f3b5edd8223befc83ecd01f5c0294b2111a5ac0aceddb",
+            "extrinsic_hash": "0xd8329b3d4669b3d8fb26a17090134200a98d0d79730c76e7e441083763abbc8f",
+            "receipt": {
+              "account": [
+                119,
+                215,
+                181,
+                142,
+                47,
+                72,
+                180,
+                86,
+                96,
+                114,
+                172,
+                133,
+                245,
+                36,
+                72,
+                153,
+                134,
+                172,
+                61,
+                88,
+                223,
+                130,
+                45,
+                70,
+                73,
+                84,
+                165,
+                226,
+                157,
+                122,
+                48,
+                66
+              ],
+              "asset_sold": 0,
+              "error": null,
+              "fee": 1000000,
+              "native_change": 0,
+              "nonce": 0,
+              "tx": [
+                138,
+                18,
+                253,
+                108,
+                138,
+                231,
+                199,
+                164,
+                210,
+                7,
+                187,
+                233,
+                130,
+                192,
+                205,
+                24,
+                88,
+                108,
+                239,
+                200,
+                105,
+                151,
+                26,
+                235,
+                41,
+                136,
+                9,
+                145,
+                177,
+                170,
+                191,
+                255
+              ]
+            }
+          },
+          "ownerRow": [
+            [
+              1,
+              65535
+            ]
+          ],
+          "normalYumaRejected": {
+            "nonceBefore": 0,
+            "nonceAfter": 0,
+            "target": 0
+          },
+          "unelectedNullOwnerRejected": {
+            "nonceBefore": 0,
+            "nonceAfter": 0,
+            "target": 1
+          },
+          "reassign": {
+            "height": 58,
+            "block": "0xc957372b8f46665895dbf403908903956378d3d23a37fa6a6d31ef8f74ddbfc4",
+            "extrinsic_hash": "0x35645f86821f21b58718692e7a29f9e5396eb6e3dd68c4966a5ad7eea48850ac",
+            "receipt": {
+              "account": [
+                4,
+                141,
+                76,
+                133,
+                49,
+                253,
+                102,
+                15,
+                7,
+                187,
+                1,
+                94,
+                109,
+                161,
+                31,
+                26,
+                145,
+                50,
+                76,
+                4,
+                151,
+                199,
+                94,
+                148,
+                61,
+                6,
+                183,
+                85,
+                219,
+                72,
+                248,
+                145
+              ],
+              "asset_sold": 0,
+              "error": null,
+              "fee": 1000000,
+              "native_change": 0,
+              "nonce": 2,
+              "tx": [
+                177,
+                91,
+                21,
+                133,
+                151,
+                37,
+                150,
+                151,
+                157,
+                215,
+                155,
+                253,
+                121,
+                95,
+                84,
+                56,
+                86,
+                39,
+                196,
+                242,
+                126,
+                35,
+                95,
+                124,
+                184,
+                173,
+                211,
+                156,
+                156,
+                203,
+                17,
+                79
+              ]
+            }
+          },
+          "formerOwnerRejected": {
+            "nonceBefore": 1,
+            "nonceAfter": 1,
+            "target": 1
+          },
+          "replacement": {
+            "height": 61,
+            "block": "0x9c6bee10801706a6fcf274fd990fb194d0cc00f28135e13cb632f202c98983fa",
+            "extrinsic_hash": "0x942c7ad54c994d1ce79cdaf0df71c2daceff4f9320a3f2f3ce854f1df800277e",
+            "receipt": {
+              "account": [
+                144,
+                127,
+                149,
+                193,
+                212,
+                118,
+                225,
+                181,
+                229,
+                61,
+                44,
+                140,
+                106,
+                79,
+                3,
+                79,
+                33,
+                26,
+                215,
+                26,
+                171,
+                72,
+                197,
+                155,
+                16,
+                73,
+                171,
+                25,
+                71,
+                6,
+                124,
+                21
+              ],
+              "asset_sold": 0,
+              "error": null,
+              "fee": 1000000,
+              "native_change": 0,
+              "nonce": 0,
+              "tx": [
+                36,
+                142,
+                45,
+                18,
+                10,
+                103,
+                240,
+                132,
+                230,
+                122,
+                74,
+                196,
+                74,
+                44,
+                33,
+                151,
+                163,
+                11,
+                116,
+                24,
+                151,
+                2,
+                126,
+                24,
+                70,
+                17,
+                95,
+                246,
+                135,
+                232,
+                63,
+                145
+              ]
+            }
+          },
+          "replacementPermit": false,
+          "replacementRow": [
+            [
+              0,
+              65535
+            ]
+          ]
+        }
+      },
+      "genesis": "0x41012e9fb75806289600f147725c4b8ae7ce3c75e3d23334e1f2b604cc61e40a",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "owner-hyperparameters": {
+      "scenario": "owner-hyperparameters",
+      "passed": true,
+      "started": "2026-12-05T18:48:39.304364+00:00",
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0xf79ce759a220f927e7dc337259e36e4294630391014c4ef07323043b261a4925",
+          "height": 35,
+          "extrinsic_hash": "0x9a026b83d5bc6766f69e5b7f5ad20a3ae10605c154e7186d0042777b1c7d0083",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x4214da115b363f7ee5db936e8de8b13127be827200d7142536121075d55089e5",
+          "height": 36,
+          "extrinsic_hash": "0x0660cc396eee570d0ab9ddef4fff784d0323e99cf80b50dc9a796eface5e2156",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "tx register-subnet",
+          "format": "json",
+          "block": "0x11678f10e0b2c03d7c8ed3faba7f45c3b8fbe1e5fd4755a1b51da7198b61147d",
+          "height": 37,
+          "extrinsic_hash": "0x94108917e1318dd93eac8dee73e57aff2da71a8b09acf2da8564b7f63794423d",
+          "finalized": true
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "tx burned-register",
+          "format": "json",
+          "block": "0xe3315cc7e1ce7023f80e80da0ee2c09e1e78c561323ad06aa32d625fcb7f5ede",
+          "height": 39,
+          "extrinsic_hash": "0x6aa0abcbd91b6dd96b8730620328e61e8f8384715b64a2799576c5eb9b1b1405",
+          "finalized": true
+        },
+        {
+          "command": "tx start-call",
+          "format": "json",
+          "block": "0x413f0384d45d07477bc7994352a15740eb1e26629bf0fb4d371ed96af7b798bd",
+          "height": 40,
+          "extrinsic_hash": "0x3c7e4c60d21428ba29ea3ac438e5c9397c968f59225fb994b440385bde45c9e0",
+          "finalized": true
+        },
+        {
+          "command": "hparams get",
+          "format": "json",
+          "block": "0x413f0384d45d07477bc7994352a15740eb1e26629bf0fb4d371ed96af7b798bd",
+          "height": 40
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0x34e7fa7b4c3b94c99598171370be7945d2be33137ab8d8cb55c4eca6f5e2b8e7",
+          "height": 41
+        },
+        {
+          "command": "sudo set",
+          "format": "json",
+          "block": "0xa41162eb181c697b5ed28b5b1dcdffceb68287bd372dace870c73c76f907cbbc",
+          "height": 42,
+          "extrinsic_hash": "0x26cf9b6d4cb174ad12c417ea52845042aee6ee5654a27a636838c3baa678a691",
+          "finalized": true
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0xa41162eb181c697b5ed28b5b1dcdffceb68287bd372dace870c73c76f907cbbc",
+          "height": 42
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0x48ffe8e6530a472d95bb5142d2b23c6ad96e0866369434048c247eb61c798c3d",
+          "height": 44
+        },
+        {
+          "command": "hparams set",
+          "format": "json",
+          "block": "0x779fbae7a0c9a934d056033e49d68a508e23f2fd25aa7bf3b91bfe2b4f7f956a",
+          "height": 46,
+          "extrinsic_hash": "0xbe4eaac064f67573e48eb29ff026ce803e46c966689cd603a5d83fd21815deef",
+          "finalized": true
+        },
+        {
+          "command": "hparams get",
+          "format": "json",
+          "block": "0x779fbae7a0c9a934d056033e49d68a508e23f2fd25aa7bf3b91bfe2b4f7f956a",
+          "height": 46
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0xd46526e0a655e7043d5d4a33e6470f5e1abe46478c6b6e9e60ca263b6bbfa7f7",
+          "height": 52
+        },
+        {
+          "command": "sudo set",
+          "format": "json",
+          "block": "0xc09965deed3d94c623a6347a5d9e3b0bb2d3d86bc45a6d8508884a5f181a6c21",
+          "height": 54,
+          "extrinsic_hash": "0x7c04b03555847fa7186280d7bc5a0b4fa99eb68de7ec049947d4ef366b079bab",
+          "finalized": true
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0xc09965deed3d94c623a6347a5d9e3b0bb2d3d86bc45a6d8508884a5f181a6c21",
+          "height": 54
+        },
+        {
+          "command": "sudo get",
+          "format": "json",
+          "block": "0xb5596752ed6194aa7dadfc3cc8f9c1ca23aa02c55e25ce2c80679f94afc6b1bd",
+          "height": 60
+        },
+        {
+          "command": "hparams get",
+          "format": "json",
+          "block": "0xb5596752ed6194aa7dadfc3cc8f9c1ca23aa02c55e25ce2c80679f94afc6b1bd",
+          "height": 60
+        }
+      ],
+      "checks": {
+        "ownerAliases": {
+          "netuid": 1,
+          "created": "0x11678f10e0b2c03d7c8ed3faba7f45c3b8fbe1e5fd4755a1b51da7198b61147d",
+          "started": "0x413f0384d45d07477bc7994352a15740eb1e26629bf0fb4d371ed96af7b798bd",
+          "member": "0xe3315cc7e1ce7023f80e80da0ee2c09e1e78c561323ad06aa32d625fcb7f5ede"
+        },
+        "hyperparameters": {
+          "initial": {
+            "epoch_consensus": "Yuma",
+            "tempo": 8,
+            "max_validators": 32,
+            "activity_cutoff": 16,
+            "bonds_moving_avg": 900000,
+            "kappa": 32767,
+            "bonds_penalty": 65535,
+            "max_weights_limit": 65535,
+            "min_allowed_weights": 0,
+            "weights_rate_limit": 0,
+            "weights_version": 0,
+            "commit_reveal_period": 0,
+            "commit_reveal_weights_enabled": false,
+            "serving_rate_limit": 50
+          },
+          "unchangedByForeignColdkey": true,
+          "changes": [
+            {
+              "name": "weights_version",
+              "before": 0,
+              "approved": 6,
+              "included": "0xa41162eb181c697b5ed28b5b1dcdffceb68287bd372dace870c73c76f907cbbc",
+              "height": 42,
+              "effectiveBy": "0x48ffe8e6530a472d95bb5142d2b23c6ad96e0866369434048c247eb61c798c3d",
+              "effectiveHeight": 44
+            },
+            {
+              "name": "min_allowed_weights",
+              "before": 0,
+              "approved": 1,
+              "included": "0x779fbae7a0c9a934d056033e49d68a508e23f2fd25aa7bf3b91bfe2b4f7f956a",
+              "height": 46,
+              "effectiveBy": "0xd46526e0a655e7043d5d4a33e6470f5e1abe46478c6b6e9e60ca263b6bbfa7f7",
+              "effectiveHeight": 52
+            },
+            {
+              "name": "commit_reveal_period",
+              "before": 0,
+              "approved": 2,
+              "included": "0xc09965deed3d94c623a6347a5d9e3b0bb2d3d86bc45a6d8508884a5f181a6c21",
+              "height": 54,
+              "effectiveBy": "0xb5596752ed6194aa7dadfc3cc8f9c1ca23aa02c55e25ce2c80679f94afc6b1bd",
+              "effectiveHeight": 60
+            }
+          ],
+          "final": {
+            "epoch_consensus": "Yuma",
+            "tempo": 8,
+            "max_validators": 32,
+            "activity_cutoff": 16,
+            "bonds_moving_avg": 900000,
+            "kappa": 32767,
+            "bonds_penalty": 65535,
+            "max_weights_limit": 65535,
+            "min_allowed_weights": 1,
+            "weights_rate_limit": 0,
+            "weights_version": 6,
+            "commit_reveal_period": 2,
+            "commit_reveal_weights_enabled": true,
+            "serving_rate_limit": 50
+          }
+        }
+      },
+      "genesis": "0x31a3115975acbcdcc11546a0813fc0fac4fb5e11d6b716ccff85f363c49f061c",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "owner-hyperparameters-localnet": {
+      "scenario": "owner-hyperparameters",
+      "passed": true,
+      "started": "2026-12-05T18:48:48.190633+00:00",
+      "commands": [
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x432b2a0872c7d51c246febc651e12e3a6ec7febf67a7aad7ae3d58a460715699",
+          "height": 39,
+          "extrinsic_hash": "0x88e93f99b8fa828266fdfd31a30114fdf283205cb3252ffc37a9c67b6c50d349",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0xb8cb8674db1a78fd73416eb1c86c0a2dc8c93d0aca936a79786d9b4d8e4c7c7e",
+          "height": 41,
+          "extrinsic_hash": "0x582eba367c5fe791bdd4c2462a525189822910f32ed29e945a5d8194303c778a",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet tx register-subnet",
+          "format": "json",
+          "block": "0x2c4ca95a9b40728ccd11313842fa247c0c9904ca841da5c605b79813963094c6",
+          "height": 43,
+          "extrinsic_hash": "0xab730dd6f3c2927daeb7cd806bc07f2d94e4eff679f23a0fe599b6de627dd1d6",
+          "finalized": true
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet tx burned-register",
+          "format": "json",
+          "block": "0x17479ef1d45b497c3fa675359e98590c8c9ae592f61ba78194e190c6bf903164",
+          "height": 45,
+          "extrinsic_hash": "0xb9e8650e321d12b2db51169e00912807f6591f70a82d205aaa676a8488932835",
+          "finalized": true
+        },
+        {
+          "command": "localnet tx start-call",
+          "format": "json",
+          "block": "0x9613ecd9ba28c50a17c1260726d2b69d4a4922c628b18eb108e71becb7536cef",
+          "height": 49,
+          "extrinsic_hash": "0x5b73b8e599b389c5b5f733522ae9d67c31559d9d3355ecfb57dc2171e24f8490",
+          "finalized": true
+        },
+        {
+          "command": "localnet hparams get",
+          "format": "json",
+          "block": "0x88dd929dd182e25a4b5a4f434f72207e01078bb8a0a57e948d4d26775e836b49",
+          "height": 51
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0x6480faf213ffa534bb67af61d40b233159ee518c1d9019dfdd6e9e8b7482ffd2",
+          "height": 57
+        },
+        {
+          "command": "localnet sudo set",
+          "format": "json",
+          "block": "0x796bdddc8880c9eb208973352220915b71cbba06ab4b721759c1eafc7e8f60a0",
+          "height": 61,
+          "extrinsic_hash": "0x0c270799151c53aa11e78246bb14a3dc2bca2081c669cff7ebb6203b76e10d51",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0x79ef58a2893bb8352440d46ce4177224779cf5a7376693e86c1d05965c097519",
+          "height": 63
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0x82a1dfb957b11563311e98f76b83c65a57e11b23b66ed8150b7444682e59ee99",
+          "height": 68
+        },
+        {
+          "command": "localnet hparams set",
+          "format": "json",
+          "block": "0x133004a94c8c1713c1d1c0d00e44d884452ad056143563dbf38c18eeab5aa4a0",
+          "height": 70,
+          "extrinsic_hash": "0xff5914f39108301bf059b902110e3c6696b40ac6efdc1d9fdcefe3eb6a112283",
+          "finalized": true
+        },
+        {
+          "command": "localnet hparams get",
+          "format": "json",
+          "block": "0x133004a94c8c1713c1d1c0d00e44d884452ad056143563dbf38c18eeab5aa4a0",
+          "height": 70
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0xa5496ab276bb812601ceb3412591c416b0f7f6bed570d2a685de35c9d5da80d4",
+          "height": 74
+        },
+        {
+          "command": "localnet sudo set",
+          "format": "json",
+          "block": "0xeb24922fbf2187ca559d575d4e590d96723de83f5c76d27224c174cdf375f252",
+          "height": 77,
+          "extrinsic_hash": "0x247cbee426cd7db3ff9dd88e8f518b5123f543f3e2a4cfc9ecaac0d7eb5ca611",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0xfd3acd9a4007efa2c49bb7db3c9347d5809ec3667aac1c2ed0784e06f375e0eb",
+          "height": 78
+        },
+        {
+          "command": "localnet sudo get",
+          "format": "json",
+          "block": "0xbab76d0871e997bd4cd6a4b0a34c717f3b7379bb219a278c14ecb0db17046214",
+          "height": 82
+        },
+        {
+          "command": "localnet hparams get",
+          "format": "json",
+          "block": "0xbab76d0871e997bd4cd6a4b0a34c717f3b7379bb219a278c14ecb0db17046214",
+          "height": 82
+        }
+      ],
+      "checks": {
+        "ownerAliases": {
+          "netuid": 1,
+          "created": "0x2c4ca95a9b40728ccd11313842fa247c0c9904ca841da5c605b79813963094c6",
+          "started": "0x9613ecd9ba28c50a17c1260726d2b69d4a4922c628b18eb108e71becb7536cef",
+          "member": "0x17479ef1d45b497c3fa675359e98590c8c9ae592f61ba78194e190c6bf903164"
+        },
+        "hyperparameters": {
+          "initial": {
+            "epoch_consensus": "Yuma",
+            "tempo": 8,
+            "max_validators": 32,
+            "activity_cutoff": 16,
+            "bonds_moving_avg": 900000,
+            "kappa": 32767,
+            "bonds_penalty": 65535,
+            "max_weights_limit": 65535,
+            "min_allowed_weights": 0,
+            "weights_rate_limit": 0,
+            "weights_version": 0,
+            "commit_reveal_period": 0,
+            "commit_reveal_weights_enabled": false,
+            "serving_rate_limit": 50
+          },
+          "unchangedByForeignColdkey": true,
+          "changes": [
+            {
+              "name": "weights_version",
+              "before": 0,
+              "approved": 6,
+              "included": "0x796bdddc8880c9eb208973352220915b71cbba06ab4b721759c1eafc7e8f60a0",
+              "height": 61,
+              "effectiveBy": "0x82a1dfb957b11563311e98f76b83c65a57e11b23b66ed8150b7444682e59ee99",
+              "effectiveHeight": 68
+            },
+            {
+              "name": "min_allowed_weights",
+              "before": 0,
+              "approved": 1,
+              "included": "0x133004a94c8c1713c1d1c0d00e44d884452ad056143563dbf38c18eeab5aa4a0",
+              "height": 70,
+              "effectiveBy": "0xa5496ab276bb812601ceb3412591c416b0f7f6bed570d2a685de35c9d5da80d4",
+              "effectiveHeight": 74
+            },
+            {
+              "name": "commit_reveal_period",
+              "before": 0,
+              "approved": 2,
+              "included": "0xeb24922fbf2187ca559d575d4e590d96723de83f5c76d27224c174cdf375f252",
+              "height": 77,
+              "effectiveBy": "0xbab76d0871e997bd4cd6a4b0a34c717f3b7379bb219a278c14ecb0db17046214",
+              "effectiveHeight": 82
+            }
+          ],
+          "final": {
+            "epoch_consensus": "Yuma",
+            "tempo": 8,
+            "max_validators": 32,
+            "activity_cutoff": 16,
+            "bonds_moving_avg": 900000,
+            "kappa": 32767,
+            "bonds_penalty": 65535,
+            "max_weights_limit": 65535,
+            "min_allowed_weights": 1,
+            "weights_rate_limit": 0,
+            "weights_version": 6,
+            "commit_reveal_period": 2,
+            "commit_reveal_weights_enabled": true,
+            "serving_rate_limit": 50
+          }
+        }
+      },
+      "genesis": "0x9a7f56f583f9e0f4f588c8e5fe7265c726199dc835972a2888759e5488ed3766",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "subnet-stake": {
+      "scenario": "subnet-stake",
+      "passed": true,
+      "started": "2026-12-05T18:50:12.696725+00:00",
+      "commands": [
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet create",
+          "format": "json"
+        },
+        {
+          "command": "wallet show",
+          "format": "json"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x0621026448b2777d81cdf3b2859eb149056b5b5948e77f8d003bb198d3afd8fc",
+          "height": 35,
+          "extrinsic_hash": "0xe77e6eab60935c12cf5c63abf41ab55104c9abc169436310cfa786360c4d01b8",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "transfer",
+          "format": "json",
+          "block": "0x346809a45ec5a91f06a44c78eedf0f14933487efa5e8f47157e8372b6fb53290",
+          "height": 36,
+          "extrinsic_hash": "0x5b9fbefeab62d2c9b4035151b0b46e39f4158139aaecb713ec4022567f598c44",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x2bc1155566725e89f9c490967211f91a8c015036abae1bd9c575f27dbab206ff",
+          "height": 37,
+          "extrinsic_hash": "0x90e9cc1af1d3b70bd15cea63e272aec34f39d36370ceeb418ed9432fb5bcf9af",
+          "finalized": true
+        },
+        {
+          "command": "sudo start",
+          "format": "json",
+          "block": "0x931e7323f7eb4729c9364b9e73cf9fead79d960420b748f7e778052e57beb8bb",
+          "height": 38,
+          "extrinsic_hash": "0xb305064171a78e6ae38488612258360653821df5e83c9513de7edcc5580a0466",
+          "finalized": true
+        },
+        {
+          "command": "stake add",
+          "format": "json",
+          "state": "preview"
+        },
+        {
+          "command": "stake add",
+          "format": "json",
+          "block": "0x031d6e24d8e8b36d283844561e1a8ce98041401d52227024c81ad1fa4b233085",
+          "height": 49,
+          "extrinsic_hash": "0xaf8239ec70be8dae70115ad7ea5910cd7722597d5ce5d1323bb651df0eedaede",
+          "finalized": true
+        },
+        {
+          "command": "stake remove",
+          "format": "json",
+          "block": "0x22de69003f4c3012a6f8ce017831fd1996ba776f6d279ab42dac311a05fd9958",
+          "height": 51,
+          "extrinsic_hash": "0x9dd9b70697ffc8816a422583878fe7463d4efff8fd58ed7d8b15c0e1c5d10cc1",
+          "finalized": true
+        }
+      ],
+      "checks": {
+        "fundedStake": {
+          "emptyBookBlock": 44,
+          "netuid": 1,
+          "buy": "0x031d6e24d8e8b36d283844561e1a8ce98041401d52227024c81ad1fa4b233085",
+          "sell": "0x22de69003f4c3012a6f8ce017831fd1996ba776f6d279ab42dac311a05fd9958",
+          "boughtAlpha": 10000000,
+          "soldAlpha": 4000000,
+          "saleProceeds": 2000000,
+          "redeemableChangeOnBuy": 10000000,
+          "redeemableChangeOnSale": -4000000,
+          "workKeyAndStablePoolAgree": true
+        }
+      },
+      "genesis": "0x5f3a102b165e5a9bc8656dab811e4b3cd01f06deacf307974f10373e85e9eecd",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    },
+    "subnet-stake-localnet": {
+      "scenario": "subnet-stake",
+      "passed": true,
+      "started": "2026-12-05T18:50:49.251260+00:00",
+      "commands": [
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet create",
+          "format": "json"
+        },
+        {
+          "command": "localnet wallet show",
+          "format": "json"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x2a456261292aedae1576b4af7397f81e835850639cc3e68fc16b346901ed6177",
+          "height": 36,
+          "extrinsic_hash": "0x294055d83cfeb331e465d33d9650c3101f6963b0e1b114d7e5ccd23b2a036e83",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet transfer",
+          "format": "json",
+          "block": "0x2e127d2f723ab33f7f64521c39a9f4b0121c81d3a03ba25b41145b7155a53fee",
+          "height": 37,
+          "extrinsic_hash": "0xe5f3ed675165478347a7a829ab64f59a1bbd2f56c78b6846641ac1877156709a",
+          "finalized": true,
+          "state": "finalized"
+        },
+        {
+          "command": "localnet subnet create",
+          "format": "json",
+          "textRendererChecked": true,
+          "block": "0x2a6aacef5a3b61eba9331178fe956d836e77de49f003c77cf57dab86f5ceee46",
+          "height": 38,
+          "extrinsic_hash": "0x5145038c14438c3d613ecfbccc1f5ba7c40a8a2892bb26e25b26437a8981bf4e",
+          "finalized": true
+        },
+        {
+          "command": "localnet sudo start",
+          "format": "json",
+          "block": "0xef7267d16bc3769ca356447e68c04d3d8bab9824349cd3c2cb8bfa0fd9bba7f7",
+          "height": 40,
+          "extrinsic_hash": "0x86eafb2a6775950a9b3006efbaf398b5803a9b14201b54a6c311be1c639ae81a",
+          "finalized": true
+        },
+        {
+          "command": "localnet stake add",
+          "format": "json",
+          "state": "preview"
+        },
+        {
+          "command": "localnet stake add",
+          "format": "json",
+          "block": "0xfa6e124e7458697e1de9a33f401ad14ab4881be8154a5aa4337d39a9d9095372",
+          "height": 60,
+          "extrinsic_hash": "0x30b0814a4103d2c177f91701c7ee3d8c87480aa4d843c793c428c2efce89dae0",
+          "finalized": true
+        },
+        {
+          "command": "localnet stake remove",
+          "format": "json",
+          "block": "0x4c747e52ace92c3155e09cdf572a466fe44ef30749f98c6d7fb32e4107993748",
+          "height": 64,
+          "extrinsic_hash": "0xf462ff21e3e7a50f8caf2ab5130518b210050cfe440878422fc75e777126c5ce",
+          "finalized": true
+        }
+      ],
+      "checks": {
+        "fundedStake": {
+          "emptyBookBlock": 45,
+          "netuid": 1,
+          "buy": "0xfa6e124e7458697e1de9a33f401ad14ab4881be8154a5aa4337d39a9d9095372",
+          "sell": "0x4c747e52ace92c3155e09cdf572a466fe44ef30749f98c6d7fb32e4107993748",
+          "boughtAlpha": 10000000,
+          "soldAlpha": 4000000,
+          "saleProceeds": 2000000,
+          "redeemableChangeOnBuy": 9999999,
+          "redeemableChangeOnSale": -4000000,
+          "workKeyAndStablePoolAgree": true
+        }
+      },
+      "genesis": "0xc07439f12846072cacb3c004f25bbd2766c4b29a820b913884643bbeca6a3d46",
+      "image": "sha256:841e92fbf5f45ecdf6366ed756c323ec7f739a2bcee10dafbd25dd53d4aaac09",
+      "genesisDifficulty": 600000,
+      "firstElectionHeight": 20,
+      "terminalMiningHeight": 32,
+      "spec": 36,
+      "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7"
+    }
+  }
+}

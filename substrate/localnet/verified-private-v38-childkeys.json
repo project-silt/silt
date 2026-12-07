@@ -1,0 +1,822 @@
+{
+  "scenario": "v38 childkey policy and dividend",
+  "genesis": "0xa57bc7f8a106dec3fa6d155cf032a57bc41ae4f0dd64f93e385c016336fa81ef",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "runtime": 38,
+  "runtimeCode": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+  "rpcTransport": "pq-tls-v1",
+  "cliSha256": "17c096a808810264df8e72a4c349284e3596048b37369bc1556d5f1e4eb0a7d1",
+  "walletSha256": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10",
+  "accounts": {
+    "owner": {
+      "account": "14aaff798922d9bff0111ca3d8dfc7c708390319f4e265cc307bdb258d95a0fe",
+      "address": "5CXocSXzxuibQxt3gTaTWtrkdkamqA4rqLnm4C1uvgJGxxCt"
+    },
+    "owner/default": {
+      "account": "ea458d5e037deb0ef36347761d717e1d543314f5b3bdbe8af31240d330fee4fc",
+      "address": "5HMsiv8AujjZsCJomWThY9v1sVPycsqVk1fo19x5gYrD8R2d"
+    },
+    "miner": {
+      "account": "5e63237a239bd3f436c0ff6aab74972dc971f363c90ebe95845f7838748bace4",
+      "address": "5ECTorVgUdKuaWTKFJDXPZwPzDP6yacs9fRuH7J7SQBWS4Y4"
+    },
+    "miner/default": {
+      "account": "356f96b80a6a0fefc6ae6c81425a5fc91903f60095c5c7fe69df5d6d4c7553de",
+      "address": "5DGmYVhfGMuSZfwHEs4RowHhVDYK9oabDa32HASUhbVg5g6z"
+    },
+    "trader": {
+      "account": "4d40319d4df69f4fa56a27328e05df8dbd1e3b4605dd35638a7dc40ce726c42b",
+      "address": "5DozcZAYq5WjBcPNw6aFsnM6END7TE7KjqmH34CPQYZvNBi2"
+    },
+    "trader/default": {
+      "account": "3fb229e9426af89a336759b50439268020c0560897444f92f35df91c3e64ff9b",
+      "address": "5DWDoL2PSG7C6umcbhxTvcpKxNyBmHkQuJgsiFUB4GCwdEgs"
+    },
+    "entrant": {
+      "account": "f27fd13cb03c604fa163499bcd609629a1737ffface38feaa704c54bf21dfdcf",
+      "address": "5HYfR26xmXhAEjhi9whVDmGV29MiPeVh63CfTrExGijfgo8f"
+    },
+    "entrant/default": {
+      "account": "c3c558955aa2d9b93857aff5fc027dd28a4bf4907e0a701a1ded75609ab3c97a",
+      "address": "5GVPpSLcFEd6NxVcSdR8SJkP1npLQ6myRLTRkeMLpDwmFARn"
+    },
+    "successor": {
+      "account": "df7a9eb8f9c0462ed8bb39e05f2ba8960a9e80009f1cdf0c959250bff75d0265",
+      "address": "5H7ixhjWQ43PuwS7LhrRAyCbTkERt4Uw6hJ1f5b2fg5HLBay"
+    },
+    "successor/default": {
+      "account": "7e77cb51e036002fc8859c6770e80aec3f4f9dda91e39332f2c83e2e1aa782e5",
+      "address": "5EvXUci9rpuUAduGxmVp1VS5pQoVU3J2Dq6E87HzHMBKGAmi"
+    }
+  },
+  "funding": {
+    "owner": {
+      "sponsor": "v1",
+      "amount": 1110000000,
+      "block": "0x2d6d5ec7f66fc551ab1379fc979827ece315c0f9ef0585e523664d3ffe3e0a25",
+      "extrinsicHash": "0xa3b9fa7b74c34164fa5ea3dc4a4fbf60f442c996db9a7c1da0d6b35c6086977d"
+    },
+    "miner": {
+      "sponsor": "v1",
+      "amount": 36000000,
+      "block": "0x869e41fe19d9980c5f668b57161f6f83d2bbb99f4b02ee0b13e85ed905c199b4",
+      "extrinsicHash": "0xfe87590829c4fd7b0205fda576e873b343719ed4fcf4459774fbbb49c5421fa5"
+    },
+    "miner/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x8865f1bdc6e48278dec58e672d3b30289888613be65ca81f944cf5877ffa22cf",
+      "extrinsicHash": "0xd3e4f649e1c521090e409f644b58a4b9c65d5d19692cd5f71d231117d1bb2124"
+    },
+    "trader": {
+      "sponsor": "v1",
+      "amount": 80000000,
+      "block": "0x87b36413b475eae9a458f654f7b3a96422d4a708438167cd1ddeb349d299b94f",
+      "extrinsicHash": "0x4e12169325a22c3e0165c01df659e42048bb594b2f211fb2b6bb450cd27d4abc"
+    },
+    "entrant": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x68bae21296c40ff5308a1f2e3edf7cb2444b8d2078432b5aed61fbcf2478b9bb",
+      "extrinsicHash": "0x7a0f56e04619e2d28789a83468841d689fd717fe5bced057d51d9e2e86b8b6a8"
+    },
+    "successor/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x72355cca8130775f18e8a41dd7f7929a95b5e4d65e58e3f3e45473e0953476d5",
+      "extrinsicHash": "0x94852fe8d9378b822de5388b7c8e0ddfcc2cfb929f5c183e5349a723c34c5b71"
+    }
+  },
+  "cases": {
+    "registerSubnet": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 45,
+      "block": "0xa6e0928d981e3a71d883f14442b66e8348100da20bb686498de7d1966f0d42ee",
+      "parent": "0x72355cca8130775f18e8a41dd7f7929a95b5e4d65e58e3f3e45473e0953476d5",
+      "extrinsicHash": "0x5e0d269dc365f8872ff53f8f23e09a0cbcad0f558ca255ec630aeb164a3e7f0b",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 1110000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 109900000,
+        "nonce": 1
+      }
+    },
+    "registerMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 46,
+      "block": "0x9b7483ffee5ac03a563c03adf9187c6d2fba1f642e91297ac7b8d62e4de86d8c",
+      "parent": "0xa6e0928d981e3a71d883f14442b66e8348100da20bb686498de7d1966f0d42ee",
+      "extrinsicHash": "0x0281ccfaa6466399c36feeaf2e1f2cd0f3b15b5bb31f9e9ef371d4cd98e7e0f4",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 36000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 35900000,
+        "nonce": 1
+      }
+    },
+    "setCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 47,
+      "block": "0xc0758c8ed8f64798528480886ea7c17a033f9831c8783f2d2529bb9ec1ab11c0",
+      "parent": "0x9b7483ffee5ac03a563c03adf9187c6d2fba1f642e91297ac7b8d62e4de86d8c",
+      "extrinsicHash": "0x8de2d3d98200ccfb5b4593ec4c802a2ac02a0665e0b74fb4f4c1593703d5aad1",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 109800000,
+        "nonce": 2
+      }
+    },
+    "start": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 48,
+      "block": "0x27d59e8b91ded8ad6a3ee960ad3ab2f54d3f06fbebb418948a18b492b9bf43c8",
+      "parent": "0xc0758c8ed8f64798528480886ea7c17a033f9831c8783f2d2529bb9ec1ab11c0",
+      "extrinsicHash": "0x3d510fc895e909969360ea60b5864435d6bda3deac3976eaea189794b0d0c034",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109800000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 109700000,
+        "nonce": 3
+      }
+    },
+    "thirdSeat": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 68,
+      "block": "0x17e54927b28ce0b3094c9098efb6206178ec4c25b9c148eeb8072c93b84eedfd",
+      "parent": "0xb325ac72b714b60fcc18b1491d3d519c805ce4fde790d78275f8137086b0869a",
+      "extrinsicHash": "0xd5042c39bd9cbb49bcf17650a110947081243ac5b9aedb9907fcb5a0f48f33f6",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109700000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 109600000,
+        "nonce": 4
+      }
+    },
+    "registerScoredMiner": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 69,
+      "block": "0x27d835d74643cd896ac0b64d1431efd9de044377096790715d81ade700f2a004",
+      "parent": "0x17e54927b28ce0b3094c9098efb6206178ec4c25b9c148eeb8072c93b84eedfd",
+      "extrinsicHash": "0xcf635ba1457db58617a8a95769620056c73c482e6898a36496cab8ba634352f0",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24900000,
+        "nonce": 1
+      }
+    },
+    "parentStake": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 70,
+      "block": "0xe0110dcfd22a169f6d0f151117c03adbaa724c76151e54bf4791ab9aafcb2d69",
+      "parent": "0x27d835d74643cd896ac0b64d1431efd9de044377096790715d81ade700f2a004",
+      "extrinsicHash": "0x024f6e247a6dcb5e633be4cd4afd8a143be78d007427eadd353227f878aaad19",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109600000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 109500000,
+        "nonce": 5
+      }
+    },
+    "foreignTake": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 71,
+      "block": "0x7b5142784dc9cc62da65c2c0363ab63f6d02936d6f34f93bbe7e32eb8545623a",
+      "parent": "0xe0110dcfd22a169f6d0f151117c03adbaa724c76151e54bf4791ab9aafcb2d69",
+      "extrinsicHash": "0x9337d97794427ebe5888b66046f90d0269593da8eb4e72475e4681ffa40423de",
+      "error": "registered operator and its custody signature required",
+      "fee": 100000,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 79900000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "parent": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": null
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": null
+        }
+      },
+      "stateAfter": {
+        "parent": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": null
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": null
+        }
+      }
+    },
+    "setChildren": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 72,
+      "block": "0x477bd454cb18a62434d2c5bbbe4c6ffc230b2ecb635a49d0c44e097c9a235e4a",
+      "parent": "0x7b5142784dc9cc62da65c2c0363ab63f6d02936d6f34f93bbe7e32eb8545623a",
+      "extrinsicHash": "0x6866d9645cb8a889253df959fed7a8239ca9a3dd8cbcb719b3d9e6fd6bdd16ad",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109500000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 109400000,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "parent": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": null
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": null
+        }
+      },
+      "stateAfter": {
+        "parent": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": {
+            "children": [
+              [
+                18446744073709551615,
+                [
+                  91,
+                  150,
+                  181,
+                  159,
+                  237,
+                  82,
+                  82,
+                  155,
+                  14,
+                  121,
+                  28,
+                  243,
+                  134,
+                  176,
+                  42,
+                  190,
+                  252,
+                  141,
+                  132,
+                  8,
+                  212,
+                  188,
+                  104,
+                  70,
+                  128,
+                  143,
+                  120,
+                  125,
+                  190,
+                  6,
+                  161,
+                  33
+                ]
+              ]
+            ],
+            "take": 0
+          }
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": {
+            "children": [],
+            "take": 0
+          }
+        }
+      }
+    },
+    "setTake": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 73,
+      "block": "0x9cef176182caed210a28b9d37798967f2c10621b03fe94994b5f5af00b743b95",
+      "parent": "0x477bd454cb18a62434d2c5bbbe4c6ffc230b2ecb635a49d0c44e097c9a235e4a",
+      "extrinsicHash": "0x3802a15ebfd430723ca80d5bad2fd5bd8fa2b111cce23081e5356af0bad3f209",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 35900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 35800000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "parent": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": {
+            "children": [
+              [
+                18446744073709551615,
+                [
+                  91,
+                  150,
+                  181,
+                  159,
+                  237,
+                  82,
+                  82,
+                  155,
+                  14,
+                  121,
+                  28,
+                  243,
+                  134,
+                  176,
+                  42,
+                  190,
+                  252,
+                  141,
+                  132,
+                  8,
+                  212,
+                  188,
+                  104,
+                  70,
+                  128,
+                  143,
+                  120,
+                  125,
+                  190,
+                  6,
+                  161,
+                  33
+                ]
+              ]
+            ],
+            "take": 0
+          }
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": {
+            "children": [],
+            "take": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "parent": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": {
+            "children": [
+              [
+                18446744073709551615,
+                [
+                  91,
+                  150,
+                  181,
+                  159,
+                  237,
+                  82,
+                  82,
+                  155,
+                  14,
+                  121,
+                  28,
+                  243,
+                  134,
+                  176,
+                  42,
+                  190,
+                  252,
+                  141,
+                  132,
+                  8,
+                  212,
+                  188,
+                  104,
+                  70,
+                  128,
+                  143,
+                  120,
+                  125,
+                  190,
+                  6,
+                  161,
+                  33
+                ]
+              ]
+            ],
+            "take": 0
+          }
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 0
+          },
+          "pending": {
+            "children": [],
+            "take": 6553
+          }
+        }
+      }
+    },
+    "childGrade": {
+      "stage": "finalized dispatch",
+      "signer": "miner/default",
+      "height": 81,
+      "block": "0xb9a455d5a391a39b8f4ac5313a2dde78dff10289a683e70dc95be689382e14ec",
+      "parent": "0xd2960e00edf487cdc6af089d1cdae9dec3c013e4af8148e57d17c89c54ea7022",
+      "extrinsicHash": "0x33496767ee53d18a73dfe7eda51b1d629612508e07c2cb2dc6fa0c48b31a5fb6",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24900000,
+        "nonce": 1
+      }
+    },
+    "clearChildren": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 93,
+      "block": "0xd0f2ca0c1f882b2971905af2c63dc4dc56b413f9dbcc149a96e16e8cbecabf01",
+      "parent": "0xe01fede361979a1b93f6ed7551e15411956ce62ac722866d8fb2caffadc81f2e",
+      "extrinsicHash": "0xc738013284fffa7573f5f9da8ed875fcb099b5eda5d7f328f18db9e062e6e75e",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109400000,
+        "nonce": 6
+      },
+      "after": {
+        "free": 109300000,
+        "nonce": 7
+      },
+      "stateBefore": {
+        "parent": {
+          "active": {
+            "children": [
+              [
+                18446744073709551615,
+                [
+                  91,
+                  150,
+                  181,
+                  159,
+                  237,
+                  82,
+                  82,
+                  155,
+                  14,
+                  121,
+                  28,
+                  243,
+                  134,
+                  176,
+                  42,
+                  190,
+                  252,
+                  141,
+                  132,
+                  8,
+                  212,
+                  188,
+                  104,
+                  70,
+                  128,
+                  143,
+                  120,
+                  125,
+                  190,
+                  6,
+                  161,
+                  33
+                ]
+              ]
+            ],
+            "take": 0
+          },
+          "pending": null
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 6553
+          },
+          "pending": null
+        }
+      },
+      "stateAfter": {
+        "parent": {
+          "active": {
+            "children": [
+              [
+                18446744073709551615,
+                [
+                  91,
+                  150,
+                  181,
+                  159,
+                  237,
+                  82,
+                  82,
+                  155,
+                  14,
+                  121,
+                  28,
+                  243,
+                  134,
+                  176,
+                  42,
+                  190,
+                  252,
+                  141,
+                  132,
+                  8,
+                  212,
+                  188,
+                  104,
+                  70,
+                  128,
+                  143,
+                  120,
+                  125,
+                  190,
+                  6,
+                  161,
+                  33
+                ]
+              ]
+            ],
+            "take": 0
+          },
+          "pending": {
+            "children": [],
+            "take": 0
+          }
+        },
+        "child": {
+          "active": {
+            "children": [],
+            "take": 6553
+          },
+          "pending": {
+            "children": [],
+            "take": 6553
+          }
+        }
+      }
+    }
+  },
+  "upgrade": {
+    "extrinsic": "0x321f11946f1ab14d5833dd14aec023725ccc8445750ff3694da1a90bf1dcb758",
+    "wasmSha256": "2f0c276544e8eb59f727e37f9660a27daa6f7f2a667a55ce0c1ee2926c5af98e",
+    "candidateBytes": 2711427,
+    "applied": {
+      "height": 35,
+      "oldVersion": 37,
+      "newVersion": 38,
+      "codeHash": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6"
+    },
+    "checkpoints": [
+      {
+        "height": 34,
+        "block": "0x7ca9930a954a3df05ab5cc364cfb49bfcf5eed681800963b391f68950f8221a5",
+        "code": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+        "spec": 37,
+        "fee": 1000000,
+        "stateRoot": "0xc98de40257bd6d78b9b6228656fbe76ad709bb562d329c998275847e6286bb72",
+        "upgradeInclusions": 0
+      },
+      {
+        "height": 35,
+        "block": "0x10de16e91e1e81a564976fa1ce44034a5fdd454e82c7d21f3ad6365cfd38a416",
+        "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+        "spec": 38,
+        "fee": 100000,
+        "stateRoot": "0x68fecc0cd0846e027317ef1203e42e4e1ed06513e7eab246984b48be87c10ab1",
+        "upgradeInclusions": 1
+      },
+      {
+        "height": 36,
+        "block": "0x146e9dcad407f6a600540bbaba14567daf390bf94b424a26e981ddc8a267580c",
+        "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+        "spec": 38,
+        "fee": 100000,
+        "stateRoot": "0xd357e693fab01ee2e3a50ac5643b18ac89d850ceffdc487fed643184788f1104",
+        "upgradeInclusions": 0
+      }
+    ]
+  },
+  "childSettlement": {
+    "block": "0xe01fede361979a1b93f6ed7551e15411956ce62ac722866d8fb2caffadc81f2e",
+    "height": 92,
+    "parent": "0xcc99490d3e3bd19b73e8504d98bdcb822fae3de33d6527fa91ba3d4e73ed7d12",
+    "priorOwnStake": [
+      3040404040,
+      1159595960,
+      0
+    ],
+    "grossChildDividend": 1230000000,
+    "parentReturn": 801370429,
+    "childRetained": 428629571,
+    "participants": {
+      "owner": {
+        "mining": 0,
+        "dividend": 801370429,
+        "ownerReward": 540000000,
+        "before": 4380404040,
+        "after": 5721774469
+      },
+      "miner": {
+        "mining": 0,
+        "dividend": 428629571,
+        "ownerReward": 0,
+        "before": 1159595960,
+        "after": 1588225531
+      },
+      "entrant": {
+        "mining": 1230000000,
+        "dividend": 0,
+        "ownerReward": 0,
+        "before": 0,
+        "after": 1230000000
+      }
+    },
+    "activePolicy": {
+      "parent": {
+        "active": {
+          "children": [
+            [
+              18446744073709551615,
+              [
+                91,
+                150,
+                181,
+                159,
+                237,
+                82,
+                82,
+                155,
+                14,
+                121,
+                28,
+                243,
+                134,
+                176,
+                42,
+                190,
+                252,
+                141,
+                132,
+                8,
+                212,
+                188,
+                104,
+                70,
+                128,
+                143,
+                120,
+                125,
+                190,
+                6,
+                161,
+                33
+              ]
+            ]
+          ],
+          "take": 0
+        },
+        "pending": null
+      },
+      "child": {
+        "active": {
+          "children": [],
+          "take": 6553
+        },
+        "pending": null
+      }
+    },
+    "issued": 3000000000
+  },
+  "clearedAt": [
+    104,
+    "0xfd73f0585ce502d9775f99e8b3a1cfdfdf364f8658b5f58bd8245ceac7359345"
+  ],
+  "clearedState": {
+    "parent": {
+      "active": {
+        "children": [],
+        "take": 0
+      },
+      "pending": null
+    },
+    "child": {
+      "active": {
+        "children": [],
+        "take": 6553
+      },
+      "pending": null
+    }
+  },
+  "finality": {
+    "height": 93,
+    "block": "0xd0f2ca0c1f882b2971905af2c63dc4dc56b413f9dbcc149a96e16e8cbecabf01",
+    "signedParent": "0xe01fede361979a1b93f6ed7551e15411956ce62ac722866d8fb2caffadc81f2e",
+    "prepare": {
+      "5ad84f9a17101d59e0e7e8709de74e19c76ce979c1c952cc01a46475c5327d44": 65,
+      "199a4b58623f38068dc91785558f903f5f44fb05b12a1689cc5461570639d13c": 65,
+      "867f229618dd4bd0dd1e6c1e32543425a1773d64c4d6d3af8bd0679d53669d3b": 65
+    },
+    "commit": {
+      "5ad84f9a17101d59e0e7e8709de74e19c76ce979c1c952cc01a46475c5327d44": 65,
+      "a1b94bd4356e3d5784ea3291d27953d5ebdeae60a156f7c6a2ff0e657cc2f2a6": 65,
+      "867f229618dd4bd0dd1e6c1e32543425a1773d64c4d6d3af8bd0679d53669d3b": 65,
+      "199a4b58623f38068dc91785558f903f5f44fb05b12a1689cc5461570639d13c": 65
+    }
+  },
+  "passed": true,
+  "activatedAt": [
+    80,
+    "0xd2960e00edf487cdc6af089d1cdae9dec3c013e4af8148e57d17c89c54ea7022"
+  ]
+}

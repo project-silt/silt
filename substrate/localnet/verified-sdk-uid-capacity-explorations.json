@@ -1,0 +1,73 @@
+{
+  "scope": "Compiled runtime epoch scheduler and storage proof on synthetic funded state; excludes chain staking, other extrinsics, networking and disk I/O.",
+  "platform": "arm64",
+  "system": "Darwin",
+  "osVersion": "27.2.1",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "linkedFullCommissionAndQueueCleanup": true,
+  "nullHistoricalEdgeLimit": null,
+  "hostProfile": "development",
+  "guestProfile": "release",
+  "epochSourceSha256": "a1a1d6183502b9a99c573d3c7e314e6b8533a687880e5b4f785f0ab14d802a86",
+  "guestSha256": "4d42bc8775452bd3089ad6dca0e9a20c5860690284d2a608551703c988fe2bbd",
+  "exploreLimits": [
+    512,
+    1024
+  ],
+  "cases": {
+    "liquid_512_512_513": {
+      "encoded_bytes": 2423154,
+      "compact_bytes": 2185692,
+      "samples": 12,
+      "median_ns": 392366250,
+      "p95_ns": 421352500,
+      "max_ns": 421352500,
+      "state_root": "5a442c8175bd770ccee3bec4bfa45b27de01aa2b05293d075e5c0a79f660563c",
+      "guestSha256": "533d38ec200ca1b2494b01290e4956b91161b568bfae7814ee0c055264a2d1f6"
+    },
+    "null_1024_1_1025": {
+      "encoded_bytes": 5288211,
+      "compact_bytes": 4927711,
+      "samples": 12,
+      "median_ns": 718450250,
+      "p95_ns": 1098485083,
+      "max_ns": 1098485083,
+      "state_root": "43ddd645f1c335299041273dd8790310415506e5452e8bcc471aa897339c05d2"
+    },
+    "null_640_1_641": {
+      "encoded_bytes": 2326597,
+      "compact_bytes": 2098487,
+      "samples": 12,
+      "median_ns": 436594958,
+      "p95_ns": 1009897791,
+      "max_ns": 1009897791,
+      "state_root": "2ed51c868eddc63d1072511927fe69a94c1367093aa9bfe12e02e50a876f575d"
+    },
+    "null_768_1_769": {
+      "encoded_bytes": 3183446,
+      "compact_bytes": 2910675,
+      "samples": 12,
+      "median_ns": 476923500,
+      "p95_ns": 514744125,
+      "max_ns": 514744125,
+      "state_root": "2270362f736f59f572d559e4e099b7cc8682514d801b0161b7998691e25c69bc"
+    }
+  },
+  "machine": "Apple M5, 10 CPU cores, 32 GiB RAM",
+  "fullHistory2500": {
+    "scope": "Isolated Null candidate with 2500 funded UIDs and 2501 historical targets per row; includes burn",
+    "exploreLimits": [
+      256,
+      2500
+    ],
+    "nativePayoutAndCustodyCheck": "passed",
+    "fixtureBytes": 29736346,
+    "fixtureSha256": "8cd3739c2c35f4419c5cd8b7eea0398c67e1a3cf7d23dbf9d1cdbd62d077a9b7",
+    "guestSha256": "cb0005b2a8495a9c577636a81ea63e8d0c29ce27d122ababcbd828c2eac90ecd",
+    "wasmStatus": "AbortedDueToTrap",
+    "wasmAllocatorError": "Requested allocation size is too large",
+    "settled": false,
+    "proofBytes": null,
+    "timingNs": null
+  }
+}

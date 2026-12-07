@@ -23,7 +23,7 @@ pub struct BondedPosition {
 }
 
 /// For each elected validator, the grains assigned to it by each owner.
-/// Summing the inner map gives the validator's signing stake.
+/// Summing the inner map gives the validator's economic backing.
 pub type Exposures = BTreeMap<Account, BTreeMap<Account, u64>>;
 
 #[derive(Debug, PartialEq, Eq)]

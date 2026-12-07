@@ -9,7 +9,47 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packages" / "silt-testnet"))
-from package_sdk_release import verify_image_origins
+from build_package import add_member, public_source_name
+from package_sdk_release import verify_image_origins, verify_source
+
+
+class PublicSourceInventory(unittest.TestCase):
+    def test_operator_data_is_excluded_at_any_depth(self):
+        for name in (".env", "demo/.env.local", ".silt/wallets/index", "config/control.token",
+                     "folder/id_ed25519", "backups/cache.sqlite3", "operator.p12", ".ssh/config",
+                     "wallet.key.bak", "ledger.sqlite-wal", ".docker/config.json", "network/secret_ed25519",
+                     "/absolute", "src/../hidden", "src/bad\\name"):
+            with self.subTest(name=name):
+                self.assertFalse(public_source_name(name))
+        for name in ("README.md", "tools/.env.sample", "tools/.env.example", "src/lib.rs"):
+            self.assertTrue(public_source_name(name))
+
+    def test_verifier_accepts_only_regular_public_source(self):
+        prefix = "silt-sdk-testnet"
+        source = b"test-revision\n"
+        digest = hashlib.sha256(source).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            for extra in ("", "operator/.env.local", "reference-link"):
+                with self.subTest(extra=extra):
+                    path = Path(folder) / "source.tar.gz"
+                    with tarfile.open(path, "w:gz") as archive:
+                        manifest = digest + "  SOURCE_COMMIT\n"
+                        if extra:
+                            manifest += digest + "  " + extra + "\n"
+                            if extra == "reference-link":
+                                member = tarfile.TarInfo(prefix + "/" + extra)
+                                member.type = tarfile.LNKTYPE
+                                member.linkname = prefix + "/SOURCE_COMMIT"
+                                archive.addfile(member)
+                            else:
+                                add_member(archive, extra, source, prefix=prefix)
+                        add_member(archive, "SOURCE_COMMIT", source, prefix=prefix)
+                        add_member(archive, "FILES.sha256", manifest.encode(), prefix=prefix)
+                    if extra:
+                        with self.assertRaisesRegex(ValueError, "unexpected source archive member"):
+                            verify_source(path, "test-revision")
+                    else:
+                        self.assertEqual(verify_source(path, "test-revision"), 1)
 
 
 def write_image(path, predicate, labels=None):

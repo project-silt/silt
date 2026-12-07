@@ -1,0 +1,180 @@
+{
+  "command": "btcli sudo get-identity 1",
+  "clients": [
+    "11.0.1",
+    "11.3.8",
+    "11.3.9.dev0"
+  ],
+  "before": {
+    "started": "2026-12-05T18:44:30.201598+00:00",
+    "spec": 36,
+    "runtimeCodeHash": "0x831f0cd4a6be586c442f3704549b20c9e1f6066ebf9a6ee502b11a1f7686f9f7",
+    "genesis": "0x3694da946b830575e3372dfd339fe103014f9a9ce526f7ce5ea334447acf0695",
+    "commands": [
+      {
+        "command": "wallet create",
+        "format": "json"
+      },
+      {
+        "command": "transfer",
+        "format": "json",
+        "block": "0xbbb41db259e898d37882fc1bd4145e71eb6554eee8f12de391d412eb50639872",
+        "height": 35,
+        "extrinsic_hash": "0xae7f8905c9212a11ba8364fd56914eadef8d9dc4a1f50772ebeb0c8e923b8372",
+        "finalized": true,
+        "state": "finalized"
+      },
+      {
+        "command": "subnet create",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0x4c5996c719b0642a1484a69ac0590fa3470cfd9417a1d28765f8dc4a3167fc3c",
+        "height": 36,
+        "extrinsic_hash": "0xd1d0c60cb79b2b06abc90d4d9dda500fe37922e596698320a591ac4a3d59f463",
+        "finalized": true
+      }
+    ],
+    "checks": {
+      "atRegistration": {
+        "native": {
+          "additional": "abc",
+          "description": "First identity 雪",
+          "discord": "discord Ω",
+          "github_repo": "https://example.org/git",
+          "logo_url": "https://example.org/logo",
+          "subnet_contact": "operators@example.org",
+          "subnet_name": "Alpha Ω",
+          "subnet_url": "https://example.org"
+        },
+        "stock": {
+          "11.0.1": {
+            "error": "storage function SubtensorModule.SubnetIdentitiesV3 not found"
+          },
+          "11.3.8": {
+            "error": "storage function SubtensorModule.SubnetIdentitiesV3 not found"
+          },
+          "11.3.9.dev0": {
+            "error": "storage function SubtensorModule.SubnetIdentitiesV3 not found"
+          }
+        }
+      }
+    }
+  },
+  "after": {
+    "started": "2026-12-05T18:52:23.176326+00:00",
+    "spec": 36,
+    "runtimeCodeHash": "0x8565acb745e6ed1b59dafe63a5ce6e7e68a442145d6ec08990b15f3c7bdad0ae",
+    "genesis": "0xccc0898d4f67cc56acf9461f476c58e6e746b9b96823bc53bf4853c52e9a802a",
+    "commands": [
+      {
+        "command": "wallet create",
+        "format": "json"
+      },
+      {
+        "command": "transfer",
+        "format": "json",
+        "block": "0xf9b624657601c0c7d140e57bd65e2ac5eecacd375781d6dc1e4977b50078119b",
+        "height": 36,
+        "extrinsic_hash": "0x7f55fd1726c0a5958dd013ac27043f3079e95df2ec0ce7e7656d51b2b77647da",
+        "finalized": true,
+        "state": "finalized"
+      },
+      {
+        "command": "subnet create",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0xc67a793b3cc30b14653f3d9c3eb5afd22362edc6b359ba9c0932b9dcc42bb093",
+        "height": 38,
+        "extrinsic_hash": "0x3daf18faf9f245e4eacc02e60b8bb97fba2397cc9e6f82a4dc47cd5e6efad780",
+        "finalized": true
+      },
+      {
+        "command": "sudo set-identity",
+        "format": "json",
+        "block": "0x67bfef81de225e7545614af9e2f65defbfa74c34e99f425968e21425573b5c59",
+        "height": 43,
+        "extrinsic_hash": "0x1df6fae76f9a89f35e5d02ba40e5dc7795d18af72d5ee871c3b54f10bc103e4e",
+        "finalized": true
+      },
+      {
+        "command": "tx set-subnet-identity",
+        "format": "json",
+        "block": "0x7efe7b1f32fd79f7bb018a2686ec1cf57ebe165eb8421a22a27a34ac1519bc36",
+        "height": 51,
+        "extrinsic_hash": "0x526c96246cfc595459bfa70716c7382410aaff40f6e97ce4c5acb19ac144aea3",
+        "finalized": true
+      }
+    ],
+    "checks": {
+      "atRegistration": {
+        "native": {
+          "additional": "abc",
+          "description": "First identity 雪",
+          "discord": "discord Ω",
+          "github_repo": "https://example.org/git",
+          "logo_url": "https://example.org/logo",
+          "subnet_contact": "operators@example.org",
+          "subnet_name": "Alpha Ω",
+          "subnet_url": "https://example.org"
+        },
+        "stock": {
+          "11.0.1": {
+            "matchesNative": true
+          },
+          "11.3.8": {
+            "matchesNative": true
+          },
+          "11.3.9.dev0": {
+            "matchesNative": true
+          }
+        }
+      },
+      "afterPartialOwnerEdit": {
+        "native": {
+          "additional": "abc",
+          "description": "First identity 雪",
+          "discord": "discord Ω",
+          "github_repo": "https://example.org/git",
+          "logo_url": "https://example.org/logo",
+          "subnet_contact": "operators@example.org",
+          "subnet_name": "Edited 波",
+          "subnet_url": "https://example.org"
+        },
+        "stock": {
+          "11.0.1": {
+            "matchesNative": true
+          },
+          "11.3.8": {
+            "matchesNative": true
+          },
+          "11.3.9.dev0": {
+            "matchesNative": true
+          }
+        }
+      },
+      "afterReplacement": {
+        "native": {
+          "additional": "Cleared the rest",
+          "description": "",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "Final Ω",
+          "subnet_url": ""
+        },
+        "stock": {
+          "11.0.1": {
+            "matchesNative": true
+          },
+          "11.3.8": {
+            "matchesNative": true
+          },
+          "11.3.9.dev0": {
+            "matchesNative": true
+          }
+        }
+      }
+    }
+  }
+}

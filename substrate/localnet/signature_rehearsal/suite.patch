@@ -1,0 +1,256 @@
+diff --git a/substrate/clients/wallet/src/keys.rs b/substrate/clients/wallet/src/keys.rs
+index 587c5c2..b3caefe 100644
+--- a/substrate/clients/wallet/src/keys.rs
++++ b/substrate/clients/wallet/src/keys.rs
+@@ -47,7 +47,7 @@ fn read_key(path: &str) -> Result<Zeroizing<Vec<u8>>> {
+     fs::File::open(path)?
+         .take((FILE_LEN + 1) as u64)
+         .read_to_end(&mut data)?;
+-    if data.len() != 32 && (data.len() != FILE_LEN || !data.starts_with(MAGIC)) {
++    if data.len() != 32 && !(data.len() == 40 && data.starts_with(b"SLT87TST")) && (data.len() != FILE_LEN || !data.starts_with(MAGIC)) {
+         return Err("unrecognized wallet key file".into());
+     }
+     Ok(data)
+@@ -106,10 +106,8 @@ pub fn import_sr(uri: &str, password: &str, path: &Path) -> Result<Value> {
+
+ pub fn inspect(path: &str) -> Result<Value> {
+     let data = read_key(path)?;
+-    if data.len() == 32 {
+-        return Ok(identity(
+-            Signer::from_seed(data.as_slice().try_into()?).account(),
+-        ));
++    if data.len() == 32 || data.len() == 40 {
++        return Ok(identity(Signer::from_rehearsal_file(&data)?.account()));
+     }
+     Ok(sr_identity(data[MAGIC.len()..PUBLIC_END].try_into()?))
+ }
+@@ -132,8 +130,8 @@ pub fn sign(
+     payload: &[u8],
+ ) -> Result<(Account, Vote)> {
+     let mut data = read_key(path)?;
+-    if data.len() == 32 {
+-        let signer = Signer::from_seed(data.as_slice().try_into()?);
++    if data.len() == 32 || data.len() == 40 {
++        let signer = Signer::from_rehearsal_file(&data)?;
+         return Ok((signer.account(), signer.sign_action(genesis, payload)));
+     }
+     if password.is_empty() {
+diff --git a/substrate/clients/wallet/src/main.rs b/substrate/clients/wallet/src/main.rs
+index b2ff562..133d720 100644
+--- a/substrate/clients/wallet/src/main.rs
++++ b/substrate/clients/wallet/src/main.rs
+@@ -178,6 +178,22 @@ fn envelope(account: Account, genesis: [u8; 32], tx: SignedTx) -> Value {
+ fn run(args: Vec<String>) -> Result<Value> {
+     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+         ["keygen", path] => keygen(Path::new(path)),
++        ["rehearsal-keygen87", path] => {
++            let mut data = zeroize::Zeroizing::new([0u8; 40]);
++            data[..8].copy_from_slice(b"SLT87TST");
++            fs::File::open("/dev/urandom")?.read_exact(&mut data[8..])?;
++            keys::write_key(Path::new(path), data.as_slice())?;
++            Ok(identity(Signer::from_rehearsal_file(data.as_slice())?.account()))
++        }
++        ["rehearsal-rotation", path] => {
++            #[derive(serde::Deserialize)]
++            struct Rotation { stash: String, genesis: String, nonce: u64 }
++            let r: Rotation = input()?;
++            let signer = Signer::from_rehearsal_file(&zeroize::Zeroizing::new(fs::read(path)?))?;
++            let key = signer.account();
++            let payload = silt_runtime::staking::rotation_payload(&hash(&r.stash)?, &key, r.nonce);
++            Ok(json!({"key": key, "proof": signer.sign_action(&hash(&r.genesis)?, &payload)}))
++        }
+         ["import-sr25519", path] => {
+             let req: SrImport = input().map_err(|_| "expected a JSON object with uri and password on stdin")?;
+             keys::import_sr(&zeroize::Zeroizing::new(req.uri), &zeroize::Zeroizing::new(req.password), Path::new(path))
+diff --git a/substrate/consensus/Cargo.toml b/substrate/consensus/Cargo.toml
+index 7e42263..73b7dd4 100644
+--- a/substrate/consensus/Cargo.toml
++++ b/substrate/consensus/Cargo.toml
+@@ -11,7 +11,7 @@ std = ["codec/std", "serde/std", "scale-info/std"]
+
+ [dependencies]
+ codec = { package = "parity-scale-codec", version = "3.7.5", default-features = false, features = ["derive"] }
+-fips204 = { version = "=0.4.6", default-features = false, features = ["ml-dsa-65"] }
++fips204 = { version = "=0.4.6", default-features = false, features = ["ml-dsa-65", "ml-dsa-87"] }
+ scale-info = { version = "2.11.6", default-features = false, features = ["derive"] }
+ serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+ sha2 = { version = "=0.10.9", default-features = false }
+diff --git a/substrate/consensus/src/lib.rs b/substrate/consensus/src/lib.rs
+index c5f278c..f06a0f3 100644
+--- a/substrate/consensus/src/lib.rs
++++ b/substrate/consensus/src/lib.rs
+@@ -10,7 +10,7 @@ pub mod driver;
+ use alloc::collections::BTreeSet;
+ use alloc::vec::Vec;
+ use codec::{Decode, DecodeWithMemTracking, Encode};
+-use fips204::ml_dsa_65;
++use fips204::{ml_dsa_65, ml_dsa_87};
+ use fips204::traits::{SerDes, Verifier};
+ use scale_info::TypeInfo;
+ use serde::{Deserialize, Serialize};
+@@ -60,14 +60,27 @@ pub struct Proposal {
+ }
+
+ pub fn account_id(public_key: &[u8]) -> Account {
++    let tag: &[u8] = if public_key.len() == ml_dsa_87::PK_LEN {
++        b"silt-local-rehearsal/ML-DSA-87/account/v1"
++    } else {
++        b"silt-ml-dsa-65-account-v9\0"
++    };
+     let digest = Sha384::new()
+-        .chain_update(b"silt-ml-dsa-65-account-v9\0")
++        .chain_update(tag)
+         .chain_update(public_key)
+         .finalize();
+     digest[..32].try_into().expect("32 bytes")
+ }
+
+ fn verify_signature(domain: &[u8], message: &[u8], vote: &Vote) -> Result<Account, &'static str> {
++    if let Ok(pk) = <[u8; ml_dsa_87::PK_LEN]>::try_from(vote.public_key.as_slice()) {
++        let sig = vote.signature.as_slice().try_into().map_err(|_| "wrong ML-DSA-87 signature length")?;
++        let public = ml_dsa_87::PublicKey::try_from_bytes(pk).map_err(|_| "invalid ML-DSA-87 public key")?;
++        if !public.verify(message, sig, domain) {
++            return Err("invalid ML-DSA-87 signature");
++        }
++        return Ok(account_id(&pk));
++    }
+     let pk: [u8; 1952] = vote
+         .public_key
+         .as_slice()
+diff --git a/substrate/consensus/src/signing.rs b/substrate/consensus/src/signing.rs
+index 5fa2b99..e58ffb8 100644
+--- a/substrate/consensus/src/signing.rs
++++ b/substrate/consensus/src/signing.rs
+@@ -3,9 +3,14 @@ use fips204::traits::{KeyGen, Signer as _};
+ use std::io::Write;
+ use std::{fs, io, path::Path};
+
++enum PrivateKey {
++    Launch(ml_dsa_65::PrivateKey),
++    Rehearsal(ml_dsa_87::PrivateKey),
++}
++
+ pub struct Signer {
+     public_key: Vec<u8>,
+-    private_key: ml_dsa_65::PrivateKey,
++    private_key: PrivateKey,
+ }
+
+ impl Signer {
+@@ -13,8 +18,16 @@ impl Signer {
+         let (public, private_key) = ml_dsa_65::KG::keygen_from_seed(seed);
+         Self {
+             public_key: public.into_bytes().to_vec(),
+-            private_key,
++            private_key: PrivateKey::Launch(private_key),
++        }
++    }
++    // The rehearsal tag never occurs in the ordinary node's 32-byte seed format.
++    pub fn from_rehearsal_file(data: &[u8]) -> Result<Self, &'static str> {
++        if let Some(seed) = data.strip_prefix(b"SLT87TST").filter(|s| s.len() == 32) {
++            let (public, private) = ml_dsa_87::KG::keygen_from_seed(seed.try_into().unwrap());
++            return Ok(Self { public_key: public.into_bytes().to_vec(), private_key: PrivateKey::Rehearsal(private) });
+         }
++        Ok(Self::from_seed(data.try_into().map_err(|_| "unknown rehearsal key format")?))
+     }
+     pub fn account(&self) -> Account {
+         account_id(&self.public_key)
+@@ -22,13 +35,13 @@ impl Signer {
+     pub(crate) fn sign(&self, domain: &[u8], message: &[u8]) -> Vote {
+         // FIPS 204's deterministic mode uses the all-zero 32-byte optional
+         // randomness field. The signer still requires the private key.
+-        let sig = self
+-            .private_key
+-            .try_sign_with_seed(&[0; 32], message, domain)
+-            .expect("fixed valid ML-DSA context");
++        let sig = match &self.private_key {
++            PrivateKey::Launch(sk) => sk.try_sign_with_seed(&[0; 32], message, domain).unwrap().to_vec(),
++            PrivateKey::Rehearsal(sk) => sk.try_sign_with_seed(&[0; 32], message, domain).unwrap().to_vec(),
++        };
+         Vote {
+             public_key: self.public_key.clone(),
+-            signature: sig.to_vec(),
++            signature: sig,
+         }
+     }
+     pub fn sign_action(&self, genesis: &Hash, payload: &[u8]) -> Vote {
+diff --git a/substrate/runtime/src/sdk.rs b/substrate/runtime/src/sdk.rs
+index 195fab8..b150580 100644
+--- a/substrate/runtime/src/sdk.rs
++++ b/substrate/runtime/src/sdk.rs
+@@ -113,7 +113,8 @@ sdk_version!(28);
+ #[cfg(all(feature = "instant-exit-v29", not(feature = "equal-votes-v30")))]
+ sdk_version!(29);
+ #[cfg(feature = "equal-votes-v30")]
+-sdk_version!(30);
++// Disposable signature-rehearsal upgrade. No production release uses this version.
++sdk_version!(30087);
+ #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
+ compile_error!("select a single runtime release");
+
+diff --git a/substrate/runtime/src/sdk/participation.rs b/substrate/runtime/src/sdk/participation.rs
+index b0ae9af..a7e5cbd 100644
+--- a/substrate/runtime/src/sdk/participation.rs
++++ b/substrate/runtime/src/sdk/participation.rs
+@@ -12,13 +12,13 @@ pub const PARENT_COMMITS_INHERENT: [u8; 8] = *b"siltcmit";
+ /// limits before ML-DSA verification or any allocation proportional to input.
+ #[derive(Clone, Debug, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, TypeInfo)]
+ pub struct CommitVote {
+-    public_key: BoundedVec<u8, ConstU32<1952>>,
+-    signature: BoundedVec<u8, ConstU32<3309>>,
++    public_key: BoundedVec<u8, ConstU32<2592>>,
++    signature: BoundedVec<u8, ConstU32<4627>>,
+ }
+ impl TryFrom<Vote> for CommitVote {
+     type Error = &'static str;
+     fn try_from(vote: Vote) -> Result<Self, Self::Error> {
+-        if vote.public_key.len() != 1952 || vote.signature.len() != 3309 {
++        if !matches!((vote.public_key.len(), vote.signature.len()), (1952, 3309) | (2592, 4627)) {
+             return Err("invalid parent commit length");
+         }
+         Ok(Self {
+diff --git a/substrate/sdk-node/src/finality.rs b/substrate/sdk-node/src/finality.rs
+index 5af2057..58ba9a6 100644
+--- a/substrate/sdk-node/src/finality.rs
++++ b/substrate/sdk-node/src/finality.rs
+@@ -195,15 +195,12 @@ impl Voter {
+
+     fn open(key: &Path, journal: &Path, client: &Client) -> Result<Self> {
+         let metadata = key.metadata().map_err(|e| e.to_string())?;
+-        if !metadata.is_file() || metadata.len() != 32 || metadata.permissions().mode() & 0o077 != 0
++        if !metadata.is_file() || !matches!(metadata.len(), 32 | 40) || metadata.permissions().mode() & 0o077 != 0
+         {
+             return Err("validator key must be a private, owner-only 32-byte seed file".into());
+         }
+-        let seed: [u8; 32] = fs::read(key)
+-            .map_err(|e| e.to_string())?
+-            .try_into()
+-            .map_err(|_| "expected a 32-byte seed")?;
+-        let leader = Signer::from_seed(&seed);
++        let seed = fs::read(key).map_err(|e| e.to_string())?;
++        let leader = Signer::from_rehearsal_file(&seed).map_err(str::to_string)?;
+         let dir = journal.join(format!("{:x}", H256(leader.account())));
+         let marker = (b"silt-sdk/signing-journal/v1", leader.account()).encode();
+         if client
+@@ -236,7 +233,7 @@ impl Voter {
+             info.finalized_number,
+             |h| Self::canonical(client, h),
+         )?;
+-        let replica = Replica::new(Signer::from_seed(&seed), dir)?;
++        let replica = Replica::new(Signer::from_rehearsal_file(&seed).map_err(str::to_string)?, dir)?;
+         let voter = Self {
+             signing: Mutex::new((replica, retention)),
+             leader,
+diff --git a/substrate/sdk-node/src/saved_commits.rs b/substrate/sdk-node/src/saved_commits.rs
+index 1c04e6a..3ce53bc 100644
+--- a/substrate/sdk-node/src/saved_commits.rs
++++ b/substrate/sdk-node/src/saved_commits.rs
+@@ -59,7 +59,7 @@ pub(super) fn include(
+     view: u64,
+     vote: &Vote,
+ ) {
+-    if vote.public_key.len() != 1952 || vote.signature.len() != 3309 {
++    if !matches!((vote.public_key.len(), vote.signature.len()), (1952, 3309) | (2592, 4627)) {
+         return;
+     }
+     let key = silt_consensus::account_id(&vote.public_key);

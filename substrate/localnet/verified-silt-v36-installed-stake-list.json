@@ -1,0 +1,154 @@
+{
+  "description": "Unpublished Apple Silicon rc4 wheel, clean installation, signed practice subnet stake and sale, separate coldkey and all-wallet readbacks",
+  "wheel": {
+    "filename": "project_silt_cli-1.0.0rc4-py3-none-macosx_11_0_arm64.whl",
+    "sha256": "16e9749b6f417f8ff01ff18c4e03599fd882452f84a77b85e6606edbe21583a2",
+    "installedPackageFilesMatched": 19
+  },
+  "clientMembersMatchingCheckoutAtCheck": [
+    "sdk_custody.py",
+    "sdk_market_custody.py",
+    "sdk_wallet.py",
+    "silt_bittensor_wallet.py",
+    "silt_childkeys.py",
+    "silt_cli_guide.py",
+    "silt_cli_status.py",
+    "silt_market_pages.py",
+    "silt_nominations.py",
+    "silt_rewards.py",
+    "silt_subnet.py",
+    "silt_subtensor.py",
+    "silt_timed_grades.py",
+    "silt_weight_commits.py",
+    "silt_weights_cli.py",
+    "siltcli"
+  ],
+  "help": {
+    "commandHelp": 228,
+    "privateForwardedHelp": 0,
+    "bareMenus": 13
+  },
+  "receiptSha256": "eafcdebf50a8746e64510fe6cf5feaacf9ff54f5f66e3cb54819273322699c83",
+  "receipt": {
+    "scenario": "subnet-stake",
+    "passed": true,
+    "started": "2026-12-05T19:16:08.177290+00:00",
+    "commands": [
+      {
+        "command": "wallet create",
+        "format": "json"
+      },
+      {
+        "command": "wallet create",
+        "format": "json"
+      },
+      {
+        "command": "wallet show",
+        "format": "json"
+      },
+      {
+        "command": "transfer",
+        "format": "json",
+        "block": "0x41ead3c8a5c0ed1d0132945f57cb97289883658ba5be3b68ea0b7a1ecf6dbc62",
+        "height": 35,
+        "extrinsic_hash": "0xcbb315f377dfb82018a9d22c14b00f4e6758a5b12290a00db0bda4100eb471eb",
+        "finalized": true,
+        "state": "finalized"
+      },
+      {
+        "command": "transfer",
+        "format": "json",
+        "block": "0xf7a93b6bac23d7c9b97e8d79a1fcce1381913c4b16b74878010486e32e6f93a1",
+        "height": 36,
+        "extrinsic_hash": "0x00328f37be7a0d311a7421bf34ea16e44dd359e948313a52a7c382e9bc6e1597",
+        "finalized": true,
+        "state": "finalized"
+      },
+      {
+        "command": "subnet create",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0xf954ecd87d05d87665f226976a7550b1cbb6d74214cce95d5b2cd0176f3c2cb5",
+        "height": 37,
+        "extrinsic_hash": "0x8be9facc92f57fffd5e28fa708ad2319f17237cf5de0db6f349b982e9d3f5575",
+        "finalized": true
+      },
+      {
+        "command": "sudo start",
+        "format": "json",
+        "block": "0x8f5d2b85d2163c0e08f10d0adf6b80313919cfd9ac79bc852bc3a48501dd35dc",
+        "height": 38,
+        "extrinsic_hash": "0x649839ec3bb6bef453f53d2785403b37a8e55a4f642bace78245fc385139c94a",
+        "finalized": true
+      },
+      {
+        "command": "stake add",
+        "format": "json",
+        "state": "preview"
+      },
+      {
+        "command": "stake add",
+        "format": "json",
+        "block": "0xdc7e0d407afa54e718aca69adb32732ae294537610aac1f3856593a91b2ae82e",
+        "height": 48,
+        "extrinsic_hash": "0xdf292597ad7bb383c2a6d68994de387f841674721a6bbad3d45494c66ede09f0",
+        "finalized": true
+      },
+      {
+        "command": "stake list",
+        "format": "json",
+        "block": "0xdc7e0d407afa54e718aca69adb32732ae294537610aac1f3856593a91b2ae82e",
+        "height": 48,
+        "finalized": true
+      },
+      {
+        "command": "stake list",
+        "format": "json",
+        "block": "0x57b858023d6535bb393e5aa90278187a6f3199d3f87a6e592a6fb9a50bbe8353",
+        "height": 49,
+        "finalized": true
+      },
+      {
+        "command": "stake remove",
+        "format": "json",
+        "block": "0x4970547eea1a000033a7c7dab1c25b5bfb21fabd1389d445a254cc7a9729e9ba",
+        "height": 50,
+        "extrinsic_hash": "0x99a31c37039fad7d1bc4399c9fdfbe51631fa09098f9e0f4ceab37146d41566f",
+        "finalized": true
+      }
+    ],
+    "checks": {
+      "fundedStake": {
+        "emptyBookBlock": 44,
+        "netuid": 1,
+        "buy": "0xdc7e0d407afa54e718aca69adb32732ae294537610aac1f3856593a91b2ae82e",
+        "sell": "0x4970547eea1a000033a7c7dab1c25b5bfb21fabd1389d445a254cc7a9729e9ba",
+        "boughtAlpha": 10000000,
+        "soldAlpha": 4000000,
+        "saleProceeds": 2000000,
+        "redeemableChangeOnBuy": 10000000,
+        "redeemableChangeOnSale": -4000000,
+        "workKeyAndStablePoolAgree": true,
+        "listingBlock": "0xdc7e0d407afa54e718aca69adb32732ae294537610aac1f3856593a91b2ae82e",
+        "allWalletsBlock": "0x57b858023d6535bb393e5aa90278187a6f3199d3f87a6e592a6fb9a50bbe8353",
+        "listedPosition": {
+          "netuid": 1,
+          "symbol": "BOOK",
+          "coldkey": "5Cbv6hhaQYDL4rk3ASx6xTBnrSpdJ4ZogxNr7yAFMtjn3Aar",
+          "hotkey": "5FYQHk941udF8BYcba5KvYJYx8bqwdm4Lt7du8MkBDXV31dS",
+          "operator": "5EchDxADePWyrVZc8zeDFiXGMXuFNi7neRa3eYiPZxJeyurz",
+          "stakeGrains": 10000000,
+          "registered": true,
+          "bestBidValueGrains": 5000000
+        }
+      }
+    },
+    "genesis": "0xdb3131fd39d78befa568831fb2bacd592c183d3329620b1a0a34c58855fc55e9",
+    "image": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+    "genesisDifficulty": 600000,
+    "firstElectionHeight": 20,
+    "terminalMiningHeight": 32,
+    "spec": 36,
+    "runtimeCodeHash": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119"
+  }
+}

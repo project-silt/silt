@@ -75,7 +75,7 @@ impl ViewClock {
         Ok(())
     }
 
-    fn record(&mut self, who: Account, view: u64) {
+    pub(super) fn record(&mut self, who: Account, view: u64) {
         let previous = self.seen.entry(who).or_default();
         *previous = (*previous).max(view);
     }
@@ -93,7 +93,7 @@ impl ViewClock {
         let mut tally = BTreeMap::<u64, u128>::new();
         let mut total = 0;
         for (account, weight) in committee.members {
-            let weight = u128::from(*weight);
+            let weight = committee.voting_power(*weight);
             total += weight;
             if let Some(view) = self.seen.get(account) {
                 *tally.entry(*view).or_default() += weight;
@@ -175,6 +175,7 @@ mod tests {
         let keys = [1, 2, 3, 4].map(|i| Signer::from_seed(&[i; 32]));
         let members = keys.each_ref().map(|s| (s.account(), 1));
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 3,
             min_stake: 0,
@@ -242,6 +243,23 @@ mod tests {
     }
 
     #[test]
+    fn equal_vote_retries_use_seats_even_if_the_largest_signer_is_unreachable() {
+        let instance = Instance { genesis: [1; 32], anchor: [2; 32], height: 3 };
+        let mut slot = None;
+        let clock = ViewClock::current(&mut slot, &instance, 0, None, Path::new("unused")).unwrap();
+        let members = [([1; 32], 100), ([2; 32], 1), ([3; 32], 1), ([4; 32], 1)];
+        let committee = Committee { equal_votes: true, members: &members, min_signers: 3, min_stake: 3 };
+        let view = FIRST_LOGICAL_VIEW;
+        clock.record([2; 32], view);
+        assert_eq!(clock.thresholds(&committee), (0, 0));
+        clock.record([3; 32], view);
+        assert_eq!(clock.thresholds(&committee), (view, 0));
+        clock.record([4; 32], view);
+        assert_eq!(clock.thresholds(&committee), (view, view));
+        assert_eq!(clock.thresholds(&Committee { equal_votes: false, ..committee }), (0, 0));
+    }
+
+    #[test]
     fn relay_and_entry_use_strict_backing_thresholds() {
         let instance = Instance {
             genesis: [1; 32],
@@ -252,6 +270,7 @@ mod tests {
         let state = ViewClock::current(&mut slot, &instance, 0, None, Path::new("unused")).unwrap();
         let members = [([1; 32], 30), ([2; 32], 30), ([3; 32], 29), ([4; 32], 1)];
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 3,
             min_stake: 60,

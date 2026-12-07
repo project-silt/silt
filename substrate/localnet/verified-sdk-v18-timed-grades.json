@@ -1,0 +1,50 @@
+{
+  "scope": "Single-signer Docker localnet, separate funded relay, recorded Quicknet round",
+  "genesis": "0x1b39444b183a38b3e79c06f028c61d39d8b2c69447cfb29050432a5e3a1a9c32",
+  "image": "sha256:a8c8e36c3d53deef5c6365d6f3fdb8d9f50853b2c6eeeae93cba275c11cce135",
+  "runtime": 18,
+  "registration": {
+    "height": 38,
+    "block": "0x27e9fe6204ab9920a55164dff81f63bf30bf0980538da6b2ad3cd5477b625d02",
+    "extrinsic_hash": "0x8f17095dd355d03ddfc1afcd6af26dc9492659a809d595bec2d6e7eba4daa46b"
+  },
+  "limits": {
+    "min_allowed_weights": 2,
+    "max_weights_limit": 32768,
+    "weights_rate_limit": 6
+  },
+  "rejections": [
+    "fewer registered UIDs",
+    "maximum per-UID share",
+    "cooldown"
+  ],
+  "publicGrade": {
+    "height": 49,
+    "block": "0x21775366b1ae110792fdf6dff7c3278f2f8ebbba44efd3475fe189700bb61b49",
+    "extrinsic_hash": "0x2193b85f7ced5d6f232b27827e5e14f0a88c02f2e38bda90724ded2666c46ecc"
+  },
+  "commit": {
+    "height": 56,
+    "block": "0x57ab85682396af4ac8a82a0cd7fe867c6cf674d5608539522a7693dc58565de7",
+    "extrinsic_hash": "0x321067d49fb22cc4e1edf844f2490adb74371a47f13b8ffa9dad9dec974a4c7f"
+  },
+  "workerMethodForBoth": "SiltSubtensor.set_weights",
+  "walletProjectedQuicknetRound": 34433141,
+  "quicknetRound": 1000,
+  "relay": {
+    "height": 64,
+    "block": "0x16317c81dd67e891352240e880e40aeeb7eb050c5d83d964f57512b113c9c9f5",
+    "nonce": 2,
+    "feeGrains": 1000000
+  },
+  "checkedValidatorKeyOffline": true,
+  "disposableGraderKeyRemoved": true,
+  "missingPulseRetainedEnvelope": true,
+  "replayChangedFeeOrNonce": false,
+  "netuid": 1,
+  "payoutThrough": 70,
+  "minerIncomeGrains": {
+    "uid1": 410000000,
+    "uid2": 410000000
+  }
+}

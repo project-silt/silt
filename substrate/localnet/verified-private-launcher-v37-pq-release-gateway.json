@@ -1,0 +1,233 @@
+{
+  "scope": "Ordinary local silt-testnet up; native CLI, host RPC and enrolled peer TLS",
+  "genesis": "0xed7cd0df5bb982af43939d263100cdc5282d0be304987ed80d62d041d72d99ca",
+  "runtime": {
+    "specName": "silt-pq",
+    "specVersion": 37
+  },
+  "image": "sha256:6749b44ef168ad26e449d7a1fa71e0c04ad322101d2ca7dfe17be30697e2b7fe",
+  "verifiedReferenceOperator": "sha256:33625b749773571a6db688295a81347bfde99b865e4d45f5412dd922797b5270",
+  "artifactSha256": {
+    "/usr/local/bin/silt-sdk-node": "5666d7d5b9b200943293b931dbe1dad629f38b01827668dc288f6f7f4d7b123e",
+    "/usr/local/share/silt/runtime.wasm": "9a5c07dd5651366be7d352661dd503debe18fe9e18388f4a14c3d9904c85b84e",
+    "/usr/local/bin/silt-wallet": "f7825c1c013f4c58601415f0aea27ca87cae18a33d2ff14ba0f877bfa7c90787",
+    "/usr/local/bin/silt-pq-rpc": "4013dd805186ba3f0caa6f0e71bddbdf9eda8a7c8643ed68790656017c58fcf6"
+  },
+  "gatewayOriginSha256": {
+    "/usr/local/bin/silt-pq-origin": "c1bbf91ff93e4442a67323fa8958ce654145b1b3783a2125a989a50f170fbfd8"
+  },
+  "installedOperatorCli": {
+    "image": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+    "sourceMounts": 0,
+    "phase": "PoS",
+    "finalized": {
+      "height": 169,
+      "hash": "0x35b7936998fa187575c6a5c62853daadec4b276699bfaddc6de1b77574d68440"
+    }
+  },
+  "gatewayVersions": {
+    "haproxy": "HAProxy version 3.0.11-1+deb13u5 2026/11/18 - https://haproxy.org/",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)"
+  },
+  "deployedWasmSha256": "9a5c07dd5651366be7d352661dd503debe18fe9e18388f4a14c3d9904c85b84e",
+  "gatewayImage": "sha256:5b7808c36a7295b09159c75077b6d2d9a9056aa89a37cb965aa90ed5a7f3e172",
+  "genesisRawSpecSha256": "58aede5e286fdf1f92625ea6d308069b517889d998c7253b5c7312075db8afb9",
+  "electedCount": 4,
+  "firstStaking": {
+    "height": 33,
+    "hash": "0x50505d9c6d1ce6d915c66aadc1343be2543892f38230cfde649d1369c4b1a733"
+  },
+  "nodes": [
+    {
+      "role": "v1",
+      "running": true,
+      "best": 168,
+      "finalized": 168,
+      "peers": 4,
+      "address": "5Co9CjbpU6NG29CB9psbKTtGsUxqSgfBgshnHK1J9YP6LArF"
+    },
+    {
+      "role": "v2",
+      "running": true,
+      "best": 168,
+      "finalized": 168,
+      "peers": 4,
+      "address": "5D5isCMnAiRKtKfp2yNsuU9NjMXryYUchpnqaKJu92oPBnb9"
+    },
+    {
+      "role": "v3",
+      "running": true,
+      "best": 168,
+      "finalized": 168,
+      "peers": 4,
+      "address": "5GfmYYsnYvM6Ucj1UJnaGttJWot3PLStuWDdYw39P6qJoZ8Q"
+    },
+    {
+      "role": "v4",
+      "running": true,
+      "best": 168,
+      "finalized": 168,
+      "peers": 4,
+      "address": "5En8tvraCtAEsxYm3SdzrRirf6FvjhS6wvbHAbiwJdTXDG2Z"
+    },
+    {
+      "role": "observer",
+      "running": true,
+      "best": 168,
+      "finalized": 168,
+      "peers": 4,
+      "address": null
+    }
+  ],
+  "authenticatedCliFinalized": {
+    "height": 169,
+    "hash": "0x35b7936998fa187575c6a5c62853daadec4b276699bfaddc6de1b77574d68440"
+  },
+  "walletEndpoint": "https://127.0.0.1:23945/",
+  "walletPinPemSha256": "c212ea9f5835275af08de39f3ed4ee31b121d462190639235de2b0bafd9b2c02",
+  "negotiated": {
+    "tls": "1.3",
+    "exchange": "X25519MLKEM768",
+    "signature": "mldsa65",
+    "authenticatedPeerDirections": [
+      [
+        "v1",
+        "v2"
+      ],
+      [
+        "v1",
+        "v3"
+      ],
+      [
+        "v1",
+        "v4"
+      ],
+      [
+        "v1",
+        "observer"
+      ],
+      [
+        "v2",
+        "v1"
+      ],
+      [
+        "v2",
+        "v3"
+      ],
+      [
+        "v2",
+        "v4"
+      ],
+      [
+        "v2",
+        "observer"
+      ],
+      [
+        "v3",
+        "v1"
+      ],
+      [
+        "v3",
+        "v2"
+      ],
+      [
+        "v3",
+        "v4"
+      ],
+      [
+        "v3",
+        "observer"
+      ],
+      [
+        "v4",
+        "v1"
+      ],
+      [
+        "v4",
+        "v2"
+      ],
+      [
+        "v4",
+        "v3"
+      ],
+      [
+        "v4",
+        "observer"
+      ],
+      [
+        "observer",
+        "v1"
+      ],
+      [
+        "observer",
+        "v2"
+      ],
+      [
+        "observer",
+        "v3"
+      ],
+      [
+        "observer",
+        "v4"
+      ]
+    ]
+  },
+  "refusals": {
+    "peerClassicalExchange": "handshake failure",
+    "peerClassicalSignature": "handshake failure",
+    "peerNoClientIdentity": "certificate required",
+    "peerWrongEnrolledIdentity": "unknown ca",
+    "walletClassicalExchange": "handshake failure",
+    "walletClassicalSignature": "handshake failure",
+    "walletWrongPin": "certificate verification failed",
+    "walletPlainHTTP": 400
+  },
+  "nativePortsRefusedFromBridge": [
+    9944,
+    30333
+  ],
+  "topology": [
+    {
+      "role": "v1",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "v2",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "v3",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "v4",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "observer",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {
+        "23945/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "23945"
+          }
+        ]
+      }
+    }
+  ]
+}

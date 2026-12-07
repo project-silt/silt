@@ -23,6 +23,58 @@ fn apply(height: u32, tx: &SignedTx) -> Result<bool, String> {
     Ok(crate::economy::receipts().last().unwrap().error.is_none())
 }
 
+fn fund_service_actors(provider: &Signer, buyer: &Signer, asset: &AssetId) {
+    crate::add_balance(&provider.account(), 2 * GRAIN_UNIT).unwrap();
+    let rules = Rules {
+        policy: Policy::Dot,
+        admission: Admission::Open,
+        split: Split {
+            miner: 10_000,
+            owner: 0,
+            reviewers: 0,
+        },
+    };
+    let input: BoundedVec<i32, ConstU32<64>> = vec![1].try_into().unwrap();
+    let call = |who: &Signer, h, c| subnets::dispatch(&who.account(), &NETWORK, h, &c).unwrap();
+    call(
+        provider,
+        1,
+        SubnetCall::Register {
+            id: asset.clone(),
+            rules,
+            fixed: true,
+            lot_size: 1000,
+            max_burn: GRAIN_UNIT,
+            bootstrap_miner: None,
+        },
+    );
+    call(
+        provider,
+        2,
+        SubnetCall::Open {
+            id: asset.clone(),
+            version: 1,
+            worker: buyer.account(),
+            deadline: 4,
+            bounty: 0,
+            fee_per_vote: 0,
+            assignment: Assignment::Dot {
+                left: input.clone(),
+                right: input,
+            },
+        },
+    );
+    call(
+        buyer,
+        3,
+        SubnetCall::Submit {
+            id: asset.clone(),
+            task: 1,
+            output: Output::Integer(1),
+        },
+    );
+}
+
 #[test]
 fn same_order_delivery_and_refund_in_both_orders_on_both_sides_of_deadline() {
     let provider = Signer::from_seed(&[1; 32]);
@@ -35,55 +87,7 @@ fn same_order_delivery_and_refund_in_both_orders_on_both_sides_of_deadline() {
     before.execute_with(|| {
         EconomyEnabled::<Runtime>::put(true);
         TerminalPow::<Runtime>::put([3; 32]);
-        crate::add_balance(&provider.account(), 2 * GRAIN_UNIT).unwrap();
-        let rules = Rules {
-            policy: Policy::Dot,
-            admission: Admission::Open,
-            split: Split {
-                miner: 10_000,
-                owner: 0,
-                reviewers: 0,
-            },
-        };
-        let input: BoundedVec<i32, ConstU32<64>> = vec![1].try_into().unwrap();
-        let call = |who: &Signer, h, c| subnets::dispatch(&who.account(), &NETWORK, h, &c).unwrap();
-        call(
-            &provider,
-            1,
-            SubnetCall::Register {
-                id: asset.clone(),
-                rules,
-                fixed: true,
-                lot_size: 1000,
-                max_burn: GRAIN_UNIT,
-                bootstrap_miner: None,
-            },
-        );
-        call(
-            &provider,
-            2,
-            SubnetCall::Open {
-                id: asset.clone(),
-                version: 1,
-                worker: buyer.account(),
-                deadline: 4,
-                bounty: 0,
-                fee_per_vote: 0,
-                assignment: Assignment::Dot {
-                    left: input.clone(),
-                    right: input,
-                },
-            },
-        );
-        call(
-            &buyer,
-            3,
-            SubnetCall::Submit {
-                id: asset.clone(),
-                task: 1,
-                output: Output::Integer(1),
-            },
-        );
+        fund_service_actors(&provider, &buyer, &asset);
         assert_eq!(
             apply(
                 4,
@@ -215,4 +219,65 @@ fn same_order_delivery_and_refund_in_both_orders_on_both_sides_of_deadline() {
             });
         }
     }
+}
+
+#[cfg(feature = "private-fee-v38")]
+#[test]
+fn cold_prepaid_refund_rejects_early_and_duplicate_claims_without_charging() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        EconomyEnabled::<Runtime>::put(true);
+        crate::sdk::transactions::Enabled::<Runtime>::put(true);
+        TerminalPow::<Runtime>::put(NETWORK);
+        let provider_key = Signer::from_seed(&[81; 32]);
+        let provider = provider_key.account();
+        let buyer = Signer::from_seed(&[82; 32]);
+        let buyer_id = buyer.account();
+        let asset: AssetId = b"SCI".to_vec().try_into().unwrap();
+        let order = object_id(&NETWORK, &buyer_id, 0, true);
+        let old_reserve = 1_000_000_u64;
+        let price = 17;
+        let deadline = 7;
+        fund_service_actors(&provider_key, &buyer, &asset);
+        debit_free(&provider, old_reserve).unwrap();
+        subnets::debit(&asset, &buyer_id, price).unwrap();
+        let provider_free = Free::<Runtime>::get(provider);
+        let buyer_tokens = subnets::balance(&asset, &buyer_id);
+        // The order's v37 SCALE row contains the actual reservation, independent of the new fee.
+        Purchases::insert(order, Purchase {
+            offer: [4; 32], provider, buyer: buyer_id, asset: asset.clone(),
+            price, request: vec![1; 48].try_into().unwrap(), deadline, refund_fee: old_reserve,
+        });
+        Sponsors::put(old_reserve);
+        Escrow::insert(&asset, price);
+        NextNonce::<Runtime>::insert(buyer_id, 1);
+        let call = ServiceCall::Refund { order };
+        let refund = signed(&buyer, 1, FeePayment::Service, call.clone());
+        let reject = |height, tx: &SignedTx, reason: &str| {
+            let root = sp_io::storage::root(sp_runtime::StateVersion::V1);
+            assert_eq!(apply(height, tx), Err(reason.into()));
+            assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), root);
+        };
+        reject(deadline - 1, &refund, "refund unavailable");
+        reject(deadline, &refund, "refund unavailable");
+        assert!(crate::economy::receipts().is_empty());
+        assert_eq!((native_escrow(), token_escrow(&asset)), (old_reserve, price));
+        assert_eq!(NextNonce::<Runtime>::get(buyer_id), 1);
+
+        assert_eq!(apply(deadline + 1, &refund), Ok(true));
+        let receipt = crate::economy::receipts().pop().unwrap();
+        assert_eq!((receipt.account, receipt.nonce, receipt.fee), (buyer_id, 1, BASE_FEE));
+        assert!(purchase(&order).is_none());
+        assert_eq!((native_escrow(), token_escrow(&asset)), (0, 0));
+        assert_eq!(Free::<Runtime>::get(provider), provider_free + old_reserve - BASE_FEE);
+        assert_eq!(Free::<Runtime>::get(buyer_id), 0);
+        assert_eq!(subnets::balance(&asset, &buyer_id), buyer_tokens + price);
+        assert_eq!(NextNonce::<Runtime>::get(buyer_id), 2);
+
+        reject(deadline + 2, &refund, "invalid account nonce");
+        let duplicate = signed(&buyer, 2, FeePayment::Service, call);
+        reject(deadline + 2, &duplicate, "unknown purchase");
+        assert_eq!(crate::economy::receipts().len(), 1);
+        assert_eq!(NextNonce::<Runtime>::get(buyer_id), 2);
+        assert_eq!(Free::<Runtime>::get(provider) + receipt.fee, provider_free + old_reserve);
+    });
 }

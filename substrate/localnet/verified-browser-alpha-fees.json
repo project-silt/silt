@@ -1,0 +1,711 @@
+{
+  "scope": "Brave on a temporary one-validator NPoS SDK v11 Docker chain. Transactions use ML-DSA wallets holding GAMMA and no initial SILT. Amounts are integer grains unless labeled. Maker prices are SILT grains per 1,000-grain GAMMA lot. Each UI receipt and account delta was checked independently with the native SDK against finalized block state. No pre-existing localnet or accounts were used.",
+  "extensionVersion": "0.4.0",
+  "genesis": "0x13f25a2cd934a864c9dfb6aef5c74b90fda3d07f0be382dbdf3e59b2bdace97a",
+  "holder": "5E57FCeEf5KXcq3BUNsn8wxyScW5JEKXEEz5GEi4mzyC8pyG",
+  "runtime": 11,
+  "originalBook": [
+    {
+      "gamma": "0.002",
+      "siltPerGamma": "0.133"
+    },
+    {
+      "gamma": "0.00686",
+      "siltPerGamma": "0.107"
+    }
+  ],
+  "initialSilt": 0,
+  "initialGamma": 500000000,
+  "feeSilt": 1000000,
+  "lotGamma": 1000,
+  "actions": [
+    {
+      "operation": "delegate",
+      "tx": "21a1bc590231eb9a3684e76f801a55ba039bf48a02dca14a83da143814969f51",
+      "extrinsicHash": "0x7017269b14686b1bf57aa29279b216f366485184a1d0ed82da26ee0d61dd0b19",
+      "height": 88,
+      "block": "0xf0a1c0e13cfbb6a9b49efff4904d68a6cd7c441c1cf418e59ceb078b85f634f7",
+      "before": {
+        "silt": 0,
+        "gamma": 500000000,
+        "nonce": 0,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "0",
+        "withdrawn": "0",
+        "bids": [
+          {
+            "id": 1,
+            "quantity": 2000000,
+            "price": 133
+          },
+          {
+            "id": 2,
+            "quantity": 6860000,
+            "price": 107
+          }
+        ],
+        "asks": []
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 391140000,
+        "nonce": 1,
+        "stake": 99999999,
+        "shares": "487791217054904863970913531",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [],
+        "asks": []
+      },
+      "fee": 1000000,
+      "gammaSold": 8860000,
+      "siltChange": 20,
+      "signedReview": [
+        "Amount",
+        "0.1 GAMMA",
+        "Validator",
+        "5CzZLw4ytkP85zJEXuHWareY8nrYjs6MwahSq6kiYG7Fkhkw",
+        "Published commission",
+        "4.999%",
+        "Validator admission",
+        "The subnet checks eligibility at inclusion. A rejected stake can still incur the network fee.",
+        "Network fee",
+        "0.001 SILT",
+        "Sell for fee",
+        "0.00886 GAMMA maximum",
+        "Minimum price per GAMMA",
+        "0.107 SILT",
+        "SILT change at quote",
+        "0.00000002 SILT",
+        "Fee quote valid through",
+        "Block 119",
+        "Account",
+        "5E57FCeEf5KXcq3BUNsn8wxyScW5JEKXEEz5GEi4mzyC8pyG",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "87"
+      ],
+      "browserReceipt": {
+        "assetSold": "8860000",
+        "block": "0xf0a1c0e13cfbb6a9b49efff4904d68a6cd7c441c1cf418e59ceb078b85f634f7",
+        "error": null,
+        "fee": "1000000",
+        "feeTicker": "GAMMA",
+        "height": 88,
+        "nativeChange": "20",
+        "operation": "delegate",
+        "quantity": "100000000",
+        "ticker": "GAMMA"
+      },
+      "nativeFeeQuoteFills": [
+        {
+          "maker_id": 1,
+          "price": 133,
+          "quantity": 2000000
+        },
+        {
+          "maker_id": 2,
+          "price": 107,
+          "quantity": 6860000
+        }
+      ]
+    },
+    {
+      "operation": "ask",
+      "tx": "2a1d0f323debbe5d84eba9fc2b0da71894dc0e352ed5c289d76204d15d256684",
+      "extrinsicHash": "0x57de1692c62b954851a85653a0432623a0579633354e3602b07b208cae24b5f0",
+      "height": 110,
+      "block": "0x5d8a3e8b0d89d52e474ea12ac78402261a98c67ff1feaaaa75e6665bf14f5266",
+      "before": {
+        "silt": 20,
+        "gamma": 391140000,
+        "nonce": 1,
+        "stake": 116879445,
+        "shares": "487791217054904863970913531",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [
+          {
+            "id": 3,
+            "quantity": 10000000,
+            "price": 100
+          }
+        ],
+        "asks": []
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 0,
+        "nonce": 2,
+        "stake": 116879445,
+        "shares": "487791217054904863970913531",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "fee": 1000000,
+      "gammaSold": 10000000,
+      "siltChange": 0,
+      "signedReview": [
+        "Quantity",
+        "0.38114 GAMMA",
+        "Limit price per GAMMA",
+        "0.2 SILT",
+        "Value at limit price",
+        "0.076228 SILT",
+        "Network fee",
+        "0.001 SILT",
+        "Sell for fee",
+        "0.01 GAMMA maximum",
+        "Minimum price per GAMMA",
+        "0.1 SILT",
+        "SILT change at quote",
+        "0 SILT",
+        "Fee quote valid through",
+        "Block 141",
+        "Account",
+        "5E57FCeEf5KXcq3BUNsn8wxyScW5JEKXEEz5GEi4mzyC8pyG",
+        "Network",
+        "Silt Personal Localnet",
+        "Quoted at block",
+        "109"
+      ],
+      "browserReceipt": {
+        "assetSold": "10000000",
+        "block": "0x5d8a3e8b0d89d52e474ea12ac78402261a98c67ff1feaaaa75e6665bf14f5266",
+        "error": null,
+        "fee": "1000000",
+        "feeTicker": "GAMMA",
+        "height": 110,
+        "nativeChange": "0",
+        "operation": "ask",
+        "quantity": "381140000",
+        "ticker": "GAMMA"
+      },
+      "nativeFeeQuoteFills": [
+        {
+          "maker_id": 3,
+          "price": 100,
+          "quantity": 10000000
+        }
+      ]
+    },
+    {
+      "operation": "undelegate",
+      "tx": "99d709310a16832421d093702be0aea9917bbb89eb413898f451d1d4f23a87f3",
+      "extrinsicHash": "0x6774c80c89586435131f0b30d2c7fd697bd5bb815e1c4d0179a45229659eccb7",
+      "height": 112,
+      "block": "0xfc3fb7d355b768c6533378ab55ee97cda4af5fd1d535195f4515f3fdd1e71184",
+      "before": {
+        "silt": 20,
+        "gamma": 0,
+        "nonce": 2,
+        "stake": 119943045,
+        "shares": "487791217054904863970913531",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [
+          {
+            "id": 5,
+            "quantity": 10000000,
+            "price": 100
+          }
+        ],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 109943045,
+        "nonce": 3,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "100000000",
+        "withdrawn": "119943045",
+        "bids": [],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "fee": 1000000,
+      "gammaSold": 10000000,
+      "siltChange": 0,
+      "signedReview": [
+        "Amount",
+        "0.119943045 GAMMA",
+        "Validator",
+        "5CzZLw4ytkP85zJEXuHWareY8nrYjs6MwahSq6kiYG7Fkhkw",
+        "Published commission",
+        "4.999%",
+        "Position",
+        "Withdraw all shares at execution",
+        "Network fee",
+        "0.001 SILT",
+        "Sell from withdrawal",
+        "0.01 GAMMA maximum",
+        "Minimum price per GAMMA",
+        "0.1 SILT",
+        "SILT change at quote",
+        "0 SILT",
+        "Fee quote valid through",
+        "Block 143",
+        "Redeem from stake",
+        "0.119943045 GAMMA",
+        "Receive after fee",
+        "0.109943045 GAMMA",
+        "Account",
+        "5E57FCeEf5KXcq3BUNsn8wxyScW5JEKXEEz5GEi4mzyC8pyG",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "111"
+      ],
+      "browserReceipt": {
+        "assetSold": "10000000",
+        "block": "0xfc3fb7d355b768c6533378ab55ee97cda4af5fd1d535195f4515f3fdd1e71184",
+        "error": null,
+        "fee": "1000000",
+        "feeTicker": "GAMMA",
+        "height": 112,
+        "nativeChange": "0",
+        "operation": "undelegate",
+        "quantity": "119943045",
+        "ticker": "GAMMA"
+      },
+      "nativeFeeQuoteFills": [
+        {
+          "maker_id": 5,
+          "price": 100,
+          "quantity": 10000000
+        }
+      ]
+    },
+    {
+      "operation": "configure",
+      "tx": "c9ad6ce0d5351986d39ea6e035ca9f8a3f423d5a302428d6faf729e03b85d1f0",
+      "extrinsicHash": "0x77e8406ddb29688f9e1eab4d93d5283bbe469a053ed3a3dbb3f74407f6b4a83b",
+      "height": 114,
+      "block": "0x70748ee8e886d500b8eed9a8b9a9cb85b0657c74caf9ffacb7f3ff31aefc8c8b",
+      "before": {
+        "silt": 20,
+        "gamma": 109943045,
+        "nonce": 3,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "100000000",
+        "withdrawn": "119943045",
+        "bids": [
+          {
+            "id": 6,
+            "quantity": 10000000,
+            "price": 100
+          }
+        ],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 99943045,
+        "nonce": 4,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "100000000",
+        "withdrawn": "119943045",
+        "bids": [],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "fee": 1000000,
+      "gammaSold": 10000000,
+      "siltChange": 0,
+      "signedReview": [
+        "Network",
+        "Silt Personal Localnet",
+        "Genesis",
+        "0x13f25a2cd934a864c9dfb6aef5c74b90fda3d07f0be382dbdf3e59b2bdace97a",
+        "From",
+        "5E57FCeEf5KXcq3BUNsn8wxyScW5JEKXEEz5GEi4mzyC8pyG",
+        "Account nonce",
+        "3",
+        "Network fee",
+        "0.001 SILT",
+        "Sell for fee",
+        "0.01 GAMMA maximum",
+        "Minimum price per GAMMA",
+        "0.1 SILT",
+        "SILT change at quote",
+        "0 SILT",
+        "Fee quote valid through",
+        "Block 145",
+        "Alpha",
+        "GAMMA",
+        "Staking rewards",
+        "10%",
+        "Price per whole alpha",
+        "0.2 SILT",
+        "Price per lot",
+        "200 SILT grains",
+        "Market lot",
+        "0.000001 GAMMA",
+        "Cap per purchase",
+        "0.1 SILT"
+      ],
+      "browserReceipt": {
+        "assetSold": "10000000",
+        "block": "0x70748ee8e886d500b8eed9a8b9a9cb85b0657c74caf9ffacb7f3ff31aefc8c8b",
+        "error": null,
+        "fee": "1000000",
+        "feeTicker": "GAMMA",
+        "height": 114,
+        "nativeChange": "0"
+      },
+      "nativeFeeQuoteFills": [
+        {
+          "maker_id": 6,
+          "price": 100,
+          "quantity": 10000000
+        }
+      ]
+    }
+  ],
+  "refusals": [
+    {
+      "case": "emptyBook",
+      "submissions": 0,
+      "attempt": "stake 0.1 GAMMA",
+      "message": "There are not enough funded bids from other accounts to cover the fee in GAMMA.",
+      "signButtonVisible": false,
+      "firstBlock": 92,
+      "firstHash": "0xe4ac588f8eb4efbaa640f336d0c3a992f121143dd0b8381e680a7a27f1559fca",
+      "lastBlock": 94,
+      "lastHash": "0x40e6f59f97d4b2ed1bbe03be98b9679a024ee2aae2627820a230ff0a7323acc3",
+      "before": {
+        "silt": 20,
+        "gamma": 391140000,
+        "nonce": 1,
+        "stake": 103619932,
+        "shares": "487791217054904863970913531",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [],
+        "asks": []
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 391140000,
+        "nonce": 1,
+        "stake": 103619932,
+        "shares": "487791217054904863970913531",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [],
+        "asks": []
+      }
+    },
+    {
+      "case": "removedAfterReview",
+      "attempt": "stake 0.01 GAMMA",
+      "message": "There are not enough funded bids from other accounts to cover the fee in GAMMA.",
+      "bidCancelledAt": 118,
+      "submissions": 0,
+      "firstBlock": 118,
+      "firstHash": "0x0f3e201382fb91474a93dfb25d622b4b39ecdf4b60d7dbfd47b4a672375d3410",
+      "lastBlock": 120,
+      "lastHash": "0x07d2dcda196d08c45986d04b3b13dd8e589de0bd2b683bf28583d953277706aa",
+      "before": {
+        "silt": 20,
+        "gamma": 99943045,
+        "nonce": 4,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "100000000",
+        "withdrawn": "119943045",
+        "bids": [],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 99943045,
+        "nonce": 4,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "100000000",
+        "withdrawn": "119943045",
+        "bids": [],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      }
+    }
+  ],
+  "configuredPlan": {
+    "asset": [
+      71,
+      65,
+      77,
+      77,
+      65
+    ],
+    "bps": 1000,
+    "carry": 0,
+    "last": null,
+    "max_price": 200,
+    "max_spend": 100000000,
+    "next_execution": null,
+    "pending": 0
+  },
+  "secondFreshHolder": "5Edww8vhasF2fSDvHpyjUWj34rmsQjjn8FtQ9pxA1aVWhyWy",
+  "repeatedDeposit": {
+    "operation": "delegate",
+    "tx": "c03d11cf44c7b383bdd3bb893252f17b4880552137a91a01b749d1049a19a808",
+    "extrinsicHash": "0x9d8bc3afe73c71343822c7912599c0b7f319126c08f1aa10670c4462d948748c",
+    "height": 137,
+    "block": "0x3b23fbef3ad18be13f749376056ec3843603c954ccd9d58ac281384bca3d979b",
+    "before": {
+      "silt": 0,
+      "gamma": 500000000,
+      "nonce": 0,
+      "stake": 0,
+      "shares": "0",
+      "deposited": "0",
+      "withdrawn": "0",
+      "bids": [
+        {
+          "id": 8,
+          "quantity": 2000000,
+          "price": 133
+        },
+        {
+          "id": 9,
+          "quantity": 6860000,
+          "price": 107
+        }
+      ],
+      "asks": [
+        {
+          "id": 4,
+          "quantity": 381140000,
+          "price": 200
+        }
+      ]
+    },
+    "after": {
+      "silt": 20,
+      "gamma": 391140000,
+      "nonce": 1,
+      "stake": 99999999,
+      "shares": "356365233660854886385234645",
+      "deposited": "100000000",
+      "withdrawn": "0",
+      "bids": [],
+      "asks": [
+        {
+          "id": 4,
+          "quantity": 381140000,
+          "price": 200
+        }
+      ]
+    },
+    "fee": 1000000,
+    "gammaSold": 8860000,
+    "siltChange": 20,
+    "signedReview": [
+      "Amount",
+      "0.1 GAMMA",
+      "Validator",
+      "5CzZLw4ytkP85zJEXuHWareY8nrYjs6MwahSq6kiYG7Fkhkw",
+      "Published commission",
+      "4.999%",
+      "Validator admission",
+      "The subnet checks eligibility at inclusion. A rejected stake can still incur the network fee.",
+      "Network fee",
+      "0.001 SILT",
+      "Sell for fee",
+      "0.00886 GAMMA maximum",
+      "Minimum price per GAMMA",
+      "0.107 SILT",
+      "SILT change at quote",
+      "0.00000002 SILT",
+      "Fee quote valid through",
+      "Block 167",
+      "Account",
+      "5Edww8vhasF2fSDvHpyjUWj34rmsQjjn8FtQ9pxA1aVWhyWy",
+      "Network",
+      "Silt Personal Localnet",
+      "Finalized block",
+      "135"
+    ],
+    "browserReceipt": {
+      "assetSold": "8860000",
+      "block": "0x3b23fbef3ad18be13f749376056ec3843603c954ccd9d58ac281384bca3d979b",
+      "error": null,
+      "fee": "1000000",
+      "feeTicker": "GAMMA",
+      "height": 137,
+      "nativeChange": "20",
+      "operation": "delegate",
+      "quantity": "100000000",
+      "ticker": "GAMMA"
+    },
+    "nativeFeeQuoteFills": [
+      {
+        "maker_id": 8,
+        "price": 133,
+        "quantity": 2000000
+      },
+      {
+        "maker_id": 9,
+        "price": 107,
+        "quantity": 6860000
+      }
+    ]
+  },
+  "freshImportAfterSelectionUpdate": {
+    "holder": "5CZDazSeLjRktJgL5dmhWKc31of3srLSFSMeJvBYknqE4Ebh",
+    "action": {
+      "operation": "delegate",
+      "tx": "b1393c32a3d20d2c160443fb603ca3cdc7e9a035041caaadb5151bdf5ae7a1e4",
+      "extrinsicHash": "0x5142f017d54bf9a0dac2220b7eeb1c18f35cca7c6fdef7e3c43bdf7408395fe2",
+      "height": 165,
+      "block": "0xb83526b48a49b7f38120c4da78c650a6bfba537736adaa89318bab89931ae862",
+      "before": {
+        "silt": 0,
+        "gamma": 500000000,
+        "nonce": 0,
+        "stake": 0,
+        "shares": "0",
+        "deposited": "0",
+        "withdrawn": "0",
+        "bids": [
+          {
+            "id": 10,
+            "quantity": 2000000,
+            "price": 133
+          },
+          {
+            "id": 11,
+            "quantity": 6860000,
+            "price": 107
+          }
+        ],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "after": {
+        "silt": 20,
+        "gamma": 391140000,
+        "nonce": 1,
+        "stake": 99999999,
+        "shares": "316719533690452935350036613",
+        "deposited": "100000000",
+        "withdrawn": "0",
+        "bids": [],
+        "asks": [
+          {
+            "id": 4,
+            "quantity": 381140000,
+            "price": 200
+          }
+        ]
+      },
+      "fee": 1000000,
+      "gammaSold": 8860000,
+      "siltChange": 20,
+      "signedReview": [
+        "Amount",
+        "0.1 GAMMA",
+        "Validator",
+        "5CzZLw4ytkP85zJEXuHWareY8nrYjs6MwahSq6kiYG7Fkhkw",
+        "Published commission",
+        "4.999%",
+        "Validator admission",
+        "The subnet checks eligibility at inclusion. A rejected stake can still incur the network fee.",
+        "Network fee",
+        "0.001 SILT",
+        "Sell for fee",
+        "0.00886 GAMMA maximum",
+        "Minimum price per GAMMA",
+        "0.107 SILT",
+        "SILT change at quote",
+        "0.00000002 SILT",
+        "Fee quote valid through",
+        "Block 196",
+        "Account",
+        "5CZDazSeLjRktJgL5dmhWKc31of3srLSFSMeJvBYknqE4Ebh",
+        "Network",
+        "Silt Personal Localnet",
+        "Finalized block",
+        "164"
+      ],
+      "browserReceipt": {
+        "assetSold": "8860000",
+        "block": "0xb83526b48a49b7f38120c4da78c650a6bfba537736adaa89318bab89931ae862",
+        "error": null,
+        "fee": "1000000",
+        "feeTicker": "GAMMA",
+        "height": 165,
+        "nativeChange": "20",
+        "operation": "delegate",
+        "quantity": "100000000",
+        "ticker": "GAMMA"
+      },
+      "nativeFeeQuoteFills": [
+        {
+          "maker_id": 10,
+          "price": 133,
+          "quantity": 2000000
+        },
+        {
+          "maker_id": 11,
+          "price": 107,
+          "quantity": 6860000
+        }
+      ]
+    }
+  },
+  "wasmSha256": "6048b3901886af3db64b65b3d639f57f83b05be366be1eb009d5b9132598d61d"
+}

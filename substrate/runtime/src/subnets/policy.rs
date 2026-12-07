@@ -52,6 +52,9 @@ pub enum Policy {
         reviewers: Reviewers,
         threshold: u8,
     },
+    Epoch {
+        config: crate::epochs::Config,
+    },
 }
 
 #[derive(
@@ -127,11 +130,12 @@ impl Policy {
         if u32::from(split.miner) + u32::from(split.reviewers) + u32::from(split.owner) != 10_000 {
             return Err("role shares must total 10000 basis points".into());
         }
-        if split.reviewers > 0 && !matches!(self, Self::Review { .. }) {
+        if split.reviewers > 0 && !matches!(self, Self::Review { .. } | Self::Epoch { .. }) {
             return Err("objective checkers cannot allocate reviewer rewards".into());
         }
         match self {
             Self::Dot => Ok(()),
+            Self::Epoch { config } => config.validate(),
             Self::Review {
                 rules,
                 reviewers,

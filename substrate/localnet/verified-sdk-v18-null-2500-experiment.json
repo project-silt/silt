@@ -1,0 +1,27 @@
+{
+  "scope": "Unshipped 2500-UID Null experiment. Only the detached build raises the UID ceiling and bypasses the production automatic scheduling budget. One elected grade, 2500 full historical rows of 2501 targets including burn, 2500 linked operator/custody pairs, ten prior commitments each and full commission. The test covers the epoch hook and trie proof, excluding chain signing, transport and disk.",
+  "productionCap": 512,
+  "uids": 2500,
+  "targetsPerStoredRow": 2501,
+  "ordinaryBlockTimeBudgetMs": 1000,
+  "fullHistoryNativeAccounting": "passed",
+  "compiledWasmAccounting": "matched native state root",
+  "platform": "arm64",
+  "system": "Darwin",
+  "osVersion": "27.2.1",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "epochSourceSha256": "305de2236605981b6f1ae9e1d620050295bd5a7ff0e64cd87e978fa9844cd109",
+  "guestSha256": "c510c030be4846d45f60c439623c38af6dbb8e64cb2a64a0e311b13eff0aaa4c",
+  "productionSchedulingBudget": false,
+  "cases": {
+    "null_2500_1_2501": {
+      "encoded_bytes": 2748246,
+      "compact_bytes": 1873176,
+      "samples": 3,
+      "median_ns": 1799828791,
+      "p95_ns": 1803999209,
+      "max_ns": 1803999209,
+      "state_root": "1a134efe59749a020dc48cad112c00015323a613382bb65ebaac4183a653f660"
+    }
+  }
+}

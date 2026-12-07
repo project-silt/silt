@@ -1,0 +1,4293 @@
+{
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "spec": 499,
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "cli": "11.3.8",
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "netuid": 2,
+  "sdkVersion": "11.3.8",
+  "fixture": "Native stock btcli quotes and dry-run plans. Native stock SDK intent and local development coldkey sign the transaction. Direct submissions are unshielded. The separate account finalizes its trade before the frozen wallet bytes are submitted. Trading enabled before subnet emissions.",
+  "units": "TAO and subnet alpha in atomic 10^-9 units. Limits are rao per whole alpha.",
+  "cases": {
+    "buy-strictAdverse": {
+      "preview": {
+        "quoteAt": {
+          "height": 647,
+          "block": "0x2cc053bc32e220d5d0c8f1b0399484d3f0679b5246e1a4391eface6b808bc91c",
+          "spot": 1689607255,
+          "taoReserve": 1299848935684,
+          "alphaReserve": 769320166789,
+          "wallet": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 100302167517
+          }
+        },
+        "signedAt": {
+          "height": 656,
+          "block": "0xa192bf5299f9f8d473e669949045663df7ca87062b52ed2ac5b41e75c3bd6a1a",
+          "spot": 1689607255,
+          "taoReserve": 1299848935684,
+          "alphaReserve": 769320166789,
+          "wallet": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 100302167517
+          }
+        },
+        "quoteCommand": "quote-stake",
+        "walletQuote": {
+          "tao": "\u03c419.487915996",
+          "alpha": "11.363623145\u03b1\u2082",
+          "tao_fee": "\u03c40.009818039",
+          "alpha_fee": "0.000000000\u03b1\u2082",
+          "tao_slippage": "\u03c40.000000000",
+          "alpha_slippage": "0.176179356\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 19487915996,
+          "alpha": 11363623145,
+          "tao_fee": 9818039,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 176179356
+        },
+        "plan": {
+          "op": "add_stake",
+          "summary": "stake \u03c419.497734035 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_tao": "19.497734035",
+            "slippage_protection": true,
+            "rate_tolerance": 0.05
+          },
+          "fee_tao": 0.000869285,
+          "shielded": false,
+          "spend_tao": 19.497734035,
+          "spend_unbounded": false,
+          "effects": [
+            "stake \u03c419.497734035 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/add-stake",
+          "command": "btcli stake add --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-tao 19.497734035 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "add_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_staked": 19497734035,
+          "limit_price": 1774087617,
+          "allow_partial": false
+        },
+        "callHex": "0x075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020093cf278a04000000c16dbe690000000000",
+        "input": 19497734035,
+        "era": {
+          "current": 654,
+          "period": 256
+        },
+        "nonce": 1,
+        "hash": "0x76849f5626ca324528a35dfc0d81c40e59d1bf6ca68e0cb5f77f9fa366cb30c2",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 665,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x90035e8197a6809c40a87303e5a34e0cf9ce65504c57b3793120a5477caa252b",
+          "extrinsic_id": "665-0002",
+          "fee_tao": 0.000831473
+        },
+        "side": "buy",
+        "amount": 19497734035,
+        "before": {
+          "height": 664,
+          "block": "0x638a25ec12e095171bf919c5483d84651fdbacea8cbc3ade9b921b95137b5006",
+          "spot": 1689607255,
+          "taoReserve": 1299848935684,
+          "alphaReserve": 769320166789,
+          "wallet": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 100302167517
+          }
+        },
+        "after": {
+          "height": 665,
+          "block": "0x90035e8197a6809c40a87303e5a34e0cf9ce65504c57b3793120a5477caa252b",
+          "spot": 1740649728,
+          "taoReserve": 1319336851680,
+          "alphaReserve": 757956543644,
+          "wallet": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1330500603019,
+            "nonce": 2,
+            "alphaAtomic": 111665790662
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 19497734035
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+              "amount": 9818039
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              19497734035,
+              11363623145,
+              2,
+              9818039
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 831473,
+        "fill": {
+          "input": 19497734035,
+          "output": 11363623145,
+          "tao": 19497734035,
+          "alpha": 11363623145,
+          "swapFee": 9818039,
+          "swapFeeAsset": "rao"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x2b8b5f6a31bf8e7f2a486828fb43f795238e5676fd2c0a79ce220961d7050b2f",
+          "extrinsic_id": "674-0002",
+          "success": false,
+          "fee_tao": "0.000869285",
+          "error": {
+            "type": "Module",
+            "name": "SlippageTooHigh",
+            "docs": [
+              "Slippage is too high for the transaction."
+            ]
+          }
+        },
+        "height": 674,
+        "index": 2,
+        "admissionAfterMove": "0x0001030754000000",
+        "feeRao": 869285,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 869285
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 869285,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicFailed",
+            "fields": {
+              "dispatch_error": {
+                "Module": {
+                  "index": 7,
+                  "error": "0x54000000"
+                }
+              },
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3476825000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": null,
+        "before": {
+          "height": 673,
+          "block": "0x2725a0b169e0fdcd9db4ef1bdcd57a8c0a58e522ee7c033a9746c1589a250d5f",
+          "spot": 1740649728,
+          "taoReserve": 1319336851680,
+          "alphaReserve": 757956543644,
+          "wallet": {
+            "freeRao": 1349999168527,
+            "nonce": 1,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1330500603019,
+            "nonce": 2,
+            "alphaAtomic": 111665790662
+          }
+        },
+        "after": {
+          "height": 674,
+          "block": "0x2b8b5f6a31bf8e7f2a486828fb43f795238e5676fd2c0a79ce220961d7050b2f",
+          "spot": 1740649728,
+          "taoReserve": 1319336851680,
+          "alphaReserve": 757956543644,
+          "wallet": {
+            "freeRao": 1349998299242,
+            "nonce": 2,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1330500603019,
+            "nonce": 2,
+            "alphaAtomic": 111665790662
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 19487915996,
+          "alpha": 11032805642,
+          "tao_fee": 9818039,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 168605945
+        },
+        "confirmedHash": "0x76849f5626ca324528a35dfc0d81c40e59d1bf6ca68e0cb5f77f9fa366cb30c2",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66016e6a8aeb27ca28df2fb25302c8e96b3088c58760611cc1371b0b5bfb1cea1422c7b44842279376ee7e5b56baa6b9e443582e1ab6e411e9f44a85a2f5899bfe8ce708040000075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020093cf278a04000000c16dbe690000000000"
+      }
+    },
+    "buy-partialAdverse": {
+      "preview": {
+        "quoteAt": {
+          "height": 677,
+          "block": "0x77f6084796a94ae47f7141e6119a5826cfb935aa59e2d9121089f5c468863a60",
+          "spot": 1740649728,
+          "taoReserve": 1319336851680,
+          "alphaReserve": 757956543644,
+          "wallet": {
+            "freeRao": 1349998299242,
+            "nonce": 2,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1330500603019,
+            "nonce": 2,
+            "alphaAtomic": 111665790662
+          }
+        },
+        "signedAt": {
+          "height": 682,
+          "block": "0x2ffb638ca22702618f0454bceb34d2628f30a46228bd7cff9a706b2000cbf3f7",
+          "spot": 1740649728,
+          "taoReserve": 1319336851680,
+          "alphaReserve": 757956543644,
+          "wallet": {
+            "freeRao": 1349998299242,
+            "nonce": 2,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1330500603019,
+            "nonce": 2,
+            "alphaAtomic": 111665790662
+          }
+        },
+        "quoteCommand": "quote-stake",
+        "walletQuote": {
+          "tao": "\u03c419.780087539",
+          "alpha": "11.195771142\u03b1\u2082",
+          "tao_fee": "\u03c40.009965236",
+          "alpha_fee": "0.000000000\u03b1\u2082",
+          "tao_slippage": "\u03c40.000000000",
+          "alpha_slippage": "0.173577012\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 19780087539,
+          "alpha": 11195771142,
+          "tao_fee": 9965236,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 173577012
+        },
+        "plan": {
+          "op": "add_stake_limit",
+          "summary": "stake \u03c419.790052775 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1827682214 rao/alpha)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_tao": "19.790052775",
+            "limit_price_rao": 1827682214,
+            "allow_partial": true
+          },
+          "fee_tao": 0.000869285,
+          "shielded": false,
+          "spend_tao": 19.790052775,
+          "spend_unbounded": false,
+          "effects": [
+            "stake \u03c419.790052775 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1827682214 rao/alpha)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/add-stake-limit",
+          "command": "btcli tx add-stake-limit --limit-price-rao 1827682214 --allow-partial --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-tao 19.790052775 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "add_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_staked": 19790052775,
+          "limit_price": 1827682214,
+          "allow_partial": true
+        },
+        "callHex": "0x075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200a73d949b04000000a637f06c0000000001",
+        "input": 19790052775,
+        "era": {
+          "current": 680,
+          "period": 256
+        },
+        "nonce": 2,
+        "hash": "0xec92e3be4854c7793f1797137fe11cfc706fe8afa8d48eff30d4665bd96750df",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 689,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x158c25bfd2b1f74269cc6a8173b5ed809fce41c32873c9cb5f771f233bac4527",
+          "extrinsic_id": "689-0002",
+          "fee_tao": 0.000831473
+        },
+        "side": "buy",
+        "amount": 19790052775,
+        "before": {
+          "height": 688,
+          "block": "0x15666a77fbfc350316c6325a7de23a7a8f9d35af629884c090c3c46d9d876299",
+          "spot": 1740649728,
+          "taoReserve": 1319336851680,
+          "alphaReserve": 757956543644,
+          "wallet": {
+            "freeRao": 1349998299242,
+            "nonce": 2,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1330500603019,
+            "nonce": 2,
+            "alphaAtomic": 111665790662
+          }
+        },
+        "after": {
+          "height": 689,
+          "block": "0x158c25bfd2b1f74269cc6a8173b5ed809fce41c32873c9cb5f771f233bac4527",
+          "spot": 1793234176,
+          "taoReserve": 1339116939219,
+          "alphaReserve": 746760772502,
+          "wallet": {
+            "freeRao": 1349998299242,
+            "nonce": 2,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1310709718771,
+            "nonce": 3,
+            "alphaAtomic": 122861561804
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 19790052775
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+              "amount": 9965236
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              19790052775,
+              11195771142,
+              2,
+              9965236
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 831473,
+        "fill": {
+          "input": 19790052775,
+          "output": 11195771142,
+          "tao": 19790052775,
+          "alpha": 11195771142,
+          "swapFee": 9965236,
+          "swapFeeAsset": "rao"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x0e2aff21a9c2e97d8281617f29bec513b0485dbf3ff18dff5ccf0bc5c4d7e2eb",
+          "extrinsic_id": "695-0002",
+          "success": true,
+          "fee_tao": "0.000869285",
+          "error": null
+        },
+        "height": 695,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 869285,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 869285
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 12807486024
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 6449180
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              12807486024,
+              7070926144,
+              2,
+              6449180
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 869285,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3476825000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 12807486024,
+          "output": 7070926144,
+          "tao": 12807486024,
+          "alpha": 7070926144,
+          "swapFee": 6449180,
+          "swapFeeAsset": "rao"
+        },
+        "before": {
+          "height": 694,
+          "block": "0x50acda8c97f327cd0e5d2fa4beae1dc0df15737c344059d1844119f156f96a9c",
+          "spot": 1793234176,
+          "taoReserve": 1339116939219,
+          "alphaReserve": 746760772502,
+          "wallet": {
+            "freeRao": 1349998299242,
+            "nonce": 2,
+            "alphaAtomic": 130377665694
+          },
+          "competitor": {
+            "freeRao": 1310709718771,
+            "nonce": 3,
+            "alphaAtomic": 122861561804
+          }
+        },
+        "after": {
+          "height": 695,
+          "block": "0x0e2aff21a9c2e97d8281617f29bec513b0485dbf3ff18dff5ccf0bc5c4d7e2eb",
+          "spot": 1827682213,
+          "taoReserve": 1351917976063,
+          "alphaReserve": 739689846358,
+          "wallet": {
+            "freeRao": 1337189943933,
+            "nonce": 3,
+            "alphaAtomic": 137448591838
+          },
+          "competitor": {
+            "freeRao": 1310709718771,
+            "nonce": 3,
+            "alphaAtomic": 122861561804
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 19780087539,
+          "alpha": 10869840142,
+          "tao_fee": 9965236,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 166115468
+        },
+        "confirmedHash": "0xec92e3be4854c7793f1797137fe11cfc706fe8afa8d48eff30d4665bd96750df",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66015ed3765a3d520e65e16c4ee20ade2181dfb6764de408b6d37076c4dbdf3018477fdd6774a00c5ebd2b22dda18c7e0771bd2baec508f3c5f95e36c3c790ece28c870a080000075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200a73d949b04000000a637f06c0000000001"
+      }
+    },
+    "buy-strictFavorable": {
+      "preview": {
+        "quoteAt": {
+          "height": 695,
+          "block": "0x0e2aff21a9c2e97d8281617f29bec513b0485dbf3ff18dff5ccf0bc5c4d7e2eb",
+          "spot": 1827682213,
+          "taoReserve": 1351917976063,
+          "alphaReserve": 739689846358,
+          "wallet": {
+            "freeRao": 1337189943933,
+            "nonce": 3,
+            "alphaAtomic": 137448591838
+          },
+          "competitor": {
+            "freeRao": 1310709718771,
+            "nonce": 3,
+            "alphaAtomic": 122861561804
+          }
+        },
+        "signedAt": {
+          "height": 708,
+          "block": "0x103dd7117b3caf3794e8c78fa2d6e9e83ac2066abef6ab201156e8d3f16ec37d",
+          "spot": 1827682213,
+          "taoReserve": 1351917976063,
+          "alphaReserve": 739689846358,
+          "wallet": {
+            "freeRao": 1337189943933,
+            "nonce": 3,
+            "alphaAtomic": 137448591838
+          },
+          "competitor": {
+            "freeRao": 1310709718771,
+            "nonce": 3,
+            "alphaAtomic": 122861561804
+          }
+        },
+        "quoteCommand": "quote-stake",
+        "walletQuote": {
+          "tao": "\u03c420.268558312",
+          "alpha": "10.925953875\u03b1\u2082",
+          "tao_fee": "\u03c40.010211328",
+          "alpha_fee": "0.000000000\u03b1\u2082",
+          "tao_slippage": "\u03c40.000000000",
+          "alpha_slippage": "0.169393819\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 20268558312,
+          "alpha": 10925953875,
+          "tao_fee": 10211328,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 169393819
+        },
+        "plan": {
+          "op": "add_stake",
+          "summary": "stake \u03c420.278769640 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_tao": "20.27876964",
+            "slippage_protection": true,
+            "rate_tolerance": 0.05
+          },
+          "fee_tao": 0.000869285,
+          "shielded": false,
+          "spend_tao": 20.27876964,
+          "spend_unbounded": false,
+          "effects": [
+            "stake \u03c420.278769640 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/add-stake",
+          "command": "btcli stake add --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-tao 20.27876964 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "add_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_staked": 20278769640,
+          "limit_price": 1919066323,
+          "allow_partial": false
+        },
+        "callHex": "0x075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200e877b5b804000000d3a062720000000000",
+        "input": 20278769640,
+        "era": {
+          "current": 706,
+          "period": 256
+        },
+        "nonce": 3,
+        "hash": "0xbcc81a33d482a3bcd7b7b54b23b78df7a457cbe7f6486116508f76702a103841",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 717,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xc2ac6b8dbfadf19a3620934ec1e2b679c42f328383555c500afda6fc59243a4c",
+          "extrinsic_id": "717-0002",
+          "fee_tao": 0.000648114
+        },
+        "side": "sell",
+        "amount": 2958759385,
+        "before": {
+          "height": 716,
+          "block": "0x0210cc2ac96e51bcc2bf83c3b2dc3a8b5634aedca2e94292e58b01785292bd62",
+          "spot": 1827682213,
+          "taoReserve": 1351917976063,
+          "alphaReserve": 739689846358,
+          "wallet": {
+            "freeRao": 1337189943933,
+            "nonce": 3,
+            "alphaAtomic": 137448591838
+          },
+          "competitor": {
+            "freeRao": 1310709718771,
+            "nonce": 3,
+            "alphaAtomic": 122861561804
+          }
+        },
+        "after": {
+          "height": 717,
+          "block": "0xc2ac6b8dbfadf19a3620934ec1e2b679c42f328383555c500afda6fc59243a4c",
+          "spot": 1813148019,
+          "taoReserve": 1346531848670,
+          "alphaReserve": 742648605743,
+          "wallet": {
+            "freeRao": 1337189943933,
+            "nonce": 3,
+            "alphaAtomic": 137448591838
+          },
+          "competitor": {
+            "freeRao": 1316092496679,
+            "nonce": 4,
+            "alphaAtomic": 119902802419
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 5383426022
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 2701371
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              5383426022,
+              2957269509,
+              2,
+              1489876
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 648114,
+        "fill": {
+          "input": 2958759385,
+          "output": 5383426022,
+          "tao": 5383426022,
+          "alpha": 2957269509,
+          "swapFee": 1489876,
+          "swapFeeAsset": "atomic alpha"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x72d85a4df778e77105f7d7ea14d931327b56fcbcdb080241e4052558cedc68bc",
+          "extrinsic_id": "726-0002",
+          "success": true,
+          "fee_tao": "0.000869285",
+          "error": null
+        },
+        "height": 726,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 869285,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 869285
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 20278769640
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+              "amount": 10211328
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              20278769640,
+              11012885637,
+              2,
+              10211328
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 869285,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3476825000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 20278769640,
+          "output": 11012885637,
+          "tao": 20278769640,
+          "alpha": 11012885637,
+          "swapFee": 10211328,
+          "swapFeeAsset": "rao"
+        },
+        "before": {
+          "height": 725,
+          "block": "0x8635e127c14f85b501cdad726d97a0d1ee36c66a8a44e9a5eaa3fde34df8042e",
+          "spot": 1813148019,
+          "taoReserve": 1346531848670,
+          "alphaReserve": 742648605743,
+          "wallet": {
+            "freeRao": 1337189943933,
+            "nonce": 3,
+            "alphaAtomic": 137448591838
+          },
+          "competitor": {
+            "freeRao": 1316092496679,
+            "nonce": 4,
+            "alphaAtomic": 119902802419
+          }
+        },
+        "after": {
+          "height": 726,
+          "block": "0x72d85a4df778e77105f7d7ea14d931327b56fcbcdb080241e4052558cedc68bc",
+          "spot": 1868143352,
+          "taoReserve": 1366800406982,
+          "alphaReserve": 731635720106,
+          "wallet": {
+            "freeRao": 1316910305008,
+            "nonce": 4,
+            "alphaAtomic": 148461477475
+          },
+          "competitor": {
+            "freeRao": 1316092496679,
+            "nonce": 4,
+            "alphaAtomic": 119902802419
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20268558312,
+          "alpha": 11012885637,
+          "tao_fee": 10211328,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 171402364
+        },
+        "confirmedHash": "0xbcc81a33d482a3bcd7b7b54b23b78df7a457cbe7f6486116508f76702a103841",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de660178d37b65246aea3f2a18c44fd3385b8e75b5fa4be37f713cf63be51cdcef1d05738822c550e89352de65874d02c7552e25f60971268c9fa051dd3acb6dea8486270c0c0000075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200e877b5b804000000d3a062720000000000"
+      }
+    },
+    "buy-strictAdverseWithin": {
+      "preview": {
+        "quoteAt": {
+          "height": 729,
+          "block": "0x8fb53def1ff1a1cec918542700931c6fa46f6bf0e67c41b5ec7ce2273a7c2da9",
+          "spot": 1868143352,
+          "taoReserve": 1366800406982,
+          "alphaReserve": 731635720106,
+          "wallet": {
+            "freeRao": 1316910305008,
+            "nonce": 4,
+            "alphaAtomic": 148461477475
+          },
+          "competitor": {
+            "freeRao": 1316092496679,
+            "nonce": 4,
+            "alphaAtomic": 119902802419
+          }
+        },
+        "signedAt": {
+          "height": 734,
+          "block": "0x94559d3a32e336a8598687d224ecc0db96f77aaeeae9cdc901246972f4f9737f",
+          "spot": 1868143352,
+          "taoReserve": 1366800406982,
+          "alphaReserve": 731635720106,
+          "wallet": {
+            "freeRao": 1316910305008,
+            "nonce": 4,
+            "alphaAtomic": 148461477475
+          },
+          "competitor": {
+            "freeRao": 1316092496679,
+            "nonce": 4,
+            "alphaAtomic": 119902802419
+          }
+        },
+        "quoteCommand": "quote-stake",
+        "walletQuote": {
+          "tao": "\u03c420.491682366",
+          "alpha": "10.806986430\u03b1\u2082",
+          "tao_fee": "\u03c40.010323738",
+          "alpha_fee": "0.000000000\u03b1\u2082",
+          "tao_slippage": "\u03c40.000000000",
+          "alpha_slippage": "0.167549371\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 20491682366,
+          "alpha": 10806986430,
+          "tao_fee": 10323738,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 167549371
+        },
+        "plan": {
+          "op": "add_stake",
+          "summary": "stake \u03c420.502006104 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_tao": "20.502006104",
+            "slippage_protection": true,
+            "rate_tolerance": 0.05
+          },
+          "fee_tao": 0.000869285,
+          "shielded": false,
+          "spend_tao": 20.502006104,
+          "spend_unbounded": false,
+          "effects": [
+            "stake \u03c420.502006104 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/add-stake",
+          "command": "btcli stake add --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-tao 20.502006104 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "add_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_staked": 20502006104,
+          "limit_price": 1961550519,
+          "allow_partial": false
+        },
+        "callHex": "0x075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020058c903c604000000b7e2ea740000000000",
+        "input": 20502006104,
+        "era": {
+          "current": 732,
+          "period": 256
+        },
+        "nonce": 4,
+        "hash": "0x1c7b93c470e739263127d7fbea933f56535681fcd387e97134bbbe0bcc236a45",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 743,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x6286f1a8bb0fcb2b1b401957227e38095ef9e3bf1777102952772e028254e3d9",
+          "extrinsic_id": "743-0002",
+          "fee_tao": 0.000831473
+        },
+        "side": "buy",
+        "amount": 5467201627,
+        "before": {
+          "height": 742,
+          "block": "0x9afa7a7aca1ccf573cca67a2b82e489ae419367425910d63da071c203ab98792",
+          "spot": 1868143352,
+          "taoReserve": 1366800406982,
+          "alphaReserve": 731635720106,
+          "wallet": {
+            "freeRao": 1316910305008,
+            "nonce": 4,
+            "alphaAtomic": 148461477475
+          },
+          "competitor": {
+            "freeRao": 1316092496679,
+            "nonce": 4,
+            "alphaAtomic": 119902802419
+          }
+        },
+        "after": {
+          "height": 743,
+          "block": "0x6286f1a8bb0fcb2b1b401957227e38095ef9e3bf1777102952772e028254e3d9",
+          "spot": 1883110833,
+          "taoReserve": 1372264855613,
+          "alphaReserve": 728722298698,
+          "wallet": {
+            "freeRao": 1316910305008,
+            "nonce": 4,
+            "alphaAtomic": 148461477475
+          },
+          "competitor": {
+            "freeRao": 1310624463579,
+            "nonce": 5,
+            "alphaAtomic": 122816223827
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 5467201627
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+              "amount": 2752996
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              5467201627,
+              2913421408,
+              2,
+              2752996
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 831473,
+        "fill": {
+          "input": 5467201627,
+          "output": 2913421408,
+          "tao": 5467201627,
+          "alpha": 2913421408,
+          "swapFee": 2752996,
+          "swapFeeAsset": "rao"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0xb155403781f719ecbf7a0dd316f23314c3560d5efcb667f27d1aada8b4f53ca2",
+          "extrinsic_id": "752-0002",
+          "success": true,
+          "fee_tao": "0.000869285",
+          "error": null
+        },
+        "height": 752,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 869285,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 869285
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 20502006104
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+              "amount": 10323738
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              20502006104,
+              10721720179,
+              2,
+              10323738
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 869285,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3476825000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 20502006104,
+          "output": 10721720179,
+          "tao": 20502006104,
+          "alpha": 10721720179,
+          "swapFee": 10323738,
+          "swapFeeAsset": "rao"
+        },
+        "before": {
+          "height": 751,
+          "block": "0xf8279943f3c9755e6db2e6a5e5220f82eff7ef4a033bd77ba0ad09aa3e983648",
+          "spot": 1883110833,
+          "taoReserve": 1372264855613,
+          "alphaReserve": 728722298698,
+          "wallet": {
+            "freeRao": 1316910305008,
+            "nonce": 4,
+            "alphaAtomic": 148461477475
+          },
+          "competitor": {
+            "freeRao": 1310624463579,
+            "nonce": 5,
+            "alphaAtomic": 122816223827
+          }
+        },
+        "after": {
+          "height": 752,
+          "block": "0xb155403781f719ecbf7a0dd316f23314c3560d5efcb667f27d1aada8b4f53ca2",
+          "spot": 1939770774,
+          "taoReserve": 1392756537979,
+          "alphaReserve": 718000578519,
+          "wallet": {
+            "freeRao": 1296407429619,
+            "nonce": 5,
+            "alphaAtomic": 159183197654
+          },
+          "competitor": {
+            "freeRao": 1310624463579,
+            "nonce": 5,
+            "alphaAtomic": 122816223827
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20491682366,
+          "alpha": 10721720179,
+          "tao_fee": 10323738,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 165587001
+        },
+        "confirmedHash": "0x1c7b93c470e739263127d7fbea933f56535681fcd387e97134bbbe0bcc236a45",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de6601f4bfe7ffcf20f66e75951eecb963c762412e1be62bad6c1f54b962ec39ad616b69341c1488366e1eeb69439a96232cb30bca9729898b1bbbe04487fff63dc08ac70d100000075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020058c903c604000000b7e2ea740000000000"
+      }
+    },
+    "buy-unprotectedAdverse": {
+      "preview": {
+        "quoteAt": {
+          "height": 755,
+          "block": "0x31aba914416d38ad1f6ab553a7ca9dee5eb45477938efd9bf32829ba053989c8",
+          "spot": 1939770774,
+          "taoReserve": 1392756537979,
+          "alphaReserve": 718000578519,
+          "wallet": {
+            "freeRao": 1296407429619,
+            "nonce": 5,
+            "alphaAtomic": 159183197654
+          },
+          "competitor": {
+            "freeRao": 1310624463579,
+            "nonce": 5,
+            "alphaAtomic": 122816223827
+          }
+        },
+        "signedAt": {
+          "height": 777,
+          "block": "0x8195c1e7094604d372d5fc66a69c82346bf7e5e99e1dee00ee4bc32068229826",
+          "spot": 1939770774,
+          "taoReserve": 1392756537979,
+          "alphaReserve": 718000578519,
+          "wallet": {
+            "freeRao": 1296407429619,
+            "nonce": 5,
+            "alphaAtomic": 159183197654
+          },
+          "competitor": {
+            "freeRao": 1310624463579,
+            "nonce": 5,
+            "alphaAtomic": 122816223827
+          }
+        },
+        "quoteCommand": "quote-stake",
+        "walletQuote": {
+          "tao": "\u03c420.880828279",
+          "alpha": "10.605581843\u03b1\u2082",
+          "tao_fee": "\u03c40.010519790",
+          "alpha_fee": "0.000000000\u03b1\u2082",
+          "tao_slippage": "\u03c40.000000000",
+          "alpha_slippage": "0.164426834\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 20880828279,
+          "alpha": 10605581843,
+          "tao_fee": 10519790,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 164426834
+        },
+        "plan": {
+          "op": "add_stake",
+          "summary": "stake \u03c420.891348069 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (no slippage protection)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_tao": "20.891348069",
+            "slippage_protection": false,
+            "rate_tolerance": 0.05
+          },
+          "fee_tao": 0.000831473,
+          "shielded": false,
+          "spend_tao": 20.891348069,
+          "spend_unbounded": false,
+          "effects": [
+            "stake \u03c420.891348069 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (no slippage protection)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/add-stake",
+          "command": "btcli stake add --no-slippage-protection --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-tao 20.891348069 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "add_stake",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_staked": 20891348069
+        },
+        "callHex": "0x070290b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020065ac38dd04000000",
+        "input": 20891348069,
+        "era": {
+          "current": 775,
+          "period": 256
+        },
+        "nonce": 5,
+        "hash": "0xdc4c0122d77d55a60dcf9e797208d8da86da71d9be64b434aef719ff0c6e3a48",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 786,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xfd988c7a2a9ece3f58d6257cb426f5ec1626a36daed729b81c5794dd79f9121a",
+          "extrinsic_id": "786-0002",
+          "fee_tao": 0.000831473
+        },
+        "side": "buy",
+        "amount": 41782696139,
+        "before": {
+          "height": 785,
+          "block": "0x55dc4e279e53e8b7ffa8b34267d5f4152a5c9279f5d60c327a7c6d74d9b2157d",
+          "spot": 1939770774,
+          "taoReserve": 1392756537979,
+          "alphaReserve": 718000578519,
+          "wallet": {
+            "freeRao": 1296407429619,
+            "nonce": 5,
+            "alphaAtomic": 159183197654
+          },
+          "competitor": {
+            "freeRao": 1310624463579,
+            "nonce": 5,
+            "alphaAtomic": 122816223827
+          }
+        },
+        "after": {
+          "height": 786,
+          "block": "0xfd988c7a2a9ece3f58d6257cb426f5ec1626a36daed729b81c5794dd79f9121a",
+          "spot": 2057842450,
+          "taoReserve": 1434518194537,
+          "alphaReserve": 697098164258,
+          "wallet": {
+            "freeRao": 1296407429619,
+            "nonce": 5,
+            "alphaAtomic": 159183197654
+          },
+          "competitor": {
+            "freeRao": 1268840935967,
+            "nonce": 6,
+            "alphaAtomic": 143718638088
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 41782696139
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+              "amount": 21039581
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              41782696139,
+              20902414261,
+              2,
+              21039581
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 831473,
+        "fill": {
+          "input": 41782696139,
+          "output": 20902414261,
+          "tao": 41782696139,
+          "alpha": 20902414261,
+          "swapFee": 21039581,
+          "swapFeeAsset": "rao"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0xae347e9289202a342a7130bdc65dc901f8ae4ff9c4cd42114e52679d4f10c4c9",
+          "extrinsic_id": "791-0002",
+          "success": true,
+          "fee_tao": "0.000831473",
+          "error": null
+        },
+        "height": 791,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 831473,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 20891348069
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+              "amount": 10519790
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              20891348069,
+              10001372017,
+              2,
+              10519790
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 20891348069,
+          "output": 10001372017,
+          "tao": 20891348069,
+          "alpha": 10001372017,
+          "swapFee": 10519790,
+          "swapFeeAsset": "rao"
+        },
+        "before": {
+          "height": 790,
+          "block": "0x86739bbdbda44687cd0d55305cc055d92cf9d06dd70a0d1d7f06d1683e426711",
+          "spot": 2057842450,
+          "taoReserve": 1434518194537,
+          "alphaReserve": 697098164258,
+          "wallet": {
+            "freeRao": 1296407429619,
+            "nonce": 5,
+            "alphaAtomic": 159183197654
+          },
+          "competitor": {
+            "freeRao": 1268840935967,
+            "nonce": 6,
+            "alphaAtomic": 143718638088
+          }
+        },
+        "after": {
+          "height": 791,
+          "block": "0xae347e9289202a342a7130bdc65dc901f8ae4ff9c4cd42114e52679d4f10c4c9",
+          "spot": 2118186315,
+          "taoReserve": 1455399022816,
+          "alphaReserve": 687096792241,
+          "wallet": {
+            "freeRao": 1275515250077,
+            "nonce": 6,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1268840935967,
+            "nonce": 6,
+            "alphaAtomic": 143718638088
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20880828279,
+          "alpha": 10001372017,
+          "tao_fee": 10519790,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 150691890
+        },
+        "confirmedHash": "0xdc4c0122d77d55a60dcf9e797208d8da86da71d9be64b434aef719ff0c6e3a48",
+        "confirmedByteLength": 150,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x510284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66018a7055b337dd745030b2de828a965a9e3de82ad9639a160c2bd7ac814e42071766977504c10d2321ac21885e1e8c2a50b8396faf859eee7e5bee8f75706bc4877700140000070290b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020065ac38dd04000000"
+      }
+    },
+    "sell-strictAdverse": {
+      "preview": {
+        "quoteAt": {
+          "height": 794,
+          "block": "0x0905104be378229d6152af3a2fe903be0621d698ee49cf6be47db3c888085505",
+          "spot": 2118186315,
+          "taoReserve": 1455399022816,
+          "alphaReserve": 687096792241,
+          "wallet": {
+            "freeRao": 1275515250077,
+            "nonce": 6,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1268840935967,
+            "nonce": 6,
+            "alphaAtomic": 143718638088
+          }
+        },
+        "signedAt": {
+          "height": 799,
+          "block": "0xc37f0b8cfe904badf74a31b025f534313e172bf32f87a40dab4cf31e7b55625c",
+          "spot": 2118186315,
+          "taoReserve": 1455399022816,
+          "alphaReserve": 687096792241,
+          "wallet": {
+            "freeRao": 1275515250077,
+            "nonce": 6,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1268840935967,
+            "nonce": 6,
+            "alphaAtomic": 143718638088
+          }
+        },
+        "quoteCommand": "quote-unstake",
+        "walletQuote": {
+          "tao": "\u03c421.497689433",
+          "alpha": "10.301262093\u03b1\u2082",
+          "tao_fee": "\u03c40.000000000",
+          "alpha_fee": "0.005189790\u03b1\u2082",
+          "tao_slippage": "\u03c40.333295907",
+          "alpha_slippage": "0.000000000\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 21497689433,
+          "alpha": 10301262093,
+          "tao_fee": 0,
+          "alpha_fee": 5189790,
+          "tao_slippage": 333295907,
+          "alpha_slippage": 0
+        },
+        "plan": {
+          "op": "remove_stake",
+          "summary": "unstake 10.306451883\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_alpha": "10.306451883",
+            "slippage_protection": true,
+            "rate_tolerance": 0.05,
+            "claim": false
+          },
+          "fee_tao": 0.000663868,
+          "shielded": false,
+          "spend_tao": null,
+          "spend_unbounded": false,
+          "effects": [
+            "unstake 10.306451883\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/remove-stake",
+          "command": "btcli stake remove --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-alpha 10.306451883 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "remove_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_unstaked": 10306451883,
+          "limit_price": 2012276999,
+          "allow_partial": false
+        },
+        "callHex": "0x075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200abf94f660200000007e9f0770000000000",
+        "input": 10306451883,
+        "era": {
+          "current": 797,
+          "period": 256
+        },
+        "nonce": 6,
+        "hash": "0x0804c7234baf9ef175bdac6d20d5661cc7f7e6c071e551648a84ccd5c388b184",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 806,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xf7a41618183a35f3ecd29c0e24cf93f5ebfe417439e051ca0a095c0a5be0d49f",
+          "extrinsic_id": "806-0002",
+          "fee_tao": 0.000648114
+        },
+        "side": "sell",
+        "amount": 10306451883,
+        "before": {
+          "height": 805,
+          "block": "0x09e745d446edda2bf5bbe480ecc707222a2e78944a2dae20b46c14728bf4d39b",
+          "spot": 2118186315,
+          "taoReserve": 1455399022816,
+          "alphaReserve": 687096792241,
+          "wallet": {
+            "freeRao": 1275515250077,
+            "nonce": 6,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1268840935967,
+            "nonce": 6,
+            "alphaAtomic": 143718638088
+          }
+        },
+        "after": {
+          "height": 806,
+          "block": "0xf7a41618183a35f3ecd29c0e24cf93f5ebfe417439e051ca0a095c0a5be0d49f",
+          "spot": 2056042433,
+          "taoReserve": 1433890662876,
+          "alphaReserve": 697403244124,
+          "wallet": {
+            "freeRao": 1275515250077,
+            "nonce": 6,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1290337977286,
+            "nonce": 7,
+            "alphaAtomic": 133412186205
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 21497689433
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+              "amount": 10670507
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              21497689433,
+              10301262093,
+              2,
+              5189790
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 648114,
+        "fill": {
+          "input": 10306451883,
+          "output": 21497689433,
+          "tao": 21497689433,
+          "alpha": 10301262093,
+          "swapFee": 5189790,
+          "swapFeeAsset": "atomic alpha"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0xc9f34f0a150d66202e3f3a8a0088944da58cf15b5dc0ff453b42e88d3d36c4e5",
+          "extrinsic_id": "813-0002",
+          "success": false,
+          "fee_tao": "0.000663868",
+          "error": {
+            "type": "Module",
+            "name": "SlippageTooHigh",
+            "docs": [
+              "Slippage is too high for the transaction."
+            ]
+          }
+        },
+        "height": 813,
+        "index": 2,
+        "admissionAfterMove": "0x0001030754000000",
+        "feeRao": 663868,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 663868
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 663868,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicFailed",
+            "fields": {
+              "dispatch_error": {
+                "Module": {
+                  "index": 7,
+                  "error": "0x54000000"
+                }
+              },
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3772093000,
+                  "proof_size": 11042
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": null,
+        "before": {
+          "height": 812,
+          "block": "0xebc7f7cfb69675fed27f840c171293bea65cedd2b445d02bc67f965b0782d47c",
+          "spot": 2056042433,
+          "taoReserve": 1433890662876,
+          "alphaReserve": 697403244124,
+          "wallet": {
+            "freeRao": 1275515250077,
+            "nonce": 6,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1290337977286,
+            "nonce": 7,
+            "alphaAtomic": 133412186205
+          }
+        },
+        "after": {
+          "height": 813,
+          "block": "0xc9f34f0a150d66202e3f3a8a0088944da58cf15b5dc0ff453b42e88d3d36c4e5",
+          "spot": 2056042433,
+          "taoReserve": 1433890662876,
+          "alphaReserve": 697403244124,
+          "wallet": {
+            "freeRao": 1275514586209,
+            "nonce": 7,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1290337977286,
+            "nonce": 7,
+            "alphaAtomic": 133412186205
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20871540877,
+          "alpha": 10301262093,
+          "tao_fee": 0,
+          "alpha_fee": 5189790,
+          "tao_slippage": 318961528,
+          "alpha_slippage": 0
+        },
+        "confirmedHash": "0x0804c7234baf9ef175bdac6d20d5661cc7f7e6c071e551648a84ccd5c388b184",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66017edb650d212e307f4ce56e7f16abc56560cc50f90c0c04aa2dc8615ccea3fb014352275ecd275066cefce6259ad03b2f9e61ecd37145ba9c5a8a08f057587380d701180000075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200abf94f660200000007e9f0770000000000"
+      }
+    },
+    "sell-partialAdverse": {
+      "preview": {
+        "quoteAt": {
+          "height": 816,
+          "block": "0xa0a9ad1379ade1cc0db0a490e9616fd00c37dd9290fe1735aa7e83cc5bf3a223",
+          "spot": 2056042433,
+          "taoReserve": 1433890662876,
+          "alphaReserve": 697403244124,
+          "wallet": {
+            "freeRao": 1275514586209,
+            "nonce": 7,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1290337977286,
+            "nonce": 7,
+            "alphaAtomic": 133412186205
+          }
+        },
+        "signedAt": {
+          "height": 820,
+          "block": "0x69dbd78f3e30f4b44eb5d9c5c4fbe579e3632783afe7fd37b8f254542f8d9430",
+          "spot": 2056042433,
+          "taoReserve": 1433890662876,
+          "alphaReserve": 697403244124,
+          "wallet": {
+            "freeRao": 1275514586209,
+            "nonce": 7,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1290337977286,
+            "nonce": 7,
+            "alphaAtomic": 133412186205
+          }
+        },
+        "quoteCommand": "quote-unstake",
+        "walletQuote": {
+          "tao": "\u03c421.179989589",
+          "alpha": "10.455781024\u03b1\u2082",
+          "tao_fee": "\u03c40.000000000",
+          "alpha_fee": "0.005267637\u03b1\u2082",
+          "tao_slippage": "\u03c40.328370352",
+          "alpha_slippage": "0.000000000\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 21179989589,
+          "alpha": 10455781024,
+          "tao_fee": 0,
+          "alpha_fee": 5267637,
+          "tao_slippage": 328370352,
+          "alpha_slippage": 0
+        },
+        "plan": {
+          "op": "remove_stake_limit",
+          "summary": "unstake 10.461048661\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1953240311 rao/alpha)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_alpha": "10.461048661",
+            "limit_price_rao": 1953240311,
+            "allow_partial": true,
+            "claim": false
+          },
+          "fee_tao": 0.000663868,
+          "shielded": false,
+          "spend_tao": null,
+          "spend_unbounded": false,
+          "effects": [
+            "unstake 10.461048661\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1953240311 rao/alpha)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/remove-stake-limit",
+          "command": "btcli tx remove-stake-limit --limit-price-rao 1953240311 --allow-partial --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-alpha 10.461048661 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "remove_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_unstaked": 10461048661,
+          "limit_price": 1953240311,
+          "allow_partial": true
+        },
+        "callHex": "0x075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020055ef866f02000000f7146c740000000001",
+        "input": 10461048661,
+        "era": {
+          "current": 818,
+          "period": 256
+        },
+        "nonce": 7,
+        "hash": "0x7948bc1c528eff58cc180d055dc9431a05cfeb0acf0186186dc449ef9e9a5fa1",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 828,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x88f7f288faa0f869f51b1aa06d57079dd82b60b3944d4588ca691fea3ac339e4",
+          "extrinsic_id": "828-0002",
+          "fee_tao": 0.000648114
+        },
+        "side": "sell",
+        "amount": 10461048661,
+        "before": {
+          "height": 827,
+          "block": "0x8ac4cdda31f1bf505d92297af2aebac2f509f724fa29d9e0e0a7ca8681ea2408",
+          "spot": 2056042433,
+          "taoReserve": 1433890662876,
+          "alphaReserve": 697403244124,
+          "wallet": {
+            "freeRao": 1275514586209,
+            "nonce": 7,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1290337977286,
+            "nonce": 7,
+            "alphaAtomic": 133412186205
+          }
+        },
+        "after": {
+          "height": 828,
+          "block": "0x88f7f288faa0f869f51b1aa06d57079dd82b60b3944d4588ca691fea3ac339e4",
+          "spot": 1995721743,
+          "taoReserve": 1412700160472,
+          "alphaReserve": 707864292785,
+          "wallet": {
+            "freeRao": 1275514586209,
+            "nonce": 7,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1311517318761,
+            "nonce": 8,
+            "alphaAtomic": 122951137544
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 21179989589
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+              "amount": 10512815
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              21179989589,
+              10455781024,
+              2,
+              5267637
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 648114,
+        "fill": {
+          "input": 10461048661,
+          "output": 21179989589,
+          "tao": 21179989589,
+          "alpha": 10455781024,
+          "swapFee": 5267637,
+          "swapFeeAsset": "atomic alpha"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x66b39b0abda49abea0f34470007757c1c9b58f2ab2b65080d95397134348576e",
+          "extrinsic_id": "834-0002",
+          "success": true,
+          "fee_tao": "0.000663868",
+          "error": null
+        },
+        "height": 834,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 663868,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 663868
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 15116420217
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 7534142
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              15116420217,
+              7656338435,
+              2,
+              3857274
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 663868,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3772093000,
+                  "proof_size": 11042
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 7660195709,
+          "output": 15116420217,
+          "tao": 15116420217,
+          "alpha": 7656338435,
+          "swapFee": 3857274,
+          "swapFeeAsset": "atomic alpha"
+        },
+        "before": {
+          "height": 833,
+          "block": "0xa7ce053de538b2aab8357fc138e8a10460bd646c2d579a333fbdf7f4822e3375",
+          "spot": 1995721743,
+          "taoReserve": 1412700160472,
+          "alphaReserve": 707864292785,
+          "wallet": {
+            "freeRao": 1275514586209,
+            "nonce": 7,
+            "alphaAtomic": 169184569671
+          },
+          "competitor": {
+            "freeRao": 1311517318761,
+            "nonce": 8,
+            "alphaAtomic": 122951137544
+          }
+        },
+        "after": {
+          "height": 834,
+          "block": "0x66b39b0abda49abea0f34470007757c1c9b58f2ab2b65080d95397134348576e",
+          "spot": 1953219251,
+          "taoReserve": 1397576206113,
+          "alphaReserve": 715524488494,
+          "wallet": {
+            "freeRao": 1290630342558,
+            "nonce": 8,
+            "alphaAtomic": 161524373962
+          },
+          "competitor": {
+            "freeRao": 1311517318761,
+            "nonce": 8,
+            "alphaAtomic": 122951137544
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20563094460,
+          "alpha": 10455781024,
+          "tao_fee": 0,
+          "alpha_fee": 5267637,
+          "tao_slippage": 314247811,
+          "alpha_slippage": 0
+        },
+        "confirmedHash": "0x7948bc1c528eff58cc180d055dc9431a05cfeb0acf0186186dc449ef9e9a5fa1",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66016ad23f37b6d9d60ef2ded6083dba0f22ffc528b7dd3f5b0d7cea5c1c824413720e2c729845a99e26532d8853f60abd2de6cfe5099bb448344ef43c4b81d71c8727031c0000075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020055ef866f02000000f7146c740000000001"
+      }
+    },
+    "sell-strictFavorable": {
+      "preview": {
+        "quoteAt": {
+          "height": 838,
+          "block": "0x6176068907679a51713f40da778c2769ac47e3d1fd3d80dd901257baee05ce76",
+          "spot": 1953219251,
+          "taoReserve": 1397576206113,
+          "alphaReserve": 715524488494,
+          "wallet": {
+            "freeRao": 1290630342558,
+            "nonce": 8,
+            "alphaAtomic": 161524373962
+          },
+          "competitor": {
+            "freeRao": 1311517318761,
+            "nonce": 8,
+            "alphaAtomic": 122951137544
+          }
+        },
+        "signedAt": {
+          "height": 842,
+          "block": "0x93273b1122977b891bdaa964823edf45b06db34c12ea04c4ad0daa24a58bf9af",
+          "spot": 1953219251,
+          "taoReserve": 1397576206113,
+          "alphaReserve": 715524488494,
+          "wallet": {
+            "freeRao": 1290630342558,
+            "nonce": 8,
+            "alphaAtomic": 161524373962
+          },
+          "competitor": {
+            "freeRao": 1311517318761,
+            "nonce": 8,
+            "alphaAtomic": 122951137544
+          }
+        },
+        "quoteCommand": "quote-unstake",
+        "walletQuote": {
+          "tao": "\u03c420.643588988",
+          "alpha": "10.727462817\u03b1\u2082",
+          "tao_fee": "\u03c40.000000000",
+          "alpha_fee": "0.005404510\u03b1\u2082",
+          "tao_slippage": "\u03c40.320054102",
+          "alpha_slippage": "0.000000000\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 20643588988,
+          "alpha": 10727462817,
+          "tao_fee": 0,
+          "alpha_fee": 5404510,
+          "tao_slippage": 320054102,
+          "alpha_slippage": 0
+        },
+        "plan": {
+          "op": "remove_stake",
+          "summary": "unstake 10.732867327\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_alpha": "10.732867327",
+            "slippage_protection": true,
+            "rate_tolerance": 0.05,
+            "claim": false
+          },
+          "fee_tao": 0.000663868,
+          "shielded": false,
+          "spend_tao": null,
+          "spend_unbounded": false,
+          "effects": [
+            "unstake 10.732867327\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/remove-stake",
+          "command": "btcli stake remove --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-alpha 10.732867327 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "remove_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_unstaked": 10732867327,
+          "limit_price": 1855558288,
+          "allow_partial": false
+        },
+        "callHex": "0x075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200ff8eba7f020000009092996e0000000000",
+        "input": 10732867327,
+        "era": {
+          "current": 840,
+          "period": 256
+        },
+        "nonce": 8,
+        "hash": "0x1b1c32f6b28cad1a64bf9780e76d272cb2e3630c6735c4a353e7b927565160f4",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 849,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x8b43a6027220239a0d5ccfeafe28d036d4e32bbc03c5cc1d735f7e710f8264dc",
+          "extrinsic_id": "849-0002",
+          "fee_tao": 0.000831473
+        },
+        "side": "buy",
+        "amount": 5590304824,
+        "before": {
+          "height": 848,
+          "block": "0x876fdf1cb7f8d860499d2ee0bf374edda11467f86a9c3b8097253f70cd6919e7",
+          "spot": 1953219251,
+          "taoReserve": 1397576206113,
+          "alphaReserve": 715524488494,
+          "wallet": {
+            "freeRao": 1290630342558,
+            "nonce": 8,
+            "alphaAtomic": 161524373962
+          },
+          "competitor": {
+            "freeRao": 1311517318761,
+            "nonce": 8,
+            "alphaAtomic": 122951137544
+          }
+        },
+        "after": {
+          "height": 849,
+          "block": "0x8b43a6027220239a0d5ccfeafe28d036d4e32bbc03c5cc1d735f7e710f8264dc",
+          "spot": 1968868357,
+          "taoReserve": 1403163695952,
+          "alphaReserve": 712675223066,
+          "wallet": {
+            "freeRao": 1290630342558,
+            "nonce": 8,
+            "alphaAtomic": 161524373962
+          },
+          "competitor": {
+            "freeRao": 1305926182464,
+            "nonce": 9,
+            "alphaAtomic": 125800402972
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 5590304824
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 2814985
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              5590304824,
+              2849265428,
+              2,
+              2814985
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 831473,
+        "fill": {
+          "input": 5590304824,
+          "output": 2849265428,
+          "tao": 5590304824,
+          "alpha": 2849265428,
+          "swapFee": 2814985,
+          "swapFeeAsset": "rao"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x05a0a565eaac58d358355a9920097795a9072fddf8f5957cc7c75e32c8281b24",
+          "extrinsic_id": "856-0003",
+          "success": true,
+          "fee_tao": "0.000663868",
+          "error": null
+        },
+        "height": 856,
+        "index": 3,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 663868,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 663868
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 20807755719
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 10327443
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              20807755719,
+              10727462817,
+              2,
+              5404510
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 663868,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3772093000,
+                  "proof_size": 11042
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 10732867327,
+          "output": 20807755719,
+          "tao": 20807755719,
+          "alpha": 10727462817,
+          "swapFee": 5404510,
+          "swapFeeAsset": "atomic alpha"
+        },
+        "before": {
+          "height": 855,
+          "block": "0x5c0fc391f1eca54bef1de0ef423fb09018cf6faacbd51a56aa54a0e742bf6dd6",
+          "spot": 1968868357,
+          "taoReserve": 1403163695952,
+          "alphaReserve": 712675223066,
+          "wallet": {
+            "freeRao": 1290630342558,
+            "nonce": 8,
+            "alphaAtomic": 161524373962
+          },
+          "competitor": {
+            "freeRao": 1305926182464,
+            "nonce": 9,
+            "alphaAtomic": 125800402972
+          }
+        },
+        "after": {
+          "height": 856,
+          "block": "0x05a0a565eaac58d358355a9920097795a9072fddf8f5957cc7c75e32c8281b24",
+          "spot": 1910879393,
+          "taoReserve": 1382345612790,
+          "alphaReserve": 723408090393,
+          "wallet": {
+            "freeRao": 1311437434409,
+            "nonce": 9,
+            "alphaAtomic": 150791506635
+          },
+          "competitor": {
+            "freeRao": 1305926182464,
+            "nonce": 9,
+            "alphaAtomic": 125800402972
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20807755719,
+          "alpha": 10727462817,
+          "tao_fee": 0,
+          "alpha_fee": 5404510,
+          "tao_slippage": 323847147,
+          "alpha_slippage": 0
+        },
+        "confirmedHash": "0x1b1c32f6b28cad1a64bf9780e76d272cb2e3630c6735c4a353e7b927565160f4",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66010efa7baf4743f0e30fd97bdec016f814b62ec615fbc039840292438474d25756cff3545ee1f3fba78faf39db3835cc39dd6247e3915a39cacfff16272934f4828704200000075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200ff8eba7f020000009092996e0000000000"
+      }
+    },
+    "sell-strictAdverseWithin": {
+      "preview": {
+        "quoteAt": {
+          "height": 859,
+          "block": "0x796f42f1b9b7e93ae2f3ff129b9350a1544da51e1faa85e5f75e8dfd55aca890",
+          "spot": 1910879393,
+          "taoReserve": 1382345612790,
+          "alphaReserve": 723408090393,
+          "wallet": {
+            "freeRao": 1311437434409,
+            "nonce": 9,
+            "alphaAtomic": 150791506635
+          },
+          "competitor": {
+            "freeRao": 1305926182464,
+            "nonce": 9,
+            "alphaAtomic": 125800402972
+          }
+        },
+        "signedAt": {
+          "height": 864,
+          "block": "0x9c7ece916704e92ceff96c7a9b258c37836f0b57a12462d4005e4623f7418dd6",
+          "spot": 1910879393,
+          "taoReserve": 1382345612790,
+          "alphaReserve": 723408090393,
+          "wallet": {
+            "freeRao": 1311437434409,
+            "nonce": 9,
+            "alphaAtomic": 150791506635
+          },
+          "competitor": {
+            "freeRao": 1305926182464,
+            "nonce": 9,
+            "alphaAtomic": 125800402972
+          }
+        },
+        "quoteCommand": "quote-unstake",
+        "walletQuote": {
+          "tao": "\u03c420.418617992",
+          "alpha": "10.845657298\u03b1\u2082",
+          "tao_fee": "\u03c40.000000000",
+          "alpha_fee": "0.005464057\u03b1\u2082",
+          "tao_slippage": "\u03c40.316566198",
+          "alpha_slippage": "0.000000000\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 20418617992,
+          "alpha": 10845657298,
+          "tao_fee": 0,
+          "alpha_fee": 5464057,
+          "tao_slippage": 316566198,
+          "alpha_slippage": 0
+        },
+        "plan": {
+          "op": "remove_stake",
+          "summary": "unstake 10.851121355\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_alpha": "10.851121355",
+            "slippage_protection": true,
+            "rate_tolerance": 0.05,
+            "claim": false
+          },
+          "fee_tao": 0.000663868,
+          "shielded": false,
+          "spend_tao": null,
+          "spend_unbounded": false,
+          "effects": [
+            "unstake 10.851121355\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (fails if price moves >5.00%)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/remove-stake",
+          "command": "btcli stake remove --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-alpha 10.851121355 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "remove_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_unstaked": 10851121355,
+          "limit_price": 1815335423,
+          "allow_partial": false
+        },
+        "callHex": "0x075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200cbf8c68602000000ffd1336c0000000000",
+        "input": 10851121355,
+        "era": {
+          "current": 862,
+          "period": 256
+        },
+        "nonce": 9,
+        "hash": "0x03434c9a235bb82b379273f62306976eea3e5bedad039e2b5f4738aed6fa1ff3",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 871,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xff58c7068c4ba196ad19ab4f4a43ea33b967199136aa2c49cfccc16caaa4b1c1",
+          "extrinsic_id": "871-0002",
+          "fee_tao": 0.000648114
+        },
+        "side": "sell",
+        "amount": 2893632361,
+        "before": {
+          "height": 870,
+          "block": "0x9e9df652781afc127d49ab234f305a85a59f71eb2d33fe7514b76f3495644b37",
+          "spot": 1910879393,
+          "taoReserve": 1382345612790,
+          "alphaReserve": 723408090393,
+          "wallet": {
+            "freeRao": 1311437434409,
+            "nonce": 9,
+            "alphaAtomic": 150791506635
+          },
+          "competitor": {
+            "freeRao": 1305926182464,
+            "nonce": 9,
+            "alphaAtomic": 125800402972
+          }
+        },
+        "after": {
+          "height": 871,
+          "block": "0xff58c7068c4ba196ad19ab4f4a43ea33b967199136aa2c49cfccc16caaa4b1c1",
+          "spot": 1895683593,
+          "taoReserve": 1376838259753,
+          "alphaReserve": 726301722754,
+          "wallet": {
+            "freeRao": 1311437434409,
+            "nonce": 9,
+            "alphaAtomic": 150791506635
+          },
+          "competitor": {
+            "freeRao": 1311430125217,
+            "nonce": 10,
+            "alphaAtomic": 122906770611
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 5504590867
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 2762170
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              5504590867,
+              2892175280,
+              2,
+              1457081
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 648114,
+        "fill": {
+          "input": 2893632361,
+          "output": 5504590867,
+          "tao": 5504590867,
+          "alpha": 2892175280,
+          "swapFee": 1457081,
+          "swapFeeAsset": "atomic alpha"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0xb0d7120ff69237a03233c571e09bdb88ebba5f1b43a615ecee485bc04ad55823",
+          "extrinsic_id": "878-0002",
+          "success": true,
+          "fee_tao": "0.000663868",
+          "error": null
+        },
+        "height": 878,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 663868,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 663868
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 20257436062
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 10055492
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              20257436062,
+              10845657298,
+              2,
+              5464057
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 663868,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3772093000,
+                  "proof_size": 11042
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 10851121355,
+          "output": 20257436062,
+          "tao": 20257436062,
+          "alpha": 10845657298,
+          "swapFee": 5464057,
+          "swapFeeAsset": "atomic alpha"
+        },
+        "before": {
+          "height": 877,
+          "block": "0xb02f715dec8234da1b81fc71e884570bafc388baac04aa9bb08c2d9f01cd26e3",
+          "spot": 1895683593,
+          "taoReserve": 1376838259753,
+          "alphaReserve": 726301722754,
+          "wallet": {
+            "freeRao": 1311437434409,
+            "nonce": 9,
+            "alphaAtomic": 150791506635
+          },
+          "competitor": {
+            "freeRao": 1311430125217,
+            "nonce": 10,
+            "alphaAtomic": 122906770611
+          }
+        },
+        "after": {
+          "height": 878,
+          "block": "0xb0d7120ff69237a03233c571e09bdb88ebba5f1b43a615ecee485bc04ad55823",
+          "spot": 1840284249,
+          "taoReserve": 1356570768199,
+          "alphaReserve": 737152844109,
+          "wallet": {
+            "freeRao": 1331694206603,
+            "nonce": 10,
+            "alphaAtomic": 139940385280
+          },
+          "competitor": {
+            "freeRao": 1311430125217,
+            "nonce": 10,
+            "alphaAtomic": 122906770611
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 20257436062,
+          "alpha": 10845657298,
+          "tao_fee": 0,
+          "alpha_fee": 5464057,
+          "tao_slippage": 312856661,
+          "alpha_slippage": 0
+        },
+        "confirmedHash": "0x03434c9a235bb82b379273f62306976eea3e5bedad039e2b5f4738aed6fa1ff3",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66012454893325ecd0405358fb814e73026ee17b6d662d0fe1c0c5610ec6713cd54fea6097f195ca0075e3e19877afc3a75bf5c904f0e5d894023cc7a09be34f7d84e705240000075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200cbf8c68602000000ffd1336c0000000000"
+      }
+    },
+    "sell-unprotectedAdverse": {
+      "preview": {
+        "quoteAt": {
+          "height": 881,
+          "block": "0xf18a1ab2e16345ece93ea495fd84476eec5d348a73ccc751f304f5b55159fc6c",
+          "spot": 1840284249,
+          "taoReserve": 1356570768199,
+          "alphaReserve": 737152844109,
+          "wallet": {
+            "freeRao": 1331694206603,
+            "nonce": 10,
+            "alphaAtomic": 139940385280
+          },
+          "competitor": {
+            "freeRao": 1311430125217,
+            "nonce": 10,
+            "alphaAtomic": 122906770611
+          }
+        },
+        "signedAt": {
+          "height": 885,
+          "block": "0xa86c90ad99c7c7bc6521b1f271aa44102228e4a7215abcd3bcb9d924052e0921",
+          "spot": 1840284249,
+          "taoReserve": 1356570768199,
+          "alphaReserve": 737152844109,
+          "wallet": {
+            "freeRao": 1331694206603,
+            "nonce": 10,
+            "alphaAtomic": 139940385280
+          },
+          "competitor": {
+            "freeRao": 1311430125217,
+            "nonce": 10,
+            "alphaAtomic": 122906770611
+          }
+        },
+        "quoteCommand": "quote-unstake",
+        "walletQuote": {
+          "tao": "\u03c420.037897932",
+          "alpha": "11.051724787\u03b1\u2082",
+          "tao_fee": "\u03c40.000000000",
+          "alpha_fee": "0.005567874\u03b1\u2082",
+          "tao_slippage": "\u03c40.310663589",
+          "alpha_slippage": "0.000000000\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 20037897932,
+          "alpha": 11051724787,
+          "tao_fee": 0,
+          "alpha_fee": 5567874,
+          "tao_slippage": 310663589,
+          "alpha_slippage": 0
+        },
+        "plan": {
+          "op": "remove_stake",
+          "summary": "unstake 11.057292661\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (no slippage protection)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_alpha": "11.057292661",
+            "slippage_protection": false,
+            "rate_tolerance": 0.05,
+            "claim": false
+          },
+          "fee_tao": 0.000648114,
+          "shielded": false,
+          "spend_tao": null,
+          "spend_unbounded": false,
+          "effects": [
+            "unstake 11.057292661\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (no slippage protection)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/remove-stake",
+          "command": "btcli stake remove --no-slippage-protection --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-alpha 11.057292661 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "remove_stake",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_unstaked": 11057292661
+        },
+        "callHex": "0x070390b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020075e5109302000000",
+        "input": 11057292661,
+        "era": {
+          "current": 883,
+          "period": 256
+        },
+        "nonce": 10,
+        "hash": "0x519e8cdf665eebe5cfd5cf37b823390a5d13da5f4fe77764b53505960a82cec8",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 893,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x747e14aa48bd47157fc00c435cf2ff6f282f0a7c3a9293e04fe7fe10c8276447",
+          "extrinsic_id": "893-0002",
+          "fee_tao": 0.000648114
+        },
+        "side": "sell",
+        "amount": 22114585323,
+        "before": {
+          "height": 892,
+          "block": "0x41a440ab07390ef68a7f9853c9628ccd533734610a0da931ed38ce07d2525df7",
+          "spot": 1840284249,
+          "taoReserve": 1356570768199,
+          "alphaReserve": 737152844109,
+          "wallet": {
+            "freeRao": 1331694206603,
+            "nonce": 10,
+            "alphaAtomic": 139940385280
+          },
+          "competitor": {
+            "freeRao": 1311430125217,
+            "nonce": 10,
+            "alphaAtomic": 122906770611
+          }
+        },
+        "after": {
+          "height": 893,
+          "block": "0x747e14aa48bd47157fc00c435cf2ff6f282f0a7c3a9293e04fe7fe10c8276447",
+          "spot": 1734644404,
+          "taoReserve": 1317058998252,
+          "alphaReserve": 759267429432,
+          "wallet": {
+            "freeRao": 1331694206603,
+            "nonce": 10,
+            "alphaAtomic": 139940385280
+          },
+          "competitor": {
+            "freeRao": 1350921930202,
+            "nonce": 11,
+            "alphaAtomic": 100792185288
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 39492453099
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 19316848
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              39492453099,
+              22103449574,
+              2,
+              11135749
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 648114,
+        "fill": {
+          "input": 22114585323,
+          "output": 39492453099,
+          "tao": 39492453099,
+          "alpha": 22103449574,
+          "swapFee": 11135749,
+          "swapFeeAsset": "atomic alpha"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x73c4dd6b4f7a114bef84a8afbe1d49b0d35e01ed0e9563504c800d7c6d96eff9",
+          "extrinsic_id": "899-0002",
+          "success": true,
+          "fee_tao": "0.000648114",
+          "error": null
+        },
+        "height": 899,
+        "index": 2,
+        "admissionAfterMove": "0x0000",
+        "feeRao": 648114,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 18895770015
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+              "amount": 9383068
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              18895770015,
+              11051724787,
+              2,
+              5567874
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": {
+          "input": 11057292661,
+          "output": 18895770015,
+          "tao": 18895770015,
+          "alpha": 11051724787,
+          "swapFee": 5567874,
+          "swapFeeAsset": "atomic alpha"
+        },
+        "before": {
+          "height": 898,
+          "block": "0xdfc0ef1d9632c162f8262ceff4b65cf8c93e763266d4004f357e7ae81d225490",
+          "spot": 1734644404,
+          "taoReserve": 1317058998252,
+          "alphaReserve": 759267429432,
+          "wallet": {
+            "freeRao": 1331694206603,
+            "nonce": 10,
+            "alphaAtomic": 139940385280
+          },
+          "competitor": {
+            "freeRao": 1350921930202,
+            "nonce": 11,
+            "alphaAtomic": 100792185288
+          }
+        },
+        "after": {
+          "height": 899,
+          "block": "0x73c4dd6b4f7a114bef84a8afbe1d49b0d35e01ed0e9563504c800d7c6d96eff9",
+          "spot": 1685203405,
+          "taoReserve": 1298153845169,
+          "alphaReserve": 770324722093,
+          "wallet": {
+            "freeRao": 1350589328504,
+            "nonce": 11,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350921930202,
+            "nonce": 11,
+            "alphaAtomic": 100792185288
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 18895770015,
+          "alpha": 11051724787,
+          "tao_fee": 0,
+          "alpha_fee": 5567874,
+          "tao_slippage": 284700832,
+          "alpha_slippage": 0
+        },
+        "confirmedHash": "0x519e8cdf665eebe5cfd5cf37b823390a5d13da5f4fe77764b53505960a82cec8",
+        "confirmedByteLength": 150,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x510284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de66015eceae1a10cfdcd9e341482e145f11de22ea5ce624226b69234584b0313e760845f1eb50d2767e115da933a0cc972a327722c4aaebae9eebc19d86493093fc863707280000070390b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22020075e5109302000000"
+      }
+    },
+    "buy-partialBeyondLimit": {
+      "preview": {
+        "quoteAt": {
+          "height": 1020,
+          "block": "0x3cace41a34742a9fcfb15804ce6556bd649d7e95717726b13f86b14a218b4502",
+          "spot": 1685203405,
+          "taoReserve": 1298153845169,
+          "alphaReserve": 770324722093,
+          "wallet": {
+            "freeRao": 1350589328504,
+            "nonce": 11,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350921930202,
+            "nonce": 11,
+            "alphaAtomic": 100792185288
+          }
+        },
+        "signedAt": {
+          "height": 1024,
+          "block": "0xd321f6c77306f466f7ab71f06191e99d076979619d0b56febafc0504233ff8f9",
+          "spot": 1685203405,
+          "taoReserve": 1298153845169,
+          "alphaReserve": 770324722093,
+          "wallet": {
+            "freeRao": 1350589328504,
+            "nonce": 11,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350921930202,
+            "nonce": 11,
+            "alphaAtomic": 100792185288
+          }
+        },
+        "quoteCommand": "quote-stake",
+        "walletQuote": {
+          "tao": "\u03c419.462502441",
+          "alpha": "11.378461424\u03b1\u2082",
+          "tao_fee": "\u03c40.009805236",
+          "alpha_fee": "0.000000000\u03b1\u2082",
+          "tao_slippage": "\u03c40.000000000",
+          "alpha_slippage": "0.176409407\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 19462502441,
+          "alpha": 11378461424,
+          "tao_fee": 9805236,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 176409407
+        },
+        "plan": {
+          "op": "add_stake_limit",
+          "summary": "stake \u03c419.472307677 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1769463575 rao/alpha)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_tao": "19.472307677",
+            "limit_price_rao": 1769463575,
+            "allow_partial": true
+          },
+          "fee_tao": 0.000869285,
+          "shielded": false,
+          "spend_tao": 19.472307677,
+          "spend_unbounded": false,
+          "effects": [
+            "stake \u03c419.472307677 to 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1769463575 rao/alpha)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/add-stake-limit",
+          "command": "btcli tx add-stake-limit --limit-price-rao 1769463575 --allow-partial --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-tao 19.472307677 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "add_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_staked": 19472307677,
+          "limit_price": 1769463575,
+          "allow_partial": true
+        },
+        "callHex": "0x075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200ddd5a3880400000017df77690000000001",
+        "input": 19472307677,
+        "era": {
+          "current": 1022,
+          "period": 256
+        },
+        "nonce": 11,
+        "hash": "0xfe12676cb956ba1be3f0bf99414a7ced3b0dc9a2e811b5c51dde5f65864c3bb5",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 1032,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xf91528e41afbe9fa4e6e18cbf8fde18884d34bed11f511477f66a1817ce2c227",
+          "extrinsic_id": "1032-0002",
+          "fee_tao": 0.000831473
+        },
+        "side": "buy",
+        "amount": 38944615355,
+        "before": {
+          "height": 1031,
+          "block": "0xb9859f9d84438892ac9f08ff2d15330cc8670e8277dd861ba059ce23fc3d7df0",
+          "spot": 1685203405,
+          "taoReserve": 1298153845169,
+          "alphaReserve": 770324722093,
+          "wallet": {
+            "freeRao": 1350589328504,
+            "nonce": 11,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350921930202,
+            "nonce": 11,
+            "alphaAtomic": 100792185288
+          }
+        },
+        "after": {
+          "height": 1032,
+          "block": "0xf91528e41afbe9fa4e6e18cbf8fde18884d34bed11f511477f66a1817ce2c227",
+          "spot": 1787779851,
+          "taoReserve": 1337078850052,
+          "alphaReserve": 747899048718,
+          "wallet": {
+            "freeRao": 1350589328504,
+            "nonce": 11,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1311976483374,
+            "nonce": 12,
+            "alphaAtomic": 123217858663
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 831473
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "amount": 38944615355
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 19610472
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeAdded",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              38944615355,
+              22425673375,
+              2,
+              19610472
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 831473,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3325594000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 831473,
+        "fill": {
+          "input": 38944615355,
+          "output": 22425673375,
+          "tao": 38944615355,
+          "alpha": 22425673375,
+          "swapFee": 19610472,
+          "swapFeeAsset": "rao"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x2c8800a592d150e763f51e9c7e8576f9190f4a9b40ad8acc631dc784aec2f32f",
+          "extrinsic_id": "1038-0002",
+          "success": false,
+          "fee_tao": "0.000869285",
+          "error": {
+            "type": "Module",
+            "name": "PriceLimitExceeded",
+            "docs": [
+              "The operation would exceed the price limit."
+            ]
+          }
+        },
+        "height": 1038,
+        "index": 2,
+        "admissionAfterMove": "0x0001031c03000000",
+        "feeRao": 869285,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 869285
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 869285,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicFailed",
+            "fields": {
+              "dispatch_error": {
+                "Module": {
+                  "index": 28,
+                  "error": "0x03000000"
+                }
+              },
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3476825000,
+                  "proof_size": 12925
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": null,
+        "before": {
+          "height": 1037,
+          "block": "0x4a92c37e788ab60fa8f3e4247b59d76ac40422dc4614f1eec772990b1b931e5f",
+          "spot": 1787779851,
+          "taoReserve": 1337078850052,
+          "alphaReserve": 747899048718,
+          "wallet": {
+            "freeRao": 1350589328504,
+            "nonce": 11,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1311976483374,
+            "nonce": 12,
+            "alphaAtomic": 123217858663
+          }
+        },
+        "after": {
+          "height": 1038,
+          "block": "0x2c8800a592d150e763f51e9c7e8576f9190f4a9b40ad8acc631dc784aec2f32f",
+          "spot": 1787779851,
+          "taoReserve": 1337078850052,
+          "alphaReserve": 747899048718,
+          "wallet": {
+            "freeRao": 1350588459219,
+            "nonce": 12,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1311976483374,
+            "nonce": 12,
+            "alphaAtomic": 123217858663
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 19462502441,
+          "alpha": 10730219933,
+          "tao_fee": 9805236,
+          "alpha_fee": 0,
+          "tao_slippage": 0,
+          "alpha_slippage": 161673531
+        },
+        "confirmedHash": "0xfe12676cb956ba1be3f0bf99414a7ced3b0dc9a2e811b5c51dde5f65864c3bb5",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de6601a4ca0c0b0c31d796abf1f86823c177e607402cd8a3ec1836682dc55f526139088e2ea6d8b1a0a770e2f6e04662428eec66065303988bf621334887c853875c87e70f2c0000075890b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200ddd5a3880400000017df77690000000001"
+      }
+    },
+    "sell-partialBeyondLimit": {
+      "preview": {
+        "quoteAt": {
+          "height": 1042,
+          "block": "0xe52158b78b44dc8e95050382cd9c97920a6fff398350c27670e2b020df02be42",
+          "spot": 1787779851,
+          "taoReserve": 1337078850052,
+          "alphaReserve": 747899048718,
+          "wallet": {
+            "freeRao": 1350588459219,
+            "nonce": 12,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1311976483374,
+            "nonce": 12,
+            "alphaAtomic": 123217858663
+          }
+        },
+        "signedAt": {
+          "height": 1046,
+          "block": "0xee9e31dd6eb09ef560fabf4e20232bcfb28791fe1ceff69e8b238937baccedf8",
+          "spot": 1787779851,
+          "taoReserve": 1337078850052,
+          "alphaReserve": 747899048718,
+          "wallet": {
+            "freeRao": 1350588459219,
+            "nonce": 12,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1311976483374,
+            "nonce": 12,
+            "alphaAtomic": 123217858663
+          }
+        },
+        "quoteCommand": "quote-unstake",
+        "walletQuote": {
+          "tao": "\u03c419.749982937",
+          "alpha": "11.212836688\u03b1\u2082",
+          "tao_fee": "\u03c40.000000000",
+          "alpha_fee": "0.005649042\u03b1\u2082",
+          "tao_slippage": "\u03c40.306199812",
+          "alpha_slippage": "0.000000000\u03b1\u2082"
+        },
+        "quoteAtomic": {
+          "tao": 19749982937,
+          "alpha": 11212836688,
+          "tao_fee": 0,
+          "alpha_fee": 5649042,
+          "tao_slippage": 306199812,
+          "alpha_slippage": 0
+        },
+        "plan": {
+          "op": "remove_stake_limit",
+          "summary": "unstake 11.218485730\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1698390858 rao/alpha)",
+          "signer": "coldkey",
+          "signer_address": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+          "args": {
+            "hotkey_ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "netuid": 2,
+            "amount_alpha": "11.21848573",
+            "limit_price_rao": 1698390858,
+            "allow_partial": true,
+            "claim": false
+          },
+          "fee_tao": 0.000663868,
+          "shielded": false,
+          "spend_tao": null,
+          "spend_unbounded": false,
+          "effects": [
+            "unstake 11.218485730\u03b1\u2082 from 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2 (limit 1698390858 rao/alpha)"
+          ],
+          "warnings": [],
+          "violations": [],
+          "ok": true,
+          "preview": {},
+          "docs_url": "https://www.bittensor.com/docs/tx/remove-stake-limit",
+          "command": "btcli tx remove-stake-limit --limit-price-rao 1698390858 --allow-partial --netuid 2 --hotkey 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y --amount-alpha 11.21848573 --no-mev-shield --network ws://127.0.0.1:53839 --fallback-endpoints none --archive-endpoints none --wallet-path /private/tmp/silt-bt-preview-native-1205/wallets --wallet first"
+        },
+        "pallet": "SubtensorModule",
+        "callName": "remove_stake_limit",
+        "callParameters": {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "amount_unstaked": 11218485730,
+          "limit_price": 1698390858,
+          "allow_partial": true
+        },
+        "callHex": "0x075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200e281ac9c020000004a633b650000000001",
+        "input": 11218485730,
+        "era": {
+          "current": 1044,
+          "period": 256
+        },
+        "nonce": 12,
+        "hash": "0x5fef78411d9d948e438dd9a2c675dbf499fa0ba081de80953542e4ddced41a15",
+        "readyBeforeMove": "0x0000"
+      },
+      "competitor": {
+        "height": 1054,
+        "tx": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0xb1647e05728bad515ab35880ca3991add08825289867c03c155aff83aac19007",
+          "extrinsic_id": "1054-0002",
+          "fee_tao": 0.000648114
+        },
+        "side": "sell",
+        "amount": 22436971461,
+        "before": {
+          "height": 1053,
+          "block": "0xd048cf6f8c2ae7b33c58ad68c18f6105b4d65e7930ed46b037c36439e65a24fd",
+          "spot": 1787779851,
+          "taoReserve": 1337078850052,
+          "alphaReserve": 747899048718,
+          "wallet": {
+            "freeRao": 1350588459219,
+            "nonce": 12,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1311976483374,
+            "nonce": 12,
+            "alphaAtomic": 123217858663
+          }
+        },
+        "after": {
+          "height": 1054,
+          "block": "0xb1647e05728bad515ab35880ca3991add08825289867c03c155aff83aac19007",
+          "spot": 1685153974,
+          "taoReserve": 1298134805877,
+          "alphaReserve": 770336020179,
+          "wallet": {
+            "freeRao": 1350588459219,
+            "nonce": 12,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350900840143,
+            "nonce": 13,
+            "alphaAtomic": 100780887202
+          }
+        },
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 648114
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 38925004883
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Transfer",
+            "fields": {
+              "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+              "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+              "amount": 19039292
+            }
+          },
+          {
+            "module": "SubtensorModule",
+            "name": "StakeRemoved",
+            "fields": [
+              "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              38925004883,
+              22425673376,
+              2,
+              11298085
+            ]
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+              "actual_fee": 648114,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicSuccess",
+            "fields": {
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3665845000,
+                  "proof_size": 11008
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "feeRao": 648114,
+        "fill": {
+          "input": 22436971461,
+          "output": 38925004883,
+          "tao": 38925004883,
+          "alpha": 22425673376,
+          "swapFee": 11298085,
+          "swapFeeAsset": "atomic alpha"
+        }
+      },
+      "inclusion": {
+        "tx": {
+          "block_hash": "0x5759f59fa19149dcbd3f2ad8cd5d05f55ab2e5dd66e1ff2862154737221eed2b",
+          "extrinsic_id": "1060-0003",
+          "success": false,
+          "fee_tao": "0.000663868",
+          "error": {
+            "type": "Module",
+            "name": "PriceLimitExceeded",
+            "docs": [
+              "The operation would exceed the price limit."
+            ]
+          }
+        },
+        "height": 1060,
+        "index": 3,
+        "admissionAfterMove": "0x0001031c03000000",
+        "feeRao": 663868,
+        "events": [
+          {
+            "module": "Balances",
+            "name": "Withdraw",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 663868
+            }
+          },
+          {
+            "module": "Balances",
+            "name": "Deposit",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "amount": 0
+            }
+          },
+          {
+            "module": "TransactionPayment",
+            "name": "TransactionFeePaid",
+            "fields": {
+              "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+              "actual_fee": 663868,
+              "tip": 0
+            }
+          },
+          {
+            "module": "System",
+            "name": "ExtrinsicFailed",
+            "fields": {
+              "dispatch_error": {
+                "Module": {
+                  "index": 28,
+                  "error": "0x03000000"
+                }
+              },
+              "dispatch_info": {
+                "weight": {
+                  "ref_time": 3772093000,
+                  "proof_size": 11042
+                },
+                "class": "Normal",
+                "pays_fee": "Yes"
+              }
+            }
+          }
+        ],
+        "fill": null,
+        "before": {
+          "height": 1059,
+          "block": "0x4459103a7384acc6c0253a00b0b63184dae24b36e732e2e3d6e534db8d0f6290",
+          "spot": 1685153974,
+          "taoReserve": 1298134805877,
+          "alphaReserve": 770336020179,
+          "wallet": {
+            "freeRao": 1350588459219,
+            "nonce": 12,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350900840143,
+            "nonce": 13,
+            "alphaAtomic": 100780887202
+          }
+        },
+        "after": {
+          "height": 1060,
+          "block": "0x5759f59fa19149dcbd3f2ad8cd5d05f55ab2e5dd66e1ff2862154737221eed2b",
+          "spot": 1685153974,
+          "taoReserve": 1298134805877,
+          "alphaReserve": 770336020179,
+          "wallet": {
+            "freeRao": 1350587795351,
+            "nonce": 13,
+            "alphaAtomic": 128883092619
+          },
+          "competitor": {
+            "freeRao": 1350900840143,
+            "nonce": 13,
+            "alphaAtomic": 100780887202
+          }
+        },
+        "preInclusionQuoteAtomic": {
+          "tao": 18624265712,
+          "alpha": 11212836688,
+          "tao_fee": 0,
+          "alpha_fee": 5649042,
+          "tao_slippage": 280610100,
+          "alpha_slippage": 0
+        },
+        "confirmedHash": "0x5fef78411d9d948e438dd9a2c675dbf499fa0ba081de80953542e4ddced41a15",
+        "confirmedByteLength": 159,
+        "byteForByteConfirmed": true,
+        "confirmedExtrinsicHex": "0x750284000edfaedfb7cc591dc164480fbcb1aec06b6a6cfdcbf260e3c691ea8832f9de660174d2dfc16a4a102208982311c307124c36782fc88628d1ac7852d715199195609e5db915f70f83b62eab536e52e972e78e817efda10031adf44d0de2ec6ff38b4701300000075990b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe220200e281ac9c020000004a633b650000000001"
+      }
+    }
+  }
+}

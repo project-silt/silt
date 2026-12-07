@@ -1,0 +1,380 @@
+{
+  "scenario": "stake-move",
+  "passed": true,
+  "started": "2026-12-05T19:14:24.940508+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0xc4e4a2286651ff0fafd00a5317271dffc7b8279c96709fd138c755e1c9615431",
+      "height": 35,
+      "extrinsic_hash": "0x1e2802e97f7ef77f4267a869611d89a6b4e6ceb7fb770d540dc8939807ce5693",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x9fb11bb87b88568adf5001844f2f3ffe7130ee819de6c180a0f7f606d3f0c663",
+      "height": 36,
+      "extrinsic_hash": "0x33654d65417d419219ebeb73ac7130497fc7c7ff39e38d79662ca09d38a13ea3",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet create",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xff3f71525e3c4c35139cf02cce132c4327ff126d68f16d12757c797145ea8f88",
+      "height": 37,
+      "extrinsic_hash": "0xe0fe9457591bfe5291a8fbed3a88383701190f7fcfa05503cc90359097d3d99f",
+      "finalized": true
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xc3f1278f14ec8c720f62b08d71714ed9315cfcd4dc9ad19d344454827530897c",
+      "height": 38,
+      "extrinsic_hash": "0x9d9d82ad61b490d3b6d7ecaa3f7aad2e9244b60fb36011cef2ac9b56b60f13b5",
+      "finalized": true
+    },
+    {
+      "command": "sudo start",
+      "format": "json",
+      "block": "0xb5543a2484c43c34f9882a48bdc79d68268951c2c88b593deecdc09794286993",
+      "height": 39,
+      "extrinsic_hash": "0x812404070cdba20b14203a39b24ba4f21cc9f536207221a73101c1b9a10f04f0",
+      "finalized": true
+    },
+    {
+      "command": "subnet stake",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xa93cca640e9df877adb2b8ccae1bce29aee655ab8279836d940f08895bf846d3",
+      "height": 45,
+      "extrinsic_hash": "0xa6660748bfcf075560afcfeb4fca5e8b87de89f6f8b01161097ccc410e995188",
+      "finalized": true
+    },
+    {
+      "command": "stake move",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake move",
+      "format": "json",
+      "block": "0x1ef495382e4f6ff384af5299367a84b98c2cff4346feac9e9616f1c992bd18ff",
+      "height": 47,
+      "extrinsic_hash": "0x10514b5de1f2a339c82bc2cfe1f1d9cd4addfcad47bfdbc04ce8614ab22114b7",
+      "finalized": true
+    },
+    {
+      "command": "stake move",
+      "format": "json",
+      "block": "0x73c9c832edc339eef81afcf9a45f634297bcfa52de69b33829db06af7fb3c9b1",
+      "height": 48,
+      "extrinsic_hash": "0xdc002129e2ad507c6f222238f2e7111ec616059f768f07ab4af4de8e2c6588a7",
+      "finalized": true
+    }
+  ],
+  "checks": {
+    "fullMove": {
+      "height": 48,
+      "block": "0x73c9c832edc339eef81afcf9a45f634297bcfa52de69b33829db06af7fb3c9b1",
+      "extrinsic": "0xdc002129e2ad507c6f222238f2e7111ec616059f768f07ab4af4de8e2c6588a7",
+      "fee": 1000000,
+      "before": {
+        "block": "0x1ef495382e4f6ff384af5299367a84b98c2cff4346feac9e9616f1c992bd18ff",
+        "origin": {
+          "deposited": "1000000000",
+          "earned": "0",
+          "max_partial": 874999999,
+          "shares": "16140901064495857664000000000",
+          "stake": 875000000,
+          "withdrawn": "125000000"
+        },
+        "destination": {
+          "deposited": "125000000",
+          "earned": "0",
+          "max_partial": 124999999,
+          "shares": "2305843009213693952000000000",
+          "stake": 125000000,
+          "withdrawn": "0"
+        },
+        "free": 96000000,
+        "nonce": 4
+      },
+      "after": {
+        "block": "0x73c9c832edc339eef81afcf9a45f634297bcfa52de69b33829db06af7fb3c9b1",
+        "origin": {
+          "deposited": "1000000000",
+          "earned": "0",
+          "max_partial": 0,
+          "shares": "0",
+          "stake": 0,
+          "withdrawn": "1000000000"
+        },
+        "destination": {
+          "deposited": "1000000000",
+          "earned": "0",
+          "max_partial": 999999999,
+          "shares": "18446744073709551616000000000",
+          "stake": 1000000000,
+          "withdrawn": "0"
+        },
+        "free": 95000000,
+        "nonce": 5
+      }
+    },
+    "sameSubnetMove": {
+      "netuid": 1,
+      "holdingColdkey": "5HC9tyqA8GuwUcpwk94A1tx1LPJ2JwXPbZDr1kWFV999L3pe",
+      "originHotkey": "5Fr5BfNjQFPdoboxA1KLYC1GT27w2HqYZ5y9JzzLb6Fc3wLs",
+      "destHotkey": "5F1S9HQwjM3fAkjfihBipJjrB1EfGCioDg8jWXrth3gDEieC",
+      "originalStake": "0xa93cca640e9df877adb2b8ccae1bce29aee655ab8279836d940f08895bf846d3",
+      "hotkeysOffline": true,
+      "emptyBook": true,
+      "refusals": [
+        "no redeemable alpha",
+        "redeemable amount",
+        "different validator",
+        "destination hotkey is not registered",
+        "same subnet"
+      ],
+      "preview": {
+        "state": "preview",
+        "operation": "Move alpha stake",
+        "network": "http://127.0.0.1:62048",
+        "genesis": "0x01b2c68ec261dab5fd9f089638b375f83a071c56c1394aa3f19109ac42a8ec30",
+        "wallet": "owner",
+        "address": "5HC9tyqA8GuwUcpwk94A1tx1LPJ2JwXPbZDr1kWFV999L3pe",
+        "fee_grains": 1000000,
+        "subnet": "MOVE",
+        "quantity": "0.125 MOVE",
+        "effect": "Keep the alpha staked under this coldkey and change its validator",
+        "origin_hotkey": "5Fr5BfNjQFPdoboxA1KLYC1GT27w2HqYZ5y9JzzLb6Fc3wLs",
+        "dest_hotkey": "5F1S9HQwjM3fAkjfihBipJjrB1EfGCioDg8jWXrth3gDEieC",
+        "total_grains": 1000000
+      },
+      "terminalCancel": "  subnet holding the stake\n--origin-netuid: 1\n  current validator work address or WALLET/HOTKEY\n--origin-hotkey: owner/default\n  destination validator work address or WALLET/HOTKEY\n--dest-hotkey: other/default\n  alpha to move, or all for the full redeemable position\n--amount-alpha: 0.125\nWallet [operator]: owner\nMove alpha stake preview\n  Network        http://127.0.0.1:62048\n  From           owner  5HC9tyqA8GuwUcpwk94A1tx1LPJ2JwXPbZDr1kWFV999L3pe\n  Origin hotkey  5Fr5BfNjQFPdoboxA1KLYC1GT27w2HqYZ5y9JzzLb6Fc3wLs\n  Destination hotkey 5F1S9HQwjM3fAkjfihBipJjrB1EfGCioDg8jWXrth3gDEieC\n  Subnet         MOVE\n  Amount         0.125 MOVE\n  Effect         Keep the alpha staked under this coldkey and change its validator\n  Network fee    0.001 SILT\n  Total debit    0.001 SILT\nSubmit this transaction? [y/N] \nTransaction cancelled.\n",
+      "partial": {
+        "height": 47,
+        "block": "0x1ef495382e4f6ff384af5299367a84b98c2cff4346feac9e9616f1c992bd18ff",
+        "extrinsic": "0x10514b5de1f2a339c82bc2cfe1f1d9cd4addfcad47bfdbc04ce8614ab22114b7",
+        "fee": 1000000,
+        "before": {
+          "block": "0xc180473ca807dc8030cf13d6aafeed692f6a4fa5bb4e810299c131e962dad328",
+          "origin": {
+            "deposited": "1000000000",
+            "earned": "0",
+            "max_partial": 999999999,
+            "shares": "18446744073709551616000000000",
+            "stake": 1000000000,
+            "withdrawn": "0"
+          },
+          "destination": {
+            "deposited": "0",
+            "earned": "0",
+            "max_partial": 0,
+            "shares": "0",
+            "stake": 0,
+            "withdrawn": "0"
+          },
+          "free": 97000000,
+          "nonce": 3
+        },
+        "after": {
+          "block": "0x1ef495382e4f6ff384af5299367a84b98c2cff4346feac9e9616f1c992bd18ff",
+          "origin": {
+            "deposited": "1000000000",
+            "earned": "0",
+            "max_partial": 874999999,
+            "shares": "16140901064495857664000000000",
+            "stake": 875000000,
+            "withdrawn": "125000000"
+          },
+          "destination": {
+            "deposited": "125000000",
+            "earned": "0",
+            "max_partial": 124999999,
+            "shares": "2305843009213693952000000000",
+            "stake": 125000000,
+            "withdrawn": "0"
+          },
+          "free": 96000000,
+          "nonce": 4
+        }
+      },
+      "all": {
+        "height": 48,
+        "block": "0x73c9c832edc339eef81afcf9a45f634297bcfa52de69b33829db06af7fb3c9b1",
+        "extrinsic": "0xdc002129e2ad507c6f222238f2e7111ec616059f768f07ab4af4de8e2c6588a7",
+        "fee": 1000000,
+        "before": {
+          "block": "0x1ef495382e4f6ff384af5299367a84b98c2cff4346feac9e9616f1c992bd18ff",
+          "origin": {
+            "deposited": "1000000000",
+            "earned": "0",
+            "max_partial": 874999999,
+            "shares": "16140901064495857664000000000",
+            "stake": 875000000,
+            "withdrawn": "125000000"
+          },
+          "destination": {
+            "deposited": "125000000",
+            "earned": "0",
+            "max_partial": 124999999,
+            "shares": "2305843009213693952000000000",
+            "stake": 125000000,
+            "withdrawn": "0"
+          },
+          "free": 96000000,
+          "nonce": 4
+        },
+        "after": {
+          "block": "0x73c9c832edc339eef81afcf9a45f634297bcfa52de69b33829db06af7fb3c9b1",
+          "origin": {
+            "deposited": "1000000000",
+            "earned": "0",
+            "max_partial": 0,
+            "shares": "0",
+            "stake": 0,
+            "withdrawn": "1000000000"
+          },
+          "destination": {
+            "deposited": "1000000000",
+            "earned": "0",
+            "max_partial": 999999999,
+            "shares": "18446744073709551616000000000",
+            "stake": 1000000000,
+            "withdrawn": "0"
+          },
+          "free": 95000000,
+          "nonce": 5
+        }
+      }
+    }
+  },
+  "genesis": "0x01b2c68ec261dab5fd9f089638b375f83a071c56c1394aa3f19109ac42a8ec30",
+  "image": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 36,
+  "runtimeCodeHash": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119",
+  "reference": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+    "btcli": "11.3.8",
+    "registration": {
+      "success": true,
+      "message": "Subnet 2 registered.",
+      "block_hash": "0x08fc313f7fb2a7798e242a3eb50293da66a1884bc7ac1ffebce7bd1b3a5961ca",
+      "extrinsic_id": "82-0002",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 2,
+        "registration_mode": "immediate",
+        "registered_at_block": 82,
+        "registration_price_rao": 1000000000000
+      }
+    },
+    "activation": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xcd0c92d38afeccd70c7acc8a2ef5d5d6b2607e280367d9464dedf3be133b7550",
+      "extrinsic_id": "85-0002",
+      "fee_tao": 0.000172344
+    },
+    "member": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xa7239966b9f5cb9fd44f297be38b34533cbbb20f662c6a75fb5b75f48dab247f",
+      "extrinsic_id": "172-0003",
+      "fee_tao": 0.001202935,
+      "data": {
+        "shielded": true,
+        "inner_extrinsic_hash": "0xe2e257742a93067638c2c6900e6ceaf2dd727902f2acc32ae875c5ab4286566c",
+        "shield_carrier_fee_rao": 113294,
+        "shield_inner_fee_rao": 1089641
+      }
+    },
+    "initialStake": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xfb0cbd2b7e251422f793f1272da52a4828aea2b5383b0b21746c69375ba44a8c",
+      "extrinsic_id": "175-0002",
+      "fee_tao": 0.000869285
+    },
+    "address": "5FzwWwCMkqLdaCrx468P9Abb3UBPgnjneAUEaqucoFt6v48A",
+    "origin": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+    "dest": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+    "netuid": 2,
+    "trades": [
+      {
+        "amount": "0.125",
+        "receipt": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x9111a0d4f3d09861f173d9655d7dbe9d1c3a719122cb37bd0ec7436fe2f8b246",
+          "extrinsic_id": "179-0002",
+          "fee_tao": 0.000388381
+        },
+        "before": {
+          "height": 178,
+          "free": 2499130715,
+          "nonce": 1,
+          "origin": 432375781,
+          "destination": 0
+        },
+        "after": {
+          "height": 179,
+          "free": 2498742334,
+          "nonce": 2,
+          "origin": 307375782,
+          "destination": 125000000
+        }
+      },
+      {
+        "amount": "all",
+        "receipt": {
+          "success": true,
+          "message": "Success",
+          "block_hash": "0x1e136e08327eaa0d3d52a89451fa56ce33d86c14c12fecb77fd5771bdbb2e83d",
+          "extrinsic_id": "185-0002",
+          "fee_tao": 0.000388381
+        },
+        "before": {
+          "height": 184,
+          "free": 2498742334,
+          "nonce": 2,
+          "origin": 331840006,
+          "destination": 125000000
+        },
+        "after": {
+          "height": 185,
+          "free": 2498353953,
+          "nonce": 3,
+          "origin": 0,
+          "destination": 456840006
+        }
+      }
+    ]
+  }
+}

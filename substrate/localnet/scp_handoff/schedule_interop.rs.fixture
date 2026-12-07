@@ -1,0 +1,35 @@
+use serde_json::{json, Value};
+use silt_consensus::scp::Anchor;
+
+#[test]
+fn scheduled_go_ballots_verify_under_the_pinned_rust_anchor() {
+    let capture: Value = serde_json::from_str(include_str!("schedule-mesh.json")).unwrap();
+    let raw = &capture["anchor"];
+    let make = |a: &Value| Anchor::from_json(&serde_json::to_vec(a).unwrap()).unwrap();
+    let anchor = make(raw);
+    assert_eq!(hex::encode(anchor.roster_commitment()), capture["commitment"]["rosterCommitment"]);
+    assert_eq!(hex::encode(anchor.session()), capture["commitment"]["session"]);
+    assert_eq!(anchor.successor_height(), Some(400002));
+    let old = &capture["previousCheckpoints"][0]["certificate"];
+    let new = &capture["certificates"][0];
+    let check = |a: &Anchor, height: u32, hash: &Value, proof: &Value| {
+        let hash: [u8;32]=hex::decode(hash.as_str().unwrap()).unwrap().try_into().unwrap();
+        a.verify(height,&hash,&serde_json::to_vec(proof).unwrap()).is_ok()
+    };
+    assert!(check(&anchor,400001,&old["value"],old));
+    assert!(check(&anchor,400002,&new["value"],new));
+    assert!(!check(&anchor,400001,&new["value"],new));
+    assert!(!check(&anchor,400002,&old["value"],old));
+    let mut wrong = raw.clone();
+    wrong["successor"]["startHeight"]=json!(400003);
+    assert!(!check(&make(&wrong),400001,&old["value"],old));
+    wrong=raw.clone();
+    wrong["successor"]["threshold"]=json!(4);
+    assert!(!check(&make(&wrong),400001,&old["value"],old));
+    wrong=raw.clone();
+    wrong.as_object_mut().unwrap().remove("successor");
+    assert!(!check(&make(&wrong),400001,&old["value"],old));
+    let mut short = new.clone();
+    short["envelopes"].as_array_mut().unwrap().pop();
+    assert!(!check(&anchor,400002,&new["value"],&short));
+}

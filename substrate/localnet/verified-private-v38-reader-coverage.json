@@ -1,0 +1,29 @@
+{
+  "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+  "finalizedHead": "0xc055f045d523a0ce5a98b65466fb1b99e5389c9d94d0e11f60b5403c35ea5c41",
+  "runtime": 38,
+  "pinSha256": "b2201702d9ef845f0e67affb5eb36ddcedc394c5a18abdfaec9ec288eec9bc81",
+  "nativePinnedRpc": true,
+  "nodeVersion": "v26.5.0",
+  "explorerDefault": {
+    "ok": false,
+    "error": "fetch failed",
+    "cause": "DEPTH_ZERO_SELF_SIGNED_CERT"
+  },
+  "explorerWithPinnedReader": {
+    "ok": false,
+    "error": "This Silt runtime is unsupported by this wallet."
+  },
+  "historyDefault": {
+    "ok": false,
+    "error": "fetch failed",
+    "cause": "DEPTH_ZERO_SELF_SIGNED_CERT"
+  },
+  "historyWithPinnedReader": {
+    "ok": true,
+    "result": {
+      "height": 2,
+      "hash": "0x6e2a6a702c29b8b81fba1515854f43f0fb9666810ef5366c224456477a2f6d6e"
+    }
+  }
+}

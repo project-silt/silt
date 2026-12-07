@@ -1,0 +1,41 @@
+{
+  "scenario": "local-runtime-tests-v33-through-v36",
+  "verifiedAt": "2026-12-05T19:09:52.715209+00:00",
+  "host": "aarch64-apple-darwin",
+  "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+  "command": "cargo test --locked --offline --manifest-path substrate/runtime/Cargo.toml --features <feature> --lib -- --test-threads=4",
+  "profiles": [
+    {
+      "spec": 33,
+      "feature": "aligned-slots-v33",
+      "passed": 179,
+      "failed": 0,
+      "sha256OfTestOutput": "891a4330077dd3ba9977a87203cabec564d8488f4af1596aef5836b1db2876dd"
+    },
+    {
+      "spec": 34,
+      "feature": "staking-payee-v34",
+      "passed": 182,
+      "failed": 0,
+      "sha256OfTestOutput": "071a1c7ab1c6eee3fa48d497372a98f75d44fe9922bb37370e23da26b498be26"
+    },
+    {
+      "spec": 35,
+      "feature": "subnet-start-v35",
+      "passed": 199,
+      "failed": 0,
+      "sha256OfTestOutput": "55dc8f015cedbf9dbbdaad60a9306615cb2820e129a111041c7b174596678139"
+    },
+    {
+      "spec": 36,
+      "feature": "serving-v36",
+      "passed": 209,
+      "failed": 0,
+      "sha256OfTestOutput": "1845e4438ae7ddc41fa75b683ff0b16984742b8fc54894d324a3528552411019"
+    }
+  ],
+  "v36FreshNode": {
+    "wasmCodeHash": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119",
+    "receipt": "verified-silt-v36-validator-election.json"
+  }
+}

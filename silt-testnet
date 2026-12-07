@@ -1,0 +1,870 @@
+#!/usr/bin/env python3
+"""Operate a persistent four-validator Silt practice network on local Docker."""
+
+import argparse
+import fcntl
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import runpy
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "substrate/localnet"))
+sys.path.insert(0, str(ROOT / "substrate/clients"))
+from cli_container import client_mounts, mount, timed_wallet_image, wallet_paths, wallet_stdio  # noqa: E402
+from sdk_docker import CLIENTS, RPC_SCRIPT, common_hash, docker, parallel, tcp_retry_flags, tcp_retry_settings, wait  # noqa: E402
+import private_launcher_tls as tls
+from silt_cli_guide import approve, collect_arguments, interactive
+from sdk_wallet import rpc as wallet_rpc  # noqa: E402
+
+DEFAULT_HOME = (ROOT / ".runs/private-testnet").resolve()
+HOME_DIR = Path(os.environ.get("SILT_TESTNET_HOME", DEFAULT_HOME)).expanduser().resolve()
+RESOURCE_PREFIX = ("silt-private-" if HOME_DIR == DEFAULT_HOME else
+                   "silt-private-" + hashlib.sha256(os.fsencode(HOME_DIR)).hexdigest()[:12] + "-")
+META = HOME_DIR / "network.json"
+PARAMS = HOME_DIR / "parameters.json"
+RAW = HOME_DIR / "chain.json"
+NET = RESOURCE_PREFIX + "net"
+LABEL = "org.silt.private.instance"
+DEFAULT_IMAGE = "silt-sdk:private-pq-v37"
+HISTORICAL_IMAGE = "silt-sdk:aligned-slots-v33-r4"
+ROLES = ("v1", "v2", "v3", "v4", "observer")
+KEY = "/silt/cli/accounts/operator/wallet.key"
+MESH_ARGS = [
+    "--database",
+    "paritydb",
+    "--state-pruning",
+    "archive",
+    "--blocks-pruning",
+    "archive",
+    "--no-mdns",
+    "--no-telemetry",
+    "--allow-private-ip",
+    "--sync",
+    "full",
+    "--listen-addr",
+    "/ip4/0.0.0.0/tcp/30333",
+]
+ENTRY = "/launch/persistent_node.py"
+
+
+def save(path, data):
+    temp = path.with_name("." + path.name + ".new")
+    with temp.open("wb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    temp.replace(path)
+    directory = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+def write_json(path, obj):
+    save(path, (json.dumps(obj, indent=2) + "\n").encode())
+
+
+def verify_wallet_endpoint(meta):
+    if secure(meta):
+        cert = HOME_DIR / "observer-rpc.pem"
+        if hashlib.sha256(cert.read_bytes()).hexdigest() != meta["transport_pins"]["observer:rpc"]:
+            raise ValueError("Observer RPC pin changed.")
+        # The official CLI helper ships inside the operator; no host installation is needed.
+        request = json.dumps(dict(jsonrpc="2.0", method="chain_getBlockHash", params=[0], id=1))
+        reply = docker("run", "-i", "--rm", "--pull=never", "--network", NET, *mount(cert, "/rpc.pem", True),
+                      meta["image"], "silt-pq-rpc", "--endpoint", internal_endpoint(meta, "observer"),
+                      "--certificate", "/rpc.pem", input_text=request)
+        genesis = json.loads(reply)["result"]
+    else:
+        genesis = wallet_rpc(meta["endpoint"], "chain_getBlockHash", [0])
+    if genesis != meta["genesis"]:
+        raise ValueError("The browser-facing observer endpoint does not serve the pinned chain.")
+
+
+def secure(meta):
+    return meta.get("transport") == tls.PROFILE
+
+
+def retain_images(meta):
+    # Docker Desktop can drop an untagged OCI index while its container is running.
+    # Preserve both exact images before either candidate tag can move.
+    for key, role in (("image", "operator"), ("transport_image", "gateway"), ("browser_rpc_image", "browser")):
+        if key in meta:
+            immutable = meta[key]
+            name = "silt-private:" + role + "-" + immutable.removeprefix("sha256:")
+            docker("image", "tag", immutable, name)
+
+
+def browser_gateway():
+    tag = os.environ.get("SILT_TESTNET_GATEWAY_IMAGE", "silt-private:gateway-v2")
+    if inspect("image", tag) is None:
+        docker("build", "--target", "private-gateway", "-f",
+               str(ROOT / "packages/silt-testnet/docker/SDK.Dockerfile"), "-t", tag, str(ROOT), timeout=1200)
+    pinned = docker("image", "inspect", "-f", "{{.Id}}", tag)
+    # Check the option before persisting or replacing an existing observer's configuration.
+    docker("run", "--rm", "--pull=never", "--network", "none", "--read-only", "--cap-drop", "ALL",
+           pinned, "silt-pq-origin", "-private-browser-socket", "/probe", "-h")
+    return pinned
+
+
+def internal_endpoint(meta, role):
+    return f"https://{tls.hostname(role)}:{meta['port']}/"
+
+
+def submit_bond(receiver, signed):
+    try:
+        ack = receiver.rpc("author_submitExtrinsic", signed["extrinsic"])
+    except RuntimeError as err:
+        if any(x in str(err).lower() for x in ("already", "stale", "outdated", "duplicate")):
+            return
+        raise
+    if ack != signed["extrinsic_hash"]:
+        raise ValueError("Unexpected signed bond hash")
+
+
+def inspect(kind, name):
+    result = subprocess.run(["docker", kind, "inspect", name], capture_output=True, text=True)
+    if result.returncode == 0:
+        return json.loads(result.stdout)[0]
+    if any(word in result.stderr.lower() for word in ("no such", "not found")):
+        return None
+    raise RuntimeError(result.stderr.strip())
+
+
+def owned(meta, kind, name):
+    info = inspect(kind, name)
+    if info:
+        labels = info["Config"]["Labels"] if kind == "container" else info["Labels"]
+        if (labels or {}).get(LABEL) != meta["instance"]:
+            raise ValueError(f"{kind} {name} belongs to another network")
+    return info
+
+
+def peer_name(meta, role):
+    name = meta["nodes"][role]["container"]
+    if name != RESOURCE_PREFIX + role:
+        raise ValueError(f"Saved {role} belongs to a different testnet home. Use its original SILT_TESTNET_HOME.")
+    return name
+
+
+def load():
+    if not META.is_file():
+        raise ValueError("Initialize this network with ./silt-testnet up.")
+    state = json.loads(META.read_text())
+    if state.get("transport") not in (None, tls.PROFILE):
+        raise ValueError("Unsupported saved private transport profile.")
+    for role in ROLES:
+        peer_name(state, role)
+    staged = HOME_DIR / ".staged-chain.json"
+    if (
+        not RAW.exists()
+        and staged.is_file()
+        and hashlib.sha256(staged.read_bytes()).hexdigest() == state["raw_sha256"]
+    ):
+        try:
+            staged.replace(RAW)
+        except FileNotFoundError:
+            if not RAW.exists():
+                raise
+    if not RAW.is_file() or hashlib.sha256(RAW.read_bytes()).hexdigest() != state["raw_sha256"]:
+        raise ValueError("The saved raw chain spec does not match its pinned digest.")
+    return state
+
+
+def initialize(tcp_retry_cap_ms=None, private_fee_wasm=None):
+    candidate = None
+    if private_fee_wasm is not None:
+        code = private_fee_wasm.read_bytes()
+        if not code.startswith(b"\x00asm\x01\x00\x00\x00"):
+            raise ValueError("Supply the compiled private-fee-v38 runtime Wasm.")
+        candidate = "0x" + hashlib.blake2b(code, digest_size=32).hexdigest()
+    if META.exists():
+        state = load()
+        if candidate is not None and state.get("private_fee_candidate") != candidate:
+            raise ValueError("This private genesis did not authorize that fee candidate.")
+        if tcp_retry_cap_ms is not None and state.get("tcp_retry_cap_ms") != tcp_retry_cap_ms:
+            raise ValueError("This network already has a saved TCP profile. Resume it with ./silt-testnet up.")
+        return state
+    if RAW.exists() or any(
+        inspect(k, n)
+        for k, n in [("network", NET)]
+        + [
+            (kind, RESOURCE_PREFIX + role + suffix)
+            for role in ROLES
+            for kind, suffix in [("volume", "-data"), ("container", "")]
+        ]
+    ):
+        raise ValueError("Found private network state without matching metadata. Restore network.json.")
+    port = int(os.environ.get("SILT_TESTNET_PORT", 19945))
+    if not 1 <= port <= 65535 or port == 9944 or port in range(31000, 31000 + len(ROLES)):
+        raise ValueError("Choose a distinct available observer port between 1 and 65535.")
+    historical = os.environ.get("SILT_TESTNET_HISTORICAL") == "1"
+    tag = os.environ.get("SILT_TESTNET_IMAGE", HISTORICAL_IMAGE if historical else DEFAULT_IMAGE)
+    if tag == DEFAULT_IMAGE and inspect("image", tag) is None:
+        docker("build", "--target", "default-operator", "--build-arg", "SILT_BUILD_STAKING_PAYEE=true", "--build-arg",
+               "SILT_BUILD_SUBNET_START=true", "--build-arg", "SILT_BUILD_SERVING=true", "--build-arg",
+               "SILT_BUILD_PQ_GRADES=true", "-f", str(ROOT / "packages/silt-testnet/docker/SDK.Dockerfile"),
+               "-t", tag, str(ROOT), timeout=3600)
+    image = docker("image", "inspect", "--format", "{{.Id}}", tag)
+    params = json.loads((ROOT / "packages/silt-testnet/sdk-testnet-spec.json").read_text())
+    params["mining_start_ms"] = int(time.time() * 1000)
+    if candidate is not None:
+        params["scheduled_upgrade"] = dict(code_hash=candidate, spec_version=38, earliest_height=1)
+    if not historical or tag in (HISTORICAL_IMAGE, "silt-sdk:aligned-slots-v33-r3", "silt-sdk:aligned-slots-v33-r2", "silt-sdk:aligned-slots-v33-r1", "silt-sdk:aligned-slots-v33", "silt-sdk:quantum-accounts-v32"):
+        params["min_launch_validators"] = 4
+    write_json(PARAMS, params)
+    raw = json.loads(
+        docker(
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            *mount(PARAMS, "/params.json", True),
+            image,
+            "silt-sdk-node",
+            "build-spec",
+            "--parameters",
+            "/params.json",
+            "--runtime-wasm",
+            "/usr/local/share/silt/runtime.wasm",
+            timeout=150,
+        )
+    )
+    uid = secrets.token_hex(8)
+    raw.update(name="Silt Private Testnet", id="silt_private_" + uid, protocolId="silt-private-" + uid)
+    staged = HOME_DIR / ".staged-chain.json"
+    write_json(staged, raw)
+    state = {
+        "instance": uid,
+        "chain_id": raw["id"],
+        "image": image,
+        "port": port,
+        "endpoint": f"http://127.0.0.1:{port}",
+        "raw_sha256": hashlib.sha256(staged.read_bytes()).hexdigest(),
+        "genesis": None,
+        "anchor": None,
+        "ready": False,
+        "nodes": {r: {"container": RESOURCE_PREFIX + r} for r in ROLES},
+    }
+    if not historical:
+        state.update(transport=tls.PROFILE, browser_wallet_profile="browser-wallet.json", transport_image=browser_gateway(),
+                     endpoint=f"https://127.0.0.1:{port}/", rpc_certificate="observer-rpc.pem",
+                     docker_endpoint=internal_endpoint(state, "observer"), docker_network=NET)
+    if candidate is not None:
+        state["private_fee_candidate"] = candidate
+    if tcp_retry_cap_ms is not None:
+        state["tcp_retry_cap_ms"] = tcp_retry_cap_ms
+    retain_images(state)
+    save(HOME_DIR / "persistent_node.py", (ROOT / "substrate/localnet/persistent_node.py").read_bytes())
+    write_json(META, state)
+    return load()
+
+
+class Peer:
+    def __init__(self, meta, role):
+        self.meta = meta
+        self.role = role
+        self.info = meta["nodes"][role]
+        self.name = peer_name(meta, role)
+        self.volume = self.name + "-data"
+        self.config = HOME_DIR / (role + ".json")
+        self.port = 9944 if secure(meta) or role != "observer" else meta["port"]
+        self.endpoint = f"http://127.0.0.1:{self.port}"
+
+    def inside(self, *args, stdin=None, timeout=60):
+        return docker(
+            "exec",
+            *(["-i"] if stdin is not None else []),
+            self.name,
+            *args,
+            input_text=stdin,
+            timeout=timeout,
+        )
+
+    def rpc(self, method, *args):
+        return json.loads(
+            self.inside("python3", "-c", RPC_SCRIPT, CLIENTS, self.endpoint, method, stdin=json.dumps(args))
+        )
+
+    def options(self, mesh=False, cap=None):
+        args = [
+            "silt-sdk-node",
+            "--chain",
+            "/launch/chain.json",
+            "--base-path",
+            "/silt/chain",
+            "--name",
+            self.name,
+            *MESH_ARGS,
+            "--rpc-port",
+            str(self.port),
+        ]
+        if secure(self.meta):
+            args[args.index("--listen-addr")+1] = "/ip4/127.0.0.1/tcp/30333"
+            args += ["--reserved-only", "--rpc-methods", "safe"]
+            if self.role != "observer":
+                args += ["--validator-key", KEY]
+        elif self.role == "observer":
+            port = self.meta["port"]
+            args += [
+                "--rpc-external",
+                "--rpc-methods",
+                "safe",
+                "--rpc-cors",
+                f"http://127.0.0.1:{port},http://localhost:{port}",
+            ]
+        else:
+            args += ["--validator-key", KEY]
+        if mesh:
+            for role, other in self.meta["nodes"].items():
+                if role != self.role:
+                    host, port = ("127.0.0.1", 32000 + ROLES.index(role)) if secure(self.meta) else (other["ip"], 30333)
+                    args += ["--reserved-nodes", f"/ip4/{host}/tcp/{port}/p2p/{other['peer_id']}"]
+        if self.meta["anchor"]:
+            args += ["--election-anchor", self.meta["anchor"]]
+        if cap is not None:
+            args += ["--mine-until", str(cap), "--mine-to", self.info["address"]]
+        return args
+
+    def prepare(self, subnet):
+        label = LABEL + "=" + self.meta["instance"]
+        address = str(subnet.network_address + ROLES.index(self.role) + 10)
+        if self.info.get("ip") and self.info["ip"] != address:
+            raise ValueError("The bridge subnet changed. Restore the pinned bridge before starting.")
+        self.info["ip"] = address
+        self.info["rpc_port"] = self.port
+        if not owned(self.meta, "volume", self.volume):
+            if self.meta.get("genesis") or self.info.get("peer_id") or self.info.get("account"):
+                raise ValueError(f"Missing persistent volume {self.volume}. Restore it before starting.")
+            docker("volume", "create", "--label", label, self.volume)
+        if self.role != "observer":
+            # Initialization uses the public wallet record only. Never export the secret.
+            create = not self.info.get("account")
+            script = """import json,pathlib,subprocess,sys
+p=pathlib.Path('/silt/cli/accounts/operator/account.json')
+if not p.exists():
+    if sys.argv[1]!='new': raise SystemExit('Missing persistent signing account')
+    flags=['--unencrypted'] if '--unencrypted' in subprocess.check_output(['siltcli','wallet','create','--help'],text=True) else []
+    subprocess.run(['siltcli','--home','/silt/cli','--account','operator','--json','wallet','create',*flags],check=True,stdout=subprocess.DEVNULL)
+a=json.loads(p.read_text()); k=p.with_name('wallet.key')
+if not k.is_file(): raise SystemExit('Missing persistent signing key')
+pub=json.loads(subprocess.check_output(['silt-wallet','address',str(k)]))
+if a.get('scheme')!='ML-DSA-65' or pub.get('scheme','ML-DSA-65')!='ML-DSA-65': raise SystemExit('Validator and mining accounts require ML-DSA-65')
+if a['account']!=pub['account'] or a['address']!=pub['address']: raise SystemExit('Wallet identity mismatch')
+print(json.dumps({'account':a['account'],'address':a['address']}))"""
+            pub = json.loads(
+                docker(
+                    "run",
+                    "--rm",
+                    "--network",
+                    "none",
+                    "--mount",
+                    f"type=volume,source={self.volume},target=/silt",
+                    self.meta["image"],
+                    "python3",
+                    "-c",
+                    script,
+                    "new" if create else "existing",
+                )
+            )
+            if not create and any(self.info[k] != pub[k] for k in pub):
+                raise ValueError(f"{self.role} signing identity changed")
+            self.info.update(pub)
+        if not self.config.exists():
+            if self.meta.get("anchor"):
+                raise ValueError(
+                    f"Missing saved launch options for {self.role}. Restore the launch directory."
+                )
+            write_json(self.config, self.options())
+        if secure(self.meta):
+            tls.ensure_companions(HOME_DIR, self.meta, self.role, NET, subnet, owned, LABEL,
+                                  tcp_retry_flags(self.meta.get("tcp_retry_cap_ms")))
+        self.ensure_container()
+
+    def ensure_container(self):
+        label = LABEL + "=" + self.meta["instance"]
+        info = owned(self.meta, "container", self.name)
+        flags = []
+        published = {}
+        if self.role == "observer" and not secure(self.meta):
+            flags = ["-p", f"127.0.0.1:{self.port}:{self.port}"]
+            published = {f"{self.port}/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(self.port)}]}
+        if not owned(self.meta, "volume", self.volume):
+            raise ValueError(f"Missing persistent volume {self.volume}. Restore it before starting.")
+        if info:
+            data = next((m for m in info["Mounts"] if m["Destination"] == "/silt"), {})
+            cfg = next((m for m in info["Mounts"] if m["Destination"] == "/launch"), {})
+            roots = {str(HOME_DIR), "/host_mnt" + str(HOME_DIR)}
+            if (
+                info["Image"] != self.meta["image"]
+                or data.get("Name") != self.volume
+                or cfg.get("RW") is not False
+                or cfg.get("Source") not in roots
+            ):
+                raise ValueError(f"{self.name} image or storage differs from the pinned network.")
+            if secure(self.meta):
+                namespace = owned(self.meta, "container", self.name + "-ns")["Id"]
+                if info["HostConfig"]["NetworkMode"] not in ("container:" + namespace, "container:" + self.name + "-ns"):
+                    raise ValueError(f"{self.name} is outside its isolated private namespace.")
+            settings = info["HostConfig"].get("Sysctls") or {}
+            for key, value in tcp_retry_settings(None if secure(self.meta) else self.meta.get("tcp_retry_cap_ms")).items():
+                if settings.get(key) != value:
+                    raise ValueError(f"{self.name} differs from the saved TCP retry profile.")
+            actual = info["HostConfig"]["PortBindings"] or {}
+            if actual != published:
+                old_observer = {"9944/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(self.port)}]}
+                if self.role != "observer" or actual != old_observer:
+                    raise ValueError(f"Unexpected host port bindings for {self.name}.")
+                # An older launcher forwarded to 9944. Substrate validates the
+                # browser's Host header against its listening port. Replace
+                # only this container, keeping its separately verified volume.
+                self.stop()
+                docker("container", "rm", self.name)
+                info = None
+        if not info:
+            docker(
+                "create",
+                "--name",
+                self.name,
+                "--label",
+                label,
+                "--init",
+                "--restart",
+                "unless-stopped",
+                "--stop-signal",
+                "SIGINT",
+                "--stop-timeout",
+                "45",
+                "--network",
+                *(["container:" + self.name + "-ns", "--tmpfs", "/launch/transport:ro,size=4096",
+                   "--cap-drop", "ALL", "--security-opt", "no-new-privileges"] if secure(self.meta)
+                  else [NET, "--ip", self.info["ip"], *tcp_retry_flags(self.meta.get("tcp_retry_cap_ms"))]),
+                *flags,
+                "--mount",
+                f"type=volume,source={self.volume},target=/silt",
+                *mount(HOME_DIR, "/launch", True),
+                "--log-opt",
+                "max-size=10m",
+                "--log-opt",
+                "max-file=2",
+                self.meta["image"],
+                "python3",
+                ENTRY,
+                self.role,
+            )
+
+    def active(self):
+        info = owned(self.meta, "container", self.name)
+        return info and info["State"]["Running"]
+
+    def stop(self):
+        if self.active():
+            docker("stop", self.name, timeout=65)
+
+    def start(self, options=None):
+        if secure(self.meta):
+            tls.start_existing(self.meta, self.role, owned)
+        self.ensure_container()
+        if self.role == "observer" and options is None:
+            stored = json.loads(self.config.read_text())
+            stored[stored.index("--rpc-port") + 1] = str(self.port)
+            options = stored
+        if options is not None and json.loads(self.config.read_text()) != options:
+            self.stop()
+            write_json(self.config, options)
+        if not self.active():
+            docker("start", self.name)
+        try:
+            pid = wait(f"{self.role} RPC", lambda: self.rpc("system_localPeerId"), 75)
+        except TimeoutError as err:
+            raise RuntimeError(docker("logs", "--tail", "12", self.name)) from err
+        if self.info.get("peer_id") and self.info["peer_id"] != pid:
+            raise ValueError(f"{self.role} changed its durable peer identity")
+        self.info["peer_id"] = pid
+
+    def finalized(self):
+        block = self.rpc("chain_getFinalizedHead")
+        return int(self.rpc("chain_getHeader", block)["number"], 16)
+
+
+def bootstrap(meta):
+    peers = [Peer(meta, role) for role in ROLES]
+    label = LABEL + "=" + meta["instance"]
+    network = owned(meta, "network", NET)
+    if not network:
+        subnet_args = ["--subnet", meta["bridge_subnet"]] if meta.get("bridge_subnet") else []
+        docker("network", "create", "--label", label, *subnet_args, NET)
+        network = owned(meta, "network", NET)
+    subnet = next(ipaddress.ip_network(c["Subnet"]) for c in network["IPAM"]["Config"] if "." in c["Subnet"])
+    if subnet.num_addresses < 32:
+        raise ValueError("The Docker bridge must have at least 32 IPv4 addresses.")
+    if meta.get("bridge_subnet") and meta["bridge_subnet"] != str(subnet):
+        raise ValueError("The bridge differs from the one pinned at genesis.")
+    meta["bridge_subnet"] = str(subnet)
+    if secure(meta):
+        tls.prepare_material(HOME_DIR, meta, write_json)
+    parallel(peers, lambda p: p.prepare(subnet))
+    write_json(META, meta)
+    parallel(peers, lambda p: p.start())
+    if secure(meta):
+        runtime = peers[-1].rpc("state_getRuntimeVersion")
+        if (runtime["specName"], runtime["specVersion"]) != ("silt-pq", 37):
+            raise ValueError("The default private profile requires the isolated v37 Silt operator.")
+    genesis = common_hash(peers, 0)
+    if not genesis or (meta["genesis"] and genesis != meta["genesis"]):
+        raise ValueError("The five node genesis hashes disagree with the pinned chain.")
+    meta["genesis"] = genesis
+    write_json(META, meta)
+    if meta["ready"]:
+        wait("mesh restored", lambda: all(p.rpc("system_health")["peers"] >= 4 for p in peers))
+        verify_wallet_endpoint(meta)
+        return
+    if not meta["anchor"]:
+        current = [json.loads(p.config.read_text()) for p in peers]
+        for p, flags in zip(peers, current):
+            if "--reserved-nodes" not in flags:
+                p.start(p.options(mesh=True))
+        wait("all four peers connected", lambda: all(p.rpc("system_health")["peers"] >= 4 for p in peers))
+        for i, miner in enumerate(peers[:4], 1):
+            cap = 3 * i
+            if not common_hash(peers, cap):
+                miner.start(miner.options(mesh=True, cap=cap))
+                wait(f"all peers reached mining block {cap}", lambda: common_hash(peers, cap), 360)
+            print(f"{miner.role} mining checkpoint {cap}", flush=True)
+        if not common_hash(peers, 20):
+            bonds = []
+            for p in peers[:4]:
+                signed = json.loads(
+                    p.inside(
+                        "silt-wallet",
+                        "sign",
+                        KEY,
+                        stdin=json.dumps(
+                            {"genesis": genesis, "action": {"Bond": {"amount": 150000000}}, "nonce": 0}
+                        ),
+                    )
+                )
+                bonds.append(signed)
+                submit_bond(peers[1], signed)
+            peers[0].start(peers[0].options(mesh=True, cap=20))
+            for signed in bonds:
+                submit_bond(peers[0], signed)
+            wait("all peers reached election", lambda: common_hash(peers, 20), 360)
+        manifests = parallel(peers, lambda p: p.rpc("silt_electionManifest"))
+        m = manifests[0]
+        expected = {p.info["account"]: 150000000 for p in peers[:4]}
+        if not (
+            m
+            and all(x == m for x in manifests)
+            and m["height"] == 20
+            and m["genesis"] == genesis
+            and {bytes(k).hex(): v for k, v in m["committee"]} == expected
+            and common_hash(peers, 20) == m["hash"]
+        ):
+            raise ValueError(
+                "First election or backing differs. Leave signing unanchored and inspect the peers."
+            )
+        meta["anchor"] = f"{m['height']}:{m['hash']}"
+        meta["election"] = m
+        write_json(META, meta)
+        print("All five peers agreed on the four bonded validators and election anchor.", flush=True)
+    parallel(peers, lambda p: p.start(p.options(mesh=True, cap=32 if p.role == "v1" else None)))
+    wait(
+        "all five finalized the first staking block",
+        lambda: all(p.finalized() >= 33 for p in peers) and common_hash(peers, 33),
+        360,
+    )
+    meta["first_staking_block"] = {"height": 33, "hash": common_hash(peers, 33)}
+    verify_wallet_endpoint(meta)
+    meta["ready"] = True
+    write_json(META, meta)
+
+
+def forward_cli(peer, options, parsed):
+    genesis = peer.meta["genesis"]
+    endpoint = internal_endpoint(peer.meta, peer.role) if secure(peer.meta) else peer.endpoint
+    if parsed.rpc not in (None, endpoint) or parsed.genesis not in (None, genesis):
+        raise ValueError("testnet cli uses the selected peer's pinned RPC endpoint and genesis")
+    if not genesis or not peer.active():
+        raise ValueError("Start this network and the selected node before invoking siltcli.")
+    if not owned(peer.meta, "volume", peer.volume):
+        raise ValueError(f"Missing persistent volume {peer.volume}. Restore it before invoking siltcli.")
+
+    offline = parsed.command == "wallet" and parsed.wallet_action not in ("balance", "transfer")
+    network = "none" if offline else NET if secure(peer.meta) else "container:" + peer.name
+    authenticated = []
+    if secure(peer.meta):
+        cert = HOME_DIR / (peer.role + "-rpc.pem")
+        if hashlib.sha256(cert.read_bytes()).hexdigest() != peer.meta["transport_pins"][peer.role + ":rpc"]:
+            raise ValueError("Private RPC trust anchor differs from its pinned digest.")
+        authenticated = ["--tmpfs", "/launch/transport:ro,size=4096", *mount(cert, "/rpc.pem", True), "-e", "SILT_RPC_CERT=/rpc.pem"]
+    options, file_mounts, file_guard = wallet_paths(parsed, options, "/silt/cli")
+    terminal, prefix, secret_input = wallet_stdio(parsed)
+    image = peer.meta["image"]
+    entrypoint = []
+    if parsed.command == "subnet":
+        for field in ("scores_file", "weights_file", "reveal_file", "pulse_directory", "ca_file"):
+            source = getattr(parsed, field, None)
+            if source is None:
+                continue
+            host = Path(source).expanduser()
+            # Existing paths in the persistent peer volume and launch mount are already visible.
+            if host.is_relative_to("/silt") or host.is_relative_to("/launch"):
+                continue
+            host = host.resolve(strict=True)
+            if not (host.is_dir() if field == "pulse_directory" else host.is_file()):
+                raise ValueError(f"invalid {field.replace('_', ' ')}: {host}")
+            target = "/silt-grading/" + field
+            file_mounts.extend(mount(host, target, True))
+            options = [*options, "--" + field.replace("_", "-"), target]
+        if not secure(peer.meta) and (parsed.op in ("timed-weights", "relay-grades") or (getattr(parsed, "weights_command", False) and not parsed.save_reveal)):
+            image = timed_wallet_image(image, ROOT, docker)
+            entrypoint = ["--entrypoint", ""]
+    # Keep the peer's native codecs and vault. Run the same checkout client used for parsing.
+    command = ["docker", "run", "--rm", *terminal, "--network", network, "--mount",
+               f"type=volume,source={peer.volume},target=/silt", *mount(HOME_DIR, "/launch", True),
+               "--env", f"SILT_TESTNET_WALLET_NODE={peer.role}", *client_mounts(), *file_mounts,
+               *authenticated, *entrypoint, image, *prefix, *file_guard, "python3", f"{CLIENTS}/siltcli", "--home", "/silt/cli",
+               "--rpc", endpoint, "--genesis", genesis, *options]
+    return subprocess.run(command, input=secret_input, text=True).returncode
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command")
+    up = commands.add_parser("up", help="initialize or resume all five nodes")
+    up.add_argument("--wallet-scp-anchor", type=Path, help="include this operator-agreed SCP terminal and quorum in the browser profile")
+    up.add_argument("--stage-private-fee-v38", metavar="WASM", type=Path,
+                    help="on a new private network authorize this exact v38 fee Wasm for later enactment")
+    up.add_argument("--rotate-rpc-certificate", action="store_true",
+                    help="replace the observer's RPC identity and export a new browser-wallet.json")
+    up.add_argument("--tcp-retry-cap-ms", type=int, choices=(1000, 4000),
+                    help="set the TCP retransmission ceiling inside fresh node containers")
+    status = commands.add_parser("status")
+    status.add_argument("--json", action="store_true")
+    for cmd in ("stop", "start"):
+        p = commands.add_parser(cmd)
+        p.add_argument("node", choices=ROLES, nargs="?")
+    restart = commands.add_parser(
+        "restart-check", help="stop the private network, restart and verify recovered finality"
+    )
+    restart.add_argument("--output", type=Path, required=True, help="new JSON evidence file")
+    cli = commands.add_parser("cli", help="use siltcli with a persistent wallet",
+                              epilog="For example, run 'siltcli testnet cli -- wallet list' to see the observer's wallets.")
+    cli.add_argument("--node", choices=ROLES, default="observer")
+    cli.add_argument("args", nargs=argparse.REMAINDER, help="separate siltcli options with --")
+    for operation in (up, restart, *(commands.choices[name] for name in ("start", "stop"))):
+        operation.add_argument("--yes", "-y", action="store_true", help="approve without prompting")
+    args = parser.parse_args(collect_arguments(parser, sys.argv[1:]))
+    if args.command is None or (args.command == "cli" and args.args in ([], ["--"])):
+        (cli if args.command == "cli" else parser).print_help()
+        return
+    if args.command == "cli":
+        options = args.args[1:] if args.args[:1] == ["--"] else args.args
+        parse_client = runpy.run_path(str(ROOT / "substrate/clients/siltcli"))["parse_args"]
+        parsed = parse_client(options, prog=f"siltcli testnet cli --node {args.node} --",
+                              defaults=dict(home=Path("/silt/cli"), account="operator", rpc=None, genesis=None,
+                                            wallet_bin="silt-wallet"), guide=True)
+        options = parsed.guided_words
+        if parsed.home != Path("/silt/cli"):
+            parser.error("testnet cli uses the selected node's wallet directory")
+        if (parsed.command == "wallet" and parsed.wallet_action is None and
+                (not HOME_DIR.exists() or (HOME_DIR.is_dir() and all(p.name == ".lock" for p in HOME_DIR.iterdir())))):
+            print("[]" if parsed.json else
+                  f"No testnet wallets. Run 'siltcli testnet up' to initialize this network.\n"
+                  f"Run 'siltcli testnet cli --node {args.node} -- wallet --help' for wallet actions.")
+            return
+    if args.command not in ("status", "cli") and interactive(sys.argv[1:]):
+        if not approve(f"Silt private testnet · {args.command}",
+                       [("Network data", HOME_DIR), ("Nodes", getattr(args, "node", None) or "All five"),
+                        ("Evidence file", getattr(args, "output", None))]):
+            print("Action cancelled.")
+            return
+    os.umask(0o077)
+    HOME_DIR.mkdir(exist_ok=True, parents=True, mode=0o700)
+    with (HOME_DIR / ".lock").open("a") as lock:
+        if args.command in ("up", "start", "stop", "restart-check"):
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        if args.command == "stop":
+            # The instance label identifies our containers even while a chain
+            # specification needs recovery. Stopping must never restore files.
+            if not META.is_file():
+                raise ValueError("Missing network.json. Restore network ownership metadata to stop these containers.")
+            meta = json.loads(META.read_text())
+            peers = [Peer(meta, role) for role in ([args.node] if args.node else ROLES)]
+            parallel(peers, lambda peer: peer.stop())
+            if secure(meta):
+                parallel(peers, lambda peer: tls.stop_companions(meta, peer.role, owned))
+            return
+        if args.command == "up" and args.rotate_rpc_certificate and not META.is_file():
+            raise ValueError("Initialize the private network before rotating its RPC certificate.")
+        meta = initialize(args.tcp_retry_cap_ms, args.stage_private_fee_v38) if args.command == "up" else load()
+        if not secure(meta) and args.command in ("up", "start", "cli", "restart-check") and os.environ.get("SILT_TESTNET_HISTORICAL") != "1":
+            raise ValueError("This saved network uses historical unauthenticated connections. Use a new SILT_TESTNET_HOME for the default PQ network, or explicitly set SILT_TESTNET_HISTORICAL=1 to resume the old profile.")
+        if args.command in ("up", "start"):
+            if args.command == "up" and secure(meta) and not meta.get("browser_wallet_profile"):
+                meta.update(browser_wallet_profile="browser-wallet.json", browser_rpc_image=browser_gateway(),
+                            browser_upgrade_pending=True)
+                write_json(META, meta)
+            retain_images(meta)
+            entry = (ROOT / "substrate/localnet/persistent_node.py").read_bytes()
+            if (HOME_DIR / "persistent_node.py").read_bytes() != entry:
+                save(HOME_DIR / "persistent_node.py", entry)
+        if args.command == "up":
+            pending = HOME_DIR / ".observer-rpc-rotation"
+            if args.rotate_rpc_certificate or pending.exists():
+                tls.rotate_rpc(HOME_DIR, meta, owned, save, write_json)
+            bootstrap(meta)
+            if meta.get("browser_wallet_profile"):
+                if args.wallet_scp_anchor:
+                    tls.pin_wallet_scp_anchor(args.wallet_scp_anchor, meta, Peer(meta, "observer").rpc)
+                    write_json(META, meta)
+                tls.wallet_profile(HOME_DIR, meta, write_json)
+                if meta.pop("browser_upgrade_pending", False):
+                    write_json(META, meta)
+                if pending.exists():
+                    with tempfile.TemporaryDirectory(dir=HOME_DIR) as tmp:
+                        pending.rename(Path(tmp) / "finished")
+                print(f"Browser wallet profile · {HOME_DIR / meta['browser_wallet_profile']}")
+            print(f"Silt Private Testnet · {meta['endpoint']}\nGenesis {meta['genesis']}")
+        elif args.command == "start":
+            if not meta["ready"]:
+                raise ValueError("Use up to finish the initial election first.")
+            peers = [Peer(meta, r) for r in ([args.node] if args.node else ROLES)]
+            if secure(meta):
+                tls.prepare_material(HOME_DIR, meta, write_json)
+                subnet = ipaddress.ip_network(meta["bridge_subnet"])
+                parallel(peers, lambda p: tls.ensure_companions(HOME_DIR, meta, p.role, NET, subnet, owned, LABEL,
+                                                               tcp_retry_flags(meta.get("tcp_retry_cap_ms"))))
+            parallel(peers, lambda peer: peer.start())
+            for role in ROLES:
+                meta["nodes"][role]["rpc_port"] = Peer(meta, role).port
+            write_json(META, meta)
+            if not args.node or args.node == "observer":
+                verify_wallet_endpoint(meta)
+        elif args.command == "restart-check":
+            if not meta["ready"] or args.output.exists() or not args.output.parent.is_dir():
+                raise ValueError("Use a ready network and a new evidence filename in an existing directory.")
+            peers = [Peer(meta, r) for r in ROLES]
+            before = min(parallel(peers, lambda p: p.finalized()))
+            prior = common_hash(peers, before)
+            if before < 33 or not prior:
+                raise ValueError("The five nodes have no common finalized staking checkpoint.")
+            pre_ids = parallel(peers, lambda p: p.rpc("system_localPeerId"))
+            companion_names = ([p.name + suffix for p in peers for suffix in ("-ns", "-rpc", "-inner", "-edge")]
+                               if secure(meta) else [])
+            if secure(meta):
+                tls.prepare_material(HOME_DIR, meta, write_json)
+                verify_wallet_endpoint(meta)
+            try:
+                parallel(peers, lambda p: p.stop())
+                if companion_names:
+                    parallel(peers, lambda p: tls.stop_companions(meta, p.role, owned))
+                    if any(owned(meta, "container", n)["State"]["Running"] for n in companion_names):
+                        raise ValueError("Some private TLS gateway components remained online.")
+                if any(parallel(peers, lambda p: p.active())):
+                    raise ValueError("Some private network processes remained online during the check.")
+            finally:
+                parallel(peers, lambda p: p.start())
+            recovered_height = max(parallel(peers, lambda p: p.finalized()))
+            successor_height = recovered_height + 2
+            successor = wait(
+                "finalized successor after complete shutdown",
+                lambda: (
+                    min(parallel(peers, lambda p: p.finalized())) >= successor_height
+                    and common_hash(peers, successor_height)
+                ),
+                240,
+            )
+            if common_hash(peers, before) != prior or common_hash(peers, 0) != meta["genesis"]:
+                raise ValueError("A recovered node changed its pre-shutdown finalized ancestry.")
+            restored_ids = parallel(peers, lambda p: p.rpc("system_localPeerId"))
+            accounts = parallel(
+                peers[:4], lambda p: json.loads(p.inside("silt-wallet", "address", KEY))["account"]
+            )
+            if restored_ids != pre_ids or accounts != [p.info["account"] for p in peers[:4]]:
+                raise ValueError("The restart changed a network or validator identity.")
+            if secure(meta):
+                tls.prepare_material(HOME_DIR, meta, write_json)
+                verify_wallet_endpoint(meta)
+            receipt = {
+                "genesis": meta["genesis"],
+                "image": meta["image"],
+                "rawSpecSha256": meta["raw_sha256"],
+                "anchor": meta["anchor"],
+                "firstStaking": meta["first_staking_block"],
+                "stoppedContainers": 5,
+                "stoppedGatewayComponents": len(companion_names),
+                "priorHeight": before,
+                "priorHashOnAllRecoveredPeers": prior,
+                "highestFinalizedWhenProcessesReturned": recovered_height,
+                "successorHeight": successor_height,
+                "successorHashOnAllRecoveredPeers": successor,
+                "peerIdsBeforeAndAfter": restored_ids,
+                "validatorAccountsBeforeAndAfter": accounts,
+            }
+            if secure(meta):
+                receipt["verifiedTransportPinsBeforeAndAfter"] = meta["transport_pins"]
+            with args.output.open("x") as out:
+                out.write(json.dumps(receipt, indent=2) + "\n")
+            print(f"All five rejoined from disk and finalized block {successor_height}: {successor}")
+        elif args.command == "status":
+
+            def sample(role):
+                p = Peer(meta, role)
+                if not p.active():
+                    return {"role": role, "running": False}
+                return {
+                    "role": role,
+                    "running": True,
+                    "best": int(p.rpc("chain_getHeader")["number"], 16),
+                    "finalized": p.finalized(),
+                    "peers": p.rpc("system_health")["peers"],
+                    "address": p.info.get("address"),
+                }
+
+            rows = parallel(ROLES, sample)
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "endpoint": meta["endpoint"],
+                            "genesis": meta["genesis"],
+                            "anchor": meta["anchor"],
+                            "ready": meta["ready"],
+                            "nodes": rows,
+                        },
+                        indent=2,
+                    )
+                )
+            else:
+                print(f"Silt Private Testnet · {meta['endpoint']}\nGenesis {meta['genesis']}")
+                for row in rows:
+                    print(
+                        f"{row['role']:8}  "
+                        + (
+                            f"best {row['best']} · finalized {row['finalized']} · {row['peers']} peers"
+                            if row["running"]
+                            else "stopped"
+                        )
+                    )
+        else:
+            sys.exit(forward_cli(Peer(meta, args.node), options, parsed))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (ValueError, RuntimeError, TimeoutError, OSError, subprocess.TimeoutExpired) as error:
+        sys.exit(f"silt-testnet: {error}")

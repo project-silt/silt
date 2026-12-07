@@ -115,7 +115,8 @@ pub(super) fn apply(ctx: &WorkContext<'_>, call: &SubnetCall) -> Result<(), Stri
             jobs,
         } => {
             let mut net = get(id).ok_or("unknown subnet")?;
-            if net.owner != *ctx.actor
+            if matches!(net.rules.policy, Policy::Epoch { .. })
+                || net.owner != *ctx.actor
                 || net.version != *version
                 || net.active.is_some()
                 || is_open(id)

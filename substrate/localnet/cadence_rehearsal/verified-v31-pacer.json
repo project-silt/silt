@@ -1,0 +1,1569 @@
+{
+  "scope": "Separate containers on one local Docker Engine",
+  "nodeImage": "sha256:06eb68ff3195d865258da109610b484261844eb712e6df12b703ecacb911fde1",
+  "trialParameters": {
+    "pow_blocks": 32,
+    "snapshot_height": 24,
+    "bootstrap_height": 20,
+    "anchored_launch": true,
+    "economy": true,
+    "sessions": true,
+    "difficulty": 600000,
+    "mining_start_ms": 1795910400000,
+    "seats": 4,
+    "min_signers": 3,
+    "min_self_bond": 150000000,
+    "min_signing_stake": 450000000,
+    "maturity": 1,
+    "min_launch_validators": 4
+  },
+  "phases": [
+    {
+      "genesis": "0x13c9a1ce8f75bb46edd7ee31f7ec0a31582893fc103eb1bb2a3ea59b50bd667e",
+      "seats": 4,
+      "observerCount": 1,
+      "pollSeconds": 0.05,
+      "headObservations": {
+        "canonicalBestIntervals": 24,
+        "matchedBestToFinalBlocks": 24,
+        "canonicalBestArrivalSeconds": {
+          "mean": 3.057,
+          "median": 3.053,
+          "p95": 3.1419,
+          "maximum": 3.237
+        },
+        "bestToFinalSeconds": {
+          "mean": 0.001,
+          "median": 0.001,
+          "p95": 0.001,
+          "maximum": 0.001
+        },
+        "bestToFinalUpperBoundSeconds": {
+          "mean": 0.06,
+          "median": 0.063,
+          "p95": 0.0672,
+          "maximum": 0.0703
+        },
+        "otherBestTipsAtSampledHeights": 0
+      },
+      "intervals": 24,
+      "finalizedArrivalSeconds": {
+        "mean": 3.057,
+        "median": 3.053,
+        "p95": 3.1419,
+        "maximum": 3.2369
+      },
+      "certificateBytes": {
+        "mean": 36969,
+        "median": 36969.0,
+        "p95": 36969,
+        "maximum": 36969
+      },
+      "blocks": [
+        {
+          "height": 35,
+          "block": "0x0b0f717d872ee37e4151ffaac86a5e7667660bc022f0355048e7320f7fe5c8db",
+          "intervalSeconds": 3.2369,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 3.237,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0652
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x5ef0872473d9e83b7f34a691570ca61585a913456e772e436d75f71c727114d9",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 750000000
+          }
+        },
+        {
+          "height": 36,
+          "block": "0xa962d765c64613ccde05c1642eada1e42b87edb25ff0d3ea31cc8f730ee3fc5a",
+          "intervalSeconds": 2.9005,
+          "rpcReadSeconds": 0.0008,
+          "bestIntervalSeconds": 2.9004,
+          "bestToFinalSeconds": 0.0008,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0606
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x0b0f717d872ee37e4151ffaac86a5e7667660bc022f0355048e7320f7fe5c8db",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 1000000000
+          }
+        },
+        {
+          "height": 37,
+          "block": "0x1fa20c851df651cb234082ddc7d0a846c61b080e105918b6de1a23153b46a6b9",
+          "intervalSeconds": 3.0318,
+          "rpcReadSeconds": 0.0006,
+          "bestIntervalSeconds": 3.032,
+          "bestToFinalSeconds": 0.0006,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0546
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xa962d765c64613ccde05c1642eada1e42b87edb25ff0d3ea31cc8f730ee3fc5a",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 1250000000
+          }
+        },
+        {
+          "height": 38,
+          "block": "0x6b6cacae7434f852e238de55d109a970cf2e4d3befdcb0dcb1cd4025783c4729",
+          "intervalSeconds": 3.0436,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.0432,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0636
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x1fa20c851df651cb234082ddc7d0a846c61b080e105918b6de1a23153b46a6b9",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 1500000000
+          }
+        },
+        {
+          "height": 39,
+          "block": "0x95ecee0b8f303624166a05b8dadf63e63ed38527c6296eb3eb37c2c72b5791ef",
+          "intervalSeconds": 3.0148,
+          "rpcReadSeconds": 0.0008,
+          "bestIntervalSeconds": 3.015,
+          "bestToFinalSeconds": 0.0008,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.061
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x6b6cacae7434f852e238de55d109a970cf2e4d3befdcb0dcb1cd4025783c4729",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 1750000000
+          }
+        },
+        {
+          "height": 40,
+          "block": "0xdbadb1e62cc9af4d3fffff947fb6f1c9b4d7203cf3a1c115c4c72074737b2a1b",
+          "intervalSeconds": 3.1348,
+          "rpcReadSeconds": 0.0009,
+          "bestIntervalSeconds": 3.1346,
+          "bestToFinalSeconds": 0.0009,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.062
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x95ecee0b8f303624166a05b8dadf63e63ed38527c6296eb3eb37c2c72b5791ef",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 2000000000
+          }
+        },
+        {
+          "height": 41,
+          "block": "0x777d2dd57b33b5fb9e461edd3d04a988c394939b7aaf66d14fdf6500e1651d7a",
+          "intervalSeconds": 3.0543,
+          "rpcReadSeconds": 0.0008,
+          "bestIntervalSeconds": 3.0544,
+          "bestToFinalSeconds": 0.0008,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0565
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xdbadb1e62cc9af4d3fffff947fb6f1c9b4d7203cf3a1c115c4c72074737b2a1b",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 2250000000
+          }
+        },
+        {
+          "height": 42,
+          "block": "0xb17fcc216002b06e106f7d4bf7b7f5242287f4fc570bde1c1db21c819075ccb7",
+          "intervalSeconds": 2.9989,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 2.999,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0616
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x777d2dd57b33b5fb9e461edd3d04a988c394939b7aaf66d14fdf6500e1651d7a",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 2500000000
+          }
+        },
+        {
+          "height": 43,
+          "block": "0x1fdfd9a0e9052b4b835246216bee1536272c5901f70f24675d1ae7c6ebdf5d64",
+          "intervalSeconds": 3.089,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 3.089,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0653
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xb17fcc216002b06e106f7d4bf7b7f5242287f4fc570bde1c1db21c819075ccb7",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 2750000000
+          }
+        },
+        {
+          "height": 44,
+          "block": "0x98cbf9eaffee143365a3f4966e732aecc480c80eab5dc855dae3b31a6fa113ea",
+          "intervalSeconds": 3.1095,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.1092,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0637
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x1fdfd9a0e9052b4b835246216bee1536272c5901f70f24675d1ae7c6ebdf5d64",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 3000000000
+          }
+        },
+        {
+          "height": 45,
+          "block": "0x415f39296886f5a858ea1a7bdb60f2bd44cf0056361915b1d2e60fc935b14741",
+          "intervalSeconds": 2.9894,
+          "rpcReadSeconds": 0.0008,
+          "bestIntervalSeconds": 2.9896,
+          "bestToFinalSeconds": 0.0008,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0672
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x98cbf9eaffee143365a3f4966e732aecc480c80eab5dc855dae3b31a6fa113ea",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 3250000000
+          }
+        },
+        {
+          "height": 46,
+          "block": "0x473d3bdf7028bdd522f31cbef8a7b36e1238f79d31ee1bc47ec7d372fdc834c1",
+          "intervalSeconds": 3.0467,
+          "rpcReadSeconds": 0.0006,
+          "bestIntervalSeconds": 3.0469,
+          "bestToFinalSeconds": 0.0006,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.067
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x415f39296886f5a858ea1a7bdb60f2bd44cf0056361915b1d2e60fc935b14741",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 3500000000
+          }
+        },
+        {
+          "height": 47,
+          "block": "0xa3c22a8d25781347a8399981f862dd93e944b5c4168be9801f2f82091e080102",
+          "intervalSeconds": 3.1257,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.1254,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0564
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x473d3bdf7028bdd522f31cbef8a7b36e1238f79d31ee1bc47ec7d372fdc834c1",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 3750000000
+          }
+        },
+        {
+          "height": 48,
+          "block": "0xf27457d7fa8b10abc224484c85104ede1044a15825f81292d5082c49f843381c",
+          "intervalSeconds": 3.0189,
+          "rpcReadSeconds": 0.0012,
+          "bestIntervalSeconds": 3.0731,
+          "bestToFinalSeconds": 0,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0029
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xa3c22a8d25781347a8399981f862dd93e944b5c4168be9801f2f82091e080102",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 4000000000
+          }
+        },
+        {
+          "height": 49,
+          "block": "0xe4b145e81c020133f0abe019a825d094b33c2e114d8464bef73cb2018272b45f",
+          "intervalSeconds": 3.0746,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.0204,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0643
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xf27457d7fa8b10abc224484c85104ede1044a15825f81292d5082c49f843381c",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 4250000000
+          }
+        },
+        {
+          "height": 50,
+          "block": "0x318016347607371e20e6b636889ec445fbc0c481abf9e85016b22ee5917799d7",
+          "intervalSeconds": 2.998,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 2.998,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0655
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xe4b145e81c020133f0abe019a825d094b33c2e114d8464bef73cb2018272b45f",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 4500000000
+          }
+        },
+        {
+          "height": 51,
+          "block": "0x38ebe361a0ab28a969177bc0eb0c18927bd86c377e4fa12a99643d3cbeca78ac",
+          "intervalSeconds": 3.102,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 3.1022,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0573
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x318016347607371e20e6b636889ec445fbc0c481abf9e85016b22ee5917799d7",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 4750000000
+          }
+        },
+        {
+          "height": 52,
+          "block": "0x91529511dac934bda5dd9374e994d2e6f9208e3b0d888c36dcb6c756c9393936",
+          "intervalSeconds": 3.1189,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 3.1189,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0654
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x38ebe361a0ab28a969177bc0eb0c18927bd86c377e4fa12a99643d3cbeca78ac",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 5000000000
+          }
+        },
+        {
+          "height": 53,
+          "block": "0x79e608971ff0758ba80e533a153cfc6d306fcd826f676020acdc5c8fa4a8094e",
+          "intervalSeconds": 2.9595,
+          "rpcReadSeconds": 0.0008,
+          "bestIntervalSeconds": 2.9595,
+          "bestToFinalSeconds": 0.0008,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0633
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x91529511dac934bda5dd9374e994d2e6f9208e3b0d888c36dcb6c756c9393936",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 5250000000
+          }
+        },
+        {
+          "height": 54,
+          "block": "0xbf9a1660353d8e1bf1da3f74285838e1aa775e2cf1a3621484ee689ceb739397",
+          "intervalSeconds": 3.0632,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.063,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0667
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x79e608971ff0758ba80e533a153cfc6d306fcd826f676020acdc5c8fa4a8094e",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 5500000000
+          }
+        },
+        {
+          "height": 55,
+          "block": "0x20ecdca4b858285fdd7f9cc6fe8fb59c94f236b6b1f8858857c1ab6e5a796a51",
+          "intervalSeconds": 3.0633,
+          "rpcReadSeconds": 0.0006,
+          "bestIntervalSeconds": 3.0637,
+          "bestToFinalSeconds": 0.0006,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0603
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xbf9a1660353d8e1bf1da3f74285838e1aa775e2cf1a3621484ee689ceb739397",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 5750000000
+          }
+        },
+        {
+          "height": 56,
+          "block": "0x33b9be9e5303bf482d7c6e9469497e6105d6af9651f1b9c3fe54bafb7e387d8c",
+          "intervalSeconds": 3.1419,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 3.1419,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.063
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x20ecdca4b858285fdd7f9cc6fe8fb59c94f236b6b1f8858857c1ab6e5a796a51",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 6000000000
+          }
+        },
+        {
+          "height": 57,
+          "block": "0xd66ef91a6daecd33bd74530649926532d84d03a319d7c76e90cc40d18c2723a4",
+          "intervalSeconds": 2.994,
+          "rpcReadSeconds": 0.0009,
+          "bestIntervalSeconds": 2.9937,
+          "bestToFinalSeconds": 0.0009,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0703
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x33b9be9e5303bf482d7c6e9469497e6105d6af9651f1b9c3fe54bafb7e387d8c",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 6250000000
+          }
+        },
+        {
+          "height": 58,
+          "block": "0xf28408fae45033fef5b1053e43a78fad8afa3d0a470c915ac1006dbaf9e6fcdb",
+          "intervalSeconds": 3.0515,
+          "rpcReadSeconds": 0.0007,
+          "bestIntervalSeconds": 3.0517,
+          "bestToFinalSeconds": 0.0007,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0633
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xd66ef91a6daecd33bd74530649926532d84d03a319d7c76e90cc40d18c2723a4",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 6500000000
+          }
+        }
+      ],
+      "validatorEgressDelayMs": 0,
+      "shapedInterfaceCount": 0,
+      "agreeingNodes": 5
+    },
+    {
+      "genesis": "0x13c9a1ce8f75bb46edd7ee31f7ec0a31582893fc103eb1bb2a3ea59b50bd667e",
+      "seats": 4,
+      "observerCount": 1,
+      "pollSeconds": 0.05,
+      "headObservations": {
+        "canonicalBestIntervals": 24,
+        "matchedBestToFinalBlocks": 24,
+        "canonicalBestArrivalSeconds": {
+          "mean": 3.063,
+          "median": 3.051,
+          "p95": 3.3125,
+          "maximum": 3.4297
+        },
+        "bestToFinalSeconds": {
+          "mean": 0.002,
+          "median": 0.001,
+          "p95": 0.0021,
+          "maximum": 0.0055
+        },
+        "bestToFinalUpperBoundSeconds": {
+          "mean": 0.064,
+          "median": 0.063,
+          "p95": 0.07,
+          "maximum": 0.0737
+        },
+        "otherBestTipsAtSampledHeights": 0
+      },
+      "intervals": 24,
+      "finalizedArrivalSeconds": {
+        "mean": 3.063,
+        "median": 3.049,
+        "p95": 3.3125,
+        "maximum": 3.4291
+      },
+      "certificateBytes": {
+        "mean": 36969,
+        "median": 36969.0,
+        "p95": 36969,
+        "maximum": 36969
+      },
+      "blocks": [
+        {
+          "height": 60,
+          "block": "0x15de27c53153843d9e9d4cfd3e75d7e86c035742c6edfb0082bc8d802a6e4abb",
+          "intervalSeconds": 3.0485,
+          "rpcReadSeconds": 0.0012,
+          "bestIntervalSeconds": 3.0486,
+          "bestToFinalSeconds": 0.0012,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0588
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x0645e0a4f3776d3d35c89552c53fdf4113fb192044140759e9b4430ef1ad8e11",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 7000000000
+          }
+        },
+        {
+          "height": 61,
+          "block": "0xdf069bcaad5df216deffbb737b5d6974f89200a81daca3453412118f9082748e",
+          "intervalSeconds": 3.1308,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.1309,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0678
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x15de27c53153843d9e9d4cfd3e75d7e86c035742c6edfb0082bc8d802a6e4abb",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 7250000000
+          }
+        },
+        {
+          "height": 62,
+          "block": "0x15f8086b27b8fca948cfdadc4309524e2018d8d2b4323444e9319c90a5bbbd57",
+          "intervalSeconds": 3.0216,
+          "rpcReadSeconds": 0.0014,
+          "bestIntervalSeconds": 3.0212,
+          "bestToFinalSeconds": 0.0014,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0624
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xdf069bcaad5df216deffbb737b5d6974f89200a81daca3453412118f9082748e",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 7500000000
+          }
+        },
+        {
+          "height": 63,
+          "block": "0x82c261629dedf9e8c8fc0ecc6b46ad3d90c16f0811ccf2c400521bbec6c78559",
+          "intervalSeconds": 2.9789,
+          "rpcReadSeconds": 0.0012,
+          "bestIntervalSeconds": 2.9791,
+          "bestToFinalSeconds": 0.0012,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0643
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x15f8086b27b8fca948cfdadc4309524e2018d8d2b4323444e9319c90a5bbbd57",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 7750000000
+          }
+        },
+        {
+          "height": 64,
+          "block": "0x8c162bb2761a4c4d4fbd1bd61a8e980434b433fdb8f46d9530fedce1b199b859",
+          "intervalSeconds": 3.1789,
+          "rpcReadSeconds": 0.0012,
+          "bestIntervalSeconds": 3.1789,
+          "bestToFinalSeconds": 0.0012,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0571
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x82c261629dedf9e8c8fc0ecc6b46ad3d90c16f0811ccf2c400521bbec6c78559",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 8000000000
+          }
+        },
+        {
+          "height": 65,
+          "block": "0x92de6cff8ca26969c7a9b58a8149233a4c68f9ea3b314969ef09df0c3da14c42",
+          "intervalSeconds": 2.9987,
+          "rpcReadSeconds": 0.0055,
+          "bestIntervalSeconds": 2.9944,
+          "bestToFinalSeconds": 0.0055,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0737
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x8c162bb2761a4c4d4fbd1bd61a8e980434b433fdb8f46d9530fedce1b199b859",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 8250000000
+          }
+        },
+        {
+          "height": 66,
+          "block": "0x34ff034af6f586d777deda68e72ee097cfa2e45b78a0cbb09818946cfcd734ae",
+          "intervalSeconds": 3.0485,
+          "rpcReadSeconds": 0.0013,
+          "bestIntervalSeconds": 3.0526,
+          "bestToFinalSeconds": 0.0013,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0681
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x92de6cff8ca26969c7a9b58a8149233a4c68f9ea3b314969ef09df0c3da14c42",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 8500000000
+          }
+        },
+        {
+          "height": 67,
+          "block": "0x4ffc9b0629b334a60e8c3b342134b7cd8819a87f97a04bdb52133ef57e805f62",
+          "intervalSeconds": 3.1562,
+          "rpcReadSeconds": 0.0014,
+          "bestIntervalSeconds": 3.1561,
+          "bestToFinalSeconds": 0.0014,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0614
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x34ff034af6f586d777deda68e72ee097cfa2e45b78a0cbb09818946cfcd734ae",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 8750000000
+          }
+        },
+        {
+          "height": 68,
+          "block": "0x491ad877b374cc9d08b83a460f6665997964dfc70e6586283dbab9cc5d9e3c04",
+          "intervalSeconds": 3.0028,
+          "rpcReadSeconds": 0.0019,
+          "bestIntervalSeconds": 3.0023,
+          "bestToFinalSeconds": 0.0019,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0601
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x4ffc9b0629b334a60e8c3b342134b7cd8819a87f97a04bdb52133ef57e805f62",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 9000000000
+          }
+        },
+        {
+          "height": 69,
+          "block": "0xcfe6e2227a962c687389b52aa838619efbd6202a096bea88e2b24c54d75ca9c4",
+          "intervalSeconds": 3.4291,
+          "rpcReadSeconds": 0.0014,
+          "bestIntervalSeconds": 3.4297,
+          "bestToFinalSeconds": 0.0014,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0624
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x491ad877b374cc9d08b83a460f6665997964dfc70e6586283dbab9cc5d9e3c04",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 9250000000
+          }
+        },
+        {
+          "height": 70,
+          "block": "0xfbcc22cd8c9705ba303fea5db3c1e2eeaec1578572e9b5064ffb1021388138da",
+          "intervalSeconds": 2.6627,
+          "rpcReadSeconds": 0.0018,
+          "bestIntervalSeconds": 2.6622,
+          "bestToFinalSeconds": 0.0018,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0685
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xcfe6e2227a962c687389b52aa838619efbd6202a096bea88e2b24c54d75ca9c4",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 9500000000
+          }
+        },
+        {
+          "height": 71,
+          "block": "0x1c52c1736a24748fd363e06c84e355f7de613741c38b0817512f8deec6b4d595",
+          "intervalSeconds": 3.2562,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.257,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0691
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xfbcc22cd8c9705ba303fea5db3c1e2eeaec1578572e9b5064ffb1021388138da",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 9750000000
+          }
+        },
+        {
+          "height": 72,
+          "block": "0x707d08c24d8086de8658c8b07a816950cfdc86d3566b00f17ce740a9e30d67dd",
+          "intervalSeconds": 3.0219,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.022,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0603
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x1c52c1736a24748fd363e06c84e355f7de613741c38b0817512f8deec6b4d595",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 10000000000
+          }
+        },
+        {
+          "height": 73,
+          "block": "0x2850e19b26e9f008147dafe80e29825d717e2817febb4e35f47691722326f2dd",
+          "intervalSeconds": 3.145,
+          "rpcReadSeconds": 0.0013,
+          "bestIntervalSeconds": 3.1446,
+          "bestToFinalSeconds": 0.0013,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0662
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x707d08c24d8086de8658c8b07a816950cfdc86d3566b00f17ce740a9e30d67dd",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 10250000000
+          }
+        },
+        {
+          "height": 74,
+          "block": "0x69787a58ce45a9f08226c9e94fec11eecd64351698fc17375f115773dcfa4ed5",
+          "intervalSeconds": 3.0567,
+          "rpcReadSeconds": 0.0016,
+          "bestIntervalSeconds": 3.0564,
+          "bestToFinalSeconds": 0.0016,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0628
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x2850e19b26e9f008147dafe80e29825d717e2817febb4e35f47691722326f2dd",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 10500000000
+          }
+        },
+        {
+          "height": 75,
+          "block": "0xc457e58637dcd46049bcebd59a09757f2beb6df95f103b4950fd06de1ebc55a9",
+          "intervalSeconds": 2.717,
+          "rpcReadSeconds": 0.0011,
+          "bestIntervalSeconds": 2.7174,
+          "bestToFinalSeconds": 0.0011,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0569
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x69787a58ce45a9f08226c9e94fec11eecd64351698fc17375f115773dcfa4ed5",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 10750000000
+          }
+        },
+        {
+          "height": 76,
+          "block": "0x07c03dfb0b02575e27de404da5aafa9ab2584e195280e5e8e0ece3b2765a3446",
+          "intervalSeconds": 3.2182,
+          "rpcReadSeconds": 0.0014,
+          "bestIntervalSeconds": 3.2179,
+          "bestToFinalSeconds": 0.0014,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.07
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xc457e58637dcd46049bcebd59a09757f2beb6df95f103b4950fd06de1ebc55a9",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 11000000000
+          }
+        },
+        {
+          "height": 77,
+          "block": "0x6b61d66505c5a2c8f321fa2e2f4db8caa7850d2f126dc6354fa8225a0b393cb2",
+          "intervalSeconds": 3.3125,
+          "rpcReadSeconds": 0.0013,
+          "bestIntervalSeconds": 3.3125,
+          "bestToFinalSeconds": 0.0013,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0606
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x07c03dfb0b02575e27de404da5aafa9ab2584e195280e5e8e0ece3b2765a3446",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 11250000000
+          }
+        },
+        {
+          "height": 78,
+          "block": "0xd335ae33bbd24c6860eb33ab5e043227f4ec7bfdbe8784876fff04eb5b652e10",
+          "intervalSeconds": 2.8977,
+          "rpcReadSeconds": 0.0012,
+          "bestIntervalSeconds": 2.8977,
+          "bestToFinalSeconds": 0.0012,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0601
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x6b61d66505c5a2c8f321fa2e2f4db8caa7850d2f126dc6354fa8225a0b393cb2",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 11500000000
+          }
+        },
+        {
+          "height": 79,
+          "block": "0xc67d951f50d8baf1810de53d953a4f465b21931827c178dc86fb9978735ab5ff",
+          "intervalSeconds": 2.9551,
+          "rpcReadSeconds": 0.0021,
+          "bestIntervalSeconds": 2.9543,
+          "bestToFinalSeconds": 0.0021,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0683
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xd335ae33bbd24c6860eb33ab5e043227f4ec7bfdbe8784876fff04eb5b652e10",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 11750000000
+          }
+        },
+        {
+          "height": 80,
+          "block": "0x4175f782420b559567e9ac141fa804ffe32dbfdc6aac7f45656274aa09c923dd",
+          "intervalSeconds": 3.1684,
+          "rpcReadSeconds": 0.0015,
+          "bestIntervalSeconds": 3.169,
+          "bestToFinalSeconds": 0.0015,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0692
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xc67d951f50d8baf1810de53d953a4f465b21931827c178dc86fb9978735ab5ff",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 12000000000
+          }
+        },
+        {
+          "height": 81,
+          "block": "0xd9bdc8568da872fb0fe6b303cdbcb563faa16964f790eee8486aa73b732688bf",
+          "intervalSeconds": 3.2208,
+          "rpcReadSeconds": 0.001,
+          "bestIntervalSeconds": 3.2214,
+          "bestToFinalSeconds": 0.001,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0637
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x4175f782420b559567e9ac141fa804ffe32dbfdc6aac7f45656274aa09c923dd",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 12250000000
+          }
+        },
+        {
+          "height": 82,
+          "block": "0x1c7f4576eb3fdf56636a3dfa04ec970384d06604b01007fbd983069dbf920ba5",
+          "intervalSeconds": 2.9198,
+          "rpcReadSeconds": 0.0012,
+          "bestIntervalSeconds": 2.9196,
+          "bestToFinalSeconds": 0.0012,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0616
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0xd9bdc8568da872fb0fe6b303cdbcb563faa16964f790eee8486aa73b732688bf",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 12500000000
+          }
+        },
+        {
+          "height": 83,
+          "block": "0xe6af833bcc77105ddef779ce593e4c49622954d4733aa16afd84d9df43d5e0e3",
+          "intervalSeconds": 2.9675,
+          "rpcReadSeconds": 0.0018,
+          "bestIntervalSeconds": 2.9669,
+          "bestToFinalSeconds": 0.0018,
+          "bestToFinalRangeSeconds": [
+            0,
+            0.0629
+          ],
+          "certificateBytes": 36969,
+          "economicAudit": {
+            "parent": "0x1c7f4576eb3fdf56636a3dfa04ec970384d06604b01007fbd983069dbf920ba5",
+            "rewardedParentSigners": [
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1",
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2",
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229",
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302"
+            ],
+            "creditsGrains": {
+              "2970feac57fa346b50c60fb2ff11a56a9d711ebd6a5f9e3cdef0e75f53026bd1": 62500000,
+              "408b2c58e98c46fad7010fc7dcabe591d9d9a342c317aaf4a8488410aece80f2": 62500000,
+              "dd82b16ddb4c70b9d5153ff23f37818b755bf3d92dc0ac402233ebc124842229": 62500000,
+              "f045c12670cc9d501e4b508bf8d42bc152db96b40932e579b64bf7f68cf5f302": 62500000
+            },
+            "powIssuedGrains": 8000000000,
+            "posIssuedGrains": 12750000000
+          }
+        }
+      ],
+      "validatorEgressDelayMs": 40,
+      "shapedInterfaceCount": 8,
+      "agreeingNodes": 5
+    }
+  ],
+  "control": {
+    "image": "sha256:a759ca705050adb1d0715c7504c0ffb47feef0bf7484e1cf3224f413e16ebaee",
+    "hostSha256": "4b8edf6988b3c73a5ef56e5cd22991081eac768c7cb1b551f50f8083e901f6f6",
+    "wasmSha256": "3b1b5153b8027c8d145068ceb52a472890484c381d846f8ea6ece5bb22d699fe"
+  },
+  "trial": {
+    "image": "sha256:06eb68ff3195d865258da109610b484261844eb712e6df12b703ecacb911fde1",
+    "hostSha256": "681db814c2b84434ed3912c0016118dfbfb4558823a5c515d0ae9161b04ea042",
+    "wasmSha256": "3b1b5153b8027c8d145068ceb52a472890484c381d846f8ea6ece5bb22d699fe"
+  },
+  "hostSource": "eecde9610978361151379075625f3e2d9c1082b1",
+  "pacerSha256": "72436f6bf224e3ad8dcc1f98504bf7f2997bcfa56955a6bdbe050134e0e2d3cf",
+  "stockObserverReceipt": "../verified-sdk-v31-best-finality.json"
+}

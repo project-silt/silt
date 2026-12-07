@@ -1,0 +1,1398 @@
+{
+  "genesis": "0x0218612aabc75d769ede578150259683db4dadb6c8b04020a56788dbf899d7a8",
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "runtime": 37,
+  "scenario": "miner",
+  "asset": "TARGET",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "rpcTransport": "pq-tls-v1",
+  "accounts": {
+    "owner": {
+      "address": "5EzBBsYjnjfUYbjigZph6rPQcjz5wdxqkqH15MtL3FxXfeTh",
+      "account": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e"
+    },
+    "owner/default": {
+      "address": "5GZWwzsoyG5SMtK6p8S4cF12F2SUXAoSeWBcmxSpeGnZeYhD",
+      "account": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f"
+    },
+    "validator": {
+      "address": "5CsnJfEVAUhSq4Mv2AVXEdqkvFQ4dKmrgjRraQCv7Cdp9tbn",
+      "account": "23e781fa7b5beed3634feee990b9f196e2bfa16955d168bdfca6915c660c7147"
+    },
+    "validator/default": {
+      "address": "5HU5eNswdGTQKLyPiHDGTtxoUB4CiaXTGqLBqhEULN1GUKAN",
+      "account": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90"
+    },
+    "miner": {
+      "address": "5HQ7DsR31oxZskEthGZr5AJ16sYTeWLh5Sqcb85rMHrp5fe2",
+      "account": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db"
+    },
+    "miner/default": {
+      "address": "5E8shVGfPn1dNGcfgQnLFM72xSjt6264qu2gM8R2wZ4nVeT5",
+      "account": "5ba69425055093334907218bb0b9c716b2583875d133d52208c52335972cc243"
+    },
+    "successor": {
+      "address": "5DHL5jr73icKwgmTCiMojCaSjc8spiEbnwDFY5zuPDRqR1hv",
+      "account": "35dd1facf345a24df2ccae78a461c53b4f002b284342e217d07c5d9f66c4a7aa"
+    },
+    "successor/default": {
+      "address": "5FFkKrbhGptzk8SPkUAnUB7TZZeSVMMxZq7HYR9Aw18xJ1tJ",
+      "account": "8d20b5d90cac5eea1a0ecb2e2b455cddf1f3826cd1bf98d438b62734054d3fc8"
+    },
+    "entrant": {
+      "address": "5E1SBDB2TtWGekVzBixCpVzHvxD4oJyWNQYT3dJRgmXwdDvb",
+      "account": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175"
+    },
+    "entrant/default": {
+      "address": "5GpwegpHtNjhKF4NJYyNd4BhvogPPjRBqjQMsv4F4uTEjpim",
+      "account": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5"
+    },
+    "delegate": {
+      "address": "5FLFGxm3WrQpN5X8ffKfhDbC3DPJrYN3dooa4Gw2dRv7EJTp",
+      "account": "908f258ebc53651472f6e63edc10ec65ba720b35b4b69cb0c31e337fc6189dbb"
+    },
+    "delegate/default": {
+      "address": "5Fpwi3MVfyGuvPcEviT8rnesMZcvFm896YwHw3j1k8FpBuh5",
+      "account": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93"
+    }
+  },
+  "funding": {
+    "owner": {
+      "amount": 2091562500,
+      "extrinsic": "0xd9e1945a4494e8aba6cf86fd78774948e730b36544017b10422ded678ab8515a",
+      "block": "0x0a313c78b9b794bbcb44fd26185e078978ed2bc7d2ebd3b033f001212df6808e"
+    },
+    "validator": {
+      "amount": 55000000,
+      "extrinsic": "0x8d2c4000fb0927e73ff8f71ba0e7750a43e54a0183d0dc76783607592564a551",
+      "block": "0xafdcace1b4eee5ff10d6159994618fa87c37c20b657278b98f1b4766014798a1"
+    },
+    "entrant": {
+      "amount": 55000000,
+      "extrinsic": "0x0eaeaa7b9094d16de02f145d2491670f8e3473342d0737b3cbc8c47ba96e2326",
+      "block": "0x9fedd3412ed1f377ecafd22e9309209d81d4dde97f09ee7c08df02f9b617bdfb"
+    },
+    "validator/default": {
+      "amount": 40000000,
+      "extrinsic": "0xd4e1a88d10759506113523ffc1d8c5cdff4902886ff0fe7487e8e497bd1d6df3",
+      "block": "0x1aa3b5afebaae2889adf1ce51f6ad846100366375df3320e890e2f63b3bffbfc"
+    },
+    "successor/default": {
+      "amount": 40000000,
+      "extrinsic": "0xdf037170820daf64c35e5b47d16a0ca5492d6b62299bf1df5129f8ff0c3da5a2",
+      "block": "0x063c8d05d0bd3d856037c52db5ac95c759cbdb5b7e0b227764a08e8c0095dc69"
+    },
+    "miner/default": {
+      "amount": 20000000,
+      "extrinsic": "0xdb836a4e4fa8668a2a8980211a6efc57fbc171292a7af3cec2a3da9fcc2b1539",
+      "block": "0x85dfae1086857f0c9afaa436c8eaa803d9558c9d6fb8b317e6fbaf9a7a88d355"
+    },
+    "delegate/default": {
+      "amount": 55000000,
+      "extrinsic": "0xec60a2f9fc2449a6bd20fff729d43fc09a8ab5f5012d3c11140136ab63184f85",
+      "block": "0x32790276b86a28fd6607b740e6ba3ab81faf39c801916311d1a0ba34af8b45ba"
+    },
+    "entrant/default": {
+      "amount": 40000000,
+      "extrinsic": "0xb4e9e316fa124557535e7b828a3ab20f07737af82710bae955a0b471e59ddfd1",
+      "block": "0xfd26293412044f477ea4d1b7fe328a3dbc0030779f5ba33a029dbd7ebb77589d"
+    },
+    "miner": {
+      "amount": 45000000,
+      "extrinsic": "0xf8d8629052804771f2b8c40340ff90920fa51324370fcf38713dbd6c63395383",
+      "block": "0xc9d134db1128e8ebf55516a933e9ae98af5262f324c71c23f3b5ded4eaa45330"
+    }
+  },
+  "transactions": {
+    "create": {
+      "height": 141,
+      "block": "0x6638e1a1a9d23a55c4d9cbf2fd08bc6463b0ef8845b069352006a54ac09a6498",
+      "parent": "0xc9d134db1128e8ebf55516a933e9ae98af5262f324c71c23f3b5ded4eaa45330",
+      "extrinsic": "0xa66f18d377597eeaf40ea7d576ce442180cf9edbb5347f1bd44b3d3cd2514daa",
+      "signer": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+      "nonce": 0,
+      "fee": 1000000,
+      "error": null
+    },
+    "prepareValidator": {
+      "height": 142,
+      "block": "0xfe2416fa81d025c20e63919440ce87fde06ed00b26b41e4d4ef608b9c7e05194",
+      "parent": "0x6638e1a1a9d23a55c4d9cbf2fd08bc6463b0ef8845b069352006a54ac09a6498",
+      "extrinsic": "0xf71e86d5afb4d74def1dd31932d0c9df910c9df053d3e0d2ed19255f54aaef7f",
+      "signer": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+      "nonce": 1,
+      "fee": 1000000,
+      "error": null
+    },
+    "acceptValidator": {
+      "height": 143,
+      "block": "0xbd1878099287139ebff01f04e3228be9155ab9fe471195e12c07290bb86415b7",
+      "parent": "0xfe2416fa81d025c20e63919440ce87fde06ed00b26b41e4d4ef608b9c7e05194",
+      "extrinsic": "0x8137d6e91425d9e8df839809bb3f4a4c8f0eeee037bdd7758485535dddb75392",
+      "signer": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+      "nonce": 0,
+      "fee": 1000000,
+      "error": null
+    },
+    "registerMiner": {
+      "height": 144,
+      "block": "0x5fadbceb04bfadbc31cf02b201ae47abc770b47141692320f988dba31f9eb2c1",
+      "parent": "0xbd1878099287139ebff01f04e3228be9155ab9fe471195e12c07290bb86415b7",
+      "extrinsic": "0x9a67e80118ca6b578e2a428580ae4b08c560fc32a11a345286735f18374a5a03",
+      "signer": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+      "nonce": 0,
+      "fee": 1000000,
+      "error": null
+    },
+    "replacementPolicy": {
+      "height": 145,
+      "block": "0xe40a7f521d6c1d123b20d955d109a338d9a28924b7a52d5792f8bcd54e2d4944",
+      "parent": "0x5fadbceb04bfadbc31cf02b201ae47abc770b47141692320f988dba31f9eb2c1",
+      "extrinsic": "0x632f76d68207c39e0b2d4758fa95935ca5d2abe089d8922364946d8c0382641a",
+      "signer": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+      "nonce": 2,
+      "fee": 1000000,
+      "error": null
+    },
+    "start": {
+      "height": 146,
+      "block": "0x48643e1c371247ab8dbcf94ecaea2af005c679b75f8caa17ab237154115843d9",
+      "parent": "0xe40a7f521d6c1d123b20d955d109a338d9a28924b7a52d5792f8bcd54e2d4944",
+      "extrinsic": "0xdfcd384f030015a4cd65f967a2bc52902609762ea1bb0469c4d94b870ad554b3",
+      "signer": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+      "nonce": 3,
+      "fee": 1000000,
+      "error": null
+    },
+    "enableManual": {
+      "height": 147,
+      "block": "0x7208d83762a173c6ee899a927969f53d6e405c6425185be8fade98111900939a",
+      "parent": "0x48643e1c371247ab8dbcf94ecaea2af005c679b75f8caa17ab237154115843d9",
+      "extrinsic": "0x2a1c884cbc3e37c5343a849f8e57b5304639eb2e192378a10c0d9a9d665ac18b",
+      "signer": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+      "nonce": 4,
+      "fee": 1000000,
+      "error": null
+    },
+    "stakeValidator": {
+      "height": 152,
+      "block": "0x3eb66abf6d6cc32928ef02c78e6ee9cf410e63d6124e072cd13584f7f7fcb62b",
+      "parent": "0xfedb553f762c8f2f1d35838f6a00effe5a3d5b56acadb9bcd05955d78d9d981d",
+      "extrinsic": "0x84bb9268c066175c5b596a50cced8576058fa7e1661c3689e0466877d037f0e6",
+      "signer": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+      "nonce": 5,
+      "fee": 1000000,
+      "error": null
+    },
+    "originalGrant": {
+      "height": 164,
+      "block": "0xe16c401054c4259ea74b292fbadf3758e05802782d1adbc68e86f21c69f0561f",
+      "parent": "0x2342d77fc8c9d54e9ca2409ec069b35f48f229cab734965dee17c0cd90bfbb5e",
+      "extrinsic": "0x9288a26a1d395bde14976933179ffe046f16b6d8b2a918067497c52d5982d87e",
+      "signer": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+      "nonce": 1,
+      "fee": 1000000,
+      "error": null
+    },
+    "proposeMinerRotation": {
+      "height": 165,
+      "block": "0xa90b88e4b48d634bd8439e49f8f4a187b55d094926167b75e368d8ca3c4c017d",
+      "parent": "0xe16c401054c4259ea74b292fbadf3758e05802782d1adbc68e86f21c69f0561f",
+      "extrinsic": "0xc1a287fae809d18f2baeabd3d5fd79e00dc3d30e9317062c5af6757cdb1f4b89",
+      "signer": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+      "nonce": 1,
+      "fee": 1000000,
+      "error": null
+    },
+    "pendingBeforeMinerRotation": {
+      "height": 166,
+      "block": "0xd0b063f09e496219967c0fef0661fd1c3e11a5d5ef6b431fae72b507423fb4ce",
+      "parent": "0xa90b88e4b48d634bd8439e49f8f4a187b55d094926167b75e368d8ca3c4c017d",
+      "extrinsic": "0xaa9084c5b72367d5550ed2740d0432a264c2819c2e642231c0144c084c7f4f42",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 0,
+      "fee": 1000000,
+      "error": null,
+      "commitment": {
+        "epoch": 2,
+        "hash": [
+          163,
+          170,
+          194,
+          120,
+          180,
+          9,
+          131,
+          170,
+          241,
+          2,
+          150,
+          131,
+          140,
+          14,
+          230,
+          123,
+          142,
+          216,
+          246,
+          125,
+          33,
+          246,
+          84,
+          159,
+          70,
+          45,
+          248,
+          89,
+          46,
+          189,
+          75,
+          78
+        ],
+        "height": 166
+      }
+    },
+    "acceptMinerRotation": {
+      "height": 167,
+      "block": "0x519307235304383b50e9c3f8ef414740bdc4833e930fc799788cb434f12125a0",
+      "parent": "0xd0b063f09e496219967c0fef0661fd1c3e11a5d5ef6b431fae72b507423fb4ce",
+      "extrinsic": "0x3715b88471cbf2820e19772cce892090e42b3e49d5973c936b25c58714db4d60",
+      "signer": "8d20b5d90cac5eea1a0ecb2e2b455cddf1f3826cd1bf98d438b62734054d3fc8",
+      "nonce": 0,
+      "fee": 1000000,
+      "error": null
+    },
+    "revealAcrossMinerRotation": {
+      "height": 176,
+      "block": "0x34a6575c5c62da42f6b67f22de71d9f609215b908177f5a9b8e8eae9b4aa8a71",
+      "parent": "0x2627265c8f594530d104552db1523acf2b2d8c6ac716748fad23ca6c3e985ad9",
+      "extrinsic": "0x1baa17f942724434c6f1ca76d7fc78a97e8e78e2b5482bdd7a80df2dcf6e3755",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 1,
+      "fee": 1000000,
+      "error": null,
+      "revealEpoch": 3,
+      "originalRevealEpoch": 3
+    },
+    "pendingBeforeScoredUidReuse": {
+      "height": 188,
+      "block": "0x4f01721688afabfcc77630afb6dfa5dbcf882b5bdb7c6e99c8075615e0f6ee7f",
+      "parent": "0x80a87ad3d24b634c2fe0851e96c489ae60cba4181fe07d4bf368746f9dd88070",
+      "extrinsic": "0xe89ab01a89b1039f816c4ee01edc3ee38527a375f40b964682c2cb7c606c8762",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 2,
+      "fee": 1000000,
+      "error": null,
+      "commitment": {
+        "epoch": 4,
+        "hash": [
+          143,
+          209,
+          242,
+          243,
+          103,
+          138,
+          102,
+          65,
+          35,
+          142,
+          248,
+          26,
+          176,
+          223,
+          252,
+          232,
+          34,
+          142,
+          224,
+          160,
+          70,
+          231,
+          14,
+          44,
+          202,
+          28,
+          85,
+          56,
+          215,
+          15,
+          201,
+          1
+        ],
+        "height": 188
+      }
+    },
+    "entrantReusesMinerUid": {
+      "height": 189,
+      "block": "0x3f7848e542182e3ed8d68bd63a5d008f01f2a8db7b987ad732508eed1eef246c",
+      "parent": "0x4f01721688afabfcc77630afb6dfa5dbcf882b5bdb7c6e99c8075615e0f6ee7f",
+      "extrinsic": "0x4b5ed9ea9e492cb91d051d80ea2fb18a80ff1f46f145e65903bd6d52d7f16603",
+      "signer": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175",
+      "nonce": 0,
+      "fee": 1000000,
+      "error": null
+    },
+    "delegateCannotRedirectToEntrant": {
+      "height": 200,
+      "block": "0x013dcb8c2dcbee9913bc0a8ac17b5f0f2b18ac49c781bbf512dad2159b846f7c",
+      "parent": "0x5951a1e312512f225de546ddc1d0024bf6b2544c66e4ead8a2905f0f5c531fac",
+      "extrinsic": "0xd902f62800cb54d5617193ff2523fe5b4e808b15025cd503fbda0cd6c5c2fffd",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 3,
+      "fee": 1000000,
+      "error": "weight target must be registered before the commitment block",
+      "revealEpoch": 5,
+      "originalRevealEpoch": 5
+    },
+    "validatorCannotRedirectToEntrant": {
+      "height": 201,
+      "block": "0x902f7c374f001cebd85198159687fc0528d847f9e219db708b627293e96db20e",
+      "parent": "0x013dcb8c2dcbee9913bc0a8ac17b5f0f2b18ac49c781bbf512dad2159b846f7c",
+      "extrinsic": "0x315d6b387fe3b2c00dd25c3d29f677bd31baa5f2a76edc943ead4fc70c3cb53d",
+      "signer": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+      "nonce": 2,
+      "fee": 1000000,
+      "error": "weight target must be registered before the commitment block",
+      "revealEpoch": 5,
+      "originalRevealEpoch": 5
+    },
+    "freshForNewMiner": {
+      "height": 202,
+      "block": "0x540b9fbba255b524e84d6d3111411d348a86ea2e82827deff069a7894bbd7df6",
+      "parent": "0x902f7c374f001cebd85198159687fc0528d847f9e219db708b627293e96db20e",
+      "extrinsic": "0x3ff49621d58b512311ecc0c7fa54a948557b6de69b98ebc927fbbbd2d321edc4",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 4,
+      "fee": 1000000,
+      "error": null,
+      "commitment": {
+        "epoch": 5,
+        "hash": [
+          53,
+          65,
+          203,
+          246,
+          252,
+          83,
+          111,
+          148,
+          194,
+          136,
+          161,
+          251,
+          95,
+          84,
+          213,
+          192,
+          47,
+          87,
+          0,
+          183,
+          198,
+          162,
+          216,
+          70,
+          74,
+          242,
+          51,
+          182,
+          56,
+          27,
+          177,
+          219
+        ],
+        "height": 202
+      }
+    },
+    "freshForNewMinerReveal": {
+      "height": 212,
+      "block": "0xb3fd61d2c24ad7e6dc6e37aa408932b79ccdd14bd7cf707863d11751b7a91f60",
+      "parent": "0xec52d6ad74cb30440cb4956d1661c38d797ece13a0c6f6d62bfe0642a9a0da8e",
+      "extrinsic": "0x268dbd9f7e747d85936050e3549e9d3cc136992f5d791c57c270e1212961e574",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 5,
+      "fee": 1000000,
+      "error": null
+    },
+    "freshForRegisteredSigner": {
+      "height": 228,
+      "block": "0x1c52ac73d449d4f9ba89476bcb070766b6cc5e261a0165dfec50b2ec233316a9",
+      "parent": "0x036f3c87fde824a1445771c52163fa434c7b48a8f97b3d6ea97a53685746c3bf",
+      "extrinsic": "0xb8524f20dde26d341a68c90c80373feb3f40eeda62c18e0997d14c36d8a6375e",
+      "signer": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+      "nonce": 6,
+      "fee": 1000000,
+      "error": null,
+      "commitment": {
+        "epoch": 7,
+        "hash": [
+          134,
+          170,
+          95,
+          207,
+          16,
+          132,
+          164,
+          213,
+          182,
+          217,
+          173,
+          152,
+          198,
+          64,
+          254,
+          214,
+          242,
+          93,
+          221,
+          39,
+          227,
+          182,
+          174,
+          208,
+          103,
+          131,
+          90,
+          76,
+          193,
+          77,
+          48,
+          244
+        ],
+        "height": 228
+      }
+    },
+    "registeredValidatorFreshReveal": {
+      "height": 236,
+      "block": "0x5151085eddae898f7f730e355cde368bebbb8e09a4a8993a9fdaccdf7e808d7d",
+      "parent": "0xdb0abaccb19c3212aab4444ee53e3656e1611fc8d2faa49e66b8b80112d05ebc",
+      "extrinsic": "0x5caec4145e39ae3b99c19c87401a354f1069a82ccb1b5094f281e6fc01a63cd8",
+      "signer": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+      "nonce": 3,
+      "fee": 1000000,
+      "error": null,
+      "revealEpoch": 8,
+      "originalRevealEpoch": 8
+    }
+  },
+  "boundaries": {
+    "scoredMinerRotation": {
+      "height": 167,
+      "block": "0x519307235304383b50e9c3f8ef414740bdc4833e930fc799788cb434f12125a0",
+      "parent": "0xd0b063f09e496219967c0fef0661fd1c3e11a5d5ef6b431fae72b507423fb4ce",
+      "before": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 166,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+            "hot": "5ba69425055093334907218bb0b9c716b2583875d133d52208c52335972cc243",
+            "cold": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+            "weights": [],
+            "registered": 144,
+            "updated": 144,
+            "permitted": true
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 2,
+              "hash": [
+                163,
+                170,
+                194,
+                120,
+                180,
+                9,
+                131,
+                170,
+                241,
+                2,
+                150,
+                131,
+                140,
+                14,
+                230,
+                123,
+                142,
+                216,
+                246,
+                125,
+                33,
+                246,
+                84,
+                159,
+                70,
+                45,
+                248,
+                89,
+                46,
+                189,
+                75,
+                78
+              ],
+              "height": 166
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      },
+      "after": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 166,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+            "hot": "8d20b5d90cac5eea1a0ecb2e2b455cddf1f3826cd1bf98d438b62734054d3fc8",
+            "cold": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+            "weights": [],
+            "registered": 144,
+            "updated": 144,
+            "permitted": true
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 2,
+              "hash": [
+                163,
+                170,
+                194,
+                120,
+                180,
+                9,
+                131,
+                170,
+                241,
+                2,
+                150,
+                131,
+                140,
+                14,
+                230,
+                123,
+                142,
+                216,
+                246,
+                125,
+                33,
+                246,
+                84,
+                159,
+                70,
+                45,
+                248,
+                89,
+                46,
+                189,
+                75,
+                78
+              ],
+              "height": 166
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      }
+    },
+    "scoredMinerUidReuse": {
+      "height": 189,
+      "block": "0x3f7848e542182e3ed8d68bd63a5d008f01f2a8db7b987ad732508eed1eef246c",
+      "parent": "0x4f01721688afabfcc77630afb6dfa5dbcf882b5bdb7c6e99c8075615e0f6ee7f",
+      "before": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [
+              [
+                2,
+                65535
+              ]
+            ],
+            "registered": 143,
+            "updated": 188,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+            "hot": "8d20b5d90cac5eea1a0ecb2e2b455cddf1f3826cd1bf98d438b62734054d3fc8",
+            "cold": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+            "weights": [],
+            "registered": 144,
+            "updated": 144,
+            "permitted": true
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 4,
+              "hash": [
+                143,
+                209,
+                242,
+                243,
+                103,
+                138,
+                102,
+                65,
+                35,
+                142,
+                248,
+                26,
+                176,
+                223,
+                252,
+                232,
+                34,
+                142,
+                224,
+                160,
+                70,
+                231,
+                14,
+                44,
+                202,
+                28,
+                85,
+                56,
+                215,
+                15,
+                201,
+                1
+              ],
+              "height": 188
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      },
+      "after": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 188,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+            "hot": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+            "cold": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175",
+            "weights": [],
+            "registered": 189,
+            "updated": 189,
+            "permitted": false
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 4,
+              "hash": [
+                143,
+                209,
+                242,
+                243,
+                103,
+                138,
+                102,
+                65,
+                35,
+                142,
+                248,
+                26,
+                176,
+                223,
+                252,
+                232,
+                34,
+                142,
+                224,
+                160,
+                70,
+                231,
+                14,
+                44,
+                202,
+                28,
+                85,
+                56,
+                215,
+                15,
+                201,
+                1
+              ],
+              "height": 188
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      }
+    },
+    "delegateCannotRedirectToEntrant": {
+      "height": 200,
+      "block": "0x013dcb8c2dcbee9913bc0a8ac17b5f0f2b18ac49c781bbf512dad2159b846f7c",
+      "parent": "0x5951a1e312512f225de546ddc1d0024bf6b2544c66e4ead8a2905f0f5c531fac",
+      "before": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 188,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+            "hot": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+            "cold": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175",
+            "weights": [],
+            "registered": 189,
+            "updated": 189,
+            "permitted": false
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 4,
+              "hash": [
+                143,
+                209,
+                242,
+                243,
+                103,
+                138,
+                102,
+                65,
+                35,
+                142,
+                248,
+                26,
+                176,
+                223,
+                252,
+                232,
+                34,
+                142,
+                224,
+                160,
+                70,
+                231,
+                14,
+                44,
+                202,
+                28,
+                85,
+                56,
+                215,
+                15,
+                201,
+                1
+              ],
+              "height": 188
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      },
+      "after": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 188,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+            "hot": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+            "cold": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175",
+            "weights": [],
+            "registered": 189,
+            "updated": 189,
+            "permitted": false
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 4,
+              "hash": [
+                143,
+                209,
+                242,
+                243,
+                103,
+                138,
+                102,
+                65,
+                35,
+                142,
+                248,
+                26,
+                176,
+                223,
+                252,
+                232,
+                34,
+                142,
+                224,
+                160,
+                70,
+                231,
+                14,
+                44,
+                202,
+                28,
+                85,
+                56,
+                215,
+                15,
+                201,
+                1
+              ],
+              "height": 188
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      }
+    },
+    "validatorCannotRedirectToEntrant": {
+      "height": 201,
+      "block": "0x902f7c374f001cebd85198159687fc0528d847f9e219db708b627293e96db20e",
+      "parent": "0x013dcb8c2dcbee9913bc0a8ac17b5f0f2b18ac49c781bbf512dad2159b846f7c",
+      "before": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 188,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+            "hot": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+            "cold": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175",
+            "weights": [],
+            "registered": 189,
+            "updated": 189,
+            "permitted": false
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 4,
+              "hash": [
+                143,
+                209,
+                242,
+                243,
+                103,
+                138,
+                102,
+                65,
+                35,
+                142,
+                248,
+                26,
+                176,
+                223,
+                252,
+                232,
+                34,
+                142,
+                224,
+                160,
+                70,
+                231,
+                14,
+                44,
+                202,
+                28,
+                85,
+                56,
+                215,
+                15,
+                201,
+                1
+              ],
+              "height": 188
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      },
+      "after": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13",
+            "hot": "c6ea54a133afb57a229db6fa5ad9085bee3bbba79ca1e99413360fc7cc0d106f",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 141,
+            "updated": 141,
+            "permitted": true
+          },
+          {
+            "uid": 1,
+            "operator": "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6",
+            "hot": "ef01282531bbbdf20f4e74110a8b9fbd951736040122743f3fa6ba744473aa90",
+            "cold": "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e",
+            "weights": [],
+            "registered": 143,
+            "updated": 188,
+            "permitted": true
+          },
+          {
+            "uid": 2,
+            "operator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+            "hot": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+            "cold": "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175",
+            "weights": [],
+            "registered": 189,
+            "updated": 189,
+            "permitted": false
+          }
+        ],
+        "queues": {
+          "validator": [
+            {
+              "epoch": 4,
+              "hash": [
+                143,
+                209,
+                242,
+                243,
+                103,
+                138,
+                102,
+                65,
+                35,
+                142,
+                248,
+                26,
+                176,
+                223,
+                252,
+                232,
+                34,
+                142,
+                224,
+                160,
+                70,
+                231,
+                14,
+                44,
+                202,
+                28,
+                85,
+                56,
+                215,
+                15,
+                201,
+                1
+              ],
+              "height": 188
+            }
+          ]
+        },
+        "grants": {
+          "validator/default": "a6722028d26fbfd69c69e93ed17ccd2995b5eee10e2db809ecf8f3bc05e7ae93",
+          "successor/default": null,
+          "entrant/default": null
+        }
+      }
+    }
+  },
+  "settlements": {
+    "scoredMinerRotation": {
+      "height": 187,
+      "block": "0x80a87ad3d24b634c2fe0851e96c489ae60cba4181fe07d4bf368746f9dd88070",
+      "parent": "0x775c85cc7778ed6199b112ed3a21758cc6a0e572a7ac4cbc0e2094ae07ac6b18",
+      "issued": 3000000000,
+      "ownerReward": 540000000,
+      "row": [
+        [
+          2,
+          65535
+        ]
+      ],
+      "updated": 166,
+      "minerUid": 2,
+      "minerOperator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+      "minerHotkey": "8d20b5d90cac5eea1a0ecb2e2b455cddf1f3826cd1bf98d438b62734054d3fc8",
+      "minerReward": 1230000000,
+      "payouts": {
+        "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13": {
+          "mining": 0,
+          "dividend": 0
+        },
+        "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6": {
+          "mining": 0,
+          "dividend": 1230000000
+        },
+        "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd": {
+          "mining": 1230000000,
+          "dividend": 0
+        }
+      },
+      "holderTotals": {
+        "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db": {
+          "before": 341666667,
+          "after": 1571666667,
+          "credited": 1230000000
+        },
+        "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e": {
+          "before": 4448333333,
+          "after": 6218333333,
+          "credited": 1770000000
+        }
+      }
+    },
+    "firstAfterScoredUidReuse": {
+      "height": 199,
+      "block": "0x5951a1e312512f225de546ddc1d0024bf6b2544c66e4ead8a2905f0f5c531fac",
+      "parent": "0x850f033895a4805d134bafad170d1f09ee0804889769033a38508eae33b9893d",
+      "issued": 1770000000,
+      "ownerReward": 540000000,
+      "row": [],
+      "updated": 188,
+      "minerUid": 2,
+      "minerOperator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+      "minerHotkey": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+      "minerReward": 0,
+      "payouts": {
+        "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13": {
+          "mining": 0,
+          "dividend": 0
+        },
+        "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6": {
+          "mining": 0,
+          "dividend": 1230000000
+        },
+        "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa": {
+          "mining": 0,
+          "dividend": 0
+        }
+      },
+      "holderTotals": {
+        "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175": {
+          "before": 0,
+          "after": 0,
+          "credited": 0
+        },
+        "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e": {
+          "before": 6218333333,
+          "after": 7988333333,
+          "credited": 1770000000
+        }
+      },
+      "retired": {
+        "operator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+        "coldkey": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+        "before": {
+          "liquid": 0,
+          "oldPool": 1571666667
+        },
+        "after": {
+          "liquid": 0,
+          "oldPool": 1571666667
+        },
+        "credited": 0
+      }
+    },
+    "gradedEntrant": {
+      "height": 223,
+      "block": "0x44ede391f829913d53ac1aa8e15d066f004202e27ec84f206e211eeb2db8fae5",
+      "parent": "0x0892ad3c306f6e1ff15fb1b965fd3a2c143e5151a1c991634fcb8c4b26f11b64",
+      "issued": 3000000000,
+      "ownerReward": 540000000,
+      "row": [
+        [
+          2,
+          65535
+        ]
+      ],
+      "updated": 202,
+      "minerUid": 2,
+      "minerOperator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+      "minerHotkey": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+      "minerReward": 1230000000,
+      "payouts": {
+        "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13": {
+          "mining": 0,
+          "dividend": 0
+        },
+        "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6": {
+          "mining": 0,
+          "dividend": 1230000000
+        },
+        "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa": {
+          "mining": 1230000000,
+          "dividend": 0
+        }
+      },
+      "holderTotals": {
+        "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175": {
+          "before": 0,
+          "after": 1230000000,
+          "credited": 1230000000
+        },
+        "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e": {
+          "before": 9758333333,
+          "after": 11528333333,
+          "credited": 1770000000
+        }
+      },
+      "retired": {
+        "operator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+        "coldkey": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+        "before": {
+          "liquid": 0,
+          "oldPool": 1571666667
+        },
+        "after": {
+          "liquid": 0,
+          "oldPool": 1571666667
+        },
+        "credited": 0
+      }
+    },
+    "registeredSignerGradedEntrant": {
+      "height": 247,
+      "block": "0x52d94f166899217b94c20d2ebabfd5b62ba50e121601275fbba3ca12a261f447",
+      "parent": "0xd00d5ef31aa6a64e03510e1574d131ec4a688b6c070a573b9f21426850f0a581",
+      "issued": 3000000000,
+      "ownerReward": 540000000,
+      "row": [
+        [
+          2,
+          65535
+        ]
+      ],
+      "updated": 228,
+      "minerUid": 2,
+      "minerOperator": "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa",
+      "minerHotkey": "d2ae2a16701ce4199265c0bb63a60dcb70a7c3d12b189a090087bbf76b21c1c5",
+      "minerReward": 1230000000,
+      "payouts": {
+        "74723fde7679be13bfac238569190101705e98d4662e5c3567f5a662854b6a13": {
+          "mining": 0,
+          "dividend": 0
+        },
+        "7607da38034afebc6865010ac612ea5000c8db7ba7e3da03cfc699fd8dee6ec6": {
+          "mining": 0,
+          "dividend": 1230000000
+        },
+        "de8d243e2c2dc5fbb10cfcd3fb0f6c91362993b4532b8b3f0c6f9bf53b15cbaa": {
+          "mining": 1230000000,
+          "dividend": 0
+        }
+      },
+      "holderTotals": {
+        "55f9f230f62cd25cf184af6b953947ef56ea5e5b80436591e633fe431b7a7175": {
+          "before": 2460000000,
+          "after": 3690000000,
+          "credited": 1230000000
+        },
+        "81407a5eb607c8f73cc64617cc2ba61ad28af976d6d7dd743b67c146c5b2db7e": {
+          "before": 13298333333,
+          "after": 15068333333,
+          "credited": 1770000000
+        }
+      },
+      "retired": {
+        "operator": "75afb404d401a7ade0f78f2ad30fbc4564800840c66ea427a1b48c99f00f34cd",
+        "coldkey": "ebf97c40d7d4ad2a45da42ba1fe0756ef075a77d37315e9768d58bd3c86135db",
+        "before": {
+          "liquid": 0,
+          "oldPool": 1571666667
+        },
+        "after": {
+          "liquid": 0,
+          "oldPool": 1571666667
+        },
+        "credited": 0
+      }
+    }
+  },
+  "netuid": 2,
+  "finality": {
+    "block": "0x52d94f166899217b94c20d2ebabfd5b62ba50e121601275fbba3ca12a261f447",
+    "height": 247,
+    "votes": {
+      "height": 247,
+      "block": "0x52d94f166899217b94c20d2ebabfd5b62ba50e121601275fbba3ca12a261f447",
+      "signedParent": "0xd00d5ef31aa6a64e03510e1574d131ec4a688b6c070a573b9f21426850f0a581",
+      "prepare": {
+        "9f7473c173cfc9a847033a341419bf2abe58124c748e7f2abfdbcd5b8c0ae6b8": 65,
+        "5ce9678c2508b1e57a59cb61ea10e6cad8f588cfa7b29a17138f868baaaed2ed": 65,
+        "227fb5a5e36a61a6f69eae05203098af826d66cea8c0ccd794e295bd450c2e15": 65
+      },
+      "commit": {
+        "9f7473c173cfc9a847033a341419bf2abe58124c748e7f2abfdbcd5b8c0ae6b8": 65,
+        "227fb5a5e36a61a6f69eae05203098af826d66cea8c0ccd794e295bd450c2e15": 65,
+        "5ce9678c2508b1e57a59cb61ea10e6cad8f588cfa7b29a17138f868baaaed2ed": 65,
+        "604037b9c4b7de14bb0d04d9628a1becb952f5edf10068131f95cee88861f035": 65
+      }
+    },
+    "certificateSha256": "0bab87c731b913f0f030cce7782ef3be6fc624d470db90984168f75056a82a43"
+  },
+  "passed": true,
+  "gradeFixture": {
+    "method": "manual salted commitment",
+    "weights": [
+      [
+        2,
+        65535
+      ]
+    ],
+    "mechanism": 0
+  }
+}

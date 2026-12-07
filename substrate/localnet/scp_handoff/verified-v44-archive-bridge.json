@@ -1,0 +1,52 @@
+{
+  "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+  "through": 61235,
+  "bestPowHash": "0xee16d0a9553778dd1bbcb5175f43773f2fea296a84669c79fc54cf50cac1556c",
+  "blocksChecked": 61236,
+  "extrinsicsInArchivedBodies": 61236,
+  "canonicalHashSequenceSha256": "b08a9440383cd9ecde4128ee1292b8610cf888961dd1d7d25a81331af789dd25",
+  "tipStateRoot": "0x52c6511273e0fd3e182567d94c894159ca0fa636fb1948059ba5f43c736e1a75",
+  "archivedStateSamples": [
+    0,
+    30617,
+    61235
+  ],
+  "sourceBackup": {
+    "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "through": 61233,
+    "bestPowHash": "0x61e3333bef0ff04efe7a18172701a613600d0e11354639396eb0583f5fc74b49",
+    "blocksChecked": 61234,
+    "extrinsicsInArchivedBodies": 61234,
+    "canonicalHashSequenceSha256": "8f4a97e7bd7e7dbeb52bee7e46773392e54fe769a5640df3df64ba5c030098ff",
+    "tipStateRoot": "0xc21fe4e173048949e84ffab63fd1aceb90df54d75193ec8d2cc0a48a0f10b606",
+    "archivedStateSamples": [
+      0,
+      30616,
+      61233
+    ]
+  },
+  "transitionHeight": 61234,
+  "transitionBlock": "0x06db815bf4e7a9a50841602c50788d8e4fcbe397b276a8474bb450a25acec63b",
+  "runtimeVersions": [
+    33,
+    44
+  ],
+  "nextBlockMinedUnderVersion": 44,
+  "privateRosterCommitment": "c236a412870346b5e5c22b4524142f7d7c93716232441147b8d134c62eafb126",
+  "artifacts": {
+    "bridge.wasm": "24f2ae2b45142f6c6ceda3a40e7ce36074a96756b2cbae3d7764cccf2bfc2111",
+    "successor.wasm": "790d9365fabcc5e0dbb513e092490cc0d783f6ec7409796da3065d5a651020c6",
+    "silt-sdk-node": "cd7ea54b07ff893f30f1423705e07cb7764179219505ade5d05986c859e64e12"
+  },
+  "privateOperatorApproval": {
+    "manifestSha256": "bd3f8bba3d5acd961ff13a3bce427c7cf6713e9ac48437239fe247db3fb33edd",
+    "authoritySha256": "77a00695f7f198df46d5e1024e6e467b8eb97a3c90ea96820d5ba53012b9ed77",
+    "signers": [
+      "0",
+      "1",
+      "2"
+    ],
+    "threshold": 3,
+    "lastPowHeight": 400000
+  }
+}

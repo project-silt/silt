@@ -1,0 +1,716 @@
+{
+  "scenario": "owners",
+  "passed": true,
+  "started": "2026-12-05T18:11:17.021208+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0xa2468967ec89e0eb2043718201a7b9526ea0e9d52defc85304df4095c81215b2",
+      "height": 35,
+      "extrinsic_hash": "0x06e08d3c0743e65b177772848476c7249dba63e576cd375da95de1df5921338c",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet create-cost",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xa2468967ec89e0eb2043718201a7b9526ea0e9d52defc85304df4095c81215b2",
+      "height": 35
+    },
+    {
+      "command": "subnet create",
+      "format": "text",
+      "block": "0xfe9021ef98d00f07fc988e4ac5c1d9307a7a7f735b897ce8654761cb6b0f280d",
+      "finalized": true
+    },
+    {
+      "command": "wallet new-hotkey",
+      "format": "json"
+    },
+    {
+      "command": "subnet create-cost",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0xfe9021ef98d00f07fc988e4ac5c1d9307a7a7f735b897ce8654761cb6b0f280d",
+      "height": 36
+    },
+    {
+      "command": "subnet create",
+      "format": "text",
+      "block": "0x282e55ce8f5270bc4f25e037ff0a6a23eab45c8bcf600fb2d9003753af22833a",
+      "finalized": true
+    },
+    {
+      "command": "sudo check-start",
+      "format": "json",
+      "block": "0x282e55ce8f5270bc4f25e037ff0a6a23eab45c8bcf600fb2d9003753af22833a",
+      "height": 37
+    },
+    {
+      "command": "sudo start",
+      "format": "text",
+      "block": "0xa382da9a58c1ebb954689769347cead2af0c101358d43725516e5dfffbc2641a",
+      "finalized": true
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x37716db21debda793c4c395f1b152e1e0b7a0cf758944b3a62cb817530150577",
+      "height": 41,
+      "extrinsic_hash": "0x58e7593f404fb4de08d33f9d3cf69ead63987b425f9b599ffa736d173a3d342f",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x09573c4cf9c9a3c66c205eb61993748b20b3634537dbe52d8e7c58d990c83e44",
+      "height": 42,
+      "extrinsic_hash": "0x6471b6dc147dd0ab36f497ce73e463650ceef03b891c34ca72b1f1f234540746",
+      "finalized": true
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x5457fdcc850b8374a3905c4f94ca566dc0af721faa1093caf5a2036bf4c96028",
+      "height": 43,
+      "extrinsic_hash": "0xc5f19b0e3d23c144b1893530d9836223c177191ae845cf0084f2062d39dc3389",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x8c3651eb80f340b41b5eee99e9d3fe329337afe0b9f6c2e3e564f33fea358a87",
+      "height": 44,
+      "extrinsic_hash": "0xe10495c24ce5bfc3ec2d203bc978297bbc875d2dfc1653df673e3c5a0abe2343",
+      "finalized": true
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0xd1adf703ddc036a7ca914d6ad3b50846b6e14448f4de93903daf5bec08cc2b9f",
+      "height": 45,
+      "extrinsic_hash": "0xb43d7c36114625bb0ffb2feec009049c11803c00eacca1b131947e7b8e94b673",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "axon set",
+      "format": "json",
+      "block": "0xd9aa3a54fedb185dbd82adfa43a17773b7f6bbdea7275b557df2991f920c36e1",
+      "height": 46,
+      "extrinsic_hash": "0xf33e96b9b5c163437e8834615989eccf3c14d62f671ef7c0fa035875cba153ca",
+      "finalized": true
+    },
+    {
+      "command": "axon reset",
+      "format": "json",
+      "block": "0x7f95a28890d7d1ff642ab03c9d8de6a74b19f732c7e34b75c4dcef22dae89496",
+      "height": 47,
+      "extrinsic_hash": "0x9a9f1adbc54026022d09622dce3fec8593bd6a868ab61c8ab2443180b9733f22",
+      "finalized": true
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x2030a5d1af1591d745e4cc78ef41cefe822aa452ebcbf2ababeed69f6c83726a",
+      "height": 48,
+      "extrinsic_hash": "0x7c4a3a261f563890a8d6ed56fd926589aad91e09852101084963f26814138537",
+      "finalized": true
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x2cbdefe175f0d578b8bd9507b4680337b4c92c42c3eb399012238973a4ef4dbe",
+      "height": 49,
+      "extrinsic_hash": "0x9175500ee6686ae6a6199746bb1bdaaaac8dbea0d2fe7166849fa80ee97b0a83",
+      "finalized": true
+    },
+    {
+      "command": "localnet wallet new-hotkey",
+      "format": "json"
+    },
+    {
+      "command": "localnet sudo check-start",
+      "format": "json",
+      "block": "0x2cbdefe175f0d578b8bd9507b4680337b4c92c42c3eb399012238973a4ef4dbe",
+      "height": 49
+    },
+    {
+      "command": "localnet sudo start",
+      "format": "json",
+      "block": "0xae9c5a1cdad78174d4678f2f2a0e8c46c2f5a59bcb2a997ed8c6742772c1f7d5",
+      "height": 50,
+      "extrinsic_hash": "0x6f78550d5724c70af51242437fc25bbd259b88d6d316559c91d4df69e16918bd",
+      "finalized": true
+    },
+    {
+      "command": "localnet axon set",
+      "format": "json",
+      "block": "0x571c656d85bfcce5d0ed33df4822c016c17634b9970c03f7a633cb960141d752",
+      "height": 51,
+      "extrinsic_hash": "0xf88261bd680f024673ba8124dda44d9b993de0cd0b9001ad0ee2140fd354fe05",
+      "finalized": true
+    },
+    {
+      "command": "localnet axon reset",
+      "format": "json",
+      "block": "0x04ff322fe2b65ff9d311f66bebc8dab0506a3d89e3a6abcdd9e07c04d4f40395",
+      "height": 52,
+      "extrinsic_hash": "0xb19e99755b7476311a585e6015ead2077d6dcf358e4575d96b7aaf6b489e8622",
+      "finalized": true
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x10dc38c0f8e535abe3f3b36fc05b33e38fbc1b02389ae4cb5e35a8aa3e4a7e8e",
+      "height": 53,
+      "extrinsic_hash": "0x792bb18f89c9f12c65cb0b5a6b5f81272cd3ed490c3c781bff732bc7b301e539",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet show",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": 53
+    },
+    {
+      "command": "subnet stake",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x47a0698b49f18d3cf96874f3e035e1ed5cb3de725545831235a04f889813f63f",
+      "height": 54,
+      "extrinsic_hash": "0x2731d1c4100caba5fb1036ec4ac6c909403f2a19dff3ed8f8669f302be662391",
+      "finalized": true
+    },
+    {
+      "command": "subnet set-weights",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x168b1853ca005df27e4bd2f1d502effad22688e889144af62bb86bce5548a691",
+      "height": 60,
+      "extrinsic_hash": "0xc5f3b37467b56685c649c8edabceefc6bbbabf901e7d3d35c7407123cb75788b",
+      "finalized": true
+    }
+  ],
+  "checks": {
+    "participants": {
+      "miner": {
+        "uid": 1,
+        "coldkey": "5GSPzDZGQgvEwnNrnoKSf1rFYz3yNbesqYwFS2fPtSicaWbR",
+        "hotkey": "5D89iYdM4VaKbjkkSYcvbA7aeq7x5KDvjR7jjQaNCKvWHKwo",
+        "fee": 1000000,
+        "admissionDebit": 0,
+        "registration": "0x09573c4cf9c9a3c66c205eb61993748b20b3634537dbe52d8e7c58d990c83e44",
+        "height": 42,
+        "hotkeyOfflineAtRegistration": true,
+        "endpoint": [
+          46,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              192,
+              0,
+              2,
+              24
+            ],
+            "ip_type": 4,
+            "port": 8091,
+            "protocol": 4,
+            "version": 1
+          }
+        ],
+        "setBlock": "0xd9aa3a54fedb185dbd82adfa43a17773b7f6bbdea7275b557df2991f920c36e1",
+        "resetBlock": "0x7f95a28890d7d1ff642ab03c9d8de6a74b19f732c7e34b75c4dcef22dae89496",
+        "afterReset": [
+          47,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ip_type": 4,
+            "port": 1,
+            "protocol": 4,
+            "version": 0
+          }
+        ]
+      },
+      "validator": {
+        "uid": 2,
+        "coldkey": "5CM8jchyiojDABBsaW4naqY9BLai7Let1QBmXN36GgrkK8RN",
+        "hotkey": "5CsbDYUGoKTY2ab3qDVUiEjPitwzdFiZW4XLojimmNKGXn7J",
+        "fee": 1000000,
+        "admissionDebit": 0,
+        "registration": "0x8c3651eb80f340b41b5eee99e9d3fe329337afe0b9f6c2e3e564f33fea358a87",
+        "height": 44,
+        "hotkeyOfflineAtRegistration": true
+      }
+    },
+    "shortEpochValidator": {
+      "netuid": 2,
+      "symbol": "SECOND",
+      "tempo": 8,
+      "start": 50,
+      "stakeBlock": "0x47a0698b49f18d3cf96874f3e035e1ed5cb3de725545831235a04f889813f63f",
+      "stakedGrains": 10000000,
+      "permitHeight": 59,
+      "permitBlock": "0x938e39b676f4c3f817d11b7cb569dde953b6e318c490f25619ab5f58353bb288",
+      "validatorUid": 2,
+      "minerUid": 1,
+      "weights": [
+        [
+          1,
+          65535
+        ]
+      ],
+      "weightBlock": "0x168b1853ca005df27e4bd2f1d502effad22688e889144af62bb86bce5548a691",
+      "reward": {
+        "height": 67,
+        "block": "0x6c160321ec7e4996b7b163fc2f8637a0f6a3c61c254b6f6dbedc3be29217750e",
+        "receipt": {
+          "issued": 2000000000,
+          "owner_reward": 360000000,
+          "payouts": [
+            [
+              [
+                165,
+                18,
+                128,
+                168,
+                240,
+                1,
+                35,
+                62,
+                28,
+                47,
+                63,
+                216,
+                44,
+                139,
+                3,
+                177,
+                11,
+                163,
+                189,
+                159,
+                185,
+                182,
+                58,
+                170,
+                26,
+                145,
+                244,
+                59,
+                110,
+                49,
+                88,
+                205
+              ],
+              0,
+              0
+            ],
+            [
+              [
+                64,
+                107,
+                228,
+                177,
+                249,
+                183,
+                208,
+                2,
+                85,
+                66,
+                167,
+                170,
+                110,
+                111,
+                143,
+                221,
+                223,
+                48,
+                87,
+                249,
+                24,
+                192,
+                26,
+                118,
+                174,
+                138,
+                71,
+                27,
+                125,
+                56,
+                237,
+                19
+              ],
+              820000000,
+              0
+            ],
+            [
+              [
+                63,
+                93,
+                35,
+                142,
+                23,
+                219,
+                146,
+                216,
+                220,
+                169,
+                126,
+                232,
+                17,
+                65,
+                184,
+                90,
+                167,
+                3,
+                18,
+                218,
+                140,
+                15,
+                79,
+                101,
+                189,
+                77,
+                147,
+                252,
+                13,
+                8,
+                131,
+                152
+              ],
+              0,
+              820000000
+            ]
+          ],
+          "scheduled": 2000000000,
+          "through": 67
+        },
+        "minerReward": 820000000
+      }
+    },
+    "ownerRegistration": {
+      "netuid": 1,
+      "symbol": "SN-1",
+      "owner": "5FVLKepFvqSmHK7mxywJFECGg7PnSfZY8YZhTSJEksSVp6Jt",
+      "uidZeroHotkey": "12451998919fd0ae3170dfa8cc1b2017adc0e350fbecebc833eacc500716583f",
+      "quotedBurn": 1000000000,
+      "actualDebit": 1001000000,
+      "cancelledCreateNonceUnchanged": true,
+      "cancelledStartNonceUnchanged": true,
+      "schedule": {
+        "asset": [
+          83,
+          78,
+          45,
+          49
+        ],
+        "earliest_start_block": 36,
+        "first_emission_block": null,
+        "gross_emission": 0,
+        "lapsed_emission": 0,
+        "legacy": false,
+        "netuid": 1,
+        "owner": [
+          151,
+          125,
+          87,
+          207,
+          145,
+          29,
+          199,
+          252,
+          75,
+          96,
+          165,
+          56,
+          176,
+          254,
+          124,
+          69,
+          126,
+          237,
+          221,
+          243,
+          97,
+          4,
+          83,
+          115,
+          197,
+          55,
+          174,
+          40,
+          200,
+          197,
+          142,
+          115
+        ],
+        "pending_emission": 0,
+        "registered_at": 36,
+        "settled_emission": 0,
+        "start_call_delay": 0,
+        "height": 37,
+        "block": "0x282e55ce8f5270bc4f25e037ff0a6a23eab45c8bcf600fb2d9003753af22833a"
+      },
+      "secondRegistration": {
+        "netuid": 2,
+        "height": 37,
+        "hash": "0x282e55ce8f5270bc4f25e037ff0a6a23eab45c8bcf600fb2d9003753af22833a",
+        "burn": 1999895834,
+        "firstReceiptRetained": true
+      },
+      "registration": {
+        "height": 36,
+        "hash": "0xfe9021ef98d00f07fc988e4ac5c1d9307a7a7f735b897ce8654761cb6b0f280d",
+        "firstEmissionBlock": null,
+        "pending": 0,
+        "gross": 0,
+        "settled": 0,
+        "ownerLiquid": 0
+      },
+      "beforeStart": {
+        "height": 37,
+        "hash": "0x282e55ce8f5270bc4f25e037ff0a6a23eab45c8bcf600fb2d9003753af22833a",
+        "firstEmissionBlock": null,
+        "pending": 0,
+        "gross": 0,
+        "settled": 0,
+        "ownerLiquid": 0
+      },
+      "activation": {
+        "height": 38,
+        "hash": "0xa382da9a58c1ebb954689769347cead2af0c101358d43725516e5dfffbc2641a",
+        "firstEmissionBlock": 39,
+        "pending": 0,
+        "gross": 0,
+        "settled": 0,
+        "ownerLiquid": 0
+      },
+      "firstEmission": {
+        "height": 39,
+        "hash": "0xc0b74e486fd06e34f4e3344b8339709a4250f254617548582e2123de3d9513a6",
+        "firstEmissionBlock": 39,
+        "pending": 250000000,
+        "gross": 250000000,
+        "settled": 0,
+        "ownerLiquid": 0
+      },
+      "secondEmission": {
+        "height": 40,
+        "hash": "0x007fd08ff578a1138834117ec0d3268c5fef546737b2d3724174961612ea1817",
+        "firstEmissionBlock": 39,
+        "pending": 500000000,
+        "gross": 500000000,
+        "settled": 0,
+        "ownerLiquid": 0
+      },
+      "firstSettlement": {
+        "height": 395,
+        "hash": "0x5d72fb02adc238d3fb8d7f5ef017456c619e5aa30af08c0bb61664592967fe33",
+        "firstEmissionBlock": 39,
+        "pending": 0,
+        "gross": 89250000000,
+        "settled": 89250000000,
+        "ownerLiquid": 16065000000
+      },
+      "payout": {
+        "issued": 89250000000,
+        "owner_reward": 16065000000,
+        "payouts": [
+          [
+            [
+              207,
+              26,
+              153,
+              161,
+              155,
+              131,
+              74,
+              111,
+              192,
+              135,
+              187,
+              184,
+              113,
+              84,
+              40,
+              9,
+              61,
+              244,
+              215,
+              173,
+              130,
+              46,
+              113,
+              175,
+              227,
+              223,
+              36,
+              231,
+              177,
+              137,
+              25,
+              29
+            ],
+            24395000000,
+            0
+          ],
+          [
+            [
+              64,
+              107,
+              228,
+              177,
+              249,
+              183,
+              208,
+              2,
+              85,
+              66,
+              167,
+              170,
+              110,
+              111,
+              143,
+              221,
+              223,
+              48,
+              87,
+              249,
+              24,
+              192,
+              26,
+              118,
+              174,
+              138,
+              71,
+              27,
+              125,
+              56,
+              237,
+              19
+            ],
+            24395000000,
+            0
+          ],
+          [
+            [
+              63,
+              93,
+              35,
+              142,
+              23,
+              219,
+              146,
+              216,
+              220,
+              169,
+              126,
+              232,
+              17,
+              65,
+              184,
+              90,
+              167,
+              3,
+              18,
+              218,
+              140,
+              15,
+              79,
+              101,
+              189,
+              77,
+              147,
+              252,
+              13,
+              8,
+              131,
+              152
+            ],
+            24395000000,
+            0
+          ]
+        ],
+        "scheduled": 89250000000,
+        "through": 395
+      }
+    }
+  },
+  "genesis": "0xf2582ddee2b43849f1d864d1abfc8c59c2e2c25d5ec0411d818be32bea11a311",
+  "image": "sha256:408b4b70a432be26be03b55be1c16b76cb6a18547701d90d56b057d369a41e4f",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 35,
+  "runtimeCodeHash": "0x2fd66fea7d07dc552e9186138db63c2a0bc8fe1ea8e0629f7061f6115d30cfd9"
+}

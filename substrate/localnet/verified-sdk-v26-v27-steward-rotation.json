@@ -1,0 +1,301 @@
+{
+  "initialHeight": 34,
+  "finalHeight": 65,
+  "originalMembers": [
+    "cf708d5cfcf334fe4af61950c49c3149caecbbe6df3e6ab0b548361cc1723c76",
+    "dc683ec239af804abf1f51091d62e9f3f9d5c8a1cad3d9e8f2df7887a296a263",
+    "29304b228d8452b227ba9e2d074d30a8e053da34a967fc765957e70ae8709ff3"
+  ],
+  "rotatedMembers": [
+    "cf708d5cfcf334fe4af61950c49c3149caecbbe6df3e6ab0b548361cc1723c76",
+    "46a5c0ce3c936841ab6b15d291ba6d30fcbd641904702ac23263440978328f77",
+    "e23be2212ff56f37eeed835bb1f31518413106962cd777d2f07506024ae66c4d"
+  ],
+  "proposalHashes": {
+    "cancelled": "0xef75790d19500e7dedb5995688cc90042ce02a324031077cb839caff1293bb5f",
+    "executedRotation": "0x2f9b17b46159ffadc98bf64960e1e998853b806e5e4ce5e1f68dafb85bc2a3b5",
+    "installedRuntime": "0x9c25faec309a51344d1cf7e62f93afed05d1c81921bafffb4ade113ef2cbb35e"
+  },
+  "receipts": {
+    "approveThenCancel": {
+      "height": 35,
+      "block": "0x678eb7768a480b2add1e869c0f5cc6c70577117169033242b6e5cb46109d8b98",
+      "extrinsic": "0x3109a9fac367bd4938378ea070fe9141b8471f655d6d2485b4ba131dfce3f036",
+      "submittedTo": "validator"
+    },
+    "firstConsent1": {
+      "height": 36,
+      "block": "0x6688d1afe9be4586e86c5bd13ea5204412e76a2d146e8dcb06647444715a94bd",
+      "extrinsic": "0x50ec994bb497f0982615dc21232e10c1f358553a1f41222eef3f04a4fdb9e8ad",
+      "submittedTo": "validator"
+    },
+    "firstConsent2": {
+      "height": 37,
+      "block": "0x3454536c1ed174df5725484d89dee21bced09d442dd82b5cf5fa95078863290d",
+      "extrinsic": "0x819dc0089e56f3890e94ca180356058a16be23bf92f93d88dc4d25b2e1b93613",
+      "submittedTo": "validator"
+    },
+    "cancelFirstRotation": {
+      "height": 38,
+      "block": "0x967737d4130aa49628e59a4fa097ed05cc34258d1d5b477d46bd4e54f471c79a",
+      "extrinsic": "0x7ab59962dde23c3241000fa6b5b05516b0f47cd496b9dececbc941585a5ae3a5",
+      "submittedTo": "validator"
+    },
+    "approveEffectiveRotation": {
+      "height": 39,
+      "block": "0xe090e8120b205d3b8172c7fa3c393f257a5f1f0e980b96c466242ff05a9c98cd",
+      "extrinsic": "0x1f34bff0842d9efb5dc843beb3a3155caa9e182c0b3049eafe195965258ec3f2",
+      "submittedTo": "validator"
+    },
+    "secondProposalFirstConsent": {
+      "height": 40,
+      "block": "0x2b92673ef7b6425728c72176441b28f627432b37bb0385e36fe8e5d1afb6e88f",
+      "extrinsic": "0xbeee8da9bcfe4eda37f68f3d4a9bca823521b75a118aa84798750fa6b58037ff",
+      "submittedTo": "validator"
+    },
+    "secondProposalFinalConsent": {
+      "height": 51,
+      "block": "0xa786c7fd35ee248048dd9f39955c8fadc9f7543acd744d19c407ec4f4cde7e6b",
+      "extrinsic": "0xe2d4dfaa0ffd6d7cf16b1c92fcdcceac48d4d80c70017d40927bbd9111b25f88",
+      "submittedTo": "validator"
+    },
+    "activateRotation": {
+      "height": 52,
+      "block": "0xa3a0ca9a8749eab827289b803bfcf575df9237730bd4db73c3dffc199a76bc79",
+      "extrinsic": "0x56db7d4c7e2c26c9fe4088fc984a4b9aa9e13a52b3073542e5906b453725114f",
+      "submittedTo": "prunedObserver"
+    },
+    "newSignersApproveUpgrade": {
+      "height": 53,
+      "block": "0xfa1716507104b0469387f6c26c5aeda1ec30cbb8ea68426fcb58ed542b3afd5b",
+      "extrinsic": "0xd24803f66da25b099b16bb678d9f54c820a4d3f15fd28e7122ed6521ad159c49",
+      "submittedTo": "validator"
+    }
+  },
+  "negativeControls": {
+    "earlyRotationDespiteAllConsents": {
+      "height": 37,
+      "block": "0x3454536c1ed174df5725484d89dee21bced09d442dd82b5cf5fa95078863290d",
+      "taggedQueueResult": "0x010100",
+      "submittedHash": "0x198f35117bd971c99e6ddf1a38725a57bf38b2faf4e003d42a932db45630550e",
+      "poolRejected": true
+    },
+    "replayCancelledApproval": {
+      "height": 38,
+      "block": "0x967737d4130aa49628e59a4fa097ed05cc34258d1d5b477d46bd4e54f471c79a",
+      "taggedQueueResult": "0x010000",
+      "submittedHash": "0x3109a9fac367bd4938378ea070fe9141b8471f655d6d2485b4ba131dfce3f036",
+      "poolRejected": true
+    },
+    "oneIncumbentAndOneOutsider": {
+      "height": 38,
+      "block": "0x967737d4130aa49628e59a4fa097ed05cc34258d1d5b477d46bd4e54f471c79a",
+      "taggedQueueResult": "0x010000",
+      "submittedHash": "0xc908e30423d66460ffd22ce7ad5dcc9416e27688034bcb50738c7b37fd2f02e9",
+      "poolRejected": true
+    },
+    "duplicateIncomingConsent": {
+      "height": 40,
+      "block": "0x2b92673ef7b6425728c72176441b28f627432b37bb0385e36fe8e5d1afb6e88f",
+      "taggedQueueResult": "0x010000",
+      "submittedHash": "0xbeee8da9bcfe4eda37f68f3d4a9bca823521b75a118aa84798750fa6b58037ff",
+      "poolRejected": true
+    },
+    "missingConsentAfterNotice": {
+      "height": 50,
+      "block": "0x64fba398ddc0ed61b59f04b2598d06babc95e16e5a36d9a9d956aa419a020c3d",
+      "taggedQueueResult": "0x010100",
+      "submittedHash": "0x56db7d4c7e2c26c9fe4088fc984a4b9aa9e13a52b3073542e5906b453725114f",
+      "poolRejected": true
+    },
+    "cancelledRotationCannotExecuteReplacement": {
+      "height": 51,
+      "block": "0xa786c7fd35ee248048dd9f39955c8fadc9f7543acd744d19c407ec4f4cde7e6b",
+      "taggedQueueResult": "0x010100",
+      "submittedHash": "0x198f35117bd971c99e6ddf1a38725a57bf38b2faf4e003d42a932db45630550e",
+      "poolRejected": true
+    },
+    "replayAfterRotation": {
+      "height": 52,
+      "block": "0xa3a0ca9a8749eab827289b803bfcf575df9237730bd4db73c3dffc199a76bc79",
+      "taggedQueueResult": "0x010000",
+      "submittedHash": "0x1f34bff0842d9efb5dc843beb3a3155caa9e182c0b3049eafe195965258ec3f2",
+      "poolRejected": true
+    },
+    "twoRetiredSigners": {
+      "height": 52,
+      "block": "0xa3a0ca9a8749eab827289b803bfcf575df9237730bd4db73c3dffc199a76bc79",
+      "taggedQueueResult": "0x010000",
+      "submittedHash": "0x1cc9b00d6a828cf2efe429b87abebc395098a6391c480fbd0e2e618cfca3e80e",
+      "poolRejected": true
+    },
+    "earlyApprovedWasm": {
+      "height": 53,
+      "block": "0xfa1716507104b0469387f6c26c5aeda1ec30cbb8ea68426fcb58ed542b3afd5b",
+      "taggedQueueResult": "0x010100",
+      "submittedHash": "0xab1180b860877be4eae63ed617ccd7180325163f9150d84f74959f4cbf619310",
+      "poolRejected": true
+    },
+    "replayApprovalOnV27": {
+      "height": 65,
+      "block": "0xc72e01bd378ff6b48ef7ed6a62cf7026d37f83a1710cc6cf987ff19bf74ba8b1",
+      "taggedQueueResult": "0x010000",
+      "submittedHash": "0xd24803f66da25b099b16bb678d9f54c820a4d3f15fd28e7122ed6521ad159c49",
+      "poolRejected": true
+    }
+  },
+  "effectiveRotationEarliest": 50,
+  "upgradeEarliest": 64,
+  "upgradeBoundary": {
+    "lastIneligibleParent": 62,
+    "firstAdmissibleParent": 63
+  },
+  "activation": {
+    "genesis": "0x20c26ef7d9e9c69188f65a64b007ec9608c40b27ac8c72830abba82a389a8346",
+    "releaseImage": "sha256:adfe0ee5241e7360ebaa347b9c938da35a56ef3f8a4b9d231e92c4600acf4ef2",
+    "submittedAfterHeight": 63,
+    "activationHeight": 64,
+    "readOnlyValidityBefore": "Valid",
+    "readOnlyValidityAfter": "InvalidTransaction::Stale",
+    "extrinsic": "0xab1180b860877be4eae63ed617ccd7180325163f9150d84f74959f4cbf619310",
+    "encodedBytes": 2907110,
+    "checkpoints": [
+      {
+        "height": 63,
+        "block": "0x2748fa816a60d421e986f85ee3bfcc5c7b3215d4ab9b1104e7d58c11d6f91748",
+        "stateRoot": "0x469e04f5d7ee1dae88caf529ee3bf41a854901822794771a04d937220c8bd026",
+        "version": 26,
+        "wasmSha256": "deee6eca5738558822e5e9c031d7ead482cf188a70f13ca49c6b9fbbadf39010",
+        "matchingExtrinsics": 0,
+        "status": {
+          "version": 26,
+          "plan": {
+            "codeHash": "0xc9c17f05b4703b0c5dcda83faade4d8f077bd0ba8d3cc1c7c6f15555c4889cfc",
+            "version": 27,
+            "earliestHeight": 64
+          },
+          "applied": null
+        }
+      },
+      {
+        "height": 64,
+        "block": "0xefcee01d1b477664183f7f11bf2a4a9ed33f54d99dc7175e4b6f7f800fbe15cb",
+        "stateRoot": "0x0575688f1ab79b49776c37cfa495eb08df5c4d3f2db7eb5de4190aa7e7c4edd4",
+        "version": 27,
+        "wasmSha256": "112cc84bda9dc31e36aa150db4bbfc13ddcde71ecce7da96ccfbcbd71f0939af",
+        "matchingExtrinsics": 1,
+        "status": {
+          "version": 27,
+          "plan": null,
+          "applied": {
+            "height": 64,
+            "oldVersion": 26,
+            "newVersion": 27,
+            "codeHash": "0xc9c17f05b4703b0c5dcda83faade4d8f077bd0ba8d3cc1c7c6f15555c4889cfc"
+          }
+        }
+      },
+      {
+        "height": 65,
+        "block": "0xc72e01bd378ff6b48ef7ed6a62cf7026d37f83a1710cc6cf987ff19bf74ba8b1",
+        "stateRoot": "0xf41b984665087a60998bf32059643b1386d808582e5e34a8626d4a3507d8a1ba",
+        "version": 27,
+        "wasmSha256": "112cc84bda9dc31e36aa150db4bbfc13ddcde71ecce7da96ccfbcbd71f0939af",
+        "matchingExtrinsics": 0,
+        "status": {
+          "version": 27,
+          "plan": null,
+          "applied": {
+            "height": 64,
+            "oldVersion": 26,
+            "newVersion": 27,
+            "codeHash": "0xc9c17f05b4703b0c5dcda83faade4d8f077bd0ba8d3cc1c7c6f15555c4889cfc"
+          }
+        }
+      }
+    ]
+  },
+  "genesis": "0x20c26ef7d9e9c69188f65a64b007ec9608c40b27ac8c72830abba82a389a8346",
+  "noticeBlocksForLocalTest": 6,
+  "operatorSnapshot": {
+    "genesis": "0x20c26ef7d9e9c69188f65a64b007ec9608c40b27ac8c72830abba82a389a8346",
+    "height": 65,
+    "finalized": "0xc72e01bd378ff6b48ef7ed6a62cf7026d37f83a1710cc6cf987ff19bf74ba8b1",
+    "spec_version": 27,
+    "accepted_mask": 0,
+    "generation": 1,
+    "members": [
+      {
+        "account": "46a5c0ce3c936841ab6b15d291ba6d30fcbd641904702ac23263440978328f77",
+        "address": "5DfLSwXPvizgBeMPnyYCQJyg28vdLyATuR6LG1RF85k9U2uh"
+      },
+      {
+        "account": "cf708d5cfcf334fe4af61950c49c3149caecbbe6df3e6ab0b548361cc1723c76",
+        "address": "5GkhCoTRp9Z1jLEynGe3d8XF2mPkh8M4ZwyvmmChEV9RcEth"
+      },
+      {
+        "account": "e23be2212ff56f37eeed835bb1f31518413106962cd777d2f07506024ae66c4d",
+        "address": "5HBLU7AHEkutq6bdT1ps1uJAtqW74nDC3WLYiSxZx48LYRMC"
+      }
+    ],
+    "nonce": 4,
+    "notice_blocks": 6,
+    "proposal": null
+  },
+  "peerHistorySha256": {
+    "archive": "770d67aee53b6901c4a3b579646ed257c2ac975dc5e284532b7255fbe5380ba3",
+    "pruned": "770d67aee53b6901c4a3b579646ed257c2ac975dc5e284532b7255fbe5380ba3"
+  },
+  "artifactSha256": {
+    "node": "4b0c0ae5b5c1861a1e7f72c998f81b8711062670b6bec0612067001ee0976326",
+    "v26LocalWasm": "deee6eca5738558822e5e9c031d7ead482cf188a70f13ca49c6b9fbbadf39010",
+    "v27LocalWasm": "112cc84bda9dc31e36aa150db4bbfc13ddcde71ecce7da96ccfbcbd71f0939af",
+    "v26ProductionNoticeWasm": "5cfdc155ce54d4f6dfdb45d1a9d267041ae35cd09eb844eccb3f23f09db3a4d4",
+    "hostWallet": "46cc05462311c8d713c8f180a308889361cc632b8a9deaf5da9e98a130093568"
+  },
+  "image": "sha256:adfe0ee5241e7360ebaa347b9c938da35a56ef3f8a4b9d231e92c4600acf4ef2",
+  "firstBalance": {
+    "height": 34,
+    "block": "0xa8e2f12fa4444480dec40a597814bbf5287efcdad35b39e67e2ffab8a9fb0044",
+    "stateRoot": "0xda2f8ff38feeeb80374fcaa1b3a5efddcf53d1a9e2248b9a88e98ae981ba8fe2",
+    "powIssued": 8000000000,
+    "posIssued": 500000000,
+    "burned": 0,
+    "free": 8350000000,
+    "bonded": 150000000,
+    "stewards": {
+      "members": [
+        "29304b228d8452b227ba9e2d074d30a8e053da34a967fc765957e70ae8709ff3",
+        "cf708d5cfcf334fe4af61950c49c3149caecbbe6df3e6ab0b548361cc1723c76",
+        "dc683ec239af804abf1f51091d62e9f3f9d5c8a1cad3d9e8f2df7887a296a263"
+      ],
+      "notice": 6,
+      "generation": 0,
+      "nonce": 0
+    },
+    "pendingProposal": null,
+    "consentMask": null
+  },
+  "lastBalance": {
+    "height": 65,
+    "block": "0xc72e01bd378ff6b48ef7ed6a62cf7026d37f83a1710cc6cf987ff19bf74ba8b1",
+    "stateRoot": "0xf41b984665087a60998bf32059643b1386d808582e5e34a8626d4a3507d8a1ba",
+    "powIssued": 8000000000,
+    "posIssued": 8250000000,
+    "burned": 0,
+    "free": 16100000000,
+    "bonded": 150000000,
+    "stewards": {
+      "members": [
+        "46a5c0ce3c936841ab6b15d291ba6d30fcbd641904702ac23263440978328f77",
+        "cf708d5cfcf334fe4af61950c49c3149caecbbe6df3e6ab0b548361cc1723c76",
+        "e23be2212ff56f37eeed835bb1f31518413106962cd777d2f07506024ae66c4d"
+      ],
+      "notice": 6,
+      "generation": 1,
+      "nonce": 4
+    },
+    "pendingProposal": null,
+    "consentMask": null
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "environment": "Native Node.js on the local Mac, post-quantum test receipts on synthetic heads; fixed registry of 100",
+  "scenarios": [
+    {
+      "scenario": "all present",
+      "firstHeight": 1,
+      "blocks": 64,
+      "mode": "all",
+      "headerBytes": 5,
+      "attendanceBytes": 0,
+      "sealBytes": 32,
+      "archiveBytes": 37,
+      "bytesPerBlock": 0.578125,
+      "liveReceiptBytes": 21203456,
+      "subsidyPaidGrains": "16000000000"
+    },
+    {
+      "scenario": "partial window",
+      "firstHeight": 65,
+      "blocks": 3,
+      "mode": "all",
+      "headerBytes": 5,
+      "attendanceBytes": 0,
+      "sealBytes": 32,
+      "archiveBytes": 37,
+      "bytesPerBlock": 12.333333333333334,
+      "liveReceiptBytes": 993912,
+      "subsidyPaidGrains": "750000000"
+    },
+    {
+      "scenario": "one signer misses one block",
+      "firstHeight": 1,
+      "blocks": 64,
+      "mode": "changes",
+      "headerBytes": 5,
+      "attendanceBytes": 5,
+      "sealBytes": 32,
+      "archiveBytes": 42,
+      "bytesPerBlock": 0.65625,
+      "liveReceiptBytes": 21200143,
+      "subsidyPaidGrains": "16000000000"
+    },
+    {
+      "scenario": "alternating halves",
+      "firstHeight": 1,
+      "blocks": 64,
+      "mode": "bitmap",
+      "headerBytes": 5,
+      "attendanceBytes": 832,
+      "sealBytes": 32,
+      "archiveBytes": 869,
+      "bytesPerBlock": 13.578125,
+      "liveReceiptBytes": 10601856,
+      "subsidyPaidGrains": "16000000000"
+    }
+  ]
+}

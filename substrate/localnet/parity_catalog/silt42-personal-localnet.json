@@ -1,0 +1,162 @@
+{
+  "scope": "private loopback on one physical host",
+  "runtime": 42,
+  "genesis": "0x77f03b52bab36857d6968ee345c6c9e7b298627328a0d9d68becd843dbd64a7b",
+  "image": "sha256:39ea94e0422842ec4711ca93dba75c8b84077910c2c104096d993818066ed161",
+  "gateway": "sha256:1ac6d5e56932f5d86c455634026d87903310028f6760236d19440c026b7761e2",
+  "certificateSha256": "cfa7c8d7e4b9786508b33d9fc7eb4cf1239042425c425de77984fedfdaad38c1",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "rpcTls": "TLSv1.3 / ML-DSA-65 / X25519MLKEM768",
+  "verifiedHostGenesis": true,
+  "rejected": [
+    "plain HTTP RPC",
+    "classical key exchange",
+    "classical signature",
+    "untrusted certificate",
+    "CLI HTTP override"
+  ],
+  "rawNodeNetwork": "none",
+  "onlyPublishedHost": "127.0.0.1",
+  "publishedPort": 9944,
+  "usedDefaultPort": true,
+  "browserProfilePinVerified": true,
+  "walletScheme": "ML-DSA-65",
+  "mined": {
+    "height": 4,
+    "hash": "0x38881e7c2694c58ef34f4aff201915494d3bce807bedf3bba9e84d7d1630e7c6"
+  },
+  "afterRestart": {
+    "height": 4,
+    "hash": "0x38881e7c2694c58ef34f4aff201915494d3bce807bedf3bba9e84d7d1630e7c6"
+  },
+  "spendableGrains": 750000000,
+  "commands": [
+    {
+      "command": [
+        "localnet",
+        "container"
+      ],
+      "exitCode": 0,
+      "outputSha256": "b6deb4dcf5fcc3a1f939e46f405138242cbbd108693409744453fe43030c802f",
+      "kind": "read"
+    },
+    {
+      "command": [
+        "localnet",
+        "up",
+        "--yes"
+      ],
+      "exitCode": 0,
+      "outputSha256": "a282d4b8a032fce84d557516c3d58949a9bac06e2f9f6db5956b843c6a5293fe",
+      "kind": "local"
+    },
+    {
+      "command": [
+        "localnet",
+        "status",
+        "--rpc",
+        "http://127.0.0.1:9944"
+      ],
+      "exitCode": 2,
+      "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "usage: silt-localnet [-h] [--account ACCOUNT]\n                     {up,stop,pause,validate,container,mine,wallet,legacy-wallet,status,participate,rotate-session,bond,transfer,election,validators,nominate,stake,set-payee,rewards,unstake,unbond,withdraw,market,subnet,subnets,sudo,hparams,axon,weights,tx,query,cli}\n                     ...\nsilt-localnet: error: localnet uses the RPC endpoint and genesis saved by 'siltcli localnet up'",
+      "observation": "CLI parser refusal"
+    },
+    {
+      "command": [
+        "localnet",
+        "wallet",
+        "create",
+        "--unencrypted",
+        "--json"
+      ],
+      "exitCode": 0,
+      "outputSha256": "0f5062d33d0fd0fb5aad4a62a23ce25643d35c13be7cccc300a859b0f5cadd01",
+      "kind": "local"
+    },
+    {
+      "command": [
+        "localnet",
+        "mine",
+        "--until",
+        "4",
+        "--yes"
+      ],
+      "exitCode": 0,
+      "outputSha256": "9aac49f4541af6002caeaca967415d36f7f1b43f0cadce1f2c31d9fd45bb2784",
+      "kind": "local"
+    },
+    {
+      "command": [
+        "localnet",
+        "status",
+        "--json"
+      ],
+      "exitCode": 0,
+      "outputSha256": "b812af491b31b1806a7460016d8a22a970068715e1be577e9cf8e0df48fa5053",
+      "kind": "read"
+    },
+    {
+      "command": [
+        "localnet",
+        "status",
+        "--json"
+      ],
+      "exitCode": 0,
+      "outputSha256": "61949c6418751a1c4c557b5fe0d3873851c99e1b464a0c44288a19bc341988ea",
+      "kind": "read"
+    },
+    {
+      "command": [
+        "localnet",
+        "status",
+        "--json"
+      ],
+      "exitCode": 0,
+      "outputSha256": "660186199282e0a4952ddbda79f183260c5374bc33c9c4742fd0a8f0dbe8f603",
+      "kind": "read"
+    },
+    {
+      "command": [
+        "localnet",
+        "status",
+        "--json"
+      ],
+      "exitCode": 0,
+      "outputSha256": "50eef962b9fb9601b9f9d5487cba5fe6edb69e04dc7fc37aecb75c462cd35c3b",
+      "kind": "read"
+    },
+    {
+      "command": [
+        "localnet",
+        "wallet",
+        "balance",
+        "--json"
+      ],
+      "exitCode": 0,
+      "outputSha256": "27ebdc1562b02e9dfceabc99a216b43b71b1211ada91397681dbcfa040162842",
+      "kind": "read"
+    },
+    {
+      "command": [
+        "localnet",
+        "pause",
+        "--yes"
+      ],
+      "exitCode": 0,
+      "outputSha256": "a282d4b8a032fce84d557516c3d58949a9bac06e2f9f6db5956b843c6a5293fe",
+      "kind": "local"
+    },
+    {
+      "command": [
+        "localnet",
+        "stop",
+        "--yes"
+      ],
+      "exitCode": 0,
+      "outputSha256": "1ace6b890853bb353ca6d54b9376c737e1d284970b9a882d5e1daed8b684f6c1",
+      "kind": "local"
+    }
+  ],
+  "launcherSha256": "8b451cab80bf0b002c68f487e13667e7a1eef7f6f3bf261b6263d7147cee457e"
+}

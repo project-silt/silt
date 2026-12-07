@@ -1,0 +1,57 @@
+{
+  "scope": "One local Docker validator using the public siltcli localnet commands",
+  "version": 31,
+  "image": "sha256:a759ca705050adb1d0715c7504c0ffb47feef0bf7484e1cf3224f413e16ebaee",
+  "genesis": "0x1e694a847766cfdc2bf45abbb3db1dddd2625119fda856f5a3048bdb458cbf8f",
+  "stash": "581ce0987d9ebf99590fdb311e0f77d7c64ca30af9a857e7f6c3f1ff540749f7",
+  "signer": "f4af3bad0148ba143430ea1f2a97df84ab3680c2bd1bc97ab87e5b5317f5017b",
+  "protectedKeyFormat": "SILTML31",
+  "protectedKeyBytes": 116,
+  "sessionKeyBytes": 32,
+  "wrongPasswordSubmitted": false,
+  "encryptedLegacyBackupVerified": true,
+  "legacySourcePreserved": true,
+  "offlineCustodyAtValidatorStart": true,
+  "validatorKeyMountReadOnly": true,
+  "bondBlock": 10,
+  "election": "20:0x8a51a126ff2e01328575523166adb72ce9242fc309978259517dad28104a2b5b",
+  "lastPow": 32,
+  "firstPos": 33,
+  "firstPosHash": "0x9a99c5c70c223239298edc7df893b8b34d5cbb097f4a99dbdea0c5ad638d3fef",
+  "payoutBlock": 35,
+  "stashRewardGrains": 250000000,
+  "signerRewardGrains": 0,
+  "signingAfterRestart": {
+    "observed": true,
+    "lastObservedHeight": 36,
+    "phases": [
+      "prepare",
+      "commit"
+    ],
+    "certificatesRead": 1,
+    "blocksChecked": 1,
+    "missingBodies": 0
+  },
+  "resumedFinalized": {
+    "height": 36,
+    "hash": "0xbf6ad1fbe03b39807bbb86c2bca4107267f6d3456dad6fe98da13984bd3bdc29"
+  },
+  "replacementSigner": "219be71c5fd2762bfc19c21ed3d50b59cbe5f6b32bcd06f0dfd4d3c109384d87",
+  "rotationSubmitted": 37,
+  "replacementActivated": {
+    "height": 48,
+    "hash": "0x7574ec25cdc5b404f138f9ada439f010c023a79c6c5d5a9374c8600fe43bb432"
+  },
+  "replacementSigning": {
+    "observed": true,
+    "lastObservedHeight": 49,
+    "phases": [
+      "prepare",
+      "commit"
+    ],
+    "certificatesRead": 1,
+    "blocksChecked": 1,
+    "missingBodies": 0
+  },
+  "oldSessionRetained": true
+}

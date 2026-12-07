@@ -1,0 +1,132 @@
+{
+  "genesis": "0x13c9a1ce8f75bb46edd7ee31f7ec0a31582893fc103eb1bb2a3ea59b50bd667e",
+  "specVersion": 31,
+  "image": "sha256:a759ca705050adb1d0715c7504c0ffb47feef0bf7484e1cf3224f413e16ebaee",
+  "transactions": {
+    "register": {
+      "block": "0xd60c19f5691a9e479397d2b5003f2075a060bdf937cb4c160ffbfb4369843c0e",
+      "height": 40,
+      "tx": "3e669bf4001e0338bf4309cb74f6c3e04659e8c283ad2a605d977f7e61a30558"
+    },
+    "legacyColdLinksWorkKey": {
+      "block": "0x1d1825c93f5db88ddf2e815f7ea514dce1d8bf46842b9fe5dc7e02e3fd9fa213",
+      "height": 41,
+      "tx": "1070cc0ffe5edf4dae69f886361add898756d4ec045ba5c69fe943f7bac9d4cc"
+    },
+    "legacyWorkerEnrolls": {
+      "block": "0x89dd8a1d9621819877d4b1f47eca7617c1b1440ef0fd286d729575cc3a6bbe86",
+      "height": 42,
+      "tx": "2976d17b509912f502e266718273d56db5354b548af4d540337bda7488cbbc3f"
+    },
+    "fundOtherStaker": {
+      "block": "0x4cfac6e20294c534367b9f4b0707dd4904c17a67463774ccba3927ed6eda46e9",
+      "height": 65,
+      "tx": "5b8400916f7a70f7488a3185a9e1e4320650a8f90ba76e1d4a9214c3240b4a55"
+    },
+    "otherStakerDelegates": {
+      "block": "0x19bade351455b26897ba6d6a7afb0d2a1e296ad1d894cd67c133b50303fa9788",
+      "height": 66,
+      "tx": "53b189c0d7936a8979d6d3aa492e29b242b97713dc9709e475b34d800b325148"
+    },
+    "legacyDelegates": {
+      "block": "0xd92edbd67850c56787e87e2cdd05b50769521aef568079341f4362af30dd0849",
+      "height": 67,
+      "tx": "2eee58804b928818bb06620570bff052ea82107140ed482a0cc2d57396462a94"
+    },
+    "legacyPlacesAsk": {
+      "block": "0x79c9b4bf58e6abb1eff7e3ea83f4dee2536f54b035d81ea410237cb1104eec8c",
+      "height": 68,
+      "tx": "4e25e31afdca410015b7ca01047fd6fadd814ed62f155db43bbc6ef0597ad462"
+    },
+    "offerThenRevoke": {
+      "block": "0xa7418887533aacab06ea793d023fc101e300819e91dbbb6f521b953272c74f57",
+      "height": 69,
+      "tx": "70ecee7ac56be8a71b1db0413c0809b059d96ce749ea9037abd6d86746010072"
+    },
+    "revoke": {
+      "block": "0x3f29b786b91cf094f998500ab277f271cf61722deefdc0e7ed4949ac29dee4d0",
+      "height": 70,
+      "tx": "201e573a1c8a4c0d778aaec05cbcfb7807779f033d7b6fcfbc8060db37adcc37"
+    },
+    "offerOwner": {
+      "block": "0x6f09d82c4c450564831e8edc76ec62b52a25fd85764cc540855e48c5b6a74d43",
+      "height": 71,
+      "tx": "0d5523af49f99e9ee517f3aee1730b876e813421215435eda44ee16f33bca165"
+    },
+    "acceptOwner": {
+      "block": "0xd06354ac2d78599574d0688ab3350683ec5e641605de7343377351b51966c6b6",
+      "height": 73,
+      "tx": "d885e9d6e672af54bfb5a136cc87dafb7caa3a48e78621a9cd951dc2c38c46c7"
+    },
+    "offerValidator": {
+      "block": "0x91408e658914a69abc9ed76bdfd3d8580c6fde53ad71173eab9a024899de5138",
+      "height": 74,
+      "tx": "1ad7d0ce8096e00bf03078f257850f7dd882c10100d0c908257b3ed2275450b9"
+    },
+    "acceptValidator": {
+      "block": "0x0df7a5fb68dca230375e49d7b90473e7f2c34f305cc3bb73947b4a3246d461eb",
+      "height": 75,
+      "tx": "f4071fef8802be97bd574ed2398cd2f5e50cf79f62933ac1cc998a824da96e12"
+    },
+    "authorizeNewWorkKey": {
+      "block": "0xe8be758b528ab1b5843afc08c82fff55919fba01991dbbef144c27d7312c22fe",
+      "height": 77,
+      "tx": "2892e029a2facd69e3ab7e8c27d4d878ed0fec8d02a1da0e2b945ebf304a3631"
+    },
+    "activateNewWorkKey": {
+      "block": "0x8036b3a39754df771dbe6add3f4fd321317077a0f4da8e9845d92e4651a6a533",
+      "height": 78,
+      "tx": "a7b615b10a95db8e26ad0986e7cb113dec44fc728b362552c1a5e0f3a20e2943"
+    },
+    "newWorkKeyGrades": {
+      "block": "0x6d8b9d220f61a5c3ae38644a8b6d08e66b51f6cfc93189e6e0d94cef44509261",
+      "height": 79,
+      "tx": "f00a9c5edae7f5c25a7cb6e22f5115144ea5689f43132816a045769af597f868"
+    },
+    "oldCancelsAsk": {
+      "block": "0xfbcd091d8213ab30b05ead5959ab9a89b232b2e937f29d23df658e83891834f6",
+      "height": 80,
+      "tx": "9d02c0234e677cfc88d8b090396e69a0dd496f4a3cffb803c1de036259fac20e"
+    },
+    "oldRedeemsAlpha": {
+      "block": "0x953dbd592620465ffb117717d16fe0f5680c87cf62f8127eae5977d5732ea6f0",
+      "height": 81,
+      "tx": "8306beea39243ec0e6f44536bbedfa3aea3ce37979715aad16faf6f8712be243"
+    },
+    "moveAllFreeAlpha": {
+      "block": "0x28b3231828bf3e12a431b9dd5e87870ca197ffcca1bd9329ba08751df1408948",
+      "height": 82,
+      "tx": "c47f8504f14acae710b11b0fdbbc4088e8306be7fadc754c8166026de9396ca9"
+    },
+    "newRestakes": {
+      "block": "0x371a03fc5ff0a3188e183d8326606502aaad306ae424627583c1542dfd3a07f9",
+      "height": 83,
+      "tx": "887f33a56a581ed36bc02e2e47abe0926a6249f8c298e3646c6ddb54d06e5f2b"
+    }
+  },
+  "operator": {
+    "netuid": 1,
+    "uid": 0,
+    "stable": "5Cfq4ieR38H8pkg1XijCzTwwbbTTzcVbxXfnUimRiwGz4ATu",
+    "oldHotkeyRevoked": true
+  },
+  "alphaMovedGrains": 5715299488,
+  "legacyPositionAfterExit": {
+    "deposited": "2510000000",
+    "earned": "2225299488",
+    "max_partial": 0,
+    "shares": "0",
+    "stake": 0,
+    "withdrawn": "4735299488"
+  },
+  "legacyFreeAtSweep": 1494499992,
+  "otherStakerSharesBefore": "654138798826817348486279961",
+  "otherStakerSharesAfter": "654138798826817348486279961",
+  "otherStakerStakeBefore": 49999999,
+  "otherStakerStakeAfter": 63306142,
+  "alphaExitBookEmpty": true,
+  "passwordProtectedReplacement": true,
+  "legacyFreeAfterSweep": 0,
+  "newNominatedSiltGrains": 50000000,
+  "finalBlock": "0xc09734945a2d349b0a5ea6e0982b6d1a7d9912d161d6f5207e98f7c6c3207f54"
+}

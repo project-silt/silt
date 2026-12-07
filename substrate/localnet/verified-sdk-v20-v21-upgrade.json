@@ -1,0 +1,45 @@
+{
+  "comparedViewsPerHeight": 37,
+  "comparedViewsSha256": "384d371641e5a9de2c3a4bf0927058395071325beadb3ce7fa644975bb3eaba2",
+  "finalHeight": 47,
+  "finalNeuronMetrics": [
+    [
+      0,
+      {
+        "dividends": 65535,
+        "emission": 410000000,
+        "incentive": 0,
+        "validator_trust": 65535
+      }
+    ],
+    [
+      1,
+      {
+        "dividends": 0,
+        "emission": 410000000,
+        "incentive": 65535,
+        "validator_trust": 0
+      }
+    ]
+  ],
+  "genesis": "0xc90dd10148ae39b8d53dd15517b780797d50633e4bf7c2e4e269f3c703c28c55",
+  "historicalMetricsUnavailable": false,
+  "legacyNetuid": 1,
+  "newWasmSha256": "0b7e63637f3d2943ff654f0a1c3ef73637a7e553acfe956f4532268a08e87c5a",
+  "oldWasmSha256": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a",
+  "redeemedLegacyPositionGrains": 10,
+  "remainingSiltInBids": 1500,
+  "scope": "Offline compiled Wasm code replacement on cloned populated state",
+  "siltPaidByLegacyBid": 1500,
+  "snapshotAlphaBurned": 410000000,
+  "snapshotAlphaIssued": 3590000000,
+  "snapshotAlphaStaked": 2460000000,
+  "snapshotHash": "0x0e57677bb97a96fb493d7a0130dfab28e9dd82dfe855a29565fdd814d0bd31d8",
+  "snapshotHeight": 29,
+  "snapshotSiltInBids": 3000,
+  "snapshotStateRoot": "0x1d3b8feebb4a17b53cab06925b89847280659b435005ffad7a31014e9c0af662",
+  "soldAlphaGrains": 5,
+  "v20Head": "0x275b884c89aee77de292bdeea5be98d33b7123a4bd91e7ed1c243bc240e8ba26",
+  "v21Head": "0x4e45f700ab805ede5314f325cff12c76c68ca2463ff4ebb571e412d53d42bf44",
+  "newImage": "sha256:39f13d6390dcb1770a3a0c4dc6fa84587bfae2119876bc700373a420a6abffbb"
+}

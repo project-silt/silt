@@ -68,6 +68,11 @@ pub struct CompactNewView {
 }
 
 impl CompactNewView {
+    /// Meaningful only after required_value authenticated the compact proof.
+    pub fn carries_lock(&self) -> bool {
+        !self.locks.is_empty()
+    }
+
     pub fn from_promises(new_view: NewView) -> Checked<Self> {
         if new_view.promises.len() > MAX_VALIDATORS {
             return Err("too many checkpoint promises");
@@ -147,6 +152,8 @@ pub struct RatificationCertificate {
 
 #[derive(Clone, Copy)]
 pub struct Committee<'a> {
+    /// True when each elected signing key has one vote. Members retain their raw backing.
+    pub equal_votes: bool,
     pub members: &'a [(Account, u64)],
     pub min_signers: u32,
     pub min_stake: u64,
@@ -155,6 +162,13 @@ pub struct Committee<'a> {
 type Checked<T> = Result<T, &'static str>;
 
 impl Committee<'_> {
+    pub(crate) fn voting_power(&self, backing: u64) -> u128 {
+        if self.equal_votes {
+            u128::from(backing > 0)
+        } else {
+            u128::from(backing)
+        }
+    }
     fn member(&self, a: Account) -> Checked<Account> {
         if self
             .members
@@ -198,7 +212,12 @@ impl Committee<'_> {
                     .ok_or("duplicate or unelected checkpoint voter")?,
             );
         }
-        if signed < u128::from(self.min_stake) || signed * 3 <= total * 2 {
+        let (signed_power, total_power) = if self.equal_votes {
+            (voters.len() as u128, self.members.len() as u128)
+        } else {
+            (signed, total)
+        };
+        if signed < u128::from(self.min_stake) || signed_power * 3 <= total_power * 2 {
             return Err("insufficient checkpoint voting stake");
         }
         Ok(())
@@ -247,7 +266,7 @@ pub fn check_leader(
     check_elected_leader(instance, view, value, vote, retry_leader(view, committee)?)
 }
 
-pub(crate) fn check_elected_leader(
+pub fn check_elected_leader(
     instance: &Instance,
     view: u64,
     value: &Proposal,
@@ -377,9 +396,10 @@ pub fn check_ratification_overlap(
         if weight == 0 || !seen.insert(account) {
             return Err("invalid source electorate");
         }
-        total += u128::from(weight);
+        let power = source.voting_power(weight);
+        total += power;
         if committers.contains(&account) {
-            overlap += u128::from(weight);
+            overlap += power;
         }
     }
     if 3 * overlap <= total {

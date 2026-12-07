@@ -1,0 +1,56 @@
+{
+  "scope": "Experimental private chain, separate signer processes on one machine, ML-DSA-65, funded fixture accounts, one-block attendance window.",
+  "genesis": "769aa3a22da48e3b97d05626fd2dba84b04386d5b10b57d08d7575a2adb6c36b",
+  "tip": "c4d6978abaec29ccc4aea50f06c6903bd68c4ef8c17318cb11f529d5907922db",
+  "target": "fd2c009f45d4c72e8b0d9c474e2042789bb5c8f2ac20e2ee0e8d39537c43d7a0",
+  "finalLockedSILT": 10,
+  "finalRewardGrains": 7500000,
+  "validatedByFreshProcess": true,
+  "blocks": [
+    {
+      "height": 1,
+      "roster": 1,
+      "votes": 1,
+      "required": 1,
+      "targetVoted": false,
+      "freeGrains": 0,
+      "lockedSILT": 10
+    },
+    {
+      "height": 2,
+      "roster": 100,
+      "votes": 100,
+      "required": 67,
+      "targetVoted": true,
+      "freeGrains": 2500000,
+      "lockedSILT": 10
+    },
+    {
+      "height": 3,
+      "roster": 100,
+      "votes": 99,
+      "required": 67,
+      "targetVoted": false,
+      "freeGrains": 2500000,
+      "lockedSILT": 10
+    },
+    {
+      "height": 4,
+      "roster": 99,
+      "votes": 99,
+      "required": 67,
+      "targetVoted": false,
+      "freeGrains": 5000000,
+      "lockedSILT": 10
+    },
+    {
+      "height": 5,
+      "roster": 100,
+      "votes": 100,
+      "required": 67,
+      "targetVoted": true,
+      "freeGrains": 7500000,
+      "lockedSILT": 10
+    }
+  ]
+}

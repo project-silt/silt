@@ -1,0 +1,2305 @@
+{
+  "spec": 499,
+  "cli": "11.3.8",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "existentialDepositRao": 500,
+  "accounts": {
+    "funder": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+    "sender": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+    "recipient": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r"
+  },
+  "cases": {
+    "fund-fresh-sender": {
+      "height": 33,
+      "hash": "0x0cd89eada0e8afe65b22045a780339fe71fbc3d173dd7098704f3c89c1917441",
+      "index": "33-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "free_balance": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "1.000000000",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x062008e955db30f023950e1f8d197eda0ce358806e10fdc546bc29d9487ef195",
+      "before": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "face-balance-refused": {
+      "height": 44,
+      "hash": "0x3e747dbce97fd6b159aadb93f03df5952c8a6d60d017ac5c1a44347f0d81f6d4",
+      "index": "44-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Token": "FundsUnavailable"
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--amount",
+        "1",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x7efe83828b6766e485656420e21bc2543aaff0836bcd841b334d32fd07a6e409",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 999898126,
+          "nonce": 1,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "reason": "FundsUnavailable"
+    },
+    "restore-after-failure": {
+      "height": 55,
+      "hash": "0x0cc5b71cdd84ef64ca7d18eb3161767dfbb8946b2914a62047f5378998e127dc",
+      "index": "55-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "0.000101874",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x30d2ab1e591f531030caad40f6fbfe7ee6c9dea4f94e88b202e2ddfa9084a3c3",
+      "before": {
+        "sender": {
+          "free": 999898126,
+          "nonce": 1,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 1,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "one-below-keep-alive": {
+      "height": 65,
+      "hash": "0xb236a45a6861e69d4bc0fa6d872131fb20c85c3feef33af12c34b70fcd6ee5a5",
+      "index": "65-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Token": "NotExpendable"
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--amount",
+        "0.999897627",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xfa65443a34a5168929d999f5922e126376e00effc0e553811c8b94e704262e39",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 1,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 999898126,
+          "nonce": 2,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "reason": "NotExpendable"
+    },
+    "restore-after-deposit-failure": {
+      "height": 74,
+      "hash": "0xb4d4bd089d0754b1bfaaf74a0a1066ea8ea4660e6c2375827949dd3950c25875",
+      "index": "74-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "0.000101874",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xd53d8fb4ae43ecd5c08e90bfd87692bb426cfa3d35d5c7d179352ab881064a75",
+      "before": {
+        "sender": {
+          "free": 999898126,
+          "nonce": 2,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 2,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "explicit-keep-alive-boundary": {
+      "height": 81,
+      "hash": "0x7ab744bfa73395b137c0c56d87efab6d4204ff694a642f59d70a19c23c8ede75",
+      "index": "81-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "free_balance": 999897626
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 999897626
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--amount",
+        "0.999897626",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x536eb6e930b760f31d7d8ec14aa48309a44c5040a5ce7164b8352e119acb079d",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 2,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 500,
+          "nonce": 3,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 999897626,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "fund-default-sweep": {
+      "height": 92,
+      "hash": "0xf7cc3e9427d01e2542ec93187c546308d6cabf93a4546c1a19140adf539c08b6",
+      "index": "92-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 999999500
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "0.999999500",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x5b7f175759c26053468abffebf103ca6e9672e55fee6715156bf5910e4dcd764",
+      "before": {
+        "sender": {
+          "free": 500,
+          "nonce": 3,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 999897626,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 3,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 999897626,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "wallet-default-sweep": {
+      "height": 103,
+      "hash": "0x64c4fda45ca5a2db53b60e9a1d69e9687ebc57dde2b0a7f2090c23bbdab405f2",
+      "index": "103-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_all",
+          "index": "0x0504"
+        }
+      ],
+      "feeRao": 104162,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 104162
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 999895338
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 104162,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 416366000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--all",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x8063b1ffd432c9ce26fc13d45b707c6ac78f8dbee6cf33693eef8a951571f64c",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 3,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 999897626,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 500,
+          "nonce": 4,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 1999792964,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "deposit-only-refused": {
+      "observation": "refusal without inclusion",
+      "height": 113,
+      "hash": "0x8b0e0a6cabfe0ddc3450c9973ce548c8dfd13fc0ac348f854e79933f1c33c8cb",
+      "success": false,
+      "feeRao": 0,
+      "events": [],
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--amount",
+        "0.000000001",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xc1fa69b5e1878d5827ad49a97298bfc7672eab753674800985208ec9737bfb96",
+      "before": {
+        "sender": {
+          "free": 500,
+          "nonce": 4,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 1999792964,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 500,
+          "nonce": 4,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 1999792964,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "reason": "Payment"
+    },
+    "fund-allow-death": {
+      "height": 122,
+      "hash": "0xf89343b8661ac90eff0b8cb91548516fa5c20c823f8607b18dd88067538cb7a3",
+      "index": "122-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 999999500
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "0.999999500",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xa3b0cbfe707225bf5b99bb7f2e64d77d84c54f36d8b792c6077f9e438d6efc36",
+      "before": {
+        "sender": {
+          "free": 500,
+          "nonce": 4,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 1999792964,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 4,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 1999792964,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "explicit-leave-one-rao": {
+      "height": 129,
+      "hash": "0x7c11eca5d4933e372cc13d031b0c7bc9c6a2c62db4a34c40b204d9eac1ed90b0",
+      "index": "129-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_allow_death",
+          "index": "0x0500"
+        }
+      ],
+      "feeRao": 104319,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 104319
+          }
+        },
+        {
+          "module": "System",
+          "name": "KilledAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "DustLost",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 999895680
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 104319,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 416991000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "tx",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--no-keep-alive",
+        "--amount",
+        "0.999895680",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x3cf308e36d646797ad37e99601288701b9fd42a88f98a77d1a47531b041781a2",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 4,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 1999792964,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 2999688644,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "refund-dead-account": {
+      "height": 138,
+      "hash": "0xca37f138f39b6a7034d43bc3867297540b851705fc8dd9bdd865e61e3ec879ab",
+      "index": "138-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "free_balance": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "1.000000000",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x3ad5a25fb15416e8e4c9ecf01a53a3b3432f2ef29407dab7c94140a009be3e68",
+      "before": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 2999688644,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 2999688644,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "explicit-allow-death-boundary": {
+      "height": 147,
+      "hash": "0xe8e7788175621528c8f55e2cdb1a8ae76fd8fe747cb6fd519a57d20ef725dca6",
+      "index": "147-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_allow_death",
+          "index": "0x0500"
+        }
+      ],
+      "feeRao": 104319,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 104319
+          }
+        },
+        {
+          "module": "System",
+          "name": "KilledAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 999895681
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 104319,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 416991000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "tx",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--no-keep-alive",
+        "--amount",
+        "0.999895681",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xdfc60e0d384c9661993cbe3ab9cae34f3e5de24d1a48c34fe2bb70ef4302f5f3",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 2999688644,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 3999584325,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "fund-full-sweep": {
+      "height": 156,
+      "hash": "0xec17e64ee3963a3071ccb047387d951a3208731c7325187b044049cad9037bfc",
+      "index": "156-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "free_balance": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "1.000000000",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xf794a38a66836cbe92a02726dfe1b86a38e679a0bd6f4bf37c8f1345e08ab918",
+      "before": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 3999584325,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 3999584325,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "allow-death-sweep": {
+      "height": 165,
+      "hash": "0xf930f2bc065d23b84d390899f4a5212df52cbf028fdb39df1b737a5a1a6abdac",
+      "index": "165-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_all",
+          "index": "0x0504"
+        }
+      ],
+      "feeRao": 104162,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 104162
+          }
+        },
+        {
+          "module": "System",
+          "name": "KilledAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 999895838
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 104162,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 416366000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "tx",
+        "transfer-all",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--no-keep-alive",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x11661231ca6bf56aa5ce5552289dac99fbfd9aefc5becf1c22ab4de163f0b0db",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 3999584325,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480163,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "empty-source-refused": {
+      "observation": "refusal without inclusion",
+      "height": 174,
+      "hash": "0x9abed076a013dff5e43faaa3d11aa41f544e1902a8b33f4abbe947ba64b59762",
+      "success": false,
+      "feeRao": 0,
+      "events": [],
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--amount",
+        "0.000000001",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xf930f2bc065d23b84d390899f4a5212df52cbf028fdb39df1b737a5a1a6abdac",
+      "before": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480163,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480163,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "reason": "Payment"
+    },
+    "refund-after-sweep": {
+      "height": 183,
+      "hash": "0x1a0df078c427a47390bdb138a1e96e194490891ca2354f5747dc7bc5eb8df17a",
+      "index": "183-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101874,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 101874
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "free_balance": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 101874,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "1.000000000",
+        "--no-mev-shield"
+      ],
+      "signer": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0x358f439a2318f388b572829948e175f243765252ec56429ea1e643759283ae17",
+      "before": {
+        "sender": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480163,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480163,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "spend-after-refunding": {
+      "height": 195,
+      "hash": "0x8901502c39bdca139add9968cfced427ed0e7b4c03ade4198026bb6fcb35b52f",
+      "index": "195-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101873,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101873
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "amount": 1
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 101873,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+        "--amount",
+        "0.000000001",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "beforeHash": "0xd5016f56f8be7f3c5806479d6d96c4b891450e69246a2c9cc2466b89c39fc3ab",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480163,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 999898126,
+          "nonce": 1,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 4999480164,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    },
+    "new-recipient-below-deposit": {
+      "height": 204,
+      "hash": "0x8b089c9f5b4ff1aba8049d0ccc736f70755ac733a9edf7fae5236a5ffef0f7af",
+      "index": "204-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101873,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101873
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 101873,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Token": "BelowMinimum"
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "--amount",
+        "0.000000001",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+      "beforeHash": "0x4604e7cfacd9e9bf3f9eb901ed44e987ff6a6ccaa189ef5ea69c6b860914d085",
+      "before": {
+        "sender": {
+          "free": 999898126,
+          "nonce": 1,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 999796253,
+          "nonce": 2,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "reason": "BelowMinimum"
+    },
+    "new-recipient-at-deposit": {
+      "height": 211,
+      "hash": "0xd22e1afc76b96d6666a4a261dd60748e75d397c7d1f115a4de3d1f098e2fd9a8",
+      "index": "211-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "feeRao": 101873,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 101873
+          }
+        },
+        {
+          "module": "System",
+          "name": "NewAccount",
+          "fields": {
+            "account": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Endowed",
+          "fields": {
+            "account": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+            "free_balance": 500
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+            "amount": 500
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 101873,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 407208000,
+                "proof_size": 7791
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "observation": "finalized extrinsic",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "--amount",
+        "0.000000500",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "recipientObserved": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+      "beforeHash": "0x4dfe3eceaff40d4a4afa7bb87b1d7e579b294f042e8cda5fa35db661b8be9c19",
+      "before": {
+        "sender": {
+          "free": 999796253,
+          "nonce": 2,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "accountEntry": false,
+          "providers": 0,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 999693880,
+          "nonce": 3,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        },
+        "recipient": {
+          "free": 500,
+          "nonce": 0,
+          "accountEntry": true,
+          "providers": 1,
+          "consumers": 0,
+          "reserved": 0,
+          "frozen": 0
+        }
+      }
+    }
+  }
+}

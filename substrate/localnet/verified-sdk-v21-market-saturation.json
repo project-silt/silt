@@ -1,0 +1,277 @@
+{
+  "runtime": 21,
+  "ticker": "DEPTH",
+  "height": 179,
+  "block": "0xed515549e1be7ff3817bf7e079f14eea0692bae7631611c7ef456d5622a646fe",
+  "maker": [
+    147,
+    52,
+    33,
+    113,
+    43,
+    35,
+    247,
+    147,
+    228,
+    39,
+    120,
+    182,
+    207,
+    142,
+    62,
+    171,
+    48,
+    110,
+    163,
+    230,
+    48,
+    184,
+    106,
+    40,
+    172,
+    53,
+    152,
+    164,
+    124,
+    95,
+    202,
+    19
+  ],
+  "previousEscrow": 0,
+  "startHeight": 51,
+  "registration": "a10f60a45b3280b76152ed6a7bf243b1c3618e196e08d7ba27bf51c7908b5bc7",
+  "feePerOrder": 1000000,
+  "transactionIdsSha256": "e3f23e924362b0e6b94e5a15f70468a7069bfc5bd03149eddb650f110290c83d",
+  "batches": [
+    {
+      "lastHeight": 54,
+      "lastOrderId": 24
+    },
+    {
+      "lastHeight": 57,
+      "lastOrderId": 48
+    },
+    {
+      "lastHeight": 60,
+      "lastOrderId": 72
+    },
+    {
+      "lastHeight": 63,
+      "lastOrderId": 96
+    },
+    {
+      "lastHeight": 66,
+      "lastOrderId": 120
+    },
+    {
+      "lastHeight": 69,
+      "lastOrderId": 144
+    },
+    {
+      "lastHeight": 72,
+      "lastOrderId": 168
+    },
+    {
+      "lastHeight": 75,
+      "lastOrderId": 192
+    },
+    {
+      "lastHeight": 78,
+      "lastOrderId": 216
+    },
+    {
+      "lastHeight": 81,
+      "lastOrderId": 240
+    },
+    {
+      "lastHeight": 84,
+      "lastOrderId": 264
+    },
+    {
+      "lastHeight": 87,
+      "lastOrderId": 288
+    },
+    {
+      "lastHeight": 90,
+      "lastOrderId": 312
+    },
+    {
+      "lastHeight": 93,
+      "lastOrderId": 336
+    },
+    {
+      "lastHeight": 96,
+      "lastOrderId": 360
+    },
+    {
+      "lastHeight": 99,
+      "lastOrderId": 384
+    },
+    {
+      "lastHeight": 102,
+      "lastOrderId": 408
+    },
+    {
+      "lastHeight": 105,
+      "lastOrderId": 432
+    },
+    {
+      "lastHeight": 108,
+      "lastOrderId": 456
+    },
+    {
+      "lastHeight": 111,
+      "lastOrderId": 480
+    },
+    {
+      "lastHeight": 114,
+      "lastOrderId": 504
+    },
+    {
+      "lastHeight": 117,
+      "lastOrderId": 528
+    },
+    {
+      "lastHeight": 120,
+      "lastOrderId": 552
+    },
+    {
+      "lastHeight": 123,
+      "lastOrderId": 576
+    },
+    {
+      "lastHeight": 126,
+      "lastOrderId": 600
+    },
+    {
+      "lastHeight": 129,
+      "lastOrderId": 624
+    },
+    {
+      "lastHeight": 132,
+      "lastOrderId": 648
+    },
+    {
+      "lastHeight": 135,
+      "lastOrderId": 672
+    },
+    {
+      "lastHeight": 138,
+      "lastOrderId": 696
+    },
+    {
+      "lastHeight": 141,
+      "lastOrderId": 720
+    },
+    {
+      "lastHeight": 144,
+      "lastOrderId": 744
+    },
+    {
+      "lastHeight": 147,
+      "lastOrderId": 768
+    },
+    {
+      "lastHeight": 150,
+      "lastOrderId": 792
+    },
+    {
+      "lastHeight": 153,
+      "lastOrderId": 816
+    },
+    {
+      "lastHeight": 156,
+      "lastOrderId": 840
+    },
+    {
+      "lastHeight": 159,
+      "lastOrderId": 864
+    },
+    {
+      "lastHeight": 162,
+      "lastOrderId": 888
+    },
+    {
+      "lastHeight": 165,
+      "lastOrderId": 912
+    },
+    {
+      "lastHeight": 168,
+      "lastOrderId": 936
+    },
+    {
+      "lastHeight": 171,
+      "lastOrderId": 960
+    },
+    {
+      "lastHeight": 174,
+      "lastOrderId": 984
+    },
+    {
+      "lastHeight": 177,
+      "lastOrderId": 1008
+    },
+    {
+      "lastHeight": 179,
+      "lastOrderId": 1024
+    }
+  ],
+  "cadence": {
+    "elapsedSeconds": 427.4,
+    "pairsObserved": 128,
+    "newHeadsObserved": 129,
+    "meanSeconds": 3.339,
+    "p95Seconds": 3.486,
+    "maxSeconds": 3.689,
+    "pollSeconds": 0.2
+  },
+  "count": 1024,
+  "firstId": 1,
+  "lastId": 1024,
+  "lockedSiltGrains": 3072,
+  "bookSha256": "da80102276ce1a54001d1e1c1bda033b6f966155281ada5b44420507a6161edd",
+  "refused": {
+    "height": 180,
+    "block": "0x748a4b8f11b1030c82444359c18605e02a4324951b7df7b4e4275f491173ec73",
+    "tx": "6782bca27927536d048f34dc7ab0761973676a9bd4542a1762181065920d93f4",
+    "fee": 1000000,
+    "reason": "order book side is full"
+  },
+  "cancelled": {
+    "height": 181,
+    "tx": "ee7ecf2247f66c5b8f1bb8bff293aa4da053d7e1a4242222e68545fae50473d5",
+    "returnedGrains": 3
+  },
+  "reusedSlot": {
+    "height": 182,
+    "block": "0xdc3508cade3dc81119159cd98916a8e3145453b0f26e28685c6d910f5054515d",
+    "tx": "7a7d47f9cc295dc7d6241a6dfeae21fd99f4dac26fd049408e836109d0cacfd8",
+    "firstId": 2,
+    "lastId": 1025
+  },
+  "observer": {
+    "count": 1024,
+    "firstId": 1,
+    "lastId": 1024,
+    "lockedSiltGrains": 3072,
+    "bookSha256": "da80102276ce1a54001d1e1c1bda033b6f966155281ada5b44420507a6161edd"
+  },
+  "wallet": {
+    "decoder": "Silt Talisman fork",
+    "count": 1024,
+    "sideCapacity": 1024,
+    "lotGrains": "1000",
+    "aggregatedAmountGrains": "1024000",
+    "siltGrainsPerAlpha": "3000000"
+  },
+  "image": "sha256:39f13d6390dcb1770a3a0c4dc6fa84587bfae2119876bc700373a420a6abffbb",
+  "genesis": "0x78d672fd6bfc1d80fe35442f4c757694afbc3f435556011fcaa1aceceb42ca5d",
+  "wasmSha256": "0b7e63637f3d2943ff654f0a1c3ef73637a7e553acfe956f4532268a08e87c5a",
+  "final": {
+    "height": 182,
+    "hash": "0xdc3508cade3dc81119159cd98916a8e3145453b0f26e28685c6d910f5054515d",
+    "nodes": 5,
+    "stateRoot": "0x47454633c18c18fbe514ce21b902b69a7cf5a7730519e2be1b979f6552e984c0"
+  },
+  "scope": "Four validator processes and one cold observer on one Docker host, using disk-backed nodes. Monotonic-clock intervals are between local observations of consecutive finalized heights."
+}

@@ -1,0 +1,362 @@
+{
+  "scenario": "ordinary-validator-election",
+  "passed": true,
+  "started": "2026-12-05T19:04:32.356171+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x25a45731dcb6ae39b981437627467cf205a190bf16e222ae9e688c4d797b8c91",
+      "height": 35,
+      "extrinsic_hash": "0xb64cc9e5330c97b1edc36b6c6174f9bd2a01f2d57e97b5893e0b42514f8f3dcf",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x1d5247fc73973ff9be969499a82572d8fd03d00eee3b8caafe8ad51ed59a08df",
+      "height": 36,
+      "extrinsic_hash": "0x7265b2ffe22bdfb776d06786242e00996e770f823b073009488cfaad8d36243e",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0xeaffcc43d0aba5cd880c972807d89f075b526ec414ec6db8f81709c0fd915811",
+      "height": 37,
+      "extrinsic_hash": "0xba04c02eca9ae1e797f370cff39d781e14c0d345a6b2013e494d6ecc433ff206",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "block": "0x341d63116ed86eebbd0103923e1d88bde3dbf6850adde9c0f7202e3a04dac687",
+      "height": 38,
+      "extrinsic_hash": "0x670c1a550f67d51360a80c6882fde2e828bf80b6d9a7478d67150df75bd295df",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "stake list",
+      "format": "json",
+      "block": "0x341d63116ed86eebbd0103923e1d88bde3dbf6850adde9c0f7202e3a04dac687",
+      "height": 38,
+      "finalized": true
+    },
+    {
+      "command": "subnet create",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x95a6995d72dfd26ca515e49bb0571b162c6c36003be6f5602aa11f0dbf6b7ba1",
+      "height": 39,
+      "extrinsic_hash": "0xc7f967bf8839915d814bda4935b9f409a0595f60aa2caca456d6535317be1826",
+      "finalized": true
+    },
+    {
+      "command": "subnet register",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x41a34be1cee733beb5cf8b768fc2356bba25cd88c22d3825b6eda63c4c0fa89e",
+      "height": 40,
+      "extrinsic_hash": "0xce2e3d52c1579718ce6d9b1e834d752e179425aaa32c22026e4cf9a5cffe4ac7",
+      "finalized": true
+    },
+    {
+      "command": "subnet show",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": 40
+    },
+    {
+      "command": "sudo start",
+      "format": "json",
+      "block": "0xbe8cc2cfdc9a627938e8e9a559f0f9809b654bd8650066bbc50dc7599ff5678a",
+      "height": 42,
+      "extrinsic_hash": "0x94f8d357e3e283519b9a4072c4edd4eace38ce6e6c6c27a78e35d69769915c2c",
+      "finalized": true
+    },
+    {
+      "command": "subnet stake",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x3484b39a11b913f2dcf108ee187fc4ee0a611f9954b34506e4b01ad3e5a68f3b",
+      "height": 59,
+      "extrinsic_hash": "0xaacc1ee7c4739b915ea2e8e2cda000b249cfae65f1d20dc3237b620011af021c",
+      "finalized": true
+    },
+    {
+      "command": "weights set",
+      "format": "json",
+      "block": "0x3ee8747136c36ca3efc3722ca973605485f3eb5cc6da059d959b3f1806b8bc7f",
+      "height": 79,
+      "extrinsic_hash": "0xc891a47657bd0c94ae1bfd6dee918b3907e88ce3daf6dc49b4e2653895ac21ba",
+      "finalized": true
+    }
+  ],
+  "checks": {
+    "ordinaryValidatorElection": {
+      "netuid": 1,
+      "validatorHotkey": "5Dp2tYHBhChwK5MbsdvdoHz9fJKCCev1kCQpFnycDmEJYoXr",
+      "uid": 1,
+      "nomination": "0x341d63116ed86eebbd0103923e1d88bde3dbf6850adde9c0f7202e3a04dac687",
+      "nativeNominated": 200000000,
+      "registration": "0x41a34be1cee733beb5cf8b768fc2356bba25cd88c22d3825b6eda63c4c0fa89e",
+      "commissionPublished": null,
+      "stableOperator": "5CCKamSQZ6XczVP6aPhXZbaaDBnUK8AEUVNikrwfcbprBsQz",
+      "activation": "0xbe8cc2cfdc9a627938e8e9a559f0f9809b654bd8650066bbc50dc7599ff5678a",
+      "nativeOnlyRefusal": {
+        "height": 40,
+        "block": "0x41a34be1cee733beb5cf8b768fc2356bba25cd88c22d3825b6eda63c4c0fa89e",
+        "permit": false,
+        "row": [],
+        "updated": 40,
+        "effectiveAlpha": 0,
+        "signerNonce": 1,
+        "signerFree": 99000000,
+        "lastThrough": null
+      },
+      "fundedWithoutPermit": {
+        "height": 59,
+        "block": "0x3484b39a11b913f2dcf108ee187fc4ee0a611f9954b34506e4b01ad3e5a68f3b",
+        "permit": false,
+        "row": [],
+        "updated": 40,
+        "effectiveAlpha": 1000000000,
+        "signerNonce": 1,
+        "signerFree": 99000000,
+        "lastThrough": 58
+      },
+      "rawSelfRefusal": {
+        "error": "validator has no epoch permit",
+        "extrinsic": "0x7297c0a86b15713a0350a1424fe437816f3675c027cba4cca862e6e4bb2da299",
+        "parent": {
+          "height": 59,
+          "block": "0x3484b39a11b913f2dcf108ee187fc4ee0a611f9954b34506e4b01ad3e5a68f3b",
+          "permit": false,
+          "row": [],
+          "updated": 40,
+          "effectiveAlpha": 1000000000,
+          "signerNonce": 1,
+          "signerFree": 99000000,
+          "lastThrough": 58
+        },
+        "state": {
+          "height": 60,
+          "block": "0x8872fe3ef8027c0e8ccb1cafce09c456a68db2d196424b9c9970a6c4ef288ba7",
+          "permit": false,
+          "row": [],
+          "updated": 40,
+          "effectiveAlpha": 1000000000,
+          "signerNonce": 2,
+          "signerFree": 98000000,
+          "lastThrough": 58
+        },
+        "fee": 1000000
+      },
+      "beforeElection": {
+        "height": 77,
+        "block": "0xd92ede68339315f5c723b45d13a2e1d3aa0e726e0604437fef5c3c6e1186c8f8",
+        "permit": false,
+        "row": [],
+        "updated": 40,
+        "effectiveAlpha": 1000000000,
+        "signerNonce": 2,
+        "signerFree": 98000000,
+        "lastThrough": 58
+      },
+      "election": {
+        "height": 78,
+        "block": "0xea1b9e08d1487fd0e53d709eb77eea208ad3b7d7b9470ad121eb07d58f12a24a",
+        "permit": true,
+        "row": [],
+        "updated": 40,
+        "effectiveAlpha": 1000000000,
+        "signerNonce": 2,
+        "signerFree": 98000000,
+        "lastThrough": 78
+      },
+      "afterSelfGrade": {
+        "height": 79,
+        "block": "0x3ee8747136c36ca3efc3722ca973605485f3eb5cc6da059d959b3f1806b8bc7f",
+        "permit": true,
+        "row": [
+          [
+            1,
+            65535
+          ]
+        ],
+        "updated": 79,
+        "effectiveAlpha": 1000000000,
+        "signerNonce": 3,
+        "signerFree": 97000000,
+        "lastThrough": 78
+      },
+      "acceptedExtrinsic": "0xc891a47657bd0c94ae1bfd6dee918b3907e88ce3daf6dc49b4e2653895ac21ba"
+    }
+  },
+  "genesis": "0xf238de8127d7db9dd2269a5bb53e7633ea6f006f820ff9dc9c39df9c3d8eab0b",
+  "image": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 36,
+  "runtimeCodeHash": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119",
+  "beforeFirstDepositFix": {
+    "genesis": "0xaf2d0cfe3959e7f4155eb4c58d1dbfdf2a0ba94defe882f82cf843e4c396cb3f",
+    "image": "sha256:fcea2a4b42c495394b0917def1bea90501615ea1f5f3f446311135bd21570f95",
+    "error": "unknown subnet validator",
+    "block": "0x3f464da055f89272ff1473bfa17b9032e3a72877d4fbdfcf6ca72737a1357b80",
+    "height": 59,
+    "extrinsic": "0x268810ea4a52f285b39893d4a9a9adc4a9c365be3c6a29b5dcf65c7450e5011f",
+    "alphaBefore": 4250000000,
+    "alphaAfter": 4250000000,
+    "nativeBefore": 98000000,
+    "nativeAfter": 97000000,
+    "fee": 1000000,
+    "nonceBefore": 2,
+    "nonceAfter": 3,
+    "registeredHotkey": "5Dp72EDVrbHVPy5ge574q2FjCLmjHmyAHdMumHVuG4PYVqRk",
+    "stablePool": "5Gq8FsKQEanEns8weKgHGXYfFc7Mpvjb3p5FaRucBXAn4AcS",
+    "explicitRemedy": [
+      {
+        "command": "subnet hotkey-commission",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0x75dce390ee9f6dc9642a0f547e2aa01ab49c0211b063ba7cdfbc7695f5546bfc",
+        "height": 60,
+        "extrinsic_hash": "0xdabc076fc2b091036b538c04775fb60c104e8dc559dbb98ae990f6bce9ad44df",
+        "finalized": true
+      },
+      {
+        "command": "subnet stake",
+        "format": "json",
+        "textRendererChecked": true,
+        "block": "0x0da82a22932772d72233a99d5cbaf1056ab4ba512d593a337b747cd5edf19507",
+        "height": 61,
+        "extrinsic_hash": "0x0a14092d8629a41e8a235c95a9f8a3a6db8cfd7f3bfb8b7c60178cced2b4b559",
+        "finalized": true
+      }
+    ]
+  },
+  "explicitCommissionControl": {
+    "genesis": "0xe343d3404894df7f5b83d5288d7c65412fd5a355372c3bf8b1e1629ca8ecc725",
+    "image": "sha256:fcea2a4b42c495394b0917def1bea90501615ea1f5f3f446311135bd21570f95",
+    "spec": 36,
+    "checks": {
+      "ordinaryValidatorElection": {
+        "netuid": 1,
+        "validatorHotkey": "5GT19CtUqrSXjjPaMazEuTbdzkf1dfbbQsLLzKdjB42oyyeh",
+        "uid": 1,
+        "nomination": "0xc8b0d1333d81686b0bb6617d6a70593932c8c57702d46070673d18973b5748d0",
+        "nativeNominated": 200000000,
+        "registration": "0xea70b45eaa6fdc307bbc7542086412f29908fd06d1b12aa8cf6ae2fda8aa3e1a",
+        "commissionPublished": "0x0e59f2c9b324b29ec569e59645a4072f5390400fc5e5c85ae964ca6ccc6cfb7d",
+        "stableOperator": "5GNu4rDTFCiu4qTgzyGcZwRc2Z8QkZKpFRZJSgH3KrrsgTpw",
+        "activation": "0x60679875cf697b524ac61e9e7aa345741e0ae35c7b688bb16bf904a384bda40d",
+        "nativeOnlyRefusal": {
+          "height": 41,
+          "block": "0x0e59f2c9b324b29ec569e59645a4072f5390400fc5e5c85ae964ca6ccc6cfb7d",
+          "permit": false,
+          "row": [],
+          "updated": 40,
+          "effectiveAlpha": 0,
+          "signerNonce": 1,
+          "signerFree": 99000000,
+          "lastThrough": null
+        },
+        "fundedWithoutPermit": {
+          "height": 59,
+          "block": "0x75deca1f8b16f2df8b9d13c504ef36300423a631a8b5f72c96629fad325a7864",
+          "permit": false,
+          "row": [],
+          "updated": 40,
+          "effectiveAlpha": 1000000000,
+          "signerNonce": 1,
+          "signerFree": 99000000,
+          "lastThrough": 58
+        },
+        "rawSelfRefusal": {
+          "error": "validator has no epoch permit",
+          "extrinsic": "0x14d03368f7eb0ab8f747b39c903cac2a498906269eb1152befa56ea920cae4d1",
+          "parent": {
+            "height": 59,
+            "block": "0x75deca1f8b16f2df8b9d13c504ef36300423a631a8b5f72c96629fad325a7864",
+            "permit": false,
+            "row": [],
+            "updated": 40,
+            "effectiveAlpha": 1000000000,
+            "signerNonce": 1,
+            "signerFree": 99000000,
+            "lastThrough": 58
+          },
+          "state": {
+            "height": 60,
+            "block": "0xa7ca41aea4e88a4e77a1579a922e3c25b751c20235a894c9cd523b5724bcfe60",
+            "permit": false,
+            "row": [],
+            "updated": 40,
+            "effectiveAlpha": 1000000000,
+            "signerNonce": 2,
+            "signerFree": 98000000,
+            "lastThrough": 58
+          },
+          "fee": 1000000
+        },
+        "beforeElection": {
+          "height": 77,
+          "block": "0x6cd7951cf2447b2f880a6cf6958f10d59cbeebb6dca6974eb8e3e62f6c77315c",
+          "permit": false,
+          "row": [],
+          "updated": 40,
+          "effectiveAlpha": 1000000000,
+          "signerNonce": 2,
+          "signerFree": 98000000,
+          "lastThrough": 58
+        },
+        "election": {
+          "height": 78,
+          "block": "0x432d9f4a193e5e22d62e264dfc2e99e2adac072bec0661fafe8834181ea5987d",
+          "permit": true,
+          "row": [],
+          "updated": 40,
+          "effectiveAlpha": 1000000000,
+          "signerNonce": 2,
+          "signerFree": 98000000,
+          "lastThrough": 78
+        },
+        "afterSelfGrade": {
+          "height": 79,
+          "block": "0x65409f254a77b218366e7834908eef2c0ad3b32d17bb2b577b9d62f391a15b83",
+          "permit": true,
+          "row": [
+            [
+              1,
+              65535
+            ]
+          ],
+          "updated": 79,
+          "effectiveAlpha": 1000000000,
+          "signerNonce": 3,
+          "signerFree": 97000000,
+          "lastThrough": 78
+        },
+        "acceptedExtrinsic": "0xa1e9e5d236f7c6d8d544e71f08662d1b9e7711a1d1eb42858bd14295d47f8080"
+      }
+    }
+  }
+}

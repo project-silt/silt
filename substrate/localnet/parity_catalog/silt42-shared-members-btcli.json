@@ -1,0 +1,327 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "section": "members",
+  "commands": {
+    "unshielded registration": {
+      "command": [
+        "subnets",
+        "register",
+        "--netuid",
+        "2",
+        "--no-mev-shield"
+      ],
+      "kind": "refusal",
+      "reason": "burned_register must be submitted MEV-shielded"
+    },
+    "subnets register": {
+      "command": [
+        "subnets",
+        "register",
+        "--netuid",
+        "2"
+      ],
+      "kind": "refusal",
+      "reason": "{'message': \"The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.\", 'name': 'AncientBirthBlock', 'code': 'expired', 'remediation': 'rebuild and resign the extrinsic against a recent block', 'description': \"The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.\", 'docs_url': 'https://www.bittensor.com/docs/errors/expired'}",
+      "attempts": [
+        {
+          "cliIndex": null,
+          "reportedFeeTao": null,
+          "error": {
+            "message": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "name": "AncientBirthBlock",
+            "code": "expired",
+            "remediation": "rebuild and resign the extrinsic against a recent block",
+            "description": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "docs_url": "https://www.bittensor.com/docs/errors/expired"
+          },
+          "observedAt": 87,
+          "joined": null
+        },
+        {
+          "cliIndex": null,
+          "reportedFeeTao": null,
+          "error": {
+            "message": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "name": "AncientBirthBlock",
+            "code": "expired",
+            "remediation": "rebuild and resign the extrinsic against a recent block",
+            "description": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "docs_url": "https://www.bittensor.com/docs/errors/expired"
+          },
+          "observedAt": 126,
+          "joined": null
+        },
+        {
+          "cliIndex": null,
+          "reportedFeeTao": null,
+          "error": {
+            "message": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "name": "AncientBirthBlock",
+            "code": "expired",
+            "remediation": "rebuild and resign the extrinsic against a recent block",
+            "description": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "docs_url": "https://www.bittensor.com/docs/errors/expired"
+          },
+          "observedAt": 165,
+          "joined": null
+        }
+      ],
+      "before": 44,
+      "after": 165,
+      "finalizedUid": null
+    },
+    "tx burned-register": {
+      "command": [
+        "tx",
+        "burned-register",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      ],
+      "height": 259,
+      "hash": "0x0096e85e12d59b0ef0e3d71a91ec3a148b5e47623b9063a71a0c6bf869c9f491",
+      "index": "259-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.burned_register",
+          "index": "0x0707"
+        }
+      ],
+      "feeRao": 1089641,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 1089641
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 648419685
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 326510
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RAORecycledForRegistrationSet",
+          "fields": [
+            2,
+            648419685
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NeuronRegistered",
+          "fields": [
+            2,
+            1,
+            "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "actual_fee": 1089641,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 56022173000,
+                "proof_size": 944382
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "state": {
+        "uid": 1,
+        "hotkey": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      },
+      "attempts": [
+        {
+          "cliIndex": null,
+          "reportedFeeTao": null,
+          "error": {
+            "message": "The pool marked the extrinsic invalid after submission.",
+            "name": "Invalid",
+            "code": "invalid_argument",
+            "remediation": "the pool marked the extrinsic invalid after submission; resign and resubmit with current nonce/era",
+            "description": "The pool marked the extrinsic invalid after submission.",
+            "docs_url": "https://www.bittensor.com/docs/errors/invalid-argument"
+          },
+          "observedAt": 230,
+          "joined": null
+        },
+        {
+          "cliIndex": "259-0003",
+          "reportedFeeTao": 0.001202935,
+          "error": null,
+          "observedAt": 261,
+          "joined": 1
+        }
+      ]
+    },
+    "tx burned_register": {
+      "command": [
+        "tx",
+        "burned_register",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+      ],
+      "height": 346,
+      "hash": "0xd36a51333b2607030bd4e28141f4e22eeaa6dc83abe5f1a414771f502eed8c1c",
+      "index": "346-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.burned_register",
+          "index": "0x0707"
+        }
+      ],
+      "feeRao": 1089641,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1089641
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 690999597
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 347951
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RAORecycledForRegistrationSet",
+          "fields": [
+            2,
+            1339419282
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NeuronRegistered",
+          "fields": [
+            2,
+            2,
+            "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 1089641,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 56022173000,
+                "proof_size": 944382
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "state": {
+        "uid": 2,
+        "hotkey": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+      },
+      "attempts": [
+        {
+          "cliIndex": null,
+          "reportedFeeTao": null,
+          "error": {
+            "message": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "name": "AncientBirthBlock",
+            "code": "expired",
+            "remediation": "rebuild and resign the extrinsic against a recent block",
+            "description": "The extrinsic's era birth block is too old for the node's BlockHashCount window. Rebuild and resign against a recent block.",
+            "docs_url": "https://www.bittensor.com/docs/errors/expired"
+          },
+          "observedAt": 317,
+          "joined": null
+        },
+        {
+          "cliIndex": "346-0003",
+          "reportedFeeTao": 0.001202935,
+          "error": null,
+          "observedAt": 347,
+          "joined": 2
+        }
+      ]
+    }
+  },
+  "complete": true
+}

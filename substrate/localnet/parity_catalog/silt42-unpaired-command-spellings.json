@@ -1,0 +1,201 @@
+{
+  "scope": "Literal stock command spellings passed to the Silt parser offline. Alternative Silt workflows require separate outcome evidence.",
+  "results": [
+    {
+      "btcli": "c clear",
+      "stockReceipt": "silt42-account-routes-btcli.json#/commands/c clear",
+      "siltArgv": [
+        "c",
+        "clear"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli: error: argument COMMAND: invalid choice: 'c'"
+    },
+    {
+      "btcli": "c path",
+      "stockReceipt": "silt42-account-routes-btcli.json#/commands/c path",
+      "siltArgv": [
+        "c",
+        "path"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli: error: argument COMMAND: invalid choice: 'c'"
+    },
+    {
+      "btcli": "conf clear",
+      "stockReceipt": "silt42-account-routes-btcli.json#/commands/conf clear",
+      "siltArgv": [
+        "conf",
+        "clear"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli: error: argument COMMAND: invalid choice: 'conf'"
+    },
+    {
+      "btcli": "conf path",
+      "stockReceipt": "silt42-account-routes-btcli.json#/commands/conf path",
+      "siltArgv": [
+        "conf",
+        "path"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli: error: argument COMMAND: invalid choice: 'conf'"
+    },
+    {
+      "btcli": "config clear",
+      "stockReceipt": "silt42-account-routes-btcli.json#/commands/config clear",
+      "siltArgv": [
+        "config",
+        "clear"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli config: error: argument ACTION: invalid choice: 'clear'"
+    },
+    {
+      "btcli": "config path",
+      "stockReceipt": "silt42-account-routes-btcli.json#/commands/config path",
+      "siltArgv": [
+        "config",
+        "path"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli config: error: argument ACTION: invalid choice: 'path'"
+    },
+    {
+      "btcli": "overview",
+      "stockReceipt": "silt42-workflow-operations-btcli.json#/commands/overview",
+      "siltArgv": [
+        "overview"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli: error: argument COMMAND: invalid choice: 'overview'"
+    },
+    {
+      "btcli": "query block-time",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query block-time",
+      "siltArgv": [
+        "query",
+        "block-time"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'block-time'"
+    },
+    {
+      "btcli": "query block_time",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query block_time",
+      "siltArgv": [
+        "query",
+        "block_time"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'block_time'"
+    },
+    {
+      "btcli": "query blocks-since-last-step",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query blocks-since-last-step",
+      "siltArgv": [
+        "query",
+        "blocks-since-last-step",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'blocks-since-last-step'"
+    },
+    {
+      "btcli": "query blocks-until-next-epoch",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query blocks-until-next-epoch",
+      "siltArgv": [
+        "query",
+        "blocks-until-next-epoch",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'blocks-until-next-epoch'"
+    },
+    {
+      "btcli": "query blocks_since_last_step",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query blocks_since_last_step",
+      "siltArgv": [
+        "query",
+        "blocks_since_last_step",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'blocks_since_last_step'"
+    },
+    {
+      "btcli": "query blocks_until_next_epoch",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query blocks_until_next_epoch",
+      "siltArgv": [
+        "query",
+        "blocks_until_next_epoch",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'blocks_until_next_epoch'"
+    },
+    {
+      "btcli": "query next-epoch-start-block",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query next-epoch-start-block",
+      "siltArgv": [
+        "query",
+        "next-epoch-start-block",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'next-epoch-start-block'"
+    },
+    {
+      "btcli": "query next_epoch_start_block",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query next_epoch_start_block",
+      "siltArgv": [
+        "query",
+        "next_epoch_start_block",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'next_epoch_start_block'"
+    },
+    {
+      "btcli": "query timestamp",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query timestamp",
+      "siltArgv": [
+        "query",
+        "timestamp"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'timestamp'"
+    },
+    {
+      "btcli": "query total-alpha-staked",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query total-alpha-staked",
+      "siltArgv": [
+        "query",
+        "total-alpha-staked",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'total-alpha-staked'"
+    },
+    {
+      "btcli": "query total_alpha_staked",
+      "stockReceipt": "silt42-read-sweep-btcli.json#/commands/query total_alpha_staked",
+      "siltArgv": [
+        "query",
+        "total_alpha_staked",
+        "--netuid",
+        "2"
+      ],
+      "siltExit": 2,
+      "siltDiagnostic": "siltcli query: error: argument ACTION: invalid choice: 'total_alpha_staked'"
+    }
+  ],
+  "siltcliSha256": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63"
+}

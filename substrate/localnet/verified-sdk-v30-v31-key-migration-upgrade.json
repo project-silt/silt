@@ -1,0 +1,85 @@
+{
+  "scope": "Ordinary release upgrade on one Docker host. Four validators, two observers, pinned first election.",
+  "sourceImage": "sha256:21921abbe48ea2a4036b28832c927d611b4a481a005b2d4734fa33b4bb014eda",
+  "targetImage": "sha256:a759ca705050adb1d0715c7504c0ffb47feef0bf7484e1cf3224f413e16ebaee",
+  "genesis": "0xcefbf1a29f351f7280b18832d14355861168d9f9dc745c7fd15f2822c820594b",
+  "sourceWasmSha256": "fe4388ba35f7158147a44e4eb4e26759e424460946e6325bb5506a6c11886e9b",
+  "targetWasmSha256": "3b1b5153b8027c8d145068ceb52a472890484c381d846f8ea6ece5bb22d699fe",
+  "applied": {
+    "height": 49,
+    "oldVersion": 30,
+    "newVersion": 31,
+    "codeHash": "0xed221d0a52970458ac19aca8fbaf9b33d505e02df2093b61fb68d36df2158e66"
+  },
+  "preSignedWhileSpec": 30,
+  "oldAndNewSignerProducedIdenticalBytes": true,
+  "existingAccount": "3ba2ba5f6cd3e924cf18d5db36725942b663ea9d898dd7f509996fbd73333ffd",
+  "existingNominationGrains": 400000000,
+  "nominationHeight": 36,
+  "selfBonds": {
+    "36e93aa5a8cc431a27be9d0f736af1a84c1111883573f4955c6d35151b530986": 150000000,
+    "282976098eb613293c8faed60409c7809435b51fde3c6e8b6ec58b93c544a72d": 150000000,
+    "33204a1337022f4ec3876931867b13be20ad31fac6cbc520497dd6871efc7309": 150000000,
+    "182eaaa60a61ba366f5fa7181f2f90525a4a4cb6ceed66128c972b0c6e493966": 150000000
+  },
+  "paidAt": 50,
+  "paymentExtrinsic": "0xa6761768d9b45a86f092ca151dd34cfde582300cffd5714c067ca23277933990",
+  "checkedInclusions": {
+    "upgrade": 1,
+    "payment": 1
+  },
+  "agreeingNodes": 6,
+  "finalBlock": "0x17b38de8d87954f610098c9878af67c8d9c6e39530f0be350ba19dff1a67b2e5",
+  "archiveCheckpoints": [
+    {
+      "height": 48,
+      "block": "0x7ccaffe9df7a44a4952596a11c4e2cfc7641e7eb859f4c1becff89991213bb9b",
+      "stateRoot": "0x389254b5f946d582df081ee5fd51db5c1be3bf3fc8044edbede5c6a0bba1a06d",
+      "specVersion": 30,
+      "ownerFree": 100000000,
+      "recipientFree": 0,
+      "nonce": 0,
+      "posIssued": 4000000000
+    },
+    {
+      "height": 49,
+      "block": "0xe7c921530bb77a5dcef6083e906749ce26e2c42caa335c6c43dab2b559068a1f",
+      "stateRoot": "0x1e1347e2ebd7a80a6e541bbdcbf06b2ca674528d5ddb37a8b0cd72aac4149759",
+      "specVersion": 31,
+      "ownerFree": 100000000,
+      "recipientFree": 0,
+      "nonce": 0,
+      "posIssued": 4250000000
+    },
+    {
+      "height": 50,
+      "block": "0xa5aaf0b165df8537d1d2968013ff6be1ae14b0cc39e923608387e027f7ea0c9c",
+      "stateRoot": "0xba7edd02ec2289d47949c1139b30eceb8dd9a9e7212e7197c5386c295db3f547",
+      "specVersion": 31,
+      "ownerFree": 74000000,
+      "recipientFree": 25000000,
+      "nonce": 1,
+      "posIssued": 4500000000
+    },
+    {
+      "height": 51,
+      "block": "0x4acd211f476ca76bd249488c3388e772ddca9d754a7d0bd68e12baacf1933984",
+      "stateRoot": "0xcda64547cac95a46096829b4b13fe65c5b8b953e32b4b484cfe38d55d0adc60a",
+      "specVersion": 31,
+      "ownerFree": 74000000,
+      "recipientFree": 25000000,
+      "nonce": 1,
+      "posIssued": 4750000000
+    },
+    {
+      "height": 52,
+      "block": "0x17b38de8d87954f610098c9878af67c8d9c6e39530f0be350ba19dff1a67b2e5",
+      "stateRoot": "0xfb4e3aa422901fc11642b469db724675765efea9d62b20cb682652f48f56c512",
+      "specVersion": 31,
+      "ownerFree": 74000000,
+      "recipientFree": 25000000,
+      "nonce": 1,
+      "posIssued": 5000000000
+    }
+  ]
+}

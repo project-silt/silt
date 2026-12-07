@@ -1,0 +1,75 @@
+{
+  "schema": "silt-scp-prototype/mac-participation-v1",
+  "workload": "synthetic heads, one shared state, no consensus/network I/O",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M5",
+    "cpuCount": 10,
+    "memoryBytes": 34359738368,
+    "node": "v26.5.0",
+    "openssl": "3.6.3"
+  },
+  "type": "ready",
+  "genesis": "16b17825fc7bf07fab6f91e7abe5080c5b24a29b4ed506b66b0241e8ee8cb87f",
+  "accounts": 1,
+  "bondGrainsPerKey": "10000000000",
+  "lockedGrains": "10000000000",
+  "setupMs": 2.050084000000002,
+  "rounds": 120,
+  "totalPaidGrains": "30000000000",
+  "totalCompactProofBytes": 398040,
+  "peakResidentSetKiB": 58368,
+  "millisecondsPerBlock": {
+    "signAndEncodeMs": {
+      "min": 0.1599170000000001,
+      "p50": 0.3286250000000024,
+      "p95": 0.9954579999999993,
+      "max": 1.4787500000000051
+    },
+    "verifyAndSettleMs": {
+      "min": 0.13520799999999156,
+      "p50": 0.1436250000000001,
+      "p95": 0.1842080000000017,
+      "max": 0.2912920000000021
+    },
+    "localTotalMs": {
+      "min": 0.29562500000000114,
+      "p50": 0.4839589999999987,
+      "p95": 1.172582999999996,
+      "max": 1.6677910000000011
+    }
+  },
+  "first": {
+    "type": "settled",
+    "height": 1,
+    "hash": "929debb2772ecee76508ae6d02b53a4cd125a081f7e37417ca2c494c46ea847b",
+    "shareCount": 1,
+    "paidGrains": "250000000",
+    "shareBaseGrains": "250000000",
+    "extraGrainRecipients": 0,
+    "proofBytes": 3317,
+    "signatureBytes": 3309,
+    "settlementDigest": "0a6caa5feef8eab7b48add100451c94581fbd37eceb0adc661e37591ce22218f",
+    "totalPaidGrains": "250000000",
+    "signAndEncodeMs": 0.3758330000000001,
+    "verifyAndSettleMs": 0.27358300000000213,
+    "localTotalMs": 0.6494160000000022
+  },
+  "last": {
+    "type": "settled",
+    "height": 120,
+    "hash": "fc5363d8de4e7fec2794e517814ddf3028017a702a2bd0ddc9d7b8547df068f2",
+    "shareCount": 1,
+    "paidGrains": "250000000",
+    "shareBaseGrains": "250000000",
+    "extraGrainRecipients": 0,
+    "proofBytes": 3317,
+    "signatureBytes": 3309,
+    "settlementDigest": "1626ee2753b376851b99ff4cb7ac364136050a43eb5f19a24e5b9848cc8df75f",
+    "totalPaidGrains": "30000000000",
+    "signAndEncodeMs": 0.2891249999999985,
+    "verifyAndSettleMs": 0.13545899999999733,
+    "localTotalMs": 0.42458399999999585
+  }
+}

@@ -1,0 +1,823 @@
+{
+  "spec": 499,
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "cli": "11.3.8",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "commands": {
+    "transfer": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+        "--amount",
+        "5"
+      ],
+      "signer": "owner",
+      "height": 33,
+      "hash": "0x3f968358f180a31e27d2944a19f12b5fed31e9232f52f4d091b3db86e4745608",
+      "index": "33-0002",
+      "dispatch": [
+        {
+          "call": "Balances.transfer_keep_alive",
+          "index": "0x0503"
+        }
+      ],
+      "state": {
+        "recipientIncrease": 5000000000
+      }
+    },
+    "create": {
+      "command": [
+        "subnet",
+        "create"
+      ],
+      "height": 44,
+      "hash": "0x5ca02943e2207f673e36057dbd96d89674259ce2d069b953a3df79bf4a75c08c",
+      "netuid": 2,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.register_network",
+          "index": "0x073b"
+        }
+      ]
+    },
+    "identity-edit": {
+      "command": [
+        "sudo",
+        "set-identity",
+        "--netuid",
+        "2",
+        "--name",
+        "Parity",
+        "--description",
+        "private"
+      ],
+      "signer": "owner",
+      "height": 64,
+      "hash": "0xf9ed54e543ac789637329470aa481cb3f4f5fbca4fd8aa58958d6d534e1ce5bb",
+      "index": "64-0003",
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "state": {
+        "subnet_name": "Parity",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "private",
+        "logo_url": "",
+        "additional": ""
+      }
+    },
+    "identity-replace": {
+      "command": [
+        "tx",
+        "set-subnet-identity",
+        "--netuid",
+        "2",
+        "--subnet-name",
+        "Replaced"
+      ],
+      "signer": "owner",
+      "height": 73,
+      "hash": "0x610e7adea4266a8dfc699a9fb94b50b635b3d9297b349ed66d21fcea47f49c73",
+      "index": "73-0002",
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_subnet_identity",
+          "index": "0x074e"
+        }
+      ],
+      "state": {
+        "subnet_name": "Replaced",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      }
+    },
+    "serving_rate_limit": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "serving_rate_limit",
+        "--value",
+        "3"
+      ],
+      "signer": "owner",
+      "height": 82,
+      "hash": "0x6cc64ce85674d5f92694d731852790f80c6640acf4fb056eec3020d5737c54f4",
+      "index": "82-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_serving_rate_limit",
+          "index": "0x1303"
+        }
+      ],
+      "state": {
+        "before": 50,
+        "after": 3
+      }
+    },
+    "weights_version": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "weights_version",
+        "--value",
+        "6"
+      ],
+      "signer": "owner",
+      "height": 91,
+      "hash": "0x4a402bf6ab21c756df8da017983cbd28853ca2792def6aed6c376a9b5e2ab550",
+      "index": "91-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_weights_version_key",
+          "index": "0x1306"
+        }
+      ],
+      "state": {
+        "before": 0,
+        "after": 6
+      }
+    },
+    "min_allowed_weights": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "min_allowed_weights",
+        "--value",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 98,
+      "hash": "0x73f6f0f9a054b61e8260c91d1b92997523346a2bea2fd30afe237a2b1ed4957e",
+      "index": "98-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_min_allowed_weights",
+          "index": "0x130e"
+        }
+      ],
+      "state": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    "commit_reveal_period": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "commit_reveal_period",
+        "--value",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 109,
+      "hash": "0x683187253ee91487468c85ac751dda50d229dad59ac672060deeab1fd3640fc2",
+      "index": "109-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_commit_reveal_weights_interval",
+          "index": "0x1339"
+        }
+      ],
+      "state": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    "axon-tls": {
+      "command": [
+        "axon",
+        "set",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8091",
+        "--tls",
+        "--certificate",
+        "0x01abababababababababababababababababababababababababababababababab"
+      ],
+      "signer": "owner",
+      "height": 130,
+      "hash": "0x64c91f85acfac8d3cffa1e9bd298e58e118f03f7ac20a4b84359be803ce689dc",
+      "index": "130-0002",
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon_tls",
+          "index": "0x0728"
+        }
+      ],
+      "state": {
+        "block": 130,
+        "version": 1,
+        "ip": 3221225992,
+        "port": 8091,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      }
+    },
+    "axon-tls-tx": {
+      "command": [
+        "tx",
+        "serve-axon-tls",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8092",
+        "--certificate",
+        "0x01bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc"
+      ],
+      "signer": "owner",
+      "height": 137,
+      "hash": "0xfe63fc87eb41130b8e3baee355445d135cca27879093f5aa3cd8363596421a09",
+      "index": "137-0002",
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon_tls",
+          "index": "0x0728"
+        }
+      ],
+      "state": {
+        "block": 137,
+        "version": 1,
+        "ip": 3221225992,
+        "port": 8092,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      }
+    },
+    "prometheus": {
+      "command": [
+        "tx",
+        "serve-prometheus",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.9",
+        "--port",
+        "9001"
+      ],
+      "signer": "owner",
+      "height": 148,
+      "hash": "0x19a922acd37107a181d7552c0e2a135b939635574da80608fe1ec2b36094f4a8",
+      "index": "148-0002",
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_prometheus",
+          "index": "0x0705"
+        }
+      ],
+      "state": {
+        "block": 148,
+        "version": 1,
+        "ip": 3221225993,
+        "port": 9001,
+        "ip_type": 4
+      }
+    },
+    "roster-immunity_period": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "immunity_period",
+        "--value",
+        "12"
+      ],
+      "signer": "owner",
+      "height": 177,
+      "hash": "0x05535078867e1b9e6320a261025b7be129c5d70db8bba9040f11dabdfbd93724",
+      "index": "177-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_immunity_period",
+          "index": "0x130d"
+        }
+      ],
+      "state": {
+        "field": "ImmunityPeriod",
+        "before": 5000,
+        "after": 12
+      }
+    },
+    "roster-owner_immune_neuron_limit": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "owner_immune_neuron_limit",
+        "--value",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 186,
+      "hash": "0x97c924251b21937ec05ae4e573fe4f52859c36c9c301175c6ff946b906d9e006",
+      "index": "186-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_owner_immune_neuron_limit",
+          "index": "0x1348"
+        }
+      ],
+      "state": {
+        "field": "ImmuneOwnerUidsLimit",
+        "before": 1,
+        "after": 2
+      }
+    },
+    "grade-cooldown": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_weights_set_rate_limit",
+        "--args",
+        "{\"netuid\": 2, \"weights_set_rate_limit\": 4}",
+        "--signer",
+        "coldkey",
+        "--sudo",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 195,
+      "hash": "0x07e6e603fa9a5e1425c87ea7400f19b0b7a673c2dfcc67471be4edccd9bad237",
+      "index": "195-0002",
+      "dispatch": [
+        {
+          "call": "Sudo.sudo",
+          "index": "0x0c00"
+        },
+        {
+          "call": "AdminUtils.sudo_set_weights_set_rate_limit",
+          "index": "0x1307"
+        }
+      ],
+      "state": {
+        "field": "WeightsSetRateLimit",
+        "before": 100,
+        "after": 4
+      }
+    },
+    "commit-enabled": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_commit_reveal_weights_enabled",
+        "--args",
+        "{\"netuid\": 2, \"enabled\": false}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 203,
+      "hash": "0xabae4d7320bc7dec6d7aea2d517fc75252d0d10c85831338777ed2749ee4aa0d",
+      "index": "203-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_commit_reveal_weights_enabled",
+          "index": "0x1331"
+        }
+      ],
+      "state": {
+        "field": "CommitRevealWeightsEnabled",
+        "before": true,
+        "after": false
+      }
+    },
+    "mode-max_allowed_validators": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_max_allowed_validators",
+        "--args",
+        "{\"netuid\": 2, \"max_allowed_validators\": 1}",
+        "--signer",
+        "coldkey",
+        "--sudo",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 211,
+      "hash": "0x3ce1607e737b6fa9c0b8a15ab7a095105c6807de0c56202cabeac0ac6e7f384a",
+      "index": "211-0002",
+      "dispatch": [
+        {
+          "call": "Sudo.sudo",
+          "index": "0x0c00"
+        },
+        {
+          "call": "AdminUtils.sudo_set_max_allowed_validators",
+          "index": "0x1319"
+        }
+      ],
+      "state": {
+        "field": "MaxAllowedValidators",
+        "before": 64,
+        "after": 1
+      }
+    },
+    "roster-min_non_immune_uids": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_min_non_immune_uids",
+        "--args",
+        "{\"netuid\": 2, \"min\": 2}",
+        "--signer",
+        "coldkey",
+        "--sudo",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 220,
+      "hash": "0x01772bb95bf441c98edbafca64e95557587172b699c8511867ce38fd29f51b7f",
+      "index": "220-0003",
+      "dispatch": [
+        {
+          "call": "Sudo.sudo",
+          "index": "0x0c00"
+        },
+        {
+          "call": "AdminUtils.sudo_set_min_non_immune_uids",
+          "index": "0x1354"
+        }
+      ],
+      "state": {
+        "field": "MinNonImmuneUids",
+        "before": 10,
+        "after": 2
+      }
+    },
+    "mode-liquid_alpha_enabled": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_liquid_alpha_enabled",
+        "--args",
+        "{\"netuid\": 2, \"enabled\": true}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 230,
+      "hash": "0x84554031a0d4924066db0ddee5bd103b3388a31a5e30c75461a51ef830e142a2",
+      "index": "230-0003",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_liquid_alpha_enabled",
+          "index": "0x1332"
+        }
+      ],
+      "state": {
+        "field": "LiquidAlphaOn",
+        "before": false,
+        "after": true
+      }
+    },
+    "mode-alpha_values": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_alpha_values",
+        "--args",
+        "{\"netuid\": 2, \"alpha_low\": 15000, \"alpha_high\": 55000}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 238,
+      "hash": "0x4139224f9b85085397b9032e17c1f7e2ee54dc300b37dfc508b57fd4b603b2ff",
+      "index": "238-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_alpha_values",
+          "index": "0x1333"
+        }
+      ],
+      "state": {
+        "field": "AlphaValues",
+        "before": [
+          45875,
+          58982
+        ],
+        "after": [
+          15000,
+          55000
+        ]
+      }
+    },
+    "mode-liquid_alpha_consensus_mode": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_liquid_alpha_consensus_mode",
+        "--args",
+        "{\"netuid\": 2, \"mode\": \"Previous\"}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 246,
+      "hash": "0x7da6b7b64dde3f8e526effcd7ba7db68cace7f0d9a52cc37bc52df8c6c1397ae",
+      "index": "246-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_liquid_alpha_consensus_mode",
+          "index": "0x1368"
+        }
+      ],
+      "state": {
+        "field": "LiquidAlphaConsensusMode",
+        "before": "Auto",
+        "after": "Previous"
+      }
+    },
+    "mode-epoch_consensus": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "epoch_consensus",
+        "--value",
+        "Null"
+      ],
+      "signer": "owner",
+      "height": 256,
+      "hash": "0x4450881d0117592b1e158ee0c9d474a016d4c3890caee508dc10afc017163f83",
+      "index": "256-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_epoch_consensus",
+          "index": "0x136f"
+        }
+      ],
+      "state": {
+        "field": "SubnetEpochConsensus",
+        "before": "Yuma",
+        "after": "Null"
+      }
+    },
+    "immediate-mode-change": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "epoch_consensus",
+        "--value",
+        "Yuma"
+      ],
+      "height": 264,
+      "hash": "0x5ffef28c8ea3ac6ed004fb2a29efc9f38f60a243a02a2cee2fd3664af1fb83b8",
+      "transaction": {
+        "success": false,
+        "message": "Default transaction rate limit exceeded.",
+        "block_hash": "0x5ffef28c8ea3ac6ed004fb2a29efc9f38f60a243a02a2cee2fd3664af1fb83b8",
+        "extrinsic_id": "264-0002",
+        "fee_tao": 0.00035679,
+        "error": {
+          "message": "Default transaction rate limit exceeded.",
+          "name": "TxRateLimitExceeded",
+          "code": "rate_limited",
+          "remediation": "wait for the rate-limit window to pass, then retry",
+          "description": "An owner or admin transaction (e.g. `set_children`, tempo or hyperparameter updates, setting the owner hotkey) was repeated within its rate-limit window for that key and subnet, or the oracle fed the TAO/USD price twice in one block. Check when the same transaction type last succeeded and wait for the limit to pass.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/TxRateLimitExceeded"
+        }
+      },
+      "state": {
+        "before": "Null",
+        "after": "Null"
+      }
+    },
+    "mode-alpha_sigmoid_steepness": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "alpha_sigmoid_steepness",
+        "--value",
+        "9"
+      ],
+      "signer": "owner",
+      "height": 273,
+      "hash": "0xd1977721008b4b4cab1896333b203fe40844514feb1aacac3d0cd63c24c73bdb",
+      "index": "273-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_alpha_sigmoid_steepness",
+          "index": "0x1344"
+        }
+      ],
+      "state": {
+        "field": "AlphaSigmoidSteepness",
+        "before": 1000,
+        "after": 9
+      }
+    },
+    "roster-max_allowed_uids": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "max_allowed_uids",
+        "--value",
+        "64"
+      ],
+      "signer": "owner",
+      "height": 282,
+      "hash": "0xe8e36ff80b1db44f53f2462e7f0e9d78fafd2b4b618fa60a746fe19687f891b1",
+      "index": "282-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_max_allowed_uids",
+          "index": "0x130f"
+        }
+      ],
+      "state": {
+        "field": "MaxAllowedUids",
+        "before": 256,
+        "after": 64
+      }
+    },
+    "mechanisms-mechanism_count": {
+      "command": [
+        "sudo",
+        "mechanisms",
+        "count",
+        "--netuid",
+        "2",
+        "--value",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 289,
+      "hash": "0xa6f5a1a62fe2f50456ee206d68d5a8514336e90b5a66f93d942ca54cb5375018",
+      "index": "289-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_mechanism_count",
+          "index": "0x134c"
+        }
+      ],
+      "state": {
+        "field": "MechanismCountCurrent",
+        "before": 1,
+        "after": 2
+      }
+    },
+    "mechanisms-mechanism_emission_split": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_mechanism_emission_split",
+        "--args",
+        "{\"netuid\": 2, \"maybe_split\": [32768, 32767]}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 299,
+      "hash": "0xc4a4b5464b73c169e2d5a516b13682c6bcabeb752e1a69090562edb91b942f30",
+      "index": "299-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_mechanism_emission_split",
+          "index": "0x134d"
+        }
+      ],
+      "state": {
+        "field": "MechanismEmissionSplit",
+        "before": null,
+        "after": [
+          32768,
+          32767
+        ]
+      }
+    },
+    "sn_owner_hotkey": {
+      "command": [
+        "call",
+        "AdminUtils.sudo_set_sn_owner_hotkey",
+        "--args",
+        "{\"netuid\": 2, \"hotkey\": \"5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr\"}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "owner",
+      "height": 307,
+      "hash": "0x5c8ef6e4b488558b97746e56f8eacb3956903589d9c81d54297976352b654153",
+      "index": "307-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_sn_owner_hotkey",
+          "index": "0x1343"
+        }
+      ],
+      "state": {
+        "field": "SubnetOwnerHotkey",
+        "before": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "after": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      }
+    },
+    "short-tempo": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "tempo",
+        "--value",
+        "4"
+      ],
+      "refusal": {
+        "error": "tempo must be within 360..50400 (raw on-chain range); got 4",
+        "help": "`btcli hparams get --netuid 2 --name tempo` explains the parameter and the value forms it accepts"
+      }
+    },
+    "mode-tempo": {
+      "command": [
+        "sudo",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "tempo",
+        "--value",
+        "361"
+      ],
+      "signer": "owner",
+      "height": 317,
+      "hash": "0xad2b1aec7bba5d513f5adb6529bae3cd26590fc19db13e5a2903a32475d3caed",
+      "index": "317-0002",
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_tempo",
+          "index": "0x131e"
+        }
+      ],
+      "state": {
+        "field": "Tempo",
+        "before": 10,
+        "after": 361
+      }
+    },
+    "identity-read": {
+      "command": [
+        "sudo",
+        "get-identity",
+        2
+      ],
+      "state": {
+        "subnet_name": "Replaced",
+        "github_repo": "",
+        "subnet_contact": "",
+        "subnet_url": "",
+        "discord": "",
+        "description": "",
+        "logo_url": "",
+        "additional": ""
+      }
+    }
+  }
+}

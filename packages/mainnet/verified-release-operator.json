@@ -1,0 +1,50 @@
+{
+  "scope": "Local Docker on Apple Silicon with disposable keys and a practice genesis. No public network was launched.",
+  "operatorPlatform": "linux/arm64",
+  "joinedPeer": {
+    "scope": "Separate local containers on isolated bridge using full-height Live genesis.",
+    "canonicalHeight": 8,
+    "canonicalHash": "0xf7214c14c6d0136df0e2d18bb3abc72db6afff5642af5922509d019145b916cf",
+    "genesisHash": "0x8f9477512e889678f26461ee04b01dd8eccea92d38cf33062a82dd2bf6ce3bee",
+    "followerPeers": 1,
+    "explicitDnsBootnode": true
+  },
+  "signedRelease": {
+    "publicProfileGenesisAndEndpointPresentInWallet": true,
+    "verifiedFiles": 114,
+    "operatorImageIdAfterArchiveLoad": "sha256:ef3463c5351299d0e22a67355a059186b35647c9dc3c82f198b3dbd9ec83ab5a",
+    "signedOperatorArchiveSha256": "9a73c0a767c07ca7e37b752e55e5a4f3c0fad46a1177c28f894a01bf7b499005",
+    "foundingGenesisHash": "0x8f9477512e889678f26461ee04b01dd8eccea92d38cf33062a82dd2bf6ce3bee",
+    "verifiedWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+    "releaseSignature": "OpenSSL ML-DSA-65 over exact release.json, verified independently by Node.js with the public-key fingerprint and expected genesis",
+    "walletSourceCommit": "e287082fb0e708901231d52d6912af2a6ed01155",
+    "walletEndpointScope": "Reserved .invalid hostname used to compile the release profile. Public HTTPS and DNS are deployment checks."
+  },
+  "foundingStewards": {
+    "genesisHash": "0x8f9477512e889678f26461ee04b01dd8eccea92d38cf33062a82dd2bf6ce3bee",
+    "productionNotice": 57600,
+    "foundingThreshold": 2,
+    "rosterSize": 3,
+    "shortNoticeRefused": true,
+    "powSubmissionDeferred": true,
+    "rotationSignaturesVerified": 2,
+    "incomingAcceptanceVerified": true,
+    "runtimeUpgradeCodeHashMatched": true,
+    "scope": "Full-height production mining policy. Encrypted accounts prepared two approvals and incoming consent offline. On-chain activation is rehearsed separately after NPoS with a shortened notice."
+  },
+  "governanceActivation": {
+    "scope": "Reviewed mainnet Linux ARM64 node, two practice runtimes and a six-block notice. This exercise installs a disposable successor and compares finalized history on a pruned observer and archive. The founding production runtime has a 57,600-block notice.",
+    "productionNodeSha256": "7dc580360dc451e18cfb81491412b56ad9b842325edb3761271ce061834444f0",
+    "practiceNoticeBlocks": 6,
+    "rotationRelayedBy": "prunedObserver",
+    "rotationFinalizedAt": 52,
+    "replacementCommitteeApprovedAt": 53,
+    "successorActivatedAt": 64,
+    "activationBlock": "0x0f0e350b4e9a4db272e4194e18ad635bda2d1b9d975a1cc9ece765bdd1ef1435",
+    "successorWasmSha256": "112cc84bda9dc31e36aa150db4bbfc13ddcde71ecce7da96ccfbcbd71f0939af",
+    "activationExtrinsicOccurrences": 1,
+    "checkedThrough": 65,
+    "archiveAndPrunedHistorySha256": "3c714a757cac7c62422e19a38e41acf70f860ca81bac7a1d70bb36837fb7960d",
+    "unapprovedOrEarlyChangesRejected": 10
+  }
+}

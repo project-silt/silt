@@ -1,0 +1,425 @@
+{
+  "scope": "Local practice runtime and operator image, offline parser and upstream snapshots. Historical scenarios are identified separately.",
+  "image": "sha256:9e83d75688dc15484c50d674a77c5a161fc94d5d970b2faced9abae6e97b3ff0",
+  "genesis": "0xd30a35624834bf16632fe6c8febe92a993e410b0a35b3569333c1008f4b817b2",
+  "specVersion": 37,
+  "runtimeCodeHash": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "metadata": {
+    "v37Sha256": "0ee5cec154af9dbeecb06b54b7857d472071a1b06f033ecd369f0e4636fb549a",
+    "v37": {
+      "pallets": 4,
+      "calls": 18,
+      "events": 13,
+      "errors": 9,
+      "storage": 58,
+      "constants": 7,
+      "runtimeApis": 13,
+      "runtimeMethods": 27
+    },
+    "v37NestedEnums": {
+      "silt_runtime::sdk::stewards::Change": [
+        "Rotate",
+        "Upgrade",
+        "Cancel"
+      ],
+      "silt_runtime::Action": [
+        "Bond",
+        "Nominate",
+        "Transfer",
+        "Paid"
+      ],
+      "silt_runtime::economy::EconomicCall": [
+        "Subnet",
+        "Market",
+        "Service",
+        "Transfer",
+        "Grant",
+        "Revoke",
+        "Stake",
+        "Delegation",
+        "Epoch",
+        "RewardBuy",
+        "Custody"
+      ],
+      "silt_runtime::subnets::SubnetCall": [
+        "Register",
+        "Transfer",
+        "Edit",
+        "Freeze",
+        "Join",
+        "Leave",
+        "Open",
+        "Submit",
+        "Vote",
+        "Expire",
+        "OpenRound",
+        "SubmitRound",
+        "VoteRound",
+        "CloseRound",
+        "RegisterUid",
+        "RegisterNetwork",
+        "StartCall",
+        "RegisterNamedNetwork",
+        "BurnedRegister",
+        "RegisterNetworkWithIdentity",
+        "SetSubnetIdentity",
+        "SetSubnetOwnerHotkey"
+      ],
+      "silt_runtime::market::MarketCall": [
+        "Place",
+        "Cancel",
+        "PathPay",
+        "PassiveSell",
+        "Replace",
+        "Immediate",
+        "PathSend",
+        "PassiveBuy"
+      ],
+      "silt_runtime::services::ServiceCall": [
+        "Publish",
+        "Close",
+        "Buy",
+        "Deliver",
+        "Refund"
+      ],
+      "silt_runtime::staking::StakeCall": [
+        "Retarget",
+        "UnbondSelf",
+        "UnbondNomination",
+        "Withdraw",
+        "Rotate",
+        "CancelRotation",
+        "Report",
+        "BondWithSigner",
+        "SetPayee",
+        "NominateWithPayee"
+      ],
+      "silt_runtime::delegation::DelegationCall": [
+        "SetCommission",
+        "Stake",
+        "Switch",
+        "Withdraw",
+        "BuyAndStake",
+        "SetRewardDestination",
+        "WithdrawAndSell"
+      ],
+      "silt_runtime::epochs::EpochCall": [
+        "Enroll",
+        "SetWeights",
+        "Settle",
+        "Resign",
+        "ScheduleConfig",
+        "CancelConfig",
+        "ServeAxon",
+        "PrepareHotkey",
+        "AcceptHotkey",
+        "CancelHotkey",
+        "RetireHotkey",
+        "SetHotkeyCommission",
+        "ScheduleCommitReveal",
+        "CommitWeights",
+        "RevealWeights",
+        "ScheduleWeightsVersion",
+        "SetRosterPolicy",
+        "SetWeightsVersioned",
+        "ScheduleGradePolicy",
+        "CommitTimedWeights",
+        "RelayTimedWeights",
+        "ScheduleMechanisms",
+        "SetMechanismWeights",
+        "SetChildren",
+        "SetChildTake",
+        "MechanismGrade",
+        "ServeAxonTls",
+        "ServePrometheus",
+        "SetServingRateLimit",
+        "SetMechWeightDelegate",
+        "SetMechanismWeightsFor",
+        "CommitMechanismWeightsFor",
+        "RevealMechanismWeightsFor",
+        "CommitTimedMechanismWeightsFor"
+      ],
+      "silt_runtime::epochs::lane_grade::Grade": [
+        "Commit",
+        "Timed",
+        "Reveal",
+        "Relay"
+      ],
+      "silt_runtime::reward_buy::RewardBuyCall": [
+        "Configure",
+        "Cancel"
+      ],
+      "silt_runtime::migration::Call": [
+        "Offer",
+        "Accept",
+        "Cancel"
+      ]
+    },
+    "finneySnapshot": {
+      "version": 498,
+      "height": 9657172,
+      "sha256": "5f96cd1fd85d9ad50209d9090efa9b172665aacec9f60e2ae31cefd5f1bc106f",
+      "pallets": 29,
+      "calls": 368,
+      "events": 346,
+      "errors": 472,
+      "storage": 472,
+      "constants": 142,
+      "runtimeApis": 26,
+      "runtimeMethods": 134
+    },
+    "sharedDispatchNames": [
+      "System.apply_authorized_upgrade",
+      "System.authorize_upgrade",
+      "System.authorize_upgrade_without_checks",
+      "System.kill_prefix",
+      "System.kill_storage",
+      "System.remark",
+      "System.remark_with_event",
+      "System.set_code",
+      "System.set_code_without_checks",
+      "System.set_heap_pages",
+      "System.set_storage"
+    ],
+    "sharedRuntimeMethodNames": [
+      "BlockBuilder.apply_extrinsic",
+      "BlockBuilder.check_inherents",
+      "BlockBuilder.finalize_block",
+      "BlockBuilder.inherent_extrinsics",
+      "Core.execute_block",
+      "Core.initialize_block",
+      "Core.version",
+      "GenesisBuilder.build_state",
+      "GenesisBuilder.get_preset",
+      "GenesisBuilder.preset_names",
+      "Metadata.metadata",
+      "Metadata.metadata_at_version",
+      "Metadata.metadata_versions",
+      "SessionKeys.decode_session_keys",
+      "SessionKeys.generate_session_keys",
+      "SubnetRegistrationRuntimeApi.get_mech_weight_delegate",
+      "SubnetRegistrationRuntimeApi.get_network_registration_cost",
+      "TaggedTransactionQueue.validate_transaction"
+    ]
+  },
+  "cli": {
+    "siltNative": 215,
+    "includingLaunchers": 434,
+    "localnetLauncher": 213,
+    "testnetLauncher": 6,
+    "checkoutHelpSweep": {
+      "commandHelp": 459,
+      "privateForwardedHelp": 228,
+      "bareMenus": 25
+    },
+    "upstreamLiteralComparison": [
+      {
+        "version": "11.0.1",
+        "literalLeaves": 654,
+        "sharedNativeSpellings": 64
+      },
+      {
+        "version": "11.3.9.dev0",
+        "literalLeaves": 996,
+        "sharedNativeSpellings": 72
+      }
+    ],
+    "olderComprehensiveCheckout": {
+      "covered": 321,
+      "required": 321
+    },
+    "olderInstalledWheel": {
+      "covered": 155,
+      "required": 155
+    },
+    "focusedV36": {
+      "coveredActions": 48,
+      "requiredActions": 432,
+      "allActionsExercised": false
+    },
+    "interruptedMixedVersion": {
+      "covered": 273,
+      "required": 434,
+      "acceptedScenarios": [
+        "accounts",
+        "grades",
+        "grades-plural",
+        "historical",
+        "historical-localnet",
+        "markets",
+        "markets-plural",
+        "nodes",
+        "owner-aliases",
+        "participants",
+        "participants-localnet",
+        "participants-plural",
+        "participants-plural-localnet",
+        "personal",
+        "settlement",
+        "testnet"
+      ],
+      "incompleteScenarios": [
+        "owners (missing)",
+        "owners-v35 (missing)",
+        "owner-aliases-localnet (failed)",
+        "accounts-localnet (failed)",
+        "settlement-localnet (missing)",
+        "markets-localnet (missing)",
+        "markets-plural-localnet (missing)",
+        "grades-localnet (missing)",
+        "grades-plural-localnet (missing)",
+        "endpoint-identity-v36 (missing)",
+        "endpoint-identity-v36-localnet (missing)",
+        "owner-hotkey (missing)",
+        "owner-hotkey-localnet (missing)",
+        "owner-weight-exception (missing)",
+        "owner-weight-exception-localnet (missing)",
+        "owner-hyperparameters (missing)",
+        "owner-hyperparameters-localnet (missing)",
+        "subnet-stake (missing)",
+        "subnet-stake-localnet (missing)",
+        "stake-move (missing)",
+        "stake-move-localnet (missing)",
+        "ordinary-validator-election (missing)",
+        "ordinary-validator-election-localnet (missing)",
+        "stake-book-edges (missing)",
+        "stake-book-edges-localnet (missing)",
+        "owner-grade-limits (missing)",
+        "owner-grade-limits-localnet (missing)"
+      ]
+    }
+  },
+  "v37OperatorStartup": {
+    "scope": "Offline disposable observer, loopback listeners, empty reserved-peer list",
+    "image": "sha256:9e83d75688dc15484c50d674a77c5a161fc94d5d970b2faced9abae6e97b3ff0",
+    "privateInternalNetwork": true,
+    "attachedContainers": 1,
+    "publishedPorts": {},
+    "result": {
+      "genesis": "0xd30a35624834bf16632fe6c8febe92a993e410b0a35b3569333c1008f4b817b2",
+      "specVersion": 37,
+      "health": {
+        "peers": 0,
+        "isSyncing": false,
+        "shouldHavePeers": false
+      },
+      "interfaces": [
+        "erspan0",
+        "eth0",
+        "gre0",
+        "gretap0",
+        "ip6_vti0",
+        "ip6gre0",
+        "ip6tnl0",
+        "ip_vti0",
+        "lo",
+        "sit0",
+        "tunl0"
+      ]
+    },
+    "binaryAndIsolatedNamespace": {
+      "binarySha256": "b48b9642791275979539d6639c37a4775f0d7e0bd3d88498bba9e418b852e1f0",
+      "diagnosticStrings": {
+        "Attach authenticated gateways through Unix sockets": false,
+        "Native peer address": false,
+        "WebRTC/DTLS is disabled": true,
+        "Silt requires full block-by-block synchronization": true
+      },
+      "networkNoneInterfaces": [
+        "lo",
+        "tunl0",
+        "gre0",
+        "gretap0",
+        "erspan0",
+        "ip_vti0",
+        "ip6_vti0",
+        "sit0",
+        "ip6tnl0",
+        "ip6gre0"
+      ],
+      "flags": {
+        "lo": "0x9",
+        "tunl0": "0x80",
+        "gre0": "0x80",
+        "gretap0": "0x1002",
+        "erspan0": "0x1002",
+        "ip_vti0": "0x80",
+        "ip6_vti0": "0x80",
+        "sit0": "0x80",
+        "ip6tnl0": "0x80",
+        "ip6gre0": "0x80"
+      },
+      "currentSourceWouldAcceptNetworkNone": false
+    }
+  },
+  "testReruns": {
+    "checkoutPython": {
+      "passed": 312,
+      "logSha256": "c207ad21028a6541b12d2ddc016f314cfb2545f5e059ced89c77208bf397d6d8"
+    },
+    "v37NativeRuntimeTestBinary": {
+      "passed": 213,
+      "logSha256": "84e3ff5badd26e92e7721438a841120a2b8e9543e76d2bf11895ba4e2e138b71"
+    },
+    "offlineExplorerKeysAndServiceFixtures": {
+      "passed": 10,
+      "logSha256": "45738515373ae23c8de0139096742ce06f44e19b682115231eec34dffe3a36ba"
+    }
+  },
+  "sourceFileSha256": {
+    "test/test_silt_weight_commits.py": "27fb7dfe0fdf5e34985d5181b590b4ab1813c93ed5f9acb5e76446a1598e0ed0",
+    "substrate/localnet/siltcli_checks/command_coverage.py": "e8c976f06fe5f7749c23eac78ef30bb23e13c14d4a87671c721bfe68b0581311",
+    "substrate/sdk-node/src/service.rs": "0e894c4ba1506d1dd3b53574268aeb4000f612272b7f2317f3b02d706bd0e7f8",
+    "substrate/clients/sdk_wallet.py": "de4c3e64f84252b5b9726f661f31f4d0ca6cf34e24d0204fbc2a1740f0e26e98",
+    "substrate/clients/silt_work.py": "d32db7bc365a03cdf03e538e550e8c03fd1d9f4108ba86f896dfd746f5453fd7",
+    "substrate/clients/silt_subtensor.py": "fbde3d95b1c8bb4ab5e158416b29306095d44740471d55998f4ecf2a5199654f"
+  },
+  "documentedV33PrivatePeerSync": {
+    "scope": "Disposable private v33 observer sync on intentionally direct native Docker-LAN peer path, with a fresh read-only follower",
+    "image": "sha256:c108ca277f7dea2269fa752d31e89546a6c44ef7bdf0cd223b9abf1490ef6fd4",
+    "rawSpecSha256": "1f1d5525e167658c0bf4e6f386c6f936b320bb294eebc21ff65629f252b79ca7",
+    "transport": "native SDK peer ID over TCP on an isolated Docker bridge",
+    "tlsGatewayContainers": 0,
+    "clientCertificatesInstalled": 0,
+    "privateInternalNetwork": true,
+    "connectedContainers": 2,
+    "commonBlock4": "0x8f133eb80ea53ef7bad2678aeb4e299309d381fa0a962d5247410cc0294efaee",
+    "testMode": "Four disposable PoW blocks, no submitted transactions, no finality voters",
+    "nodes": {
+      "seed": {
+        "specVersion": 33,
+        "genesis": "0x590bcafce23971f6097c925496bdb0cefb9be367818655a5a20e5eb796d6e5ab",
+        "localNativePeerId": "12D3KooWPRu4qp9CrJ2YM9gAYRnKcgus1q4GZQndadDqEu6saTjR",
+        "health": {
+          "peers": 1,
+          "isSyncing": false,
+          "shouldHavePeers": false
+        },
+        "bestHeight": 4,
+        "matchedBlockHeight": 4,
+        "stateRoot": "0x3cfc64623f26f3832680a14cf6a30ef74712705e4d5237afbbda5011f72c12da",
+        "publishedPorts": {},
+        "onlyInputMounts": [
+          "/practice.json"
+        ]
+      },
+      "follower": {
+        "specVersion": 33,
+        "genesis": "0x590bcafce23971f6097c925496bdb0cefb9be367818655a5a20e5eb796d6e5ab",
+        "localNativePeerId": "12D3KooWNPF3MUYM57jQCiv9tJX2gXsPmSiBxhtzsnuwTjzL9hNp",
+        "health": {
+          "peers": 1,
+          "isSyncing": false,
+          "shouldHavePeers": false
+        },
+        "bestHeight": 4,
+        "matchedBlockHeight": 4,
+        "stateRoot": "0x3cfc64623f26f3832680a14cf6a30ef74712705e4d5237afbbda5011f72c12da",
+        "publishedPorts": {},
+        "onlyInputMounts": [
+          "/practice.json"
+        ]
+      }
+    }
+  }
+}

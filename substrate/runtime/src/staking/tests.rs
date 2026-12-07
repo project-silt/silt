@@ -46,6 +46,40 @@ fn heights(spec: &Genesis, first: u32, last: u32) {
     }
 }
 
+#[cfg(feature = "key-migration-v31")]
+#[test]
+fn founder_session_proof_binds_chain_stash_and_nonce_before_election() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        SessionsEnabled::<Runtime>::put(true);
+        crate::add_balance(&A, 50).unwrap();
+        crate::add_balance(&B, 50).unwrap();
+        let spec = spec(1);
+        let signer = Signer::from_seed(&[17; 32]);
+        let key = signer.account();
+        let make = |stash, nonce| StakeCall::BondWithSigner {
+            amount: 20,
+            key,
+            proof: signer.sign_action(&GENESIS, &rotation_payload(stash, &key, nonce)),
+        };
+        let initial = sp_io::storage::root(sp_runtime::StateVersion::V1);
+        assert!(act(&spec, &A, 5, make(&B, 0)).is_err());
+        assert!(act(&spec, &A, 5, make(&A, 1)).is_err());
+        assert!(dispatch(&[7; 32], &spec, 5, &A, &make(&A, 0)).is_err());
+        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), initial);
+        act(&spec, &A, 5, make(&A, 0)).unwrap();
+        assert_eq!(signing_key(A), key);
+        assert_eq!(Claims::get(key), Some(A));
+        assert_eq!(Bonds::<Runtime>::get(A), 20);
+        assert_eq!(Free::<Runtime>::get(A), 30);
+        assert_eq!(Free::<Runtime>::get(key), 0);
+        assert!(act(&spec, &A, 5, make(&A, 0)).is_err());
+        assert!(act(&spec, &B, 5, make(&B, 0)).is_err());
+        assert_eq!(Free::<Runtime>::get(B), 50);
+        Elected::<Runtime>::put(crate::elect_funded_stake(1).unwrap());
+        assert_eq!(crate::committee(), vec![(key, 20)]);
+    });
+}
+
 #[test]
 fn fallback_retains_active_principal_through_arbitrarily_many_unlock_heights() {
     sp_io::TestExternalities::default().execute_with(|| {
@@ -155,7 +189,7 @@ fn rotation_requires_key_possession_reserves_the_pending_identity_and_switches_a
         act(&spec, &A, 36, call).unwrap();
         heights(&spec, 35, 47);
         assert_eq!(signing_key(A), A);
-        crate::pay_elected(10).unwrap();
+        crate::pay_elected(10, 1).unwrap();
         turnover(&spec, 48).unwrap();
         assert_eq!(signing_key(A), key);
         assert_eq!(
@@ -164,7 +198,7 @@ fn rotation_requires_key_possession_reserves_the_pending_identity_and_switches_a
         );
         assert_eq!(Free::<Runtime>::get(key), 0);
         assert_eq!(Free::<Runtime>::get(A), 5);
-        crate::pay_elected(10).unwrap();
+        crate::pay_elected(10, 2).unwrap();
         assert_eq!(Free::<Runtime>::get(A), 10);
         assert_eq!(Free::<Runtime>::get(key), 0);
         assert_eq!(
@@ -194,6 +228,7 @@ fn conflicting_checkpoint_evidence_is_bound_to_instance_view_phase_and_historica
         };
         let members = [(offender, 100)];
         let committee = Committee {
+            equal_votes: false,
             members: &members,
             min_signers: 1,
             min_stake: 50,
@@ -342,4 +377,202 @@ fn restored_state_applies_queued_key_and_unbonding_custody_once() {
             }
         });
     }
+}
+
+#[cfg(feature = "instant-exit-v29")]
+#[test]
+fn liquid_nomination_and_self_exit_preserve_one_funded_successor_and_legacy_custody() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let s = spec(2);
+        start(&[(A, 80), (B, 80)]);
+        Nominees::<Runtime>::insert(N, (100, vec![A]));
+        let founders = crate::elect_funded_stake(2).unwrap();
+        Elected::<Runtime>::put(&founders);
+
+        // Construct actual v28-style queued principal against the current
+        // snapshot. A protected successor activates payouts without scanning
+        // every historic account or mutating its queue in the upgrade block.
+        act(&s, &N, 35, StakeCall::UnbondNomination { amount: 25 }).unwrap();
+        assert!(!instant::active());
+        assert_eq!(position(&N).unlocking, [(67, 25)]);
+        assert!(act(&s, &N, 36, StakeCall::Withdraw).is_err());
+        instant::activate_founders(&s, [A, B]).unwrap();
+        act(&s, &N, 36, StakeCall::Withdraw).unwrap();
+        assert!(act(&s, &N, 36, StakeCall::Withdraw).is_err());
+        act(&s, &N, 36, StakeCall::UnbondNomination { amount: 75 }).unwrap();
+        assert_eq!(Free::<Runtime>::get(N), 100);
+        assert_eq!(unbonding_total(), 0);
+        assert!(position(&N).unlocking.is_empty());
+        assert_eq!(Elected::<Runtime>::get(), founders);
+        crate::basic_action(&s, &N, &crate::Action::Transfer { to: C, amount: 100 }).unwrap();
+        assert_eq!(Free::<Runtime>::get(C), 100);
+        let state = sp_io::storage::root(sp_runtime::StateVersion::V1);
+        assert!(act(&s, &A, 36, StakeCall::UnbondSelf { amount: 80 }).is_err());
+        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), state);
+        crate::basic_action(&s, &C, &crate::Action::Bond { amount: 100 }).unwrap();
+        act(&s, &A, 36, StakeCall::UnbondSelf { amount: 80 }).unwrap();
+        assert_eq!(Free::<Runtime>::get(A), 80);
+        assert_eq!(Elected::<Runtime>::get(), founders);
+        assert!(instant::currently_signs(&A));
+        let next = instant::successor(&s, crate::elect_funded_stake(2).unwrap()).unwrap();
+        assert_eq!(next, [(B, [(B, 80)].into()), (C, [(C, 100)].into())].into());
+        assert!(!instant::currently_signs(&A));
+        assert_eq!(next.values().flat_map(|row| row.values()).sum::<u64>(), 180);
+    });
+}
+
+#[cfg(feature = "instant-exit-v29")]
+#[test]
+fn nominations_never_satisfy_the_self_funding_floor_and_suspension_fallback_drops_old_rewards() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let mut s = spec(2);
+        s.min_signing_stake = 95;
+        start(&[(A, 50), (B, 40)]);
+        Nominees::<Runtime>::insert(N, (200, vec![B]));
+        let old = crate::elect_funded_stake(2).unwrap();
+        Elected::<Runtime>::put(&old);
+        instant::activate_founders(&s, [A, B]).unwrap();
+        assert!(!instant::active());
+        assert_eq!(instant::successor(&s, old.clone()).unwrap(), old);
+        assert!(!instant::active());
+        Bonds::<Runtime>::insert(A, 55);
+        let ordinary = crate::elect_funded_stake(2).unwrap();
+        assert_eq!(instant::successor(&s, ordinary.clone()).unwrap(), ordinary);
+        assert!(instant::active());
+        let at_floor = sp_io::storage::root(sp_runtime::StateVersion::V1);
+        assert!(act(&s, &B, 36, StakeCall::UnbondSelf { amount: 1 }).is_err());
+        assert_eq!(sp_io::storage::root(sp_runtime::StateVersion::V1), at_floor);
+        act(&s, &N, 36, StakeCall::UnbondNomination { amount: 200 }).unwrap();
+        Penalties::insert(A, (4, 35));
+        let fallback = instant::successor(&s, crate::elect_funded_stake(2).unwrap()).unwrap();
+        assert_eq!(
+            fallback,
+            [(A, [(A, 55)].into()), (B, [(B, 40)].into())].into()
+        );
+        Elected::<Runtime>::put(fallback);
+        crate::pay_elected(95, 49).unwrap();
+        assert_eq!(Free::<Runtime>::get(N), 200);
+        assert_eq!((Free::<Runtime>::get(A), Free::<Runtime>::get(B)), (55, 40));
+    });
+}
+
+#[cfg(feature = "instant-exit-v29")]
+#[test]
+fn retained_committee_does_not_advance_suspension_clock_or_admit_a_suspended_standby() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let s = spec(2);
+        start(&[(A, 100), (B, 100)]);
+        crate::sdk::transactions::Enabled::<Runtime>::put(true);
+        crate::sdk::transactions::NativeTotals::<Runtime>::put(
+            crate::NativeHoldings::from_records().unwrap(),
+        );
+        turnover(&s, 33).unwrap();
+        assert!(instant::active());
+        // C signed recently and the proof window is still open. It cannot
+        // guarantee an instant exit as the sole replacement in that window.
+        Bonds::<Runtime>::insert(C, 150);
+        crate::sdk::transactions::NativeTotals::<Runtime>::put(
+            crate::NativeHoldings::from_records().unwrap(),
+        );
+        let recently: Voters = alloc::vec![(C, C)].try_into().unwrap();
+        VotingHistory::insert(23, (23, [0; 32], recently));
+        assert!(act(&s, &A, 34, StakeCall::UnbondSelf { amount: 100 }).is_err());
+        assert_eq!(Bonds::<Runtime>::get(A), 100);
+        Penalties::insert(C, (4, 23));
+        Penalties::insert(A, (4, 33));
+        // Only B is eligible. A keeps signing in the incumbent fallback; C
+        // cannot enter it. The pending key also remains pending.
+        let rotate = Signer::from_seed(&[87; 32]);
+        let key = rotate.account();
+        let proof = rotate.sign_action(&GENESIS, &rotation_payload(&B, &key, 0));
+        act(&s, &B, 34, StakeCall::Rotate { key, proof }).unwrap();
+        heights(&s, 34, 96);
+        assert_eq!(session().unwrap().installed, 0);
+        assert_eq!(crate::committee(), [(A, 100), (B, 100)]);
+        assert_eq!(position(&B).next_key, Some(key));
+        assert!(!eligible(&A) && !eligible(&C));
+        assert!(instant::retaining_committee());
+        Bonds::<Runtime>::insert(N, 120);
+        heights(&s, 97, 112);
+        assert_eq!(session().unwrap().installed, 1);
+        assert_eq!(signing_key(B), key);
+        assert!(instant::currently_signs(&N));
+        assert!(!instant::retaining_committee());
+        assert!(!eligible(&A) && !eligible(&C));
+    });
+}
+
+#[cfg(feature = "instant-exit-v29")]
+#[test]
+fn launch_funding_requires_self_bonds_and_can_choose_a_self_funded_alternative() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let mut s = spec(2);
+        s.min_signing_stake = 100;
+        start(&[(A, 10), (B, 10)]);
+        Nominees::<Runtime>::insert(N, (1_000, vec![A]));
+        let ordinary = crate::elect_funded_stake(2).unwrap();
+        assert!(crate::funded(&ordinary, 2, 100));
+        assert!(!crate::funded(
+            &instant::founding_candidates(&s, 2, ordinary),
+            2,
+            100
+        ));
+        Bonds::<Runtime>::insert(C, 90);
+        let next = instant::founding_candidates(&s, 2, crate::elect_funded_stake(2).unwrap());
+        assert!(instant::independently_funded(&s, 2, next.keys().copied()));
+        assert!(next.contains_key(&C));
+    });
+}
+
+#[cfg(feature = "instant-exit-v29")]
+#[test]
+fn four_full_electorates_fit_one_fallback_suspension_bucket() {
+    let old: BoundedVec<Account, ConstU32<192>> = (0u16..192)
+        .map(|i| {
+            let mut key = [0; 32];
+            key[..2].copy_from_slice(&i.to_le_bytes());
+            key
+        })
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let mut bucket: BoundedVec<Account, ExpiryLimit> =
+        Decode::decode(&mut old.encode().as_slice()).unwrap();
+    for i in 192u16..256 {
+        let mut key = [0; 32];
+        key[..2].copy_from_slice(&i.to_le_bytes());
+        bucket.try_push(key).unwrap();
+    }
+    assert!(bucket.try_push([255; 32]).is_err());
+}
+
+#[cfg(feature = "private-scp-v40")]
+#[test]
+fn migrated_mining_positions_exit_under_their_original_owner() {
+    sp_io::TestExternalities::default().execute_with(|| {
+        let spec = spec(1);
+        SessionsEnabled::<Runtime>::put(true);
+        instant::initialize_genesis();
+        Bonds::<Runtime>::insert(A, 100);
+        Nominees::<Runtime>::insert(N, (80, Targets::try_from(vec![A]).unwrap()));
+        queue(&N, 4, 13).unwrap();
+        crate::TerminalPow::<Runtime>::put([7;32]);
+        let record = crate::sdk::pow_bridge::Transition { genesis: GENESIS, parent_height: 2,
+            parent_hash:[7;32], predecessor_code:[8;32], roster:[9;32]};
+        sp_io::storage::set(crate::sdk::pow_bridge::MIGRATION, &record.encode());
+        let height = crate::sdk::scp::TERMINAL + 2;
+        assert!(act(&spec, &C, height, StakeCall::UnbondSelf{amount:100}).is_err());
+        assert!(act(&spec, &C, height, StakeCall::Withdraw).is_err());
+        for (who, call) in [(A,StakeCall::UnbondSelf{amount:100}),
+            (N,StakeCall::UnbondNomination{amount:80}),(N,StakeCall::Withdraw)] {
+            assert!(crate::sdk::scp::accepts_action(&crate::Action::Paid {
+                fee: crate::FeePayment::Native, call:crate::EconomicCall::Stake(call.clone())}));
+            act(&spec,&who,height,call).unwrap();
+        }
+        assert_eq!(Free::<Runtime>::get(A),100);
+        assert_eq!(Free::<Runtime>::get(N),93);
+        assert_eq!(Free::<Runtime>::get(C),0);
+        assert_eq!(UnlockTotal::get(),0);
+        assert!(act(&spec,&N,height,StakeCall::Withdraw).is_err());
+    });
 }

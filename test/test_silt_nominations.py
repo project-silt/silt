@@ -2,7 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "substrate" / "clients"))
 import silt_nominations as nominations
@@ -37,16 +37,23 @@ class Node:
         self.accounts = {}
         self.wire = None
         self.reads = []
+        self.version = 10
+        self.immediate = False
+        self.vote_rule = "0x00"
 
     def head(self, finalized):
-        assert finalized is True
         return 51, BLOCK
 
     def call(self, method, *args):
         self.reads.append(args[-1])
         assert args[-1] == BLOCK
         if method == "state_getRuntimeVersion":
-            return {"specName": "silt-sdk", "specVersion": 10}
+            return {"specName": "silt-sdk", "specVersion": self.version}
+        if method == "state_call":
+            if args == ("SiltFinalityApi_equal_votes", "0x", BLOCK):
+                return self.vote_rule
+            assert args == ("SiltStakeExitApi_active", "0x", BLOCK)
+            return "0x01" if self.immediate else "0x00"
         assert method == "state_getStorage"
         assert args[0] == nominations.ELECTED_KEY
         return self.wire
@@ -66,6 +73,55 @@ class NominationsTests(unittest.TestCase):
         patcher = patch.object(nominations, "local", identity)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def test_subnet_stake_list_reads_both_member_layouts_at_one_block(self):
+        asset = b"BOOK"
+        pref = nominations.blake2_concat(b"\x10" + asset)
+        chain = Mock(wallet="wallet")
+        ledgers = sorted(nominations.DELEGATION_POOLS + (pref + nominations.blake2_concat(op)).hex()
+                         for op in (STASH, SIGNER))
+        members = {prefix + (pref + nominations.blake2_concat(op + OWNER)).hex()
+                   for prefix, op in zip(nominations._MEMBER_LAYOUTS, (STASH, SIGNER))}
+
+        def rpc(method, *args):
+            self.assertEqual(args[-1], BLOCK)
+            if method == "state_getKeysPaged":
+                return ledgers if args[2] is None else []
+            self.assertEqual(method, "state_queryStorageAt")
+            return [dict(block=BLOCK, changes=[[k, "0x04" if k in members else None] for k in reversed(args[0])])]
+
+        def query(request, block):
+            self.assertEqual(block, BLOCK)
+            op, data = next(iter(request.items()))
+            if op == "SubnetPosition":
+                self.assertEqual(bytes(data["holder"]), OWNER)
+                return dict(shares="100", stake=500 if bytes(data["validator"]) == STASH else 900)
+            return {"Netuid": 29, "Subnet": {"subnet": {"lot_size": 100}}, "BookPage": {"orders": []},
+                    "Neurons": [dict(account=list(STASH), hotkey=list(OTHER))]}[op]
+
+        chain.call.side_effect, chain.query.side_effect = rpc, query
+        identities = [dict(address=f"address-{holder.hex()}", account=holder.hex()) for holder in (OWNER, OTHER)]
+        with patch.object(nominations, "_snapshot", return_value=dict(block=BLOCK, specVersion=36)), \
+                patch.object(nominations, "nomination_position", return_value={}):
+            report = nominations.stake_listing(chain, identities)
+        exposed = {r["hotkey"]: r for r in report["positions"]}
+        self.assertEqual(len(exposed), 2)
+        active = exposed[f"address-{OTHER.hex()}"]
+        self.assertEqual((active["registered"], active["stakeGrains"], active["symbol"], active["netuid"]),
+                         (True, 500, "BOOK", 29))
+        self.assertIsNone(active["bestBidValueGrains"])
+        retired = exposed[f"address-{SIGNER.hex()}"]
+        self.assertEqual((retired["registered"], retired["stakeGrains"]), (False, 900))
+
+    def test_subnet_stake_display_shows_unpriced_positions_and_preserves_json_dust(self):
+        rows = [dict(netuid=7, symbol="VEC", coldkey="cold", hotkey=hot, stakeGrains=amount, registered=True,
+                     bestBidValueGrains=price) for hot, amount, price in (("tiny", 1, 1), ("unpriced", 2, None))]
+        listing = dict(wallets=[dict(address="cold")], positions=rows)
+        with patch.object(nominations, "format_position", return_value="Chain stake"):
+            self.assertNotIn("  tiny ", nominations.format_stake_listing(listing))
+            self.assertIn("  unpriced ", nominations.format_stake_listing(listing))
+            self.assertIn("  tiny ", nominations.format_stake_listing(listing, show_dust=True))
+        self.assertEqual(len(listing["positions"]), 2)
 
     def test_target_is_stash_while_different_key_signs(self):
         self.chain.wire = encode_exposures([(STASH, [(STASH, 20), (OWNER, 10)])])
@@ -89,6 +145,27 @@ class NominationsTests(unittest.TestCase):
         with patch.object(nominations, "consensus", return_value=observed):
             row, = nominations.validators(self.chain)["validators"]
         self.assertFalse(row["canNominate"])
+
+    def test_checkpoint_vote_display_uses_the_rule_at_the_elected_snapshot(self):
+        self.chain.version = 30
+        committee = {STASH.hex(): 70, SIGNER.hex(): 10, OWNER.hex(): 10, OTHER.hex(): 10}
+        rows = [(bytes.fromhex(key), [(bytes.fromhex(key), stake)]) for key, stake in committee.items()]
+        self.chain.wire = encode_exposures(rows)
+        self.chain.accounts = {key: position(key=key, bond=owners[0][1]) for key, owners in rows}
+        with patch.object(nominations, "consensus", return_value={"committee": committee, "pos": True}):
+            legacy = nominations.validators(self.chain)
+            self.assertEqual(legacy["totalVoteWeight"], 100)
+            self.assertIn("70.00% of signing power", nominations.format_validators(legacy))
+            self.chain.vote_rule = "0x01"
+            equal = nominations.validators(self.chain)
+            self.assertEqual(equal["signingRule"], "equalSeats")
+            self.assertEqual(equal["totalVoteWeight"], 4)
+            self.assertEqual([row["voteWeight"] for row in equal["validators"]], [1, 1, 1, 1])
+            self.assertEqual(equal["validators"][0]["backingGrains"], 70)
+            self.assertIn("1 of 4 signing votes", nominations.format_validators(equal))
+            self.chain.vote_rule = "0x02"
+            with self.assertRaisesRegex(ValueError, "invalid checkpoint voting rule"):
+                nominations.validators(self.chain)
 
     def test_requested_target_and_active_allocation_survive_independent_changes(self):
         self.chain.wire = encode_exposures([(STASH, [(OWNER, 7)]), (OTHER, [(OWNER, 3)])])
@@ -115,6 +192,28 @@ class NominationsTests(unittest.TestCase):
         stake["active_exposure"] = 19
         with self.assertRaisesRegex(ValueError, "unbacked active election"):
             nominations.withdrawable_grains(stake, 52)
+
+    def test_activated_exit_reports_collectible_legacy_queue_and_snapshot_backing(self):
+        self.chain.version, self.chain.immediate = 29, True
+        self.chain.wire = encode_exposures([(STASH, [(OWNER, 10)])])
+        self.chain.accounts[OWNER] = position(unlocking=[(90, 2)], active=10)
+        report = nominations.nomination_position(self.chain, OWNER.hex())
+        self.assertEqual((report["nominatedGrains"], report["activeBackingGrains"], report["withdrawableGrains"]),
+                         (0, 10, 2))
+        display = nominations.format_position(report)
+        self.assertIn("Previously queued SILT available to collect", display)
+        self.assertNotIn("matures at", display)
+
+    def test_pow_reads_use_the_provisional_tip_and_do_not_cross_unfinalized_handoff(self):
+        pow_tip = "0x" + "bb"*32
+        for candidate_pos, expected in ((False, pow_tip), (True, BLOCK)):
+            with self.subTest(candidate_pos=candidate_pos), patch.object(
+                    self.chain,"head",side_effect=lambda finalized: (51,BLOCK) if finalized else (53,pow_tip)), \
+                    patch.object(nominations,"consensus",side_effect=lambda _, h: {"pos":h == pow_tip and candidate_pos}), \
+                    patch.object(self.chain,"call",return_value={"specName":"silt-sdk", "specVersion":29}) as call:
+                snap = nominations._snapshot(self.chain)
+                self.assertEqual((snap["block"], snap["finalized"]), (expected, expected == BLOCK))
+                call.assert_called_once_with("state_getRuntimeVersion", expected)
 
     def test_missing_election_preserves_pending_nomination(self):
         self.chain.accounts[OWNER] = position(nomination=(10, [list(STASH)]))

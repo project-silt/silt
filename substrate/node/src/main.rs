@@ -293,6 +293,7 @@ fn attempt_pos(shared: &Shared, peers: &[http::Peer], interval: Duration) -> Res
     // The fixed session uses the weighted two-thirds threshold for ordinary
     // blocks. More restrictive signer/stake minimums apply to the handoff.
     let committee = silt_consensus::checkpoint::Committee {
+        equal_votes: false,
         members: &members,
         min_signers: 1,
         min_stake: 0,

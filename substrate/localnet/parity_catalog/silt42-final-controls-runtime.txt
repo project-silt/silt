@@ -1,0 +1,9 @@
+#9 [stage-0 5/5] RUN --mount=type=cache,id=silt-sdk-registry,target=/usr/local/cargo/registry,sharing=shared --mount=type=cache,id=silt-sdk-target-arm64-epoch0-default,target=/target,sharing=shared cargo test --release --locked --offline --features private-scp-v42 --manifest-path substrate/runtime/Cargo.toml --lib
+#9 0.536 test epochs::tests::roster::a_failed_pow_claim_neither_evicts_nor_releases_a_gate_slot ... ok
+#9 0.536 test epochs::tests::roster::bittensor_fallback_protects_the_mature_floor_and_breaks_ties_by_age_then_uid ... ok
+#9 0.537 test epochs::tests::roster::fee_gate_replacement_rolls_back_failed_payment_and_preserves_retired_linked_custody ... ok
+#9 0.538 test epochs::tests::roster::strict_immunity_last_settled_emission_and_protected_owner_choose_only_the_eligible_uid ... ok
+#9 0.538 test epochs::tests::operator_mechanisms::simultaneous_mechanisms_split_one_budget_keep_scores_and_forget_replaced_uids ... ok
+#9 0.660 test subnets::tests::owner_registration::immediate_start_and_handover_use_current_owner_and_roll_back_impossible_epoch_deadline ... ok
+#9 0.660 test subnets::tests::owner_registration::delayed_start_excludes_old_epochs_and_begins_at_exactly_the_next_block ... ok
+#9 3.857 test result: ok. 218 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.36s

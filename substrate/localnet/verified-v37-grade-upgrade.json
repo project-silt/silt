@@ -1,0 +1,42 @@
+{
+  "scope": "Disposable single-finality-validator upgrade with recorded Quicknet round",
+  "genesis": "0x6a27a9eec3c9cdeed6de23bfd9f7df8664690537e4f258aea5c21c6e7af994f5",
+  "v36Image": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+  "v37Image": "sha256:9e83d75688dc15484c50d674a77c5a161fc94d5d970b2faced9abae6e97b3ff0",
+  "v36Code": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119",
+  "v37Code": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "v37WasmSha256": "9a5c07dd5651366be7d352661dd503debe18fe9e18388f4a14c3d9904c85b84e",
+  "quicknetRound": 1000,
+  "legacyCommit": {
+    "height": 83,
+    "block": "0xa175662c26e5b312ea152ecf756b11d27e9a619d03f76f61eb98df494cc750d8",
+    "extrinsic_hash": "0xc2c1609f672a57a8cf68aeb741f01a277908bca4b5bf4a54318de981d217e70e"
+  },
+  "pendingCommitHash": "a8cdbfd85c4d663308919e65a5a30c4bc99a4574e50be20871d9739380cfae18",
+  "pendingUnchangedAtUpgrade": true,
+  "upgrade": {
+    "height": 84,
+    "oldVersion": 36,
+    "newVersion": 37,
+    "codeHash": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+    "block": "0x32c2945b40ed1e054700ef62e0c62d67dccac43f1cd6e6a38b049c658bf77171",
+    "extrinsic_hash": "0xc18a57a7be7f8458de8551597c8cb049d12d0b73931e651e20d8e9330794a8ab"
+  },
+  "relay": {
+    "height": 95,
+    "block": "0x46be24e210dfcd8328637fb82760bfb36ef052281c3fe45aa411c57d540a68d7",
+    "extrinsic_hash": "0x2fa1feb81aac29b3d2e8c752b0abdf07130386e9646143a8f23f9a0d25174b66"
+  },
+  "weights": [
+    [
+      1,
+      65535
+    ]
+  ],
+  "settlement": {
+    "height": 106,
+    "block": "0x48be08f6c1d38cda00d6b263234a9c0a582b63e693fcea26bda319ad2eb38979",
+    "minerGrains": 1230000000
+  },
+  "pendingCleared": true
+}

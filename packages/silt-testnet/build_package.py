@@ -4,7 +4,7 @@ import argparse
 import gzip
 import hashlib
 import io
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
 import tempfile
@@ -16,6 +16,24 @@ TEXT_FILES = ('LICENSE','NOTICE','README.md','OVERVIEW.md','ROADMAP.md','AUDIT.m
 KIT_FILES = ('START-HERE.md', 'OPERATORS.md', 'REVIEW.md', 'silt_operator.py',
              'testnet-spec.json', 'MINING-PILOT.md', 'mining_pilot.py')
 CRATES = ('runtime','election','consensus','node','replay')
+
+def public_source_name(name):
+    """Names allowed in a Git-derived source publication and its checksum inventory."""
+    parts = name.split('/')
+    if any(p in ('', '.', '..') for p in parts) or any(ord(c) < 32 or ord(c) == 127 or c == '\\' for c in name):
+        return False
+    path = PurePosixPath(name.lower())
+    if any(p in ('.git', '.runs', '.ssh', '.gnupg', '.aws', '.silt', 'target', 'private-node')
+           for p in path.parts):
+        return False
+    if path.name.startswith('.env.') and path.name not in ('.env.example', '.env.sample', '.env.template'):
+        return False
+    return (path.name not in ('.env', '.netrc', '.git-credentials', '.ds_store', 'control.token',
+                              'id_rsa', 'id_ecdsa', 'id_ed25519', 'id_dsa', 'secret_ed25519',
+                              'mnemonic.txt', 'seed.txt', 'wallet.key')
+            and path.parts[-2:] != ('.docker', 'config.json')
+            and '.key.' not in path.name and '.sqlite-' not in path.name and '.sqlite3-' not in path.name
+            and path.suffix not in ('.key', '.p12', '.pfx', '.sqlite', '.sqlite3'))
 
 
 def add_member(archive, name, data, executable=False, prefix=PREFIX):
@@ -102,10 +120,8 @@ def build_revision(output, revision):
             parts = Path(name).parts
             if member.isdir() or parts[0] == 'dist':
                 continue
-            if (not member.isfile() or Path(name).is_absolute() or '..' in parts or
-                    any(p in ('.git', '.runs', 'target', 'private-node') for p in parts) or
-                    name.endswith(('.key', '.sqlite', '.sqlite3', '/control.token'))):
-                raise ValueError('unexpected source member: ' + name)
+            if not member.isfile() or not public_source_name(name):
+                raise ValueError('private, non-regular or invalid Git source member')
             files[name] = (archive.extractfile(member).read(), bool(member.mode & 0o111))
     for required in ('substrate/sdk-node/Cargo.lock', 'substrate/clients/wallet/Cargo.lock',
                      'packages/silt-testnet/docker/SDK.Dockerfile', 'substrate/runtime/src/sdk.rs'):

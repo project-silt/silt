@@ -1,0 +1,276 @@
+{
+  "chain": {
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "finalized": "0xd90d231694f416924acd97aad3f88205008a4a0be71d2196a5fbe4d2876dadd8",
+    "specVersion": 499,
+    "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649"
+  },
+  "cli": "11.0.1",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "netuid": 2,
+  "registered": 84,
+  "start": 94,
+  "first": 95,
+  "schedule": {
+    "netuid": 2,
+    "registered_at": 84,
+    "start_call_delay": 0,
+    "earliest_start_block": 84,
+    "current_block": 87
+  },
+  "states": {
+    "93": {
+      "SubtokenEnabled": false,
+      "FirstEmissionBlockNumber": null,
+      "SubnetAlphaOut": 0
+    },
+    "94": {
+      "SubtokenEnabled": true,
+      "FirstEmissionBlockNumber": 95,
+      "SubnetAlphaOut": 0
+    },
+    "95": {
+      "SubtokenEnabled": true,
+      "FirstEmissionBlockNumber": 95,
+      "SubnetAlphaOut": 1000000000
+    }
+  },
+  "participants": {
+    "miner": {
+      "uid": 1,
+      "cold": "5D4wJaT1iYK2F1Lb648YRcu51VscysuHqWXhCq18Fkvt9J35",
+      "hot": "5H3mfKmYmC9grBFKNqGvxjPH7VLKw3xifyDoikenKMhEUpCW",
+      "funding": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x6b0a3dd718f9d66ceafa537a58e343acc1121a959997ab0df77852fbac9e239b",
+        "extrinsic_id": "111-0002",
+        "fee_tao": 0.000101875
+      },
+      "registration": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xfeb7e89efbda9c1a49991090f6e8a5e77e9dbf4bedf6daf86a1fab6b1a594559",
+        "extrinsic_id": "128-0003",
+        "fee_tao": 0.000113294,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0x97c4bff3f425b5d6a67acc3583d692b133ec9e7f92eaca3d06360e2bd7a27510"
+        }
+      },
+      "registrationQuote": {
+        "burn_cost": "\u03c40.949342109",
+        "tao": 0.949342109
+      },
+      "registrationAttempts": [
+        {
+          "receipt": {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0xfeb7e89efbda9c1a49991090f6e8a5e77e9dbf4bedf6daf86a1fab6b1a594559",
+            "extrinsic_id": "128-0003",
+            "fee_tao": 0.000113294,
+            "data": {
+              "shielded": true,
+              "inner_extrinsic_hash": "0x97c4bff3f425b5d6a67acc3583d692b133ec9e7f92eaca3d06360e2bd7a27510"
+            }
+          },
+          "checkedAt": 129,
+          "enrolledUid": 1
+        }
+      ],
+      "served": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x605741cb9c489bb6fcc88d375afc13fdbd6e26721b53198926ead388c71e1044",
+        "extrinsic_id": "164-0002",
+        "fee_tao": 0.0
+      },
+      "endpoint": {
+        "block": 164,
+        "version": 1,
+        "ip": 3221226008,
+        "port": 8091,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "reset": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x9e8b71c2fcec779628e842787529edff5cc1c756fd7a29aa6efa9244952b0bc2",
+        "extrinsic_id": "279-0002",
+        "fee_tao": 0.0
+      },
+      "endpointAfterReset": {
+        "block": 279,
+        "version": 0,
+        "ip": 0,
+        "port": 1,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      }
+    },
+    "validator": {
+      "uid": 2,
+      "cold": "5HKRMHcewQi5yfJVtYRdAMmvy7Jp7zHZCZodSAxYFr8kid5J",
+      "hot": "5E9PWbWxK7gpgGKRSbjD8qpj3gk11GmsfUF4RBcENSKjQAku",
+      "funding": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xe2972bcc9f9beb0b240eaa084e9aaf75fb470f680c6fd8407c5464323df2fe06",
+        "extrinsic_id": "138-0003",
+        "fee_tao": 0.000101875
+      },
+      "registration": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xbdaa7f152ce05b5190f167c6cf12da96dd05d57bb1b50ff3d890ce0fd35d7a45",
+        "extrinsic_id": "154-0002",
+        "fee_tao": 0.000113294,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0x4cb71b8d8b1efe8d9863f5e702922cbee84b2969701cc50d37c658bd6f4a3a5b"
+        }
+      },
+      "registrationQuote": {
+        "burn_cost": "\u03c41.133391206",
+        "tao": 1.133391206
+      },
+      "registrationAttempts": [
+        {
+          "receipt": {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0xbdaa7f152ce05b5190f167c6cf12da96dd05d57bb1b50ff3d890ce0fd35d7a45",
+            "extrinsic_id": "154-0002",
+            "fee_tao": 0.000113294,
+            "data": {
+              "shielded": true,
+              "inner_extrinsic_hash": "0x4cb71b8d8b1efe8d9863f5e702922cbee84b2969701cc50d37c658bd6f4a3a5b"
+            }
+          },
+          "checkedAt": 155,
+          "enrolledUid": 2
+        }
+      ],
+      "stake": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x04ab34fdf53082d2968d07fc91443d8fa2d513968724487345a5bb0662a906e3",
+        "extrinsic_id": "180-0002",
+        "fee_tao": 0.000113302,
+        "data": {
+          "shielded": true,
+          "inner_extrinsic_hash": "0x725cd7a09fbff3011267e7e904327ea192d27cdc48bdd7193dbf8849cfaf6995"
+        }
+      },
+      "weightsSetRateLimit": 100,
+      "lastUpdate": 154,
+      "permitObservedAt": 256,
+      "permitAtSubmission": [
+        true,
+        false,
+        true
+      ],
+      "weightsSubmitted": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xb43745de4ebff43baae418da788683aad080ca9d94f479c9fb9c8ef37763da9f",
+        "extrinsic_id": "260-0002",
+        "fee_tao": 0.0,
+        "data": {
+          "reveal_round": 34575440
+        }
+      },
+      "permitAfterReveal": [
+        true,
+        false,
+        true
+      ],
+      "weightsAfterReveal": [
+        [
+          1,
+          65535
+        ]
+      ]
+    }
+  },
+  "payouts": {
+    "owner": {
+      "before": {
+        "height": 101,
+        "block": "0xb8759f1a72de694cfbc03d6fde0091db30a8da4f8fea1e358a9d95df52585980",
+        "stake": 0
+      },
+      "after": {
+        "height": 102,
+        "block": "0x76aa0f093857b52dd81b7fa1a1e11df28f804d5e4b336f434f0a7d48e20fd808",
+        "stake": 1439963376
+      },
+      "creditedAlphaAtomic": 1439963376
+    },
+    "validatorDeposit": {
+      "before": {
+        "height": 179,
+        "block": "0x1ff46169563f9c61805781c951ffe7c2fb405b9b2254e8cfa400f73c1fcaecc9",
+        "stake": 0
+      },
+      "after": {
+        "height": 180,
+        "block": "0x04ab34fdf53082d2968d07fc91443d8fa2d513968724487345a5bb0662a906e3",
+        "stake": 868903733
+      },
+      "creditedAlphaAtomic": 868903733
+    },
+    "miner": {
+      "before": {
+        "height": 261,
+        "block": "0xb0ee85f428cc9513d53bc7a3df645ef5e5ef848a0764babf1b80519032626a8a",
+        "stake": 0
+      },
+      "after": {
+        "height": 262,
+        "block": "0x44f5d9f4f2a94dd3ea58fe2a0438d16b498f29c2b41baba57d1327deda126d84",
+        "stake": 4100022880
+      },
+      "creditedAlphaAtomic": 4100022880
+    },
+    "validator": {
+      "before": {
+        "height": 191,
+        "block": "0x0b031e99ccf2b8e2d2a60f4caaa983b482670fc76fd529a0bd4594d435c189dc",
+        "stake": 868903733
+      },
+      "after": {
+        "height": 192,
+        "block": "0x04621782524385c9ce2b7d3c5c6dbd12713ba576349204a73828927ab67ce703",
+        "stake": 955468526
+      },
+      "creditedAlphaAtomic": 86564793
+    },
+    "gradeAtFirstMinerCredit": {
+      "submittedAt": 260,
+      "rowFirstVisibleAt": 262,
+      "rowFirstVisibleBlock": "0x44f5d9f4f2a94dd3ea58fe2a0438d16b498f29c2b41baba57d1327deda126d84",
+      "atParent": [],
+      "atPayment": [
+        [
+          1,
+          65535
+        ]
+      ],
+      "payoutBlock": "0x44f5d9f4f2a94dd3ea58fe2a0438d16b498f29c2b41baba57d1327deda126d84"
+    }
+  },
+  "isolatedDockerBridge": true,
+  "createCancelledNoNewSubnet": true,
+  "startCancelledStillInactive": true,
+  "uidZero": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+  "owner": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+  "registrationPrompt": "owner\r\n\r\nimmediate \u00b7 no deregistration needed\r\nregister a new subnet for 1,000.000000000 TAO?",
+  "activationPrompt": "owner\r\n\r\nrequires: subnet owner coldkey\r\nactivate subnet 2?"
+}

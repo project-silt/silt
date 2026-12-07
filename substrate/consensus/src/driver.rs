@@ -17,6 +17,7 @@ pub const MAX_WIRE_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Context {
+    pub equal_votes: bool,
     pub instance: Instance,
     pub members: Vec<(Account, u64)>,
     pub min_signers: u32,
@@ -24,6 +25,11 @@ pub struct Context {
 }
 
 impl Context {
+    fn checked_wish(&self, wish: &Wish) -> Result<(Account, u64)> {
+        let signer = checkpoint::check_wish(&self.instance, wish, &self.committee())?;
+        Ok((signer, wish.view))
+    }
+
     /// Rotate the coordinator by height and on a quorum-authorized retry. The
     /// proposer has no authority to finalize independently of the elected voters.
     pub fn leader(&self, view: u64) -> Result<Account> {
@@ -46,6 +52,7 @@ impl Context {
 
     pub fn committee(&self) -> Committee<'_> {
         Committee {
+            equal_votes: self.equal_votes,
             members: &self.members,
             min_signers: self.min_signers,
             min_stake: self.min_stake,
@@ -117,7 +124,7 @@ impl Replica {
         self.signer.checkpoint_journal_digest(&self.dir, instance)
     }
 
-    fn advance(&mut self, ctx: &Context, wish: Option<&Wish>) -> Result<&ViewClock> {
+    fn advance(&mut self, ctx: &Context, verified_wish: Option<(Account, u64)>) -> Result<&ViewClock> {
         if !ctx
             .members
             .iter()
@@ -129,8 +136,8 @@ impl Replica {
         let floor = self.signer.promised_view(&self.dir, inst)?.unwrap_or(0);
         let clock =
             ViewClock::current(&mut self.clock, inst, floor, Some(&self.signer), &self.dir)?;
-        if let Some(wish) = wish {
-            clock.receive(wish, &ctx.committee())?;
+        if let Some((who, view)) = verified_wish {
+            clock.record(who, view);
         }
         clock.tick(&self.dir, &self.signer, &ctx.committee())?;
         Ok(clock)
@@ -144,8 +151,15 @@ impl Replica {
 
     /// Process a verified peer's returned wish even when it arrives between scheduler ticks.
     pub fn receive_wish(&mut self, ctx: &Context, wish: &Wish) -> Result<()> {
-        self.advance(ctx, Some(wish))?;
+        self.advance(ctx, Some(ctx.checked_wish(wish)?))?;
         Ok(())
+    }
+
+    /// Only authenticated external replies enter the tally. Errors advancing
+    /// the local signing journal still propagate to the caller.
+    pub fn retry_view(&mut self, ctx: &Context, reply: Option<&Wish>) -> Result<u64> {
+        let verified = reply.and_then(|wish| ctx.checked_wish(wish).ok());
+        Ok(self.advance(ctx, verified)?.view)
     }
 
     /// The callback checks the entire block and its parent, local slot/clock,
@@ -167,7 +181,10 @@ impl Replica {
         }
         let c = ctx.committee();
         match request {
-            Request::Wish(_, wish) => Ok(Reply::Wish(self.advance(ctx, Some(wish))?.own.clone())),
+            Request::Wish(_, wish) => {
+                let verified = ctx.checked_wish(wish)?;
+                Ok(Reply::Wish(self.advance(ctx, Some(verified))?.own.clone()))
+            }
             Request::Promise(_, view) => {
                 if *view < checkpoint::FIRST_LOGICAL_VIEW || self.advance(ctx, None)?.view != *view
                 {
@@ -258,20 +275,27 @@ async fn quorum<T>(
     if req.encoded_size() > MAX_WIRE_BYTES {
         return Err("ballot exceeds transport limit".into());
     }
+    // Commits also prove participation for the child's staking payout. Preserve
+    // every verified, distinct response the transport collected for this round.
+    let all_commits = matches!(&req, Request::Commit { .. });
     let mut seen = BTreeSet::new();
     let mut accepted = Vec::new();
     for (voter, item) in net.exchange(req).await?.into_iter().filter_map(check) {
         if seen.insert(voter) {
             accepted.push(item);
-            if committee
-                .quorum(&seen.iter().copied().collect::<Vec<_>>())
-                .is_ok()
+            if !all_commits
+                && committee
+                    .quorum(&seen.iter().copied().collect::<Vec<_>>())
+                    .is_ok()
             {
                 return Ok(accepted);
             }
         }
     }
-    Err("elected quorum currently unavailable".into())
+    committee
+        .quorum(&seen.into_iter().collect::<Vec<_>>())
+        .map_err(|_| "elected quorum currently unavailable".to_owned())?;
+    Ok(accepted)
 }
 
 /// Collect one prepare and one commit quorum. The caller installs the returned
@@ -280,7 +304,31 @@ pub async fn certify(
     ctx: &Context,
     view: u64,
     leader: &Signer,
-    mut candidate: Candidate,
+    candidate: Candidate,
+    network: &mut impl PeerRound,
+) -> Result<(Certificate, Candidate)> {
+    certify_with(ctx, view, leader, Some(candidate.value.clone()),
+                 std::future::ready(Ok(candidate)), network).await
+}
+
+/// In a timed retry the next block's slot is chosen after the authenticated
+/// promises arrive. A required lock bypasses fresh authoring entirely.
+pub async fn certify_fresh(
+    ctx: &Context,
+    view: u64,
+    leader: &Signer,
+    build: impl Future<Output = Result<Candidate>>,
+    network: &mut impl PeerRound,
+) -> Result<(Certificate, Candidate)> {
+    certify_with(ctx, view, leader, None, build, network).await
+}
+
+async fn certify_with(
+    ctx: &Context,
+    view: u64,
+    leader: &Signer,
+    available: Option<Proposal>,
+    build: impl Future<Output = Result<Candidate>>,
     network: &mut impl PeerRound,
 ) -> Result<(Certificate, Candidate)> {
     let inst = &ctx.instance;
@@ -302,14 +350,16 @@ pub async fn certify(
         .await?
     };
     let proof = CompactNewView::from_promises(NewView { promises })?;
-    if let Some(required) = checkpoint::required_value(inst, view, &proof, &c)? {
-        if required != candidate.value {
-            candidate = network.recover(&required).await?;
-            if candidate.value != required {
+    let candidate = match checkpoint::required_value(inst, view, &proof, &c)? {
+        Some(required) if available.as_ref() != Some(&required) => {
+            let recovered = network.recover(&required).await?;
+            if recovered.value != required {
                 return Err("recovered the wrong prepared block".into());
             }
+            recovered
         }
-    }
+        _ => build.await?,
+    };
     let value = &candidate.value;
     let prepare = Request::Prepare {
         instance: inst.clone(),

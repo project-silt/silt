@@ -1,0 +1,8 @@
+{
+  "scope": "Isolated Docker, disposable certificates; no public CA contacted",
+  "acmeAlpn": "acme-tls/1",
+  "walletTlsGroup": "X25519MLKEM768",
+  "rpcBeforeGenesis": 503,
+  "classicalOnlyRefused": true,
+  "observedRenewedCertificate": true
+}

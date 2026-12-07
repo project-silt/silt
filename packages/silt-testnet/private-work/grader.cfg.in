@@ -1,0 +1,13 @@
+global
+    maxconn 64
+    tune.ssl.cachesize 0
+defaults
+    mode tcp
+    timeout connect 3s
+    timeout client 90s
+    timeout server 90s
+frontend local_jobs
+    bind 127.0.0.1:18080
+    default_backend enrolled_miner
+backend enrolled_miner
+    server miner @MINER_HOST@:8443 ssl crt /link/identity.pem ca-file /link/peer-ca.pem verify required verifyhost @MINER_CERT_NAME@ ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768 sigalgs mldsa65 no-ssl-reuse

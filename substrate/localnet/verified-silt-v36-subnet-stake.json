@@ -1,0 +1,92 @@
+{
+  "scenario": "subnet-stake",
+  "passed": true,
+  "started": "2026-12-05T18:25:43.312643+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x3814c58782547bf7a0d42d7710e2f572c597b3575e03b815b408e27d3c91f610",
+      "height": 35,
+      "extrinsic_hash": "0x2bc541139ce711049a6f149a50b8a2daca1d86e9fd9c6b780ad8b3e92a7c5cc1",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x1a02730c204b44231c85478682c70e33f7f8077d4b818777cadde689758ca949",
+      "height": 36,
+      "extrinsic_hash": "0xdb7752b2c0edd75c41e0ba236f83999d8052692cb236e2998b10774c1e70c532",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "subnet create",
+      "format": "json",
+      "textRendererChecked": true,
+      "block": "0x973d8880acad1bcc94fe8f8a0454b07cb51ef5ebb7d55b8f19c72df86b9e6b86",
+      "height": 37,
+      "extrinsic_hash": "0x5f4e2711ead74138dde414d153e65d11fda4a1e882b7d3f95cae31e557a7f451",
+      "finalized": true
+    },
+    {
+      "command": "sudo start",
+      "format": "json",
+      "block": "0x2f3bd36ff80ef309577543a4368b2466d57a16abc8f094717535e1c82f2ed365",
+      "height": 38,
+      "extrinsic_hash": "0x19747490e1dee3135dd16b93611042b0d6f1fe7828df8649db09e28aa24e0a8d",
+      "finalized": true
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "state": "preview"
+    },
+    {
+      "command": "stake add",
+      "format": "json",
+      "block": "0xb1326c86aa91789926387cfed954a0cad58be4924f0eb7bfeb45fcad96d202b3",
+      "height": 47,
+      "extrinsic_hash": "0x7c630d7fc098baf016b82d49644d2b41b239392bed52e87010db3ee87d50bee1",
+      "finalized": true
+    },
+    {
+      "command": "stake remove",
+      "format": "json",
+      "block": "0x0090ba3371e6c396f2dc6893c927d1375dcca85c81c1422f205acebd4bba28ba",
+      "height": 48,
+      "extrinsic_hash": "0x578cfb1c7265d35a503dd10448f85467b108121a85b855c5775f9b4d474a4393",
+      "finalized": true
+    }
+  ],
+  "checks": {
+    "fundedStake": {
+      "emptyBookBlock": 44,
+      "netuid": 1,
+      "buy": "0xb1326c86aa91789926387cfed954a0cad58be4924f0eb7bfeb45fcad96d202b3",
+      "sell": "0x0090ba3371e6c396f2dc6893c927d1375dcca85c81c1422f205acebd4bba28ba",
+      "boughtAlpha": 10000000,
+      "soldAlpha": 4000000,
+      "saleProceeds": 2000000
+    }
+  },
+  "genesis": "0x220ebf01f6afd65fc89c1e6aebba6b2f2a8f7c9fd7585b98499a3afb6f35c4d6",
+  "image": "sha256:af2d479102e68d92b220e30b42177c970d7f7652bf458cb68cc1c504a0d60d61",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 36
+}

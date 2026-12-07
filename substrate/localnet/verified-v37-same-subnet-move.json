@@ -1,0 +1,377 @@
+{
+  "scenario": "v37 same-subnet stake move between registered hotkeys",
+  "genesis": "0x1be636d8c65b41c7bc939dd4d1e997e041f8a718d8c32b540f31e3fa858a7ff9",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "runtime": 37,
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "rpcTransport": "pq-tls-v1",
+  "cliSha256": "17c096a808810264df8e72a4c349284e3596048b37369bc1556d5f1e4eb0a7d1",
+  "walletSha256": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10",
+  "accounts": {
+    "owner": {
+      "account": "c830d2a2c538188dcd56183dcd1c5335c5336face37c9767c8cb9886d1dbe784",
+      "address": "5GbBwL1PhHfnKh3iG9J5eqzjZ3WB4tpytYvyc33KmtmtFTFp"
+    },
+    "owner/default": {
+      "account": "27e178ea4631b1ab91859ba8a0b6168eb9a75ebc415e337f9299f7e07614217a",
+      "address": "5CxzhnHnFxdMNUfQuUPKdwowvm4Ze5yxqy7LEpEJNopjGWf5"
+    },
+    "miner": {
+      "account": "fc212fe0b87046d53de5abe901d7340a9aa67b204a8a3529cf3df9da7342ff92",
+      "address": "5HmHnMHxAbrpJc6Wt3eGBzEQJ8ruR6iq14m5amr4N4QrN7px"
+    },
+    "miner/default": {
+      "account": "66a293882db15a0f66fa51bea726724534e4304a044bc98e575607b86bdfc68e",
+      "address": "5EPH35Y9rSHbZtbQc8bXo2P3yYn2Pf5cdXosbkCoFjqsayAF"
+    },
+    "trader": {
+      "account": "d9dc09b833f7b7917de91388c67f5f80d2aefbbb84734e7bedf2ba83aef5b0de",
+      "address": "5GzMcWd7gN5FyUkvNQ3PwWBAvgrveWFStKf6b16TdHoJ5DsC"
+    },
+    "trader/default": {
+      "account": "d6037a2a571c47dc599c05ce0088f51f4bfd231b3b1ba7259491f08f631a16ea",
+      "address": "5GuK8vaeu4s23hdMupA549Xpw3JWjFF8j1TdoZaZxD3EGchq"
+    },
+    "entrant": {
+      "account": "58f56dbe9a991d02ba0da11d3c47e0fde25f8095212c332ce775230a6290c30f",
+      "address": "5E5Lyi9EK6MZBTJeoqnXk7yJ1GGvAMamoqg31oDXnYCVUfLy"
+    },
+    "entrant/default": {
+      "account": "73a50af0d416ace9bc953b914989283fdaaea46efcb2fad5a67db77a09249367",
+      "address": "5EgLPgPQjN7p7ctfF1K9WpPhvLivG3FLvZ6KPbqgccjTV3PJ"
+    },
+    "successor": {
+      "account": "1992cc1f7a35e742557250183c0c6202f5bb898ad60c19bf162921d22c772ccc",
+      "address": "5CeEfMu4qUSzUMTBitGiSNDAWGhR72Z1A8drrg1H7ijYFV6K"
+    },
+    "successor/default": {
+      "account": "43ae6fd8792c16a37fc8ee1598eb3f70dbbe02531847eac425bd5c2b35ca6f51",
+      "address": "5DbStE67vWPVe9FeAZGYQv7PQpn2ia9nkK9zVWkcufaiJYUH"
+    }
+  },
+  "funding": {
+    "owner": {
+      "sponsor": "v1",
+      "amount": 1110000000,
+      "block": "0xdb16d9044be49aa806ba7aad83077ad7b1520cb10af5578aa03336f95fafde5c",
+      "extrinsicHash": "0xc5959550654890615914775837071ea1f1ccba3bdd0be48db1e05262f9877ec6"
+    },
+    "miner": {
+      "sponsor": "v1",
+      "amount": 36000000,
+      "block": "0x4d5fb5f9295bb36ab4a95f570d263663ff626f1d208d0845e72bc840d750a797",
+      "extrinsicHash": "0xeacd040e658dcdc9fd8f6e9e2fb42876031ccaddedb17ed9ddb61609f01496bd"
+    },
+    "miner/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xc7b0ce1f8d43c690c25961c1e02762c0d3ae0051ce352407dc718d5b50ffeaa4",
+      "extrinsicHash": "0xc6d608f73d0bde4389ff45cb661db00ec26ccc25c93cf9e8b6b03bdccf299bd2"
+    },
+    "trader": {
+      "sponsor": "v1",
+      "amount": 80000000,
+      "block": "0x2a0bd3eda26dbd1b1dd209161d2b7591a8fd772ef2fc43a28c2069530938bb5d",
+      "extrinsicHash": "0xa0bd60d14a70df7a510b5a737d570974b431685883baedd67eb4568ff69ef4e4"
+    },
+    "entrant": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x8bf11d08d8c92d52cb3a6b21dd833dfc8165314f43cc1674e2f2439d37754d12",
+      "extrinsicHash": "0xd44922d05051580cdd0681bb64d6a3e625919e26e3114dea99159bda2eb10295"
+    },
+    "successor/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xe72db015c084935c9085d8360e7723765cc88987057ffad43384f54a2debb615",
+      "extrinsicHash": "0x5b4fb3d81ac32999c94c2c2b2230a15505ba71e1904e55e4a53676691b6e81f5"
+    }
+  },
+  "cases": {
+    "registerSubnet": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 123,
+      "block": "0x9c7d3db11ff50fa346e08af44a4ed32f2bd32b5592ed9a81f58c1a96fc267a26",
+      "parent": "0x35a59b0b464d81423e3e9a060a520ba3ff91cf19ebabcc6a34f0ff0ccfd0a0bd",
+      "extrinsicHash": "0x4a75217b61b48311e573df1624967b4fe5e0385ffeead7bcb9fb58eca6835221",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 1110000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 109000000,
+        "nonce": 1
+      }
+    },
+    "registerMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 124,
+      "block": "0x019b250aed0ea7abdbf873f8685d9f86c76677176094512126610c0f873df398",
+      "parent": "0x9c7d3db11ff50fa346e08af44a4ed32f2bd32b5592ed9a81f58c1a96fc267a26",
+      "extrinsicHash": "0x7c98ef95c5dac1868a4ce763406b2610ca7cfae5e4c25bd2e15dd2b89492a946",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 36000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 35000000,
+        "nonce": 1
+      }
+    },
+    "setCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 125,
+      "block": "0x1ec1c37e033a628b0fc62c27e8a2a648d13e46d21f57086c3d1958d40755297a",
+      "parent": "0x019b250aed0ea7abdbf873f8685d9f86c76677176094512126610c0f873df398",
+      "extrinsicHash": "0x54dea481b47a4d4e4f47c78ff5fcc2616996617901b429ab6501f1c3952959cb",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 109000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 108000000,
+        "nonce": 2
+      }
+    },
+    "start": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 126,
+      "block": "0x3644252703659a57d5c3e8c9b9d7280b06b21443c6a537baf6ef760481459140",
+      "parent": "0x1ec1c37e033a628b0fc62c27e8a2a648d13e46d21f57086c3d1958d40755297a",
+      "extrinsicHash": "0x61a5048662b6d3bd6cd48d28171aeb1f7e97ef8842cb4817bf9dd3adde71945e",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 108000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 107000000,
+        "nonce": 3
+      }
+    },
+    "fundedAsk": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 157,
+      "block": "0x8756d07e5afc94ca2a194569941d194f2fd402cbeeda275cbe2e8cfbcebffc07",
+      "parent": "0x019036061aa5022327d49742632b0fa04bcbda9518d0d53dcf84f8ea3a04a52a",
+      "extrinsicHash": "0xa4b4ce26bae83e020199db98806b9df1cf2ce9cd3104d2faea1b6385eff9f7d0",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 107000000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 106000000,
+        "nonce": 4
+      }
+    },
+    "buyAndStake": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 158,
+      "block": "0xd42338d19b58651a5d0548025adda626925626871c269920a84949067bb3f005",
+      "parent": "0x8756d07e5afc94ca2a194569941d194f2fd402cbeeda275cbe2e8cfbcebffc07",
+      "extrinsicHash": "0xd9c55f46e509bf708bd6b1aff4de7db1d2bd4329aa36f7d421ed68e10efb308e",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 69000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "origin": {
+          "deposited": "0",
+          "earned": "0",
+          "max_partial": 0,
+          "shares": "0",
+          "stake": 0,
+          "withdrawn": "0"
+        },
+        "destination": {
+          "deposited": "0",
+          "earned": "0",
+          "max_partial": 0,
+          "shares": "0",
+          "stake": 0,
+          "withdrawn": "0"
+        }
+      },
+      "stateAfter": {
+        "origin": {
+          "deposited": "10000000",
+          "earned": "0",
+          "max_partial": 9999999,
+          "shares": "136497908013909216992879048",
+          "stake": 9999999,
+          "withdrawn": "0"
+        },
+        "destination": {
+          "deposited": "0",
+          "earned": "0",
+          "max_partial": 0,
+          "shares": "0",
+          "stake": 0,
+          "withdrawn": "0"
+        }
+      }
+    },
+    "partial": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 159,
+      "block": "0xe66ab4ec85d1973672a2176a52255567c83bc42a0b8546bc030ef5d44f158bd5",
+      "parent": "0xd42338d19b58651a5d0548025adda626925626871c269920a84949067bb3f005",
+      "extrinsicHash": "0x5e8689088b2721b6b1b19efe9bcaaa41f9e81902c9bee69f9bff10cbb9f67e2f",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 69000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 68000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "origin": {
+          "deposited": "10000000",
+          "earned": "0",
+          "max_partial": 9999999,
+          "shares": "136497908013909216992879048",
+          "stake": 9999999,
+          "withdrawn": "0"
+        },
+        "destination": {
+          "deposited": "0",
+          "earned": "0",
+          "max_partial": 0,
+          "shares": "0",
+          "stake": 0,
+          "withdrawn": "0"
+        }
+      },
+      "stateAfter": {
+        "origin": {
+          "deposited": "10000000",
+          "earned": "0",
+          "max_partial": 5999999,
+          "shares": "81898744808345530195727428",
+          "stake": 5999999,
+          "withdrawn": "4000000"
+        },
+        "destination": {
+          "deposited": "4000000",
+          "earned": "0",
+          "max_partial": 3999999,
+          "shares": "24483854310565137906497096",
+          "stake": 3999999,
+          "withdrawn": "0"
+        }
+      }
+    },
+    "unbacked": {
+      "stage": "client refusal",
+      "signer": "entrant",
+      "error": "siltcli: this coldkey has no redeemable alpha staked on the origin hotkey",
+      "fee": 0,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "beforeBlock": "0xe66ab4ec85d1973672a2176a52255567c83bc42a0b8546bc030ef5d44f158bd5",
+      "afterBlock": "0xe66ab4ec85d1973672a2176a52255567c83bc42a0b8546bc030ef5d44f158bd5"
+    },
+    "remainder": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 160,
+      "block": "0x2065897c5f1d25471b5dec618f373c0a6d8ceefb82cdbab68f11afb7910f77ea",
+      "parent": "0xe66ab4ec85d1973672a2176a52255567c83bc42a0b8546bc030ef5d44f158bd5",
+      "extrinsicHash": "0xae8b6821e64bbcbb0948204387d9d2def849093c6e888cad49c1671bb1bb2e7c",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 68000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 67000000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "origin": {
+          "deposited": "10000000",
+          "earned": "0",
+          "max_partial": 5999999,
+          "shares": "81898744808345530195727428",
+          "stake": 5999999,
+          "withdrawn": "4000000"
+        },
+        "destination": {
+          "deposited": "4000000",
+          "earned": "0",
+          "max_partial": 3999999,
+          "shares": "24483854310565137906497096",
+          "stake": 3999999,
+          "withdrawn": "0"
+        }
+      },
+      "stateAfter": {
+        "origin": {
+          "deposited": "10000000",
+          "earned": "0",
+          "max_partial": 0,
+          "shares": "0",
+          "stake": 0,
+          "withdrawn": "9999999"
+        },
+        "destination": {
+          "deposited": "9999999",
+          "earned": "0",
+          "max_partial": 9999998,
+          "shares": "61209629655449267124958263",
+          "stake": 9999998,
+          "withdrawn": "0"
+        }
+      }
+    }
+  },
+  "finality": {
+    "height": 160,
+    "block": "0x2065897c5f1d25471b5dec618f373c0a6d8ceefb82cdbab68f11afb7910f77ea",
+    "signedParent": "0xe66ab4ec85d1973672a2176a52255567c83bc42a0b8546bc030ef5d44f158bd5",
+    "prepare": {
+      "392fa7596c389aa18a06d5482515420e57e4d8faadd708163f9296e74f1c161a": 65,
+      "dd1da460cbd698ca12d05f5f16950c015121674d62b5ed0e6d3ba9d1c8c63782": 65,
+      "b6dc7923d3f63588f501e2f01d0929f12459c8a0a5c01e9ae91929d6d8d54302": 65
+    },
+    "commit": {
+      "392fa7596c389aa18a06d5482515420e57e4d8faadd708163f9296e74f1c161a": 65,
+      "b6dc7923d3f63588f501e2f01d0929f12459c8a0a5c01e9ae91929d6d8d54302": 65,
+      "b5c09ad295e43cd5e2ca182c8ddd9ecf35def5aa11e46f5fcbb563a30a6f32bb": 65,
+      "dd1da460cbd698ca12d05f5f16950c015121674d62b5ed0e6d3ba9d1c8c63782": 65
+    }
+  },
+  "passed": true
+}

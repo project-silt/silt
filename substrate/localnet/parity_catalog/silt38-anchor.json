@@ -1,0 +1,11 @@
+{
+  "height": 92,
+  "block": "0x3d3a86d90f7aaabab2b132621df406a296e69a448e3bc11075aa09f8dd311d55",
+  "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+  "spec": 38,
+  "fee": 100000,
+  "stateRoot": "0x7e63ac4cbbf55527a75cd6860bd67e52e896b026379e33c0f49bb8b9214938c5",
+  "upgradeInclusions": 0,
+  "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+  "wrappedMetadataSha256": "ae3380ac36328c994b7834f4f40aed9cb7d91a217c29030fc3d80e46d9f0a91f"
+}

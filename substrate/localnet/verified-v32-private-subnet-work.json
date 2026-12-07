@@ -1,0 +1,39 @@
+{
+  "runtime": "silt-pq",
+  "version": 32,
+  "genesis": "0x74b5304f55ee9738455b24462e5bdbb3c3cff6ba545b648300c787fbee397d46",
+  "netuid": 1,
+  "finalizedRoster": {
+    "height": 45,
+    "hash": "0x6dfb09997c18088af0e96e87008b69a6854bc9dce6e3f201bf39fc793659d00a",
+    "minerUid": 1,
+    "graderUid": 0,
+    "graderPermitted": true
+  },
+  "work": {
+    "task": "add 2 and 3",
+    "answer": "5",
+    "requestAndResponseVerified": true,
+    "replayRejectedAfterVerifierReopen": true
+  },
+  "commit": {
+    "height": 46,
+    "block": "0xe460d799d73bf715e94aaade35134b443280c4592d332baf8436c623efe73a65",
+    "publicFields": [
+      "epoch",
+      "hash",
+      "height"
+    ]
+  },
+  "reveal": {
+    "height": 54,
+    "block": "0x8d1b78f3652fc94cdef9f0519d431def927a8b254f9fab90f5418908b693834f",
+    "weights": [
+      [
+        1,
+        65535
+      ]
+    ],
+    "remainingCommitments": 0
+  }
+}

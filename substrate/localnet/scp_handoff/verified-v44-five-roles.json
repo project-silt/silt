@@ -1,0 +1,40 @@
+{
+  "scope": "private v44 SDK, synthetic graded work, amounts in grains",
+  "genesis": "0x1c852128d04b6cd4344e930efda39ce0e035f7dadb0bd274cdb506c8bda97cf3",
+  "asset": "LOAD",
+  "netuid": 1,
+  "height": 400029,
+  "block": "0x4ba4bea121bb1625588fc533fad23e5ddc7a9f079e0211522ae8f6f04ba99492",
+  "owner": {
+    "account": "76f3832f3e96fb0bb32256a0017e21314c1dac5872434a50d0be6e7d3bce29ab",
+    "epochReward": 180000000
+  },
+  "miner": {
+    "account": "03f6b7de853ef78fd70418e8472ecf512355782a1ba80d98f1622d8f2c7895bf",
+    "hotkey": "054c95540fdb3ea2f7d5edf9894bb90ea02ad1ddd064c909f51ee4575fc3b45e",
+    "miningReward": 410000000
+  },
+  "validator": {
+    "account": "078e4107643c049552823c9550d7fcd6c75f0220f5601bedfba05bc8bd4bac0d",
+    "hotkey": "0b14c2c3ad7dbb4b26ddf0279bd0a1ef01869b895070d959112c5da363102346",
+    "gradedAt": 400027,
+    "grossDividend": 12755594
+  },
+  "staker": {
+    "account": "0cec4ee1ecb5a986bd8812d0f3b525890e8dfcbbd9d61496fa6dd1121e97dc6e",
+    "deposited": 10000000,
+    "position": {
+      "deposited": "10000000",
+      "earned": "7686938",
+      "max_partial": 17686938,
+      "shares": "184467440737095516160000000",
+      "stake": 17686938,
+      "withdrawn": "0"
+    }
+  },
+  "nodeOperator": {
+    "account": "0e66ca51559c276abfb459fc745db5ca8b0d2f688b7161bd540effec491abc9d",
+    "voteHeight": 400026,
+    "siltPayout": 2501000
+  }
+}

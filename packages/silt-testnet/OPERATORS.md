@@ -92,6 +92,8 @@ python3 silt_operator.py compare operator-a-evidence.json operator-b-evidence.js
 
 Export after the handoff and again after the first session election. Add `--height H` for a finalized subnet registration, payout, trade, refund or fee event you want the reviewer to check. The report includes public identity, build and spec hashes, selected canonical headers, elected committees, actual certificate signers and issuance. Two valid signature bundles may differ for the same finalized header. The comparison checks the shared height hashes, state roots and first payout. Keep each operator’s original file and checksum and identify who produced it separately.
 
+Each newly initialized home has a random public evidence-source ID. Obtain one report per node. The comparator checks every height seen by two or more reports, including optional heights that a third node omitted. It rejects duplicate reports, repeated source IDs or signing accounts, duplicate heights and blocks above a report's stated finalized tip. For older homes, identical observer exports can be indistinguishable. Include different additional finalized heights in independently collected reports if needed. File comparison alone cannot establish who controlled the machines.
+
 Share the public evidence, candidate manifests, workload transaction IDs and observations requested in [the review record](REVIEW.md). Keep `operator.key`, `control.token`, the node database and the voting journal in your private home. The independent-operator test requires actual separate operators to run this procedure.
 
 ## Run a subnet or offer a service

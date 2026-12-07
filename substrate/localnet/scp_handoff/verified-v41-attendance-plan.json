@@ -1,0 +1,32 @@
+{
+  "configured": 400024,
+  "cancelled": 400026,
+  "firstReserved": 62525000,
+  "cap": 100000000,
+  "refunded": 100000000,
+  "walletProof": {
+    "account": "3f6681762121822ec174f8801cc16e33951970d423c1f68fcd1119a87f477e85",
+    "after": 99973401200000,
+    "before": 99973188575000,
+    "block": "0xb28a767e9d21e2fe86fef3d9b0d718f09bd498245f99594b658f408c11deab03",
+    "bondedAt": 400000,
+    "credited": 250100000,
+    "height": 400025,
+    "liquid": 212625000,
+    "nextEscrow": 250000000,
+    "paidHeight": 400024,
+    "parent": "0xaf8d1225302418635d1179dbc36fe0deac9aef11577da14d3387f406fdbdd90a",
+    "parentEscrow": 250100000,
+    "reserved": 37475000,
+    "signers": 1
+  },
+  "fee": 100000,
+  "grossAtCancellation": 250000000,
+  "checkedFreeBalance": true,
+  "obsoleteSignedCallsRejected": {
+    "bond": "Invalid Transaction",
+    "nominate": "Invalid Transaction",
+    "auto-restake": "Invalid Transaction"
+  },
+  "rejectedCallsLeftNonceAndBalanceUnchanged": true
+}

@@ -2,15 +2,18 @@
 import hashlib
 import struct
 
-from sdk_wallet import MAX_EXTRINSIC_BYTES, extrinsic_bytes, normalize_hash, require
+from sdk_wallet import local, scp_wallet_state, supports_bonded_reads, supports_runtime, MAX_EXTRINSIC_BYTES, extrinsic_bytes, iter_storage_pages, normalize_hash, require
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Params").
 PARAMS_KEY = "0x0934b225d29c10c315cd2a2b1fea992b9a6912ecfeb5c6102fecac8201de0a8f"
+# FRAME storage key for SiltTransactions.MinLaunchValidators (optional u32).
+MIN_LAUNCH_KEY = "0xb2e33f60c174ac12e7b4c0ddbb3d5f587fc0d9f5c3694930deabc5fa70870e68"
 # SiltStake.Claims is a Blake2_128Concat map from rotated signing key to its owning stash.
 CLAIMS_PREFIX = "0x61a3bae22957dc8798f9a6d0137886b09c5d795d0297be56027a4b2464e33397"
 PARAMS = struct.Struct("<IIIHIQQI")
 SIGNING_WINDOW = 4
-MATURITY_WINDOW = 8
+# Silt.Immature maps Twox64Concat<u32 unlock height> to (AccountId32, u64 grains).
+IMMATURE_PREFIX = "0x0934b225d29c10c315cd2a2b1fea992be89521675525f9f1dc8027175510bed4"
 
 
 def silt_amount(grains):
@@ -136,37 +139,150 @@ def signing_evidence(chain, final_height, final_block, signer):
 
 
 def pending_rewards(chain, account, height, block, maturity, terminal):
-    # The queue is indexed by unlock height. Bound cost for public networks with long maturity.
-    last_possible = min(height, terminal if terminal is not None else height) + maturity
-    through = min(height + MATURITY_WINDOW, last_possible, 0xffffffff)
+    # Scan existing entries only: a large maturity at launch can still have just one payout.
+    first = max(height + 1, maturity + 1)
+    last_mined = min(height, terminal) if terminal is not None else height
+    last = min(last_mined + maturity, 0xffffffff)
     pending = []
-    for unlock in range(height + 1, through + 1):
-        row = chain.query({"Maturity": {"height": unlock}}, block)
-        if row and bytes(row[0]).hex() == account:
-            pending.append({"height": unlock, "grains": row[1]})
-    complete = through >= min(last_possible, 0xffffffff)
-    return {"immatureGrains": sum(row["grains"] for row in pending) if complete else None,
-            "nextMaturityHeight": pending[0]["height"] if pending else None,
-            "pendingRewards": pending, "maturityScanComplete": complete,
-            "maturityCheckedThrough": max(through, height)}
+    if first <= last:
+        seen = set()
+        for page in iter_storage_pages(chain.call, block, "Silt.Immature", IMMATURE_PREFIX, page_size=128):
+            for key, value in page:
+                suffix = bytes.fromhex(key[len(IMMATURE_PREFIX):])
+                require(len(suffix) == 12, "invalid mining reward storage key")
+                unlock = int.from_bytes(suffix[8:], "little")
+                require(first <= unlock <= last and unlock not in seen, "invalid mining reward unlock height")
+                seen.add(unlock)
+                data = Scale(value, byte_limit=40)
+                miner, grains = data.take(32).hex(), data.number(8)
+                data.finish()
+                require(grains > 0, "invalid zero mining reward")
+                if miner == account:
+                    pending.append({"height": unlock, "grains": grains})
+            if len(seen) == last - first + 1:
+                break
+    pending.sort(key=lambda row: row["height"])
+    next_unlock = pending[0] if pending else None
+    return {"immatureGrains": sum(row["grains"] for row in pending),
+            "nextMaturityHeight": next_unlock["height"] if next_unlock else None,
+            "nextMaturityGrains": next_unlock["grains"] if next_unlock else None,
+            "pendingRewards": pending, "maturityScanComplete": True,
+            "maturityCheckedThrough": max(height, last)}
+
+
+# StorageValue aliases hash their verbatim item name for both halves of each key.
+VOTING_ROSTER = "0x" + "60e157355048e5285c9250d1afa73ff1" * 2
+VOTE_CREDITS = "0x" + "872a6cc332efb52b57b8b405c53c778c" * 2
+
+
+def bonded_status(chain, block, height, account, *, runtime_version=43):
+    raw = chain.call("state_getStorage", VOTING_ROSTER, block)
+    credits = chain.call("state_getStorage", VOTE_CREDITS, block) if raw is not None and account is not None else None
+    rotation = {}
+    if runtime_version == 45 and account is not None and raw is not None:
+        keys = local(chain.wallet, "scp-rotation-account-keys", account)
+        require(len(keys) == 7, "wallet returned incomplete voting key storage paths")
+        for name, key in zip(("votingChange", "currentVotingKey", "votingOwner"), keys[4:]):
+            rotation[name] = chain.call("state_getStorage", key, block)
+    return decode_bonded_status(raw, credits, height, account, runtime_version=runtime_version, rotation=rotation)
+
+
+def decode_bonded_status(raw, credits, height, account, *, runtime_version=43, rotation=None):
+    if raw is None:
+        require(height <= 400000, "missing bonded voting roster after handoff")
+        return None
+    data = Scale(raw)
+    data.flag()  # Founding roster marker precedes the vector in SCALE.
+    owners = set()
+    for _ in range(data.length(128)):
+        require(data.length(1952) == 1952, "invalid bonded voting key")
+        public = bytes(data.take(1952))
+        owner = hashlib.sha384(b"silt-ml-dsa-65-account-v9\0" + public).digest()[:32].hex()
+        require(owner not in owners, "duplicate voting account")
+        owners.add(owner)
+    data.finish()
+    require(owners, "empty voting roster")
+    result = {"nextHeight": height + 1, "eligibleAccounts": len(owners),
+              "requiredVotes": 2 * len(owners) // 3 + 1}
+    if account is not None:
+        voting_id = account
+        if runtime_version == 45:
+            require(rotation is not None, "missing account rotation state")
+            selected = rotation.get("currentVotingKey")
+            if rotation.get("votingChange"):
+                change = Scale(rotation["votingChange"])
+                at = change.number(4)
+                require(change.length(1952) == 1952, "invalid scheduled voting key")
+                upcoming = bytes(change.take(1952))
+                change.finish()
+                result["votingKeyActivationHeight"] = at
+                if at <= height + 1:
+                    voting_id = hashlib.sha384(b"silt-ml-dsa-65-account-v9\0" + upcoming).digest()[:32].hex()
+                    selected = None
+            if selected:
+                data = Scale(selected)
+                require(data.length(1952) == 1952, "invalid current voting key")
+                voting_id = hashlib.sha384(b"silt-ml-dsa-65-account-v9\0" + bytes(data.take(1952))).digest()[:32].hex()
+                data.finish()
+            result["nextVotingKeyId"] = voting_id
+            if rotation.get("votingOwner"):
+                result["votingForAccount"] = normalize_hash(rotation["votingOwner"])[2:]
+        result["accountEligible"] = voting_id in owners
+        if credits is not None:
+            data = Scale(credits)
+            paid_at = data.number(4)
+            require(paid_at <= height, "vote credit is from a future height")
+            entries = {}
+            for _ in range(data.length(128)):
+                who, grains = data.take(32).hex(), data.number(8)
+                require(who not in entries, "duplicate vote credit")
+                entries[who] = grains
+            data.finish()
+            if paid_at == height:
+                result.update(paidAt=paid_at, voteHeight=paid_at - (3 if runtime_version in (44,45) else 1),
+                              grossVoteRewardGrains=entries.get(account, 0))
+    return result
 
 
 def status(chain, account_hex=None):
     final_height, final_block = chain.head(finalized=True)
     best_height, best_block = chain.head(finalized=False)
-    version = chain.call("state_getRuntimeVersion", final_block)
-    require(version["specName"] == "silt-sdk" and version["specVersion"] == 10,
-            "siltcli status requires the v10 Silt SDK runtime")
-    state = consensus(chain, final_block)
+
+    def read_state(at):
+        version = chain.call("state_getRuntimeVersion", at)
+        require(supports_runtime(version) or supports_bonded_reads(version),
+                "unsupported Silt runtime for status")
+        return version, consensus(chain, at)
+
     # Show provisional PoW rewards and bonds before checkpoints. Regular PoS reads finalized state.
     height, block = final_height, final_block
-    if not state["pos"] and best_height > final_height:
-        candidate = consensus(chain, best_block)
+    try:
+        version, state = read_state(final_block)
+    except ValueError as error:
+        # A long mining launch can retain the finalized header while pruning its runtime state.
+        if best_height <= final_height or "state already discarded" not in str(error).lower():
+            raise
+        state = None
+    if best_height > final_height and (state is None or not state["pos"]):
+        tip_version, candidate = read_state(best_block)
         if not candidate["pos"]:
-            height, block, state = best_height, best_block, candidate
+            height, block, version, state = best_height, best_block, tip_version, candidate
+        elif state is None:
+            raise ValueError("the finalized state has been pruned. Use an RPC node that retains finalized "
+                             "state to check staking status.")
     params = launch_params(chain, block)
+    scp = scp_wallet_state(chain, version, block, bytes.fromhex(normalize_hash(account_hex)[2:]) if account_hex else bytes(32))
+    private_scp = scp["active"]
+    launch_count = state["minSigners"]
+    if not private_scp and version["specVersion"] >= 28:
+        stored = chain.call("state_getStorage", MIN_LAUNCH_KEY, block)
+        if stored is not None:
+            field = Scale(stored)
+            launch_count = field.number(4)
+            field.finish()
+            require(state["minSigners"] <= launch_count <= params["seats"], "invalid founding validator count")
     result = {"chain": chain.call("system_chain"), "genesis": chain.genesis,
-              "phase": "PoS" if state["pos"] else "PoW",
+              "phase": ("SCP" if private_scp else "PoS") if state["pos"] else "PoW",
               "best": {"height": best_height, "hash": best_block},
               "finalized": {"height": final_height, "hash": final_block},
               "snapshot": {"height": height, "hash": block, "finalized": block == final_block},
@@ -177,12 +293,28 @@ def status(chain, account_hex=None):
               "nextMiningDifficulty": state["nextDifficulty"] if not state["pos"] else None,
               **params,
               "electedCount": len(state["committee"]), "minSigners": state["minSigners"],
+              "minimumLaunchValidators": launch_count,
               "minSigningStakeGrains": state["minSigningStakeGrains"], "account": None,
               "signing": None}
+    if private_scp and supports_bonded_reads(version):
+        account_id = normalize_hash(account_hex)[2:] if account_hex else None
+        result["bondedVoting"] = bonded_status(chain, block, height, account_id, runtime_version=version["specVersion"])
+    if private_scp:
+        result["handoff"] = "SCP"
+        for key in ("seats", "minimumBondGrains", "electedCount", "minSigners", "minimumLaunchValidators",
+                    "minSigningStakeGrains", "firstElectionHeight", "earliestElectionHeight"):
+            result.pop(key)
     if account_hex is not None:
         account = normalize_hash(account_hex)[2:]
         funds = chain.query({"Account": {"account": list(bytes.fromhex(account))}}, block)
         stake = funds["stake"]
+        if private_scp:
+            result["account"] = dict(id=account, freeGrains=funds["free"], bondedGrains=stake["bonded"],
+                nominatedGrains=stake["nomination"][0] if stake["nomination"] else 0,
+                **pending_rewards(chain, account, height, block, params["maturityBlocks"], state["terminalMiningHeight"]))
+            if version["specVersion"] >= 41:
+                result["account"].update(attendanceBondedAt=scp["bonded_at"], attendancePurchasePlan=scp["attendance_plan"])
+            return result
         key = bytes(stake["signing_key"]).hex()
         require(len(key) == 64, "invalid signing account")
         owner = account
@@ -194,26 +326,54 @@ def status(chain, account_hex=None):
                 owner = normalize_hash(claim)[2:]
         elected = key in state["committee"] and owner == account
         result["account"] = {"id": account, "signingKey": key, "freeGrains": funds["free"],
+                             "nextSigningKey": bytes(stake["next_key"]).hex() if stake.get("next_key") else None,
                              "bondedGrains": stake["bonded"],
                              "nominatedGrains": stake["nomination"][0] if stake["nomination"] else 0,
                              "eligible": stake["bonded"] >= params["minimumBondGrains"] and stake["suspended_until_generation"] is None,
                              "elected": elected, "signingFor": owner if owner != account else None,
                              "electedBackingGrains": state["committee"][key] if elected else 0,
                              **pending_rewards(chain, account, height, block, params["maturityBlocks"], state["terminalMiningHeight"])}
-        result["signing"] = signing_evidence(chain, final_height, final_block, key)
+        if not private_scp:
+            result["signing"] = signing_evidence(chain, final_height, final_block, key)
     return result
 
 
 def format_status(report):
     snap, best, final = report["snapshot"], report["best"], report["finalized"]
     lines = [f"{report['chain']}  |  {report['phase']}",
+             f"Genesis hash    {report['genesis']}",
              f"Best block {best['height']}   Finalized block {final['height']}",
              f"Finalized hash  {final['hash']}"]
+    if report.get("handoff") == "SCP":
+        end = report["earliestTerminalHeight"]
+        lines.append(f"Last mining block {end}. SCP quorum certificates finalize blocks from {end + 1}.")
+        roster = report.get("bondedVoting")
+        if roster:
+            lines.append(f"Votes required at {roster['nextHeight']}  {roster['requiredVotes']} of {roster['eligibleAccounts']}")
+            if "accountEligible" in roster:
+                lines.append("Account eligible for the next vote  " + ("Yes" if roster["accountEligible"] else "No"))
+            if "grossVoteRewardGrains" in roster:
+                lines.append(f"Vote reward for {roster['voteHeight']}  {silt_amount(roster['grossVoteRewardGrains'])} gross")
+        if report["account"]:
+            acct = report["account"]
+            lines.append(f"Wallet  {report.get('address') or acct['id']}")
+            lines.append(f"Free balance  {silt_amount(acct['freeGrains'])}")
+            if "attendanceBondedAt" in acct:
+                bonded_at = acct["attendanceBondedAt"]
+                lines.append(f"SCP attendance  Bonded at block {bonded_at}" if bonded_at is not None else "SCP attendance  Not enrolled")
+            if acct["bondedGrains"] or acct["nominatedGrains"]:
+                lines.append(f"Legacy bond {silt_amount(acct['bondedGrains'])}   Nominations {silt_amount(acct['nominatedGrains'])}")
+            if acct["immatureGrains"]:
+                lines.append(f"Pending mining rewards  {silt_amount(acct['immatureGrains'])}")
+        return "\n".join(lines)
     if not snap["finalized"]:
         lines.append(f"Account and election state at provisional mined tip {snap['height']}.")
     first, end = report["firstElectionHeight"], report["terminalMiningHeight"]
     if first is None:
         lines.append(f"Waiting for the first funded election (earliest block {report['earliestElectionHeight']}).")
+        if report["minimumLaunchValidators"] != report["minSigners"]:
+            lines.append(f"Launch needs {report['minimumLaunchValidators']} elected validators. "
+                         f"Checkpoints need at least {report['minSigners']} signers and sufficient backing.")
     elif report["phase"] == "PoW":
         lines.append(f"First election at block {first}. Terminal mining block {end}.")
     else:
@@ -223,19 +383,15 @@ def format_status(report):
     if not acct:
         return "\n".join(lines)
     lines.extend([f"Wallet     {report.get('walletName') or 'Selected account'}  {report.get('address') or acct['id']}",
-                  f"Spendable  {silt_amount(acct['freeGrains'])}",
+                  f"Free balance  {silt_amount(acct['freeGrains'])}",
                   f"Bonded     {silt_amount(acct['bondedGrains'])}  (minimum {silt_amount(report['minimumBondGrains'])})"])
     if acct["nominatedGrains"]:
         lines.append(f"Nominated  {silt_amount(acct['nominatedGrains'])}")
     pending = acct["pendingRewards"]
+    if pending or report["phase"] == "PoW":
+        lines.append(f"Pending mining rewards  {silt_amount(acct['immatureGrains'])}")
     if pending:
-        lines.append(f"Mining rewards awaiting maturity  {silt_amount(sum(r['grains'] for r in pending))} "
-                     f"(next unlock at block {pending[0]['height']})")
-    elif report["phase"] == "PoW":
-        lines.append("Mining rewards awaiting maturity  0 SILT" if acct["maturityScanComplete"]
-                     else "No mining rewards in the inspected unlock window.")
-    if not acct["maturityScanComplete"]:
-        lines.append(f"Mining reward lookup covers unlocks through block {acct['maturityCheckedThrough']}.")
+        lines.append(f"Next mining reward unlock  {silt_amount(pending[0]['grains'])} at block {pending[0]['height']}")
     election = "Not elected"
     if acct["elected"]:
         election = "Elected"
@@ -244,6 +400,10 @@ def format_status(report):
     lines.append(f"Validator  {election}")
     if acct["signingFor"]:
         lines.append(f"Signing key for elected validator  {acct['signingFor']}")
+    if acct["signingKey"] != acct["id"] or acct.get("nextSigningKey"):
+        lines.append(f"Active validator key  {acct['signingKey']}")
+    if acct.get("nextSigningKey"):
+        lines.append(f"Queued validator key  {acct['nextSigningKey']}")
     sig = report["signing"]
     if sig["observed"]:
         evidence = f"observed at finalized block {sig['lastObservedHeight']} ({', '.join(sig['phases'])})"

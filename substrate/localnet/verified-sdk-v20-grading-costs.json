@@ -1,0 +1,47 @@
+{
+  "blocks": [
+    {
+      "declaredProofBytes": 651319,
+      "declaredRefTimePs": 96914214000,
+      "height": 15,
+      "importSamplesNs": [
+        9307292,
+        17480875,
+        18562750,
+        18869125,
+        23604833,
+        24137458,
+        24833209
+      ],
+      "operation": "secondary grade",
+      "proofBytes": 282935,
+      "stateRoot": "0x4e86a1f0ddae50fd26a1ab77092e6522e6fcf8b765b05025f112f199c928cc3d",
+      "wireBytes": 11708
+    },
+    {
+      "declaredProofBytes": 188062,
+      "declaredRefTimePs": 54576494000,
+      "height": 16,
+      "importSamplesNs": [
+        5869000,
+        5896500,
+        9270708,
+        9282666,
+        9290291,
+        12163541,
+        13020125
+      ],
+      "operation": "child graph",
+      "proofBytes": 76789,
+      "stateRoot": "0x2fa32ce7be95dfcf9dc899f5a033d4cd02d795b5dd48819156477546f23d1a86",
+      "wireBytes": 10902
+    }
+  ],
+  "maxLinksPerParent": 5,
+  "mechanisms": 2,
+  "productionWasmSha256": "b4f24e7a23656d414a4aa60b01976a86df4d88c7142bec19fd81034f40a7087a",
+  "scope": "Production Wasm authored and independently imported two ordinary signed NPoS blocks after a synthetic populated subnet snapshot, single signer, warm in-memory trie",
+  "subnetUids": 256,
+  "imageId": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "fixtureSha256": "765cc53f393b00558f63b2c83960fd966e040510452eb09ebebf508d139e8fbe"
+}

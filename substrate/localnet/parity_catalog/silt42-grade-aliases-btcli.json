@@ -1,0 +1,1688 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "cli": "11.3.8",
+  "netuid": 2,
+  "commands": {
+    "misc weights delegate set": {
+      "command": [
+        "misc",
+        "weights",
+        "delegate",
+        "set",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      ],
+      "after": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+      "height": 96,
+      "hash": "0x6cc77a3a26141c6778d333d9a6fe925b686beead83c848d13566a872459bf976",
+      "index": "96-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "utils weights delegate set": {
+      "command": [
+        "utils",
+        "weights",
+        "delegate",
+        "set",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      ],
+      "after": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+      "height": 105,
+      "hash": "0xff50d493dc6158fa929d985535cb4daeaa62dc624d95400c95ef90611f0fbd78",
+      "index": "105-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "weight delegate set": {
+      "command": [
+        "weight",
+        "delegate",
+        "set",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      ],
+      "after": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+      "height": 114,
+      "hash": "0x322d164702ce17ab6b8c07e8f72cc6b7e4b6d0cb0dc84d0ff6f5c5f3cca68b5b",
+      "index": "114-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "weights delegate set": {
+      "command": [
+        "weights",
+        "delegate",
+        "set",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      ],
+      "after": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+      "height": 122,
+      "hash": "0x5adf93b46df6b804e694bddb1b6baa7dba1314359d9d9520ef57c56406946b87",
+      "index": "122-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "wt delegate set": {
+      "command": [
+        "wt",
+        "delegate",
+        "set",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      ],
+      "after": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+      "height": 131,
+      "hash": "0xfa3b72771ace103c1bcb496b7d8074fdb6b18f46dd9c4036527cf565af445f0d",
+      "index": "131-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx set-mech-weight-delegate": {
+      "command": [
+        "tx",
+        "set-mech-weight-delegate",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      ],
+      "after": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+      "height": 140,
+      "hash": "0x4d5f440044737c835b7ce2041d4e3c1edc869bbe0ac4e6c4bdcbb71661c1d0e9",
+      "index": "140-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx set_mech_weight_delegate": {
+      "command": [
+        "tx",
+        "set_mech_weight_delegate",
+        "--netuid",
+        "2",
+        "--delegate",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      ],
+      "after": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+      "height": 149,
+      "hash": "0x60c7b8ceedd305ee9dc31678d693952da8c005eecd2b3aef7e325dbe852563e0",
+      "index": "149-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142111,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142111
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142111,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "misc weights delegate clear": {
+      "command": [
+        "misc",
+        "weights",
+        "delegate",
+        "clear",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 157,
+      "hash": "0xf9fbe55bd851d7afcfe5a05ea5bd9da1e44ef1e96a037a1306387a01c17897a6",
+      "index": "157-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "misc weights delegate revoke": {
+      "command": [
+        "misc",
+        "weights",
+        "delegate",
+        "revoke",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 174,
+      "hash": "0xbab80fd3b170db977ac37eb8772e9b75775b34056dfa679f50751e2cdef1ba5f",
+      "index": "174-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "utils weights delegate clear": {
+      "command": [
+        "utils",
+        "weights",
+        "delegate",
+        "clear",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 192,
+      "hash": "0x3727e11c34700edbf1e4cacb40c236a1d4f299233580add0fc9a4722b8dd76a7",
+      "index": "192-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "utils weights delegate revoke": {
+      "command": [
+        "utils",
+        "weights",
+        "delegate",
+        "revoke",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 210,
+      "hash": "0x3f35e120bb0e922cdc797596a820c653a659815d3c0a714ae8d877dc257c786a",
+      "index": "210-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "weight delegate clear": {
+      "command": [
+        "weight",
+        "delegate",
+        "clear",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 230,
+      "hash": "0xa46df20011c16a3f9c3e5786d88814b6f0cb546ad03bf22179e292dfae06f111",
+      "index": "230-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "weight delegate revoke": {
+      "command": [
+        "weight",
+        "delegate",
+        "revoke",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 248,
+      "hash": "0xd99f970b539acda714372f2d37182d82643922826011bfc3762f11f57ce66898",
+      "index": "248-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "weights delegate clear": {
+      "command": [
+        "weights",
+        "delegate",
+        "clear",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 266,
+      "hash": "0xe463060346ecf21a9730d723577de90f9a4eaf11fcff7365a5b3fc538eaf1575",
+      "index": "266-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "weights delegate revoke": {
+      "command": [
+        "weights",
+        "delegate",
+        "revoke",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 283,
+      "hash": "0x47e7e873c206269702edec856d03c5e45a4e2817f0e2f326cea94d2e18cfb60b",
+      "index": "283-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "wt delegate clear": {
+      "command": [
+        "wt",
+        "delegate",
+        "clear",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 299,
+      "hash": "0x49fa1eeb9fea68b79758c0bf1f992241277eed271329d7ddcc797f2d6ce2b6f9",
+      "index": "299-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "wt delegate revoke": {
+      "command": [
+        "wt",
+        "delegate",
+        "revoke",
+        "--netuid",
+        "2"
+      ],
+      "after": null,
+      "height": 317,
+      "hash": "0xd79d347e0fdfec2162972759c39d8d36c100e6e34b16688fe80867b4519b8070",
+      "index": "317-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mech_weight_delegate",
+          "index": "0x07aa"
+        }
+      ],
+      "feeRao": 142095,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 142095
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "MechWeightDelegateSet",
+          "fields": {
+            "netuid": 2,
+            "mecid": 0,
+            "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "delegate": null
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            "actual_fee": 142095,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 568157000,
+                "proof_size": 18118
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "misc weights set": {
+      "command": [
+        "misc",
+        "weights",
+        "set",
+        "--netuid",
+        "2",
+        "--uids",
+        "0",
+        "--weights",
+        "1"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 326,
+      "hash": "0xa6890319af15fd755fbc1555efdd9858dbb189e4e00e801d5c145fdcf3564e33",
+      "index": "326-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "utils weights set": {
+      "command": [
+        "utils",
+        "weights",
+        "set",
+        "--netuid",
+        "2",
+        "--uids",
+        "0",
+        "--weights",
+        "1"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 336,
+      "hash": "0xc27fa8ff9217d9406821c8d8c8a72c911689da11255b23edafe9d7ae2f44c3f9",
+      "index": "336-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "weight set": {
+      "command": [
+        "weight",
+        "set",
+        "--netuid",
+        "2",
+        "--uids",
+        "0",
+        "--weights",
+        "1"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 349,
+      "hash": "0x2628f08a0629403adb6e62d92f9ca217056e912d428fecc85159f906a3a733df",
+      "index": "349-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "weights set": {
+      "command": [
+        "weights",
+        "set",
+        "--netuid",
+        "2",
+        "--uids",
+        "0",
+        "--weights",
+        "1"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 361,
+      "hash": "0xdee4e6a3edcb1506c3aec5e9df235815461601d1d8921f839e053e9e3673e724",
+      "index": "361-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "wt set": {
+      "command": [
+        "wt",
+        "set",
+        "--netuid",
+        "2",
+        "--uids",
+        "0",
+        "--weights",
+        "1"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 370,
+      "hash": "0xb7804f35d45af494c60a95d46d362ff3f1f538e3674b3dc423854d5ebe63b288",
+      "index": "370-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx set-weights": {
+      "command": [
+        "tx",
+        "set-weights",
+        "--netuid",
+        "2",
+        "--uids",
+        "[0]",
+        "--weights",
+        "[1]"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 378,
+      "hash": "0x6539a49486d844a72d7610191fbd2fc08bd8163e3679a28af97147f08c5ea3ce",
+      "index": "378-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx set_weights": {
+      "command": [
+        "tx",
+        "set_weights",
+        "--netuid",
+        "2",
+        "--uids",
+        "[0]",
+        "--weights",
+        "[1]"
+      ],
+      "after": [
+        [
+          0,
+          65535
+        ]
+      ],
+      "height": 387,
+      "hash": "0x7ef873252f511fbecd881a468f04080b511ccb9efb8b8f40f064a3451c467002",
+      "index": "387-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_mechanism_weights",
+          "index": "0x0777"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "WeightsSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1463631430,
+                "proof_size": 28285
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

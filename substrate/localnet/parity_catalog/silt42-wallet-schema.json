@@ -1,0 +1,10 @@
+{
+  "specs": [
+    41,
+    42
+  ],
+  "palletIndex": 2,
+  "callIndex": 1,
+  "reachableTypes": 88,
+  "signedCallSchemaSha256": "a61ccbc3073c6419aab5add4c7348befe22fbd632deb324fa296c2789a6bf9ef"
+}

@@ -1,0 +1,154 @@
+{
+  "engine": "Stellar Core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)",
+  "container_image": "stellar/stellar-core@sha256:eb7a7c81a29b8665c8878d55e1b3979f0d7527426350c4ff258a9c7647ae5c51",
+  "network_id": "f8df06bf516b817e168e9b54d3b601e672c792a8b4e889c54d31332af6f6e814",
+  "threshold": 4,
+  "validator_public_keys": [
+    "GDZDEUP6TIBBEGM4MBMUNP3JLFB3O24QTNKALQZB2AEY5UTH5KCZ43EU",
+    "GA62ISABWSUOV4DCOWKZGQXZPQHBKBZ5PWVLNIDGXEQY4KXZZ653FE6N",
+    "GCSGZBOHQ2H4OCNFPFUCHE2S635IBDAZLITPXE7M6XFLSIEJLWRNQADI",
+    "GCW4EGE7RFKFDIUXRHLJ42TJRSBD2TVBKHHL6MQTSIOSHHNEMOHUIMPV",
+    "GAVCLZ7V4OB3FQMR6W36UF4I4VNXISOWADL7LGN4TONRBPTBGQD773BP"
+  ],
+  "founder_index": 0,
+  "all_online": [
+    {
+      "height": 2,
+      "hash": "ef38d7fa2c194ff908da4b4ac841718a446f498f619fd19e6f5ede6069a6e4d1",
+      "parent": "bb08688ec6b0867cc15560f12262c23aee074ba85b0cb989c27a18dd4ed72265",
+      "observed_by": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 3,
+      "hash": "dcf2ac53e0417aa2040e237344b6c3b6971d2402b3b9a1f5050c1d84fefdb6aa",
+      "parent": "ef38d7fa2c194ff908da4b4ac841718a446f498f619fd19e6f5ede6069a6e4d1",
+      "observed_by": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 4,
+      "hash": "2aabf4681a8e1e05a4c2d9805409a10709973a6cd62af84ec7dde064ec299cd9",
+      "parent": "dcf2ac53e0417aa2040e237344b6c3b6971d2402b3b9a1f5050c1d84fefdb6aa",
+      "observed_by": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "founder_offline": [
+    {
+      "height": 6,
+      "hash": "2a853636c8573bdf8adfbc8af4d600cbaa03b966d80783b3ae3efa1c87517d70",
+      "parent": "f1dd2e87f21da0b340015247e90227f850407ce4a941c2f8821b90c6e4ba5b1a",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 7,
+      "hash": "fb63b10a97531225b0027f363359775fd483d36f60ae4902855a027c5aa5fc4a",
+      "parent": "2a853636c8573bdf8adfbc8af4d600cbaa03b966d80783b3ae3efa1c87517d70",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 8,
+      "hash": "bc632a1dcc75557046afec3c6d1b0d961d37a82203ebb4294f8c0afdff841716",
+      "parent": "fb63b10a97531225b0027f363359775fd483d36f60ae4902855a027c5aa5fc4a",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 9,
+      "hash": "fd1e850feeb9dfe8c7fc64ba2abbf294e3b2b2227b7e18d47fcff393207f6669",
+      "parent": "bc632a1dcc75557046afec3c6d1b0d961d37a82203ebb4294f8c0afdff841716",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 10,
+      "hash": "ee9bc2f24c3f9d83cd91ffb35b8e8355540ae0fcbcaa419c240770a83c460b60",
+      "parent": "fd1e850feeb9dfe8c7fc64ba2abbf294e3b2b2227b7e18d47fcff393207f6669",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "founder_and_second_offline": {
+    "height": 10,
+    "hash": "ee9bc2f24c3f9d83cd91ffb35b8e8355540ae0fcbcaa419c240770a83c460b60",
+    "observed_by": [
+      2,
+      3,
+      4
+    ],
+    "unchanged_seconds": 12
+  },
+  "second_returned_founder_still_offline": [
+    {
+      "height": 11,
+      "hash": "3478e2998e9f3eba5a52ae12d5059afea9f8e8d192e3b841fdfbc18ae40cd253",
+      "parent": "ee9bc2f24c3f9d83cd91ffb35b8e8355540ae0fcbcaa419c240770a83c460b60",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 12,
+      "hash": "9cf5e99a1bd20268ca19cc57ced7af24fafb17af0ce0b521152ae9b3de3aeb07",
+      "parent": "3478e2998e9f3eba5a52ae12d5059afea9f8e8d192e3b841fdfbc18ae40cd253",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "height": 13,
+      "hash": "f3a74cf01c7b6f1e10a2a8326cb9bbea976fd2e035b81a5da2d2721e284fa3ea",
+      "parent": "9cf5e99a1bd20268ca19cc57ced7af24fafb17af0ce0b521152ae9b3de3aeb07",
+      "observed_by": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}

@@ -1,0 +1,741 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "section": "worker",
+  "commands": {
+    "hparams set": {
+      "command": [
+        "hparams",
+        "set",
+        "--netuid",
+        "2",
+        "--name",
+        "serving_rate_limit",
+        "--value",
+        "0"
+      ],
+      "state": 0,
+      "height": 68,
+      "hash": "0x99b333be9b1b4e0fe592e7c8f0f5699fdeac2269d1b8996eda9a9fda8f0d2b9b",
+      "index": "68-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_serving_rate_limit",
+          "index": "0x1303"
+        }
+      ],
+      "feeRao": 117889,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 117889
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ServingRateLimitSet",
+          "fields": [
+            2,
+            0
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 117889,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 471320000,
+                "proof_size": 8410
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx serve-axon": {
+      "command": [
+        "tx",
+        "serve-axon",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8102"
+      ],
+      "state": {
+        "block": 143,
+        "version": 1,
+        "ip": 3221225992,
+        "port": 8102,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "height": 143,
+      "hash": "0x020ea708051c1d22f2fd75109ef01d2684a1258216b14f6bcfebdac504e808fe",
+      "index": "143-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon",
+          "index": "0x0704"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx serve_axon": {
+      "command": [
+        "tx",
+        "serve_axon",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8001"
+      ],
+      "state": {
+        "block": 86,
+        "version": 1,
+        "ip": 3221225992,
+        "port": 8001,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "height": 86,
+      "hash": "0x2dbe2543d995651d3919342a11793b1b10e643e65faf5f296ba19ea2ef42d1f8",
+      "index": "86-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon",
+          "index": "0x0704"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx serve_axon_tls": {
+      "command": [
+        "tx",
+        "serve_axon_tls",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8002",
+        "--certificate",
+        "0x01abababababababababababababababababababababababababababababababab"
+      ],
+      "state": {
+        "block": 95,
+        "version": 1,
+        "ip": 3221225992,
+        "port": 8002,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "height": 95,
+      "hash": "0xd47233f83904243eea14a4e87ed8c39982ecb26a7b01a838cc3599ab716413d2",
+      "index": "95-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon_tls",
+          "index": "0x0728"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12574
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx serve_prometheus": {
+      "command": [
+        "tx",
+        "serve_prometheus",
+        "--netuid",
+        "2",
+        "--ip",
+        "192.0.2.8",
+        "--port",
+        "8003"
+      ],
+      "state": {
+        "block": 102,
+        "version": 1,
+        "ip": 3221225992,
+        "port": 8003,
+        "ip_type": 4
+      },
+      "height": 102,
+      "hash": "0xe79b7dd6bf73a6a7cffde7da63d663183636ecbd9829ce17919670edeb624b28",
+      "index": "102-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_prometheus",
+          "index": "0x0705"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "PrometheusServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 547157000,
+                "proof_size": 12702
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "axon reset": {
+      "command": [
+        "axon",
+        "reset",
+        "--netuid",
+        "2"
+      ],
+      "state": {
+        "block": 113,
+        "version": 0,
+        "ip": 0,
+        "port": 1,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "height": 113,
+      "hash": "0xa430c4f06779e15a4e3b7a8a359f23d6eb5c48b1125bf67821907d19b19af692",
+      "index": "113-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon",
+          "index": "0x0704"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx reset-axon": {
+      "command": [
+        "tx",
+        "reset-axon",
+        "--netuid",
+        "2"
+      ],
+      "state": {
+        "block": 132,
+        "version": 0,
+        "ip": 0,
+        "port": 1,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "height": 132,
+      "hash": "0x218dcfa96c11277833e76c1e58e8f1532477eda8e976bb366d969214e024575e",
+      "index": "132-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon",
+          "index": "0x0704"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "tx reset_axon": {
+      "command": [
+        "tx",
+        "reset_axon",
+        "--netuid",
+        "2"
+      ],
+      "state": {
+        "block": 150,
+        "version": 0,
+        "ip": 0,
+        "port": 1,
+        "ip_type": 4,
+        "protocol": 4,
+        "placeholder1": 0,
+        "placeholder2": 0
+      },
+      "height": 150,
+      "hash": "0x74343ba025b3856770d96ac3c6fa116b726ee3e2d30666f9b6a48092f9b17b51",
+      "index": "150-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.serve_axon",
+          "index": "0x0704"
+        }
+      ],
+      "feeRao": 0,
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ]
+    },
+    "stake remove": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--amount-alpha",
+        "0.01",
+        "--no-mev-shield"
+      ],
+      "state": {
+        "before": 122076378502,
+        "after": 122066378502
+      },
+      "height": 172,
+      "hash": "0x2dab8498fd67a1dbb12b7abdaf770883ee364a1e5cbfe37c6b729e31b00ab095",
+      "index": "172-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.remove_stake_limit",
+          "index": "0x0759"
+        }
+      ],
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 12447285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 6270
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            12447285,
+            9994965,
+            2,
+            5035
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "stake move": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-netuid",
+        "2",
+        "--dest-netuid",
+        "2",
+        "--origin-hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--dest-hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-alpha",
+        "0.01",
+        "--no-mev-shield"
+      ],
+      "state": {
+        "before": 132066378481,
+        "after": 132056378481
+      },
+      "height": 181,
+      "hash": "0x98266e4885e1d4c8f5daef76c4f8944f8644249311a3ed8200f9e69521bb6eac",
+      "index": "181-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.move_stake",
+          "index": "0x0755"
+        }
+      ],
+      "feeRao": 388381,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 388381
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            12655097,
+            10000000,
+            2,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            12655097,
+            10000000,
+            2,
+            0
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeMoved",
+          "fields": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2,
+            12655097
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 388381,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3093833000,
+                "proof_size": 10959
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "complete": true
+}

@@ -1,0 +1,357 @@
+{
+  "scope": "Two initial local rehearsals stopped on a positive-miner-incentive assertion. The CLI inclusion heights and finalized primary terms were preserved in their failure logs. This observation contains the amounts retained by those assertions.",
+  "image": "sha256:33625b749773571a6db688295a81347bfde99b865e4d45f5412dd922797b5270",
+  "activityCutoffBlocks": 24,
+  "servingLimitBlocks": 50,
+  "unit": "alpha grains",
+  "participantFields": [
+    "mining",
+    "dividend"
+  ],
+  "runs": [
+    {
+      "entry": "checkout",
+      "through": 173,
+      "primaryCommit": 126,
+      "primaryReveal": 138,
+      "secondaryReveal": 162,
+      "ageFromPrimaryCommit": 47,
+      "minerUid1": [
+        0,
+        206993609
+      ],
+      "validatorUid2": [
+        0,
+        248626666
+      ],
+      "primaryTerms": {
+        "burned": 0,
+        "dividend_budget": 615009385,
+        "metrics": [
+          {
+            "dividends": 0,
+            "emission": 318778219,
+            "incentive": 0,
+            "validator_trust": 0
+          },
+          {
+            "dividends": 0,
+            "emission": 413987218,
+            "incentive": 0,
+            "validator_trust": 0
+          },
+          {
+            "dividends": 0,
+            "emission": 497253330,
+            "incentive": 0,
+            "validator_trust": 0
+          }
+        ],
+        "miner_budget": 615009385,
+        "payouts": [
+          [
+            [
+              117,
+              201,
+              251,
+              10,
+              157,
+              216,
+              127,
+              214,
+              252,
+              29,
+              102,
+              83,
+              72,
+              16,
+              224,
+              195,
+              21,
+              44,
+              220,
+              154,
+              168,
+              83,
+              171,
+              46,
+              252,
+              42,
+              106,
+              252,
+              115,
+              189,
+              183,
+              109
+            ],
+            0,
+            159389110
+          ],
+          [
+            [
+              32,
+              202,
+              167,
+              105,
+              229,
+              162,
+              184,
+              96,
+              187,
+              134,
+              41,
+              234,
+              160,
+              200,
+              179,
+              214,
+              64,
+              53,
+              224,
+              111,
+              32,
+              189,
+              201,
+              104,
+              85,
+              228,
+              9,
+              139,
+              132,
+              23,
+              254,
+              169
+            ],
+            0,
+            206993609
+          ],
+          [
+            [
+              20,
+              171,
+              133,
+              245,
+              235,
+              248,
+              172,
+              15,
+              119,
+              27,
+              105,
+              107,
+              135,
+              122,
+              212,
+              25,
+              131,
+              213,
+              157,
+              160,
+              186,
+              39,
+              225,
+              255,
+              221,
+              14,
+              84,
+              7,
+              99,
+              38,
+              5,
+              67
+            ],
+            0,
+            248626666
+          ]
+        ],
+        "scores": [
+          [
+            0,
+            1113106615
+          ],
+          [
+            0,
+            1445556450
+          ],
+          [
+            0,
+            1736304230
+          ]
+        ],
+        "through": 173
+      }
+    },
+    {
+      "entry": "installed-wheel entry point",
+      "through": 166,
+      "primaryCommit": 119,
+      "primaryReveal": 131,
+      "secondaryReveal": 155,
+      "ageFromPrimaryCommit": 47,
+      "minerUid1": [
+        0,
+        206993609
+      ],
+      "validatorUid2": [
+        0,
+        248626666
+      ],
+      "primaryTerms": {
+        "burned": 0,
+        "dividend_budget": 615009385,
+        "metrics": [
+          {
+            "dividends": 0,
+            "emission": 318778219,
+            "incentive": 0,
+            "validator_trust": 0
+          },
+          {
+            "dividends": 0,
+            "emission": 413987218,
+            "incentive": 0,
+            "validator_trust": 0
+          },
+          {
+            "dividends": 0,
+            "emission": 497253330,
+            "incentive": 0,
+            "validator_trust": 0
+          }
+        ],
+        "miner_budget": 615009385,
+        "payouts": [
+          [
+            [
+              65,
+              179,
+              226,
+              117,
+              35,
+              62,
+              226,
+              46,
+              88,
+              148,
+              158,
+              232,
+              174,
+              152,
+              159,
+              50,
+              114,
+              84,
+              78,
+              0,
+              65,
+              248,
+              225,
+              136,
+              142,
+              124,
+              242,
+              5,
+              54,
+              37,
+              201,
+              36
+            ],
+            0,
+            159389110
+          ],
+          [
+            [
+              122,
+              111,
+              188,
+              136,
+              214,
+              43,
+              70,
+              58,
+              64,
+              194,
+              179,
+              151,
+              166,
+              180,
+              245,
+              51,
+              112,
+              194,
+              171,
+              57,
+              207,
+              53,
+              201,
+              252,
+              126,
+              183,
+              193,
+              239,
+              18,
+              216,
+              97,
+              235
+            ],
+            0,
+            206993609
+          ],
+          [
+            [
+              73,
+              51,
+              129,
+              167,
+              118,
+              223,
+              71,
+              52,
+              20,
+              18,
+              117,
+              184,
+              52,
+              48,
+              173,
+              173,
+              67,
+              30,
+              36,
+              135,
+              193,
+              211,
+              210,
+              217,
+              177,
+              198,
+              3,
+              170,
+              33,
+              116,
+              81,
+              42
+            ],
+            0,
+            248626666
+          ]
+        ],
+        "scores": [
+          [
+            0,
+            1113106615
+          ],
+          [
+            0,
+            1445556450
+          ],
+          [
+            0,
+            1736304230
+          ]
+        ],
+        "through": 166
+      }
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "scope": "Disposable v37 startup, internal bridge and network-none containers, no published ports",
+  "image": "sha256:33625b749773571a6db688295a81347bfde99b865e4d45f5412dd922797b5270",
+  "nodeSha256": "5666d7d5b9b200943293b931dbe1dad629f38b01827668dc288f6f7f4d7b123e",
+  "wasmSha256": "9a5c07dd5651366be7d352661dd503debe18fe9e18388f4a14c3d9904c85b84e",
+  "packagedFileSha256": {
+    "/usr/local/bin/silt-sdk-node": "5666d7d5b9b200943293b931dbe1dad629f38b01827668dc288f6f7f4d7b123e",
+    "/usr/local/bin/silt-wallet": "f7825c1c013f4c58601415f0aea27ca87cae18a33d2ff14ba0f877bfa7c90787",
+    "/usr/local/bin/silt-custody": "14377d1dd5501c9034df48c4089cd5b10c068fdde12d9e586db84a161dff5976",
+    "/usr/local/share/silt/runtime.wasm": "9a5c07dd5651366be7d352661dd503debe18fe9e18388f4a14c3d9904c85b84e",
+    "/opt/silt/substrate/clients/siltcli": "17c096a808810264df8e72a4c349284e3596048b37369bc1556d5f1e4eb0a7d1",
+    "/opt/silt/substrate/clients/silt_weights_cli.py": "e99e3e682b3e3055c15e962c5ef15059e8f8ccbe233b494778b00369491ae72d",
+    "/opt/silt/substrate/clients/silt_weight_commits.py": "32d431bed76623e39730ae7d7426db6441e04b1d3372a0483bafbee8b88bcc29",
+    "/opt/silt/substrate/clients/silt_work.py": "f2768fa76db845ebfe93401fd1cb799ad20c40d91367e94542c027ebe806d059"
+  },
+  "encodedGrantLookup": "0x6d044a000000000000000000000000000000000000000000000000000000000000000000",
+  "sourceSha256": "9377ee5060d1abeb6e94d70099402b3e69f4b48f9a5451cda3dd229c8ff2bcab",
+  "practiceSpecSha256": "7109735ca166bd414cc2dfc7343ae1e5392b24c5f0b6d3b97340d7b43120446e",
+  "isolated": {
+    "genesis": "0xd30a35624834bf16632fe6c8febe92a993e410b0a35b3569333c1008f4b817b2",
+    "runtime": 37,
+    "code": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+    "peerId": "12D3KooWJ8RLE4UqVWE6WAthiA7Mp7cwhccE3GmPLaKw8chRyJCM",
+    "peers": 0,
+    "interfaces": {
+      "lo": {
+        "flags": 9,
+        "backingLink": 1
+      },
+      "tunl0": {
+        "flags": 128,
+        "backingLink": 0
+      },
+      "gre0": {
+        "flags": 128,
+        "backingLink": 0
+      },
+      "gretap0": {
+        "flags": 4098,
+        "backingLink": 0
+      },
+      "erspan0": {
+        "flags": 4098,
+        "backingLink": 0
+      },
+      "ip_vti0": {
+        "flags": 128,
+        "backingLink": 0
+      },
+      "ip6_vti0": {
+        "flags": 128,
+        "backingLink": 0
+      },
+      "sit0": {
+        "flags": 128,
+        "backingLink": 0
+      },
+      "ip6tnl0": {
+        "flags": 128,
+        "backingLink": 0
+      },
+      "ip6gre0": {
+        "flags": 128,
+        "backingLink": 0
+      }
+    }
+  },
+  "rejected": {
+    "bridge": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Silt network isolation: non-loopback interface eth0 is active or linked; use an isolated namespace and authenticated gateways\"))"
+    },
+    "peer-listen4": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Native peer address /ip4/0.0.0.0/tcp/30333 must use a loopback TCP gateway.\"))"
+    },
+    "peer-listen6": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Native peer address /ip6/::/tcp/30333 must use a loopback TCP gateway.\"))"
+    },
+    "public-address": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Native peer address /ip4/192.0.2.1/tcp/30333 must use a loopback TCP gateway.\"))"
+    },
+    "bootnode": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Native peer address /ip4/192.0.2.1/tcp/30333 must use a loopback TCP gateway.\"))"
+    },
+    "reserved": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Native peer address /ip4/192.0.2.1/tcp/30333 must use a loopback TCP gateway.\"))"
+    },
+    "rpc": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Silt RPC listeners must use loopback. Expose the authenticated RPC gateway.\"))"
+    },
+    "metrics": {
+      "exitCode": 1,
+      "reason": "Error: Service(Other(\"Silt metrics listeners must use loopback.\"))"
+    }
+  },
+  "passed": true
+}

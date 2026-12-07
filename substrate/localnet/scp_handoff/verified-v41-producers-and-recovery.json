@@ -1,0 +1,96 @@
+{
+  "topology": "three isolated SDK processes with separate copies of the checkpoint database; orchestration via local Docker control",
+  "observers": [
+    "silt-scp-sdk-6df66c0cc6-verify-v0",
+    "silt-scp-sdk-6df66c0cc6-verify-v1",
+    "silt-scp-sdk-6df66c0cc6-verify-v2"
+  ],
+  "blocks": [
+    {
+      "height": 400001,
+      "candidate": "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2",
+      "executedBeforeBallots": [
+        "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2",
+        "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2",
+        "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2"
+      ],
+      "finalizedAfterCertificate": [
+        "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2",
+        "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2",
+        "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2"
+      ],
+      "authoredBy": "silt-scp-sdk-6df66c0cc6-verify-v0"
+    },
+    {
+      "height": 400002,
+      "candidate": "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096",
+      "executedBeforeBallots": [
+        "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096",
+        "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096",
+        "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096"
+      ],
+      "finalizedAfterCertificate": [
+        "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096",
+        "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096",
+        "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096"
+      ],
+      "authoredBy": "silt-scp-sdk-6df66c0cc6-verify-v1"
+    },
+    {
+      "height": 400003,
+      "candidate": "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912",
+      "executedBeforeBallots": [
+        "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912",
+        "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912",
+        "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912"
+      ],
+      "finalizedAfterCertificate": [
+        "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912",
+        "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912",
+        "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912"
+      ],
+      "authoredBy": "silt-scp-sdk-6df66c0cc6-verify-v2"
+    },
+    {
+      "height": 400004,
+      "candidate": "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c",
+      "executedBeforeBallots": [
+        "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c",
+        "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c",
+        "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c"
+      ],
+      "finalizedAfterCertificate": [
+        "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c",
+        "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c",
+        "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c"
+      ],
+      "authoredBy": "silt-scp-sdk-6df66c0cc6-verify-v0"
+    }
+  ],
+  "returningFollower": {
+    "initialBest": 400000,
+    "resumedAt": 400004,
+    "replayed": [
+      {
+        "height": 400001,
+        "hash": "0x990ac72322c033c97a0f729a6752aaabc5b6de87a763c3e1254a896cdfb4adb2",
+        "source": "silt-scp-sdk-6df66c0cc6-verify-v2"
+      },
+      {
+        "height": 400002,
+        "hash": "0xad3491696a1a0f91e02fd6fa2f30a64104b9a2cc63d086cae8a8407a969e2096",
+        "source": "silt-scp-sdk-6df66c0cc6-verify-v0"
+      },
+      {
+        "height": 400003,
+        "hash": "0x3e6d28182025db1178e1acd2e0440b5821fd507376e758092824c9d539064912",
+        "source": "silt-scp-sdk-6df66c0cc6-verify-v1"
+      },
+      {
+        "height": 400004,
+        "hash": "0x612847a44b8779e19b434cddabc3ea801228a0a581d03c04fb67b20354eb302c",
+        "source": "silt-scp-sdk-6df66c0cc6-verify-v2"
+      }
+    ]
+  }
+}

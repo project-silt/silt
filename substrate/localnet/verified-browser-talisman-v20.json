@@ -1,0 +1,101 @@
+{
+  "scope": "Two unpacked extensions side by side in a fresh Chromium profile on a disposable single-validator Silt Docker chain. User-facing forms create, export, restore, review and sign. A separate native client verifies finalized receipts and balance deltas.",
+  "runtime": 20,
+  "genesis": "0x0f544d0da7186b529867370b8fb12d6cc2963bcf4ce29a6ee8b6a7a5c575b558",
+  "image": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "accounts": {
+    "sr25519": {
+      "account": "2ac2f22adc220abc5db797f32a21106d5aa04fa92920047a03fcb6679383a4a8",
+      "address": "5D2mnA3PFf96MKs1Bzx3NHvwRkvGgnZnA1w39MMixqv9YCBd",
+      "linked": "5H1FA4Hs26n9BmNeyLBvVvkkpVpPvkXb8sYHVp4HisGu92jo",
+      "scheme": "sr25519"
+    },
+    "ml-dsa-65": {
+      "account": "604bd48e9cb84742dac36f9e60dc025cf1c63ed9427e03967838c4c506e6d239",
+      "address": "5EExypJpJWyxVjtcuqLSn8nHeWEGS1K81JVXyn1LJqF76o5r",
+      "linked": null,
+      "scheme": "ml-dsa-65"
+    }
+  },
+  "transfers": {
+    "sr25519": {
+      "height": 53,
+      "block": "0x7b29f236276caa70753d04ad8ecd9eb62d595da614c92a894c2568e86cb08942",
+      "tx": "4ea920018a8dca4dff590ad7e011f03e4ef17b6d6444f36acaa6162c065146c8",
+      "extrinsic": "0xc3cef484c971b89ae65fc54dc10c4417451947373a7461f03a61152e25b478f3",
+      "fee": 1000000,
+      "alphaSold": 0,
+      "nativeChange": 0,
+      "senderBefore": 100000000,
+      "senderAfter": 0,
+      "recipientCredit": 99000000
+    },
+    "ml-dsa-65": {
+      "height": 55,
+      "block": "0xd475cb185e85b13e1b3ecd242fc14d0f63037c0509beeebf1d2a1519465678be",
+      "tx": "0b6a3c93da13b9d7221010244b856458bbb7c2c3df83d1d44cd1b8d21889a0e9",
+      "extrinsic": "0x0867b42a90f5bd985a31be79cf86c0aaa06f87c3060c7d33aa86d838d9c169e8",
+      "fee": 1000000,
+      "alphaSold": 0,
+      "nativeChange": 0,
+      "senderBefore": 100000000,
+      "senderAfter": 0,
+      "recipientCredit": 99000000
+    }
+  },
+  "buildInventorySha256": "dc1304a2a31321db21ebec8edd2d3b1b0325b2af55aecd501c37c4e849bab015",
+  "extensionTreeSha256": "cbcaf5a71840f826a77538dfe6bf9c48a7a6e6dea17f4e20cb4c0351ef10b716",
+  "gamma": {
+    "emptyBook": {
+      "reason": "There are not enough funded bids from other accounts to cover the fee in GAMMA.",
+      "submissions": 0,
+      "before": {
+        "silt": 0,
+        "nonce": 1,
+        "gamma": 500000000
+      },
+      "heightBefore": 56,
+      "heightAfter": 58
+    },
+    "funded": {
+      "height": 61,
+      "block": "0xd8db584f2630ce8b2c393757740fca16dcf58b0eca263b889a6b7605c6637130",
+      "tx": "8f96fd283b803726f816d7a3bdfab2060babacb0447f670fd53e2b38da28ce11",
+      "extrinsic": "0x57a9d875e77b726e9379016209eb4c7e77f2df8c7e2c73be1ec9f328d88800f7",
+      "fee": 1000000,
+      "alphaSold": 8860000,
+      "nativeChange": 20,
+      "before": {
+        "silt": 0,
+        "nonce": 1,
+        "gamma": 500000000
+      },
+      "after": {
+        "silt": 20,
+        "nonce": 2,
+        "gamma": 391140000
+      },
+      "gammaInNewAsk": 100000000
+    },
+    "oneGrainTransfer": {
+      "height": 65,
+      "block": "0x714dec61e630f0cb2d79fe8da34fe2075b57e9f83d6fdbb18143151c4a8cdac3",
+      "tx": "ee92f14ffa4a73ef604b2133f8881479ea64088dce2a59091908aa26c550c1de",
+      "extrinsic": "0x310391f04a4cd9f5c07dc06d374aade939f91c809fb5d470ea05bdcc057d1811",
+      "fee": 1000000,
+      "alphaSold": 10000000,
+      "nativeChange": 0,
+      "before": {
+        "silt": 0,
+        "nonce": 1,
+        "gamma": 10000001
+      },
+      "after": {
+        "silt": 0,
+        "nonce": 2,
+        "gamma": 0
+      },
+      "recipientCreditGrains": 1
+    }
+  }
+}

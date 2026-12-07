@@ -1,0 +1,28 @@
+{
+  "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3",
+  "image": "sha256:4181645bb60804a012d94fe800a50e47090af0580a023bac4979582d3042b67d",
+  "rawSpecSha256": "96448c7a64571d87faf312eab561ef9481982636e21307c96c1d00b32baeeec7",
+  "anchor": "20:0x46883c4e0679e3bd0ed0ddd73702d638e12c22aa0f9ac65984dedb9d883f4662",
+  "firstStaking": {
+    "height": 33,
+    "hash": "0xc6c556246baa75d8ec60ea082619af496bdaff13d51f2ea3fcdf090c79a71fbf"
+  },
+  "stoppedContainers": 5,
+  "priorHeight": 43,
+  "priorHashOnAllRecoveredPeers": "0x5c0aa24fa2e514ae94cc5e015c22d5605eef8673fb4d9ced8a8bf25a6cc4b8e9",
+  "successorHeight": 45,
+  "successorHashOnAllRecoveredPeers": "0x5fa14994073e9ebdc5b9997a75df84207bbb35c11d6b86042cc9c96d41a215e2",
+  "peerIdsBeforeAndAfter": [
+    "12D3KooWQEJcsw9bBhNv9URDw2MgQzhhQkNPvaWefQfpjdjHVwBe",
+    "12D3KooWHzMccnYraw8FzmFinTgLbjzTXKKhg1VWEsWje4G2huUu",
+    "12D3KooWHfzLWirkZ9ahNAtkNMUTTNHc6uAdcq8c7P2sbBECMVQ1",
+    "12D3KooWA55PbVhtf63n7kCKN5JbQkGZE3axC8cXoc4mp7xzRxv4",
+    "12D3KooWNikpzokT2zjTmjeZitAe6n4Nr53BFuNYZ1i26H6R9p2b"
+  ],
+  "validatorAccountsBeforeAndAfter": [
+    "009bd643df29c981b07e6636231d2181a283b35332374ae52302eb2eb33524f6",
+    "6662097b5c6a1c142c2cb8a83a4658aa4b3c6c97b766aee8abbbd6808a9dded3",
+    "a0cdd89d637ea9a39631a7968822b40239ee23d119e8b729d610960bc4d54c61",
+    "e4c335c5eb89355dfdceab63fb8cbdcae2630ed1e0360d4d05f9ae4170962ddd"
+  ]
+}

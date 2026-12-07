@@ -1,0 +1,40 @@
+{
+  "scope": "Disposable v36 Silt owner, miner and subnet validator, compared with the pinned Subtensor localnet.",
+  "siltNodeImage": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+  "siltGenesis": "0x0e726b5fcbd09826ab383ce7f501c6b141f3de9c9c58c1f35bf6b7ec7aa818cb",
+  "siltRuntimeCodeHash": "0x0d71bb6c8867b614efd610f17d24dec23c0520d3a2e97fa304afffdc7489c119",
+  "scoredSettlement": {
+    "height": 96,
+    "block": "0x2753f41d440edd613a9de0719f25ad6926c2f890b7e8c801d533cb115a2b3f12",
+    "issuedAtomicAlpha": 3000000000,
+    "ownerCut": 540000000,
+    "minerIncome": 1230000000,
+    "validatorDividend": 1230000000
+  },
+  "coldObserverFinalizedPayout": true,
+  "siltFirstCreditHeights": {
+    "owner": 60,
+    "miner": 60,
+    "validator": 60,
+    "validatorDividend": 84
+  },
+  "bittensorRuntime": {
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "finalized": "0xc2778e9fcd382a39a965eb786602bb98054411c3ad33ae86ecbb28da11b2dd3a",
+    "specVersion": 499,
+    "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649"
+  },
+  "bittensorPreactivationControlCredits": {
+    "owner": 179995422,
+    "miner": 0,
+    "validator": 0
+  },
+  "firstSettlementDifference": "With all three UIDs enrolled and no initial stake or grades, Silt paid the enrolled UIDs. The reference credited only the owner.",
+  "evidence": {
+    "verified-pq-subnet-lifecycle.json": "87aa7b078a5d3eb5859c58638d09b5e4d38dee81b3df3e2c57b0d5d13a0e9fe6",
+    "verified-v36-pq-enrolled-sync.json": "6e3cc0d465170d32526231af0ad27f4da1dbdf11de4f16919b16f0c2faf1046c",
+    "verified-embedded-pq-rpc.json": "d0246207ded799c81d337eccb7f0911e690213297da77e842d4b8f19eb6a0c7c",
+    "verified-bittensor-owner-miner-validator-payout.json": "3b4545796219ebbe414dbf6d58dd7bc37fd901c04c36991d24d2f2cc6e1766b5",
+    "verified-bittensor-preactivation-bootstrap.json": "c5ba94ed6532fd83ec74ef6365e95f0daf6c813e33489351ff171e509aded02c"
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "test": "local home-node omission rehearsal",
+  "registered": 10,
+  "quorum": "five of seven",
+  "clock": "deterministic local arrival ticks",
+  "deadline": 10,
+  "scenarios": [
+    {
+      "route": "honest-relay",
+      "witnessedBy": [
+        "v1",
+        "v2",
+        "v3",
+        "v4",
+        "v5",
+        "v6"
+      ],
+      "nominatedByValidator": {
+        "founder": "75a0acf93721e1dfcb40311868280459dd2e5e8e3d3f39b826c6b94e769d2ee6",
+        "v1": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6",
+        "v2": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6",
+        "v3": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6",
+        "v4": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6",
+        "v5": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6",
+        "v6": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+      },
+      "rejectedByValidator": {
+        "founder": [
+          "censor refuses to vote for a payout to home"
+        ],
+        "v1": [
+          "proposal omits timely local receipt for account 0"
+        ],
+        "v2": [
+          "proposal omits timely local receipt for account 0"
+        ],
+        "v3": [
+          "proposal omits timely local receipt for account 0"
+        ],
+        "v4": [
+          "proposal omits timely local receipt for account 0"
+        ],
+        "v5": [
+          "proposal omits timely local receipt for account 0"
+        ],
+        "v6": [
+          "proposal omits timely local receipt for account 0"
+        ]
+      },
+      "consensus": {
+        "height": 2,
+        "parent": "2af224c16b86cdc00c271e3b7ad7ed92b95337bff1891822ce8ad489e0efdb4c",
+        "value": "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6",
+        "status": "externalized",
+        "externalized_by": [
+          "v1",
+          "v2",
+          "v3",
+          "v4",
+          "v5",
+          "v6"
+        ],
+        "phase_messages": {
+          "confirm": 6,
+          "externalize": 7,
+          "nominate": 13,
+          "nominate_prepare": 12,
+          "prepare": 6
+        },
+        "verified_mldsa65_deliveries": 264,
+        "elapsed_ms": 27,
+        "rejected_value_deliveries": {
+          "founder": 43,
+          "v1": 1,
+          "v2": 1,
+          "v3": 1,
+          "v4": 1,
+          "v5": 1,
+          "v6": 1
+        },
+        "signed_nomination_values": {
+          "founder": [
+            "75a0acf93721e1dfcb40311868280459dd2e5e8e3d3f39b826c6b94e769d2ee6"
+          ],
+          "v1": [
+            "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+          ],
+          "v2": [
+            "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+          ],
+          "v3": [
+            "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+          ],
+          "v4": [
+            "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+          ],
+          "v5": [
+            "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+          ],
+          "v6": [
+            "d30d0b389c6b8d4debe0421022745ecbec1a297ff20c6b3b5106fbadb2cc7ac6"
+          ]
+        }
+      },
+      "paidAccounts": 10,
+      "homeGrains": "25000000",
+      "distributedGrains": "250000000",
+      "payoutState": "b31fb18933af646c31094062629cb00a58967bc52e6b413200b80e73eaf3c82e"
+    },
+    {
+      "route": "only-ignoring-validator",
+      "witnessedBy": [],
+      "nominatedByValidator": {
+        "founder": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "v1": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "v2": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "v3": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "v4": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "v5": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "v6": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+      },
+      "rejectedByValidator": {
+        "founder": [],
+        "v1": [],
+        "v2": [],
+        "v3": [],
+        "v4": [],
+        "v5": [],
+        "v6": []
+      },
+      "consensus": {
+        "height": 2,
+        "parent": "25b5d6d3c0b6944966fe63ce5932db177484311ae030cf1a8e7ce75dcfb4b905",
+        "value": "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e",
+        "status": "externalized",
+        "externalized_by": [
+          "founder",
+          "v1",
+          "v2",
+          "v3",
+          "v4",
+          "v5",
+          "v6"
+        ],
+        "phase_messages": {
+          "confirm": 7,
+          "externalize": 12,
+          "nominate": 14,
+          "nominate_prepare": 14,
+          "prepare": 7
+        },
+        "verified_mldsa65_deliveries": 324,
+        "elapsed_ms": 34,
+        "signed_nomination_values": {
+          "founder": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ],
+          "v1": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ],
+          "v2": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ],
+          "v3": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ],
+          "v4": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ],
+          "v5": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ],
+          "v6": [
+            "ef88b8428c86ae130e71b60911fd4baeb728c28287cc7cbcdac8cd4b3e6a833e"
+          ]
+        }
+      },
+      "paidAccounts": 9,
+      "homeGrains": "0",
+      "distributedGrains": "250000000",
+      "payoutState": "ef4427d34db055c213d3493a2a9da544354994089a24d38bc26e7f6cd4670e78"
+    },
+    {
+      "route": "after-cutoff",
+      "witnessedBy": [],
+      "nominatedByValidator": {
+        "founder": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "v1": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "v2": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "v3": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "v4": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "v5": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "v6": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+      },
+      "rejectedByValidator": {
+        "founder": [],
+        "v1": [],
+        "v2": [],
+        "v3": [],
+        "v4": [],
+        "v5": [],
+        "v6": []
+      },
+      "consensus": {
+        "height": 2,
+        "parent": "13e4778577cabc68b15f4230da2da3f52042262fc90442616182394d24bcfe86",
+        "value": "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c",
+        "status": "externalized",
+        "externalized_by": [
+          "founder",
+          "v1",
+          "v2",
+          "v3",
+          "v4",
+          "v5",
+          "v6"
+        ],
+        "phase_messages": {
+          "confirm": 7,
+          "externalize": 8,
+          "nominate": 14,
+          "nominate_prepare": 14,
+          "prepare": 7
+        },
+        "verified_mldsa65_deliveries": 300,
+        "elapsed_ms": 31,
+        "signed_nomination_values": {
+          "founder": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ],
+          "v1": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ],
+          "v2": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ],
+          "v3": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ],
+          "v4": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ],
+          "v5": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ],
+          "v6": [
+            "59435420240e9c800f1831f10d25fa6347f873d878bee2a17828c760040ec17c"
+          ]
+        }
+      },
+      "paidAccounts": 9,
+      "homeGrains": "0",
+      "distributedGrains": "250000000",
+      "payoutState": "80b8a29f54c18f82854a2f491609a181f293478c52d85c221afb4cf9703742e3"
+    }
+  ]
+}

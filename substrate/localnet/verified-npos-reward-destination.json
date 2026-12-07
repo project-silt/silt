@@ -1,0 +1,75 @@
+{
+  "scope": "Two disposable single-validator Docker localnets with distinct throwaway wallets",
+  "candidateImageId": "sha256:5255564f57835e456f74d11fef54f4c49a66411369a2bf114013f437cac7975b",
+  "candidateRuntimeSha256": "8ae54cc8ae658821358cac2fd88d08f13fc25ab5985f51f3a7fca688805cb3c6",
+  "walletCandidateVersion": "3.7.3",
+  "walletSigningWasmSha256": "b00ec6abcf2510f5a55bfc8cd04f3efb1837b539973f4b07d127562d121d87e6",
+  "control": {
+    "genesis": "0x84fd0044a1bca7f4b141e76b434ec8d61f5689b356e3175a98524a7bdaba9be3",
+    "spec": 33,
+    "nominationBlock": 36,
+    "compounded": null,
+    "freeCredit": {
+      "height": 50,
+      "hash": "0xd95d8ac9d6175e3a77bbf54a4fdefdcdac41900b54269342a8e7a9a6447532dc",
+      "earnedGrains": 100000000,
+      "freeIncrease": 100000000,
+      "stakeIncrease": 0
+    },
+    "unstakedGrains": 20000000,
+    "unstakeBlock": 51,
+    "subnetBlock": 52,
+    "askBlock": 61,
+    "tradeBlock": 62,
+    "boughtGammaGrains": 10000000,
+    "paidSiltGrains": 1000000
+  },
+  "candidate": {
+    "bidBlock": 65,
+    "askRefreshBlock": 66,
+    "genesis": "0x844f50e7bc6788ee6505ce66cc62170f71dedaff8903ae91e1662d109b18fb63",
+    "spec": 34,
+    "nominationBlock": 36,
+    "compounded": {
+      "height": 50,
+      "hash": "0x72c927a8e7a5c1358463c10fef204efd9ac64db3b46fdcfed20859345b0930cb",
+      "earnedGrains": 100000000,
+      "freeIncrease": 0,
+      "stakeIncrease": 100000000
+    },
+    "freeCredit": {
+      "height": 52,
+      "hash": "0x5f9ae44a217887ac0847e6dcd02d9fda45dd1f502bf9b4921b676560a1dec7c9",
+      "earnedGrains": 100000000,
+      "freeIncrease": 100000000,
+      "stakeIncrease": 0
+    },
+    "unstakedGrains": 20000000,
+    "unstakeBlock": 53,
+    "subnetBlock": 54,
+    "askBlock": 63,
+    "tradeBlock": 64,
+    "boughtGammaGrains": 10000000,
+    "paidSiltGrains": 1000000,
+    "walletSignatures": [
+      {
+        "operation": "nominate",
+        "destination": "Staked",
+        "height": 67,
+        "tx": "0x9620d8fbc3c5996cccc5c032cc8289bbdf5a0e31b19b08496773c638605b2066"
+      },
+      {
+        "operation": "setPayee",
+        "destination": "Free",
+        "height": 68,
+        "tx": "0xf3598a5aa79ab428c8dbf180c4ba216c2416ef491333f3e917e3a5657a89578a"
+      },
+      {
+        "operation": "sell",
+        "height": 69,
+        "tx": "0xd30bd53dd94b7c7e17bc743fbffb37edbd06087dadf736565be72d7d7db77c5b"
+      }
+    ]
+  },
+  "browserTestScope": "Reviewed and signed through the extension JavaScript and packaged Wasm, submitted through RPC, and verified final receipts. The harness invokes the signer with a disposable account in Node.js."
+}

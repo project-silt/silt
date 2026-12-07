@@ -36,6 +36,7 @@ class Node:
         self.end_reads = []
         self.header_reads = []
         self.index = {}
+        self.credits = {}
 
     def head(self, finalized):
         assert finalized is True
@@ -52,6 +53,9 @@ class Node:
             raise ValueError("state discarded")
         if method == "state_getRuntimeVersion":
             return {"specName": "silt-sdk", "specVersion": self.upgrades.get(n, 10)}
+        if method == "state_call":
+            assert args[0] == "SiltApi_staking_reward"
+            return self.credits[n, args[1]]
         if method == "state_getStorage":
             assert args[0] == rewards.RECENT_KEY
             self.end_reads.append(n)
@@ -136,9 +140,22 @@ class RewardTests(unittest.TestCase):
         self.node.history.pop(33)
         with self.assertRaisesRegex(ValueError, "no backing"):
             rewards.staking_rewards(self.node, A)
-        self.node.upgrades[33] = 11
-        with self.assertRaisesRegex(ValueError, "v10"):
+        self.node.upgrades[33] = 32
+        with self.assertRaisesRegex(ValueError, "unsupported Silt runtime"):
             rewards.staking_rewards(self.node, A)
+
+    def test_signer_rewards_count_recorded_credits_and_reject_malformed_data(self):
+        for version in range(12, 28):
+            with self.subTest(version=version):
+                self.node.upgrades = dict.fromkeys(range(36), version)
+                self.node.credits = {(h, "0x" + A): "0x" + struct.pack("<Q", n).hex()
+                                     for h, n in [(33, 0), (34, 126_000_001), (35, 0)]}
+                report = rewards.staking_rewards(self.node, A)
+                self.assertEqual((report["earnedGrains"], report["creditedBlocks"]), (126_000_001, 1))
+                self.assertEqual(self.node.end_reads, [])
+                self.node.credits[34, "0x" + A] += "00"
+                with self.assertRaisesRegex(ValueError, "block 34.*trailing"):
+                    rewards.staking_rewards(self.node, A)
 
     def test_receipt_decoder_rejects_corruption(self):
         for wire in ["0x01", receipts((1_000_000, b"failure"))[:-2],

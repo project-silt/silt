@@ -1,0 +1,1287 @@
+{
+  "runtime": 42,
+  "genesis": "0x19edf3bc3b1a52d73d0aa40e07d1f486d9e83c02b9979981c002af20983e009e",
+  "metadataBlock": "0xcebab990cf29b2054582e9e480223885bdec0b848b3eb819d977d725e8390fcb",
+  "quorum": "3/4",
+  "commands": {
+    "transfer": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5HPuqY38uRgpGTpRoqkXhavHwF2j7doWSsDn5SqnSM7BMo9p",
+        "--amount",
+        "5"
+      ],
+      "signer": "funder",
+      "height": 400005,
+      "hash": "0x3ee5bb171b77be00d76f0fa0f90ed55af2b0c7c680f6ad12bd7619fa481ad916",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x9b9825742d7218a29b028162587bb74b2510bf96d55c3781dc38634d7e7c0c39",
+      "txId": "79cabef05d80d8d7dc82d0a95527c96960b5ab50edc4271684dbc6632e6e3cc5",
+      "state": {
+        "recipientIncrease": 5000000000
+      }
+    },
+    "fund-hot": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5Gu9dDqCkXxHhVCcXBr7JJisJhooj9iDsqj1MYrcKnKfpXT5",
+        "--amount",
+        "0.3"
+      ],
+      "signer": "funder",
+      "height": 400009,
+      "hash": "0x3d8ca46c39e2937c1099f0b4ac4176d97b4a9e844f7a7294f646919c4d2dd5ed",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xf0f2eb6d9a4eef859042d1133fa9a24de8ac8027f33ed0ae524a34f330f36164",
+      "txId": "8cf88444e64b4be85f3bf28d3cfa114e6927c15df2f85c83db61966a1d4a24bd",
+      "state": 300000000
+    },
+    "create": {
+      "command": [
+        "subnet",
+        "create",
+        "PARITY",
+        "--max-burn",
+        "1",
+        "-H",
+        "default",
+        "--tempo",
+        "80",
+        "--permits",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400013,
+      "hash": "0xf98637529ed4bb0a1394f2f8a2bedea24fa86def8654cb0ba3d395159add32e7",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x4c15ee79365b22e20cdf745614d4215b683651a5f1db7812a976f62fd0519098",
+      "txId": "59880328ba1a1aa681c264549c4d891c8e81cb3cc9d1c69c41ee844182e52c85",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "hotkey": [
+          213,
+          227,
+          116,
+          226,
+          123,
+          67,
+          181,
+          131,
+          229,
+          77,
+          152,
+          30,
+          6,
+          5,
+          27,
+          69,
+          159,
+          6,
+          185,
+          198,
+          96,
+          91,
+          102,
+          113,
+          134,
+          211,
+          155,
+          17,
+          240,
+          67,
+          46,
+          24
+        ],
+        "netuid": 1,
+        "registered_at": 400013
+      }
+    },
+    "start": {
+      "command": [
+        "sudo",
+        "start",
+        "--netuid",
+        "1"
+      ],
+      "signer": "owner",
+      "height": 400017,
+      "hash": "0x577b3034199cea10332d0746faa4839440a15b811cf1db64374025088748a48d",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xb081b6386f6155889a112be91b129fb248b18f25baaa85b82614ad43f656d2ff",
+      "txId": "8ff8f2c4ae4f7f8cf9d3dffc88f36ae0b8ede2d10b6a2fb0f4a82024a82b7b65",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "earliest_start_block": 400013,
+        "first_emission_block": 400018,
+        "gross_emission": 0,
+        "lapsed_emission": 0,
+        "legacy": false,
+        "netuid": 1,
+        "owner": [
+          235,
+          211,
+          40,
+          232,
+          172,
+          248,
+          151,
+          64,
+          111,
+          182,
+          179,
+          225,
+          34,
+          76,
+          180,
+          80,
+          146,
+          56,
+          212,
+          80,
+          220,
+          140,
+          103,
+          91,
+          122,
+          70,
+          59,
+          134,
+          83,
+          248,
+          12,
+          209
+        ],
+        "pending_emission": 0,
+        "registered_at": 400013,
+        "settled_emission": 0,
+        "start_call_delay": 0
+      }
+    },
+    "wallet create": {
+      "command": [
+        "wallet",
+        "create",
+        "--unencrypted",
+        "--yes"
+      ],
+      "kind": "local",
+      "result": {
+        "address": "5FBcip7MuJeNAYAACqXSAJZzto98m6rrPuZ5VbLyT2m9Ra1H"
+      }
+    },
+    "wallet new-hotkey": {
+      "command": [
+        "wallet",
+        "new-hotkey",
+        "-H",
+        "spare",
+        "--unencrypted",
+        "--yes"
+      ],
+      "kind": "local",
+      "result": {
+        "address": "5FEBU84y5W9nhHrTdstimvgYxWprJMMU5oFu7ncFF9c7iGHZ"
+      }
+    },
+    "addresses add": {
+      "command": [
+        "addresses",
+        "add",
+        "book-peer",
+        "5FBcip7MuJeNAYAACqXSAJZzto98m6rrPuZ5VbLyT2m9Ra1H",
+        "--yes"
+      ],
+      "kind": "local",
+      "result": {
+        "book-peer": "5FBcip7MuJeNAYAACqXSAJZzto98m6rrPuZ5VbLyT2m9Ra1H"
+      }
+    },
+    "addresses show": {
+      "command": [
+        "addresses",
+        "show",
+        "book-peer"
+      ],
+      "kind": "local",
+      "result": "5FBcip7MuJeNAYAACqXSAJZzto98m6rrPuZ5VbLyT2m9Ra1H"
+    },
+    "addresses list": {
+      "command": [
+        "addresses",
+        "list"
+      ],
+      "kind": "local",
+      "result": {
+        "book-peer": "5FBcip7MuJeNAYAACqXSAJZzto98m6rrPuZ5VbLyT2m9Ra1H"
+      }
+    },
+    "addresses remove": {
+      "command": [
+        "addresses",
+        "remove",
+        "book-peer",
+        "--yes"
+      ],
+      "kind": "local",
+      "result": {}
+    },
+    "config set": {
+      "command": [
+        "config",
+        "set",
+        "wallet",
+        "owner",
+        "--yes"
+      ],
+      "kind": "local",
+      "result": {
+        "wallet": "owner"
+      }
+    },
+    "config get": {
+      "command": [
+        "config",
+        "get",
+        "wallet"
+      ],
+      "kind": "local",
+      "result": "owner"
+    },
+    "config unset": {
+      "command": [
+        "config",
+        "unset",
+        "wallet",
+        "--yes"
+      ],
+      "kind": "local",
+      "result": {}
+    },
+    "fund-reader": {
+      "command": [
+        "transfer",
+        "0.5",
+        "5FBcip7MuJeNAYAACqXSAJZzto98m6rrPuZ5VbLyT2m9Ra1H"
+      ],
+      "signer": "owner",
+      "height": 400021,
+      "hash": "0xf3b5d9458f432695f43cc7402092f0b049644b8b40ee0161221d908cbfc450b2",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xc301074c23483eb925c236bb29b35f601e6d4f63ed15a20895af91a8cb96a326",
+      "txId": "da87a5e7679219d03e8339b79dfe24e02e4300bc726a56821127ce3d1ce46395",
+      "state": {
+        "free": 500000000,
+        "nonce": 0,
+        "stake": {
+          "active_exposure": 0,
+          "bonded": 0,
+          "next_key": null,
+          "nomination": null,
+          "signing_key": [
+            137,
+            250,
+            33,
+            120,
+            162,
+            145,
+            90,
+            55,
+            246,
+            204,
+            149,
+            22,
+            69,
+            109,
+            181,
+            85,
+            35,
+            10,
+            106,
+            228,
+            200,
+            229,
+            207,
+            122,
+            185,
+            235,
+            40,
+            215,
+            125,
+            231,
+            54,
+            162
+          ],
+          "suspended_until_generation": null,
+          "unlocking": []
+        }
+      }
+    },
+    "register-reader": {
+      "command": [
+        "tx",
+        "burned_register",
+        "--netuid",
+        "1"
+      ],
+      "signer": "reader",
+      "height": 400025,
+      "hash": "0x77ea60d5ef6563716d2d575e297c6a099bd6b392fc656d1ee8c7054f89733a21",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x7b79f4f6295d56b64e1069a5f7193c34d9d8edb64938d04e561cf9e12375926b",
+      "txId": "6ad616f3ab2116ce9265ff4ac758cc7e764f1e180884b9d1b8347f840dbe4277",
+      "state": [
+        {
+          "account": [
+            230,
+            167,
+            6,
+            139,
+            34,
+            181,
+            114,
+            42,
+            165,
+            206,
+            58,
+            24,
+            147,
+            105,
+            127,
+            42,
+            123,
+            139,
+            80,
+            156,
+            209,
+            23,
+            193,
+            240,
+            131,
+            143,
+            84,
+            198,
+            186,
+            194,
+            183,
+            123
+          ],
+          "axon": null,
+          "cold_public": null,
+          "coldkey": [
+            235,
+            211,
+            40,
+            232,
+            172,
+            248,
+            151,
+            64,
+            111,
+            182,
+            179,
+            225,
+            34,
+            76,
+            180,
+            80,
+            146,
+            56,
+            212,
+            80,
+            220,
+            140,
+            103,
+            91,
+            122,
+            70,
+            59,
+            134,
+            83,
+            248,
+            12,
+            209
+          ],
+          "hot_public": null,
+          "hotkey": [
+            213,
+            227,
+            116,
+            226,
+            123,
+            67,
+            181,
+            131,
+            229,
+            77,
+            152,
+            30,
+            6,
+            5,
+            27,
+            69,
+            159,
+            6,
+            185,
+            198,
+            96,
+            91,
+            102,
+            113,
+            134,
+            211,
+            155,
+            17,
+            240,
+            67,
+            46,
+            24
+          ],
+          "scores": null,
+          "stake": 0,
+          "uid": 0
+        },
+        {
+          "account": [
+            147,
+            233,
+            182,
+            134,
+            221,
+            187,
+            54,
+            42,
+            148,
+            252,
+            87,
+            118,
+            123,
+            74,
+            114,
+            244,
+            217,
+            90,
+            175,
+            44,
+            125,
+            113,
+            242,
+            209,
+            52,
+            66,
+            124,
+            237,
+            205,
+            206,
+            104,
+            29
+          ],
+          "axon": null,
+          "cold_public": null,
+          "coldkey": [
+            137,
+            250,
+            33,
+            120,
+            162,
+            145,
+            90,
+            55,
+            246,
+            204,
+            149,
+            22,
+            69,
+            109,
+            181,
+            85,
+            35,
+            10,
+            106,
+            228,
+            200,
+            229,
+            207,
+            122,
+            185,
+            235,
+            40,
+            215,
+            125,
+            231,
+            54,
+            162
+          ],
+          "hot_public": null,
+          "hotkey": [
+            238,
+            50,
+            106,
+            185,
+            218,
+            147,
+            28,
+            17,
+            79,
+            0,
+            104,
+            37,
+            211,
+            38,
+            20,
+            109,
+            226,
+            242,
+            45,
+            192,
+            46,
+            171,
+            176,
+            168,
+            252,
+            106,
+            7,
+            32,
+            59,
+            73,
+            41,
+            22
+          ],
+          "scores": null,
+          "stake": 0,
+          "uid": 1
+        }
+      ]
+    },
+    "identity": {
+      "command": [
+        "sudo",
+        "set-identity",
+        "--netuid",
+        "1",
+        "--name",
+        "ParityRead",
+        "--description",
+        "private"
+      ],
+      "signer": "owner",
+      "height": 400029,
+      "hash": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x4f969dd1b419713a471fbcf35b5dd6ad33581bb55cba4c30e9c535d055bf345c",
+      "txId": "ca79efb5f2a8dbb73b6d30cf19d8e93614e85677b307ae344e90f0178b986249",
+      "state": {
+        "additional": [],
+        "description": [
+          112,
+          114,
+          105,
+          118,
+          97,
+          116,
+          101
+        ],
+        "discord": [],
+        "github_repo": [],
+        "logo_url": [],
+        "subnet_contact": [],
+        "subnet_name": [
+          80,
+          97,
+          114,
+          105,
+          116,
+          121,
+          82,
+          101,
+          97,
+          100
+        ],
+        "subnet_url": []
+      }
+    },
+    "sudo get-identity": {
+      "command": [
+        "sudo",
+        "get-identity",
+        "1"
+      ],
+      "kind": "read",
+      "result": {
+        "height": 400029,
+        "block": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+        "netuid": 1,
+        "identity": {
+          "additional": "",
+          "description": "private",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "ParityRead",
+          "subnet_url": ""
+        }
+      }
+    },
+    "sudo get_identity": {
+      "command": [
+        "sudo",
+        "get_identity",
+        "1"
+      ],
+      "kind": "read",
+      "result": {
+        "height": 400029,
+        "block": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+        "netuid": 1,
+        "identity": {
+          "additional": "",
+          "description": "private",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "ParityRead",
+          "subnet_url": ""
+        }
+      }
+    },
+    "hparams get-identity": {
+      "command": [
+        "hparams",
+        "get-identity",
+        "1"
+      ],
+      "kind": "read",
+      "result": {
+        "height": 400029,
+        "block": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+        "netuid": 1,
+        "identity": {
+          "additional": "",
+          "description": "private",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "ParityRead",
+          "subnet_url": ""
+        }
+      }
+    },
+    "hparams get_identity": {
+      "command": [
+        "hparams",
+        "get_identity",
+        "1"
+      ],
+      "kind": "read",
+      "result": {
+        "height": 400029,
+        "block": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+        "netuid": 1,
+        "identity": {
+          "additional": "",
+          "description": "private",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "ParityRead",
+          "subnet_url": ""
+        }
+      }
+    },
+    "query subnet-identity": {
+      "command": [
+        "query",
+        "subnet-identity",
+        "--netuid",
+        "1"
+      ],
+      "kind": "read",
+      "result": {
+        "height": 400029,
+        "block": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+        "netuid": 1,
+        "identity": {
+          "additional": "",
+          "description": "private",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "ParityRead",
+          "subnet_url": ""
+        }
+      }
+    },
+    "query subnet_identity": {
+      "command": [
+        "query",
+        "subnet_identity",
+        "--netuid",
+        "1"
+      ],
+      "kind": "read",
+      "result": {
+        "height": 400029,
+        "block": "0xfa403d827ad737363b08b2d178277ea5b4d2daf475afbdc54bd3ea48d4cd8ae4",
+        "netuid": 1,
+        "identity": {
+          "additional": "",
+          "description": "private",
+          "discord": "",
+          "github_repo": "",
+          "logo_url": "",
+          "subnet_contact": "",
+          "subnet_name": "ParityRead",
+          "subnet_url": ""
+        }
+      }
+    },
+    "delegate-set": {
+      "command": [
+        "weights",
+        "delegate",
+        "set",
+        "--netuid",
+        "1",
+        "-H",
+        "default",
+        "--delegate",
+        "5HT2ELDc7QDtzfKsYtbxu2PbYAU1DecBgmpCcqLqc1WZYJ6z"
+      ],
+      "signer": "owner",
+      "height": 400033,
+      "hash": "0xc91503f1084a4783e85629ba6330318e266733c99b012554f81011c77ec926e9",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x863ccbaca0304be6b0331df5081ff54ee4cf3a8fb356bbc0fd4055dea1010272",
+      "txId": "ccf80b2a79c6a004195001450dbf2e4222f7de141cda1f91d480d2bb5fe13d4b",
+      "state": [
+        238,
+        50,
+        106,
+        185,
+        218,
+        147,
+        28,
+        17,
+        79,
+        0,
+        104,
+        37,
+        211,
+        38,
+        20,
+        109,
+        226,
+        242,
+        45,
+        192,
+        46,
+        171,
+        176,
+        168,
+        252,
+        106,
+        7,
+        32,
+        59,
+        73,
+        41,
+        22
+      ]
+    },
+    "delegate-revoke": {
+      "command": [
+        "weights",
+        "delegate",
+        "revoke",
+        "--netuid",
+        "1",
+        "-H",
+        "default"
+      ],
+      "signer": "owner",
+      "height": 400037,
+      "hash": "0xddcdcd431d220e1d0a284cee79847bae2f07f50d37ad65a0be1557e49a8609fe",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x34a07c022ae2c7f424d5ac8df26998a154a8d640e1fd7bf706ce391aee02f90d",
+      "txId": "2b3970c2be5f8ed98cb34905dc25c3741e629499b0a5f963a95c087a3487aaa5",
+      "state": null
+    },
+    "serving-limit": {
+      "command": [
+        "hparams",
+        "set",
+        "--netuid",
+        "1",
+        "--name",
+        "serving_rate_limit",
+        "--value",
+        "0"
+      ],
+      "signer": "owner",
+      "height": 400041,
+      "hash": "0xdaf74cc78e7a8187cef1727fcfd2c632b7de3b6b9ec962d2e41778284599b30d",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x601fd0d5f99f7f909ba9dfb5cf86ddcb64a4a34f6e167f27f97e010b8c2cb406",
+      "txId": "f59003e5ec33a1a45e2b77bf8119ffdf82ac1e6424daed1b8c30a6fa7ecdcb95",
+      "state": 0
+    },
+    "tx reset-axon": {
+      "command": [
+        "tx",
+        "reset-axon",
+        "--netuid",
+        "1",
+        "-H",
+        "default"
+      ],
+      "signer": "owner",
+      "height": 400045,
+      "hash": "0x33acc1ac3e5539aa063b45493641f92f156037d2f89af477864bea362858f5af",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x4c808fc2a7dc2d0643c36660c08aa6b7a278f85e466079d68d2a79d9eb463e21",
+      "txId": "2eb5422f90eb1ae383e5d4c6d0f3838704e5f772f5a0202f2b09c11690e2a634",
+      "state": {
+        "axon": [
+          400045,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ip_type": 4,
+            "port": 1,
+            "protocol": 4,
+            "version": 0
+          }
+        ],
+        "certificate": null,
+        "prometheus": null,
+        "rate_limit": 0
+      }
+    },
+    "tx reset_axon": {
+      "command": [
+        "tx",
+        "reset_axon",
+        "--netuid",
+        "1",
+        "-H",
+        "default"
+      ],
+      "signer": "owner",
+      "height": 400049,
+      "hash": "0x36f8458f884fa799439a26baf081b0686beca44a8534c40ac173234c87136fe5",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xb7819f6dad85c09dd264a9283a3795be9b224b415dda839367adc55e6b103c09",
+      "txId": "426ce1c1a2fc48b0246be722478ea2c45cd40c3eaee86959d2343801633640c7",
+      "state": {
+        "axon": [
+          400049,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ip_type": 4,
+            "port": 1,
+            "protocol": 4,
+            "version": 0
+          }
+        ],
+        "certificate": null,
+        "prometheus": null,
+        "rate_limit": 0
+      }
+    },
+    "axon reset": {
+      "command": [
+        "axon",
+        "reset",
+        "--netuid",
+        "1",
+        "-H",
+        "default"
+      ],
+      "signer": "owner",
+      "height": 400053,
+      "hash": "0x3f8c8ea62256447e019c87db3097f593bea0e98968619f3c526a1c265a49537b",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xba55b5ecc2582e343957279d377708d390e823fe88e3f08105b2f2d8e7be67e1",
+      "txId": "561892731258b585540b4bacdef35119c98b55d76450ff02513af0100a0d94f0",
+      "state": {
+        "axon": [
+          400053,
+          {
+            "ip": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ip_type": 4,
+            "port": 1,
+            "protocol": 4,
+            "version": 0
+          }
+        ],
+        "certificate": null,
+        "prometheus": null,
+        "rate_limit": 0
+      }
+    },
+    "quarter": {
+      "command": [
+        "subnet",
+        "set-children",
+        "PARITY",
+        "5Gu9dDqCkXxHhVCcXBr7JJisJhooj9iDsqj1MYrcKnKfpXT5",
+        "5HT2ELDc7QDtzfKsYtbxu2PbYAU1DecBgmpCcqLqc1WZYJ6z=25"
+      ],
+      "signer": "owner",
+      "height": 400057,
+      "hash": "0xdd47e6c0c7ed151980ab3bdd0570db145cfa26efe6bf1231063cd9b4e630bee4",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x441da7bf82a0a0fb95260c761ea8ba23f2280fdb43f67c724a3f3dd7c855596b",
+      "txId": "53311b5fe2421592f1f7df30b3d91af0e1c4726a2a0797779c33b3e2ae1b08ff",
+      "state": {
+        "active": {
+          "children": [],
+          "take": 0
+        },
+        "pending": {
+          "children": [
+            [
+              4611686018427387903,
+              [
+                147,
+                233,
+                182,
+                134,
+                221,
+                187,
+                54,
+                42,
+                148,
+                252,
+                87,
+                118,
+                123,
+                74,
+                114,
+                244,
+                217,
+                90,
+                175,
+                44,
+                125,
+                113,
+                242,
+                209,
+                52,
+                66,
+                124,
+                237,
+                205,
+                206,
+                104,
+                29
+              ]
+            ]
+          ],
+          "take": 0
+        }
+      }
+    },
+    "repeat-quarter": {
+      "command": [
+        "subnet",
+        "set-children",
+        "PARITY",
+        "5Gu9dDqCkXxHhVCcXBr7JJisJhooj9iDsqj1MYrcKnKfpXT5",
+        "5HT2ELDc7QDtzfKsYtbxu2PbYAU1DecBgmpCcqLqc1WZYJ6z=25"
+      ],
+      "signer": "owner",
+      "height": 400061,
+      "hash": "0x7ff0ddf9946708b2beb1c6f98f33e75a71a434df5b68fd7f60855908f41705de",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xfb3fb996db1fa266055149e3227a611ef4f0ac42314ed0ff890124090dad7679",
+      "txId": "f8ec7a550f7d7e17e23f0d70c8399eec8624ef00b0ee34c6701bff39d0fd501f",
+      "state": {
+        "active": {
+          "children": [],
+          "take": 0
+        },
+        "pending": {
+          "children": [
+            [
+              4611686018427387903,
+              [
+                147,
+                233,
+                182,
+                134,
+                221,
+                187,
+                54,
+                42,
+                148,
+                252,
+                87,
+                118,
+                123,
+                74,
+                114,
+                244,
+                217,
+                90,
+                175,
+                44,
+                125,
+                113,
+                242,
+                209,
+                52,
+                66,
+                124,
+                237,
+                205,
+                206,
+                104,
+                29
+              ]
+            ]
+          ],
+          "take": 0
+        }
+      }
+    },
+    "clear-children": {
+      "command": [
+        "subnet",
+        "set-children",
+        "PARITY",
+        "5Gu9dDqCkXxHhVCcXBr7JJisJhooj9iDsqj1MYrcKnKfpXT5"
+      ],
+      "signer": "owner",
+      "height": 400065,
+      "hash": "0x19eeed3807ac7d206b919502786e35008fb0b9b99f2ea24ecb815a607299e868",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x699f3c82c3badbf04c53c5f622c95835a8cfedaf0f9e04e7df13b6a8f3e2310a",
+      "txId": "d2ea289583c92994734c3b7bb0ef41e9830622e513e93f79b372de0711db1a83",
+      "state": {
+        "active": {
+          "children": [],
+          "take": 0
+        },
+        "pending": {
+          "children": [],
+          "take": 0
+        }
+      }
+    },
+    "repeat-clear": {
+      "command": [
+        "subnet",
+        "set-children",
+        "PARITY",
+        "5Gu9dDqCkXxHhVCcXBr7JJisJhooj9iDsqj1MYrcKnKfpXT5"
+      ],
+      "signer": "owner",
+      "height": 400069,
+      "hash": "0x4296f833b79db9c1cbb07d19a46ea531861a4c3775f8ae399db472a028b17356",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x646e4cfd42b4ec34a08dca1008402b714709ee4115c188788e3be41bd8169d72",
+      "txId": "6b83ce7d755bb47b92bbba6996897ec2a08c6e167c380392631dd0408d51732e",
+      "state": {
+        "active": {
+          "children": [],
+          "take": 0
+        },
+        "pending": {
+          "children": [],
+          "take": 0
+        }
+      }
+    },
+    "set-take-5": {
+      "command": [
+        "subnet",
+        "hotkey-commission",
+        "PARITY",
+        "5FQeKiRCTbRjmJzpyjrPWNms4S7PcHgrj3iWHjU1tyhST1dW",
+        "5"
+      ],
+      "signer": "reader",
+      "height": 400073,
+      "hash": "0xa15cf5d1128a49fa1a2f2fda73e91bb6886ea1638bbdb3a3e5c43e9586972cfb",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x7426088efb480e7664f2b2f23b4bbad6720bf2005b9517975d2ec027d3050cb3",
+      "txId": "a3084f9a965b04b386ff308cfe89a4c33386d58b65e3140a1e76c6bdfcaee9b0",
+      "state": {
+        "take": 3276,
+        "lastChange": 400073
+      }
+    },
+    "repeat-take-5": {
+      "command": [
+        "subnet",
+        "hotkey-commission",
+        "PARITY",
+        "5FQeKiRCTbRjmJzpyjrPWNms4S7PcHgrj3iWHjU1tyhST1dW",
+        "5"
+      ],
+      "signer": "reader",
+      "height": 400077,
+      "hash": "0x654746e1eddc1a5a6ed202ea1466f492e63767267f1c7169d5ba941b5451d25a",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x9dfffb5d4c6dedc1ab5fe51caa7da7c2e4b272c56886409101245eda381211b7",
+      "txId": "b645410bf9a6f6c62a2ae5481786abebbbeaef71b9aea105a39f5d165e547f7e",
+      "state": {
+        "take": 3276,
+        "lastChange": 400073
+      }
+    },
+    "set-take-4": {
+      "command": [
+        "subnet",
+        "hotkey-commission",
+        "PARITY",
+        "5FQeKiRCTbRjmJzpyjrPWNms4S7PcHgrj3iWHjU1tyhST1dW",
+        "4"
+      ],
+      "signer": "reader",
+      "height": 400081,
+      "hash": "0x7ffddd032eab4902754c03b9f8342967d7dd459f9a7058a080c8b3968c1dd53e",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x152aa65aad1ae7d4fa4e5ab8d9bd0af22f6b2a91193884df9756a3b18ef7f084",
+      "txId": "74a10ba1a1c79a66dceb26c9ce43e27c0c0d877b0be96386836537b56a9e46a6",
+      "state": {
+        "take": 2621,
+        "lastChange": 400081
+      }
+    },
+    "repeat-take-4": {
+      "command": [
+        "subnet",
+        "hotkey-commission",
+        "PARITY",
+        "5FQeKiRCTbRjmJzpyjrPWNms4S7PcHgrj3iWHjU1tyhST1dW",
+        "4"
+      ],
+      "signer": "reader",
+      "height": 400085,
+      "hash": "0x9371100ebfa05ac2aa9f61a70f9b8310ca195504084dafae029a3ffdc33c2e4f",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xd1c1c5524bb1df553976fa7a92f467ffe3cc5bd83d07ebeb45d483c6d3f7c6a5",
+      "txId": "50712fda84661497ef7020c92a814a9728f9971e3993f740b1d10dd36b19c90c",
+      "state": {
+        "take": 2621,
+        "lastChange": 400081
+      }
+    },
+    "set-take-3": {
+      "command": [
+        "subnet",
+        "hotkey-commission",
+        "PARITY",
+        "5FQeKiRCTbRjmJzpyjrPWNms4S7PcHgrj3iWHjU1tyhST1dW",
+        "3"
+      ],
+      "signer": "reader",
+      "height": 400089,
+      "hash": "0x67dc406311c4a7edef5700932eab47f24f0b7b357b988eb37b849aef2da25c85",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xbd459904d0f71c251f10edb3514199d6ed8cd113301a877eaea1d064e4fc1579",
+      "txId": "ef501b7eca6f305a9f21cc7641beac84dc96cae8b8ef131e75891c4ecbdec675",
+      "state": {
+        "take": 1966,
+        "lastChange": 400089
+      }
+    },
+    "repeat-take-3": {
+      "command": [
+        "subnet",
+        "hotkey-commission",
+        "PARITY",
+        "5FQeKiRCTbRjmJzpyjrPWNms4S7PcHgrj3iWHjU1tyhST1dW",
+        "3"
+      ],
+      "signer": "reader",
+      "height": 400093,
+      "hash": "0xb3ddc622c2c187a16459186ddd4c3e5fde61d7d2638ff8c6b10b52e6b6cbc0a9",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x3b8445269f33e2f96ca5d479d048ec509ea709e016f4fde01f6cf65aac72b5fc",
+      "txId": "5a21ae1527732f2cc199b99a59d492c8ee1fafbeeec282326dc743cbc4fe3497",
+      "state": {
+        "take": 1966,
+        "lastChange": 400089
+      }
+    }
+  },
+  "certificateSha256": "9a0668602c8de39901fe0a5c7b5770f4d079642b362f627c276550d471a50cd5",
+  "cliSha256": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "verifiedBySdkNodes": 4
+}

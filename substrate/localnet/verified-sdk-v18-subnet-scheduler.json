@@ -1,0 +1,426 @@
+{
+  "scope": "The Docker localnet used signed earned funds to register and enroll three subnets. The separate release Wasm test seeded a certified parent with 100 small funded subnets for a synchronized throughput test. All checks used one chain signer.",
+  "productionWasmSha256": "19c8aa3b9f3e1f20987e04572dea59626461abc70fd0e52897d3fd905a7e3e58",
+  "dockerRegistrations": {
+    "scope": "Three simultaneous paid registrations and enrollments on a fresh single-signer PoW-to-NPoS Docker chain",
+    "image": "sha256:a8c8e36c3d53deef5c6365d6f3fdb8d9f50853b2c6eeeae93cba275c11cce135",
+    "genesis": "0x0dbeed8386b9f30c33aaa5e6eac0b611d40fbe4f11994c8ec0474d59bb3f2721",
+    "runtime": 18,
+    "registeredAt": 35,
+    "registrations": [
+      "0xa88e060b24c6e0d0b9c01b90e52fdf4966eae35d6254a77c6c98aa7faa0632b0",
+      "0x1053bb3d0ee838b442e480e852dcffcb04440b105815d452a31f3537769587ef",
+      "0x846144a0a0a7357c467b601d5065163903f4b1d3c96ac7013c83c764a7870061"
+    ],
+    "registrationBurnGrains": [
+      1000000000,
+      2000000000,
+      4000000000
+    ],
+    "enrollments": [
+      "0xe92d74eb79522813f905c89891f48bbd43f1479d19dac2a236d235e6438b618d",
+      "0xf96133b9f29da80ba6a36a3e4a5e0331b93a90d1460a238d3876066ac78b5dca",
+      "0x018c9bdf57bb30df37ebc06f296bc1f7b8af74c0076422d4557d775ee79bdf2d"
+    ],
+    "yumaGrade": [
+      "0x94aa7f35892276f49e4c3b0ba433b1a653c7cc55bf2b63d296253117300aadfb"
+    ],
+    "tempo": 8,
+    "windows": [
+      {
+        "height": 43,
+        "block": "0x357e88418a00f29ead6e6a13a3dbf0c6f783ffa463f29587dc89e17ee61514d2",
+        "subnets": {
+          "REDA": {
+            "grossIssued": 2000000000,
+            "windowIssued": 2000000000,
+            "miner": 1640000000,
+            "validator": 0,
+            "owner": 360000000
+          },
+          "GREENB": {
+            "grossIssued": 2000000000,
+            "windowIssued": 2000000000,
+            "miner": 1640000000,
+            "validator": 0,
+            "owner": 360000000
+          },
+          "BLUEC": {
+            "grossIssued": 2000000000,
+            "windowIssued": 2000000000,
+            "miner": 1640000000,
+            "validator": 0,
+            "owner": 360000000
+          }
+        }
+      },
+      {
+        "height": 51,
+        "block": "0x21f62ecd52957611ef6956bf4646ef73c08f256ba7bee682e10ae4a045192be6",
+        "subnets": {
+          "REDA": {
+            "grossIssued": 4000000000,
+            "windowIssued": 2000000000,
+            "miner": 820000000,
+            "validator": 820000000,
+            "owner": 360000000
+          },
+          "GREENB": {
+            "grossIssued": 4000000000,
+            "windowIssued": 2000000000,
+            "miner": 820000000,
+            "validator": 820000000,
+            "owner": 360000000
+          },
+          "BLUEC": {
+            "grossIssued": 4000000000,
+            "windowIssued": 2000000000,
+            "miner": 820000000,
+            "validator": 820000000,
+            "owner": 360000000
+          }
+        }
+      }
+    ],
+    "rawCustody": {
+      "REDA": {
+        "issued": 4000000000,
+        "lot": 1,
+        "tasks": 0,
+        "liquid": 720000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 3280000000,
+        "burned": 0,
+        "circulating": 4000000000
+      },
+      "GREENB": {
+        "issued": 4000000000,
+        "lot": 1,
+        "tasks": 0,
+        "liquid": 720000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 3280000000,
+        "burned": 0,
+        "circulating": 4000000000
+      },
+      "BLUEC": {
+        "issued": 4000000000,
+        "lot": 1,
+        "tasks": 0,
+        "liquid": 720000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 3280000000,
+        "burned": 0,
+        "circulating": 4000000000
+      }
+    }
+  },
+  "certifiedReplay": {
+    "blocks": 107,
+    "checkedWindows": 200,
+    "committeeSize": 1,
+    "custodyAudits": 100,
+    "extraExistingYumaSubnet": "VECTOR",
+    "finalHeight": 156,
+    "finalStateRoot": "0x86df42dc14c1d05a34bec33454f18dbee8e046acfd8701af8533387f7a0697c1",
+    "firstHeight": 50,
+    "fixtureSubnets": 100,
+    "maxImportMs": 49,
+    "maximumPayoutDelayBlocks": 6,
+    "medianImportMs": 5,
+    "paidBlocks": [
+      {
+        "hash": "0xc42ddfe974c6e8d2f1280b8b8df4f16cc49d504d1ae42172ed18a166eb3c5fb8",
+        "height": 99,
+        "paid": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      {
+        "hash": "0x0b448b22ef51a15f59df2bb8d4c6148ec9d804a032ce30245b39e93e95e3a94e",
+        "height": 100,
+        "paid": [
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ]
+      },
+      {
+        "hash": "0xad43100d6761ef0204561ba1d01dbef3ad800526344c85c97fe5ac650e7a2349",
+        "height": 101,
+        "paid": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ]
+      },
+      {
+        "hash": "0x3f9fd8cab8f34bb4ae7412e5147b3583efba59ccffbd635073acac4416fbb47a",
+        "height": 102,
+        "paid": [
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62
+        ]
+      },
+      {
+        "hash": "0x6a433234c3ef1f813767d7eb00b9ba5bb80583f07721a8f07dc9e08fd6c79b28",
+        "height": 103,
+        "paid": [
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78
+        ]
+      },
+      {
+        "hash": "0x7d4f49f8dfdb7debcf9ebd06a4068aa057820c572d66bd6419f40c5c8c802123",
+        "height": 104,
+        "paid": [
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94
+        ]
+      },
+      {
+        "hash": "0xb18d287720534afe5d688fe3ca89372050922763e549df7363742a432a32da21",
+        "height": 105,
+        "paid": [
+          95,
+          96,
+          97,
+          98,
+          99
+        ]
+      },
+      {
+        "hash": "0x02c6a6e8cfc740f400a3c24e04ec243c3ac530a9978368f8bc85a75b1193fc9f",
+        "height": 149,
+        "paid": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "hash": "0x00f7b4e38dad9cb298dcb0cfe0544958ffe54f14f76db304f29c01c2f8034809",
+        "height": 150,
+        "paid": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      {
+        "hash": "0xc56333d26c9e01be167b042e3fde648eddd8fb6eac6f8a00a94db55f4f93d341",
+        "height": 151,
+        "paid": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ]
+      },
+      {
+        "hash": "0x6841b4d41d653b358256f6e76e7bade5d34b251b1c8a4646f981fe86546f6430",
+        "height": 152,
+        "paid": [
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ]
+      },
+      {
+        "hash": "0x29530590f8d7bc96d6729714226083916e15fe5ea0a74805ef198fc634800974",
+        "height": 153,
+        "paid": [
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79
+        ]
+      },
+      {
+        "hash": "0xb4614ac0b839b559070468311334c9a96568a4f39ec11eb8fadae2a2e2c120ff",
+        "height": 154,
+        "paid": [
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
+        ]
+      },
+      {
+        "hash": "0x1b97451c17e71859cc56e267c74006be654e871bd3f767408693f3a1591a00ec",
+        "height": 155,
+        "paid": [
+          96,
+          97,
+          98,
+          99
+        ]
+      }
+    ],
+    "paidGrainsPerSubnet": 25000000000,
+    "participantsPerSubnet": 1,
+    "productionWasmSha256": "19c8aa3b9f3e1f20987e04572dea59626461abc70fd0e52897d3fd905a7e3e58",
+    "scope": "Synthetic funded subnet state on one certified NPoS parent; independent production Wasm imports with an ordinary signed SILT transfer in every block",
+    "tempo": 50
+  }
+}

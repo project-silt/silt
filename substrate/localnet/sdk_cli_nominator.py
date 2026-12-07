@@ -30,7 +30,7 @@ def verify_nominator(stack, label, image, operators, observer):
                           "--genesis", peer.genesis, "--rpc", RPC, "--json", *args, timeout=240)
         return json.loads(response)
 
-    wallet = cli("wallet", "create")
+    wallet = cli("wallet", "create", *peer.disposable_wallet_args())
     account = wallet["account"]
     actor = list(bytes.fromhex(account))
     require(account not in {v.account for v in operators}, "holder is already a validator")
@@ -92,6 +92,8 @@ def verify_nominator(stack, label, image, operators, observer):
     require(active["nominatedGrains"] == principal and active["targets"] == [target["address"]]
             and [(a["address"], a["backingGrains"]) for a in active["allocations"]] == [(target["address"], principal)],
             "CLI stake position differs from the intended backing")
+    wait("first credit for the active nomination", lambda:
+         ledger_at(observer.rpc("chain_getFinalizedHead"))["free"] > state["free"])
     # Incoming cash and its sender's fee are both present in a rewarding block.
     # Only the nominator's actual share of subsidy and fees should appear as earnings.
     gift = transfer(7_000_001)

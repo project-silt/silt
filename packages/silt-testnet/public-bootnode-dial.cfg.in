@@ -1,0 +1,12 @@
+global
+    maxconn 16
+defaults
+    mode tcp
+    timeout connect 3s
+    timeout client 2m
+    timeout server 2m
+frontend local_node
+    bind 127.0.0.1:30335
+    default_backend public_bootstrap
+backend public_bootstrap
+    server seed @REMOTE_IP@:30334 ssl ca-file /link/bootnode-ca.pem verify required verifyhost @BOOTNODE_NAME@ ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768 sigalgs mldsa65

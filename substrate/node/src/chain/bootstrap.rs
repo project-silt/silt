@@ -253,6 +253,7 @@ impl Chain {
 
     fn committee_with<'a>(&self, members: &'a [(Account, u64)]) -> Committee<'a> {
         Committee {
+            equal_votes: false,
             members,
             min_signers: self.config.min_signers,
             min_stake: self.config.min_signing_stake,

@@ -1,0 +1,15 @@
+{
+  "network": "isolated Docker bridge",
+  "nodeImage": "sha256:cf27219377965fe718146ebdba9d28a2e962976e7e3b7a44bcad0bb76a229064",
+  "classicalImage": "sha256:c108ca277f7dea2269fa752d31e89546a6c44ef7bdf0cd223b9abf1490ef6fd4",
+  "genesis": "0xd30a35624834bf16632fe6c8febe92a993e410b0a35b3569333c1008f4b817b2",
+  "bootPeerId": "QmZPQQtpVZzCkQ2otaynvsL6RtxbfCfw5o7aTAexSb6zRc",
+  "bootIdentitySurvivedRestart": true,
+  "heightAtShutdown": 21,
+  "verifiedHeight": 24,
+  "blockHash": "0x351aed061736c6a3523097416d04d550d2b85c084eb554de028862433d986569",
+  "minerPeerId": "QmUdHzVN3ZNkNe1iSGJTSsnuinP9q5yS9fKhmopeUmgcd4",
+  "freshDiscoveredMiner": true,
+  "classicalInboundRejected": true,
+  "classicalOutboundRejected": true
+}

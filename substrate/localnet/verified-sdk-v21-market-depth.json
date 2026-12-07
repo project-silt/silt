@@ -1,0 +1,239 @@
+{
+  "runtime": 21,
+  "ticker": "DEPTH",
+  "height": 152,
+  "block": "0xc13d691fe566b1356f55f69fb683eb0191c876fa98efe6e06f2a80d4df5b6b37",
+  "maker": [
+    135,
+    129,
+    24,
+    208,
+    80,
+    42,
+    75,
+    13,
+    74,
+    43,
+    102,
+    34,
+    77,
+    152,
+    77,
+    50,
+    87,
+    190,
+    242,
+    74,
+    145,
+    128,
+    161,
+    134,
+    143,
+    135,
+    201,
+    54,
+    37,
+    169,
+    178,
+    175
+  ],
+  "previousEscrow": 17480000,
+  "startHeight": 120,
+  "registration": "eca1a459b97956c25a2b6fbba34c4fdafa622f718e6d290451980752efba14aa",
+  "feePerOrder": 1000000,
+  "transactionIdsSha256": "8bf98fbc9d3faa55b9952bc610b1aa873986acb995d5cd3cf96a912fb98bce3d",
+  "batches": [
+    {
+      "lastHeight": 123,
+      "lastOrderId": 24
+    },
+    {
+      "lastHeight": 126,
+      "lastOrderId": 48
+    },
+    {
+      "lastHeight": 129,
+      "lastOrderId": 72
+    },
+    {
+      "lastHeight": 132,
+      "lastOrderId": 96
+    },
+    {
+      "lastHeight": 135,
+      "lastOrderId": 120
+    },
+    {
+      "lastHeight": 138,
+      "lastOrderId": 144
+    },
+    {
+      "lastHeight": 141,
+      "lastOrderId": 168
+    },
+    {
+      "lastHeight": 144,
+      "lastOrderId": 192
+    },
+    {
+      "lastHeight": 147,
+      "lastOrderId": 216
+    },
+    {
+      "lastHeight": 150,
+      "lastOrderId": 240
+    },
+    {
+      "lastHeight": 152,
+      "lastOrderId": 257
+    }
+  ],
+  "count": 257,
+  "firstId": 1,
+  "lastId": 257,
+  "lockedSiltGrains": 771,
+  "bookSha256": "5107c151b3b24fc533464285f42325a9b04c48c79cce22120eb68f4f024299c7",
+  "observer": {
+    "count": 257,
+    "firstId": 1,
+    "lastId": 257,
+    "lockedSiltGrains": 771,
+    "bookSha256": "5107c151b3b24fc533464285f42325a9b04c48c79cce22120eb68f4f024299c7"
+  },
+  "wallet": {
+    "decoder": "Silt Talisman fork",
+    "count": 257,
+    "sideCapacity": 1024,
+    "lotGrains": "1000",
+    "aggregatedAmountGrains": "257000",
+    "siltGrainsPerAlpha": "3000000"
+  },
+  "image": "sha256:39f13d6390dcb1770a3a0c4dc6fa84587bfae2119876bc700373a420a6abffbb",
+  "genesis": "0x78d672fd6bfc1d80fe35442f4c757694afbc3f435556011fcaa1aceceb42ca5d",
+  "wasmSha256": "0b7e63637f3d2943ff654f0a1c3ef73637a7e553acfe956f4532268a08e87c5a",
+  "scope": "Four locally operated Docker validator processes and one cold observer. The observer queried the full finalized book. Its pinned raw replies were decoded by the Silt Talisman market reader.",
+  "marketDepth": [
+    {
+      "symbol": "SCI",
+      "name": "SCI",
+      "lotSize": "0.000001",
+      "priceTick": "0.001",
+      "bids": [
+        {
+          "price": "1.98",
+          "quantity": "0.001",
+          "total": "0.00198"
+        },
+        {
+          "price": "1.96",
+          "quantity": "0.003",
+          "total": "0.00588"
+        },
+        {
+          "price": "1.94",
+          "quantity": "0.002",
+          "total": "0.00388"
+        }
+      ],
+      "asks": [
+        {
+          "price": "2.02",
+          "quantity": "0.001",
+          "total": "0.00202"
+        },
+        {
+          "price": "2.04",
+          "quantity": "0.003",
+          "total": "0.00612"
+        },
+        {
+          "price": "2.06",
+          "quantity": "0.002",
+          "total": "0.00412"
+        }
+      ],
+      "trades": [],
+      "orders": []
+    },
+    {
+      "symbol": "VEC",
+      "name": "VEC",
+      "lotSize": "0.000001",
+      "priceTick": "0.001",
+      "bids": [
+        {
+          "price": "0.98",
+          "quantity": "0.001",
+          "total": "0.00098"
+        },
+        {
+          "price": "0.96",
+          "quantity": "0.003",
+          "total": "0.00288"
+        },
+        {
+          "price": "0.94",
+          "quantity": "0.002",
+          "total": "0.00188"
+        }
+      ],
+      "asks": [
+        {
+          "price": "1.02",
+          "quantity": "0.001",
+          "total": "0.00102"
+        },
+        {
+          "price": "1.04",
+          "quantity": "0.003",
+          "total": "0.00312"
+        },
+        {
+          "price": "1.06",
+          "quantity": "0.002",
+          "total": "0.00212"
+        }
+      ],
+      "trades": [],
+      "orders": []
+    }
+  ],
+  "twoLevelFill": {
+    "height": 119,
+    "block": "0xbf3028971279e360d8ac384a4683006d9bbd5128e6ba5794f3bb19efd2f6c032",
+    "extrinsic_hash": "0xd47201aac2113e22ea11ee6ab38b3d797895c53e6e9c5f9818d7b9229301d5a7",
+    "tx_id": "e69a0b9943446b5fbece282218e007667b5bafa14030367760417af4a5fd183c",
+    "walletToFinalSeconds": 3.2
+  },
+  "economicWorkloadFinalized": [
+    104,
+    "0x74a561d52c05bc75d69cf593522ff1c2b8cd48bc1bf69a6819ccfddeead8e1df"
+  ],
+  "economicEvents": 55,
+  "handoff": {
+    "terminal": "0x579a8def81960404b1b6af327f75fd1d80588ccdd1187cab2367e2227d4db873",
+    "first_pos": "0x54e07b3b48d3e7d22e902e475b2a7809427089cc2963011180526133efb414d1",
+    "supply32": {
+      "bids": 0,
+      "burned": 0,
+      "fee": 1000000,
+      "fee_grants": 0,
+      "next_registration": 1000000000,
+      "pos": 0,
+      "pow": 8000000000,
+      "service_sponsorship": 0,
+      "unbonding": 0
+    },
+    "supply33": {
+      "bids": 0,
+      "burned": 0,
+      "fee": 1000000,
+      "fee_grants": 0,
+      "next_registration": 1000000000,
+      "pos": 250000000,
+      "pow": 8000000000,
+      "service_sponsorship": 0,
+      "unbonding": 0
+    }
+  }
+}

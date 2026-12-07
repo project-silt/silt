@@ -1,0 +1,271 @@
+{
+  "genesis": "0x4d12f72621bb1828025b44757156fb3f4d812d0a8d268c2993a12e97b32bb95c",
+  "certificateSha256": "375076a7678bfcb2bc88f3b287841d687c7ca6e21d24b1cf531036a668e9170c",
+  "stalledHeight": 400066,
+  "stalledHash": "0x2681fdb1a479a39a3edcab0e2d46fa75bd50a3e87b4d2c2f0f0745ce06af5d5a",
+  "commitments": [
+    {
+      "epoch": 2,
+      "hash": [
+        224,
+        168,
+        228,
+        251,
+        73,
+        113,
+        48,
+        96,
+        39,
+        182,
+        185,
+        174,
+        211,
+        58,
+        164,
+        225,
+        150,
+        164,
+        233,
+        60,
+        117,
+        232,
+        247,
+        150,
+        9,
+        223,
+        19,
+        51,
+        236,
+        70,
+        11,
+        197
+      ],
+      "height": 400057
+    },
+    {
+      "epoch": 2,
+      "hash": [
+        234,
+        52,
+        28,
+        20,
+        243,
+        27,
+        194,
+        63,
+        129,
+        63,
+        73,
+        56,
+        240,
+        10,
+        4,
+        217,
+        178,
+        239,
+        145,
+        20,
+        163,
+        144,
+        212,
+        200,
+        230,
+        46,
+        85,
+        239,
+        252,
+        14,
+        113,
+        235
+      ],
+      "height": 400061
+    }
+  ],
+  "reveals": {
+    "recover-reveal-1": {
+      "command": [
+        "subnet",
+        "reveal-weights",
+        "PARITY",
+        "--reveal-file",
+        "/home/grade1.json"
+      ],
+      "signer": "owner/default",
+      "height": 400085,
+      "hash": "0x3cd4703f874b891c151290ff6ea8fb05478f93ffdd309e85fcb62f609758a59a",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x797f4f20fd2f7d9fe713fc0bdb14d26a202ab4f8c6de868ab0c734d9ae946de7",
+      "txId": "674cae5a303fd5be944ca47dceeb54496452f6343f9a1962c5ed72c7649b1c9c",
+      "state": [
+        {
+          "epoch": 2,
+          "hash": [
+            234,
+            52,
+            28,
+            20,
+            243,
+            27,
+            194,
+            63,
+            129,
+            63,
+            73,
+            56,
+            240,
+            10,
+            4,
+            217,
+            178,
+            239,
+            145,
+            20,
+            163,
+            144,
+            212,
+            200,
+            230,
+            46,
+            85,
+            239,
+            252,
+            14,
+            113,
+            235
+          ],
+          "height": 400061
+        }
+      ]
+    },
+    "recover-reveal-2": {
+      "command": [
+        "subnet",
+        "reveal-weights",
+        "PARITY",
+        "--reveal-file",
+        "/home/grade2.json"
+      ],
+      "signer": "owner/default",
+      "height": 400089,
+      "hash": "0x2e47aa90c39d8922ec28999ebcc33790e375540548d0d82678456a0c5ec8f0ea",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x0ca4bdb60e5f1d93129a7e0690a2a823bca6bbf1173f3c4cb145d0ec91cce419",
+      "txId": "42e9b9fa3ee44451896f77a9e56ae7b4041d3882133f161f3cb050ba6d180203",
+      "state": []
+    }
+  },
+  "verifiedBySdkNodes": 4,
+  "initialHeads": [
+    {
+      "hash": "0x793b8b300102c6a22ca9245c5292b70b3a7be38deb0419664316181d13136175",
+      "height": 400062
+    },
+    {
+      "hash": "0x2681fdb1a479a39a3edcab0e2d46fa75bd50a3e87b4d2c2f0f0745ce06af5d5a",
+      "height": 400066
+    },
+    {
+      "hash": "0x2681fdb1a479a39a3edcab0e2d46fa75bd50a3e87b4d2c2f0f0745ce06af5d5a",
+      "height": 400066
+    },
+    {
+      "hash": "0x2681fdb1a479a39a3edcab0e2d46fa75bd50a3e87b4d2c2f0f0745ce06af5d5a",
+      "height": 400066
+    }
+  ],
+  "finalHeads": [
+    {
+      "hash": "0x4f4fb5eaf2be0cb2622c67814c0bf45f5e74e748f8116872a270ce526e141599",
+      "height": 400090
+    },
+    {
+      "hash": "0x4f4fb5eaf2be0cb2622c67814c0bf45f5e74e748f8116872a270ce526e141599",
+      "height": 400090
+    },
+    {
+      "hash": "0x4f4fb5eaf2be0cb2622c67814c0bf45f5e74e748f8116872a270ce526e141599",
+      "height": 400090
+    },
+    {
+      "hash": "0x4f4fb5eaf2be0cb2622c67814c0bf45f5e74e748f8116872a270ce526e141599",
+      "height": 400090
+    }
+  ],
+  "directListenerChecks": [
+    {
+      "source": "v3",
+      "remote": "v0",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v3",
+      "remote": "v0",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v0",
+      "remote": "v1",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v0",
+      "remote": "v1",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v1",
+      "remote": "v2",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v1",
+      "remote": "v2",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v2",
+      "remote": "v3",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v2",
+      "remote": "v3",
+      "port": 30333,
+      "errno": 111
+    }
+  ],
+  "transport": "TLSv1.3 / ML-DSA-65 / X25519MLKEM768",
+  "offlineWalletChecks": [
+    {
+      "block": "0x2681fdb1a479a39a3edcab0e2d46fa75bd50a3e87b4d2c2f0f0745ce06af5d5a",
+      "genesis": "4d12f72621bb1828025b44757156fb3f4d812d0a8d268c2993a12e97b32bb95c",
+      "headersChecked": 66,
+      "height": 400066,
+      "stateRoot": "0x629d772c051d2b9b28c1485701479707fa4d1e7376e3ee3320be06b84a24bd82",
+      "terminal": "cf60d39331ce702a489a9704ee286ae59116ad3d6be3385bba2752a7b5343dd0"
+    },
+    {
+      "block": "0x3cd4703f874b891c151290ff6ea8fb05478f93ffdd309e85fcb62f609758a59a",
+      "genesis": "4d12f72621bb1828025b44757156fb3f4d812d0a8d268c2993a12e97b32bb95c",
+      "headersChecked": 85,
+      "height": 400085,
+      "stateRoot": "0x728950ab7e2d63eaa230acd423d20a44b48839fecd48c4afccba321aa2252f73",
+      "terminal": "cf60d39331ce702a489a9704ee286ae59116ad3d6be3385bba2752a7b5343dd0"
+    },
+    {
+      "block": "0x2e47aa90c39d8922ec28999ebcc33790e375540548d0d82678456a0c5ec8f0ea",
+      "genesis": "4d12f72621bb1828025b44757156fb3f4d812d0a8d268c2993a12e97b32bb95c",
+      "headersChecked": 89,
+      "height": 400089,
+      "stateRoot": "0xaa5f7203c83282fb5351e9d85cff558c7e8e8ca187bf09696cf993e0a804ad0e",
+      "terminal": "cf60d39331ce702a489a9704ee286ae59116ad3d6be3385bba2752a7b5343dd0"
+    }
+  ]
+}

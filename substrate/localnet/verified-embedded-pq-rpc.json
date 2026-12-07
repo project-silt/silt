@@ -1,0 +1,15 @@
+{
+  "scope": "Isolated Docker rehearsal with a packaged Chromium MV3 wallet, native RPC helper, disposable endpoint keys and a v36 node.",
+  "endpoint": "https://rpc.silt.test/",
+  "genesis": "0xa9fcf6846d3e3cd42724661756abe4bfda03016caca6d9b5a7d492ac2ddee83e",
+  "profile": "Silt mainnet",
+  "wrongIdentityRejected": true,
+  "builtinTlsSha256": "ad35e2352ab07e42cb4c814e46c4133f06fe06d35cf8fd19ebb0ce0b0f8ed514",
+  "nativeClientDowngrades": {
+    "classic-key-exchange": {"refused": true, "receivedApplicationBytes": 0},
+    "classic-identity": {"refused": true, "receivedApplicationBytes": 0}
+  },
+  "nativeWrongIdentityRejected": true,
+  "nodeImage": "sha256:9f05df601fc9ef2c92ea034426c8491035f9b5df58a1d2ff33f428d7d0f4b64d",
+  "originRestarted": true
+}

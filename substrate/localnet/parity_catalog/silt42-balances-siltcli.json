@@ -1,0 +1,956 @@
+{
+  "runtime": 42,
+  "genesis": "0x6663524c6a9d14feeefcf5f0bdeaa00dedd43f281767bb307a02c37bfde07182",
+  "metadataBlock": "0xf38fdadf04b51fe7b6c5a30b224329abdc3d6eed9394a7e98486aaf5af9fd21c",
+  "quorum": "3/4",
+  "commands": {
+    "transfer": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5Cjw148rzQvWBtqZLpyKLyriMtNegVebhH8gzqxvt6MuFQvf",
+        "--amount",
+        "5"
+      ],
+      "signer": "funder",
+      "height": 400005,
+      "hash": "0xd3d449ab7065003739ca6cb1e8093bfad4e68650b9adb155c329186d3a27ce27",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x71946e9f42eeeb8c64ea37987c6a3aff002434b5ff1b3f3f09aa3b1fb527d9c2",
+      "txId": "5a7995cfd90f405e6b895ad76795f817fa88b3163ce8f66ca8763ccba06bc30c",
+      "state": {
+        "recipientIncrease": 5000000000
+      }
+    },
+    "fund-hot": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EUANenzj66wVuW9j7UEusRB4Qv19nZhKAjHyV8hNDq1kyxj",
+        "--amount",
+        "0.3"
+      ],
+      "signer": "funder",
+      "height": 400009,
+      "hash": "0x498f1d66b269828b1489eb509ac0e76d803c74cde9bb2c2423f417fbd669d3e8",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xbea9647d88e01ef174a9aaaab8a78843282bd9702e2aea9d31a9ae98d66d3462",
+      "txId": "437dd2c85a161b402257b6082bfd2230dc71e14790ad1dae74c54b00f5a16d6a",
+      "state": 300000000
+    },
+    "create": {
+      "command": [
+        "subnet",
+        "create",
+        "PARITY",
+        "--max-burn",
+        "1",
+        "-H",
+        "default",
+        "--tempo",
+        "3",
+        "--permits",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400013,
+      "hash": "0x7a5c0df75f5c7ed83535c0a8b1022b658d32f82204ba730e7a64aa68a993121f",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x45e09a63729bdf5235aa3aa253fd73586cd929af73673cafd8522d1d1fd0d7d5",
+      "txId": "ebd71e2358f2eadefb9b1985ad87c7c88bd1394ee1208f62897e14f47c4d2141",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "hotkey": [
+          106,
+          92,
+          96,
+          16,
+          99,
+          121,
+          11,
+          166,
+          228,
+          19,
+          17,
+          223,
+          79,
+          136,
+          156,
+          243,
+          88,
+          80,
+          108,
+          13,
+          229,
+          97,
+          14,
+          166,
+          21,
+          117,
+          221,
+          85,
+          19,
+          83,
+          254,
+          66
+        ],
+        "netuid": 1,
+        "registered_at": 400013
+      }
+    },
+    "start": {
+      "command": [
+        "sudo",
+        "start",
+        "--netuid",
+        "1"
+      ],
+      "signer": "owner",
+      "height": 400017,
+      "hash": "0xcdeeabed3ffa19caaf9998f7e9bc5c7f6f5b6953c0189c43039e673f9b70ef2f",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xe4c70444a4f64ff3011959e222cfb2555597174e6ccad0f745cbda7cd885e359",
+      "txId": "b67588fe7517bffa85b1415e8f5e54ebb125c6d7523cd94c720b3eacac557e0b",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "earliest_start_block": 400013,
+        "first_emission_block": 400018,
+        "gross_emission": 0,
+        "lapsed_emission": 0,
+        "legacy": false,
+        "netuid": 1,
+        "owner": [
+          29,
+          234,
+          209,
+          196,
+          33,
+          114,
+          64,
+          139,
+          108,
+          34,
+          15,
+          122,
+          213,
+          15,
+          131,
+          200,
+          58,
+          67,
+          217,
+          156,
+          128,
+          243,
+          85,
+          115,
+          161,
+          212,
+          197,
+          122,
+          62,
+          250,
+          78,
+          189
+        ],
+        "pending_emission": 0,
+        "registered_at": 400013,
+        "settled_emission": 0,
+        "start_call_delay": 0
+      }
+    },
+    "fund-fresh-sender": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EotsSTgT4msTbk9ML5sqEdEMsoieyi9Vxob9C56k7Ncu2G2",
+        "--amount",
+        "1.000000000"
+      ],
+      "signer": "funder",
+      "height": 400021,
+      "hash": "0x5b320047b38c950f78e98fc02d5d9ea9b155cf2e36896856b4d14f41bf9878a6",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xf0edc736457cc57c329bac52be634c06b1e9f423fe21c7bfc317fe3f538fa1a2",
+      "txId": "61b40638569d453d2d919b7d7b6211c2870b0f6084feaddf1d4f552f7f6c67ba",
+      "state": {
+        "parent": "0x8a6c5633b3b60908feb78b4f16ab8ad192798d7c79b45be543bea829fc398431",
+        "before": {
+          "sender": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          },
+          "recipient": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 1000000000,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          },
+          "recipient": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          }
+        }
+      }
+    },
+    "all-amount-syntax": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "all",
+        "--dry-run"
+      ],
+      "observation": "CLI parser refusal",
+      "reason": "usage: siltcli wallet transfer [--dest ADDRESS_OR_NAME] [--amount SILT] [OPTIONS]\nsiltcli wallet transfer: error: argument --amount/--amount-silt: enter a positive SILT amount with up to nine decimal places\n"
+    },
+    "face-balance-refused": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "1.000000000"
+      ],
+      "signer": "sender",
+      "reason": "siltcli: transfer requires 1.0001 SILT including the 0.0001 SILT fee; available 1 SILT\n",
+      "feeGrains": 0,
+      "prior": "0x5b320047b38c950f78e98fc02d5d9ea9b155cf2e36896856b4d14f41bf9878a6",
+      "observedAt": "0xc6c98c4346fa48b01b0cd83634969e5a6df62884513f92ff93629203dbb3db88",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "freeEntry": false,
+          "nonceEntry": false
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "freeEntry": false,
+          "nonceEntry": false
+        }
+      },
+      "observation": "wallet preflight refusal"
+    },
+    "one-over-spendable-node": {
+      "observation": "signed transfer failed at dispatch",
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.999900001"
+      ],
+      "signer": "sender",
+      "reason": "insufficient free balance",
+      "receipt": {
+        "account": [
+          121,
+          105,
+          23,
+          229,
+          111,
+          248,
+          233,
+          1,
+          236,
+          163,
+          152,
+          184,
+          77,
+          71,
+          14,
+          19,
+          187,
+          51,
+          73,
+          242,
+          88,
+          122,
+          148,
+          114,
+          254,
+          183,
+          114,
+          243,
+          173,
+          234,
+          229,
+          146
+        ],
+        "asset_sold": 0,
+        "error": [
+          105,
+          110,
+          115,
+          117,
+          102,
+          102,
+          105,
+          99,
+          105,
+          101,
+          110,
+          116,
+          32,
+          102,
+          114,
+          101,
+          101,
+          32,
+          98,
+          97,
+          108,
+          97,
+          110,
+          99,
+          101
+        ],
+        "fee": 100000,
+        "native_change": 0,
+        "nonce": 0,
+        "tx": [
+          217,
+          13,
+          49,
+          184,
+          129,
+          163,
+          187,
+          223,
+          46,
+          164,
+          246,
+          33,
+          145,
+          27,
+          130,
+          59,
+          182,
+          231,
+          138,
+          4,
+          65,
+          243,
+          122,
+          94,
+          184,
+          147,
+          108,
+          133,
+          35,
+          199,
+          105,
+          35
+        ]
+      },
+      "txId": "d90d31b881a3bbdf2ea4f621911b823bb6e78a0441f37a5eb8936c8523c76923",
+      "extrinsicHash": "0xacfc93fef2db36ffcc911af26fa47782ddb01e704adff398abb01a69710867bb",
+      "height": 400025,
+      "hash": "0x462f809b6b632185a6baffd8d5a607904ab487ebee3f6fa07fd5a917251d2380",
+      "feeGrains": 100000,
+      "prior": "0x76738a687b42b9178b0e16b4b3614998673888b14e109b375500d79ce9c4a7d2",
+      "before": {
+        "sender": {
+          "free": 1000000000,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "freeEntry": false,
+          "nonceEntry": false
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 999900000,
+          "nonce": 1,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 0,
+          "nonce": 0,
+          "freeEntry": false,
+          "nonceEntry": false
+        }
+      }
+    },
+    "restore-after-dispatch-failure": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EotsSTgT4msTbk9ML5sqEdEMsoieyi9Vxob9C56k7Ncu2G2",
+        "--amount",
+        "0.000100000"
+      ],
+      "signer": "funder",
+      "height": 400029,
+      "hash": "0x2e10697bc12d2919dbba98221449dc34c883b0d5bb317f3d951be07abd43fae6",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x87d08de930289db9741f2d1428a1da1eb7a43cedea38485cee74b9cb1a0a1fb8",
+      "txId": "78a41626c8db8b539510611c9f1893502917269eb4419f2b753ffb59ff5cfc60",
+      "state": {
+        "parent": "0x54d6928b013f7f6d842153f181d17201c28ffe0d4cac1e59222f5e8e723b8c54",
+        "before": {
+          "sender": {
+            "free": 999900000,
+            "nonce": 1,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 1000000000,
+            "nonce": 1,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          }
+        }
+      }
+    },
+    "leave-one-grain": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.999899999"
+      ],
+      "signer": "sender",
+      "height": 400033,
+      "hash": "0xff6a5a94f432d2ed66c27e2d2a95c952b209f3cbdcdc8c6c4c45bb9ecc7d87b9",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x6e519226e3ce2b07686462ce9a33297ea271e369dafa3e0f00d3f0debdbb8f18",
+      "txId": "7a9a9617bf48b63faff10446007b6245b1d17811571ea0eac592aa5343cc8536",
+      "state": {
+        "parent": "0xc45cedf0979bf662de6bc1491dec2cb63e06fe8de25f23d5220d975ad12027a4",
+        "before": {
+          "sender": {
+            "free": 1000000000,
+            "nonce": 1,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 1,
+            "nonce": 2,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 999899999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        }
+      },
+      "preview": {
+        "fee_grains": 100000,
+        "amount_grains": 999899999,
+        "total_grains": 999999999
+      }
+    },
+    "one-grain-cannot-cover-fee": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.000000001"
+      ],
+      "signer": "sender",
+      "reason": "siltcli: transfer requires 0.000100001 SILT including the 0.0001 SILT fee; available 0.000000001 SILT\n",
+      "feeGrains": 0,
+      "prior": "0xff6a5a94f432d2ed66c27e2d2a95c952b209f3cbdcdc8c6c4c45bb9ecc7d87b9",
+      "observedAt": "0xe38da87ae5e0954bc4c36aabea9b12909fc3746e8305161d42f6fdbd20a0f232",
+      "before": {
+        "sender": {
+          "free": 1,
+          "nonce": 2,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 999899999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1,
+          "nonce": 2,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 999899999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "observation": "wallet preflight refusal"
+    },
+    "below-fee-node-refusal": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.000000001"
+      ],
+      "signer": "sender",
+      "reason": "{'code': 1010, 'message': 'Invalid Transaction', 'data': 'Inability to pay some fees (e.g. account balance too low)'}",
+      "feeGrains": 0,
+      "prior": "0xe38da87ae5e0954bc4c36aabea9b12909fc3746e8305161d42f6fdbd20a0f232",
+      "observedAt": "0x2791721f4e73a973c0b8cf4bd1b4ef586727afda26500b15cd64236b91b63006",
+      "before": {
+        "sender": {
+          "free": 1,
+          "nonce": 2,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 999899999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 1,
+          "nonce": 2,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 999899999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "observation": "signed transaction rejected at private node admission",
+      "extrinsicHash": "0xfc2acbf02028ce36613bd73ca1810993710ed9ffb50791587dbefc51dd29fb1e"
+    },
+    "restore-one-unit": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EotsSTgT4msTbk9ML5sqEdEMsoieyi9Vxob9C56k7Ncu2G2",
+        "--amount",
+        "0.999999999"
+      ],
+      "signer": "funder",
+      "height": 400037,
+      "hash": "0x9f281ec24f74e0686086e4c18edc1c0b31809640adb7bc64839b78047f838394",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x0c25239c6ac6e6bda78ef6df580d6be01616fb0fe78f38a47ff1716ab46470d2",
+      "txId": "21be2fbbbe4963261c2b780484ac84e707a7796acf11a208e3180afefe6e9550",
+      "state": {
+        "parent": "0x8f093c7d8d0dce5e4f4c7c410a26bb9900dbb1d0543de522275956481dce5791",
+        "before": {
+          "sender": {
+            "free": 1,
+            "nonce": 2,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 999899999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 1000000000,
+            "nonce": 2,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 999899999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        }
+      }
+    },
+    "drain-explicit-amount": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.999900000"
+      ],
+      "signer": "sender",
+      "height": 400041,
+      "hash": "0x4af10aefd7935e3db6ff7f4aae5947cb81ed9966f2dd669d8605d9d841b28011",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xc1af083bd7b057bbecfb3e786bd9aa5e4783022bf4b3f17821657d5e68a63538",
+      "txId": "d969dff29aed8788c15334bc491b462d568c95dd9fcfd252b9e851be20b214db",
+      "state": {
+        "parent": "0x6ef2e882f809930564f8f47d24ba7f8fb3d1e80cde76ad47990194513fe86a8a",
+        "before": {
+          "sender": {
+            "free": 1000000000,
+            "nonce": 2,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 999899999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 0,
+            "nonce": 3,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 1999799999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        }
+      },
+      "preview": {
+        "fee_grains": 100000,
+        "amount_grains": 999900000,
+        "total_grains": 1000000000
+      }
+    },
+    "drained-wallet-refused": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.000000001"
+      ],
+      "signer": "sender",
+      "reason": "siltcli: transfer requires 0.000100001 SILT including the 0.0001 SILT fee; available 0 SILT\n",
+      "feeGrains": 0,
+      "prior": "0x4af10aefd7935e3db6ff7f4aae5947cb81ed9966f2dd669d8605d9d841b28011",
+      "observedAt": "0x953d1b1c887142bec66549bd80a51e2cb4b554447c071d0b3eaee0311ac417c9",
+      "before": {
+        "sender": {
+          "free": 0,
+          "nonce": 3,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 1999799999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 0,
+          "nonce": 3,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 1999799999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "observation": "wallet preflight refusal"
+    },
+    "fund-exactly-fee": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EotsSTgT4msTbk9ML5sqEdEMsoieyi9Vxob9C56k7Ncu2G2",
+        "--amount",
+        "0.000100000"
+      ],
+      "signer": "funder",
+      "height": 400045,
+      "hash": "0xe84ad34d268ba9db3d433d502fdfb07c2c08148e5f689d9f0bda5ac74c483ea0",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x19e450c07a7efc4fb8d4e373727cceed965de0dfd5cca40c797388810a4ea994",
+      "txId": "4a67984e1eef781c4f96c497fe0aff197873ecb126b716483aba1d1fc4a2f986",
+      "state": {
+        "parent": "0x980f166419c270d0a04f1bb3857cafbf2bfc4286c092b8a8d72f6877088529fd",
+        "before": {
+          "sender": {
+            "free": 0,
+            "nonce": 3,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 1999799999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 100000,
+            "nonce": 3,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 1999799999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        }
+      }
+    },
+    "fee-only-refused": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GzywVAbDD6712mY7QVx9JLBNhUaQoMHY28hr4RPCMVwUZnA",
+        "--amount",
+        "0.000000001"
+      ],
+      "signer": "sender",
+      "reason": "siltcli: transfer requires 0.000100001 SILT including the 0.0001 SILT fee; available 0.0001 SILT\n",
+      "feeGrains": 0,
+      "prior": "0xe84ad34d268ba9db3d433d502fdfb07c2c08148e5f689d9f0bda5ac74c483ea0",
+      "observedAt": "0xdb955a7599530ebbe6e791a15fa66dd3a40082092396c233ee195c9119f1244f",
+      "before": {
+        "sender": {
+          "free": 100000,
+          "nonce": 3,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 1999799999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "after": {
+        "sender": {
+          "free": 100000,
+          "nonce": 3,
+          "freeEntry": true,
+          "nonceEntry": true
+        },
+        "recipient": {
+          "free": 1999799999,
+          "nonce": 0,
+          "freeEntry": true,
+          "nonceEntry": false
+        }
+      },
+      "observation": "wallet preflight refusal"
+    },
+    "add-one-grain": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5EotsSTgT4msTbk9ML5sqEdEMsoieyi9Vxob9C56k7Ncu2G2",
+        "--amount",
+        "0.000000001"
+      ],
+      "signer": "funder",
+      "height": 400049,
+      "hash": "0x426e11586f853786197f3d1640756f66bdcc1840f0e14e405b878eeb78452009",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x3f38d5b404ad6ffb9c34ad85fe4c31371a8c8d6977020980caa3505cc8bf4551",
+      "txId": "cc5b1989edc5cdd2dab82cddf2bc60683f7cf3e5bb7b01ae01dc2bd3a97f17ba",
+      "state": {
+        "parent": "0x80750bbb3c0b1228c0dd76c89f85d1319b4c3dff194d68c193d37c1b5a692b80",
+        "before": {
+          "sender": {
+            "free": 100000,
+            "nonce": 3,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 1999799999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 100001,
+            "nonce": 3,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 1999799999,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        }
+      }
+    },
+    "spend-after-refunding": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GpBb6o1gHYQD3fS5kJwJvio9upoygKFx46hT35dFKpRk3wf",
+        "--amount",
+        "0.000000001"
+      ],
+      "signer": "sender",
+      "height": 400053,
+      "hash": "0x3d37e706f07f3b8410ab3f795f5ab6aeafb819621bc2784f79c61f6ac00e69a4",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xce425ec5f82b72b2bbdc21525c2684212579dbb2f6a5786e29c58ec51907d713",
+      "txId": "2b852513858279bea34cc20fb757025b50144db767ff4579301f9ae8aaad9111",
+      "state": {
+        "parent": "0x090ccc8d6dc2bd375192a8de86f7ef38282c8572c2370326f4730ba4f63303e0",
+        "before": {
+          "sender": {
+            "free": 100001,
+            "nonce": 3,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 0,
+            "nonce": 0,
+            "freeEntry": false,
+            "nonceEntry": false
+          }
+        },
+        "after": {
+          "sender": {
+            "free": 0,
+            "nonce": 4,
+            "freeEntry": true,
+            "nonceEntry": true
+          },
+          "recipient": {
+            "free": 1,
+            "nonce": 0,
+            "freeEntry": true,
+            "nonceEntry": false
+          }
+        }
+      },
+      "preview": {
+        "fee_grains": 100000,
+        "amount_grains": 1,
+        "total_grains": 100001
+      }
+    }
+  },
+  "certificateSha256": "028f0ccd3821213f750d4402624e56826b8a87aa224f9df0223326c5fd8b4708",
+  "cliSha256": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "verifiedBySdkNodes": 4
+}

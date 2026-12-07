@@ -1,0 +1,1247 @@
+{
+  "scenario": "Silt subnet stake, chain exit, hotkey rotation and UID replacement",
+  "genesis": "0x35795a6301a1e83f9a4cd69b7a1c8357128900fe3a2c26f408930ebaad6ca841",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "runtime": 37,
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "rpcTransport": "pq-tls-v1",
+  "cliSha256": "44cd59c80f169247eadfcbcabf16d0adecb831bda67b2edd19c13ba50fb12e9f",
+  "walletSha256": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10",
+  "accounts": {
+    "owner": {
+      "account": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211",
+      "address": "5DSpgWNaasxkkpEE4ZsLbZZBwokArmK5e4UczbWKQUzwVaE5"
+    },
+    "owner/default": {
+      "account": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+      "address": "5CzTXuteor9W1TQHdL4diqsX5c16wiKSD4avBTHLJLMPJMYJ"
+    },
+    "miner": {
+      "account": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144",
+      "address": "5CsovScCGpzmjFcsVFGT9sMvtqCZZUHY7pachxjnK5QgLTBU"
+    },
+    "miner/default": {
+      "account": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+      "address": "5FJnKdYdnG86urF1K8jxFYW6x3B7mXxKLohEg6gLWLcBEvZc"
+    },
+    "trader": {
+      "account": "3f5d92faba0077e248ce599835a21d2f62d9a58c0919d02cd30c9a1e104fdc84",
+      "address": "5DVnftF97LGVx6Wdg8TUg2SeeWXGF1ZWF3AbqbwASrNP2cXc"
+    },
+    "trader/default": {
+      "account": "0085f9f201dd4e89988b26b5570fea261667708ed943f5827ed09ce56e1ea54c",
+      "address": "5C5Pf2Yn1gHZF68ohMuTN7W1UBLcecWo5nXXxrDYccDsBKXu"
+    },
+    "entrant": {
+      "account": "852efdc703f86b53ba86055cdd269483bf5b1ccdc3e591cf2a771b70d6d94873",
+      "address": "5F5LBh9FAP8JH9KMnBXHjKVBLNeVMq4xjAMoLCDW6noUrd8v"
+    },
+    "entrant/default": {
+      "account": "4d41644f8498a9fac52cf9384e7caf2784412ef1b54c83f56904c8a85e3ea7fc",
+      "address": "5DozyCNvCEdAeyuDgs5a12yaDusTJJpnMnAEsERJsycmiAAQ"
+    },
+    "successor": {
+      "account": "730f41fc98b669b7de1b8036402d3caad30084837e75e405361d940d3aa5b21b",
+      "address": "5EfZtwkeUu59j5aKTGSkSo7J4NDRHK3oxsLCJLy5hThU71sW"
+    },
+    "successor/default": {
+      "account": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+      "address": "5FBv7HmeegCMiUQVxUazFT37deYA2Fx69YkDJ4bYkDgGHhKT"
+    }
+  },
+  "funding": {
+    "owner": {
+      "sponsor": "v1",
+      "amount": 1110000000,
+      "block": "0x07626ba756752da568441573d43f7147d4456b203f51bfd1910e2fa9424eb6a3",
+      "extrinsicHash": "0xbee821c714bf7780bc32a6854d2a0f5da7b9ce4bb5ec407e11ef66b2624f2a4c"
+    },
+    "miner": {
+      "sponsor": "v1",
+      "amount": 36000000,
+      "block": "0x42290c625523fc5dcc9a052a92867f9246bc40846418cac6b58d50787cec09b3",
+      "extrinsicHash": "0xd0721b1df656cad4fa22ae665b282e8af6152233f9436b4f864d833248aed909"
+    },
+    "miner/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x2053c38fccd53ed39a641c5f229b8d1fea246fee573d9584d685ad157a9259ad",
+      "extrinsicHash": "0x1224c1fa08b6794b305548f7372e1b7ff663d93223d703614176ed58ae97e20d"
+    },
+    "trader": {
+      "sponsor": "v1",
+      "amount": 80000000,
+      "block": "0x2ff9f9cbf761c1d9606269f761b38eac2881b6cecd5bedb6175abf24e00c9792",
+      "extrinsicHash": "0x6234b67eeffda2c63e8526ed7dc305053d3d72fa15c47cfb8efa3a5e975a6afb"
+    },
+    "entrant": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x8f6bbb985c6ea620e029aa6f7d083b69b6e86caf683a4635a08dc908819836f9",
+      "extrinsicHash": "0xdb9536ce68c125594ba58108285491cb10b793123133c240aabef61eaa27194f"
+    },
+    "successor/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xd2c484bef23c73baa4b6164716afe97c6d4528f799ae5335730c11134f77ef01",
+      "extrinsicHash": "0x30015ed63f7bad378255bd28884eb2283d17e1dc2fe412ff20afd2e3a5ac5b43"
+    }
+  },
+  "cases": {
+    "registerSubnet": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 67,
+      "block": "0x74bbb9f08ad47a73878de2223a42ba8ec121a2124c573bd68912f0a757bc8d90",
+      "parent": "0xd2c484bef23c73baa4b6164716afe97c6d4528f799ae5335730c11134f77ef01",
+      "extrinsicHash": "0xa1b9644d3b715ba3a5db0647201243fde52a7955c3bc5757189c4365ad023037",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 1110000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 109000000,
+        "nonce": 1
+      }
+    },
+    "registerMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 68,
+      "block": "0x97d84603938daed7eb5f6af4a3c8c84030c4e4ad81eb29f3a014524325d2d6de",
+      "parent": "0x74bbb9f08ad47a73878de2223a42ba8ec121a2124c573bd68912f0a757bc8d90",
+      "extrinsicHash": "0xb8db88aba1d53e760e744c4a7d275cd3ac114a6653c617456734247358bc698a",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 36000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 35000000,
+        "nonce": 1
+      }
+    },
+    "setCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 69,
+      "block": "0x6d49d0dc015b65cacbee8f40414e22fcae5f07978574c19fec228fb7d234ed9d",
+      "parent": "0x97d84603938daed7eb5f6af4a3c8c84030c4e4ad81eb29f3a014524325d2d6de",
+      "extrinsicHash": "0x63aabc9f0c24aef0a6e9a071a2f8f131df3782aa32190db47fdb5da2296e426a",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 109000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 108000000,
+        "nonce": 2
+      }
+    },
+    "start": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 70,
+      "block": "0x67e6a259e0c9cb8b3f174acb32d235cb8f7ba7326046a5596cb6d3787e8141d1",
+      "parent": "0x6d49d0dc015b65cacbee8f40414e22fcae5f07978574c19fec228fb7d234ed9d",
+      "extrinsicHash": "0x2ba339795d38cdaf355a8078f0d08421d1502af768f512966efd808b1e8e85cf",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 108000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 107000000,
+        "nonce": 3
+      }
+    },
+    "emptyBookCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient funded orders within the price limit for this amount",
+      "fee": 0,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "beforeBlock": "0x67e6a259e0c9cb8b3f174acb32d235cb8f7ba7326046a5596cb6d3787e8141d1",
+      "afterBlock": "0x67e6a259e0c9cb8b3f174acb32d235cb8f7ba7326046a5596cb6d3787e8141d1"
+    },
+    "emptyBookDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 71,
+      "block": "0x058821ce2c38df2c48b6d406d8450cbb5d4c708fef749cd883eb80b7b6273ff5",
+      "parent": "0x67e6a259e0c9cb8b3f174acb32d235cb8f7ba7326046a5596cb6d3787e8141d1",
+      "extrinsicHash": "0x5f16f4ea829b019d10fdae78c1ed45ae83f34b816bc0da0be03cbb6c0074079f",
+      "error": "insufficient funded asks within purchase limits",
+      "fee": 1000000,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 79000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "unchangedOrderBookSha256": "d3bbed7af732d6a045d357291ed9853b58bb77ebc12fbb881ba94b2531296dee"
+    },
+    "noStakeCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: amount exceeds the position available to withdraw",
+      "fee": 0,
+      "before": {
+        "free": 79000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 79000000,
+        "nonce": 1
+      },
+      "beforeBlock": "0x058821ce2c38df2c48b6d406d8450cbb5d4c708fef749cd883eb80b7b6273ff5",
+      "afterBlock": "0x058821ce2c38df2c48b6d406d8450cbb5d4c708fef749cd883eb80b7b6273ff5"
+    },
+    "noStakeDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 72,
+      "block": "0xc76bf653b3c3cb4f2f91726792a1dbc562d0cf2a27d50a7128a57ef8a6161f17",
+      "parent": "0x058821ce2c38df2c48b6d406d8450cbb5d4c708fef749cd883eb80b7b6273ff5",
+      "extrinsicHash": "0x41d1f48dfd42df03d2d3ecda42ce5e87e571b708daa267c76d8082621170abd7",
+      "error": "no subnet stake position",
+      "fee": 1000000,
+      "before": {
+        "free": 79000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 78000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "unchangedOrderBookSha256": "d3bbed7af732d6a045d357291ed9853b58bb77ebc12fbb881ba94b2531296dee"
+    },
+    "makerAsk": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 79,
+      "block": "0xa43052c1ea5a48d46efd913a3277cb07fc92caec232e80dacbf5a9bbd03d5c26",
+      "parent": "0xa4222335504337414704533a3daf2551d7b5569a686b966c3db56242ccabea68",
+      "extrinsicHash": "0x0d0fda5d82bef8991a74bc5b3abe4bfaccb757c61f50d24a528a15d8e76d7508",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 107000000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 106000000,
+        "nonce": 4
+      }
+    },
+    "overBalanceCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient SILT for the stake and network fee",
+      "fee": 0,
+      "before": {
+        "free": 78000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 78000000,
+        "nonce": 2
+      },
+      "beforeBlock": "0xa43052c1ea5a48d46efd913a3277cb07fc92caec232e80dacbf5a9bbd03d5c26",
+      "afterBlock": "0xa43052c1ea5a48d46efd913a3277cb07fc92caec232e80dacbf5a9bbd03d5c26"
+    },
+    "overBalanceDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 80,
+      "block": "0x24ec92e5a0aac9bb7f8bcf9d5632fd301d61e0779896e2f1dcc520f31184a423",
+      "parent": "0xa43052c1ea5a48d46efd913a3277cb07fc92caec232e80dacbf5a9bbd03d5c26",
+      "extrinsicHash": "0x541495aa0e861255699a8bebd87d0b700054cd5d404b735680165dfdb58ed682",
+      "error": "insufficient free balance",
+      "fee": 1000000,
+      "before": {
+        "free": 78000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 77000000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "unchangedOrderBookSha256": "71b4216fc9dfeec4dae08ef052fae4c1715e64b167421eeac042c6730862a100"
+    },
+    "buyAndStake": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 81,
+      "block": "0x3a0c506bb95bc1676b0aca1b46e2449aed0a3e0f08770ecdcb54376e920992f2",
+      "parent": "0x24ec92e5a0aac9bb7f8bcf9d5632fd301d61e0779896e2f1dcc520f31184a423",
+      "extrinsicHash": "0x64d16bfa184ea187a8291dd8f6909f5121ee8f72d8e5e729c931195baa6f8556",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 77000000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 66000000,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "stake": 0,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 10000000,
+        "liquid": 0
+      }
+    },
+    "noBidCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient funded orders within the price limit for this amount",
+      "fee": 0,
+      "before": {
+        "free": 66000000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 66000000,
+        "nonce": 4
+      },
+      "beforeBlock": "0x3a0c506bb95bc1676b0aca1b46e2449aed0a3e0f08770ecdcb54376e920992f2",
+      "afterBlock": "0x3a0c506bb95bc1676b0aca1b46e2449aed0a3e0f08770ecdcb54376e920992f2"
+    },
+    "noBidDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 82,
+      "block": "0x75af2f6ff6b7bba62f7c8b111b9104bb60848d386e1c9835d6d8d2cb5bc6efbf",
+      "parent": "0x3a0c506bb95bc1676b0aca1b46e2449aed0a3e0f08770ecdcb54376e920992f2",
+      "extrinsicHash": "0x975558f71dc1cc7450a89689ede626f7ec984f046b3e68c56b771cf14f7e357a",
+      "error": "immediate order minimum fill unavailable",
+      "fee": 1000000,
+      "before": {
+        "free": 66000000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 65000000,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "stake": 10000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 10000000,
+        "liquid": 0
+      },
+      "unchangedOrderBookSha256": "a1112df51142c6be84708c5befc51cf69ff8fafcadab4873209c932155e7dc6a"
+    },
+    "makerBid": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 83,
+      "block": "0xe3c27190b3731de1b986af557eb5e8c98b63a21bc4f590a321d3013a81422c2a",
+      "parent": "0x75af2f6ff6b7bba62f7c8b111b9104bb60848d386e1c9835d6d8d2cb5bc6efbf",
+      "extrinsicHash": "0xdda9f59471fa016eee12070dd7f2beb4bb04828fa191e4c5e91f0e9406747eea",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 116000000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 105000000,
+        "nonce": 5
+      }
+    },
+    "overPositionCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: amount exceeds the position available to withdraw",
+      "fee": 0,
+      "before": {
+        "free": 65000000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 65000000,
+        "nonce": 5
+      },
+      "beforeBlock": "0xe3c27190b3731de1b986af557eb5e8c98b63a21bc4f590a321d3013a81422c2a",
+      "afterBlock": "0xe3c27190b3731de1b986af557eb5e8c98b63a21bc4f590a321d3013a81422c2a"
+    },
+    "overPositionDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 84,
+      "block": "0x81075dc8a8c62a77d910e9c0db56049cb6647ae2313c59bef9cbce8ad46c7600",
+      "parent": "0xe3c27190b3731de1b986af557eb5e8c98b63a21bc4f590a321d3013a81422c2a",
+      "extrinsicHash": "0x5e18db0b63333f12799d5c62b3320b5640878554a752338f094bb015e11bf062",
+      "error": "invalid subnet stake withdrawal",
+      "fee": 1000000,
+      "before": {
+        "free": 65000000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 64000000,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "stake": 10000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 10000000,
+        "liquid": 0
+      },
+      "unchangedOrderBookSha256": "1f07a567d5f3516fda3aef1219c4739d33be6cc6bac1c9006be1574b21d200f9"
+    },
+    "withdrawAndSell": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 85,
+      "block": "0x7aa1a0db2c1f521e43f4a3c052f8dda92c1f43a3541d0b82697e2d59976516b0",
+      "parent": "0x81075dc8a8c62a77d910e9c0db56049cb6647ae2313c59bef9cbce8ad46c7600",
+      "extrinsicHash": "0x6ef9957f6ce91d8f9c053ac32a1c17884c937c471da90c18f01bbb0cc328c2cc",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 64000000,
+        "nonce": 6
+      },
+      "after": {
+        "free": 65000000,
+        "nonce": 7
+      },
+      "stateBefore": {
+        "stake": 10000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "foreignRotation": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 86,
+      "block": "0x2b5d9c011e80293e244d922ac2337b4015d7061a58ce1a992777137bdcf781da",
+      "parent": "0x7aa1a0db2c1f521e43f4a3c052f8dda92c1f43a3541d0b82697e2d59976516b0",
+      "extrinsicHash": "0x073e84023937806bdc0ababe70d7477b39b79b590c90f95edd42998cea8aa7e1",
+      "error": "linked operator coldkey required",
+      "fee": 1000000,
+      "before": {
+        "free": 65000000,
+        "nonce": 7
+      },
+      "after": {
+        "free": 64000000,
+        "nonce": 8
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "proposeRotation": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 87,
+      "block": "0xf09745378e65917430653578754a0a957060d480af6315f3151c48ee00edf351",
+      "parent": "0x2b5d9c011e80293e244d922ac2337b4015d7061a58ce1a992777137bdcf781da",
+      "extrinsicHash": "0x4331560e293953905ee8e6355a5fab438692c4eabdd97dd39a7059b1552ce377",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 35000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 34000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "wrongRotationAcceptance": {
+      "stage": "finalized dispatch",
+      "signer": "miner/default",
+      "height": 88,
+      "block": "0xecf6596b3a81da780acc97a4a42dcd597a471d9d5902ae672cefa0069660cea0",
+      "parent": "0xf09745378e65917430653578754a0a957060d480af6315f3151c48ee00edf351",
+      "extrinsicHash": "0x7ed320a3e0fa0adf591c9df1dc3ee1e816a9453074f0784c2b42adc87dc53091",
+      "error": "hotkey or policy differs from the coldkey's proposal",
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "acceptRotation": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 98,
+      "block": "0xde404ab3488b809d61e4ebc078d3ce1974fa7dd7479e8e023fd66b9ffa1f01e0",
+      "parent": "0x5a85890a35d9fb8a4e4bfb94cabc01a26836cfe1e06380d5a3bb913cc0200760",
+      "extrinsicHash": "0x2cf643213dc6eeb62cfdea421aba0e11489cd4bad7426766b6b06d9acc530285",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8f712a852ed8cb2657942e403dfcdbc74cec8ec6d55d0e5ca2dac4a108d3bee6",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "retiredKeyCannotAct": {
+      "stage": "finalized dispatch",
+      "signer": "miner/default",
+      "height": 99,
+      "block": "0x84570272b5067e33eb82d5e977199d06959ad53124b775207ae37a5f00c2bc62",
+      "parent": "0xde404ab3488b809d61e4ebc078d3ce1974fa7dd7479e8e023fd66b9ffa1f01e0",
+      "extrinsicHash": "0xc10d46602ff7542cfa0f9e47511064f29bd5fa35008238a3ebc058f99c5da44d",
+      "error": "weight delegate grant requires a registered hotkey",
+      "fee": 1000000,
+      "before": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 23000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "replacementKeyCanAct": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 100,
+      "block": "0xefba604a5758722afe1e236ac70527bfdae7ffa9924431a34ef21a7e1d700535",
+      "parent": "0x84570272b5067e33eb82d5e977199d06959ad53124b775207ae37a5f00c2bc62",
+      "extrinsicHash": "0x70c610ead69afd5a203fb8a3d6a2195bb03b5ae060010a71268ad49c1b009f4d",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 23000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "replaceAtCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 101,
+      "block": "0xe5e8328cf12afcc5ae54d3a7ae2928dcca1adf54ec9025bd35eed2aa0bfcc58c",
+      "parent": "0xefba604a5758722afe1e236ac70527bfdae7ffa9924431a34ef21a7e1d700535",
+      "extrinsicHash": "0x04a5d91a2a523c637eb0accf12a9fa6482d66feb9e0381a0cd122b9bb1e01354",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "589dafd2bd90e4a638efea2501fd16d7d1baf79477373da7c64a7478c33fd070",
+            "hot": "8a34a9930828c0c517c5a9429803fee03b20d52ae127027447ead3c99bfce545",
+            "cold": "23ecf3690c731849c68b93387692944f7836b1bb80398e57c659d43b28f70144"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "79cfc60edb8b9bb50c5c1126f87c82c20d9c99fd50147795614ee093441431ad",
+            "hot": "4d41644f8498a9fac52cf9384e7caf2784412ef1b54c83f56904c8a85e3ea7fc",
+            "cold": "852efdc703f86b53ba86055cdd269483bf5b1ccdc3e591cf2a771b70d6d94873"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "evictedKeyCannotAct": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 102,
+      "block": "0x69a72f5b12bbbccc5c26db6431af1672e63d034fdfa896c062c3d57aa7404786",
+      "parent": "0xe5e8328cf12afcc5ae54d3a7ae2928dcca1adf54ec9025bd35eed2aa0bfcc58c",
+      "extrinsicHash": "0x3c44f1ce58ce4d3ef0161a903490b53ed81f27f6caa074e82e5aaf2cfe8a3f15",
+      "error": "weight delegate grant requires a registered hotkey",
+      "fee": 1000000,
+      "before": {
+        "free": 23000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 22000000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "79cfc60edb8b9bb50c5c1126f87c82c20d9c99fd50147795614ee093441431ad",
+            "hot": "4d41644f8498a9fac52cf9384e7caf2784412ef1b54c83f56904c8a85e3ea7fc",
+            "cold": "852efdc703f86b53ba86055cdd269483bf5b1ccdc3e591cf2a771b70d6d94873"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "roster": [
+          {
+            "uid": 0,
+            "operator": "138b087ba8d65ea4d31fddf29bc841daff514f10b10278f3abefbb426da9a8a0",
+            "hot": "28ff08f87267ecfe2c814343603dd04b464571553c791b8ddf8768cf5d2afa84",
+            "cold": "3d1a9b4f451c30ba817227e61e0830b86ee017486564a1a5da371a06165c3211"
+          },
+          {
+            "uid": 1,
+            "operator": "79cfc60edb8b9bb50c5c1126f87c82c20d9c99fd50147795614ee093441431ad",
+            "hot": "4d41644f8498a9fac52cf9384e7caf2784412ef1b54c83f56904c8a85e3ea7fc",
+            "cold": "852efdc703f86b53ba86055cdd269483bf5b1ccdc3e591cf2a771b70d6d94873"
+          }
+        ],
+        "stake": 6000000,
+        "liquid": 0
+      }
+    },
+    "withdrawFormerPosition": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 103,
+      "block": "0xe511d5a86f3ba6dbcc5df809724e5953ee1c1cbfb1c16c97cdccdaa40ae1a796",
+      "parent": "0x69a72f5b12bbbccc5c26db6431af1672e63d034fdfa896c062c3d57aa7404786",
+      "extrinsicHash": "0x278339b13ff71a29427e4dd9a8323897da8cd4a0ee5df75eff4f68b42e961337",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 64000000,
+        "nonce": 8
+      },
+      "after": {
+        "free": 63000000,
+        "nonce": 9
+      },
+      "stateBefore": {
+        "stake": 6000000,
+        "liquid": 0
+      },
+      "stateAfter": {
+        "stake": 0,
+        "liquid": 6000000
+      }
+    },
+    "emptyNativeWithdrawalCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: nothing withdrawable at the next block; use siltcli stake to inspect the position",
+      "fee": 0,
+      "before": {
+        "free": 63000000,
+        "nonce": 9
+      },
+      "after": {
+        "free": 63000000,
+        "nonce": 9
+      },
+      "beforeBlock": "0xe511d5a86f3ba6dbcc5df809724e5953ee1c1cbfb1c16c97cdccdaa40ae1a796",
+      "afterBlock": "0xe511d5a86f3ba6dbcc5df809724e5953ee1c1cbfb1c16c97cdccdaa40ae1a796"
+    },
+    "emptyNativeWithdrawalDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 104,
+      "block": "0x0366a2c92c04accaa8261fe24f20a495b42c73942de20f864b68116b0cf8a516",
+      "parent": "0xe511d5a86f3ba6dbcc5df809724e5953ee1c1cbfb1c16c97cdccdaa40ae1a796",
+      "extrinsicHash": "0x73fe4f312bd3aa1d3460f741f43f14e1aa2393fc73fd3e6b8acd7b2890a2dd96",
+      "error": "no queued SILT to claim",
+      "fee": 1000000,
+      "before": {
+        "free": 63000000,
+        "nonce": 9
+      },
+      "after": {
+        "free": 62000000,
+        "nonce": 10
+      },
+      "stateBefore": {
+        "bonded": 0,
+        "nomination": null,
+        "unlocking": []
+      },
+      "stateAfter": {
+        "bonded": 0,
+        "nomination": null,
+        "unlocking": []
+      }
+    },
+    "nominateNative": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 105,
+      "block": "0x50ecd8f4072aabfae1309cba16495739680ee76fcf8d4ed67725da8b6b85f477",
+      "parent": "0x0366a2c92c04accaa8261fe24f20a495b42c73942de20f864b68116b0cf8a516",
+      "extrinsicHash": "0xe7776362ec0ec37c846fffab84a2d3bc9a9f6baf15cf8563a59ee6a625e4f8fa",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 62000000,
+        "nonce": 10
+      },
+      "after": {
+        "free": 56000000,
+        "nonce": 11
+      },
+      "stateBefore": {
+        "bonded": 0,
+        "nomination": null,
+        "unlocking": []
+      },
+      "stateAfter": {
+        "bonded": 0,
+        "nomination": [
+          5000000,
+          [
+            [
+              172,
+              85,
+              51,
+              216,
+              26,
+              112,
+              167,
+              71,
+              29,
+              4,
+              32,
+              140,
+              230,
+              39,
+              40,
+              145,
+              140,
+              188,
+              53,
+              177,
+              110,
+              8,
+              35,
+              96,
+              104,
+              42,
+              226,
+              157,
+              139,
+              198,
+              181,
+              18
+            ]
+          ]
+        ],
+        "unlocking": []
+      }
+    },
+    "oversizedNativeUnbondCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: amount exceeds your nominated SILT",
+      "fee": 0,
+      "before": {
+        "free": 56000000,
+        "nonce": 11
+      },
+      "after": {
+        "free": 56000000,
+        "nonce": 11
+      },
+      "beforeBlock": "0x50ecd8f4072aabfae1309cba16495739680ee76fcf8d4ed67725da8b6b85f477",
+      "afterBlock": "0x50ecd8f4072aabfae1309cba16495739680ee76fcf8d4ed67725da8b6b85f477"
+    },
+    "oversizedNativeUnbondDispatch": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 106,
+      "block": "0x60313ce5d984d798182eb8fc64371bb62b42a1a1e0c3b3c5c14b0b10af3d961e",
+      "parent": "0x50ecd8f4072aabfae1309cba16495739680ee76fcf8d4ed67725da8b6b85f477",
+      "extrinsicHash": "0x03bf26f8027c9984eb0551e0700492214009c4514242f4592eddf8eea5455d04",
+      "error": "insufficient nomination",
+      "fee": 1000000,
+      "before": {
+        "free": 56000000,
+        "nonce": 11
+      },
+      "after": {
+        "free": 55000000,
+        "nonce": 12
+      },
+      "stateBefore": {
+        "bonded": 0,
+        "nomination": [
+          5000000,
+          [
+            [
+              172,
+              85,
+              51,
+              216,
+              26,
+              112,
+              167,
+              71,
+              29,
+              4,
+              32,
+              140,
+              230,
+              39,
+              40,
+              145,
+              140,
+              188,
+              53,
+              177,
+              110,
+              8,
+              35,
+              96,
+              104,
+              42,
+              226,
+              157,
+              139,
+              198,
+              181,
+              18
+            ]
+          ]
+        ],
+        "unlocking": []
+      },
+      "stateAfter": {
+        "bonded": 0,
+        "nomination": [
+          5000000,
+          [
+            [
+              172,
+              85,
+              51,
+              216,
+              26,
+              112,
+              167,
+              71,
+              29,
+              4,
+              32,
+              140,
+              230,
+              39,
+              40,
+              145,
+              140,
+              188,
+              53,
+              177,
+              110,
+              8,
+              35,
+              96,
+              104,
+              42,
+              226,
+              157,
+              139,
+              198,
+              181,
+              18
+            ]
+          ]
+        ],
+        "unlocking": []
+      }
+    },
+    "unbondNative": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 107,
+      "block": "0xd7816d72ed08c0aee8fe52f95604b88acaa5340051af7007d8fe99062649008b",
+      "parent": "0x60313ce5d984d798182eb8fc64371bb62b42a1a1e0c3b3c5c14b0b10af3d961e",
+      "extrinsicHash": "0x0c5be40bcbdb34912e50fa857ffae183b213a35d58e5895a1424d8c706341d6f",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 55000000,
+        "nonce": 12
+      },
+      "after": {
+        "free": 59000000,
+        "nonce": 13
+      },
+      "stateBefore": {
+        "bonded": 0,
+        "nomination": [
+          5000000,
+          [
+            [
+              172,
+              85,
+              51,
+              216,
+              26,
+              112,
+              167,
+              71,
+              29,
+              4,
+              32,
+              140,
+              230,
+              39,
+              40,
+              145,
+              140,
+              188,
+              53,
+              177,
+              110,
+              8,
+              35,
+              96,
+              104,
+              42,
+              226,
+              157,
+              139,
+              198,
+              181,
+              18
+            ]
+          ]
+        ],
+        "unlocking": []
+      },
+      "stateAfter": {
+        "bonded": 0,
+        "nomination": null,
+        "unlocking": []
+      }
+    }
+  },
+  "reusedUid": {
+    "uid": 1,
+    "oldStablePool": "5E4tuxDLDXCwCaTWXTEWe1N3LddfsTmdpxAFtZCkMrg4hCpi",
+    "newStablePool": "5EpRNad4EZYrL8YUULbYQaERqhSVQ3488VvxVvmPT6SzaAAF",
+    "traderStakeInReplacementPool": 0,
+    "replacementClaimInOldPool": 0,
+    "successorGrant": null,
+    "oldPosition": 6000000
+  },
+  "passed": true,
+  "finality": {
+    "height": 107,
+    "block": "0xd7816d72ed08c0aee8fe52f95604b88acaa5340051af7007d8fe99062649008b",
+    "signedParent": "0x60313ce5d984d798182eb8fc64371bb62b42a1a1e0c3b3c5c14b0b10af3d961e",
+    "prepare": {
+      "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65,
+      "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65,
+      "419f8f1cd6a7203101e28510b44cb653215d630119cc7eb0194ca191640b0725": 65
+    },
+    "commit": {
+      "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65,
+      "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65,
+      "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65,
+      "419f8f1cd6a7203101e28510b44cb653215d630119cc7eb0194ca191640b0725": 65
+    }
+  }
+}

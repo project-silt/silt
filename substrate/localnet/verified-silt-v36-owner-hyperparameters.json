@@ -1,0 +1,217 @@
+{
+  "scenario": "owner-hyperparameters",
+  "passed": true,
+  "started": "2026-12-05T18:19:19.879534+00:00",
+  "commands": [
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "wallet create",
+      "format": "json"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x807dca11173676536578f2c51a134da00f4bdfed2796a1ff951f5b9e76efd5aa",
+      "height": 35,
+      "extrinsic_hash": "0xf3fb36319c0bd5b612b2014a6bb7b3306fafb338e83a267375e2bc3eb94aed41",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "transfer",
+      "format": "json",
+      "block": "0x22af6820d6d9722326d4f5bc2ad86128b6c5611352a5cff0ec01bea6b8beffc3",
+      "height": 36,
+      "extrinsic_hash": "0x33fca02fa26739052662867397e5d9e80ebd8ff3bf2191ee02ee0fac925e8abf",
+      "finalized": true,
+      "state": "finalized"
+    },
+    {
+      "command": "tx",
+      "format": "json",
+      "block": "0x4cbc36725113e1cf050c5910d0dc76cf5ea6e365d5d929064d966921225dccd7",
+      "height": 37,
+      "extrinsic_hash": "0x4112f203ebd8c33b33b721a12f1333ee1703e6dcd2a9cc2276f4d3f7ccae84e7",
+      "finalized": true
+    },
+    {
+      "command": "wallet show",
+      "format": "json"
+    },
+    {
+      "command": "tx",
+      "format": "json",
+      "block": "0x42dd95c134a064cba40a9847e962332dc2b743e112aacb950f82b3cef55594c7",
+      "height": 38,
+      "extrinsic_hash": "0x8a4b0fd4c9759b5e07b2ebea46705073eb4c8fc6c3765e9783880c5276e30c7e",
+      "finalized": true
+    },
+    {
+      "command": "tx",
+      "format": "json",
+      "block": "0xd9b5b69bcdb13d2341194c75dc4502f39d65c6fe208dd1c48564f5cff7f43a62",
+      "height": 39,
+      "extrinsic_hash": "0xc46b949ca97045400118f2dae67d9b7198a6f894825ce9cc60f62edce27776a3",
+      "finalized": true
+    },
+    {
+      "command": "hparams",
+      "format": "json",
+      "block": "0xd9b5b69bcdb13d2341194c75dc4502f39d65c6fe208dd1c48564f5cff7f43a62",
+      "height": 39
+    },
+    {
+      "command": "sudo get",
+      "format": "json",
+      "block": "0xd9b5b69bcdb13d2341194c75dc4502f39d65c6fe208dd1c48564f5cff7f43a62",
+      "height": 39
+    },
+    {
+      "command": "sudo set",
+      "format": "json",
+      "block": "0x192018adce2208b7b0ab1d17334657436585f7044363fc8734a855a6f1bbe6cc",
+      "height": 40,
+      "extrinsic_hash": "0xca9d00af8938e91a0d38ee574eb20485d20290f47ea8a70f8a0ce990e8ea5554",
+      "finalized": true
+    },
+    {
+      "command": "sudo get",
+      "format": "json",
+      "block": "0x192018adce2208b7b0ab1d17334657436585f7044363fc8734a855a6f1bbe6cc",
+      "height": 40
+    },
+    {
+      "command": "sudo get",
+      "format": "json",
+      "block": "0xbcd71404cc9d4cdeb70cb07780737e8eab71a47108515f5d3ca95048574a9319",
+      "height": 44
+    },
+    {
+      "command": "hparams",
+      "format": "json",
+      "block": "0x60d832025d8140a30534bd34c052db90d2e3254e5a4c37064e84ea6c44e29792",
+      "height": 45,
+      "extrinsic_hash": "0x0b34d23f6755e6452b8c032b51d30256c216e9054a299abc8079c5ae0112e202",
+      "finalized": true
+    },
+    {
+      "command": "hparams",
+      "format": "json",
+      "block": "0x60d832025d8140a30534bd34c052db90d2e3254e5a4c37064e84ea6c44e29792",
+      "height": 45
+    },
+    {
+      "command": "sudo get",
+      "format": "json",
+      "block": "0x8a04493cf10c3d66b7abbc6644ee3b07b3f1cebd51c6b47910383c2f3dd5a861",
+      "height": 52
+    },
+    {
+      "command": "sudo set",
+      "format": "json",
+      "block": "0x960a735eba68fab0648f5f5ddf5b95c1e9519cec7cb708cfdb69ef1026ade58d",
+      "height": 53,
+      "extrinsic_hash": "0xbd41b37ba4d3b86ca7d09ba9701c7796e393b5409b23ff4710bdff0f043c4f0b",
+      "finalized": true
+    },
+    {
+      "command": "sudo get",
+      "format": "json",
+      "block": "0x960a735eba68fab0648f5f5ddf5b95c1e9519cec7cb708cfdb69ef1026ade58d",
+      "height": 53
+    },
+    {
+      "command": "sudo get",
+      "format": "json",
+      "block": "0xe99190a7af9becdc48131821530da9f59adca02bd97bdfb9594e3d83385eb7fe",
+      "height": 60
+    },
+    {
+      "command": "hparams",
+      "format": "json",
+      "block": "0xe99190a7af9becdc48131821530da9f59adca02bd97bdfb9594e3d83385eb7fe",
+      "height": 60
+    }
+  ],
+  "checks": {
+    "ownerAliases": {
+      "netuid": 1,
+      "created": "0x4cbc36725113e1cf050c5910d0dc76cf5ea6e365d5d929064d966921225dccd7",
+      "started": "0xd9b5b69bcdb13d2341194c75dc4502f39d65c6fe208dd1c48564f5cff7f43a62",
+      "member": "0x42dd95c134a064cba40a9847e962332dc2b743e112aacb950f82b3cef55594c7"
+    },
+    "hyperparameters": {
+      "initial": {
+        "epoch_consensus": "Yuma",
+        "tempo": 8,
+        "max_validators": 32,
+        "activity_cutoff": 16,
+        "bonds_moving_avg": 900000,
+        "kappa": 32767,
+        "bonds_penalty": 65535,
+        "max_weights_limit": 65535,
+        "min_allowed_weights": 0,
+        "weights_rate_limit": 0,
+        "weights_version": 0,
+        "commit_reveal_period": 0,
+        "commit_reveal_weights_enabled": false,
+        "serving_rate_limit": 50
+      },
+      "unchangedByForeignColdkey": true,
+      "changes": [
+        {
+          "name": "weights_version",
+          "before": 0,
+          "approved": 6,
+          "included": "0x192018adce2208b7b0ab1d17334657436585f7044363fc8734a855a6f1bbe6cc",
+          "height": 40,
+          "effectiveBy": "0xbcd71404cc9d4cdeb70cb07780737e8eab71a47108515f5d3ca95048574a9319",
+          "effectiveHeight": 44
+        },
+        {
+          "name": "min_allowed_weights",
+          "before": 0,
+          "approved": 1,
+          "included": "0x60d832025d8140a30534bd34c052db90d2e3254e5a4c37064e84ea6c44e29792",
+          "height": 45,
+          "effectiveBy": "0x8a04493cf10c3d66b7abbc6644ee3b07b3f1cebd51c6b47910383c2f3dd5a861",
+          "effectiveHeight": 52
+        },
+        {
+          "name": "commit_reveal_period",
+          "before": 0,
+          "approved": 2,
+          "included": "0x960a735eba68fab0648f5f5ddf5b95c1e9519cec7cb708cfdb69ef1026ade58d",
+          "height": 53,
+          "effectiveBy": "0xe99190a7af9becdc48131821530da9f59adca02bd97bdfb9594e3d83385eb7fe",
+          "effectiveHeight": 60
+        }
+      ],
+      "final": {
+        "epoch_consensus": "Yuma",
+        "tempo": 8,
+        "max_validators": 32,
+        "activity_cutoff": 16,
+        "bonds_moving_avg": 900000,
+        "kappa": 32767,
+        "bonds_penalty": 65535,
+        "max_weights_limit": 65535,
+        "min_allowed_weights": 1,
+        "weights_rate_limit": 0,
+        "weights_version": 6,
+        "commit_reveal_period": 2,
+        "commit_reveal_weights_enabled": true,
+        "serving_rate_limit": 50
+      }
+    }
+  },
+  "genesis": "0x921532920cde25745826a6744037c215261c0bddd50920a3f0dc20c5edda8ecb",
+  "image": "sha256:bc8d09700512111af36deb50d699ca668248719f63704d0f0835459230ed906c",
+  "genesisDifficulty": 600000,
+  "firstElectionHeight": 20,
+  "terminalMiningHeight": 32,
+  "spec": 36
+}

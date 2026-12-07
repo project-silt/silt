@@ -13,7 +13,7 @@ from sdk_docker import CLIENTS, DATA, RAW, REWARD, ROOT, RPC, Node, boot_network
 from sdk_cli_nominator import verify_nominator
 
 CLI = CLIENTS + "/siltcli"
-CLIENT_FILES = ("siltcli", "silt_cli_status.py", "sdk_wallet.py", "sdk_custody.py", "silt_nominations.py", "silt_rewards.py")
+CLIENT_FILES = ("siltcli", "silt_cli_status.py", "sdk_wallet.py", "sdk_custody.py", "silt_nominations.py", "silt_rewards.py", "silt_subnet.py", "silt_market_pages.py")
 CLI_HOME = DATA + "/cli"
 RECEIVE_HOME = DATA + "/receive-only"
 BOND = 150_000_000
@@ -40,7 +40,7 @@ class Operator(Node):
         if not self.packaged:
             for name in CLIENT_FILES:
                 docker("cp", ROOT / "substrate/clients" / name, f"{self.name}:{CLIENTS}/{name}")
-        ident = self.cli("wallet", "create")
+        ident = self.cli("wallet", "create", *self.disposable_wallet_args(self.cli_args()[0]))
         shown = self.cli("wallet", "show")
         require((ident["address"], ident["account"]) == (shown["address"], shown["account"]),
                 "siltcli wallet show disagrees with the generated wallet")
@@ -196,17 +196,19 @@ def verify_bounded_history(signer, observer, old_block):
             "lastObservedSigningHeight": evidence["lastObservedHeight"], "observedPhases": evidence["phases"]}
 
 
-def run(image, temporary, packaged, verify_retention, bounded_history, nominator_flow=False):
+def run(image, temporary, packaged, verify_retention, bounded_history, nominator_flow=False, after_handoff=None,
+        runtime_wasm="/usr/local/share/silt/runtime.wasm", packaged_hashes=None):
     image = json.loads(docker("image", "inspect", image))[0]["Id"]
     parameters = ROOT / "packages/silt-testnet/sdk-testnet-spec.json"
     raw = temporary / "raw.json"
     raw.write_text(docker("run", "--rm", "--network", "none", "--mount",
                           f"type=bind,source={parameters},target=/parameters.json,readonly", image,
                           "silt-sdk-node", "build-spec", "--parameters", "/parameters.json",
-                          "--runtime-wasm", "/usr/local/share/silt/runtime.wasm", timeout=150) + "\n")
+                          "--runtime-wasm", runtime_wasm, timeout=150) + "\n")
     report = {"scope": "Five disposable nodes on one local Docker host.",
               "clientSource": "packaged executables and clients" if packaged else "checkout clients over the specified image",
-              "image": image, "clientSha256": client_hashes(), "rawSpecSha256": hashlib.sha256(raw.read_bytes()).hexdigest()}
+              "image": image, "clientSha256": packaged_hashes if packaged_hashes is not None else client_hashes(),
+              "rawSpecSha256": hashlib.sha256(raw.read_bytes()).hexdigest()}
     run_id = "silt-cli-" + secrets.token_hex(5)
     with ExitStack() as stack:
         label = "org.silt.localnet.run=" + run_id
@@ -219,7 +221,7 @@ def run(image, temporary, packaged, verify_retention, bounded_history, nominator
         nodes = [*operators, observer]
         installed = operators[0].inside("sha256sum", *[CLIENTS + "/" + n for n in CLIENT_FILES]).splitlines()
         require({Path(p).name: h for h, p in (s.split() for s in installed)} == report["clientSha256"],
-                "executed CLI client files differ from the checkout being tested")
+                "executed CLI client files differ from the expected release or checkout")
         parallel(nodes, lambda n: n.start())
         genesis = common_hash(nodes, 0)
         require(genesis, "peers started on different chains")
@@ -309,6 +311,8 @@ def run(image, temporary, packaged, verify_retention, bounded_history, nominator
                              "firstPosIssuedGrains": after_supply["pos"], "agreeingNodes": len(nodes)}
         if nominator_flow:
             report["nominator"] = verify_nominator(stack, label, image, operators, observer)
+        if after_handoff:
+            report["subnetStaking"] = after_handoff(operators, observer)
         if verify_retention:
             report["signingJournal"] = verify_journal(first, observer)
         if bounded_history:

@@ -44,6 +44,7 @@ impl Network {
             replicas.push(Replica::new(Signer::from_seed(&[id; 32]), dir).unwrap());
         }
         let ctx = Context {
+            equal_votes: false,
             instance: Instance {
                 genesis: [17; 32],
                 anchor: [8; 32],
@@ -63,20 +64,17 @@ impl Network {
             lose_commits: false,
         }
     }
-    fn run(&mut self, view: u64, candidate: Candidate) -> Result<(Certificate, Candidate)> {
-        let leader = self.ctx.leader(view)?;
+    fn leader_key(&self, view: u64) -> Signer {
+        let leader = self.ctx.leader(view).unwrap();
         let seed = self
             .keys
             .iter()
             .position(|k| k.account() == leader)
             .unwrap() as u8;
-        ready(certify(
-            &self.ctx.clone(),
-            view,
-            &Signer::from_seed(&[seed; 32]),
-            candidate,
-            self,
-        ))
+        Signer::from_seed(&[seed; 32])
+    }
+    fn run(&mut self, view: u64, candidate: Candidate) -> Result<(Certificate, Candidate)> {
+        ready(certify(&self.ctx.clone(), view, &self.leader_key(view), candidate, self))
     }
     fn enter_retry(&mut self) {
         let view = checkpoint::FIRST_LOGICAL_VIEW;
@@ -176,6 +174,56 @@ fn reconnecting_quorum_recovers_locked_block_across_restarts_and_changed_leader(
 }
 
 #[test]
+fn fresh_retry_builds_after_signed_promises_and_never_builds_with_only_two() {
+    let view = checkpoint::FIRST_LOGICAL_VIEW;
+    let mut peers = Network::new();
+    peers.enter_retry();
+    let ctx = peers.ctx.clone();
+    let leader = peers.leader_key(view);
+    peers.online = vec![0, 1];
+    let err = ready(certify_fresh(&ctx, view, &leader, async {
+        panic!("fresh proposal built before a promise quorum");
+    }, &mut peers)).unwrap_err();
+    assert!(err.contains("quorum"));
+
+    peers.online.push(2);
+    let directory = peers.directory.clone();
+    let candidate = peers.candidate(55);
+    let build = async {
+        for id in 0..3 {
+            let signer = Signer::from_seed(&[id; 32]);
+            assert_eq!(signer.promised_view(&directory.join(id.to_string()), &ctx.instance)?, Some(view));
+        }
+        Ok(candidate.clone())
+    };
+    let (cert, selected) = ready(certify_fresh(&ctx, view, &leader, build, &mut peers)).unwrap();
+    assert_eq!(selected.value, candidate.value);
+    checkpoint::check_commit(&ctx.instance, &cert, &ctx.committee()).unwrap();
+}
+
+#[test]
+fn timed_retry_uses_only_the_required_locked_body_even_if_unavailable() {
+    let view = checkpoint::FIRST_LOGICAL_VIEW;
+    let mut peers = Network::new();
+    let candidate = peers.candidate(62);
+    peers.lose_commits = true;
+    assert!(peers.run(0, candidate.clone()).is_err());
+    peers.lose_commits = false;
+    peers.enter_retry();
+    let ctx = peers.ctx.clone();
+    let leader = peers.leader_key(view);
+    let bodies = std::mem::take(&mut peers.bodies);
+    let build = || async { panic!("a locked value must never be replaced by a fresh proposal") };
+    assert_eq!(ready(certify_fresh(&ctx, view, &leader, build(), &mut peers)).unwrap_err(),
+               "missing stored body");
+    peers.bodies = bodies;
+    let (cert, recovered) = ready(certify_fresh(&ctx, view, &leader, build(), &mut peers)).unwrap();
+    assert_eq!(recovered.body, candidate.body);
+    assert_eq!(cert.prepared.value, candidate.value);
+    checkpoint::check_commit(&ctx.instance, &cert, &ctx.committee()).unwrap();
+}
+
+#[test]
 fn coordinator_rotates_and_each_replica_checks_the_block_before_releasing_a_vote() {
     let mut peers = Network::new();
     let mut ctx = peers.ctx.clone();
@@ -198,7 +246,8 @@ fn coordinator_rotates_and_each_replica_checks_the_block_before_releasing_a_vote
         &mut peers,
     ));
     assert!(rejected.is_err());
-    peers.run(0, peers.candidate(6)).unwrap();
+    let (cert, _) = peers.run(0, peers.candidate(6)).unwrap();
+    assert_eq!(cert.commits.len(), 4, "all four distinct commit replies count, despite duplicate deliveries and a three-vote quorum");
 }
 
 #[test]

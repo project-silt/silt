@@ -1,0 +1,142 @@
+--- a/substrate/consensus/src/checkpoint.rs
++++ b/substrate/consensus/src/checkpoint.rs
+@@ -70,0 +71,4 @@
++    pub fn carries_lock(&self) -> bool {
++        !self.locks.is_empty()
++    }
++
+--- a/substrate/runtime/src/sdk.rs
++++ b/substrate/runtime/src/sdk.rs
+@@ -4,0 +5 @@
++pub mod shared_slots;
+@@ -190,0 +192,2 @@
++    pub type LastStakingSlot<T> = StorageValue<_, u64>;
++    #[pallet::storage]
+@@ -401 +404,16 @@
+-        Stage::Pos if must_stake && digest.logs.is_empty() => {
++        Stage::Pos if must_stake => {
++            let [DigestItem::PreRuntime(shared_slots::ENGINE, bytes)] = digest.logs.as_slice() else {
++                return Err("expected one staking slot digest");
++            };
++            let slot = u64::decode_all(&mut &bytes[..]).map_err(|_| "invalid staking slot")?;
++            let previous = match transactions::LastStakingSlot::<Runtime>::get() {
++                Some(parent) => parent,
++                None => {
++                    let parent = height.checked_sub(1).ok_or("staking requires a parent")?;
++                    let timestamp = transactions::MiningTimestamps::<Runtime>::get(parent)
++                        .ok_or("missing terminal mining timestamp")?;
++                    shared_slots::slot_at(timestamp)
++                }
++            };
++            shared_slots::check_child(previous, slot)?;
++            transactions::LastStakingSlot::<Runtime>::put(slot);
+--- a/substrate/sdk-node/src/consensus.rs
++++ b/substrate/sdk-node/src/consensus.rs
+@@ -24,0 +25,2 @@
++use silt_runtime::sdk::shared_slots;
++
+@@ -30 +32,10 @@
+-    matches!(logs, [] | [DigestItem::RuntimeEnvironmentUpdated])
++    staking_slot(logs).is_some()
++}
++
++pub(crate) fn staking_slot(logs: &[DigestItem]) -> Option<u64> {
++    let data = match logs {
++        [DigestItem::PreRuntime(shared_slots::ENGINE, data)]
++        | [DigestItem::PreRuntime(shared_slots::ENGINE, data), DigestItem::RuntimeEnvironmentUpdated] => data,
++        _ => return None,
++    };
++    u64::decode_all(&mut &data[..]).ok()
+@@ -178,0 +190,19 @@
++    }
++
++    pub(crate) fn parent_slot(&self, hash: H256) -> Result<u64, String> {
++        let header = self.client.header(hash).map_err(|e| e.to_string())?
++            .ok_or("staking parent header unavailable")?;
++        if let Some(slot) = staking_slot(&header.digest().logs) {
++            return Ok(slot);
++        }
++        let [DigestItem::PreRuntime(ENGINE, data), DigestItem::Seal(ENGINE, _)] = header.digest().logs.as_slice() else {
++            return Err("expected a staking slot or terminal mining header".into());
++        };
++        let (timestamp, _) = <(u64, u32)>::decode_all(&mut &data[..]).map_err(|e| e.to_string())?;
++        Ok(shared_slots::slot_at(timestamp))
++    }
++
++    fn check_staking_slot(&self, parent: H256, header: &Header) -> Result<u64, String> {
++        let slot = staking_slot(&header.digest().logs).ok_or("invalid staking slot digest")?;
++        shared_slots::check_child(self.parent_slot(parent)?, slot)?;
++        Ok(slot)
+@@ -505,2 +535,6 @@
+-        } else if !staking_digest(&sealed.digest().logs) || parent != self.client.info().finalized_hash {
+-            return Err("staking proposal must extend the finalized tip".into());
++        } else {
++            self.check_staking_slot(parent, &sealed)?;
++            if parent != self.client.info().finalized_hash {
++                return Err("staking proposal must extend the finalized tip".into());
++            }
++
+@@ -606,3 +640 @@
+-            if !staking_digest(&sealed.digest().logs) {
+-                return Err("unexpected staking header digest".into());
+-            }
++            self.check_staking_slot(parent, &sealed)?;
+--- a/substrate/sdk-node/src/finality.rs
++++ b/substrate/sdk-node/src/finality.rs
+@@ -32 +32,2 @@
+-use sp_runtime::{generic::Digest, traits::Header as _, Justifications};
++use silt_runtime::sdk::shared_slots;
++use sp_runtime::{generic::{Digest, DigestItem}, traits::Header as _, Justifications};
+@@ -116,2 +116,0 @@
+-    // Each signer observes its own three-second interval before authorizing the next staking height.
+-    cadence: Mutex<Option<(u64, Instant)>>,
+@@ -243 +241,0 @@
+-            cadence: Mutex::new(None),
+@@ -257,16 +255 @@
+-    fn due(&self, ballot: &Ballot) -> Result<()> {
+-        if ballot.mined {
+-            return Ok(());
+-        }
+-        let mut current = self.cadence.lock().map_err(|e| e.to_string())?;
+-        if current
+-            .as_ref()
+-            .is_none_or(|(height, _)| *height != ballot.instance.height)
+-        {
+-            *current = Some((ballot.instance.height, Instant::now()));
+-        }
+-        if current.as_ref().unwrap().1.elapsed() < Duration::from_secs(3) {
+-            return Err("waiting for the next staking slot".into());
+-        }
+-        Ok(())
+-    }
++
+@@ -465,0 +449,5 @@
++    fn live_slot(&self, ballot: &Ballot) -> Result<u64> {
++        let parent = self.verifier.parent_slot(H256(ballot.instance.anchor))?;
++        Ok(shared_slots::live_slot(parent, crate::consensus::now_millis()?)?)
++    }
++
+@@ -489 +477,3 @@
+-                Digest::default(),
++                Digest {
++                    logs: vec![DigestItem::PreRuntime(shared_slots::ENGINE, self.live_slot(b)?.encode())],
++                },
+@@ -513 +503,2 @@
+-        voter.due(&ballot)?;
++        // A prepared certificate or a quorum's view change can arrive after its
++        // slot. Apply clock checks to prepares after the lock proof is verified.
+@@ -519,0 +511,9 @@
++                if !ballot.mined {
++                    if let Request::Prepare { proof, .. } = request {
++                        // Replica already authenticated the compact promises and every
++                        // referenced lock before invoking this callback.
++                        let slot = crate::consensus::staking_slot(&block.header.digest().logs)
++                            .ok_or("missing staking slot")?;
++                        shared_slots::check_prepare(slot, crate::consensus::now_millis()?, proof.carries_lock())?;
++                    }
++                }
+@@ -858 +858,3 @@
+-    v.due(&b)?;
++    if !b.mined {
++        host.live_slot(&b)?;
++    }

@@ -116,6 +116,25 @@ fn tentative_path(slot: &Path, instance: &Instance) -> PathBuf {
     slot.with_extension(format!("{}.tentative", hex(&instance.anchor)))
 }
 
+/// The caller holds the slot lock and syncs the containing directory before signing.
+/// Reuse the staging name after a restart, always with a fresh file.
+fn publish_record(staging: &Path, destination: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    match fs::remove_file(staging) {
+        Ok(()) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options.open(staging)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(staging, destination)
+}
+
 fn checked(journal: Option<Journal>, instance: &Instance) -> Result<Option<Journal>, String> {
     if journal.as_ref().is_some_and(|j| &j.instance != instance) {
         return Err("different snapshot already pinned for checkpoint slot".into());
@@ -214,11 +233,7 @@ impl Signer {
         let view = previous.max(requested);
         if view > previous {
             let temp = path.with_extension("wish-pending");
-            let mut file = File::create(&temp).map_err(|e| e.to_string())?;
-            file.write_all(&view.encode())
-                .and_then(|_| file.sync_all())
-                .map_err(|e| e.to_string())?;
-            fs::rename(temp, path).map_err(|e| e.to_string())?;
+            publish_record(&temp, &path, &view.encode()).map_err(|e| e.to_string())?;
         }
         File::open(dir)
             .and_then(|d| d.sync_all())
@@ -271,11 +286,7 @@ impl Signer {
         let result = change(&mut next)?;
         if promote || previous.as_ref() != Some(&next) {
             let temp = path.with_extension("checkpoint-pending");
-            let mut file = File::create(&temp).map_err(|e| e.to_string())?;
-            file.write_all(&next.stored_bytes())
-                .and_then(|_| file.sync_all())
-                .map_err(|e| e.to_string())?;
-            fs::rename(temp, destination).map_err(|e| e.to_string())?;
+            publish_record(&temp, destination, &next.stored_bytes()).map_err(|e| e.to_string())?;
         }
         File::open(dir)
             .and_then(|d| d.sync_all())

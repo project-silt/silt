@@ -1,0 +1,3577 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "netuid": 3,
+  "scope": "market",
+  "operations": {
+    "market-fixtureFunds": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x6324dba7e575bc0a1b0e77f5dedf92fc2c0c0de2bcef5e8f30229722477e87da",
+      "extrinsic_id": "155-0002",
+      "fee_tao": 0.000101876
+    },
+    "market-fixtureSubnet": {
+      "success": true,
+      "message": "Subnet 3 registered.",
+      "block_hash": "0x9f28b02658e3b891d93928bba4c37064774ec6165e20c7f834205920174943b0",
+      "extrinsic_id": "159-0002",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 3,
+        "registration_mode": "immediate",
+        "registered_at_block": 159,
+        "registration_price_rao": 1998740079482
+      }
+    },
+    "market-tradingEnabled": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x32ed36069c67060793947d0a4319ac7ccc8bc87a585223602b1065b647d28fb0",
+      "extrinsic_id": "161-0002",
+      "fee_tao": 0.0
+    },
+    "market-fixedBuyMinimum": 2001007,
+    "market-fixedBuyExecutableMinimum": 2001007,
+    "market-fixed-buyDustOne": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 1
+      },
+      "transaction": {
+        "success": false,
+        "message": "Stake amount is too low.",
+        "block_hash": "0x91a74a54264f9272b459fa16559df94351ebf372421e418fbced4351f508350f",
+        "extrinsic_id": "171-0002",
+        "fee_tao": 0.000831473,
+        "error": {
+          "message": "Stake amount is too low.",
+          "name": "AmountTooLow",
+          "code": "limit_exceeded",
+          "remediation": "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend, move, deposit, withdraw or transfer at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price; a gamma move, deposit, withdrawal or transfer takes all of its source or leaves at least 0.1 gamma",
+          "description": "A stake, unstake, move or swap amount was zero or its TAO equivalent fell below the minimum stake threshold after fees and slippage, a gamma mint or transfer came to less than 0.1 gamma, a gamma spend took less than 0.1 gamma without emptying the deposit, or a gamma move, deposit, withdrawal or transfer took or left less than 0.1 gamma without emptying its source, or a gamma daily spend cap was between 0 and 0.1 gamma. Compare the amount against the `DefaultMinStake` storage item and the subnet's alpha price before retrying with a larger amount.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/AmountTooLow"
+        }
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x52000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 164,
+        "block": "0xe07ca583a6d432b2746b53e7511e113f1c314c741e35b370438cc0179a5e3cfd",
+        "free": 300000000000,
+        "nonce": 0,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "before": {
+        "height": 170,
+        "block": "0x55dcf061a62f327ded90fae0283787419f62869ff3168a37ab7497afd16b0af7",
+        "free": 300000000000,
+        "nonce": 0,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "after": {
+        "height": 171,
+        "block": "0x91a74a54264f9272b459fa16559df94351ebf372421e418fbced4351f508350f",
+        "free": 299999168527,
+        "nonce": 1,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "quoteAtPredecessor": {
+        "tao": 0,
+        "alpha": 0,
+        "taoFee": 0,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -831473
+    },
+    "market-fixed-buyMinimumMinusOne": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 2001006
+      },
+      "transaction": {
+        "success": false,
+        "message": "Stake amount is too low.",
+        "block_hash": "0x562f66b07c21109f17ec4090d50a02d87cb161e9bd42d7e601c931fce4ff7e81",
+        "extrinsic_id": "180-0002",
+        "fee_tao": 0.000831473,
+        "error": {
+          "message": "Stake amount is too low.",
+          "name": "AmountTooLow",
+          "code": "limit_exceeded",
+          "remediation": "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend, move, deposit, withdraw or transfer at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price; a gamma move, deposit, withdrawal or transfer takes all of its source or leaves at least 0.1 gamma",
+          "description": "A stake, unstake, move or swap amount was zero or its TAO equivalent fell below the minimum stake threshold after fees and slippage, a gamma mint or transfer came to less than 0.1 gamma, a gamma spend took less than 0.1 gamma without emptying the deposit, or a gamma move, deposit, withdrawal or transfer took or left less than 0.1 gamma without emptying its source, or a gamma daily spend cap was between 0 and 0.1 gamma. Compare the amount against the `DefaultMinStake` storage item and the subnet's alpha price before retrying with a larger amount.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/AmountTooLow"
+        }
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x52000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 172,
+        "block": "0xdc312a9b8f7c707f54b15344d19706a235a8b803de4276606bbfd44cabd1eb48",
+        "free": 299999168527,
+        "nonce": 1,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "before": {
+        "height": 179,
+        "block": "0xaaa37ce0896c8b9d6e75f24c8c86b4ac61b4eefa4707df45e36c1f7958f3f4d6",
+        "free": 299999168527,
+        "nonce": 1,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "after": {
+        "height": 180,
+        "block": "0x562f66b07c21109f17ec4090d50a02d87cb161e9bd42d7e601c931fce4ff7e81",
+        "free": 299998337054,
+        "nonce": 2,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "quoteAtPredecessor": {
+        "tao": 1999999,
+        "alpha": 1998386,
+        "taoFee": 1007,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 1008
+      },
+      "fill": null,
+      "freeDelta": -831473
+    },
+    "market-fixed-buyMinimumAt": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 2001007
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x8493e8896a5a65953facb96e1083ccb249ad735c3b0461f83a223eb96cba5358",
+        "extrinsic_id": "188-0002",
+        "fee_tao": 0.000831473
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 2001007
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 1007
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2001007,
+            1998387,
+            3,
+            1007
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 181,
+        "block": "0x4ab3e6a7e220d9e6dee79d760549311c4617abd3ef2ce69ca593ff165626dd01",
+        "free": 299998337054,
+        "nonce": 2,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "before": {
+        "height": 187,
+        "block": "0xe01aa6e940fd139274d3ca9d78623c20d68ca307b39f4379ac8b0483d1b716ed",
+        "free": 299998337054,
+        "nonce": 2,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079482,
+        "alphaReserve": 1997130513437
+      },
+      "after": {
+        "height": 188,
+        "block": "0x8493e8896a5a65953facb96e1083ccb249ad735c3b0461f83a223eb96cba5358",
+        "free": 299995504574,
+        "nonce": 3,
+        "alpha": 1998387,
+        "spot": 1000807942,
+        "taoReserve": 1998742079482,
+        "alphaReserve": 1997128515050
+      },
+      "quoteAtPredecessor": {
+        "tao": 2000000,
+        "alpha": 1998387,
+        "taoFee": 1007,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 1008
+      },
+      "fill": {
+        "tao": 2001007,
+        "alpha": 1998387,
+        "swapFee": 1007,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 2001007
+      },
+      "freeDelta": -2832480
+    },
+    "market-fixed-buyMinimumPlusOne": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 2001008
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xdcb271d87400a166d7c2f1b65a2e4a6a69aedefe58c61fa6769e45ec24571e29",
+        "extrinsic_id": "197-0002",
+        "fee_tao": 0.000831473
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 2001008
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 1007
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2001008,
+            1998384,
+            3,
+            1007
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 190,
+        "block": "0xc306adc32858bf983a1678897081fd9918a7441de5c3565faa0a105261c3451b",
+        "free": 299995504574,
+        "nonce": 3,
+        "alpha": 1998387,
+        "spot": 1000807942,
+        "taoReserve": 1998742079482,
+        "alphaReserve": 1997128515050
+      },
+      "before": {
+        "height": 196,
+        "block": "0x85d0bbe9dd382e6847242cb4efe3ddc78972c866701888b3bce17d49d679a9a5",
+        "free": 299995504574,
+        "nonce": 3,
+        "alpha": 1998387,
+        "spot": 1000807942,
+        "taoReserve": 1998742079482,
+        "alphaReserve": 1997128515050
+      },
+      "after": {
+        "height": 197,
+        "block": "0xdcb271d87400a166d7c2f1b65a2e4a6a69aedefe58c61fa6769e45ec24571e29",
+        "free": 299992672093,
+        "nonce": 4,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "quoteAtPredecessor": {
+        "tao": 2000001,
+        "alpha": 1998384,
+        "taoFee": 1007,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 1008
+      },
+      "fill": {
+        "tao": 2001008,
+        "alpha": 1998384,
+        "swapFee": 1007,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 2001008
+      },
+      "freeDelta": -2832481
+    },
+    "market-fixedDepthAtOneBlock": {
+      "state": {
+        "height": 198,
+        "block": "0x9e974cbe9d8b578a4f1d2ee98f239d6756d70b08eac74e0d21fd8ed8f14f8430",
+        "free": 299992672093,
+        "nonce": 4,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "quotes": {
+        "100000000": {
+          "tao": 99949646,
+          "alpha": 99863763,
+          "taoFee": 50354,
+          "alphaFee": 0,
+          "taoSlippage": 0,
+          "alphaSlippage": 55308
+        },
+        "1000000000": {
+          "tao": 999496453,
+          "alpha": 998188414,
+          "taoFee": 503547,
+          "alphaFee": 0,
+          "taoSlippage": 0,
+          "alphaSlippage": 1002296
+        },
+        "10000000000": {
+          "tao": 9994964523,
+          "alpha": 9937183598,
+          "taoFee": 5035477,
+          "alphaFee": 0,
+          "taoSlippage": 0,
+          "alphaSlippage": 54723505
+        }
+      }
+    },
+    "market-fixed-ceilingBelowSpot": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 10000000000,
+        "limit_price": 1000809944,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "The operation would exceed the price limit.",
+        "block_hash": "0xb40c0a11e937137f06b95c38359c78f19e902ca25bdb413168733b8791ce443b",
+        "extrinsic_id": "206-0002",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "The operation would exceed the price limit.",
+          "name": "PriceLimitExceeded",
+          "code": "insufficient_liquidity",
+          "remediation": "the pool cannot absorb this trade; reduce the amount or split it into smaller steps",
+          "description": "The `limit_price` given to a swap is not beyond the current pool price in the trade's direction, so the swap would immediately breach it. Compare the limit price argument against the subnet's current alpha price before submitting.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/PriceLimitExceeded"
+        }
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 28,
+                "error": "0x03000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 198,
+        "block": "0x9e974cbe9d8b578a4f1d2ee98f239d6756d70b08eac74e0d21fd8ed8f14f8430",
+        "free": 299992672093,
+        "nonce": 4,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "before": {
+        "height": 205,
+        "block": "0x46c6a94003eac873ec88740018f08e86f5f2ee7fb73188d9d199797886a6ab8c",
+        "free": 299992672093,
+        "nonce": 4,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "after": {
+        "height": 206,
+        "block": "0xb40c0a11e937137f06b95c38359c78f19e902ca25bdb413168733b8791ce443b",
+        "free": 299991802808,
+        "nonce": 5,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "quoteAtPredecessor": {
+        "tao": 9994964523,
+        "alpha": 9937183598,
+        "taoFee": 5035477,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 54723505
+      },
+      "fill": null,
+      "freeDelta": -869285
+    },
+    "market-fixed-ceilingAtSpot": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 10000000000,
+        "limit_price": 1000809945,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "The operation would exceed the price limit.",
+        "block_hash": "0x2a627fef7ae40c9130eec2235b06d84293239a7c0bd16e266546c780f94eb2ff",
+        "extrinsic_id": "215-0003",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "The operation would exceed the price limit.",
+          "name": "PriceLimitExceeded",
+          "code": "insufficient_liquidity",
+          "remediation": "the pool cannot absorb this trade; reduce the amount or split it into smaller steps",
+          "description": "The `limit_price` given to a swap is not beyond the current pool price in the trade's direction, so the swap would immediately breach it. Compare the limit price argument against the subnet's current alpha price before submitting.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/PriceLimitExceeded"
+        }
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 28,
+                "error": "0x03000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 207,
+        "block": "0x6538e0f7af1f387a2d804594f1a2d66b9246d295377fef8e625ef56d45f59038",
+        "free": 299991802808,
+        "nonce": 5,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "before": {
+        "height": 214,
+        "block": "0x79f44dcd54921da4723330b3a81fc396220c910e84a77e393ff27afe1e10651f",
+        "free": 299991802808,
+        "nonce": 5,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "after": {
+        "height": 215,
+        "block": "0x2a627fef7ae40c9130eec2235b06d84293239a7c0bd16e266546c780f94eb2ff",
+        "free": 299990933523,
+        "nonce": 6,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "quoteAtPredecessor": {
+        "tao": 9994964523,
+        "alpha": 9937183598,
+        "taoFee": 5035477,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 54723505
+      },
+      "fill": null,
+      "freeDelta": -869285
+    },
+    "market-fixed-ceilingOneAboveSpot": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 10000000000,
+        "limit_price": 1000809946,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0xb7756f4cf0b7f11178e34245c01968d672e9c6dbd65855052c159edf3fcc103b",
+        "extrinsic_id": "223-0002",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 216,
+        "block": "0x436c881c47e2e1f6a026ae6593b0edf2a3479517b0d7426c78e3e1e839c50d51",
+        "free": 299990933523,
+        "nonce": 6,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "before": {
+        "height": 222,
+        "block": "0x16dcf09f5b41e112f2fae2954c517d289420fca24e6be5552735cfedafb51aa7",
+        "free": 299990933523,
+        "nonce": 6,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "after": {
+        "height": 223,
+        "block": "0xb7756f4cf0b7f11178e34245c01968d672e9c6dbd65855052c159edf3fcc103b",
+        "free": 299990064238,
+        "nonce": 7,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "quoteAtPredecessor": {
+        "tao": 9994964523,
+        "alpha": 9937183598,
+        "taoFee": 5035477,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 54723505
+      },
+      "fill": null,
+      "freeDelta": -869285
+    },
+    "market-fixed-tightBuyAllOrNone": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 10000000000,
+        "limit_price": 1005813994,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0x9f46ba6c57bb6b3d167fd603505fb8ba05892c00af164753c46f81e799958985",
+        "extrinsic_id": "232-0002",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 225,
+        "block": "0x101977c5b9869e19030a459ec1e12681c3ba27e9b45d26ebe0b346adf6157e0c",
+        "free": 299990064238,
+        "nonce": 7,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "before": {
+        "height": 231,
+        "block": "0xacc539169a143565838e0d62dce290d100a695fd43e573b3ca727af1d8edbc79",
+        "free": 299990064238,
+        "nonce": 7,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "after": {
+        "height": 232,
+        "block": "0x9f46ba6c57bb6b3d167fd603505fb8ba05892c00af164753c46f81e799958985",
+        "free": 299989194953,
+        "nonce": 8,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "quoteAtPredecessor": {
+        "tao": 9994964523,
+        "alpha": 9937183598,
+        "taoFee": 5035477,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 54723505
+      },
+      "fill": null,
+      "freeDelta": -869285
+    },
+    "market-fixed-tightBuyPartial": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 10000000000,
+        "limit_price": 1005813994,
+        "allow_partial": true
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x15eda304c5bd64bbc36eae2f1644eea38dc929be4517764228898f264d602364",
+        "extrinsic_id": "240-0002",
+        "fee_tao": 0.000869285
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 4993143162
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 2514285
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            4993143162,
+            4974170095,
+            3,
+            2514285
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 233,
+        "block": "0x745dc8fa658f95baa6729de0aa41c11c77f4f27711fea96e101b9626b8388334",
+        "free": 299989194953,
+        "nonce": 8,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "before": {
+        "height": 239,
+        "block": "0x70c6268d17b8133b3d8f01a834d20023099255779fedad6cf77dd87eadb4e215",
+        "free": 299989194953,
+        "nonce": 8,
+        "alpha": 3996771,
+        "spot": 1000809945,
+        "taoReserve": 1998744079483,
+        "alphaReserve": 1997126516666
+      },
+      "after": {
+        "height": 240,
+        "block": "0x15eda304c5bd64bbc36eae2f1644eea38dc929be4517764228898f264d602364",
+        "free": 294995182506,
+        "nonce": 9,
+        "alpha": 4978166866,
+        "spot": 1005813993,
+        "taoReserve": 2003734708360,
+        "alphaReserve": 1992152346571
+      },
+      "quoteAtPredecessor": {
+        "tao": 9994964523,
+        "alpha": 9937183598,
+        "taoFee": 5035477,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 54723505
+      },
+      "fill": {
+        "tao": 4993143162,
+        "alpha": 4974170095,
+        "swapFee": 2514285,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 4993143162
+      },
+      "freeDelta": -4994012447
+    },
+    "market-fixed-fullBuy100000000": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 100000000
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x49b52c88c8eb3c8ececb124c0aebfb7d28287dc40643a45dcfe5d69bc4815e2d",
+        "extrinsic_id": "249-0002",
+        "fee_tao": 0.000831473
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 50354
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            100000000,
+            99366941,
+            3,
+            50354
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 242,
+        "block": "0x1c32e7e759df5ce4c4596211b80107f3f7a1359e77b3be384fd79e50ee2e992a",
+        "free": 294995182506,
+        "nonce": 9,
+        "alpha": 4978166866,
+        "spot": 1005813993,
+        "taoReserve": 2003734708360,
+        "alphaReserve": 1992152346571
+      },
+      "before": {
+        "height": 248,
+        "block": "0xbee89600915286a4d3630d882cf2cdea56c606b9d5a7e0721607e68aced1d856",
+        "free": 294995182506,
+        "nonce": 9,
+        "alpha": 4978166866,
+        "spot": 1005813993,
+        "taoReserve": 2003734708360,
+        "alphaReserve": 1992152346571
+      },
+      "after": {
+        "height": 249,
+        "block": "0x49b52c88c8eb3c8ececb124c0aebfb7d28287dc40643a45dcfe5d69bc4815e2d",
+        "free": 294894351033,
+        "nonce": 10,
+        "alpha": 5077533807,
+        "spot": 1005914339,
+        "taoReserve": 2003834658006,
+        "alphaReserve": 1992052979630
+      },
+      "quoteAtPredecessor": {
+        "tao": 99949646,
+        "alpha": 99366941,
+        "taoFee": 50354,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 55020
+      },
+      "fill": {
+        "tao": 100000000,
+        "alpha": 99366941,
+        "swapFee": 50354,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 100000000
+      },
+      "freeDelta": -100831473
+    },
+    "market-fixed-fullBuy1000000000": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 1000000000
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x4855fb06645bd23b6a6424afcf6b0911f76a5974af34164602c2d4454aeb67e4",
+        "extrinsic_id": "258-0002",
+        "fee_tao": 0.000831473
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 1000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 503547
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1000000000,
+            993124485,
+            3,
+            503547
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 251,
+        "block": "0xe4000c0cbffcfdd5120f1db302de37da55705ec932ad57eb2a576993a60a7a56",
+        "free": 294894351033,
+        "nonce": 10,
+        "alpha": 5077533807,
+        "spot": 1005914339,
+        "taoReserve": 2003834658006,
+        "alphaReserve": 1992052979630
+      },
+      "before": {
+        "height": 257,
+        "block": "0x1a8a82c4274b9b01ad7a1e4d091f1892f672bd340646803fd785304189488aa3",
+        "free": 294894351033,
+        "nonce": 10,
+        "alpha": 5077533807,
+        "spot": 1005914339,
+        "taoReserve": 2003834658006,
+        "alphaReserve": 1992052979630
+      },
+      "after": {
+        "height": 258,
+        "block": "0x4855fb06645bd23b6a6424afcf6b0911f76a5974af34164602c2d4454aeb67e4",
+        "free": 293893519560,
+        "nonce": 11,
+        "alpha": 6070658292,
+        "spot": 1006918073,
+        "taoReserve": 2004834154459,
+        "alphaReserve": 1991059855145
+      },
+      "quoteAtPredecessor": {
+        "tao": 999496453,
+        "alpha": 993124485,
+        "taoFee": 503547,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 995948
+      },
+      "fill": {
+        "tao": 1000000000,
+        "alpha": 993124485,
+        "swapFee": 503547,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 1000000000
+      },
+      "freeDelta": -1000831473
+    },
+    "market-fixed-fullBuy10000000000": {
+      "call": "SubtensorModule.add_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 10000000000
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x06b9fe42c66fb0040e7da6b6f3dbc8256fe9ca26544a881973fa4291096ae99f",
+        "extrinsic_id": "266-0002",
+        "fee_tao": 0.000831473
+      },
+      "feeRao": 831473,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 10000000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 5035477
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            10000000000,
+            9877052315,
+            3,
+            5035477
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 259,
+        "block": "0x2d8952061c38ff76cfb83e666038be4a5b547faf3413c66ea3d7b4a572a97994",
+        "free": 293893519560,
+        "nonce": 11,
+        "alpha": 6070658292,
+        "spot": 1006918073,
+        "taoReserve": 2004834154459,
+        "alphaReserve": 1991059855145
+      },
+      "before": {
+        "height": 265,
+        "block": "0x5788359babf0d4b531bd20f0bd5d12d1244808f93342f29b2413aaddeb7eccb6",
+        "free": 293893519560,
+        "nonce": 11,
+        "alpha": 6070658292,
+        "spot": 1006918073,
+        "taoReserve": 2004834154459,
+        "alphaReserve": 1991059855145
+      },
+      "after": {
+        "height": 266,
+        "block": "0x06b9fe42c66fb0040e7da6b6f3dbc8256fe9ca26544a881973fa4291096ae99f",
+        "free": 283892688087,
+        "nonce": 12,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "quoteAtPredecessor": {
+        "tao": 9994964523,
+        "alpha": 9877052315,
+        "taoFee": 5035477,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 54242254
+      },
+      "fill": {
+        "tao": 10000000000,
+        "alpha": 9877052315,
+        "swapFee": 5035477,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 10000000000
+      },
+      "freeDelta": -10000831473
+    },
+    "market-fixed-sellDustOne": {
+      "call": "SubtensorModule.remove_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 1
+      },
+      "transaction": {
+        "success": false,
+        "message": "Stake amount is too low.",
+        "block_hash": "0x9234c23909a36548facb9cfa777a730d0362c1144921c895a8f895fa7cceede0",
+        "extrinsic_id": "275-0002",
+        "fee_tao": 0.000648114,
+        "error": {
+          "message": "Stake amount is too low.",
+          "name": "AmountTooLow",
+          "code": "limit_exceeded",
+          "remediation": "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend, move, deposit, withdraw or transfer at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price; a gamma move, deposit, withdrawal or transfer takes all of its source or leaves at least 0.1 gamma",
+          "description": "A stake, unstake, move or swap amount was zero or its TAO equivalent fell below the minimum stake threshold after fees and slippage, a gamma mint or transfer came to less than 0.1 gamma, a gamma spend took less than 0.1 gamma without emptying the deposit, or a gamma move, deposit, withdrawal or transfer took or left less than 0.1 gamma without emptying its source, or a gamma daily spend cap was between 0 and 0.1 gamma. Compare the amount against the `DefaultMinStake` storage item and the subnet's alpha price before retrying with a larger amount.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/AmountTooLow"
+        }
+      },
+      "feeRao": 648114,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x52000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3665845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 268,
+        "block": "0xc1302c7583a135e860586b8d08c0575780d999cb3ea1bc236cddacc17100856e",
+        "free": 283892688087,
+        "nonce": 12,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "before": {
+        "height": 274,
+        "block": "0xee2c46d04b96d7b05301cacd8aa92442df0c322295b51d8a31a4abbc21a4de06",
+        "free": 283892688087,
+        "nonce": 12,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "after": {
+        "height": 275,
+        "block": "0x9234c23909a36548facb9cfa777a730d0362c1144921c895a8f895fa7cceede0",
+        "free": 283892039973,
+        "nonce": 13,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "quoteAtPredecessor": {
+        "tao": 1,
+        "alpha": 1,
+        "taoFee": 0,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -648114
+    },
+    "market-fixed-floorAboveSpot": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 5000000000,
+        "limit_price": 1016982944,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "The operation would exceed the price limit.",
+        "block_hash": "0xb9e224a15c9c1e3f16c4ddb877da87c162f6e0df72fc587d40466df84f80d565",
+        "extrinsic_id": "284-0002",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "The operation would exceed the price limit.",
+          "name": "PriceLimitExceeded",
+          "code": "insufficient_liquidity",
+          "remediation": "the pool cannot absorb this trade; reduce the amount or split it into smaller steps",
+          "description": "The `limit_price` given to a swap is not beyond the current pool price in the trade's direction, so the swap would immediately breach it. Compare the limit price argument against the subnet's current alpha price before submitting.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/PriceLimitExceeded"
+        }
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 28,
+                "error": "0x03000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 277,
+        "block": "0xd30f94807f807367295f15a6be340cfcb5dd25b98a404e0cb1dd417cb8bcd2ca",
+        "free": 283892039973,
+        "nonce": 13,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "before": {
+        "height": 283,
+        "block": "0xfce9eac21fa83db76008557a5d58e9738526dd85b182f7c2842641523eb87933",
+        "free": 283892039973,
+        "nonce": 13,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "after": {
+        "height": 284,
+        "block": "0xb9e224a15c9c1e3f16c4ddb877da87c162f6e0df72fc587d40466df84f80d565",
+        "free": 283891376105,
+        "nonce": 14,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "quoteAtPredecessor": {
+        "tao": 5069566372,
+        "alpha": 4997482262,
+        "taoFee": 0,
+        "alphaFee": 2517738,
+        "taoSlippage": 15348346,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -663868
+    },
+    "market-fixed-floorAtSpot": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 5000000000,
+        "limit_price": 1016982943,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0xa7af6f904be2902d84bd44f181d11dfe5e6fe00767ad9605387250be3c446c1b",
+        "extrinsic_id": "293-0003",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 285,
+        "block": "0x1b3149055c819c44024b72a2eddd77eb3dae27169d3bfee6af7a80e4fc83b80c",
+        "free": 283891376105,
+        "nonce": 14,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "before": {
+        "height": 292,
+        "block": "0xe836649b4da8221401442bcd34b10b4bd6044453e31dad5f08f3e00ac0b0eece",
+        "free": 283891376105,
+        "nonce": 14,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "after": {
+        "height": 293,
+        "block": "0xa7af6f904be2902d84bd44f181d11dfe5e6fe00767ad9605387250be3c446c1b",
+        "free": 283890712237,
+        "nonce": 15,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "quoteAtPredecessor": {
+        "tao": 5069566372,
+        "alpha": 4997482262,
+        "taoFee": 0,
+        "alphaFee": 2517738,
+        "taoSlippage": 15348346,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -663868
+    },
+    "market-fixed-floorOneBelowSpot": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 5000000000,
+        "limit_price": 1016982942,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0x76034ead6870c4d2c3e0dd34ff192db6eb4c92a43de191ede1d2f621ae79f753",
+        "extrinsic_id": "301-0002",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 294,
+        "block": "0xb1db85933ae6fb78c151d052ac9e45c65c5fac9c389b98ca71813e3a9de023fd",
+        "free": 283890712237,
+        "nonce": 15,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "before": {
+        "height": 300,
+        "block": "0x74e42fecde9928a55778257e1ea182a3a22a7f7dea70805e39a0badfeebf5692",
+        "free": 283890712237,
+        "nonce": 15,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "after": {
+        "height": 301,
+        "block": "0x76034ead6870c4d2c3e0dd34ff192db6eb4c92a43de191ede1d2f621ae79f753",
+        "free": 283890048369,
+        "nonce": 16,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "quoteAtPredecessor": {
+        "tao": 5069566372,
+        "alpha": 4997482262,
+        "taoFee": 0,
+        "alphaFee": 2517738,
+        "taoSlippage": 15348346,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -663868
+    },
+    "market-fixed-tightSellAllOrNone": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 5000000000,
+        "limit_price": 1014948977,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0x63c745381fe8aa4897a1738e11450a9620cb4c79e280fc04d9ef5d3cf27ad488",
+        "extrinsic_id": "310-0002",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 303,
+        "block": "0x1f6e469dc7d4c1d9747aa5da0adf9afa9876ad977523b3740cc7ece79aa5eb11",
+        "free": 283890048369,
+        "nonce": 16,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "before": {
+        "height": 309,
+        "block": "0x4b67c39137873ba0b5de895b06deae0f8e4d079e78943b03d8428c7a75969717",
+        "free": 283890048369,
+        "nonce": 16,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "after": {
+        "height": 310,
+        "block": "0x63c745381fe8aa4897a1738e11450a9620cb4c79e280fc04d9ef5d3cf27ad488",
+        "free": 283889384501,
+        "nonce": 17,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "quoteAtPredecessor": {
+        "tao": 5069566372,
+        "alpha": 4997482262,
+        "taoFee": 0,
+        "alphaFee": 2517738,
+        "taoSlippage": 15348346,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -663868
+    },
+    "market-fixed-tightSellPartial": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 5000000000,
+        "limit_price": 1014948977,
+        "allow_partial": true
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x69e397485be857baa8201b66fa23e69e3d86839baa11f5e2dc11aa9c817df713",
+        "extrinsic_id": "319-0002",
+        "fee_tao": 0.000663868
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 2015838423
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 1014564
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2015838423,
+            1984160407,
+            3,
+            999622
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 311,
+        "block": "0x6c7d0524e90335c24620827489b9c4ea1a9e876ef40d9f665e08c383d573e5e7",
+        "free": 283889384501,
+        "nonce": 17,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "before": {
+        "height": 318,
+        "block": "0x349b905b5916f1457ba24bb25eb507eaa518ef40e9f90a53fc067c9ce963b8b0",
+        "free": 283889384501,
+        "nonce": 17,
+        "alpha": 15947710607,
+        "spot": 1016982943,
+        "taoReserve": 2014829118982,
+        "alphaReserve": 1981182802830
+      },
+      "after": {
+        "height": 319,
+        "block": "0x69e397485be857baa8201b66fa23e69e3d86839baa11f5e2dc11aa9c817df713",
+        "free": 285904559056,
+        "nonce": 18,
+        "alpha": 13962550578,
+        "spot": 1014947953,
+        "taoReserve": 2012812265995,
+        "alphaReserve": 1983167962859
+      },
+      "quoteAtPredecessor": {
+        "tao": 5069566372,
+        "alpha": 4997482262,
+        "taoFee": 0,
+        "alphaFee": 2517738,
+        "taoSlippage": 15348346,
+        "alphaSlippage": 0
+      },
+      "fill": {
+        "tao": 2015838423,
+        "alpha": 1984160407,
+        "swapFee": 999622,
+        "swapFeeAsset": "alpha atomic",
+        "inputExecuted": 1985160029
+      },
+      "freeDelta": 2015174555
+    },
+    "market-fixed-fullSell": {
+      "call": "SubtensorModule.remove_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 5000000000
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x42047df25d8081df494eee8c2814e2ecda91bec3f1e868c824b72e46ab0d3628",
+        "extrinsic_id": "327-0002",
+        "fee_tao": 0.000648114
+      },
+      "feeRao": 648114,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 5059434877
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 2542539
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            5059434877,
+            4997482262,
+            3,
+            2517738
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3665845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 320,
+        "block": "0x6fd1687a557fb6c73d8a37ad388ee71cdd91f8a301b3256bc6516b418a91ccf4",
+        "free": 285904559056,
+        "nonce": 18,
+        "alpha": 13962550578,
+        "spot": 1014947953,
+        "taoReserve": 2012812265995,
+        "alphaReserve": 1983167962859
+      },
+      "before": {
+        "height": 326,
+        "block": "0xbc6d2efd6042333f74827ef12526c0eb65a4fed31d4da79e7aa8b897f952b678",
+        "free": 285904559056,
+        "nonce": 18,
+        "alpha": 13962550578,
+        "spot": 1014947953,
+        "taoReserve": 2012812265995,
+        "alphaReserve": 1983167962859
+      },
+      "after": {
+        "height": 327,
+        "block": "0x42047df25d8081df494eee8c2814e2ecda91bec3f1e868c824b72e46ab0d3628",
+        "free": 290963345819,
+        "nonce": 19,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "quoteAtPredecessor": {
+        "tao": 5059434877,
+        "alpha": 4997482262,
+        "taoFee": 0,
+        "alphaFee": 2517738,
+        "taoSlippage": 15304892,
+        "alphaSlippage": 0
+      },
+      "fill": {
+        "tao": 5059434877,
+        "alpha": 4997482262,
+        "swapFee": 2517738,
+        "swapFeeAsset": "alpha atomic",
+        "inputExecuted": 5000000000
+      },
+      "freeDelta": 5058786763
+    },
+    "market-fixedThresholdbuy": {
+      "state": {
+        "height": 806,
+        "block": "0xdb5fd2d42f13d7c82015e9bd41a440f7dcef01f9e129692dbca7a2ebb13e66b6",
+        "free": 290963345819,
+        "nonce": 19,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "amount": 456789123,
+      "accepted": 1010308761,
+      "refused": 1010308760,
+      "simulations": [
+        {
+          "price": 1,
+          "applyResult": "0x0001031c03000000"
+        },
+        {
+          "price": 2019698864,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1009849432,
+          "applyResult": "0x0001031c03000000"
+        },
+        {
+          "price": 1514774148,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1262311790,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1136080611,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1072965021,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1041407226,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1025628329,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1017738880,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1013794156,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1011821794,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010835613,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010342522,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010095977,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010219249,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010280885,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010311703,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010296294,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010303998,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010307850,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010309776,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010308813,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010308331,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010308572,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010308692,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010308752,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010308782,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010308767,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010308759,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010308763,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010308761,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010308760,
+          "applyResult": "0x0001030754000000"
+        }
+      ]
+    },
+    "market-fixed-buyOneTooTight": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 456789123,
+        "limit_price": 1010308760,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0x014aaa649ab54cc8246e8fdd7525bea738f65b503794acd27dac7185d184052a",
+        "extrinsic_id": "814-0002",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 806,
+        "block": "0xdb5fd2d42f13d7c82015e9bd41a440f7dcef01f9e129692dbca7a2ebb13e66b6",
+        "free": 290963345819,
+        "nonce": 19,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "before": {
+        "height": 813,
+        "block": "0xa8ab2edfc82c4916a65a246dc209fd6d1612d6a33eedb349cebebd8c91ec6a5d",
+        "free": 290963345819,
+        "nonce": 19,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "after": {
+        "height": 814,
+        "block": "0x014aaa649ab54cc8246e8fdd7525bea738f65b503794acd27dac7185d184052a",
+        "free": 290962476534,
+        "nonce": 20,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "quoteAtPredecessor": {
+        "tao": 456559108,
+        "alpha": 452003334,
+        "taoFee": 230015,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 330556
+      },
+      "fill": null,
+      "freeDelta": -869285
+    },
+    "market-fixed-buyAtFiniteBoundary": {
+      "call": "SubtensorModule.add_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_staked": 456789123,
+        "limit_price": 1010308761,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x99068395704e9305aebbf757dc8cbcc9cf00262e5ae239f9ecd9522510ebe65d",
+        "extrinsic_id": "822-0002",
+        "fee_tao": 0.000869285
+      },
+      "feeRao": 869285,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "amount": 456789123
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 230015
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            456789123,
+            452003334,
+            3,
+            230015
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 814,
+        "block": "0x014aaa649ab54cc8246e8fdd7525bea738f65b503794acd27dac7185d184052a",
+        "free": 290962476534,
+        "nonce": 20,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "before": {
+        "height": 821,
+        "block": "0xa6efe0e32e698d7dd5e4ab9427b0a94bbb9f52c22f5859248c2074ef596067b6",
+        "free": 290962476534,
+        "nonce": 20,
+        "alpha": 8962550578,
+        "spot": 1009849432,
+        "taoReserve": 2007750288579,
+        "alphaReserve": 1988167962859
+      },
+      "after": {
+        "height": 822,
+        "block": "0x99068395704e9305aebbf757dc8cbcc9cf00262e5ae239f9ecd9522510ebe65d",
+        "free": 290504818126,
+        "nonce": 21,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "quoteAtPredecessor": {
+        "tao": 456559108,
+        "alpha": 452003334,
+        "taoFee": 230015,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 330556
+      },
+      "fill": {
+        "tao": 456789123,
+        "alpha": 452003334,
+        "swapFee": 230015,
+        "swapFeeAsset": "rao",
+        "inputExecuted": 456789123
+      },
+      "freeDelta": -457658408
+    },
+    "market-fixedThresholdsell": {
+      "state": {
+        "height": 823,
+        "block": "0x611ef437fe48f14f0ef0215684c95e6d7506e53f9c0a2b0d4845afbeb5692611",
+        "free": 290504818126,
+        "nonce": 21,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "amount": 234567891,
+      "accepted": 1010070472,
+      "refused": 1010070473,
+      "simulations": [
+        {
+          "price": 1,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 2020617520,
+          "applyResult": "0x0001031c03000000"
+        },
+        {
+          "price": 1010308760,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 505154380,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 757731570,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 884020165,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 947164462,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 978736611,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 994522685,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1002415722,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1006362241,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1008335500,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1009322130,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1009815445,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010062102,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010185431,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010123766,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010092934,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010077518,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010069810,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010073664,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010071737,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070773,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070291,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010070532,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070411,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010070471,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010070501,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070486,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070478,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070474,
+          "applyResult": "0x0001030754000000"
+        },
+        {
+          "price": 1010070472,
+          "applyResult": "0x0000"
+        },
+        {
+          "price": 1010070473,
+          "applyResult": "0x0001030754000000"
+        }
+      ]
+    },
+    "market-fixed-sellOneTooTight": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 234567891,
+        "limit_price": 1010070473,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": false,
+        "message": "Slippage is too high for the transaction.",
+        "block_hash": "0xdcc9a3d73a88d584b3b3136cdab922e7641b1c6db99a5f6495de31be21762fd2",
+        "extrinsic_id": "831-0002",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "Slippage is too high for the transaction.",
+          "name": "SlippageTooHigh",
+          "code": "insufficient_liquidity",
+          "remediation": "the price moved past the slippage-protection limit (stake trades and gamma mints are protected by default with a 5% tolerance); retry, raise the tolerance (`--rate-tolerance 0.1` / rate_tolerance=0.1), or, for stake trades, disable protection entirely (`--no-slippage-protection` / slippage_protection=False)",
+          "description": "A stake, unstake, or move would move the price past the slippage-protection limit (default 5% tolerance), or a gamma mint would credit less than its minimum. Retry, raise `--rate-tolerance`, or, for stake, disable protection with `--no-slippage-protection`; check the current price with `btcli subnets price`.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/SlippageTooHigh"
+        }
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x54000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 823,
+        "block": "0x611ef437fe48f14f0ef0215684c95e6d7506e53f9c0a2b0d4845afbeb5692611",
+        "free": 290504818126,
+        "nonce": 21,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "before": {
+        "height": 830,
+        "block": "0x9b1c0441c3780970355e6b6a3ebf674fab5bb25705b21c8cf937e3c8780e1696",
+        "free": 290504818126,
+        "nonce": 21,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "after": {
+        "height": 831,
+        "block": "0xdcc9a3d73a88d584b3b3136cdab922e7641b1c6db99a5f6495de31be21762fd2",
+        "free": 290504154258,
+        "nonce": 22,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "quoteAtPredecessor": {
+        "tao": 236838726,
+        "alpha": 234449775,
+        "taoFee": 0,
+        "alphaFee": 118116,
+        "taoSlippage": 147269,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -663868
+    },
+    "market-fixed-sellAtFiniteBoundary": {
+      "call": "SubtensorModule.remove_stake_limit",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 234567891,
+        "limit_price": 1010070472,
+        "allow_partial": false
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xc1e0d699382fd12abf7ca40b4f84e66739f81bdef97d9f662982875c2708352a",
+        "extrinsic_id": "839-0003",
+        "fee_tao": 0.000663868
+      },
+      "feeRao": 663868,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 236838726
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 119305
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            236838726,
+            234449775,
+            3,
+            118116
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 832,
+        "block": "0x1f125fee73451128a9046f9e2786e0893dbe95d13594b2972af6ca977ae3993a",
+        "free": 290504154258,
+        "nonce": 22,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "before": {
+        "height": 838,
+        "block": "0xe432e6351444cc9c8e275962ed5c469a70e7eff838e507023fc37869588a71b8",
+        "free": 290504154258,
+        "nonce": 22,
+        "alpha": 9414553912,
+        "spot": 1010308760,
+        "taoReserve": 2008206847687,
+        "alphaReserve": 1987715959525
+      },
+      "after": {
+        "height": 839,
+        "block": "0xc1e0d699382fd12abf7ca40b4f84e66739f81bdef97d9f662982875c2708352a",
+        "free": 290740329116,
+        "nonce": 23,
+        "alpha": 9179986021,
+        "spot": 1010070352,
+        "taoReserve": 2007969889656,
+        "alphaReserve": 1987950527416
+      },
+      "quoteAtPredecessor": {
+        "tao": 236838726,
+        "alpha": 234449775,
+        "taoFee": 0,
+        "alphaFee": 118116,
+        "taoSlippage": 147269,
+        "alphaSlippage": 0
+      },
+      "fill": {
+        "tao": 236838726,
+        "alpha": 234449775,
+        "swapFee": 118116,
+        "swapFeeAsset": "alpha atomic",
+        "inputExecuted": 234567891
+      },
+      "freeDelta": 236174858
+    },
+    "market-fixed-leaveSaleDust": {
+      "call": "SubtensorModule.remove_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 9179985520
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x837a4ab744276de440e74951db99b9fb88a957efa8f7d9dcf00d7b5975241784",
+        "extrinsic_id": "1271-0002",
+        "fee_tao": 0.000648114
+      },
+      "feeRao": 648114,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 9225183369
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 4626296
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            9225183369,
+            9175362960,
+            3,
+            4622560
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3665845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 1261,
+        "block": "0xbcb5c36c09b884c4fdf8d88d949e4e7b73d31375fdaeaeb74a83e3e7ff98e82c",
+        "free": 290740329116,
+        "nonce": 23,
+        "alpha": 9179986021,
+        "spot": 1010070352,
+        "taoReserve": 2007969889656,
+        "alphaReserve": 1987950527416
+      },
+      "before": {
+        "height": 1270,
+        "block": "0x352be72ce57f27a40cb21354aaaa66ea5d505845b3d36d3d07d120154ba1e381",
+        "free": 290740329116,
+        "nonce": 23,
+        "alpha": 9179986021,
+        "spot": 1010070352,
+        "taoReserve": 2007969889656,
+        "alphaReserve": 1987950527416
+      },
+      "after": {
+        "height": 1271,
+        "block": "0x837a4ab744276de440e74951db99b9fb88a957efa8f7d9dcf00d7b5975241784",
+        "free": 299964864371,
+        "nonce": 24,
+        "alpha": 501,
+        "spot": 1000805939,
+        "taoReserve": 1998740079991,
+        "alphaReserve": 1997130512936
+      },
+      "quoteAtPredecessor": {
+        "tao": 9225183369,
+        "alpha": 9175362960,
+        "taoFee": 0,
+        "alphaFee": 4622560,
+        "taoSlippage": 47247839,
+        "alphaSlippage": 0
+      },
+      "fill": {
+        "tao": 9225183369,
+        "alpha": 9175362960,
+        "swapFee": 4622560,
+        "swapFeeAsset": "alpha atomic",
+        "inputExecuted": 9179985520
+      },
+      "freeDelta": 9224535255
+    },
+    "market-fixed-partialResidualExit": {
+      "call": "SubtensorModule.remove_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 250
+      },
+      "transaction": {
+        "success": false,
+        "message": "Stake amount is too low.",
+        "block_hash": "0xfe1706d3bf291ea3d8ef7244bd3e91f1bd8871553ecf639f13cb61345e7c5cd5",
+        "extrinsic_id": "1281-0002",
+        "fee_tao": 0.000648114,
+        "error": {
+          "message": "Stake amount is too low.",
+          "name": "AmountTooLow",
+          "code": "limit_exceeded",
+          "remediation": "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend, move, deposit, withdraw or transfer at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price; a gamma move, deposit, withdrawal or transfer takes all of its source or leaves at least 0.1 gamma",
+          "description": "A stake, unstake, move or swap amount was zero or its TAO equivalent fell below the minimum stake threshold after fees and slippage, a gamma mint or transfer came to less than 0.1 gamma, a gamma spend took less than 0.1 gamma without emptying the deposit, or a gamma move, deposit, withdrawal or transfer took or left less than 0.1 gamma without emptying its source, or a gamma daily spend cap was between 0 and 0.1 gamma. Compare the amount against the `DefaultMinStake` storage item and the subnet's alpha price before retrying with a larger amount.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/AmountTooLow"
+        }
+      },
+      "feeRao": 648114,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x52000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3665845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 1274,
+        "block": "0x6eaa1caf0e3e8aff6458b1d63354df65a33d15f13d44b42bb7f89c0f2d7649af",
+        "free": 299964864371,
+        "nonce": 24,
+        "alpha": 501,
+        "spot": 1000805939,
+        "taoReserve": 1998740079991,
+        "alphaReserve": 1997130512936
+      },
+      "before": {
+        "height": 1280,
+        "block": "0xd2dcb8bb447af1b15f81326f20a64b550947e2ce64422322572b4850434f3062",
+        "free": 299964864371,
+        "nonce": 24,
+        "alpha": 501,
+        "spot": 1000805939,
+        "taoReserve": 1998740079991,
+        "alphaReserve": 1997130512936
+      },
+      "after": {
+        "height": 1281,
+        "block": "0xfe1706d3bf291ea3d8ef7244bd3e91f1bd8871553ecf639f13cb61345e7c5cd5",
+        "free": 299964216257,
+        "nonce": 25,
+        "alpha": 501,
+        "spot": 1000805939,
+        "taoReserve": 1998740079991,
+        "alphaReserve": 1997130512936
+      },
+      "quoteAtPredecessor": {
+        "tao": 250,
+        "alpha": 250,
+        "taoFee": 0,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 0
+      },
+      "fill": null,
+      "freeDelta": -648114
+    },
+    "market-fixed-fullResidualExit": {
+      "call": "SubtensorModule.remove_stake",
+      "args": {
+        "netuid": 3,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "amount_unstaked": 501
+      },
+      "transaction": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x43a639bb483d3b3d07b3aa0b23dc6490af43b0a683b9ebb80ae36f9675b98182",
+        "extrinsic_id": "1290-0002",
+        "fee_tao": 0.000648114
+      },
+      "feeRao": 648114,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 501
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvr4KoAqP8t7kRFLBEq6r4kS6UzZgCb5",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 0
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            501,
+            501,
+            3,
+            0
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3315845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "sizing": {
+        "height": 1283,
+        "block": "0x427cde1a1648833bae48f9f132337e5c0659f25a9be758e39a8b375ed3ece82a",
+        "free": 299964216257,
+        "nonce": 25,
+        "alpha": 501,
+        "spot": 1000805939,
+        "taoReserve": 1998740079991,
+        "alphaReserve": 1997130512936
+      },
+      "before": {
+        "height": 1289,
+        "block": "0x63292edcaf0c4fe064d61d9de148ea503ed814ab96b31c8ac1062d0ca01cc6c0",
+        "free": 299964216257,
+        "nonce": 25,
+        "alpha": 501,
+        "spot": 1000805939,
+        "taoReserve": 1998740079991,
+        "alphaReserve": 1997130512936
+      },
+      "after": {
+        "height": 1290,
+        "block": "0x43a639bb483d3b3d07b3aa0b23dc6490af43b0a683b9ebb80ae36f9675b98182",
+        "free": 299963568644,
+        "nonce": 26,
+        "alpha": 0,
+        "spot": 1000805939,
+        "taoReserve": 1998740079490,
+        "alphaReserve": 1997130513437
+      },
+      "quoteAtPredecessor": {
+        "tao": 501,
+        "alpha": 501,
+        "taoFee": 0,
+        "alphaFee": 0,
+        "taoSlippage": 0,
+        "alphaSlippage": 0
+      },
+      "fill": {
+        "tao": 501,
+        "alpha": 501,
+        "swapFee": 0,
+        "swapFeeAsset": "alpha atomic",
+        "inputExecuted": 501
+      },
+      "freeDelta": -647613
+    }
+  },
+  "fixture": "Trading enabled on a funded AMM before emission activation to hold the pool fixed between price checks."
+}

@@ -1,9 +1,9 @@
-"""Replay the Silt v10 staking credits for a finalized block range."""
+"""Replay the gross Silt staking earnings for a finalized block range."""
 
 from collections import Counter
 
 from sdk_custody import issuance
-from sdk_wallet import normalize_hash, require
+from sdk_wallet import supports_runtime, normalize_hash, require
 from silt_cli_status import Scale, consensus, silt_amount
 from silt_nominations import elected_exposures
 
@@ -60,8 +60,9 @@ def parent_hash(chain, height, block):
 
 def check_version(chain, block):
     version = chain.call("state_getRuntimeVersion", block)
-    require(version and version.get("specName") == "silt-sdk" and version.get("specVersion") == 10,
-            "staking reward replay requires Silt SDK runtime v10")
+    require(version and supports_runtime(version),
+            "unsupported Silt runtime for staking reward replay")
+    return version["specVersion"]
 
 
 def staking_rewards(chain, account, from_block=None, to_block=None):
@@ -84,7 +85,11 @@ def staking_rewards(chain, account, from_block=None, to_block=None):
             require(header and int(header["number"], 16) == end,
                     f"canonical index returned the wrong height for block {end}")
         end_hash = block
-        check_version(chain, block)
+        end_version = check_version(chain, block)
+        attendance = False
+        if end_version >= 39:
+            from sdk_wallet import scp_wallet_state
+            attendance = scp_wallet_state(chain, {"specName":"silt-scp-lab", "specVersion":end_version}, block, bytes.fromhex(account))["active"]
         state = consensus(chain, block)
         terminal = state["terminalMiningHeight"]
         require(state["pos"] == (terminal is not None and end > terminal),
@@ -93,13 +98,19 @@ def staking_rewards(chain, account, from_block=None, to_block=None):
         if state["pos"]:
             for height in range(end, max(start, terminal + 1) - 1, -1):
                 parent = parent_hash(chain, height, block)
-                # The parent runtime executes this block. The inherited
-                # exposure earns even on a block that installs a new election.
-                check_version(chain, parent)
-                backing = elected_exposures(chain, parent)
-                fees = receipt_fees(chain.call("state_getStorage", RECENT_KEY, block))
-                subsidy = issuance(height) - issuance(height - 1)
-                amount = staking_share(account, backing, subsidy + fees)
+                # Use the payout rule of the runtime that executed this block.
+                version = check_version(chain, parent)
+                if attendance and version in (39, 40):
+                    raise ValueError("v39/v40 attendance totals require per-block participation witnesses")
+                if version >= 12:
+                    credit = Scale(chain.call("state_call", "SiltApi_staking_reward", "0x" + account, block))
+                    amount = credit.number(8)
+                    credit.finish()
+                else:
+                    backing = elected_exposures(chain, parent)
+                    fees = receipt_fees(chain.call("state_getStorage", RECENT_KEY, block))
+                    subsidy = issuance(height) - issuance(height - 1)
+                    amount = staking_share(account, backing, subsidy + fees)
                 earned += amount
                 credited += int(amount > 0)
                 block = parent
@@ -107,18 +118,20 @@ def staking_rewards(chain, account, from_block=None, to_block=None):
         raise ValueError(f"Could not read staking rewards at block {height}: {error}. "
                          "Older ranges may require an archive node.") from error
     return {"account": account, "fromHeight": start, "throughHeight": end,
+            **({"rewardSource": "SCP attendance"} if attendance else {}),
             "throughHash": end_hash, "earnedGrains": earned, "creditedBlocks": credited,
             "coversAllStakingThroughEnd": not state["pos"] or start <= terminal + 1}
 
 
 def format_rewards(report):
+    kind = report.get("rewardSource", "staking")
     lines = [f"Account  {report.get('address') or report['account']}",
              f"Finalized blocks  {report['fromHeight']} through {report['throughHeight']} (inclusive)",
-             f"Staking rewards credited  {silt_amount(report['earnedGrains'])} "
+             f"Gross {kind} rewards earned  {silt_amount(report['earnedGrains'])} "
              f"across {report['creditedBlocks']} blocks",
-             "Includes staking subsidy and transaction fee shares paid to this account."]
+             f"Includes {kind} subsidy and transaction fee shares credited to this account."]
     if report["coversAllStakingThroughEnd"]:
-        lines.append("Includes all staking payouts since launch through the selected end block.")
+        lines.append(f"Includes all {kind} payouts since launch through the selected end block.")
     else:
-        lines.append("Earlier staking payouts are outside this range.")
+        lines.append(f"Earlier {kind} payouts are outside this range.")
     return "\n".join(lines)

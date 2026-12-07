@@ -1,0 +1,2763 @@
+{
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "spec": 499,
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "accounts": {
+    "owner": {
+      "cold": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "hot": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+    },
+    "miner": {
+      "cold": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "hot": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+    },
+    "validator": {
+      "cold": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "hot": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+    },
+    "first": {
+      "cold": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "hot": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+    },
+    "second": {
+      "cold": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+      "hot": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+    }
+  },
+  "operations": {
+    "create": {
+      "success": true,
+      "message": "Subnet 2 registered.",
+      "block_hash": "0xeb805e8e2861cb5717fbac128fa0a52d49c233f3b91c61d3eb8cd3d027cfbc78",
+      "extrinsic_id": "413-0003",
+      "fee_tao": 0.001731779,
+      "data": {
+        "netuid": 2,
+        "registration_mode": "immediate",
+        "registered_at_block": 413,
+        "registration_price_rao": 1000000000000
+      }
+    },
+    "adminWindow": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xe7408c9215101433ccb9cba62b7892a749cafce6d0b698d78c467f4fd11d6beb",
+      "extrinsic_id": "417-0002",
+      "fee_tao": 0.0
+    },
+    "minSeats": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x790a62ba63f84e0eb939e925435569b19be483e43c97cbbac034a1578723df6d",
+      "extrinsic_id": "429-0002",
+      "fee_tao": 0.0
+    },
+    "permitCap": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x6a07b5b677f8becb379517cf0fc8bf4e29d332bbff62958561ad0f19dbc6bf8c",
+      "extrinsic_id": "438-0002",
+      "fee_tao": 0.0
+    },
+    "twoSeats": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xf6908a0bbc4d10fe69bfdc15eb20ec6960dc055f4824e6815710b5186418bd3b",
+      "extrinsic_id": "447-0002",
+      "fee_tao": 0.0
+    },
+    "minFree": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x8f230a2fd3aead6d6ce1c33e873163e42f1aad26644d4304b819cb65212c6070",
+      "extrinsic_id": "508-0002",
+      "fee_tao": 0.0
+    },
+    "noImmunity": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xa3a3df1e198ca9fb911c8bf96d7dd6025a106dc3e06b1d793a82543a9b3314ba",
+      "extrinsic_id": "516-0002",
+      "fee_tao": 0.0
+    },
+    "registrationFunds": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x890f97a02f6daf82d7fb581f3d3c592d1112579cb44ae4f95afe15dcc406d92d",
+      "extrinsic_id": "525-0002",
+      "fee_tao": 0.000101875
+    },
+    "incomingFunds": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xc9eab03c0d0b046f7980a0e173fdb644936e9eb05dfe2f66fb7ee3a7ae0e35ee",
+      "extrinsic_id": "530-0003",
+      "fee_tao": 0.000101875
+    },
+    "backerFunds": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x00087c0f483b77caad74ea155a8fdd87e932016f5cf79d25a72e661f8e4efd47",
+      "extrinsic_id": "535-0002",
+      "fee_tao": 0.000101875
+    },
+    "workKeyFee-old": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xcf95bf58b6cc25628b678162c3f37c1e524406072758a1ca170f54dec0e2ed08",
+      "extrinsic_id": "542-0002",
+      "fee_tao": 0.000101874
+    },
+    "workKeyFee-rotated": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xcb55719f117cac08d9969779d880cf220a0bc47011f18a58a6bdab1c61cd1e26",
+      "extrinsic_id": "549-0003",
+      "fee_tao": 0.000101874
+    },
+    "workKeyFee-incoming": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0xe2da01ab00c4549ffb6f51945ffb7ba72facadc88401cba52f038bc97c8a2bdc",
+      "extrinsic_id": "556-0002",
+      "fee_tao": 0.000101874
+    },
+    "register-miner": {
+      "command": [
+        "SubtensorModule.burned_register",
+        {
+          "netuid": 2,
+          "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+        }
+      ],
+      "signer": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "outcome": "no inclusion observed",
+      "result": {
+        "success": false,
+        "message": "The signature does not match the extrinsic payload. Resign the call; with `--signer extension`, retry \u2014 if it keeps failing, use a local wallet.",
+        "error": {
+          "message": "The signature does not match the extrinsic payload. Resign the call; with `--signer extension`, retry \u2014 if it keeps failing, use a local wallet.",
+          "name": "BadProof",
+          "code": "invalid_argument",
+          "remediation": "the signature did not match the extrinsic; with `--signer extension`, retry the command \u2014 if it keeps failing, use a local wallet or file a bug",
+          "description": "The signature does not match the extrinsic payload. Resign the call; with `--signer extension`, retry \u2014 if it keeps failing, use a local wallet.",
+          "docs_url": "https://www.bittensor.com/docs/errors/invalid-argument"
+        }
+      },
+      "before": {
+        "height": 551,
+        "block": "0xc9e190bc30917f093a7a51bc1319157ba5fb5e80b529df548cb5bb77b3971e53",
+        "signer": {
+          "free": 1000100000000000,
+          "nonce": 0
+        },
+        "population": 1,
+        "capacity": 2,
+        "occupant": null,
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 556,
+        "block": "0xe2da01ab00c4549ffb6f51945ffb7ba72facadc88401cba52f038bc97c8a2bdc",
+        "signer": {
+          "free": 1000100000000000,
+          "nonce": 0
+        },
+        "population": 1,
+        "capacity": 2,
+        "occupant": null,
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "freeDelta": 0,
+      "nonceDelta": 0,
+      "feeRao": 0
+    },
+    "directRegister-miner": {
+      "command": [
+        "call",
+        "SubtensorModule.burned_register",
+        "--args",
+        "{\"netuid\": 2, \"hotkey\": \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "outcome": "no inclusion observed",
+      "result": {
+        "error": "SubtensorModule.burned_register must be submitted MEV-shielded",
+        "help": "collateral / burned-registration AMM fills cannot run unshielded; omit --no-mev-shield"
+      },
+      "before": {
+        "height": 877,
+        "block": "0xb2435970ce00cff7212b794a1a4be0cb737aee76c95ac0637285770eb0e10fd0",
+        "signer": {
+          "free": 1000099999886706,
+          "nonce": 1
+        },
+        "population": 1,
+        "capacity": 2,
+        "occupant": null,
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 881,
+        "block": "0xdf665aaa7164439d223d2ccbb979399f4a50f14ec64ec5a0944c1f71d8fc1cef",
+        "signer": {
+          "free": 1000099999886706,
+          "nonce": 1
+        },
+        "population": 1,
+        "capacity": 2,
+        "occupant": null,
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "freeDelta": 0,
+      "nonceDelta": 0,
+      "feeRao": 0
+    },
+    "enroll-miner": {
+      "command": [
+        "subnet",
+        "register",
+        "--netuid",
+        2
+      ],
+      "outcome": "finalized shielded registration",
+      "signer": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "result": {
+        "inclusions": [
+          {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0xad19c818bea2d4f1d869ae603853e31b09b72a77e407a5d03b1f568f1e803887",
+            "extrinsic_id": "1078-0003",
+            "fee_tao": 0.001202935,
+            "data": {
+              "shielded": true,
+              "inner_extrinsic_hash": "0xa9c6bc521c2522025963de8b33c73c0a92fcf2d37a4c171bea52a0ef83cd7813",
+              "shield_carrier_fee_rao": 113294,
+              "shield_inner_fee_rao": 1089641
+            }
+          }
+        ],
+        "confirmedAt": 1080,
+        "uid": 1
+      },
+      "before": {
+        "height": 1077,
+        "block": "0x9de3d32834cf462cc9c8a301bc74ecf61a2bb745c4bd7f9ddede9324886d9250",
+        "signer": {
+          "free": 1000099999886706,
+          "nonce": 1
+        },
+        "population": 1,
+        "capacity": 2,
+        "occupant": null,
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1078,
+        "block": "0xad19c818bea2d4f1d869ae603853e31b09b72a77e407a5d03b1f568f1e803887",
+        "signer": {
+          "free": 1000099720756983,
+          "nonce": 3
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "beforeSubmission": {
+        "height": 989,
+        "block": "0x775ecf41593f59c178bd65ec325404b83cb7387428f08a943794657bb686805d",
+        "signer": {
+          "free": 1000099999886706,
+          "nonce": 1
+        },
+        "population": 1,
+        "capacity": 2,
+        "occupant": null,
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "totalFreeDelta": -279129723,
+      "totalNonceDelta": 2
+    },
+    "activate": {
+      "success": true,
+      "message": "Success",
+      "block_hash": "0x9c9ecb3f739337a1bc160dcd80b01777744703d1481348f34f1030785b0a552f",
+      "extrinsic_id": "1090-0002",
+      "fee_tao": 0.000172344
+    },
+    "noPositionExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-alpha",
+        "0.05",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+        "block_hash": "0xbfb3f958e1a81e3ad4e23b17cc0cf8f2ce65d9d22695e0c1154fa16dde907bc2",
+        "extrinsic_id": "1096-0002",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+          "name": "NotEnoughStakeToWithdraw",
+          "code": "insufficient_balance",
+          "remediation": "lower the amount or use the hotkey that actually holds the stake (`btcli stake list`); lock target and stake hotkey can differ",
+          "description": "An unstake, stake move, swap, or transfer requested more alpha than the hotkey-coldkey pair holds on that subnet. Compare the requested amount against that specific position (`btcli stake list`) \u2014 conviction locks are coldkey-wide, so stake may sit on a different hotkey than the lock target; move stake onto the origin hotkey first or pass the hotkey that actually holds the balance.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NotEnoughStakeToWithdraw"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x09000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3422093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1095,
+        "block": "0x572c3f01ff4c005ea374694919d9f736fb22d574e8e14085d7ff9cdf2b408ea5",
+        "signer": {
+          "free": 3000000000,
+          "nonce": 0
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1096,
+        "block": "0xbfb3f958e1a81e3ad4e23b17cc0cf8f2ce65d9d22695e0c1154fa16dde907bc2",
+        "signer": {
+          "free": 2999336132,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 663868,
+      "freeDelta": -663868,
+      "nonceDelta": 1
+    },
+    "overBalanceBuy": {
+      "command": [
+        "stake",
+        "add",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-tao",
+        "20",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "The caller is requesting adding more stake than there exists in the coldkey account. See: \"[add_stake()]\"",
+        "block_hash": "0x1b5f9934062107dd19d2a33d09798c63424fce0ddb4c4ea2bb3b3bdb2a3d1956",
+        "extrinsic_id": "1126-0002",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "The caller is requesting adding more stake than there exists in the coldkey account. See: \"[add_stake()]\"",
+          "name": "NotEnoughBalanceToStake",
+          "code": "insufficient_balance",
+          "remediation": "fund the coldkey or reduce the stake, mint or registration amount; check with `btcli wallet balance`",
+          "description": "The coldkey's free balance is less than the TAO required, either the stake amount in add_stake, the TAO of a gamma mint, or the burn cost of a registration. Check `btcli wallet balance` against the amount or the current registration burn (`Burn` storage for the netuid).",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NotEnoughBalanceToStake"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x0c000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1125,
+        "block": "0x20138f33522b28950b4f9bbd80a4adab36803aec620c03375505f83ebd7b7762",
+        "signer": {
+          "free": 2999336132,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1126,
+        "block": "0x1b5f9934062107dd19d2a33d09798c63424fce0ddb4c4ea2bb3b3bdb2a3d1956",
+        "signer": {
+          "free": 2998466847,
+          "nonce": 2
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 869285,
+      "freeDelta": -869285,
+      "nonceDelta": 1
+    },
+    "rawOverBalanceBuy": {
+      "command": [
+        "call",
+        "SubtensorModule.add_stake",
+        "--args",
+        "{\"netuid\": 2, \"hotkey\": \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\", \"amount_staked\": 20000000000}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "The caller is requesting adding more stake than there exists in the coldkey account. See: \"[add_stake()]\"",
+        "block_hash": "0x0311962937387bb5f234518f7cfe9589cdddfab4ada7205e25e866f77403b149",
+        "extrinsic_id": "1135-0002",
+        "fee_tao": 0.000831473,
+        "error": {
+          "message": "The caller is requesting adding more stake than there exists in the coldkey account. See: \"[add_stake()]\"",
+          "name": "NotEnoughBalanceToStake",
+          "code": "insufficient_balance",
+          "remediation": "fund the coldkey or reduce the stake, mint or registration amount; check with `btcli wallet balance`",
+          "description": "The coldkey's free balance is less than the TAO required, either the stake amount in add_stake, the TAO of a gamma mint, or the burn cost of a registration. Check `btcli wallet balance` against the amount or the current registration burn (`Burn` storage for the netuid).",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NotEnoughBalanceToStake"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 831473
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 831473,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x0c000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3325594000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1134,
+        "block": "0xd6f4c1f5f0b96b927429b179d95d6c78802736ce0a7e13f9c4233745bf5b188b",
+        "signer": {
+          "free": 2998466847,
+          "nonce": 2
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1135,
+        "block": "0x0311962937387bb5f234518f7cfe9589cdddfab4ada7205e25e866f77403b149",
+        "signer": {
+          "free": 2997635374,
+          "nonce": 3
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 831473,
+      "freeDelta": -831473,
+      "nonceDelta": 1
+    },
+    "rawNoPositionExit": {
+      "command": [
+        "call",
+        "SubtensorModule.remove_stake",
+        "--args",
+        "{\"netuid\": 2, \"hotkey\": \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\", \"amount_unstaked\": 50000000}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "Stake amount is too low.",
+        "block_hash": "0x7f4912ec966836568c21650e87978cda86bc91ca5bbaa67b39d5a879427c3671",
+        "extrinsic_id": "1144-0003",
+        "fee_tao": 0.000648114,
+        "error": {
+          "message": "Stake amount is too low.",
+          "name": "AmountTooLow",
+          "code": "limit_exceeded",
+          "remediation": "raise the amount above the chain minimum stake (after fees/slippage), or to mint, spend, move, deposit, withdraw or transfer at least 0.1 gamma, or a daily spend cap to 0 or at least 0.1 gamma; check with `btcli stake list` / subnet price; a gamma move, deposit, withdrawal or transfer takes all of its source or leaves at least 0.1 gamma",
+          "description": "A stake, unstake, move or swap amount was zero or its TAO equivalent fell below the minimum stake threshold after fees and slippage, a gamma mint or transfer came to less than 0.1 gamma, a gamma spend took less than 0.1 gamma without emptying the deposit, or a gamma move, deposit, withdrawal or transfer took or left less than 0.1 gamma without emptying its source, or a gamma daily spend cap was between 0 and 0.1 gamma. Compare the amount against the `DefaultMinStake` storage item and the subnet's alpha price before retrying with a larger amount.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/AmountTooLow"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x52000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3315845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1143,
+        "block": "0x1ee3bb7a6ab0c0b150c41277dd185c4262e089c4b3e9481bc6d4e56481fe31fd",
+        "signer": {
+          "free": 2997635374,
+          "nonce": 3
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1144,
+        "block": "0x7f4912ec966836568c21650e87978cda86bc91ca5bbaa67b39d5a879427c3671",
+        "signer": {
+          "free": 2996987260,
+          "nonce": 4
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 648114,
+      "freeDelta": -648114,
+      "nonceDelta": 1
+    },
+    "fundedBuy": {
+      "command": [
+        "stake",
+        "add",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-tao",
+        "0.3",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x65da77a927376ee9b4df94b63653037df3be149c96d53f8b0dc76e9880ad6b5a",
+        "extrinsic_id": "1172-0002",
+        "fee_tao": 0.000869285
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 300000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 151064
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            300000000,
+            263657225,
+            2,
+            151064
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1171,
+        "block": "0xae689f4e685633dae04569e7704e3cf29f0f743667aeac4410e41f80226cb1b7",
+        "signer": {
+          "free": 2996987260,
+          "nonce": 4
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1172,
+        "block": "0x65da77a927376ee9b4df94b63653037df3be149c96d53f8b0dc76e9880ad6b5a",
+        "signer": {
+          "free": 2696117975,
+          "nonce": 5
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 263657225,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 869285,
+      "freeDelta": -300869285,
+      "nonceDelta": 1
+    },
+    "partialExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-alpha",
+        "0.02",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x9cd7cffb355d083813da772f521fbad65b33082a599801d046f8866875700c3b",
+        "extrinsic_id": "1183-0003",
+        "fee_tao": 0.000663868
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 23211278
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 11692
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            23211278,
+            19989930,
+            2,
+            10070
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1182,
+        "block": "0x881bda34f0599b85a7637a4db4f7ba028263d5e16190358d5a9461cfe26e54e5",
+        "signer": {
+          "free": 2696117975,
+          "nonce": 5
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 285298568,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1183,
+        "block": "0x9cd7cffb355d083813da772f521fbad65b33082a599801d046f8866875700c3b",
+        "signer": {
+          "free": 2718665385,
+          "nonce": 6
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 265298568,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 663868,
+      "freeDelta": 22547410,
+      "nonceDelta": 1
+    },
+    "overPositionExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-alpha",
+        "1000",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+        "block_hash": "0x59fe1688d96593ab051004363f517c3a08893fc0dd64601180072c3f2f3145a7",
+        "extrinsic_id": "1193-0003",
+        "fee_tao": 0.000663868,
+        "error": {
+          "message": "The caller is requesting removing more stake than there exists in the staking account. See: \"[remove_stake()]\".",
+          "name": "NotEnoughStakeToWithdraw",
+          "code": "insufficient_balance",
+          "remediation": "lower the amount or use the hotkey that actually holds the stake (`btcli stake list`); lock target and stake hotkey can differ",
+          "description": "An unstake, stake move, swap, or transfer requested more alpha than the hotkey-coldkey pair holds on that subnet. Compare the requested amount against that specific position (`btcli stake list`) \u2014 conviction locks are coldkey-wide, so stake may sit on a different hotkey than the lock target; move stake onto the origin hotkey first or pass the hotkey that actually holds the balance.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NotEnoughStakeToWithdraw"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x09000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3772093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1192,
+        "block": "0x659f60cd0df6148465bde2d7b5654dcc9836d34fe1d5d910adb100d9930fe24c",
+        "signer": {
+          "free": 2718665385,
+          "nonce": 6
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 284709825,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1193,
+        "block": "0x59fe1688d96593ab051004363f517c3a08893fc0dd64601180072c3f2f3145a7",
+        "signer": {
+          "free": 2718001517,
+          "nonce": 7
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 284709825,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 663868,
+      "freeDelta": -663868,
+      "nonceDelta": 1
+    },
+    "topUpBeforeRawOversizedExit": {
+      "command": [
+        "stake",
+        "add",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-tao",
+        "0.2",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xee4cd1f654f74fbca2a2da0357fdb628845665245a755a85f42547f051cb803d",
+        "extrinsic_id": "1222-0003",
+        "fee_tao": 0.000869285
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 200000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 100709
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            200000000,
+            160314839,
+            2,
+            100709
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1221,
+        "block": "0xe01f67bac481cfdacb787eee94f9d305120cf9fcfc12612acac65bbd5e153c0f",
+        "signer": {
+          "free": 2718001517,
+          "nonce": 7
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 339481348,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1222,
+        "block": "0xee4cd1f654f74fbca2a2da0357fdb628845665245a755a85f42547f051cb803d",
+        "signer": {
+          "free": 2517132232,
+          "nonce": 8
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 499796187,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 869285,
+      "freeDelta": -200869285,
+      "nonceDelta": 1
+    },
+    "rawOverPositionExit": {
+      "command": [
+        "call",
+        "SubtensorModule.remove_stake",
+        "--args",
+        "{\"netuid\": 2, \"hotkey\": \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\", \"amount_unstaked\": 1000000000000}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xfcd2f44965d537c3bcfe536477ec3fd386287b49467515f9cce88a745562eabc",
+        "extrinsic_id": "1232-0003",
+        "fee_tao": 0.000648114
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 648114
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 666107284
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 335386
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            666107284,
+            524979742,
+            2,
+            264485
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 648114,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3315845000,
+                "proof_size": 11008
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1231,
+        "block": "0x869b75842fe3e5cf77042e31b63e1a6e11ff8d99375236bb7218f2e2f0c495f6",
+        "signer": {
+          "free": 2517132232,
+          "nonce": 8
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 525244227,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1232,
+        "block": "0xfcd2f44965d537c3bcfe536477ec3fd386287b49467515f9cce88a745562eabc",
+        "signer": {
+          "free": 3182591402,
+          "nonce": 9
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 648114,
+      "freeDelta": 665459170,
+      "nonceDelta": 1
+    },
+    "backBeforeRotation": {
+      "command": [
+        "stake",
+        "add",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--amount-tao",
+        "0.1",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x7c79189a6c8006831d7f3c1df3be9eec3ab148f0e7c1a825cc182dab8a4c1ac5",
+        "extrinsic_id": "1257-0002",
+        "fee_tao": 0.000869285
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 50354
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeAdded",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            100000000,
+            75426958,
+            2,
+            50354
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1256,
+        "block": "0x71d378238f27ccaeede7b8395a9209d02ff4167b0ee736791beb3a353ad46a9e",
+        "signer": {
+          "free": 3182591402,
+          "nonce": 9
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1257,
+        "block": "0x7c79189a6c8006831d7f3c1df3be9eec3ab148f0e7c1a825cc182dab8a4c1ac5",
+        "signer": {
+          "free": 3081722117,
+          "nonce": 10
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 75426957,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 869285,
+      "freeDelta": -100869285,
+      "nonceDelta": 1
+    },
+    "foreignRotation": {
+      "command": [
+        "call",
+        "SubtensorModule.swap_hotkey",
+        "--args",
+        "{\"hotkey\": \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\", \"new_hotkey\": \"5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt\", \"netuid\": null}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "Request to stake, unstake or subscribe is made by a coldkey that is not associated with the hotkey account.",
+        "block_hash": "0x9e58b6d4b7a482e93b0d5b3f6ca1c49987d4fb1a15dd5e2648064b2b838607c7",
+        "extrinsic_id": "1266-0002",
+        "fee_tao": 0.168065875,
+        "error": {
+          "message": "Request to stake, unstake or subscribe is made by a coldkey that is not associated with the hotkey account.",
+          "name": "NonAssociatedColdKey",
+          "code": "not_authorized",
+          "remediation": "sign with the coldkey that owns the hotkey (`btcli wallet registrations`) or its gamma deposit (`btcli gamma show`); a gamma transfer whose destination hotkey holds another coldkey's deposit, or holds none and is another coldkey's hotkey, fails the same way: send to the receiver's balance or one of its deposits",
+          "description": "The signing coldkey does not own the hotkey it is trying to operate on (stake, swap, serve, children or take changes), or the gamma deposit at the hotkey belongs to another coldkey. Check the hotkey's `Owner` (`btcli wallet registrations`) or the gamma deposit's coldkey (`btcli gamma show`), and sign with the coldkey that owns it. A gamma transfer whose destination hotkey holds another coldkey's deposit, or holds none and is another coldkey's hotkey, fails the same way; send to the receiver's balance or one of its deposits.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/NonAssociatedColdKey"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 168065875
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "actual_fee": 168065875,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x07000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1074364554000,
+                "proof_size": 6639874
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1265,
+        "block": "0x5b55696ce323327af23130f818d4c196e572dafe53358d7db5dc0e1fca32da46",
+        "signer": {
+          "free": 2100000000000,
+          "nonce": 0
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 78565228,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1266,
+        "block": "0x9e58b6d4b7a482e93b0d5b3f6ca1c49987d4fb1a15dd5e2648064b2b838607c7",
+        "signer": {
+          "free": 2099831934125,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 78565228,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 168065875,
+      "freeDelta": -168065875,
+      "nonceDelta": 1
+    },
+    "rotate": {
+      "command": [
+        "wallet",
+        "swap-hotkey",
+        "--new-hotkey",
+        "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+      ],
+      "signer": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x09090710e4db544b723374635d9af27594ae28bdb659bd2937c2239981296de5",
+        "extrinsic_id": "1275-0002",
+        "fee_tao": 0.168065875
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 168065875
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 100000000
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "HotkeySwapped",
+          "fields": {
+            "coldkey": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "old_hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            "new_hotkey": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 168065875,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1074364554000,
+                "proof_size": 6639874
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1274,
+        "block": "0x7ea6c444401e5119dd956b4accef201cdd3b9af45f4102fd281f86ce7126e5b6",
+        "signer": {
+          "free": 1000099720756983,
+          "nonce": 3
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "uids": {
+          "owner": 0,
+          "old": 1,
+          "rotated": null,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 81643590,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1275,
+        "block": "0x09090710e4db544b723374635d9af27594ae28bdb659bd2937c2239981296de5",
+        "signer": {
+          "free": 1000099452691108,
+          "nonce": 4
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 81643591,
+          "incoming": 0
+        }
+      },
+      "feeRao": 168065875,
+      "freeDelta": -268065875,
+      "nonceDelta": 1
+    },
+    "rotationStakePools": {
+      "before": {
+        "old": {
+          "AlphaV2": {
+            "mantissa": 473809956963485805633,
+            "exponent": -13
+          },
+          "TotalHotkeyAlpha": 125354389,
+          "TotalHotkeySharesV2": {
+            "mantissa": 727480957975315408299,
+            "exponent": -13
+          }
+        },
+        "rotated": {
+          "AlphaV2": {
+            "mantissa": 0,
+            "exponent": 0
+          },
+          "TotalHotkeyAlpha": 0,
+          "TotalHotkeySharesV2": {
+            "mantissa": 0,
+            "exponent": 0
+          }
+        }
+      },
+      "after": {
+        "old": {
+          "AlphaV2": {
+            "mantissa": 0,
+            "exponent": 0
+          },
+          "TotalHotkeyAlpha": 0,
+          "TotalHotkeySharesV2": {
+            "mantissa": 0,
+            "exponent": 0
+          }
+        },
+        "rotated": {
+          "AlphaV2": {
+            "mantissa": 816435910000000000000,
+            "exponent": -13
+          },
+          "TotalHotkeyAlpha": 125354389,
+          "TotalHotkeySharesV2": {
+            "mantissa": 125354389000000000000,
+            "exponent": -12
+          }
+        }
+      }
+    },
+    "oldWorkKeyRefused": {
+      "command": [
+        "call",
+        "SubtensorModule.serve_axon",
+        "--args",
+        "{\"netuid\": 2, \"version\": 1, \"ip\": 3221225985, \"port\": 8123, \"ip_type\": 4, \"protocol\": 4, \"placeholder1\": 0, \"placeholder2\": 0}",
+        "--signer",
+        "hotkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+      "outcome": "no inclusion observed",
+      "result": {
+        "success": false,
+        "message": "The hotkey is not registered in any subnet.",
+        "error": {
+          "message": "The hotkey is not registered in any subnet.",
+          "name": "HotKeyNotRegisteredInNetwork",
+          "code": "not_registered",
+          "remediation": "register the hotkey on this subnet first with `btcli subnets register`",
+          "description": "The hotkey is not registered on the relevant subnet, raised by `serve_axon`/`serve_prometheus`/`set_service` for the serving netuid or by identity calls requiring registration on any subnet. Verify registration with `btcli wallet registrations` (or `btcli query uid --netuid <n>` / `btcli query netuids-for-hotkey`) and register via `btcli subnets register` first.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/HotKeyNotRegisteredInNetwork"
+        }
+      },
+      "before": {
+        "height": 1466,
+        "block": "0x4fade9a6a5cc4173064cb566fce5c856098fe64c9eeadbf40e93e804a1ba1acb",
+        "signer": {
+          "free": 30000000,
+          "nonce": 0
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 132539525,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1471,
+        "block": "0xba8fb3958bfc74c3ddd987fcd56fc01913d3f49a67181a70b3fb3477cc230a1b",
+        "signer": {
+          "free": 30000000,
+          "nonce": 0
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 134937751,
+          "incoming": 0
+        }
+      },
+      "freeDelta": 0,
+      "nonceDelta": 0,
+      "feeRao": 0
+    },
+    "newWorkKeyAccepted": {
+      "command": [
+        "call",
+        "SubtensorModule.serve_axon",
+        "--args",
+        "{\"netuid\": 2, \"version\": 1, \"ip\": 3221225985, \"port\": 8123, \"ip_type\": 4, \"protocol\": 4, \"placeholder1\": 0, \"placeholder2\": 0}",
+        "--signer",
+        "hotkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0x679d6c7200cf07b009c5bcc530541f9bbc75c550c4e784050ea7f503c0f1a2ff",
+        "extrinsic_id": "1480-0002",
+        "fee_tao": 0.0
+      },
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1479,
+        "block": "0xb4b90e29fc7d2ed1d41f8a1a0635d73a3e7f0c85e65b76923344e53f49be32f3",
+        "signer": {
+          "free": 30000000,
+          "nonce": 0
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 134937751,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1480,
+        "block": "0x679d6c7200cf07b009c5bcc530541f9bbc75c550c4e784050ea7f503c0f1a2ff",
+        "signer": {
+          "free": 30000000,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 134937751,
+          "incoming": 0
+        }
+      },
+      "feeRao": 0,
+      "freeDelta": 0,
+      "nonceDelta": 1
+    },
+    "enroll-validator": {
+      "command": [
+        "subnet",
+        "register",
+        "--netuid",
+        2
+      ],
+      "outcome": "finalized shielded registration",
+      "signer": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+      "result": {
+        "inclusions": [
+          {
+            "success": false,
+            "message": "The pool marked the extrinsic invalid after submission.",
+            "error": {
+              "message": "The pool marked the extrinsic invalid after submission.",
+              "name": "Invalid",
+              "code": "invalid_argument",
+              "remediation": "the pool marked the extrinsic invalid after submission; resign and resubmit with current nonce/era",
+              "description": "The pool marked the extrinsic invalid after submission.",
+              "docs_url": "https://www.bittensor.com/docs/errors/invalid-argument"
+            },
+            "data": {
+              "submission_outcome_unknown": true
+            }
+          },
+          {
+            "message": "shielded inner expiration is not yet finalized",
+            "name": null,
+            "code": "unknown",
+            "remediation": "inspect the message for details"
+          },
+          {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0x281219f7eb7e7b14e2ef756bd13f39cea4daacbbcb5153b4669d7ea2e374f67f",
+            "extrinsic_id": "1733-0003",
+            "fee_tao": 0.001202935,
+            "data": {
+              "shielded": true,
+              "inner_extrinsic_hash": "0xd9477ba4b9be06ca2662c288a20eb00be4359780efd84f8b8c11453d25f856f9",
+              "shield_carrier_fee_rao": 113294,
+              "shield_inner_fee_rao": 1089641
+            }
+          }
+        ],
+        "confirmedAt": 1735,
+        "uid": 1
+      },
+      "before": {
+        "height": 1732,
+        "block": "0x4ce9c9a70f7b363ba025e57482e8752acfad330f4dfbea3afba9bae9ee1a6d58",
+        "signer": {
+          "free": 2099831820831,
+          "nonce": 2
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1733,
+        "block": "0x281219f7eb7e7b14e2ef756bd13f39cea4daacbbcb5153b4669d7ea2e374f67f",
+        "signer": {
+          "free": 2099731399364,
+          "nonce": 4
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "beforeSubmission": {
+        "height": 1484,
+        "block": "0xfad41f36e87062927b8cd47df806472882295c5de3ada56bb597087977d1cf80",
+        "signer": {
+          "free": 2099831934125,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": 1,
+          "incoming": null
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 137315390,
+          "incoming": 0
+        }
+      },
+      "totalFreeDelta": -100534761,
+      "totalNonceDelta": 3
+    },
+    "evictedKeyRefused": {
+      "command": [
+        "call",
+        "SubtensorModule.serve_axon",
+        "--args",
+        "{\"netuid\": 2, \"version\": 1, \"ip\": 3221225985, \"port\": 8123, \"ip_type\": 4, \"protocol\": 4, \"placeholder1\": 0, \"placeholder2\": 0}",
+        "--signer",
+        "hotkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+      "outcome": "no inclusion observed",
+      "result": {
+        "success": false,
+        "message": "The hotkey is not registered in any subnet.",
+        "error": {
+          "message": "The hotkey is not registered in any subnet.",
+          "name": "HotKeyNotRegisteredInNetwork",
+          "code": "not_registered",
+          "remediation": "register the hotkey on this subnet first with `btcli subnets register`",
+          "description": "The hotkey is not registered on the relevant subnet, raised by `serve_axon`/`serve_prometheus`/`set_service` for the serving netuid or by identity calls requiring registration on any subnet. Verify registration with `btcli wallet registrations` (or `btcli query uid --netuid <n>` / `btcli query netuids-for-hotkey`) and register via `btcli subnets register` first.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/HotKeyNotRegisteredInNetwork"
+        }
+      },
+      "before": {
+        "height": 1735,
+        "block": "0x419ee1d7d6717dccd6692d733798e41319ee7827f8c22256ad4a35175109aae3",
+        "signer": {
+          "free": 30000000,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1740,
+        "block": "0x41f60aabef31af99d73a335b120f414a8e87bfc1bfbea8bbfe8bfb35652f4264",
+        "signer": {
+          "free": 30000000,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "freeDelta": 0,
+      "nonceDelta": 0,
+      "feeRao": 0
+    },
+    "successorKeyAccepted": {
+      "command": [
+        "call",
+        "SubtensorModule.serve_axon",
+        "--args",
+        "{\"netuid\": 2, \"version\": 1, \"ip\": 3221225985, \"port\": 8123, \"ip_type\": 4, \"protocol\": 4, \"placeholder1\": 0, \"placeholder2\": 0}",
+        "--signer",
+        "hotkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xff9f1cc99223f8c95cdd397b269275c190ccc07ea159de2636c2b9a09db18edc",
+        "extrinsic_id": "1747-0002",
+        "fee_tao": 0.0
+      },
+      "events": [
+        {
+          "module": "SubtensorModule",
+          "name": "AxonServed",
+          "fields": [
+            2,
+            "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+          ]
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "actual_fee": 0,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 548157000,
+                "proof_size": 12603
+              },
+              "class": "Normal",
+              "pays_fee": "No"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1746,
+        "block": "0x222fd3f646e2adf277b53f95d5553d6cc09938e6824c5c3d2aaa5b5e22a4a48b",
+        "signer": {
+          "free": 30000000,
+          "nonce": 0
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1747,
+        "block": "0xff9f1cc99223f8c95cdd397b269275c190ccc07ea159de2636c2b9a09db18edc",
+        "signer": {
+          "free": 30000000,
+          "nonce": 1
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "feeRao": 0,
+      "freeDelta": 0,
+      "nonceDelta": 1
+    },
+    "withdrawAfterUidReuse": {
+      "command": [
+        "stake",
+        "remove",
+        "--netuid",
+        2,
+        "--hotkey",
+        "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+        "--amount-alpha",
+        "all",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included success",
+      "result": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xd4893ec4fce160ed7fa9711f0b5aa4bd8e869105fac9ce866bf155efe7f20af3",
+        "extrinsic_id": "1756-0002",
+        "fee_tao": 0.000663868
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 663868
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 521353948
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5FKiDJ3T1c59m3QwQVgXyk2QmibqBaYSzk2X5eiPjLR438pk",
+            "amount": 262575
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "StakeRemoved",
+          "fields": [
+            "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+            521353948,
+            191492134,
+            2,
+            96474
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 663868,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3422093000,
+                "proof_size": 11042
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1755,
+        "block": "0x91288b3ec804161cd39ff8dee56a27d9862d1a7b7acf3d2f6c3102723a487bee",
+        "signer": {
+          "free": 3081722117,
+          "nonce": 10
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 191588608,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1756,
+        "block": "0xd4893ec4fce160ed7fa9711f0b5aa4bd8e869105fac9ce866bf155efe7f20af3",
+        "signer": {
+          "free": 3602412197,
+          "nonce": 11
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 663868,
+      "freeDelta": 520690080,
+      "nonceDelta": 1
+    },
+    "unfillableBuyLimit": {
+      "command": [
+        "call",
+        "SubtensorModule.add_stake_limit",
+        "--args",
+        "{\"netuid\": 2, \"hotkey\": \"5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr\", \"amount_staked\": 50000000, \"limit_price\": 1, \"allow_partial\": false}",
+        "--signer",
+        "coldkey",
+        "--no-mev-shield"
+      ],
+      "signer": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+      "outcome": "included dispatch failure",
+      "result": {
+        "success": false,
+        "message": "The operation would exceed the price limit.",
+        "block_hash": "0xeae62a96126179b1ceb33403c6d747285e05877f6dcbdd6c88d4d183c7207280",
+        "extrinsic_id": "1855-0002",
+        "fee_tao": 0.000869285,
+        "error": {
+          "message": "The operation would exceed the price limit.",
+          "name": "PriceLimitExceeded",
+          "code": "insufficient_liquidity",
+          "remediation": "the pool cannot absorb this trade; reduce the amount or split it into smaller steps",
+          "description": "The `limit_price` given to a swap is not beyond the current pool price in the trade's direction, so the swap would immediately breach it. Compare the limit price argument against the subnet's current alpha price before submitting.",
+          "docs_url": "https://www.bittensor.com/docs/errors/chain/PriceLimitExceeded"
+        }
+      },
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 869285
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 869285,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 28,
+                "error": "0x03000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 3476825000,
+                "proof_size": 12925
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "height": 1854,
+        "block": "0xbc543e94db644b46d07a413a62b91242587bd78ae184d2b6512d65ab82fe2cd8",
+        "signer": {
+          "free": 3602412197,
+          "nonce": 11
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "after": {
+        "height": 1855,
+        "block": "0xeae62a96126179b1ceb33403c6d747285e05877f6dcbdd6c88d4d183c7207280",
+        "signer": {
+          "free": 3601542912,
+          "nonce": 12
+        },
+        "population": 2,
+        "capacity": 2,
+        "occupant": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr",
+        "uids": {
+          "owner": 0,
+          "old": null,
+          "rotated": null,
+          "incoming": 1
+        },
+        "backingAlpha": {
+          "old": 0,
+          "rotated": 0,
+          "incoming": 0
+        }
+      },
+      "feeRao": 869285,
+      "freeDelta": -869285,
+      "nonceDelta": 1
+    },
+    "authorityRuntimeMetadata": {
+      "finalizedBlock": "0x63276ceb1dc06140acff4a6b7e2b298bd5c6acf304b46eaca3abba35e9638b25",
+      "metadataVersion": 14,
+      "metadataBlake2b256": "f2bb325ae6978b73140cb89cf9435bef45b6460e3a133ea1e332b1911104693e",
+      "pallets": [
+        "System",
+        "RandomnessCollectiveFlip",
+        "Timestamp",
+        "Aura",
+        "Grandpa",
+        "Balances",
+        "TransactionPayment",
+        "SubtensorModule",
+        "Utility",
+        "Sudo",
+        "Multisig",
+        "Preimage",
+        "Scheduler",
+        "Proxy",
+        "Commitments",
+        "AdminUtils",
+        "SafeMode",
+        "Ethereum",
+        "EVM",
+        "EVMChainId",
+        "BaseFee",
+        "Drand",
+        "Crowdloan",
+        "Swap",
+        "Contracts",
+        "MevShield",
+        "AlphaAssets",
+        "LimitOrders",
+        "HashedAccounts"
+      ],
+      "subtensorCallsMatching": [
+        "claim",
+        "unbond",
+        "nominat",
+        "withdraw"
+      ],
+      "relatedSubtensorCalls": [
+        "claim_root",
+        "claim_root_with_hotkey",
+        "sudo_set_root_claim_threshold",
+        "withdraw_gamma"
+      ]
+    }
+  },
+  "scope": "Official local Subtensor. Direct upstream staking and rotation calls, shielded enrollment with finalized UID readback.",
+  "referenceSpec": 499,
+  "units": "TAO and subnet alpha in 10^-9 units",
+  "testParameters": {
+    "ordinarySeats": 1,
+    "ownerUid": 0,
+    "capacity": 2,
+    "minNonImmuneUids": 0,
+    "immunityPeriod": 0
+  },
+  "measuredHotkeys": {
+    "owner": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+    "old": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+    "rotated": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt",
+    "incoming": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+  },
+  "externalBacker": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY"
+}

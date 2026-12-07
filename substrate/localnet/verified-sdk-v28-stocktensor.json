@@ -1,0 +1,367 @@
+{
+  "genesis": "0x87b372eb55e9d9e466bb7f03ea2d2a64d04fc0501069b8f030d6c634d54604f8",
+  "image": "sha256:fe0aedee29ed2adf76ce1a218ada53ad6dcf66a214d1a90751fbe11aa4b88dcb",
+  "runtime": 28,
+  "ticker": "STOCK",
+  "netuid": 1,
+  "upstream": {
+    "score": 1.0,
+    "miner_uid": 0,
+    "miner_hotkey": "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM",
+    "validator_hotkey": "5CVMJCNgZATwKc5VrEKt2TaCPwvowfVNJPrSGQJJmcKhTpds",
+    "weights": [
+      [
+        0,
+        1.0
+      ]
+    ],
+    "bundle": {
+      "created_at": 1769007720,
+      "epoch": 1,
+      "netuid": 1,
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rolling": {
+        "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM": "1.000000"
+      },
+      "scoring_version": 1,
+      "signature": "0x0c85e2d344ff495cda9c6a7b51e54d9978d7a3e75b1db44b8adb4801d0c27e10269b6d572b9b8136ede5df1904c270c846841196377b50e94d0402e9d27b9087",
+      "tasks": [
+        {
+          "as_of": 1768402800,
+          "asset": "NVDA",
+          "feed": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+          "horizon": "1h",
+          "realised": {
+            "answer": "236.15",
+            "round_id": "18446744073709551767",
+            "updated_at": 1768406400
+          },
+          "reference": {
+            "answer": "236.144",
+            "round_id": "18446744073709551761",
+            "updated_at": 1768402800
+          },
+          "responses": [
+            {
+              "error": null,
+              "forecast": {
+                "high": "236.446825",
+                "low": "235.841563",
+                "p_up": "0.5",
+                "point": "236.144"
+              },
+              "miner": "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM",
+              "signature": "0xea1c9c83df8cfb4bf6db9052a29706b33534d6ab526a256a87e52f7ac52f3d0ac45a4ee73b0b602d1ed1d02bb9e879ef275c2a4108f727b87ece2eabcb7cb48a"
+            }
+          ],
+          "scores": {
+            "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM": "1.000000"
+          },
+          "session": "regular",
+          "task_id": "02e93f5fbbcc26172fe83778550a8d1e",
+          "void": null
+        },
+        {
+          "as_of": 1768402800,
+          "asset": "NVDA",
+          "feed": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+          "horizon": "1w",
+          "realised": {
+            "answer": "237.152",
+            "round_id": "18446744073709552769",
+            "updated_at": 1769007600
+          },
+          "reference": {
+            "answer": "236.144",
+            "round_id": "18446744073709551761",
+            "updated_at": 1768402800
+          },
+          "responses": [
+            {
+              "error": null,
+              "forecast": {
+                "high": "236.446825",
+                "low": "235.841563",
+                "p_up": "0.5",
+                "point": "236.144"
+              },
+              "miner": "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM",
+              "signature": "0xd62a3a5b73946b4fc4ab37f2b5963f166a99048471b056a9493607e37c5a9c7d4782e141e91719e9caab7ec5eb921b49e1049c38ee74d127385a76d2030b1984"
+            }
+          ],
+          "scores": {
+            "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM": "1.000000"
+          },
+          "session": "regular",
+          "task_id": "2e516857488b0f6dafb4c62ebc2a2cf6",
+          "void": null
+        },
+        {
+          "as_of": 1768402800,
+          "asset": "NVDA",
+          "feed": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+          "horizon": "1d",
+          "realised": {
+            "answer": "236.288",
+            "round_id": "18446744073709551905",
+            "updated_at": 1768489200
+          },
+          "reference": {
+            "answer": "236.144",
+            "round_id": "18446744073709551761",
+            "updated_at": 1768402800
+          },
+          "responses": [
+            {
+              "error": null,
+              "forecast": {
+                "high": "236.446825",
+                "low": "235.841563",
+                "p_up": "0.5",
+                "point": "236.144"
+              },
+              "miner": "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM",
+              "signature": "0x180dac49d5dce745040f732e498c94c1965a7ae6b0a32cd69d3c3deaf564ef7823f9f6269ed9f01ef08fd7c5450157c6970607858d8d54997ca5aa8b32adbc83"
+            }
+          ],
+          "scores": {
+            "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM": "1.000000"
+          },
+          "session": "regular",
+          "task_id": "b3cebad9a7acb73d9a26301f2e01f917",
+          "void": null
+        }
+      ],
+      "validator": "5CVMJCNgZATwKc5VrEKt2TaCPwvowfVNJPrSGQJJmcKhTpds",
+      "version": 1,
+      "weights": {
+        "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM": "1.000000"
+      }
+    },
+    "verification": "f0f7d721ad346d9f7aba8a7637eda281024f8ddbcc5e33f2fbcb1fafea46c88b",
+    "commitment": "stx1:1:f0f7d721ad346d9f7aba8a7637eda281024f8ddbcc5e33f2fbcb1fafea46c88b",
+    "directoryBlock": "0x5bb21b786906e885bd944123fcd390bb5dc83d60fb9ca71daed45dc6c07130cd",
+    "sdk": "11.1.0",
+    "source": "0bd6b6913620322c631a12f8c22701c486b299c2",
+    "grade": {
+      "height": 64,
+      "block": "0xba641d642d5c5935dfac5c1fbf3381ac1853972f084a251bf3d03597351a6c4c",
+      "tx_id": "a8361aa9a6d742fb3f16a1fdab46a6af941aa1b4f2392d69f4f86366128feb4f",
+      "extrinsic_hash": "0x352a931f4fd4b8f00ab342b3f7cd9e11d258c61b5ce4b653eb95b49e0c8f8618"
+    },
+    "serve": {
+      "tx_id": "0854fb9d52a81ff444422487e0794772874b2a966b9f0e53493afc2134344353",
+      "block": "0x5bb21b786906e885bd944123fcd390bb5dc83d60fb9ca71daed45dc6c07130cd",
+      "height": 63,
+      "extrinsic_hash": "0xb29a690901cd8406880042bfafccc43997895d9c77a611e77c42a5b2a6bed62c"
+    },
+    "commitmentStorage": "public off-chain receipt"
+  },
+  "gradeBinding": {
+    "statement": {
+      "domain": "Silt Stocktensor grade v1",
+      "genesis": "0x87b372eb55e9d9e466bb7f03ea2d2a64d04fc0501069b8f030d6c634d54604f8",
+      "netuid": 1,
+      "upstreamCommitment": "stx1:1:f0f7d721ad346d9f7aba8a7637eda281024f8ddbcc5e33f2fbcb1fafea46c88b",
+      "miner": "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM",
+      "validator": "5CVMJCNgZATwKc5VrEKt2TaCPwvowfVNJPrSGQJJmcKhTpds",
+      "uid": 0,
+      "weights": [
+        [
+          0,
+          1.0
+        ]
+      ],
+      "block": "0xba641d642d5c5935dfac5c1fbf3381ac1853972f084a251bf3d03597351a6c4c",
+      "transaction": "a8361aa9a6d742fb3f16a1fdab46a6af941aa1b4f2392d69f4f86366128feb4f"
+    },
+    "signature": "7843c7d9ba7e903d9843468ef0e6d3462fcf62f67ece744be578f7a785bc3500da2f5eace6a6a11b4251f79268fd0dfe6a659a58236645929ac8e20a46ccaa80"
+  },
+  "hostWalletVersion": "4.0.1",
+  "registrationBurnGrains": 1000000000,
+  "receipts": {
+    "fund_backer": {
+      "height": 35,
+      "block": "0xf8852b79c1a5789e631b014a9b2dd933fa25d610a196f2469d917dd7a56f46a8",
+      "tx_id": "707a0e535080821dfd2d17d60d72974be984300c62e59d0b4c1e0809de018e3c",
+      "extrinsic_hash": "0x99838db6f3681c0a48038bc5a7e325dfb54c4e9a00ddbd877a385123cfeece46"
+    },
+    "fund_miner_cold": {
+      "height": 36,
+      "block": "0x04ee88889e89218d50aac94c4469250bef1e9f2554ecda879c3bd8be8570bf19",
+      "tx_id": "73e12ff356445112ab3f6b40d8c9c92e278a62fe0aa9d2c85907a8b12c58206b",
+      "extrinsic_hash": "0xb0a1ae933425df3662d906ff8b55a49503e7e135e46a8f810288ae800b500092"
+    },
+    "fund_validator_cold": {
+      "height": 37,
+      "block": "0x65126ec0219938887a6c727b8e8408cedfb3cc77def1e1cdae615384cdc25161",
+      "tx_id": "0bc78ff6dd41befd474d8a54eeac60a59088be47df8ff5a01b98374dcb6f7590",
+      "extrinsic_hash": "0x8ec7d7a14038cc0b2575ca5f804c7366e26415a93bbdbba7b4d09f6514f7cc1d"
+    },
+    "fund_miner_hot": {
+      "height": 38,
+      "block": "0x51146af89268d76d313efc1cba382b5338dde18747070a5e48a4fb28e65633a5",
+      "tx_id": "e0d1339c85388e738bf4d834919656a10dc176e9e8517a58a1a54636090a86a4",
+      "extrinsic_hash": "0xe0570e2b77f003a97b55dc94182fe32b70605a039a1b867d1260616eb5567ce0"
+    },
+    "fund_validator_hot": {
+      "height": 39,
+      "block": "0x42ca481a633794a4c6303b1c8e2beb19a75c2212b54c198cb7e9e6e64cf122bc",
+      "tx_id": "3ae6c1655d347f2c94a878ad79beb6084cbbafeaed603e821ad77987857d62d3",
+      "extrinsic_hash": "0x296be9438cab46d3e71349c726b1dac5eda36717dce29e722c9185fae80b53c8"
+    },
+    "register": {
+      "height": 40,
+      "block": "0x65337f776478760f465be14b7d77ef948646619ee67704d7f6dd2e048d4c8e25",
+      "tx_id": "b26ef64214223754f5fa8f0010f30e44e0fb334765cf8863eb4bb02c73ecfb9e",
+      "extrinsic_hash": "0xc8dce2dc01b20e46e0dce0412de4d2940c13cce30b62596de70da6fbdc5ee717"
+    },
+    "miner_enroll": {
+      "height": 42,
+      "block": "0xbf72566299b9130ca8e8d4dbae9f54f17912c841bf4bd6cb9909deaee73d95ce",
+      "tx_id": "67ad2ff9f505cc8383fbb4e3d879b8e79dab405ace203d2a91cf0e44e7f0c01c",
+      "extrinsic_hash": "0x31f57764c8c7b1ec0f6467102c8ed299721c6632ed8c7a8a9ff0fa0ff03ac301"
+    },
+    "validator_enroll": {
+      "height": 44,
+      "block": "0xa17ea08bf7fc43d0677f9155ae65f7e6954fd75a54b17702ba3793587295285a",
+      "tx_id": "4d67fb890a36c8649a749288f0ff6ae973af74687f5996ab95c43d9561b495e9",
+      "extrinsic_hash": "0x7a3b5c79dc68a6a6573c3e1cb10eb7da3f667ad66b76eeea0e7bd909ae59df58"
+    },
+    "fund_backer_alpha": {
+      "height": 61,
+      "block": "0x9b44789ec96c3f56cfdb295b040d83944caaa737d39a5ea37a712dca568f8259",
+      "tx_id": "624aa28da1476dd61d4d6725645df8debead1f467726224af1d2272f1ec9104b",
+      "extrinsic_hash": "0xb8fdf9c9c89b382c84449d1970a3a9b0d606cb40ff8bd9814cce636ddabb37a1"
+    },
+    "back_validator": {
+      "height": 62,
+      "block": "0x165726b2bbcb9e26ae58c3be4966815fda57a139b234f40c7e06d67d29dccefe",
+      "tx_id": "b7aa8023f9db18b329940b440997089df3d8f385c16dc478c5c93af21366398a",
+      "extrinsic_hash": "0x3a27c1642438cad3983ea67e91f8339a33397ce6170938e9341c3bd74f5a3ec7"
+    },
+    "grade": {
+      "height": 64,
+      "block": "0xba641d642d5c5935dfac5c1fbf3381ac1853972f084a251bf3d03597351a6c4c",
+      "tx_id": "a8361aa9a6d742fb3f16a1fdab46a6af941aa1b4f2392d69f4f86366128feb4f",
+      "extrinsic_hash": "0x352a931f4fd4b8f00ab342b3f7cd9e11d258c61b5ce4b653eb95b49e0c8f8618"
+    },
+    "redeem_backer": {
+      "height": 71,
+      "block": "0x1f968414759b4e41da8d1cf62cb92726a7eccee14206b8e72ad1b164d7708598",
+      "tx_id": "137ac15682defb70273443ec21d16eb8d57da9bffb2c486e8450c19df86f0e59",
+      "extrinsic_hash": "0x0f2a13a206bc08112c1275573f614443b13f0ca6a3fb6d21c939a3cbc4083af3"
+    }
+  },
+  "owner": "5H51HM4QoxzWa6pLCmFpQeCW8gxep2ETyMPwPkb1XJ5kf24y",
+  "staker": "5CKDiXwywrC5bsQ2ytJEHyZkDxMin9WhbQ3XWzNVcN5HD9Zf",
+  "roles": {
+    "miner": {
+      "uid": 0,
+      "hotkey": "5Gb43MSHWaZG8LLyij7ZYhpHJV5UekSDAJURjRrzzrmB8HQM",
+      "coldkey": "5DvJxvrKcQQrrhNWExhF93y5AqPpbcL6FqgxQt8D6EnA2C2A",
+      "staking_address": "5GXirKeEsb1UpkvYrmKJZmoy38zUBjRbBgvWYvwimo5yuSP7"
+    },
+    "validator": {
+      "uid": 1,
+      "hotkey": "5CVMJCNgZATwKc5VrEKt2TaCPwvowfVNJPrSGQJJmcKhTpds",
+      "coldkey": "5EqTz3Lwm11SjHT2xiT2kvCB8sX4QmVoxfWDmjyc7XmTEzPM",
+      "staking_address": "5ECx9VEDEqJk6cd9PTgcjuvSSEKyLpGjKZD2EQTtTKR3ZDQn"
+    }
+  },
+  "payout": {
+    "height": 70,
+    "hash": "0x167bab5896c99d14bf104b4c1a5bf00943132151ca1fd16b265b98b1a2747107",
+    "parent": "0xd7d039ba3cb0e2d4db7049ac830654181e05e625e0dc1833877d38753f5898a4",
+    "through": 70,
+    "issued": 2500000000,
+    "minerAward": 1025000000,
+    "grossValidatorDividend": 1025000000,
+    "ownerAward": 450000000,
+    "positionDeltas": {
+      "miner": 1025000000,
+      "validator": 1014207002,
+      "staker": 10792998
+    },
+    "positions": {
+      "miner": {
+        "before": 1537500000,
+        "after": 2562500000
+      },
+      "validator": {
+        "before": 1537500000,
+        "after": 2551707002
+      },
+      "staker": {
+        "before": 19999999,
+        "after": 30792997,
+        "principal": 20000000,
+        "earnedBefore": 0,
+        "earnedAfter": 10792997
+      }
+    },
+    "backerDeposit": 20000000,
+    "backerWithdrawal": 30792997,
+    "redemption": {
+      "book": {
+        "before": {
+          "bids": 0,
+          "asks": 0
+        },
+        "after": {
+          "bids": 0,
+          "asks": 0
+        }
+      },
+      "parent": "0x167bab5896c99d14bf104b4c1a5bf00943132151ca1fd16b265b98b1a2747107",
+      "priorStake": 30792997,
+      "remaining": 0,
+      "liquidBefore": 0,
+      "liquidAfter": 30792997,
+      "nextBlock": {
+        "height": 72,
+        "block": "0x0b36bfd87f6585eeb30a8610bdb98579db4fa967dc9c7990a95945b44792e7bc",
+        "liquid": 30792997,
+        "staked": 0
+      }
+    },
+    "alphaCustody": {
+      "issued": 6475000000,
+      "lot": 1000,
+      "tasks": 0,
+      "liquid": 1330000000,
+      "asks": 0,
+      "services": 0,
+      "staked": 5145000000,
+      "burned": 0,
+      "circulating": 6475000000
+    },
+    "bids": 0,
+    "asks": 0
+  },
+  "artifacts": {
+    "genesis": "0x87b372eb55e9d9e466bb7f03ea2d2a64d04fc0501069b8f030d6c634d54604f8",
+    "runtimeWasmSha256": "8fe348c81b6fe34d15d30364ee22c6ca2cf00df389fc1342967790405e70ad81",
+    "nodeSha256": "700d60b294f6287b82f3220160e5ac2321e87cadd0b6904f4d96a5e109810b29",
+    "imageId": "sha256:fe0aedee29ed2adf76ce1a218ada53ad6dcf66a214d1a90751fbe11aa4b88dcb",
+    "workerImageId": "sha256:279937a5fa55af6b2e4f3b0b42cc53b6f4890992fb7f65d4ce703ef10fd68dae"
+  },
+  "launch": {
+    "genesis": "0x87b372eb55e9d9e466bb7f03ea2d2a64d04fc0501069b8f030d6c634d54604f8",
+    "rawSpecSha256": "f30c80427379cabde45857a096bd66f4646d0121d6a6438ad1abd150557aab6d",
+    "minimumLaunchValidators": 4,
+    "minimumSigners": 3,
+    "electionHeight": 20,
+    "electionHash": "0xfb2c8824bcb4c843732f1c603c9895b6add5571b1d8519af553f2d4b529d095c",
+    "electedStakeGrains": {
+      "ea7439bbbf6b2dc8bb577cadc132bbf5083bd713dc76faa78cfe9fc8ff490d9c": 150000000,
+      "d79cfb8429d4d436101b3d3b1e8abf091815b6b819a675cb537f19a7cff182b6": 150000000,
+      "4b71d9c83d10f92b1551042abc3ac2a7779ea2a7bbe7ac521a1244029fe35890": 150000000,
+      "98cc4a90833d399ce4f445f3e372b8af0a8fb31c6c61a51ecad00b5a89ebb045": 150000000
+    },
+    "finalMiningHeight": 32,
+    "firstStakingHeight": 33,
+    "firstStakingHash": "0x5abceb3530b22ca16508edea4702396fba21c726ea764eacc412e598c74dc642",
+    "agreeingNodes": 5
+  }
+}

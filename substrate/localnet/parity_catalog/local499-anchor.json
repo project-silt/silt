@@ -1,0 +1,8 @@
+{
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "block": "0x5c97b9aa5f06b1733af7dd12a9904a673a31d2db809f76eca3bc4808ed83f111",
+  "height": 25,
+  "codeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "spec": 499,
+  "wrappedMetadataSha256": "586171a0ff9ee894aba5fd9bffc8a549922d9b8446e565bc3d1abb5c3f64e7cc"
+}

@@ -1,0 +1,189 @@
+{
+  "description": "Previous operator image, fresh four-validator Docker control. Each side kept submitting native TIDE trades. The backlog failed to settle within the sustained-loss recovery check. Node log timestamps are UTC; this is a diagnostic, not a complete trade audit.",
+  "hostImage": "sha256:2ff9806d2e6e6fe842fe1723d0288b1bad55ffcc5b103354d38807ead34e1bf5",
+  "outboundDelayMs": 70,
+  "jitterMs": 25,
+  "randomLossPercent": 2,
+  "splitSeconds": 30,
+  "lastFinalizedHeadByNode": [
+    {
+      "node": 0,
+      "utc": "2026-12-04 05:14:32.196",
+      "height": 46,
+      "displayHash": "0xbeeb\u2026c5e0"
+    },
+    {
+      "node": 1,
+      "utc": "2026-12-04 05:14:32.364",
+      "height": 46,
+      "displayHash": "0xbeeb\u2026c5e0"
+    },
+    {
+      "node": 2,
+      "utc": "2026-12-04 05:14:32.382",
+      "height": 46,
+      "displayHash": "0xbeeb\u2026c5e0"
+    },
+    {
+      "node": 3,
+      "utc": "2026-12-04 05:14:32.383",
+      "height": 46,
+      "displayHash": "0xbeeb\u2026c5e0"
+    },
+    {
+      "node": 4,
+      "utc": "2026-12-04 05:14:32.383",
+      "height": 46,
+      "displayHash": "0xbeeb\u2026c5e0"
+    }
+  ],
+  "certified": {
+    "45": {
+      "node": 0,
+      "utc": "2026-12-04 05:11:34.180",
+      "view": 0,
+      "elapsedMs": 3375
+    },
+    "46": {
+      "node": 1,
+      "utc": "2026-12-04 05:13:50.281",
+      "view": 1099511627781,
+      "elapsedMs": 4349
+    }
+  },
+  "prepareRefusalsForPendingHeight": [
+    {
+      "utc": "2026-12-04 05:13:54.545",
+      "node": 1,
+      "height": 47,
+      "view": 0,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:13:55.916",
+      "node": 2,
+      "height": 47,
+      "view": 0,
+      "reason": "ineligible prepare view"
+    },
+    {
+      "utc": "2026-12-04 05:14:00.792",
+      "node": 3,
+      "height": 47,
+      "view": 1099511627776,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:01.019",
+      "node": 2,
+      "height": 47,
+      "view": 1099511627776,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:01.199",
+      "node": 0,
+      "height": 47,
+      "view": 1099511627776,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:06.949",
+      "node": 1,
+      "height": 47,
+      "view": 1099511627777,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:07.010",
+      "node": 3,
+      "height": 47,
+      "view": 1099511627777,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:07.551",
+      "node": 2,
+      "height": 47,
+      "view": 1099511627777,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:12.092",
+      "node": 3,
+      "height": 47,
+      "view": 1099511627777,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:12.407",
+      "node": 2,
+      "height": 47,
+      "view": 1099511627777,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:13.399",
+      "node": 1,
+      "height": 47,
+      "view": 1099511627777,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:18.050",
+      "node": 1,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:18.517",
+      "node": 0,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:21.511",
+      "node": 1,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:22.110",
+      "node": 0,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:22.210",
+      "node": 3,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "already prepared a different candidate in this view"
+    },
+    {
+      "utc": "2026-12-04 05:14:27.123",
+      "node": 0,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:27.902",
+      "node": 1,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "proposal is outside its authorized staking slot"
+    },
+    {
+      "utc": "2026-12-04 05:14:28.888",
+      "node": 3,
+      "height": 47,
+      "view": 1099511627778,
+      "reason": "already prepared a different candidate in this view"
+    }
+  ]
+}

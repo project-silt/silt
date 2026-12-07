@@ -1,0 +1,34 @@
+{
+  "scope": "Two isolated Linux namespaces on one private Docker bridge. SCP voting took place separately.",
+  "gatewayImage": "sha256:ecff0ce60aaed4505a272e7c487d0eecfd025d3af9ae7b6f339ad9be915d2233",
+  "httpImage": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+  "gatewayTemplateSha256": "bb735e219d8408eaf650051fdbc74782a4c2dcecb2c8083c7025579100753811",
+  "archiveReadViaLocalPeerGateway": true,
+  "tlsNegotiation": [
+    "TLSv1.3",
+    "Signature type: mldsa65",
+    "Negotiated TLS1.3 group: X25519MLKEM768",
+    "Verification: OK"
+  ],
+  "trustAnchorSha256": "75d7bf06230a8cf8a646ad9c1706a97f7481f1300842f4422dd694a8c0dda3d2",
+  "certificateSha256": "c5003c53dc5f2418011ba8bcb7b87a27d82c2592a5a12f5830612e5328f1cebf",
+  "certificateBytes": 25186,
+  "offlineVerification": {
+    "slot": 1,
+    "value": "6e5f15d19d1d1d904255b9a8e5670ef05163f975db851d6e021fbe7c5e6709ff",
+    "signedBy": [
+      "v1",
+      "v2",
+      "v3",
+      "v4",
+      "v5"
+    ]
+  },
+  "rejectedAtHandshake": {
+    "classicalKeyExchange": "handshake failure",
+    "classicalSignature": "handshake failure",
+    "missingClientIdentity": "certificate required",
+    "wrongServerAnchor": "certificate verify failed"
+  },
+  "insufficientVotesFromAuthenticatedArchiveRejected": true
+}

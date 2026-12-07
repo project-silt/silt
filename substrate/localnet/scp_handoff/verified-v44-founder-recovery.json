@@ -1,0 +1,102 @@
+{
+  "runtime": 44,
+  "genesis": "0xbbc8d119cd30551f51501057a27f491134a13b6c9da93961b892a1542326a8ba",
+  "withheldSignerGroupAt": {
+    "2": 400003,
+    "3": 400004
+  },
+  "sdkDatabases": 4,
+  "physicalHosts": 1,
+  "blocks": [
+    {
+      "height": 400001,
+      "hash": "0xfd444bf8199c35f24e26f858abc97ce7efa4390c0057bce7768f0a0dddae8851",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 0,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400002,
+      "hash": "0x65712b5fba8bd861ffdb1fc5eda607a09af1f312c8c426aa18257a703206b9a1",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400003,
+      "hash": "0x69804c214b17a6e821b5ccfa76d5fad959d7bcb5ca2b683c60420759f3349f67",
+      "eligible": 2,
+      "signers": 2,
+      "threshold": 2,
+      "observedFinalVotes": [
+        2,
+        2
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400004,
+      "hash": "0x0e9784dfdd3eabe4213285dbadc5be3eb1ef4f59e32cf827c6885f25baacd306",
+      "eligible": 3,
+      "signers": 3,
+      "threshold": 3,
+      "observedFinalVotes": [
+        3,
+        3
+      ],
+      "priorVotesInBody": 2,
+      "olderProofsInBody": 0,
+      "paidHeight": 400001,
+      "grossGrains": 250200000
+    },
+    {
+      "height": 400005,
+      "hash": "0xe4c0342d404d562ac123eedcecb64377f33a99c2d7c1f273e8dee4d4a002c72f",
+      "eligible": 3,
+      "signers": 3,
+      "threshold": 3,
+      "observedFinalVotes": [
+        3,
+        3
+      ],
+      "priorVotesInBody": 3,
+      "olderProofsInBody": 0,
+      "paidHeight": 400002,
+      "grossGrains": 250000000
+    }
+  ],
+  "refusals": {
+    "1of2": "insufficient final votes",
+    "2of3": "insufficient final votes"
+  },
+  "founderRecovery": {
+    "scope": "two local Linux container hosts, network disabled, one exclusive surviving witness",
+    "linuxSignerSha256": "239daaf1cb82c83d653368c40e040a507e6ab4b1f8b927f7da13e3e1c8fc3e3c",
+    "restoredHeight": 400000,
+    "pendingHeight": 400001,
+    "restoredPending": "fd444bf8199c35f24e26f858abc97ce7efa4390c0057bce7768f0a0dddae8851",
+    "concurrentOwnerRejected": true,
+    "missingWitnessRejected": true,
+    "conflictingRestartRejected": true,
+    "resumedOriginalVote": true
+  }
+}

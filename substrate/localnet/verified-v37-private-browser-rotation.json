@@ -1,0 +1,57 @@
+{
+  "manifestSha256": "a03d2d43c8ef8728686987ac60461eb99c32c666749c455a136af6cba1e661db",
+  "genesis": "0xd18a8e8f50d98053875e6f229962198500d9d362957ca9ae3b8d5c815cb53fdd",
+  "endpoint": "https://127.0.0.1:22965/",
+  "wrongIdentityRejected": true,
+  "plaintextProfileRejected": true,
+  "plaintextAliasRejected": true,
+  "urlCredentialsRejected": true,
+  "wrongGenesisRejected": true,
+  "genesisReplacementRejected": true,
+  "oldCertificateRejected": true,
+  "explicitReplacementRequired": true,
+  "restoredAfterReload": true,
+  "transfer": {
+    "sender": "5CPPrQ318mDbADaxstf7cGthXY9kEH9G2wvNb9TRPtQ9DZCM",
+    "recipient": "5F7ZrvgrB7uTr4dMq9cK3Kb9bodoCt61C7e7PNh2Yp5SQv7a",
+    "amount": 10000000,
+    "hash": "0xf69bd3cff4f5a0042c4acec6d0e1689deff9deeec51e7c12232c0d97448b0ff3",
+    "block": "0x4548d075111e164e795b1ed1cc246ceb20b1c7a8daea346b68ecd4e7e1cb016a",
+    "height": 232,
+    "fee": "1000000",
+    "error": null,
+    "kind": "transfer",
+    "specName": "silt-pq",
+    "specVersion": 37,
+    "transactionVersion": 1,
+    "parent": "0xd04c4b81795461dd72ab75ae036f56b6a238c8a66b9e399223a9491c000cff68",
+    "senderBalances": [
+      {
+        "free": 50000000,
+        "nonce": 0
+      },
+      {
+        "free": 39000000,
+        "nonce": 1
+      }
+    ],
+    "recipientBalances": [
+      {
+        "free": 0,
+        "nonce": 0
+      },
+      {
+        "free": 10000000,
+        "nonce": 0
+      }
+    ]
+  },
+  "operatorImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "gatewayImage": "sha256:f3facd4a6cda0bbdeb28375bf274f004b1c3648caf5dc90279fae480303d618b",
+  "observerRpcImage": "sha256:1ac6d5e56932f5d86c455634026d87903310028f6760236d19440c026b7761e2",
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "initialCertSha256": "fde8d7de6604c9b603c8c5a3d68d5000b7bb755ae71a75203462e3fa61761bcc",
+  "rotatedCertSha256": "5b288c32dc6e4c13d2977161f39bb9562eda5611b05e2380e9e4a2f89950582f",
+  "extensionFilesSha256": "39393486f6062179616ec9f3b398689cc09115cd55823ab537a6a158ebe18c87",
+  "builtinTlsSha256": "f5e8864a7ea8fcb5ff7a7198f0404a90b2af6e2680ad7528c0752948032a2b69"
+}

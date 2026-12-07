@@ -1,0 +1,308 @@
+{
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "cli": "bittensor==11.3.8",
+  "source": "https://pypi.org/project/bittensor/11.3.8/",
+  "cases": [
+    {
+      "mode": "direct",
+      "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+      "netuid": 2,
+      "coldkey": "5EC25cYBLMyz3Rc3PXb9ViV3CbiGVtMt8FKsyJ8zWw48cH42",
+      "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+      "registration": {
+        "success": true,
+        "message": "Subnet 2 registered.",
+        "block_hash": "0xbac69a21b4beaa37050ad2591c48a88b3e44d929cfc2bd63c22d46bce423bfe2",
+        "extrinsic_id": "87-0003",
+        "fee_tao": 0.001731779,
+        "data": {
+          "netuid": 2,
+          "registration_mode": "immediate",
+          "registered_at_block": 87,
+          "registration_price_rao": 1000000000000
+        }
+      },
+      "activation": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xedd2c39155725f764fdc3a21a28e75022095e60f8361e58e81f8a64b99a792df",
+        "extrinsic_id": "94-0002",
+        "fee_tao": 0.000172344
+      },
+      "successful": [
+        {
+          "side": "add",
+          "amount": "0.1",
+          "before": {
+            "height": 94,
+            "cold": {
+              "free": 3000000000,
+              "nonce": 0
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 0
+          },
+          "after": {
+            "height": 101,
+            "cold": {
+              "free": 2899130715,
+              "nonce": 1
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 99939657
+          },
+          "receipt": {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0x2358470f2e56d625ea8dec7f327840006c6ad96c0d9e7895ec4c6829fd21cf8a",
+            "extrinsic_id": "100-0002",
+            "fee_tao": 0.000869285
+          }
+        },
+        {
+          "side": "remove",
+          "amount": "all",
+          "before": {
+            "height": 101,
+            "cold": {
+              "free": 2899130715,
+              "nonce": 1
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 99939657
+          },
+          "after": {
+            "height": 106,
+            "cold": {
+              "free": 3187219663,
+              "nonce": 2
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 0
+          },
+          "receipt": {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0x38ecfaa019e2a5f3cd58aba25424fe6b72e894f4981b4f31a25da56a1e00e7f5",
+            "extrinsic_id": "106-0002",
+            "fee_tao": 0.000663868
+          }
+        }
+      ],
+      "failedAll": {
+        "side": "add",
+        "amount": "all",
+        "error": "NotEnoughBalanceToStake",
+        "after": {
+          "height": 113,
+          "cold": {
+            "free": 3186350378,
+            "nonce": 3
+          },
+          "hot": {
+            "free": 1000000000000000,
+            "nonce": 0
+          },
+          "alpha": 0
+        },
+        "extrinsic_id": "113-0002",
+        "fee_tao": 0.000869285
+      },
+      "refusals": [
+        {
+          "side": "add",
+          "amount": "all",
+          "attempt": 1,
+          "error": "NotEnoughBalanceToStake"
+        }
+      ]
+    },
+    {
+      "mode": "shielded",
+      "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+      "netuid": 2,
+      "coldkey": "5EC25cYBLMyz3Rc3PXb9ViV3CbiGVtMt8FKsyJ8zWw48cH42",
+      "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+      "registration": {
+        "success": true,
+        "message": "Subnet 2 registered.",
+        "block_hash": "0x99c751db4158127f62b953af888e7f24bdaeffc46b45ecd4cff6de108df2a95f",
+        "extrinsic_id": "87-0002",
+        "fee_tao": 0.001731779,
+        "data": {
+          "netuid": 2,
+          "registration_mode": "immediate",
+          "registered_at_block": 87,
+          "registration_price_rao": 1000000000000
+        }
+      },
+      "activation": {
+        "success": true,
+        "message": "Success",
+        "block_hash": "0xf0aad297802f3709636302c4c6e379b001d8fb25d69ebe22a9e978eadbbe61c2",
+        "extrinsic_id": "93-0002",
+        "fee_tao": 0.000172344
+      },
+      "successful": [
+        {
+          "side": "add",
+          "amount": "0.1",
+          "before": {
+            "height": 94,
+            "cold": {
+              "free": 3000000000,
+              "nonce": 0
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 0
+          },
+          "after": {
+            "height": 113,
+            "cold": {
+              "free": 2899017413,
+              "nonce": 2
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 99144949
+          },
+          "receipt": {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0xe5f7c8638fba3840fd344d1eba13d4bda771bd72ed8af73fe25ce76e15b37392",
+            "extrinsic_id": "113-0003",
+            "fee_tao": 0.000982587,
+            "data": {
+              "shielded": true,
+              "inner_extrinsic_hash": "0x1c551a1c0bade4d3dd23170fefe6b8ed139bcf5b1f5feabbaac65277d1a41e5e",
+              "shield_carrier_fee_rao": 113302,
+              "shield_inner_fee_rao": 869285
+            }
+          }
+        },
+        {
+          "side": "remove",
+          "amount": "all",
+          "before": {
+            "height": 114,
+            "cold": {
+              "free": 2899017413,
+              "nonce": 2
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 99144949
+          },
+          "after": {
+            "height": 219,
+            "cold": {
+              "free": 3470150047,
+              "nonce": 6
+            },
+            "hot": {
+              "free": 1000000000000000,
+              "nonce": 0
+            },
+            "alpha": 0
+          },
+          "receipt": {
+            "success": true,
+            "message": "Success",
+            "block_hash": "0x08e92b969825f493667332d4567c461b4db09e1bce2ae6ba9b01407865716b7e",
+            "extrinsic_id": "219-0002",
+            "fee_tao": 0.000663868
+          }
+        }
+      ],
+      "failedAll": {
+        "side": "add",
+        "amount": "all",
+        "error": "NotEnoughBalanceToStake",
+        "after": {
+          "height": 249,
+          "cold": {
+            "free": 3469167460,
+            "nonce": 8
+          },
+          "hot": {
+            "free": 1000000000000000,
+            "nonce": 0
+          },
+          "alpha": 0
+        },
+        "extrinsic_id": "249-0003",
+        "fee_tao": 0.000982587,
+        "innerHash": "0xeca72fbd8243384492c1bdeb0c0b92810d959d1825ca915b8bb02dd9dfe6bccb"
+      },
+      "refusals": [
+        {
+          "side": "add",
+          "amount": "0.1",
+          "attempt": 1,
+          "error": "AncientBirthBlock"
+        },
+        {
+          "side": "remove",
+          "amount": "all",
+          "attempt": 1,
+          "error": "shielded inner expiration is not yet finalized"
+        },
+        {
+          "side": "remove",
+          "amount": "all",
+          "attempt": 2,
+          "error": "AncientBirthBlock"
+        },
+        {
+          "side": "remove",
+          "amount": "all",
+          "attempt": 3,
+          "error": "shielded inner expiration is not yet finalized"
+        },
+        {
+          "side": "remove",
+          "amount": "all",
+          "attempt": 4,
+          "error": "shielded inner expiration is not yet finalized"
+        },
+        {
+          "side": "add",
+          "amount": "all",
+          "attempt": 1,
+          "error": "BadProof"
+        },
+        {
+          "side": "add",
+          "amount": "all",
+          "attempt": 2,
+          "error": "BadProof"
+        },
+        {
+          "side": "add",
+          "amount": "all",
+          "attempt": 3,
+          "error": "NotEnoughBalanceToStake"
+        }
+      ]
+    }
+  ]
+}

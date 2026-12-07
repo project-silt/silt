@@ -5,6 +5,7 @@ import hashlib
 import ipaddress
 import json
 import secrets
+import subprocess
 import tempfile
 import time
 from contextlib import ExitStack
@@ -92,11 +93,47 @@ def rehearse_market_depth(trader, observer):
     return depth
 
 
+def rehearse_market_capacity(all_nodes, cold, count):
+    source = ROOT / "substrate/localnet/sdk_market_capacity.py"
+    target = DATA + "/sdk_market_capacity.py"
+    for peer in (all_nodes[0], cold):
+        docker("cp", source, f"{peer.name}:{target}")
+    command = ("env", f"PYTHONPATH={CLIENTS}", "python3", target, "--genesis", all_nodes[0].genesis, "--rpc", RPC)
+    depth = json.loads(all_nodes[0].inside(*command, "--maker-key", SEED, "--count", str(count), timeout=1500))
+    wait("observer finalized expanded book", lambda: cold.final() >= depth["height"], 300)
+    depth["observer"] = json.loads(cold.inside(*command, "--verify", stdin=json.dumps(depth)))
+    require(common_hash(all_nodes, depth["height"]) == depth["block"], "expanded market checkpoint differs")
+    depth["wallet"] = json.loads(subprocess.check_output(
+        ["node", ROOT / "substrate/localnet/sdk_wallet_book.mjs"], input=json.dumps(depth), text=True))
+    del depth["observer"]["walletResponses"]
+    return depth
+
+
+def tcp_retry_settings(cap_ms):
+    if cap_ms is None:
+        return {}
+    if cap_ms not in (1000, 4000):
+        raise ValueError("Choose a tested TCP retry cap of 1000 or 4000 milliseconds.")
+    return {"net.ipv4.tcp_rto_max_ms": str(cap_ms), "net.ipv4.tcp_retries2": "255"}
+
+
+def tcp_retry_flags(cap_ms):
+    flags = []
+    for key, value in tcp_retry_settings(cap_ms).items():
+        flags.extend(["--sysctl", f"{key}={value}"])
+    return flags
+
+
 class Node:
+    log_filter = None
     blocks_pruning = "archive"
     state_pruning = "archive"
 
-    def __init__(self, index, run, image, stack, networks, subnets, raw, label):
+    def __init__(self, index, run, image, stack, networks, subnets, raw, label, *, observer_port=None, validator=None, tcp_retry_cap_ms=None):
+        self.validator = index < 4 if validator is None else validator
+        require(observer_port is None or not self.validator, "only an observer may publish RPC")
+        self.observer_port = observer_port
+        self.endpoint = f"http://127.0.0.1:{observer_port or 9944}"
         self.index = index
         self.side = 0 if index < 2 else 1
         self.name = f"{run}-{index}"
@@ -116,8 +153,10 @@ class Node:
             label,
             "--network",
             networks[self.side],
+            *tcp_retry_flags(tcp_retry_cap_ms),
             "--ip",
             self.local,
+            *(["-p", f"127.0.0.1:{observer_port}:{observer_port}"] if observer_port else []),
             "--mount",
             f"type=volume,source={volume},target={DATA}",
             image,
@@ -127,7 +166,7 @@ class Node:
         stack.callback(docker, "rm", "-f", self.name)
         self.connect()
         docker("cp", raw, self.name + ":" + RAW)
-        if index < 4:
+        if self.validator:
             ident = self.create_wallet()
             self.account = ident["account"]
             self.address = ident["address"]
@@ -135,6 +174,11 @@ class Node:
 
     def create_wallet(self):
         return json.loads(self.inside("silt-wallet", "keygen", SEED))
+
+    def disposable_wallet_args(self, binary="siltcli"):
+        # Older immutable image fixtures predate encrypted wallet creation.
+        help_text = self.inside(binary, "wallet", "create", "--help")
+        return ["--unencrypted"] if "--unencrypted" in help_text else []
 
     def inside(self, *args, stdin=None, timeout=60):
         return docker(
@@ -159,7 +203,7 @@ class Node:
                 "-c",
                 RPC_SCRIPT,
                 CLIENTS,
-                RPC,
+                self.endpoint,
                 method,
                 stdin=json.dumps(params),
             )
@@ -172,7 +216,7 @@ class Node:
                 "-c",
                 QUERY,
                 CLIENTS,
-                RPC,
+                self.endpoint,
                 self.genesis,
                 block,
                 stdin=json.dumps(what),
@@ -195,13 +239,17 @@ class Node:
             "--listen-addr",
             "/ip4/0.0.0.0/tcp/30333",
             "--rpc-port",
-            "9944",
+            str(self.observer_port or 9944),
+            *(["--rpc-external", "--rpc-methods", "safe", "--rpc-cors", self.endpoint]
+              if self.observer_port else []),
             "--no-telemetry",
             "--no-mdns",
             "--allow-private-ip",
             "--sync",
             "full",
         ]
+        if self.log_filter:
+            args.extend(["--log", self.log_filter])
         for p in self.peers:
             args.extend(
                 ["--reserved-nodes", f"/ip4/{self.addr(p)}/tcp/30333/p2p/{p.id}"]
@@ -212,7 +260,7 @@ class Node:
         args = ["silt-sdk-node", "--chain", RAW, "--base-path", DATA + "/chain", *self.network_options()]
         if self.anchor:
             args += ["--election-anchor", self.anchor]
-        if self.index < 4:
+        if self.validator:
             args += ["--validator-key", SEED]
         if mining_until is not None:
             args += ["--mine-to", self.address, "--mine-until", str(mining_until)]
@@ -261,7 +309,7 @@ class Node:
         script = Path(__file__).with_name("sdk_checkpoints.py").read_text()
         try:
             view = json.loads(
-                self.inside("python3", "-c", script, CLIENTS, RPC, timeout=90)
+                self.inside("python3", "-c", script, CLIENTS, self.endpoint, timeout=90)
             )
             return {"node": self.index, **view}
         except (RuntimeError, ValueError) as err:
@@ -284,7 +332,7 @@ class Node:
                 "python3",
                 CLIENTS + "/sdk_custody.py",
                 "--rpc",
-                RPC,
+                self.endpoint,
                 "--height",
                 str(h),
                 "--decoder",
@@ -294,12 +342,13 @@ class Node:
         )
 
 
-def boot_network(stack, run, label):
+def boot_network(stack, run, label, *, publish_observer=False):
     names = []
     nets = []
     for suffix in ("left", "right", "shared"):
         name = run + "-" + suffix
-        docker("network", "create", "--internal", "--label", label, name)
+        internal = [] if publish_observer and suffix == "right" else ["--internal"]
+        docker("network", "create", *internal, "--label", label, name)
         stack.callback(docker, "network", "rm", name)
         cfg = json.loads(docker("network", "inspect", name))[0]["IPAM"]["Config"]
         net = next(
@@ -311,14 +360,14 @@ def boot_network(stack, run, label):
     return names, nets
 
 
-def submit_bonds(nodes, amount):
+def submit_bonds(nodes, amount, before_election=None, *, election_height=20):
     signed = parallel(nodes, lambda n: n.sign({"Bond": {"amount": amount}}, 0))
     for ack in signed:
         actual = nodes[1].rpc("author_submitExtrinsic", ack["extrinsic"])
         require(actual == ack["extrinsic_hash"], "SDK returned wrong extrinsic hash")
     # The miner is restarted to raise its local ceiling. Its peers retain each
     # signed bond; reaching a common election requires all four in canonical blocks.
-    nodes[0].restart(20)
+    nodes[0].restart(22 if before_election else election_height)
     for ack in signed:
         try:
             nodes[0].rpc("author_submitExtrinsic", ack["extrinsic"])
@@ -328,13 +377,17 @@ def submit_bonds(nodes, amount):
                 for word in ("already", "stale", "outdated", "duplicate")
             ):
                 raise
-    wait("shared block 20", lambda: common_hash(nodes, 20), 240)
+    if before_election:
+        wait("shared pre-election mining block 22", lambda: common_hash(nodes, 22), 240)
+        before_election()
+        nodes[0].restart(election_height)
+    wait("all nodes mined the first election height", lambda: common_hash(nodes, election_height), 240)
     manifests = parallel(nodes, lambda n: n.rpc("silt_electionManifest"))
     m = manifests[0]
     require(
         m
         and all(x == m for x in manifests)
-        and m["height"] == 20
+        and m["height"] == election_height
         and m["genesis"] == nodes[0].genesis,
         "operators obtained different or delayed first elections",
     )
@@ -357,7 +410,13 @@ def run(args, tmp, report):
     run_id = "silt-sdk-" + secrets.token_hex(5)
     label = "org.silt.localnet.run=" + run_id
     raw = tmp / "raw.json"
-    parameters = json.loads(args.parameters.read_bytes())
+    parameter_file = args.parameters
+    genesis_wasm = "/usr/local/share/silt/runtime.wasm"
+    if getattr(args, "quorum_upgrade_only", False):
+        import sdk_quorum_upgrade as quorum_upgrade
+        parameter_file, upgrade_hashes = quorum_upgrade.prepare(image, parameter_file, tmp)
+        genesis_wasm = quorum_upgrade.SOURCE
+    parameters = json.loads(parameter_file.read_bytes())
     require(
         all(
             parameters.get(k) == v
@@ -380,19 +439,19 @@ def run(args, tmp, report):
         "--network",
         "none",
         "--mount",
-        f"type=bind,source={args.parameters.resolve()},target=/parameters.json,readonly",
+        f"type=bind,source={parameter_file.resolve()},target=/parameters.json,readonly",
         image,
         "silt-sdk-node",
         "build-spec",
         "--parameters",
         "/parameters.json",
         "--runtime-wasm",
-        "/usr/local/share/silt/runtime.wasm",
+        genesis_wasm,
         timeout=150,
     )
     raw.write_text(spec + "\n")
     report["parameters_sha256"] = hashlib.sha256(
-        args.parameters.read_bytes()
+        parameter_file.read_bytes()
     ).hexdigest()
     report["raw_spec_sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
     report["image_binaries"] = docker(
@@ -598,6 +657,40 @@ def run(args, tmp, report):
             "Partition recovered, fourth validator restarted and cold observer independently verified block 33.",
             flush=True,
         )
+        if getattr(args, "quorum_upgrade_only", False):
+            case = quorum_upgrade.run_case(nodes, cold, upgrade_hashes, docker, STOP, wait)
+            report["quorum_upgrade"] = case
+            report["final"] = case["postTransferFinalized"]
+            return report
+        if getattr(args, "paged_market_only", False):
+            for peer in (nodes[0], cold):
+                for script in ("sdk_paged_market.py", "sdk_market_capacity.py", "wallet_paged_capture.py"):
+                    docker("cp", ROOT / "substrate/localnet" / script, f"{peer.name}:{DATA}/{script}")
+            command = ("env", f"PYTHONPATH={CLIENTS}", "python3", DATA + "/sdk_paged_market.py",
+                       "--genesis", nodes[0].genesis, "--rpc", RPC)
+            case = json.loads(nodes[0].inside(*command, "--maker-key", SEED, timeout=1800))
+            last = case["cancel"]
+            wait("paged market checkpoint", lambda: all(n.final() >= last["height"] for n in all_nodes), 300)
+            require(common_hash(all_nodes, last["height"]) == last["block"], "paged market forks differ")
+            observation = json.loads(cold.inside(*command, stdin=json.dumps(case)))
+            case["observer"] = observation["verified"]
+            case["wallet"] = json.loads(subprocess.check_output(
+                ["node", ROOT / "substrate/localnet/sdk_wallet_paged_book.mjs"],
+                input=json.dumps(observation["wallet"]), text=True))
+            require(case["observer"] == case["verified"], "independent market views disagree")
+            case["custody"] = cold.custody(last["height"])
+            report["paged_market"] = case
+            report["final"] = {"height": last["height"], "hash": last["block"], "nodes": len(all_nodes),
+                               "stateRoot": cold.rpc("chain_getHeader", last["block"])["stateRoot"]}
+            return report
+        if getattr(args, "market_saturation_only", False):
+            report["market_capacity"] = rehearse_market_capacity(all_nodes, cold, 1024)
+            end = report["market_capacity"]["reusedSlot"]
+            wait("all peers finalized replacement", lambda: all(n.final() >= end["height"] for n in all_nodes), 300)
+            require(common_hash(all_nodes, end["height"]) == end["block"], "replacement hashes differ")
+            report["final"] = {"height": end["height"], "hash": end["block"], "nodes": len(all_nodes),
+                               "stateRoot": cold.rpc("chain_getHeader", end["block"])["stateRoot"]}
+            return report
         if args.workload_from_checkout:
             files = [
                 ROOT / "substrate/clients" / name
@@ -671,6 +764,8 @@ def run(args, tmp, report):
         verify_workload_checkpoint(report)
         if getattr(args, "market_depth_output", None):
             report["market_depth"] = rehearse_market_depth(nodes[0], cold)
+        if getattr(args, "market_capacity", False):
+            report["market_capacity"] = rehearse_market_capacity(all_nodes, cold, 257)
         return report
 
 
@@ -695,6 +790,14 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--market-depth-output", type=Path,
                    help="after the standard workload, fund two order books and save a peer-verified GUI snapshot")
+    p.add_argument("--quorum-upgrade-only", action="store_true",
+                   help="upgrade v23 to v24 with one elected validator offline, then verify its recovery")
+    p.add_argument("--paged-market-only", action="store_true",
+                   help="after the handoff, verify priority and custody beyond 1,024 resting bids on v22")
+    p.add_argument("--market-saturation-only", action="store_true",
+                   help="after the handoff test a full 1,024-bid pair, its refusal and slot reuse")
+    p.add_argument("--market-capacity", action="store_true",
+                   help="register a fresh pair, finalize 257 signed resting bids, then verify the book on the observer")
     p.add_argument(
         "--logs", type=Path, help="new directory for per-node public console logs"
     )

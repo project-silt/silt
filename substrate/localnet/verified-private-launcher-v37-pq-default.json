@@ -1,0 +1,209 @@
+{
+  "scope": "Ordinary local silt-testnet up; native CLI, host RPC and enrolled peer TLS",
+  "genesis": "0xd77b70499312558ad7f80ae445f38fdf096f1bb5c62746c72f6ff90efbc44e14",
+  "runtime": {
+    "specName": "silt-pq",
+    "specVersion": 37
+  },
+  "image": "sha256:6749b44ef168ad26e449d7a1fa71e0c04ad322101d2ca7dfe17be30697e2b7fe",
+  "gatewayImage": "sha256:24ee4dd8c51945d50bd83ba57e4f79abb6a77a94ca18f01d2ff615480005f303",
+  "genesisRawSpecSha256": "f79dcc065858f21454904e6a624657e5154c1f3af7d501262652a62de7e5d5b7",
+  "electedCount": 4,
+  "firstStaking": {
+    "height": 33,
+    "hash": "0xdeb65b81b9ca5a83c3e5f3953b950747d57b9556a3f4177c3e4bb077a203d65a"
+  },
+  "nodes": [
+    {
+      "role": "v1",
+      "running": true,
+      "best": 86,
+      "finalized": 86,
+      "peers": 4,
+      "address": "5FeAPcCX2hp1RVrt5ctuJLSBVkBBdZpUHpvGaMokBse68Dnp"
+    },
+    {
+      "role": "v2",
+      "running": true,
+      "best": 86,
+      "finalized": 86,
+      "peers": 4,
+      "address": "5F7XpPfQbSn3uqCJnYwWKCyX8EbuTndtPedqL4H8ga9qEUuR"
+    },
+    {
+      "role": "v3",
+      "running": true,
+      "best": 86,
+      "finalized": 86,
+      "peers": 4,
+      "address": "5GfhkYGb6gavAVtW16ye2xQrdcY4fDVZbjaeQJyGr1jvUvto"
+    },
+    {
+      "role": "v4",
+      "running": true,
+      "best": 86,
+      "finalized": 86,
+      "peers": 4,
+      "address": "5GNU8rQxCC7v43mDmue9Y4QXA3aiEhs4QAC5LRXdaqE1HRRF"
+    },
+    {
+      "role": "observer",
+      "running": true,
+      "best": 86,
+      "finalized": 86,
+      "peers": 4,
+      "address": null
+    }
+  ],
+  "authenticatedCliFinalized": {
+    "height": 87,
+    "hash": "0x7c4018774e2ba294f2ee43507afa6f87f5df0f01afdde0ce3c8ed59102892f2c"
+  },
+  "walletEndpoint": "https://127.0.0.1:21945/",
+  "walletPinPemSha256": "a0ab8c9823c826fcbb4a3ff40b74da317d46b562309a70ee04a52036f2da077f",
+  "negotiated": {
+    "tls": "1.3",
+    "exchange": "X25519MLKEM768",
+    "signature": "mldsa65",
+    "authenticatedPeerDirections": [
+      [
+        "v1",
+        "v2"
+      ],
+      [
+        "v1",
+        "v3"
+      ],
+      [
+        "v1",
+        "v4"
+      ],
+      [
+        "v1",
+        "observer"
+      ],
+      [
+        "v2",
+        "v1"
+      ],
+      [
+        "v2",
+        "v3"
+      ],
+      [
+        "v2",
+        "v4"
+      ],
+      [
+        "v2",
+        "observer"
+      ],
+      [
+        "v3",
+        "v1"
+      ],
+      [
+        "v3",
+        "v2"
+      ],
+      [
+        "v3",
+        "v4"
+      ],
+      [
+        "v3",
+        "observer"
+      ],
+      [
+        "v4",
+        "v1"
+      ],
+      [
+        "v4",
+        "v2"
+      ],
+      [
+        "v4",
+        "v3"
+      ],
+      [
+        "v4",
+        "observer"
+      ],
+      [
+        "observer",
+        "v1"
+      ],
+      [
+        "observer",
+        "v2"
+      ],
+      [
+        "observer",
+        "v3"
+      ],
+      [
+        "observer",
+        "v4"
+      ]
+    ]
+  },
+  "refusals": {
+    "peerClassicalExchange": "handshake failure",
+    "peerClassicalSignature": "handshake failure",
+    "peerNoClientIdentity": "certificate required",
+    "peerWrongEnrolledIdentity": "unknown ca",
+    "walletClassicalExchange": "handshake failure",
+    "walletClassicalSignature": "handshake failure",
+    "walletWrongPin": "certificate verification failed",
+    "walletPlainHTTP": 400
+  },
+  "nativePortsRefusedFromBridge": [
+    9944,
+    30333
+  ],
+  "topology": [
+    {
+      "role": "v1",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "v2",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "v3",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "v4",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {}
+    },
+    {
+      "role": "observer",
+      "activeNativeInterfaces": [
+        "lo"
+      ],
+      "published": {
+        "21945/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "21945"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "section": "members",
+  "commands": {
+    "unshielded registration": {
+      "command": [
+        "subnets",
+        "register",
+        "--netuid",
+        "2",
+        "--no-mev-shield"
+      ],
+      "kind": "refusal",
+      "reason": "burned_register must be submitted MEV-shielded"
+    },
+    "subnets register": {
+      "command": [
+        "subnets",
+        "register",
+        "--netuid",
+        "2"
+      ],
+      "height": 357,
+      "hash": "0x900b385af90baf3c61b3376a09e1b9f69da08053b2766a5239780bf3f749b02b",
+      "index": "357-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.burned_register",
+          "index": "0x0707"
+        }
+      ],
+      "feeRao": 1089641,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 1089641
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 536919402
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5Fxune7f71ZbpP2FoY3mhYcmM596Erhv1gRue4nsPwkxMR4n",
+            "amount": 270364
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RAORecycledForRegistrationSet",
+          "fields": [
+            2,
+            536919402
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NeuronRegistered",
+          "fields": [
+            2,
+            1,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 1089641,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 56022173000,
+                "proof_size": 944382
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "state": {
+        "uid": 1,
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      },
+      "attempts": [
+        {
+          "cliIndex": "357-0003",
+          "reportedFeeTao": 0.001202935,
+          "error": null,
+          "observedAt": 359,
+          "joined": 1
+        }
+      ]
+    },
+    "tx burned-register": {
+      "command": [
+        "tx",
+        "burned-register",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      ],
+      "height": 409,
+      "hash": "0x325772a0e8efcb9f135b59c20c32b583d1582431d6e3a00e30071073c99cf829",
+      "index": "409-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.burned_register",
+          "index": "0x0707"
+        }
+      ],
+      "feeRao": 1089641,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 1089641
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 612064957
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 308203
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RAORecycledForRegistrationSet",
+          "fields": [
+            2,
+            1148984359
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NeuronRegistered",
+          "fields": [
+            2,
+            2,
+            "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "actual_fee": 1089641,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 56022173000,
+                "proof_size": 944382
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "state": {
+        "uid": 2,
+        "hotkey": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+      },
+      "attempts": [
+        {
+          "cliIndex": "409-0003",
+          "reportedFeeTao": 0.001202935,
+          "error": null,
+          "observedAt": 411,
+          "joined": 2
+        }
+      ]
+    },
+    "tx burned_register": {
+      "command": [
+        "tx",
+        "burned_register",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+      ],
+      "height": 509,
+      "hash": "0x36e85e737d4cd9f76a8256bdffa99c9cc6c426afa3dc3b3fbb79b1f93b0219b2",
+      "index": "509-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.burned_register",
+          "index": "0x0707"
+        }
+      ],
+      "feeRao": 1089641,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 1089641
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "to": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "amount": 636133965
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Transfer",
+          "fields": {
+            "from": "5EYCAe5jLQhn6ofDSvqnamdFGeCvHs9TSZtbJ84bdf7qQRc6",
+            "to": "5CUjxa4wVKMj3FqKdqAUf7zcEMr4MYAjXeWmUf44B41neLmJ",
+            "amount": 320323
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "RAORecycledForRegistrationSet",
+          "fields": [
+            2,
+            1785118324
+          ]
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "NeuronRegistered",
+          "fields": [
+            2,
+            3,
+            "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "actual_fee": 1089641,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 56022173000,
+                "proof_size": 944382
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "state": {
+        "uid": 3,
+        "hotkey": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+      },
+      "attempts": [
+        {
+          "cliIndex": "509-0003",
+          "reportedFeeTao": 0.001202935,
+          "error": null,
+          "observedAt": 511,
+          "joined": 3
+        }
+      ]
+    }
+  },
+  "memberStartHeight": 251,
+  "complete": true
+}

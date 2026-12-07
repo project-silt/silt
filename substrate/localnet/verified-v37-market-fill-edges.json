@@ -1,0 +1,2409 @@
+{
+  "scenario": "Silt v37 multi-level stake trading, limits and lot dust",
+  "genesis": "0xe016f5c79474a09fb364547c8c12dcc6aa374904b12d29ca9f59926130c3be87",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "runtime": 37,
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "rpcTransport": "pq-tls-v1",
+  "cliSha256": "17c096a808810264df8e72a4c349284e3596048b37369bc1556d5f1e4eb0a7d1",
+  "walletSha256": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10",
+  "accounts": {
+    "owner": {
+      "account": "6a1ff819c84d4a16da62e8a64e1b4d3323316cc09fe787a1260a7e9ef79551c3",
+      "address": "5ETrRsxfaJF846Rj7SbPD9LYqzHj2973afeq5WzuTQT5JB1c"
+    },
+    "owner/default": {
+      "account": "1f9fad94885956e8b9d2ccb65ea47d937c155b1caef8d794171e07e6654d9354",
+      "address": "5CnAmxJ44YM7XaPDQHaBhKMmZ5yjPeKsWQu6mUPquXcPppkP"
+    },
+    "miner": {
+      "account": "6a50e83ea56c7a5b0cd5728859b80666646d562763569ecfe192663c01c87277",
+      "address": "5EU6y4auVpDhrnuv9jgcfwHjBP2vbYnk4KECoGhtjuoS4Pat"
+    },
+    "miner/default": {
+      "account": "b0cfefa9c713caf993478b222579de3ecd83810d22587330147c57342010a621",
+      "address": "5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox"
+    },
+    "trader": {
+      "account": "49a3d1c26757019fb699ca175c3795f5e8b22ec49ff2342a8be459f1e23c06bf",
+      "address": "5DjG1xKm9hy7PFVW1GnZZbfjtbvsTCE5wWBWdmgYcDxfgqCh"
+    },
+    "trader/default": {
+      "account": "ba8186b2b11712c69844fe4a6bf9850bde80243c6a7fe2060f3f8d95bd3cfb65",
+      "address": "5GHFEw4BWgs8VKFKyRBnf3PHVboegTdhi2mrkWiUBcnMzhTu"
+    },
+    "entrant": {
+      "account": "b5d04c45bb6ea5aed5e6d4b46ba095f6ebd7805c854eef5c62d2d77f3c0d2a26",
+      "address": "5GB6QFb3kfXbPiBvH92pStz6szbX8WZNMb5bPS1gyJdmz5FB"
+    },
+    "entrant/default": {
+      "account": "8e5c5a6b5f2644d28bee73ef749bc8f3764b8fec82c8816c1b3f4894e725a9e3",
+      "address": "5FHN6FniKHGBqi6opV1BwpuDULQNyvqRiyw86ekwEypGrHPi"
+    },
+    "successor": {
+      "account": "011a25056e7df8d95a75b5086e798105079a4f08aa7bafa67a65701e5a370414",
+      "address": "5C69fuaLenVpBAhDkdviF2EKXrUFaMGcDuDGK414UVu1PCeW"
+    },
+    "successor/default": {
+      "account": "5364c79d65a8149a67c3b39579f6f2372666f78941b8e81ae713ed8562094aa0",
+      "address": "5Dx3macQpkaDLqDhjVroy2x1uiTAjR5K1bjpUg4FeJCDNTHS"
+    }
+  },
+  "funding": {
+    "owner": {
+      "sponsor": "v1",
+      "amount": 1110000000,
+      "block": "0xa9547e848e2bb5adf3dd79884c9cabc62207db0d6cfd69cb14d48f0feb28ce80",
+      "extrinsicHash": "0xfed47474396f5da40647b5460ca0128136987d0266d6ce34b6425e9a283dce14"
+    },
+    "miner": {
+      "sponsor": "v1",
+      "amount": 36000000,
+      "block": "0x8598aec9f8a8caa9b76ec96644e1d16806a6fb5a745caa7b39efbaa444ee9407",
+      "extrinsicHash": "0x07ecb2a2ddf6cb5ea2d08469b35331b4706d92a6a2c3a540529d34ab0fa8e4b5"
+    },
+    "miner/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x8badba3dca95bb531606b82a01f806425076c005094798d2554941a31e7e2f9e",
+      "extrinsicHash": "0xe0aaeef9a6e4ba069c7f37d05e6997218ab37a90df28523152e83c5166409a54"
+    },
+    "trader": {
+      "sponsor": "v1",
+      "amount": 80000000,
+      "block": "0x484bd9c40104fe4fe6b87f6380c937b36b41291626ad279ca652326c52c8e871",
+      "extrinsicHash": "0x2908764b3800bf88fe4a87b1ebc60c4d69f05f246359f53a59ca428c9252d366"
+    },
+    "entrant": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xb9f296771f86c12f8a95b9f81c55d467f7e5dd43e7115c6d02ba352d0c2bbbcc",
+      "extrinsicHash": "0xac60b56869dd50d207287797b6c7ada78f9236676f34bde8c8aebf0c84eaa5fb"
+    },
+    "successor/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x6ada6b017d0b731400806baea2191dbe0333d03975e6f9babb96c3346e4cc343",
+      "extrinsicHash": "0xfaf42d99dad2eb4ff41d56711b340cd6efd9b0624483b3cbffd821f0945bb204"
+    }
+  },
+  "cases": {
+    "registerSubnet": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 41,
+      "block": "0xa23c9284901e6d4e9e12f7c5f587b816ec84da4ab912084cd7d5426d65e56b9d",
+      "parent": "0x6ada6b017d0b731400806baea2191dbe0333d03975e6f9babb96c3346e4cc343",
+      "extrinsicHash": "0x4cf6cddedb6438c3b511dee95bf00e6b90718c48f25be3218f3942bb50d1ebc8",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 1110000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 109000000,
+        "nonce": 1
+      }
+    },
+    "registerMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 42,
+      "block": "0xc2e327b4d100a6be8e31ab629cf7f7d8c0e229e55087873831a362f860a2268e",
+      "parent": "0xa23c9284901e6d4e9e12f7c5f587b816ec84da4ab912084cd7d5426d65e56b9d",
+      "extrinsicHash": "0x04be8efe2be659fb04d00929c977f952f3b0253090133971a44ab6e0035dc8fc",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 36000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 35000000,
+        "nonce": 1
+      }
+    },
+    "setCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 43,
+      "block": "0x253365273aa4907f2b50914373c33f8f335f42700864d0a54a038d11f259a0ec",
+      "parent": "0xc2e327b4d100a6be8e31ab629cf7f7d8c0e229e55087873831a362f860a2268e",
+      "extrinsicHash": "0xbe4d9118e42f651f0ac27594733195f9dd962e5396ba194fbf4603d3edf4035b",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 109000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 108000000,
+        "nonce": 2
+      }
+    },
+    "start": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 44,
+      "block": "0xa29dd13efb58de85daf3372901747316c21d86a37481dcf355da71ad6ece7ccc",
+      "parent": "0x253365273aa4907f2b50914373c33f8f335f42700864d0a54a038d11f259a0ec",
+      "extrinsicHash": "0x8fa7dc16d90cf907eb0ad656e35e1f383c74a7a6e584ae62d0c3183b8abb1467",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 108000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 107000000,
+        "nonce": 3
+      }
+    },
+    "fundMakerA": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 53,
+      "block": "0xb5ff31378d7cd3cf0ad1bb0a47b3644fb4505b38403ff4182843b8612430ef42",
+      "parent": "0x967d30df739ca6e871cd095c2f414dec4995b125f71aa2d2d5b27c15f83f78b3",
+      "extrinsicHash": "0x013ac192690eb85cdc7ef848bc614ba240b06429178f7327d82a0eb6af483813",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 107000000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 106000000,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 0
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 0
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 0
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 0
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 0
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      }
+    },
+    "fundMakerB": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 54,
+      "block": "0x9a38b99876a7e9f6e3474a02087052c8810985b00868177299f50bb51f213430",
+      "parent": "0xb5ff31378d7cd3cf0ad1bb0a47b3644fb4505b38403ff4182843b8612430ef42",
+      "extrinsicHash": "0x2c4486b8de8f62502a19227c7200b8704cc17e7f111a5fdb0b3051473a436f2d",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 106000000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 105000000,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 0
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 0
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 0
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      }
+    },
+    "fundTakerDust": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 55,
+      "block": "0xa7e4d317faf5c44542e1176bd967d586e108448194f3178678eb811c177b6329",
+      "parent": "0x9a38b99876a7e9f6e3474a02087052c8810985b00868177299f50bb51f213430",
+      "extrinsicHash": "0x45c3f787ef4e4dbc79b39ec4040738ddb1d7c7244aa1ad324fc33efc35d859f5",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 105000000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 104000000,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 0
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      }
+    },
+    "askA": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 56,
+      "block": "0x70ac231e857464bb2b5672ffb1b6ef3af3c7d1dbe846cf89d6cd621b817011d0",
+      "parent": "0xa7e4d317faf5c44542e1176bd967d586e108448194f3178678eb811c177b6329",
+      "extrinsicHash": "0x9d512dbac80ea9ad810ed6ea10d2a73124ad95522d140f67d200b5c23b41893e",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 2000000,
+        "storedAskEscrowAlpha": 2000000
+      }
+    },
+    "askB": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 57,
+      "block": "0xd33b2e8f1e18d32762506b6369dee457eae40978436d2b867cac8689e3140dce",
+      "parent": "0x70ac231e857464bb2b5672ffb1b6ef3af3c7d1dbe846cf89d6cd621b817011d0",
+      "extrinsicHash": "0xa04d30c41e1393086f4b4ef4f1a15b5d5a33e654a126499a9eccf22afd865863",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 25000000,
+            "liquid": 10000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 2000000,
+        "storedAskEscrowAlpha": 2000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 24000000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            },
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 5000000,
+        "storedAskEscrowAlpha": 5000000
+      }
+    },
+    "buyPriceOneBelowCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient funded orders within the price limit for this amount",
+      "fee": 0,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "beforeBlock": "0xd33b2e8f1e18d32762506b6369dee457eae40978436d2b867cac8689e3140dce",
+      "afterBlock": "0xd33b2e8f1e18d32762506b6369dee457eae40978436d2b867cac8689e3140dce"
+    },
+    "buyPriceOneBelowChain": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 58,
+      "block": "0x6dc4a32afceaab6bbe54c74f1cc199eb0a7ea9630d64e20cdc0e6f967228e382",
+      "parent": "0xd33b2e8f1e18d32762506b6369dee457eae40978436d2b867cac8689e3140dce",
+      "extrinsicHash": "0xa5db9160e303a53a5eda67fb04b1fa8501d0a47d55ba2353a0f97d9ee294f7db",
+      "error": "insufficient funded asks within purchase limits",
+      "fee": 1000000,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 79000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 24000000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 80000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            },
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 5000000,
+        "storedAskEscrowAlpha": 5000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 24000000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 79000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            },
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 5000000,
+        "storedAskEscrowAlpha": 5000000
+      }
+    },
+    "buyBudgetOneBelowExactQuantity": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 59,
+      "block": "0xf1284fd1b4ed050f7ad25de7b301c54057245e714715928f147822d2bbef25e4",
+      "parent": "0x6dc4a32afceaab6bbe54c74f1cc199eb0a7ea9630d64e20cdc0e6f967228e382",
+      "extrinsicHash": "0x3af92e175c365278119812b1ed620fb6904367019c329de8f785b950bf90c491",
+      "error": "insufficient funded asks within purchase limits",
+      "fee": 1000000,
+      "before": {
+        "free": 79000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 78000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 24000000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 79000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            },
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 5000000,
+        "storedAskEscrowAlpha": 5000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 24000000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 78000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            },
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 5000000,
+        "storedAskEscrowAlpha": 5000000
+      }
+    },
+    "buyTwoLevelsAtLimit": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 60,
+      "block": "0xcbdea9b7f90a7db9265f6674ef448f93f137cf9065f8c8266e920c8886d3032a",
+      "parent": "0xf1284fd1b4ed050f7ad25de7b301c54057245e714715928f147822d2bbef25e4",
+      "extrinsicHash": "0x7ce704a7637d6464cd529e04e4b9938455f5acb98f9fdf6c6aefbb76bb0e1ec5",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 78000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 72966000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 24000000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 78000000,
+            "liquid": 2501
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 1,
+              "maker": "entrant",
+              "price": 1000,
+              "alpha": 2000000
+            },
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 5000000,
+        "storedAskEscrowAlpha": 5000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 26000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 26034000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 72966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      }
+    },
+    "bidA": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 61,
+      "block": "0x884bbeb58c86fcbbe424504ce70a9ce415eadcd823ccea76ae108144b5bf1573",
+      "parent": "0xcbdea9b7f90a7db9265f6674ef448f93f137cf9065f8c8266e920c8886d3032a",
+      "extrinsicHash": "0x4b19bde77040ae1148dac3bf4f9c1cb4d2371e174f0207e5a0d20783aebb9ead",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 26000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 24020000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 26000000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 26034000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 72966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 26034000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 72966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 3,
+              "maker": "entrant",
+              "price": 980,
+              "alpha": 1000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 980000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      }
+    },
+    "bidB": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 62,
+      "block": "0xbb594d44b378bc083aefe314019b16a7d817824ef09fd164a5fd05cf9ae05227",
+      "parent": "0x884bbeb58c86fcbbe424504ce70a9ce415eadcd823ccea76ae108144b5bf1573",
+      "extrinsicHash": "0xcd2eb75ec5ac162b168afe4fca52b183e9d3960d59c3f975d181057036e3d535",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 26034000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 23104000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 26034000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 72966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 3,
+              "maker": "entrant",
+              "price": 980,
+              "alpha": 1000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 980000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 72966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 3,
+              "maker": "entrant",
+              "price": 980,
+              "alpha": 1000000
+            },
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 2000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 2910000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      }
+    },
+    "sellPriceOneAboveCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient funded orders within the price limit for this amount",
+      "fee": 0,
+      "before": {
+        "free": 72966000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 72966000,
+        "nonce": 3
+      },
+      "beforeBlock": "0xbb594d44b378bc083aefe314019b16a7d817824ef09fd164a5fd05cf9ae05227",
+      "afterBlock": "0xbb594d44b378bc083aefe314019b16a7d817824ef09fd164a5fd05cf9ae05227"
+    },
+    "sellPriceOneAboveChain": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 63,
+      "block": "0xac993b8587a8401139fa1a8ca2d2ae63c64c99281472b5091b46ec47b2fdd226",
+      "parent": "0xbb594d44b378bc083aefe314019b16a7d817824ef09fd164a5fd05cf9ae05227",
+      "extrinsicHash": "0x6adaea7c7a258ed717ff93f3a77209e6f15654db702c2c12327c43597e1fd3d8",
+      "error": "immediate order minimum fill unavailable",
+      "fee": 1000000,
+      "before": {
+        "free": 72966000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 71966000,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 72966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 3,
+              "maker": "entrant",
+              "price": 980,
+              "alpha": 1000000
+            },
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 2000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 2910000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 71966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 3,
+              "maker": "entrant",
+              "price": 980,
+              "alpha": 1000000
+            },
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 2000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 2910000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      }
+    },
+    "sellTwoLevelsAtLimit": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 64,
+      "block": "0x46fcf5520d67fc576b924f42c830c2924be5027ec1284f3810f3d9e284379c66",
+      "parent": "0xac993b8587a8401139fa1a8ca2d2ae63c64c99281472b5091b46ec47b2fdd226",
+      "extrinsicHash": "0x53e98b75d5fd9b7071fabdb1a7e5483db245d7c8086eb0a70800505d1ecb4f4c",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 71966000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 72911000,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 8000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 7000000
+          },
+          "trader": {
+            "free": 71966000,
+            "liquid": 2501
+          }
+        },
+        "stake": 4000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 3,
+              "maker": "entrant",
+              "price": 980,
+              "alpha": 1000000
+            },
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 2000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 2910000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 72911000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      }
+    },
+    "iocBuyRequiresAll": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 65,
+      "block": "0x5c1377cbf14544640269ed984a00b2acb02bfe57016887fe203f0f63ec0eacd1",
+      "parent": "0x46fcf5520d67fc576b924f42c830c2924be5027ec1284f3810f3d9e284379c66",
+      "extrinsicHash": "0xde0904a93cf5131563ecb67a3bac9841e79a8a38bd3881d9ee6c219c6556b9ec",
+      "error": "immediate order minimum fill unavailable",
+      "fee": 1000000,
+      "before": {
+        "free": 72911000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 71911000,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 72911000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 71911000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      }
+    },
+    "iocBuyAcceptsPartial": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 66,
+      "block": "0x275e04382f6f394f877e48426df65124fe925851539b012881661d27127c8e95",
+      "parent": "0x5c1377cbf14544640269ed984a00b2acb02bfe57016887fe203f0f63ec0eacd1",
+      "extrinsicHash": "0x042904cbcad9d52f5f524d23cbd9f29096a0116a53568853d9e2095fd331344c",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 71911000,
+        "nonce": 6
+      },
+      "after": {
+        "free": 69894000,
+        "nonce": 7
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23104000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 71911000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": [
+            {
+              "id": 2,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 1000000
+            }
+          ]
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 1000000,
+        "storedAskEscrowAlpha": 1000000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 24121000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 69894000,
+            "liquid": 1002501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": []
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      }
+    },
+    "iocSellRequiresAll": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 67,
+      "block": "0xaf2ade730a74e338b33db3267e0650916b32226c79798ccfad661b0d113beeed",
+      "parent": "0x275e04382f6f394f877e48426df65124fe925851539b012881661d27127c8e95",
+      "extrinsicHash": "0xe313753fa3b3fe183794eab423ffc6443b732c5551cfaf553e2ee29a3a50a304",
+      "error": "immediate order minimum fill unavailable",
+      "fee": 1000000,
+      "before": {
+        "free": 69894000,
+        "nonce": 7
+      },
+      "after": {
+        "free": 68894000,
+        "nonce": 8
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 24121000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 69894000,
+            "liquid": 1002501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": []
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 24121000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 68894000,
+            "liquid": 1002501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": []
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      }
+    },
+    "iocSellAcceptsPartial": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 68,
+      "block": "0x53f36e6593dcba1ab0aba4884bdb197ce6d00ddcb5f63319d75efcd3a67748f9",
+      "parent": "0xaf2ade730a74e338b33db3267e0650916b32226c79798ccfad661b0d113beeed",
+      "extrinsicHash": "0x6e43597e5b55ad3e769a244c5a16db3c47b75c7638c903279e4970ff1966c522",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 68894000,
+        "nonce": 8
+      },
+      "after": {
+        "free": 68859000,
+        "nonce": 9
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 24121000,
+            "liquid": 8000000
+          },
+          "trader": {
+            "free": 68894000,
+            "liquid": 1002501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [
+            {
+              "id": 4,
+              "maker": "successor/default",
+              "price": 965,
+              "alpha": 1000000
+            }
+          ],
+          "asks": []
+        },
+        "nativeBidEscrow": 965000,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 24121000,
+            "liquid": 9000000
+          },
+          "trader": {
+            "free": 68859000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      }
+    },
+    "dustAsk": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 69,
+      "block": "0x543bf4b6e176e2a1191330fba6def10faf0dbf0c79f6448f59b0f35f05702624",
+      "parent": "0x53f36e6593dcba1ab0aba4884bdb197ce6d00ddcb5f63319d75efcd3a67748f9",
+      "extrinsicHash": "0x136a6c98ce1bd2041538a423ed50c2615e55018fd46a7f925d551ed1cff9238e",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 24121000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 23121000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 24121000,
+            "liquid": 9000000
+          },
+          "trader": {
+            "free": 68859000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [],
+          "asks": []
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 0,
+        "storedAskEscrowAlpha": 0
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23121000,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 68859000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 3000,
+        "storedAskEscrowAlpha": 3000
+      }
+    },
+    "budgetBelowOneLotCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient funded orders within the price limit for this amount",
+      "fee": 0,
+      "before": {
+        "free": 68859000,
+        "nonce": 9
+      },
+      "after": {
+        "free": 68859000,
+        "nonce": 9
+      },
+      "beforeBlock": "0x543bf4b6e176e2a1191330fba6def10faf0dbf0c79f6448f59b0f35f05702624",
+      "afterBlock": "0x543bf4b6e176e2a1191330fba6def10faf0dbf0c79f6448f59b0f35f05702624"
+    },
+    "budgetBelowOneLotChain": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 70,
+      "block": "0x34d3221544241b61133eec1bea0fe93e59f8ceeab1a4dce5d48e2e923b7b1b9c",
+      "parent": "0x543bf4b6e176e2a1191330fba6def10faf0dbf0c79f6448f59b0f35f05702624",
+      "extrinsicHash": "0x28849cd3402fd6680a580b37a619ce941b6f8c78b26e2eab5d4a2a0709d73f2f",
+      "error": "insufficient funded asks within purchase limits",
+      "fee": 1000000,
+      "before": {
+        "free": 68859000,
+        "nonce": 9
+      },
+      "after": {
+        "free": 67859000,
+        "nonce": 10
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23121000,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 68859000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 3000,
+        "storedAskEscrowAlpha": 3000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23121000,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 67859000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 3000,
+        "storedAskEscrowAlpha": 3000
+      }
+    },
+    "buyOneLotWithOneGrainChange": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 71,
+      "block": "0x87feb6732f5da303c85538e1f30e30358c5fb36e852b9f235fddba4d38dd867d",
+      "parent": "0x34d3221544241b61133eec1bea0fe93e59f8ceeab1a4dce5d48e2e923b7b1b9c",
+      "extrinsicHash": "0x9fe71c1926522b655411b06a9e812d169d3c009a17ee280f8ca38853d47d7914",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 67859000,
+        "nonce": 10
+      },
+      "after": {
+        "free": 66857983,
+        "nonce": 11
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23121000,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 67859000,
+            "liquid": 2501
+          }
+        },
+        "stake": 2000000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 3000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 3000,
+        "storedAskEscrowAlpha": 3000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 66857983,
+            "liquid": 2501
+          }
+        },
+        "stake": 2001000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      }
+    },
+    "stakeSubLotAlphaInKind": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 72,
+      "block": "0xcf7547c69ee90ec2b88bb78b6e2a7eb1637a87430cee97e473614cbe3c352647",
+      "parent": "0x87feb6732f5da303c85538e1f30e30358c5fb36e852b9f235fddba4d38dd867d",
+      "extrinsicHash": "0x64f2133b0f184f40ba80396cd4616f210d948f87e680047a5d3339ff7e8fd6aa",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 66857983,
+        "nonce": 11
+      },
+      "after": {
+        "free": 65857983,
+        "nonce": 12
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 66857983,
+            "liquid": 2501
+          }
+        },
+        "stake": 2001000,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 65857983,
+            "liquid": 2000
+          }
+        },
+        "stake": 2001501,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      }
+    },
+    "dustBid": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 73,
+      "block": "0x375cf96273525766c5f3f64feef1ea0eadef56c1846a27549a8e7e2bb15eaa8e",
+      "parent": "0xcf7547c69ee90ec2b88bb78b6e2a7eb1637a87430cee97e473614cbe3c352647",
+      "extrinsicHash": "0xc977a6cf1f357a552661c2129f2a42e67f5f966199b8e2962e5c5a981a987dd1",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 24020000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 21090400,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 24020000,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 65857983,
+            "liquid": 2000
+          }
+        },
+        "stake": 2001501,
+        "orders": {
+          "bids": [],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 0,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 65857983,
+            "liquid": 2000
+          }
+        },
+        "stake": 2001501,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 2010000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 1929600,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      }
+    },
+    "sellSubLotCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: sell a whole number of 1000-grain alpha lots",
+      "fee": 0,
+      "before": {
+        "free": 65857983,
+        "nonce": 12
+      },
+      "after": {
+        "free": 65857983,
+        "nonce": 12
+      },
+      "beforeBlock": "0x375cf96273525766c5f3f64feef1ea0eadef56c1846a27549a8e7e2bb15eaa8e",
+      "afterBlock": "0x375cf96273525766c5f3f64feef1ea0eadef56c1846a27549a8e7e2bb15eaa8e"
+    },
+    "sellSubLotChain": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 74,
+      "block": "0xdc47bbccc6143507a8ce3dce6ee8c3a1616d5afbf20eac7718115dd8176be639",
+      "parent": "0x375cf96273525766c5f3f64feef1ea0eadef56c1846a27549a8e7e2bb15eaa8e",
+      "extrinsicHash": "0xd3edf2cc7f033ccc2c4a2334234c8bd0a6cc2a20dc8afa907279dd2b427869dc",
+      "error": "expected positive price and whole market lots",
+      "fee": 1000000,
+      "before": {
+        "free": 65857983,
+        "nonce": 12
+      },
+      "after": {
+        "free": 64857983,
+        "nonce": 13
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 65857983,
+            "liquid": 2000
+          }
+        },
+        "stake": 2001501,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 2010000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 1929600,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 64857983,
+            "liquid": 2000
+          }
+        },
+        "stake": 2001501,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 2010000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 1929600,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      }
+    },
+    "sellAllWholeLots": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 75,
+      "block": "0x26ca5d8fb35fefcffcc8af95a05ed1302a8ac828da0ab92011e48f81a37aa1f4",
+      "parent": "0xdc47bbccc6143507a8ce3dce6ee8c3a1616d5afbf20eac7718115dd8176be639",
+      "extrinsicHash": "0xc751b94a897fe6882598ae23aa2f80c3b021955362231c6d7ca36fae47cd9027",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 64857983,
+        "nonce": 13
+      },
+      "after": {
+        "free": 65778943,
+        "nonce": 14
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 9000000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 64857983,
+            "liquid": 2000
+          }
+        },
+        "stake": 2001501,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 2010000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 1929600,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 11001000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 65778943,
+            "liquid": 2000
+          }
+        },
+        "stake": 501,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 9000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 8640,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      }
+    },
+    "sellOnlyDustCLI": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: no whole market lot is available. To withdraw the alpha, run siltcli subnet withdraw --netuid 1 5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox all -w trader",
+      "fee": 0,
+      "before": {
+        "free": 65778943,
+        "nonce": 14
+      },
+      "after": {
+        "free": 65778943,
+        "nonce": 14
+      },
+      "beforeBlock": "0x26ca5d8fb35fefcffcc8af95a05ed1302a8ac828da0ab92011e48f81a37aa1f4",
+      "afterBlock": "0x26ca5d8fb35fefcffcc8af95a05ed1302a8ac828da0ab92011e48f81a37aa1f4"
+    },
+    "withdrawLast501AlphaInKind": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 76,
+      "block": "0xdb0be1662d9a4f177218cef0a4ff3480df78e692bae718122a2c49acc18aa220",
+      "parent": "0x26ca5d8fb35fefcffcc8af95a05ed1302a8ac828da0ab92011e48f81a37aa1f4",
+      "extrinsicHash": "0x104e6a58a1a76157baaf9b0f293142c037edd369671f6b77cf82faa8add6d97a",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 65778943,
+        "nonce": 14
+      },
+      "after": {
+        "free": 64778943,
+        "nonce": 15
+      },
+      "stateBefore": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 11001000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 65778943,
+            "liquid": 2000
+          }
+        },
+        "stake": 501,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 9000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 8640,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      },
+      "stateAfter": {
+        "holders": {
+          "entrant": {
+            "free": 21090400,
+            "liquid": 11001000
+          },
+          "successor/default": {
+            "free": 23122017,
+            "liquid": 8997000
+          },
+          "trader": {
+            "free": 64778943,
+            "liquid": 2677
+          }
+        },
+        "stake": 0,
+        "orders": {
+          "bids": [
+            {
+              "id": 6,
+              "maker": "entrant",
+              "price": 960,
+              "alpha": 9000
+            }
+          ],
+          "asks": [
+            {
+              "id": 5,
+              "maker": "successor/default",
+              "price": 1017,
+              "alpha": 2000
+            }
+          ]
+        },
+        "nativeBidEscrow": 8640,
+        "alphaInRestingAsks": 2000,
+        "storedAskEscrowAlpha": 2000
+      }
+    }
+  },
+  "parameters": {
+    "alphaLotGrains": 1000,
+    "nativeGrainsPerSilt": 1000000000,
+    "makerA": "entrant",
+    "makerB": "successor/default",
+    "taker": "trader",
+    "operator": "5HHPybwRSw33tRgw6bMw2q28y2mkEfLwPJ3Gxt6obkPwjEb6"
+  },
+  "cliPreviews": {
+    "buyBudgetOneBelowQuotesFewerLots": {
+      "state": "preview",
+      "operation": "Buy and stake alpha",
+      "network": "https://127.0.0.1:24947/",
+      "genesis": "0xe016f5c79474a09fb364547c8c12dcc6aa374904b12d29ca9f59926130c3be87",
+      "wallet": "trader",
+      "address": "5DjG1xKm9hy7PFVW1GnZZbfjtbvsTCE5wWBWdmgYcDxfgqCh",
+      "fee_grains": 1000000,
+      "subnet": "EDGES",
+      "quantity": "0.003999 EDGES",
+      "validator": "5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox",
+      "limit": "Up to 1017 SILT grains per lot, 4033999 SILT grains total",
+      "effect": "Spend 0.004032983 SILT on funded asks and stake the alpha",
+      "total_grains": 5032983
+    },
+    "buyTwoLevelsAtLimit": {
+      "state": "preview",
+      "operation": "Buy and stake alpha",
+      "network": "https://127.0.0.1:24947/",
+      "genesis": "0xe016f5c79474a09fb364547c8c12dcc6aa374904b12d29ca9f59926130c3be87",
+      "wallet": "trader",
+      "address": "5DjG1xKm9hy7PFVW1GnZZbfjtbvsTCE5wWBWdmgYcDxfgqCh",
+      "fee_grains": 1000000,
+      "subnet": "EDGES",
+      "quantity": "0.004 EDGES",
+      "validator": "5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox",
+      "limit": "Up to 1017 SILT grains per lot, 4034000 SILT grains total",
+      "effect": "Spend 0.004034 SILT on funded asks and stake the alpha",
+      "total_grains": 5034000
+    },
+    "sellTwoLevelsAtLimit": {
+      "state": "preview",
+      "operation": "Unstake and sell alpha",
+      "network": "https://127.0.0.1:24947/",
+      "genesis": "0xe016f5c79474a09fb364547c8c12dcc6aa374904b12d29ca9f59926130c3be87",
+      "wallet": "trader",
+      "address": "5DjG1xKm9hy7PFVW1GnZZbfjtbvsTCE5wWBWdmgYcDxfgqCh",
+      "fee_grains": 1000000,
+      "subnet": "EDGES",
+      "quantity": "0.002 EDGES",
+      "validator": "5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox",
+      "limit": "At least 965 SILT grains per lot",
+      "effect": "Sell the withdrawn alpha for an estimated 0.001945 SILT"
+    },
+    "buyOneLotWithOneGrainChange": {
+      "state": "preview",
+      "operation": "Buy and stake alpha",
+      "network": "https://127.0.0.1:24947/",
+      "genesis": "0xe016f5c79474a09fb364547c8c12dcc6aa374904b12d29ca9f59926130c3be87",
+      "wallet": "trader",
+      "address": "5DjG1xKm9hy7PFVW1GnZZbfjtbvsTCE5wWBWdmgYcDxfgqCh",
+      "fee_grains": 1000000,
+      "subnet": "EDGES",
+      "quantity": "0.000001 EDGES",
+      "validator": "5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox",
+      "limit": "Up to 1017 SILT grains per lot, 1018 SILT grains total",
+      "effect": "Spend 0.000001017 SILT on funded asks and stake the alpha",
+      "total_grains": 1001017
+    },
+    "sellAllWholeLots": {
+      "state": "preview",
+      "operation": "Unstake and sell alpha",
+      "network": "https://127.0.0.1:24947/",
+      "genesis": "0xe016f5c79474a09fb364547c8c12dcc6aa374904b12d29ca9f59926130c3be87",
+      "wallet": "trader",
+      "address": "5DjG1xKm9hy7PFVW1GnZZbfjtbvsTCE5wWBWdmgYcDxfgqCh",
+      "fee_grains": 1000000,
+      "subnet": "EDGES",
+      "quantity": "0.002001 EDGES",
+      "validator": "5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox",
+      "limit": "At least 960 SILT grains per lot",
+      "effect": "Sell the withdrawn alpha for an estimated 0.00192096 SILT",
+      "remaining_alpha": "0.000000501 EDGES",
+      "in_kind_exit": "siltcli subnet withdraw --netuid 1 5G4Y48fDB7UBzgFHPsaasjeZJP3nJezTR61GYUHivXNVgxox all -w trader"
+    }
+  },
+  "finalRedemption": {
+    "principalAtParent": 501,
+    "earnedDuringBlock": 176,
+    "paidToLiquidAlpha": 677,
+    "before": {
+      "deposited": "4001501",
+      "earned": "0",
+      "max_partial": 500,
+      "shares": "9241818780928485359616",
+      "stake": 501,
+      "withdrawn": "4001000"
+    },
+    "after": {
+      "deposited": "4001501",
+      "earned": "176",
+      "max_partial": 0,
+      "shares": "0",
+      "stake": 0,
+      "withdrawn": "4001677"
+    },
+    "epochThroughBefore": 64,
+    "epochThroughAfter": 76
+  },
+  "askEscrowStorage": {
+    "key": "0xbda5f2c280942aee81814a31abfb6142b7f4a411fa9eb77f4cf26fccad0e039393cf177eb7295ee53382a20f61038eb9144544474553",
+    "finalizedStatesChecked": 25
+  },
+  "finality": {
+    "height": 76,
+    "block": "0xdb0be1662d9a4f177218cef0a4ff3480df78e692bae718122a2c49acc18aa220",
+    "signedParent": "0x26ca5d8fb35fefcffcc8af95a05ed1302a8ac828da0ab92011e48f81a37aa1f4",
+    "prepare": {
+      "229142dce34708679e282749b64d490d588a5353efd4e7a62308769f79670577": 65,
+      "69d1bcd33ddd02f4bfb3bf589e9a6f770184034c072e000a57cc5a57e8d11424": 65,
+      "a53a3d08f3694e42deb7035d4701857511b56bab443a9efe56379f99226f42b9": 65
+    },
+    "commit": {
+      "229142dce34708679e282749b64d490d588a5353efd4e7a62308769f79670577": 65,
+      "a53a3d08f3694e42deb7035d4701857511b56bab443a9efe56379f99226f42b9": 65,
+      "69d1bcd33ddd02f4bfb3bf589e9a6f770184034c072e000a57cc5a57e8d11424": 65,
+      "27f0cf51382c56d1f3ceb4432b010a9632a2e6f9f46b262db224b10b10fd51e7": 65
+    }
+  },
+  "passed": true
+}

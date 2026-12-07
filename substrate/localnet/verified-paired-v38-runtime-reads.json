@@ -1,0 +1,88 @@
+{
+  "scope": "Read-only, pinned single finalized block per private chain",
+  "silt": {
+    "genesis": "0xa57bc7f8a106dec3fa6d155cf032a57bc41ae4f0dd64f93e385c016336fa81ef",
+    "block": "0xebd94ece18a3e46f1c60dc1a74cb02e01c38a7475fc77ac4a07b41c7c2778434",
+    "height": 119,
+    "stateRoot": "0x3176608887bc3f271afc118de17c459955724396799d5125b8bde48b3445f171",
+    "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+    "core": {
+      "specName": "silt-pq",
+      "implName": "silt-sdk",
+      "authoringVersion": 1,
+      "specVersion": 38,
+      "implVersion": 1,
+      "transactionVersion": 1,
+      "systemVersion": 2,
+      "apiCount": 13
+    },
+    "metadataVersions": [
+      14,
+      15,
+      16
+    ],
+    "defaultMetadataVersion": 14,
+    "pinnedV15Sha256": "e9f9fd99b4c5a5157407358c661a6e22a3b2f529e4140174ec9ae31039c7bdf7",
+    "unsupportedMetadata255": null,
+    "registrationCostAtoms": 1992291667,
+    "absentDelegate": null,
+    "nonceMethod": "SiltApi_account_nonce",
+    "nonces": {
+      "a1b94bd4356e3d5784ea3291d27953d5ebdeae60a156f7c6a2ff0e657cc2f2a6": {
+        "nonce": 7,
+        "wireBytes": 8
+      },
+      "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0": {
+        "nonce": 0,
+        "wireBytes": 8
+      }
+    }
+  },
+  "bittensor": {
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "block": "0xdea40775ec0a72fc18ad9186340a48800a6c6930253ecef9e343429ab7b71b39",
+    "height": 206,
+    "stateRoot": "0x178202286224e7bc206f7f0ea5d0b95c6e58aedcd85107211b259826f5b344e3",
+    "code": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+    "core": {
+      "specName": "node-subtensor",
+      "implName": "node-subtensor",
+      "authoringVersion": 1,
+      "specVersion": 499,
+      "implVersion": 1,
+      "transactionVersion": 2,
+      "systemVersion": 1,
+      "apiCount": 26
+    },
+    "metadataVersions": [
+      14,
+      15,
+      16
+    ],
+    "defaultMetadataVersion": 14,
+    "pinnedV15Sha256": "1bec88521eb25001cf3338c2d5fd2dfa5916dc49c7d954dd50a4c586b8aba213",
+    "unsupportedMetadata255": null,
+    "registrationCostAtoms": 3996805744996,
+    "absentDelegate": null,
+    "nonceMethod": "AccountNonceApi_account_nonce",
+    "nonces": {
+      "d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d": {
+        "nonce": 8,
+        "wireBytes": 4
+      },
+      "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0": {
+        "nonce": 0,
+        "wireBytes": 4
+      }
+    }
+  },
+  "upstreamMethodsCompared": [
+    "Core.version",
+    "Metadata.metadata",
+    "Metadata.metadata_at_version",
+    "Metadata.metadata_versions",
+    "SubnetRegistrationRuntimeApi.get_network_registration_cost",
+    "SubnetRegistrationRuntimeApi.get_mech_weight_delegate",
+    "AccountNonceApi.account_nonce"
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "date": "2026-12-06",
+  "scope": "Offline stopped PoW database and private SCP v42 on a single physical host.",
+  "decision": "Production SCP activation remains open.",
+  "powRelease": {
+    "keyAlgorithm": "ML-DSA-65",
+    "spkiSha256": "f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f",
+    "releaseManifestSha256": "3aff432a4f2cf5aa44534733958d4bd6a9f64cafaa387625e50755d1b137b820",
+    "rawSpecSha256": "39d5a1a2cc7bbf0c27b4b3ac5940b21222399ed8b44032ab8e70d9381a6622a3",
+    "originalSpecId": "silt-mainnet",
+    "chainType": "Live"
+  },
+  "stoppedArchive": {
+    "bodyTrie": {
+      "rootsVerified": 27884,
+      "uniqueV0": 0,
+      "uniqueV1": 27883
+    },
+    "through": 27883,
+    "tip": "0x36d9bb81717d702c53ddba4a224ebde803afcaa1b11de8715dada1e7de27b410",
+    "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "prefixThrough": 27591,
+    "canonicalHashSequenceSha256": "0f8c04162918495ad1bb3c7de9a2604730d5b4e3a78f4151b10310349b01eee9",
+    "headersVerified": 27884,
+    "archivedExtrinsics": 27884,
+    "tipStateRoot": "0x524fcf1ea134cbcf98d087f27d79d603d32d822e1627c7c76edf82ddd2017005",
+    "scope": "Stopped copy. Complete bodies exported, extrinsics roots, header hashes and ancestry checked. No live tip query."
+  },
+  "laterPreviouslyRecordedCheckpoint": {
+    "verifiedAt": "2026-12-05T20:37:09.652Z",
+    "commonHeight": 27960,
+    "commonHash": "0x6edf3f621681383e38b4dc4506478519865751a020c252a2bb96b9f6c06a9343"
+  },
+  "offlineLiveSpecStart": {
+    "exit": 1,
+    "network": "none",
+    "chainType": "Live",
+    "chainId": "silt-mainnet",
+    "error": "SCP is restricted to the private local chain"
+  },
+  "oneHostAutonomousOutage": {
+    "scope": "private local OS namespaces on one physical host",
+    "runtimeVersion": 42,
+    "runtimeSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+    "sdkNodeSha256": "468032b774dbcf5b310ccb3e76279610100957d0edd1d274149a0481dcf96cf4",
+    "signerSha256": "239daaf1cb82c83d653368c40e040a507e6ab4b1f8b927f7da13e3e1c8fc3e3c",
+    "quorum": "3/4",
+    "transport": "TLSv1.3 / ML-DSA-65 / X25519MLKEM768",
+    "agreedHash": "0x9cb04ad4241e278393dff6b0429499d0a564f153a9f4e817929e496c477ae36b",
+    "agreedHeight": 400008,
+    "localSdkHashes": [
+      "0x9cb04ad4241e278393dff6b0429499d0a564f153a9f4e817929e496c477ae36b",
+      "0x9cb04ad4241e278393dff6b0429499d0a564f153a9f4e817929e496c477ae36b",
+      "0x9cb04ad4241e278393dff6b0429499d0a564f153a9f4e817929e496c477ae36b",
+      "0x9cb04ad4241e278393dff6b0429499d0a564f153a9f4e817929e496c477ae36b"
+    ],
+    "interruptedAfter": 400004,
+    "returningOperator": "v3",
+    "authoredBy": [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "attendance": {
+      "remoteWitnesses": 3,
+      "certifiedReceipts": 65,
+      "acksPerReceipt": 3,
+      "parentHeight": 400002,
+      "parentHash": "0xf89f08f8a676635a17ac8dce237a19f17626fef723d4010fc4071e59f08c675c",
+      "blocks": [
+        "0xd690f2e3267d9bd7defa5bc24bd693cbbe6b57d913b31bd58bb6ae61ea81eb69",
+        "0x28fdee4bd776fac5682f9e05ba224ced0c8e7fcc70b4a0abccfbe7aab8d9efaf"
+      ],
+      "paidWallets": 65,
+      "pages": [
+        64,
+        1
+      ],
+      "escrowGrains": 250100000,
+      "paidGrains": 250100000
+    }
+  },
+  "oneHostWitnessFencing": {
+    "scope": "two local Linux container hosts, network disabled, one exclusive surviving witness",
+    "linuxSignerSha256": "239daaf1cb82c83d653368c40e040a507e6ab4b1f8b927f7da13e3e1c8fc3e3c",
+    "restoredHeight": 400000,
+    "pendingHeight": 400001,
+    "restoredPending": "3333333333333333333333333333333333333333333333333333333333333333",
+    "concurrentOwnerRejected": true,
+    "missingWitnessRejected": true,
+    "conflictingRestartRejected": true,
+    "resumedOriginalVote": true
+  },
+  "scheduledKeys": {
+    "receipt": "verified-v42-quorum-rotations.json",
+    "wasmVersion": 42,
+    "nodeSha256": "468032b774dbcf5b310ccb3e76279610100957d0edd1d274149a0481dcf96cf4",
+    "runtimeWasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+    "unassignedGrains": {
+      "400001": 0,
+      "400002": 0,
+      "400003": 250100000,
+      "400004": 250100000
+    },
+    "missedParent": 400002,
+    "resumedParent": 400003,
+    "resumedCreditGrains": 250000000
+  },
+  "attendanceLoad": "verified-v42-attendance-capacity.json",
+  "transferComparison": "verified-v42-exchange-transfers.json",
+  "open": [
+    "Production Live-spec node, runtime, operator approval and wallet trust path with an agreed activation height",
+    "Full canonical chain through the authorized terminal PoW block",
+    "Autonomous multi-generation outage and attendance soak across independently administered physical hosts",
+    "Real operator quorum approvals"
+  ],
+  "archiveNegativeControl": {
+    "height": 1,
+    "mutation": "one byte in archived body",
+    "outcome": "rejected by ordered trie root verifier"
+  },
+  "commandCoverage": {
+    "standaloneSiltExecuted": 219,
+    "comparableStockExecuted": 298,
+    "comparableStockWithPairedOutcome": 280,
+    "comparableStockWithUnmatchedBehavior": 18,
+    "sharedSpellingsWithPairedOutcome": 75,
+    "ledger": "../parity_catalog/silt42-command-audit.json",
+    "literalGaps": "../parity_catalog/silt42-unpaired-command-spellings.json"
+  },
+  "privateCliFixture": {
+    "commands": 38,
+    "genesis": "0x19edf3bc3b1a52d73d0aa40e07d1f486d9e83c02b9979981c002af20983e009e",
+    "quorum": "3/4",
+    "verifiedBySdkNodes": 4,
+    "rpcOriginSha256": "0dff810c5c1016ce7fe0cd88b1134db7a00fd8aec94b707da0b6899c4f1f8224",
+    "rpcClientSha256": "7f591620535f78ac1cd7fe8e50d2d36c37b43a355cce37c529eba0d4aa3cb9b0",
+    "walletSha256": "720d0b7586a29d50c9c08d773dba66e986a648749ef68cce820304953b6e750e"
+  }
+}

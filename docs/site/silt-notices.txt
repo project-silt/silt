@@ -1,0 +1,34 @@
+Silt
+Copyright 2026 Silt contributors
+
+The original Silt source code and documentation are licensed under the Apache
+License, Version 2.0. A copy is provided in LICENSE.
+
+Third-party components
+
+The operator image backports the CPython HTTP client change GH-150752 from
+upstream commit 2eb2af805c156ca52b316bb4ced5e0ab3971d0ae. The Python
+Software Foundation license and notices accompany the patch in
+packages/silt-testnet/patches/LICENSE-Python.
+
+Silt uses the Polkadot SDK, including Substrate, developed by Parity
+Technologies (UK) Ltd. and other contributors. SDK crates have individual
+licenses. For example, sp-runtime, frame-support and sp-npos-elections use
+Apache-2.0. The node links sc-service under GPL-3.0-or-later WITH
+Classpath-exception-2.0.
+
+The Linux SDK node also depends on option-ext and webpki-roots, each under
+MPL-2.0. The optional RandomX benchmark uses RandomX under BSD-3-Clause.
+Its Docker build installs the upstream license alongside the benchmark tools.
+
+For each Rust target, the corresponding Cargo.lock identifies pinned
+dependencies. Each upstream package supplies its own license terms and
+attribution. When redistributing a compiled node, wallet, runtime or image,
+include the licenses and attribution required for the components it contains
+and make covered source code available as their licenses require.
+
+The subnet epoch implementation and its numerical fixtures adapt algorithms
+and examples from RaoFoundation/subtensor, revision
+24e1fc7b12ea7ce9d390925dac602ba961997824 (Apache License 2.0).
+The fixed-point exponential calculation adapts substrate-fixed's
+transcendental::exp (Alain Brenzikofer, 2019; Apache License 2.0).

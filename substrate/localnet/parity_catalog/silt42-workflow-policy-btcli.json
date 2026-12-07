@@ -1,0 +1,2365 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "cli": "11.3.8",
+  "commands": {
+    "w new-hotkey": {
+      "command": [
+        "w",
+        "new-hotkey",
+        "--wallet-hotkey",
+        "extra0"
+      ],
+      "kind": "local",
+      "publicHotkey": "5D2m3AxHynpLLptmts7sZHtKu83CzMXUPZYkZKwSrwxeefoC"
+    },
+    "w new_hotkey": {
+      "command": [
+        "w",
+        "new_hotkey",
+        "--wallet-hotkey",
+        "extra1"
+      ],
+      "kind": "local",
+      "publicHotkey": "5FvnrT19vQdBGHyh3GVrL79N4n9pW65idXKHFeScDGUgKDHK"
+    },
+    "wallet new-hotkey": {
+      "command": [
+        "wallet",
+        "new-hotkey",
+        "--wallet-hotkey",
+        "extra2"
+      ],
+      "kind": "local",
+      "publicHotkey": "5HeGTBnVkrtuSiFGCYtcTRMNcRF5mP818xfAeanAGcP5Qq3z"
+    },
+    "wallet new_hotkey": {
+      "command": [
+        "wallet",
+        "new_hotkey",
+        "--wallet-hotkey",
+        "extra3"
+      ],
+      "kind": "local",
+      "publicHotkey": "5CMip7XcnQes4Ktx4Bo3AiRDeymjVTkVexiQF8B3GFJVnsz4"
+    },
+    "wallets new-hotkey": {
+      "command": [
+        "wallets",
+        "new-hotkey",
+        "--wallet-hotkey",
+        "extra4"
+      ],
+      "kind": "local",
+      "publicHotkey": "5CD3DyPPsm5o8sUfjuiMc9ZeCPiH9HrhSXCWbETURRus8AaN"
+    },
+    "wallets new_hotkey": {
+      "command": [
+        "wallets",
+        "new_hotkey",
+        "--wallet-hotkey",
+        "extra5"
+      ],
+      "kind": "local",
+      "publicHotkey": "5DVH2jYSqxoPtcze69iYbhB49QmLvXvz2dUrnTQYkjTvScu7"
+    },
+    "st child set": {
+      "command": [
+        "st",
+        "child",
+        "set",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[0.25, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 109,
+      "hash": "0xf739bc98bd5301ec263ada55d8aa210e9b408f53a886611bfe0f82c633ec9a3f",
+      "index": "109-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            124,
+            [
+              [
+                4611686018427387904,
+                "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              ]
+            ]
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [],
+        "pending": [
+          [],
+          0
+        ]
+      },
+      "after": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          124
+        ]
+      }
+    },
+    "st children set": {
+      "command": [
+        "st",
+        "children",
+        "set",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[0.25, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 120,
+      "hash": "0x20f94ba86455a44d1cd7762e0bb21387047aa8c6ffb7218ce0dc151456a51d24",
+      "index": "120-0003",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x40000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          124
+        ]
+      },
+      "after": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          124
+        ]
+      },
+      "reason": "{'message': 'Default transaction rate limit exceeded.', 'name': 'TxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': 'An owner or admin transaction (e.g. `set_children`, tempo or hyperparameter updates, setting the owner hotkey) was repeated within its rate-limit window for that key and subnet, or the oracle fed the TAO/USD price twice in one block. Check when the same transaction type last succeeded and wait for the limit to pass.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TxRateLimitExceeded'}"
+    },
+    "stake child set": {
+      "command": [
+        "stake",
+        "child",
+        "set",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[0.25, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 129,
+      "hash": "0x42d6464931fe844303b5a8d52c0e33b4b87e7d83e556bae5c934d75a1a7fcf4d",
+      "index": "129-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            144,
+            [
+              [
+                4611686018427387904,
+                "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              ]
+            ]
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          124
+        ]
+      },
+      "after": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          144
+        ]
+      }
+    },
+    "stake children set": {
+      "command": [
+        "stake",
+        "children",
+        "set",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[0.25, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 136,
+      "hash": "0xd4b99057b6edf56198601fc876ce9e48629aa98544ca27afb1ca24bcb7226649",
+      "index": "136-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x40000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          144
+        ]
+      },
+      "after": {
+        "active": [],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          144
+        ]
+      },
+      "reason": "{'message': 'Default transaction rate limit exceeded.', 'name': 'TxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': 'An owner or admin transaction (e.g. `set_children`, tempo or hyperparameter updates, setting the owner hotkey) was repeated within its rate-limit window for that key and subnet, or the oracle fed the TAO/USD price twice in one block. Check when the same transaction type last succeeded and wait for the limit to pass.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TxRateLimitExceeded'}"
+    },
+    "tx set-children": {
+      "command": [
+        "tx",
+        "set-children",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[0.25, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 147,
+      "hash": "0x12a04eb671ac1db667d92989fea7195954371665aaaee45cad6d9c6ed843c699",
+      "index": "147-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            162,
+            [
+              [
+                4611686018427387904,
+                "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              ]
+            ]
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          0
+        ]
+      },
+      "after": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          162
+        ]
+      }
+    },
+    "tx set_children": {
+      "command": [
+        "tx",
+        "set_children",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "--children",
+        "[[0.25, \"5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw\"]]"
+      ],
+      "height": 158,
+      "hash": "0x2fd3945ed85975a2bbf5c0212aab4455d07fd14b0a546116d530223f3942c50c",
+      "index": "158-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231045,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231045
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231045,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x40000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          162
+        ]
+      },
+      "after": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          162
+        ]
+      },
+      "reason": "{'message': 'Default transaction rate limit exceeded.', 'name': 'TxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': 'An owner or admin transaction (e.g. `set_children`, tempo or hyperparameter updates, setting the owner hotkey) was repeated within its rate-limit window for that key and subnet, or the oracle fed the TAO/USD price twice in one block. Check when the same transaction type last succeeded and wait for the limit to pass.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TxRateLimitExceeded'}"
+    },
+    "st child revoke": {
+      "command": [
+        "st",
+        "child",
+        "revoke",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "height": 167,
+      "hash": "0xd0ebc68c3c39f0c5d035462a000ede28791f08d4e5b50602c171a7143aaba46e",
+      "index": "167-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231025,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231025
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            182,
+            []
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231025,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [
+            [
+              4611686018427387904,
+              "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+            ]
+          ],
+          162
+        ]
+      },
+      "after": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          182
+        ]
+      }
+    },
+    "st children revoke": {
+      "command": [
+        "st",
+        "children",
+        "revoke",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "height": 176,
+      "hash": "0x7c8147434037fd5df3a8d182e0d525070004cc461893c8757d89d5a53df66e35",
+      "index": "176-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231025,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231025
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231025,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x40000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          182
+        ]
+      },
+      "after": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          182
+        ]
+      },
+      "reason": "{'message': 'Default transaction rate limit exceeded.', 'name': 'TxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': 'An owner or admin transaction (e.g. `set_children`, tempo or hyperparameter updates, setting the owner hotkey) was repeated within its rate-limit window for that key and subnet, or the oracle fed the TAO/USD price twice in one block. Check when the same transaction type last succeeded and wait for the limit to pass.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TxRateLimitExceeded'}"
+    },
+    "stake child revoke": {
+      "command": [
+        "stake",
+        "child",
+        "revoke",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "height": 185,
+      "hash": "0xd7d3cdb9a271f2506b9a4904dbbd263840de3d0d09e179f88db4f53ad2133ea1",
+      "index": "185-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231025,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231025
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "SetChildrenScheduled",
+          "fields": [
+            "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+            2,
+            200,
+            []
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231025,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          182
+        ]
+      },
+      "after": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          200
+        ]
+      }
+    },
+    "stake children revoke": {
+      "command": [
+        "stake",
+        "children",
+        "revoke",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "height": 194,
+      "hash": "0x9fa3886e7d9d7e6532886421ccb7a478df2488205522f8b2a1de6026551129e5",
+      "index": "194-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_children",
+          "index": "0x0743"
+        }
+      ],
+      "feeRao": 231025,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 231025
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 231025,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x40000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 923817572,
+                "proof_size": 14149
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          200
+        ]
+      },
+      "after": {
+        "active": [
+          [
+            4611686018427387904,
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+          ]
+        ],
+        "pending": [
+          [],
+          200
+        ]
+      },
+      "reason": "{'message': 'Default transaction rate limit exceeded.', 'name': 'TxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': 'An owner or admin transaction (e.g. `set_children`, tempo or hyperparameter updates, setting the owner hotkey) was repeated within its rate-limit window for that key and subnet, or the oracle fed the TAO/USD price twice in one block. Check when the same transaction type last succeeded and wait for the limit to pass.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TxRateLimitExceeded'}"
+    },
+    "st child take": {
+      "command": [
+        "st",
+        "child",
+        "take",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 203,
+      "hash": "0x2421f3aa0d4007c80d0eee9de1c05e51474f94e4a185d92a509b95061ca45a08",
+      "index": "203-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_childkey_take",
+          "index": "0x074b"
+        }
+      ],
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 0,
+      "after": 1966
+    },
+    "st children take": {
+      "command": [
+        "st",
+        "children",
+        "take",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 212,
+      "hash": "0xeeb58ace373c6cdf8b6f928f593f79a05ae28758a106dc488a86bfacf9cbf25d",
+      "index": "212-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_childkey_take",
+          "index": "0x074b"
+        }
+      ],
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1966,
+      "after": 1966
+    },
+    "stake child take": {
+      "command": [
+        "stake",
+        "child",
+        "take",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 225,
+      "hash": "0x3ed43d610f9cd3165fdb4648aa7bac5fceea8748b112eaf1c2157411014d7db6",
+      "index": "225-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_childkey_take",
+          "index": "0x074b"
+        }
+      ],
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1966,
+      "after": 1966
+    },
+    "stake children take": {
+      "command": [
+        "stake",
+        "children",
+        "take",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 236,
+      "hash": "0x0a65fd801bb96d44a6f2ceb210a2d6589be3c2a1c561f5d604efbb36cbed4797",
+      "index": "236-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_childkey_take",
+          "index": "0x074b"
+        }
+      ],
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1966,
+      "after": 1966
+    },
+    "tx set-childkey-take": {
+      "command": [
+        "tx",
+        "set-childkey-take",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 247,
+      "hash": "0xfb40c98208a8258e2d4c964002eda15f4b9060a3b1f8ad2005a4cd054c037b51",
+      "index": "247-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_childkey_take",
+          "index": "0x074b"
+        }
+      ],
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1966,
+      "after": 1966
+    },
+    "tx set_childkey_take": {
+      "command": [
+        "tx",
+        "set_childkey_take",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 258,
+      "hash": "0x51637ad7936860181c84c27d9d3194ef60f4787282949ba0d2a2b38bc29103a4",
+      "index": "258-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.set_childkey_take",
+          "index": "0x074b"
+        }
+      ],
+      "feeRao": 167861,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167861
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "ChildKeyTakeSet",
+          "fields": [
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167861,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 8696
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1966,
+      "after": 1966
+    },
+    "hparams set-take": {
+      "command": [
+        "hparams",
+        "set-take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.05"
+      ],
+      "height": 267,
+      "hash": "0x7c10e3e011998a4818ddca58df21576939fda93932455865f247439c94f25f26",
+      "index": "267-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.decrease_take",
+          "index": "0x0741"
+        }
+      ],
+      "feeRao": 154610,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 154610
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "TakeDecreased",
+          "fields": [
+            "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            3277
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 154610,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 618157000,
+                "proof_size": 12679
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "after": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.05000381475547418,
+        "take_u16": 3277,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "hparams set_take": {
+      "command": [
+        "hparams",
+        "set_take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.05"
+      ],
+      "kind": "refusal",
+      "reason": "delegate take is already 3277/65535; nothing to change",
+      "fromHeight": 268,
+      "throughHeight": 268
+    },
+    "su set-take": {
+      "command": [
+        "su",
+        "set-take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.05"
+      ],
+      "kind": "refusal",
+      "reason": "delegate take is already 3277/65535; nothing to change",
+      "fromHeight": 268,
+      "throughHeight": 272
+    },
+    "su set_take": {
+      "command": [
+        "su",
+        "set_take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.05"
+      ],
+      "kind": "refusal",
+      "reason": "delegate take is already 3277/65535; nothing to change",
+      "fromHeight": 272,
+      "throughHeight": 272
+    },
+    "sudo set-take": {
+      "command": [
+        "sudo",
+        "set-take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.05"
+      ],
+      "kind": "refusal",
+      "reason": "delegate take is already 3277/65535; nothing to change",
+      "fromHeight": 272,
+      "throughHeight": 277
+    },
+    "sudo set_take": {
+      "command": [
+        "sudo",
+        "set_take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.05"
+      ],
+      "kind": "refusal",
+      "reason": "delegate take is already 3277/65535; nothing to change",
+      "fromHeight": 277,
+      "throughHeight": 277
+    },
+    "tx set-take": {
+      "command": [
+        "tx",
+        "set-take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.04"
+      ],
+      "height": 286,
+      "hash": "0xc239975373db5de250467f23d858bece7fdba85e1c2bef3bf33de25ca23f03a2",
+      "index": "286-0003",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.decrease_take",
+          "index": "0x0741"
+        }
+      ],
+      "feeRao": 154610,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 154610
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "TakeDecreased",
+          "fields": [
+            "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            2621
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 154610,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 618157000,
+                "proof_size": 12679
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.05000381475547418,
+        "take_u16": 3277,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "after": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.03999389639124132,
+        "take_u16": 2621,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "tx set_take": {
+      "command": [
+        "tx",
+        "set_take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.04"
+      ],
+      "kind": "refusal",
+      "reason": "delegate take is already 2621/65535; nothing to change",
+      "fromHeight": 290,
+      "throughHeight": 290
+    },
+    "tx decrease-take": {
+      "command": [
+        "tx",
+        "decrease-take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 300,
+      "hash": "0x1d28ab6045dd0ff39cd49e147131eaf63b07aadc9286c2afb68bf46851f3982e",
+      "index": "300-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.decrease_take",
+          "index": "0x0741"
+        }
+      ],
+      "feeRao": 154610,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 154610
+          }
+        },
+        {
+          "module": "SubtensorModule",
+          "name": "TakeDecreased",
+          "fields": [
+            "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+            1966
+          ]
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 154610,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 618157000,
+                "proof_size": 12679
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.03999389639124132,
+        "take_u16": 2621,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "after": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "tx decrease_take": {
+      "command": [
+        "tx",
+        "decrease_take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.03"
+      ],
+      "height": 312,
+      "hash": "0xe848c8554d0705980063674f00d8595f7acbed3a54dc44909d73f06afc08f4e5",
+      "index": "312-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.decrease_take",
+          "index": "0x0741"
+        }
+      ],
+      "feeRao": 154610,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 154610
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 154610,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x31000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 618157000,
+                "proof_size": 12679
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "after": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "reason": "{'message': 'Delegate take is too low.', 'name': 'DelegateTakeTooLow', 'code': 'invalid_argument', 'remediation': 'check the argument values against the operation schema', 'description': \"The `take` argument was below the `MinDelegateTake` minimum, or `increase_take`/`decrease_take` was not strictly increasing/decreasing relative to the current take. Check the hotkey's current take in the `Delegates` storage and the `MinDelegateTake` storage item.\", 'docs_url': 'https://www.bittensor.com/docs/errors/chain/DelegateTakeTooLow'}"
+    },
+    "tx increase-take": {
+      "command": [
+        "tx",
+        "increase-take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.06"
+      ],
+      "height": 324,
+      "hash": "0x3aa93f714353e7ac20a32d128923ee4f7ca4a3bdd914bf1a66a7bb55ff20d5c0",
+      "index": "324-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.increase_take",
+          "index": "0x0742"
+        }
+      ],
+      "feeRao": 167860,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167860
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167860,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x22000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 12772
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "after": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "reason": "{'message': 'A transactor exceeded the rate limit for delegate transaction.', 'name': 'DelegateTxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': \"The delegate changed its take again before the per-hotkey take-change rate limit elapsed. Compare blocks since the hotkey's last take transaction against the `TxDelegateTakeRateLimit` storage item and retry later.\", 'docs_url': 'https://www.bittensor.com/docs/errors/chain/DelegateTxRateLimitExceeded'}"
+    },
+    "tx increase_take": {
+      "command": [
+        "tx",
+        "increase_take",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "--take",
+        "0.06"
+      ],
+      "height": 333,
+      "hash": "0x66dff97b7e91bdaf5f26d54901f15b3f686723a9ab4a345e19af19fad873c14f",
+      "index": "333-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.increase_take",
+          "index": "0x0742"
+        }
+      ],
+      "feeRao": 167860,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 167860
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 167860,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x22000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 671157000,
+                "proof_size": 12772
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "after": {
+        "hotkey": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw",
+        "take": 0.029999237048905166,
+        "take_u16": 1966,
+        "min": 0.0,
+        "max": 0.179995422293431
+      },
+      "reason": "{'message': 'A transactor exceeded the rate limit for delegate transaction.', 'name': 'DelegateTxRateLimitExceeded', 'code': 'rate_limited', 'remediation': 'wait for the rate-limit window to pass, then retry', 'description': \"The delegate changed its take again before the per-hotkey take-change rate limit elapsed. Compare blocks since the hotkey's last take transaction against the `TxDelegateTakeRateLimit` storage item and retry later.\", 'docs_url': 'https://www.bittensor.com/docs/errors/chain/DelegateTxRateLimitExceeded'}"
+    },
+    "tx set-mechanism-count": {
+      "command": [
+        "tx",
+        "set-mechanism-count",
+        "--netuid",
+        "2",
+        "--mechanism-count",
+        "2"
+      ],
+      "height": 340,
+      "hash": "0xc2b2af1c30dfa8587ae5d8688898d023617c5c7bd336431c8139d6fe48c40e7f",
+      "index": "340-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_mechanism_count",
+          "index": "0x134c"
+        }
+      ],
+      "feeRao": 317786,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 317786
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 317786,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x7d000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1270925000,
+                "proof_size": 8795
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1,
+      "after": 1,
+      "reason": "{'message': 'The maximum allowed UIDs times mechanism count should not exceed 256.', 'name': 'TooManyUIDsPerMechanism', 'code': 'limit_exceeded', 'remediation': 'a chain-side capacity limit was hit; reduce the size or count of the request', 'description': 'The requested subnet UID capacity exceeds its consensus limit. Null consensus allows `MaxAllowedUids` up to 2500 independently of mechanism count. Yuma consensus requires max UIDs times mechanism count to remain at most 256. Reduce `MaxAllowedUids`, reduce the mechanism count on Yuma, or switch to a consensus mode that supports the capacity.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TooManyUIDsPerMechanism'}"
+    },
+    "tx set_mechanism_count": {
+      "command": [
+        "tx",
+        "set_mechanism_count",
+        "--netuid",
+        "2",
+        "--mechanism-count",
+        "2"
+      ],
+      "height": 351,
+      "hash": "0xc85f17b6225a82b1ae7bf1354d33513efd2094d8303157052423f2b5ce094a00",
+      "index": "351-0002",
+      "success": false,
+      "dispatch": [
+        {
+          "call": "AdminUtils.sudo_set_mechanism_count",
+          "index": "0x134c"
+        }
+      ],
+      "feeRao": 317786,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 317786
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "actual_fee": 317786,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicFailed",
+          "fields": {
+            "dispatch_error": {
+              "Module": {
+                "index": 7,
+                "error": "0x7d000000"
+              }
+            },
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 1270925000,
+                "proof_size": 8795
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ],
+      "before": 1,
+      "after": 1,
+      "reason": "{'message': 'The maximum allowed UIDs times mechanism count should not exceed 256.', 'name': 'TooManyUIDsPerMechanism', 'code': 'limit_exceeded', 'remediation': 'a chain-side capacity limit was hit; reduce the size or count of the request', 'description': 'The requested subnet UID capacity exceeds its consensus limit. Null consensus allows `MaxAllowedUids` up to 2500 independently of mechanism count. Yuma consensus requires max UIDs times mechanism count to remain at most 256. Reduce `MaxAllowedUids`, reduce the mechanism count on Yuma, or switch to a consensus mode that supports the capacity.', 'docs_url': 'https://www.bittensor.com/docs/errors/chain/TooManyUIDsPerMechanism'}"
+    },
+    "tx associate-hotkey": {
+      "command": [
+        "tx",
+        "associate-hotkey",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      ],
+      "height": 362,
+      "hash": "0xdec54ccf80e2726df1170d76498869e984503f5372cb670ad9566d3cbe5339d0",
+      "index": "362-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.try_associate_hotkey",
+          "index": "0x075b"
+        }
+      ],
+      "feeRao": 157859,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 157859
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 157859,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 631157000,
+                "proof_size": 22401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    },
+    "tx associate_hotkey": {
+      "command": [
+        "tx",
+        "associate_hotkey",
+        "--hotkey",
+        "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+      ],
+      "height": 371,
+      "hash": "0xf787fc08fc3a7ddce669079227cb7319c958a66ccf7cd6a697e70645e49f43ef",
+      "index": "371-0002",
+      "success": true,
+      "dispatch": [
+        {
+          "call": "SubtensorModule.try_associate_hotkey",
+          "index": "0x075b"
+        }
+      ],
+      "feeRao": 157859,
+      "events": [
+        {
+          "module": "Balances",
+          "name": "Withdraw",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 157859
+          }
+        },
+        {
+          "module": "Balances",
+          "name": "Deposit",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "amount": 0
+          }
+        },
+        {
+          "module": "TransactionPayment",
+          "name": "TransactionFeePaid",
+          "fields": {
+            "who": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "actual_fee": 157859,
+            "tip": 0
+          }
+        },
+        {
+          "module": "System",
+          "name": "ExtrinsicSuccess",
+          "fields": {
+            "dispatch_info": {
+              "weight": {
+                "ref_time": 631157000,
+                "proof_size": 22401
+              },
+              "class": "Normal",
+              "pays_fee": "Yes"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "netuid": 2,
+  "section": "policy",
+  "complete": true
+}

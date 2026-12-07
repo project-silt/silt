@@ -1,0 +1,141 @@
+{
+  "genesis": "0x3ee15f2b1ddf96ad293ca299596c51430384619db7c911c4a1bd2aa0749cbd00",
+  "cadenceWhilePlacing": {
+    "elapsedSeconds": 426.645,
+    "pairsObserved": 127,
+    "newHeadsObserved": 128,
+    "meanSeconds": 3.333,
+    "p95Seconds": 3.641,
+    "maxSeconds": 3.678,
+    "pollSeconds": 0.2
+  },
+  "seedTransactionsSha256": "07ef73ceafb23a609d1d6673c74539edff7ded510c349937b95fc2b6773ec2f4",
+  "before": {
+    "height": 179,
+    "block": "0xa379a2e0dca8d8ef7e3ff93e171495695e9ceb8b9b5edce89b5725f072d0a2fe"
+  },
+  "better": {
+    "height": 182,
+    "block": "0xfff27268bfac4b852bc23a80315592963ae21c3a6f4d60bc4bf5ac2aa42b6f08",
+    "transaction": "d923c98ba1fc4a153d8bf90a62504409fd41df46b24c5857917a56907efd158d"
+  },
+  "priority": {
+    "height": 183,
+    "block": "0x6ca9c78ed99dbe2d4efa7378a881a2ece80e5778cf1e041819ba448e068df2d5",
+    "transaction": "369f132990899287533597e18f28d80240780fe69997b89e726181fa5295dbc6"
+  },
+  "fill": {
+    "height": 186,
+    "block": "0xa61aa707681b7233c11f47d4f89ddb29de6bd4163eccd73ffc47f7c3be27b114",
+    "transaction": "747e98d34029733d8942df157e61f2b7b9ca60aeda008f4c4f0e8b2cf19e767b"
+  },
+  "cancel": {
+    "height": 187,
+    "block": "0x44ce9f60ee798079285cec822ef7e013a7d62729bf1d799a0dacedbd6666d300",
+    "transaction": "71e20e27477715b3e37fbdcb828d68adc9e0b646b0e4cc1afd48ac49650b0a53"
+  },
+  "verified": {
+    "firstMakerAtNewPrice": 1025,
+    "preservedOldOrders": 1024,
+    "simultaneousBids": 1026,
+    "pageSize": 64,
+    "verifiedCheckpoints": 5,
+    "buyerAlphaGrains": 1000,
+    "finalBidCollateralGrains": 3073
+  },
+  "observer": {
+    "firstMakerAtNewPrice": 1025,
+    "preservedOldOrders": 1024,
+    "simultaneousBids": 1026,
+    "pageSize": 64,
+    "verifiedCheckpoints": 5,
+    "buyerAlphaGrains": 1000,
+    "finalBidCollateralGrains": 3073
+  },
+  "wallet": {
+    "runtime": 22,
+    "block": "0x6ca9c78ed99dbe2d4efa7378a881a2ece80e5778cf1e041819ba448e068df2d5",
+    "decodedBy": [
+      "Silt popup",
+      "Silt Talisman fork"
+    ],
+    "totalBids": 1026,
+    "shownOnFirstPage": 16,
+    "firstBidOnNextPage": 15,
+    "firstOwnOrderOnNextPage": 17,
+    "reviewedCancellationId": 1024
+  },
+  "marketStorageAtPeak": {
+    "Books": {
+      "records": 0,
+      "keyBytes": 0,
+      "valueBytes": 0
+    },
+    "BookState": {
+      "records": 1,
+      "keyBytes": 54,
+      "valueBytes": 32
+    },
+    "OrderPages": {
+      "records": 34,
+      "keyBytes": 2414,
+      "valueBytes": 57490
+    },
+    "ById": {
+      "records": 1026,
+      "keyBytes": 63612,
+      "valueBytes": 9234
+    },
+    "ByOwner": {
+      "records": 1026,
+      "keyBytes": 96444,
+      "valueBytes": 9234
+    }
+  },
+  "runtimeVersion": 22,
+  "image": "sha256:91cba707af5c4a8e7eb2d78234fc8d1597136a147004775230c3fcfb0c89781c",
+  "runtimeWasmSha256": "01f9f48cd8b1d6175c1a39cf72bc5ab750edbb6a2e7615842060c7a38d09a56a",
+  "market": "DEPTH/SILT",
+  "final": {
+    "height": 187,
+    "hash": "0x44ce9f60ee798079285cec822ef7e013a7d62729bf1d799a0dacedbd6666d300",
+    "nodes": 5,
+    "stateRoot": "0x1d4b4ab5f2c26dbfa54792300d80f1e69449246dcbf5d7518edc7ff611820a48"
+  },
+  "custody": {
+    "height": 187,
+    "block": "0x44ce9f60ee798079285cec822ef7e013a7d62729bf1d799a0dacedbd6666d300",
+    "state_root": "0x1d4b4ab5f2c26dbfa54792300d80f1e69449246dcbf5d7518edc7ff611820a48",
+    "pow_issued": 8000000000,
+    "pos_issued": 38750000000,
+    "burned": 1000000000,
+    "existing": 45750000000,
+    "custody": {
+      "liquid": 45149996927,
+      "bonded": 600000000,
+      "nominated": 0,
+      "immature": 0,
+      "unbonding": 0,
+      "bids": 3073,
+      "service_reserves": 0,
+      "fee_grants": 0,
+      "reward_purchases": 0
+    },
+    "subnets": {
+      "DEPTH": {
+        "issued": 250000000,
+        "lot": 1000,
+        "tasks": 0,
+        "liquid": 250000000,
+        "asks": 0,
+        "services": 0,
+        "staked": 0,
+        "burned": 0,
+        "circulating": 250000000
+      }
+    }
+  },
+  "totalRawMarketKeyAndValueBytes": 238514,
+  "reportSha256": "8f9c888093f29829ffe17d1dd8f98a280e793b4fa7eabcff918918b1f6e73ed6",
+  "scope": "Four validators and an independently synced observer with separate disk-backed databases on one Docker host. The storage count covers the encoded keys and values of five market maps at peak. It excludes trie nodes, history and storage shared with other operations."
+}

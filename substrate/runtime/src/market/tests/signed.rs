@@ -163,7 +163,7 @@ fn competing_signed_fees_then_quoted_invoice_settle_once_on_pos_history() {
                 amount: 1_000_000,
             }));
         }
-        setup.push(maker(&vec, Side::Buy, 500_000, 2_000));
+        setup.push(maker(&vec, Side::Buy, 500_000, BASE_FEE / 500));
         setup.push(maker(&vec, Side::Buy, 2_000, 20));
         tip.transactions(owner_actions(&owner, setup)).unwrap();
         assert!(
@@ -181,7 +181,7 @@ fn competing_signed_fees_then_quoted_invoice_settle_once_on_pos_history() {
         });
         let limits = BookFee {
             asset: vec.clone(),
-            min_price: 2000,
+            min_price: BASE_FEE / 500,
             max_tokens: 500_000,
             max_change: Some(0),
             valid_until: 19,
@@ -236,7 +236,7 @@ fn competing_signed_fees_then_quoted_invoice_settle_once_on_pos_history() {
         let mut child = owner_actions(
             &owner,
             vec![
-                maker(&vec, Side::Buy, 500_000, 2_000),
+                maker(&vec, Side::Buy, 500_000, BASE_FEE / 500),
                 maker(&edit, Side::Sell, 20, 3),
                 maker(&edit, Side::Sell, 20, 5),
             ],

@@ -1,0 +1,128 @@
+{
+  "scope": "Disposable single-validator personal localnet; v11 image identical to the persistent chain; two locally generated wallets.",
+  "image": "sha256:62c2b4cc70f76b9af553d304dba63022349c7c2f67883bf446fb92b514dde3ad",
+  "genesis": "0x7bcbaee2b38dd1f6ef5913cd1a6e02721569b7a1acdb16f9d088bec3aaef1328",
+  "operator": "5HF16KNZCVrUabGEUwjZD5mbvSuXxWVNrm8y4ZCjP2iV3xou",
+  "backer": "5FokdjR9DyFCyLnbp4ULBm2h2V2ymWi4FedyUo8STVw5kqDQ",
+  "handoff": 33,
+  "operatorBond": 150000000,
+  "election": "20:0x079bc77f083b50ce5f79d323a2953b1caa5dbf9d9b232991bc3fac64a3ddafd3",
+  "namedTransfer": {
+    "height": 34,
+    "block": "0x47db81f5656c096a43cc651e14b49ee04b622dc550a3e698059f8aa4258a0a2b",
+    "fee_grains": 1000000,
+    "state": "finalized",
+    "extrinsic_hash": "0xb195f0d2ec037273855fc194e3602ec09af3b445115c5906ed4df1ed3ce118c1",
+    "amount_grains": 100000000,
+    "recipient": "5FokdjR9DyFCyLnbp4ULBm2h2V2ymWi4FedyUo8STVw5kqDQ"
+  },
+  "backerSpendableAfterTransfer": 100000000,
+  "namedReturn": {
+    "height": 35,
+    "block": "0x20319fce235242443265ae9ee4ff48b9488d3afa1c4db6de38c82c5948d4594e",
+    "fee_grains": 1000000,
+    "state": "finalized",
+    "extrinsic_hash": "0xf7f35322ce9a788aabdb10e076e32c5c962b4167592f589087de440119c8bb59",
+    "amount_grains": 99000000,
+    "recipient": "5HF16KNZCVrUabGEUwjZD5mbvSuXxWVNrm8y4ZCjP2iV3xou"
+  },
+  "backerSpendableAfterReturn": 0,
+  "addressTransfer": "Transfer  0.1 SILT to 5FokdjR9DyFCyLnbp4ULBm2h2V2ymWi4FedyUo8STVw5kqDQ \u00b7 Finalized at block 36\nFee   0.001 SILT\nTransaction  0x48effc7245ab5b0e2046577ab7012f36827a3417eadf0d3a8060040be5200cbd\n",
+  "nomination": {
+    "height": 37,
+    "block": "0x6baf3ece567e6c6ae8f3ce9d3e41d06214c85a799729ca1200648e18324568d6",
+    "fee_grains": 1000000,
+    "state": "finalized",
+    "extrinsic_hash": "0xc80f8723c97bf2c3a536aed83995efb70d817a5075e4ab46bf4b30c373ec0081",
+    "amount_grains": 50000000
+  },
+  "activeAt": 48,
+  "activeAmount": 50000000,
+  "rewards": {
+    "operator": {
+      "account": "e507a3fd3661a08100e1c97b1cf63fea273c5c6d00e4ab8bf9e3d074eaa1dfcb",
+      "fromHeight": 50,
+      "throughHeight": 50,
+      "throughHash": "0xc380eab57648fa1524a07f97bd968e64a69624888099fc89e6ccfeb6454544b6",
+      "earnedGrains": 187500000,
+      "creditedBlocks": 1,
+      "coversAllStakingThroughEnd": false,
+      "address": "5HF16KNZCVrUabGEUwjZD5mbvSuXxWVNrm8y4ZCjP2iV3xou"
+    },
+    "backer": {
+      "account": "a58999ceaa276c71cc0696a9435f82b646f118f36eac790ad95ff77073346577",
+      "fromHeight": 50,
+      "throughHeight": 50,
+      "throughHash": "0xc380eab57648fa1524a07f97bd968e64a69624888099fc89e6ccfeb6454544b6",
+      "earnedGrains": 62500000,
+      "creditedBlocks": 1,
+      "coversAllStakingThroughEnd": false,
+      "address": "5FokdjR9DyFCyLnbp4ULBm2h2V2ymWi4FedyUo8STVw5kqDQ"
+    }
+  },
+  "unbond": {
+    "height": 51,
+    "block": "0x5c4836f82af0a63417e9f2162450855ffeb67fd5b5d9dbcc952fd1e6ae208c42",
+    "fee_grains": 1000000,
+    "state": "finalized",
+    "extrinsic_hash": "0x88c62f444360e345c21b7624e8243125f5417e9efa3bea8b43d776ebb902f195",
+    "amount_grains": 50000000
+  },
+  "withdrawableAtUnbond": 0,
+  "historicalCredits": {
+    "50": {
+      "earned": 62500000,
+      "block": "0xc380eab57648fa1524a07f97bd968e64a69624888099fc89e6ccfeb6454544b6"
+    },
+    "51": {
+      "earned": 62750000,
+      "block": "0x5c4836f82af0a63417e9f2162450855ffeb67fd5b5d9dbcc952fd1e6ae208c42"
+    },
+    "52": {
+      "earned": 62500000,
+      "block": "0x791196b165e25c8d9e361a0ce69ad2a86a4ed16b6441ffd399908916174079cf"
+    },
+    "63": {
+      "earned": 62500000,
+      "block": "0x4bf59ff7dcc9f37cca85a2f7d6b32a027191a74f552cfa8848bfd429013db5f2"
+    },
+    "64": {
+      "earned": 62500000,
+      "block": "0xcef70e9c6e7effe8894fe0bb45b956cccb86ff07d3362d27c6fcb9977bbc0bac"
+    },
+    "65": {
+      "earned": 0,
+      "block": "0x75b39b2e3a43bacd640702bb16d9e4bbda2f7bd46a5d76e4dbb33f3ce028a26b"
+    },
+    "66": {
+      "earned": 0,
+      "block": "0x909d8c5f5cd427cb3b27290c4b265c026c628312818f137f9a1053b1ca8882f8"
+    }
+  },
+  "unlock": 83,
+  "maturedAmount": 50000000,
+  "withdraw": {
+    "height": 84,
+    "block": "0x2e661a5b92e42a8e80778101a03e1fa94ebaeb05f9d927d520c0e77051b44e70",
+    "fee_grains": 1000000,
+    "state": "finalized",
+    "extrinsic_hash": "0x08456524da3200c5c7cc4a9b700ac617187ea621e77b634b00af924a05da5c1c",
+    "withdrawn_grains": 50000000
+  },
+  "ending": {
+    "genesis": "0x7bcbaee2b38dd1f6ef5913cd1a6e02721569b7a1acdb16f9d088bec3aaef1328",
+    "height": 84,
+    "block": "0x2e661a5b92e42a8e80778101a03e1fa94ebaeb05f9d927d520c0e77051b44e70",
+    "account": "a58999ceaa276c71cc0696a9435f82b646f118f36eac790ad95ff77073346577",
+    "address": "5FokdjR9DyFCyLnbp4ULBm2h2V2ymWi4FedyUo8STVw5kqDQ",
+    "freeGrains": 1097250000,
+    "selfBondGrains": 0,
+    "nominatedGrains": 0,
+    "targets": [],
+    "activeBackingGrains": 0,
+    "allocations": [],
+    "unlocking": [],
+    "withdrawableGrains": 0
+  },
+  "grossBackerRewards": 1000250000
+}

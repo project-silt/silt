@@ -1,0 +1,2494 @@
+{
+  "spec": 499,
+  "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+  "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+  "cli": "11.3.8",
+  "image": "ghcr.io/raofoundation/subtensor-localnet@sha256:032c66092638d1126e443fea01b96dc5eb494eef4ea19fb769170d65fee4e16b",
+  "netuid": 2,
+  "commands": {
+    "w balance": {
+      "command": [
+        "w",
+        "balance",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "c4b497037cca1d13dad158464ae57dec9cf65349d034b5631c103b9c2455560c",
+      "result": {
+        "wallet": "owner",
+        "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "free": "\u03c4998,999.998095877",
+        "free_tao": 998999.998095877,
+        "stake_positions": 1,
+        "stake_subnets": 1,
+        "stake_value": "\u03c41.259967954",
+        "stake_value_tao": 1.259967954,
+        "beta_value": "\u03c40.000000000",
+        "beta_value_tao": 0.0,
+        "total_value": "\u03c4999,001.258063831",
+        "total_value_tao": 999001.258063831,
+        "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+        "block": 54,
+        "locked_value": "\u03c40.000000000",
+        "locked_value_tao": 0.0,
+        "locked_subnets": 0,
+        "beta_tokens": 0.0,
+        "beta_validators": 0
+      }
+    },
+    "wallet balance": {
+      "command": [
+        "wallet",
+        "balance",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "c4b497037cca1d13dad158464ae57dec9cf65349d034b5631c103b9c2455560c",
+      "result": {
+        "wallet": "owner",
+        "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "free": "\u03c4998,999.998095877",
+        "free_tao": 998999.998095877,
+        "stake_positions": 1,
+        "stake_subnets": 1,
+        "stake_value": "\u03c41.259967954",
+        "stake_value_tao": 1.259967954,
+        "beta_value": "\u03c40.000000000",
+        "beta_value_tao": 0.0,
+        "total_value": "\u03c4999,001.258063831",
+        "total_value_tao": 999001.258063831,
+        "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+        "block": 54,
+        "locked_value": "\u03c40.000000000",
+        "locked_value_tao": 0.0,
+        "locked_subnets": 0,
+        "beta_tokens": 0.0,
+        "beta_validators": 0
+      }
+    },
+    "wallets balance": {
+      "command": [
+        "wallets",
+        "balance",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "c4b497037cca1d13dad158464ae57dec9cf65349d034b5631c103b9c2455560c",
+      "result": {
+        "wallet": "owner",
+        "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "free": "\u03c4998,999.998095877",
+        "free_tao": 998999.998095877,
+        "stake_positions": 1,
+        "stake_subnets": 1,
+        "stake_value": "\u03c41.259967954",
+        "stake_value_tao": 1.259967954,
+        "beta_value": "\u03c40.000000000",
+        "beta_value_tao": 0.0,
+        "total_value": "\u03c4999,001.258063831",
+        "total_value_tao": 999001.258063831,
+        "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+        "block": 54,
+        "locked_value": "\u03c40.000000000",
+        "locked_value_tao": 0.0,
+        "locked_subnets": 0,
+        "beta_tokens": 0.0,
+        "beta_validators": 0
+      }
+    },
+    "w overview": {
+      "command": [
+        "w",
+        "overview",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "e1778161f8c1f796c01739cce6a6ad28ff43ef78c52bc35d94eae35170efb8b2",
+      "result": [
+        {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "free": "\u03c4998,999.998095877",
+          "free_tao": 998999.998095877,
+          "stake_value": "\u03c41.259967954",
+          "stake_value_tao": 1.259967954,
+          "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+          "locked_value": "\u03c40.000000000",
+          "locked_value_tao": 0.0,
+          "locked_subnets": 0,
+          "positions": 1,
+          "stakes": [
+            {
+              "netuid": 2,
+              "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              "stake": "1.259967954\u03b2",
+              "stake_amount": 1.259967954,
+              "stake_unit": "alpha (netuid 2)",
+              "value": "\u03c41.259967954",
+              "value_tao": 1.259967954,
+              "registered": true,
+              "subnet_state": "started",
+              "uid": 0,
+              "locked": "0.000000000\u03b2",
+              "locked_amount": 0.0,
+              "available": "1.259967954\u03b2",
+              "available_amount": 1.259967954,
+              "accrued_basket_yield": "\u03c40.000000000",
+              "accrued_basket_yield_tao": 0.0,
+              "root_staked": "\u03c40.000000000",
+              "root_staked_tao": 0.0,
+              "personal_yield": null,
+              "auto_claim": false
+            }
+          ],
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        }
+      ]
+    },
+    "wallet overview": {
+      "command": [
+        "wallet",
+        "overview",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "e1778161f8c1f796c01739cce6a6ad28ff43ef78c52bc35d94eae35170efb8b2",
+      "result": [
+        {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "free": "\u03c4998,999.998095877",
+          "free_tao": 998999.998095877,
+          "stake_value": "\u03c41.259967954",
+          "stake_value_tao": 1.259967954,
+          "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+          "locked_value": "\u03c40.000000000",
+          "locked_value_tao": 0.0,
+          "locked_subnets": 0,
+          "positions": 1,
+          "stakes": [
+            {
+              "netuid": 2,
+              "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              "stake": "1.259967954\u03b2",
+              "stake_amount": 1.259967954,
+              "stake_unit": "alpha (netuid 2)",
+              "value": "\u03c41.259967954",
+              "value_tao": 1.259967954,
+              "registered": true,
+              "subnet_state": "started",
+              "uid": 0,
+              "locked": "0.000000000\u03b2",
+              "locked_amount": 0.0,
+              "available": "1.259967954\u03b2",
+              "available_amount": 1.259967954,
+              "accrued_basket_yield": "\u03c40.000000000",
+              "accrued_basket_yield_tao": 0.0,
+              "root_staked": "\u03c40.000000000",
+              "root_staked_tao": 0.0,
+              "personal_yield": null,
+              "auto_claim": false
+            }
+          ],
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        }
+      ]
+    },
+    "wallets overview": {
+      "command": [
+        "wallets",
+        "overview",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "e1778161f8c1f796c01739cce6a6ad28ff43ef78c52bc35d94eae35170efb8b2",
+      "result": [
+        {
+          "wallet": "owner",
+          "coldkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "free": "\u03c4998,999.998095877",
+          "free_tao": 998999.998095877,
+          "stake_value": "\u03c41.259967954",
+          "stake_value_tao": 1.259967954,
+          "stake_value_basis": "spot price; excludes slippage/fees of an actual unstake",
+          "locked_value": "\u03c40.000000000",
+          "locked_value_tao": 0.0,
+          "locked_subnets": 0,
+          "positions": 1,
+          "stakes": [
+            {
+              "netuid": 2,
+              "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+              "stake": "1.259967954\u03b2",
+              "stake_amount": 1.259967954,
+              "stake_unit": "alpha (netuid 2)",
+              "value": "\u03c41.259967954",
+              "value_tao": 1.259967954,
+              "registered": true,
+              "subnet_state": "started",
+              "uid": 0,
+              "locked": "0.000000000\u03b2",
+              "locked_amount": 0.0,
+              "available": "1.259967954\u03b2",
+              "available_amount": 1.259967954,
+              "accrued_basket_yield": "\u03c40.000000000",
+              "accrued_basket_yield_tao": 0.0,
+              "root_staked": "\u03c40.000000000",
+              "root_staked_tao": 0.0,
+              "personal_yield": null,
+              "auto_claim": false
+            }
+          ],
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        }
+      ]
+    },
+    "w get-identity": {
+      "command": [
+        "w",
+        "get-identity",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "result": null
+    },
+    "w get_identity": {
+      "command": [
+        "w",
+        "get_identity",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "result": null
+    },
+    "wallet get-identity": {
+      "command": [
+        "wallet",
+        "get-identity",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "result": null
+    },
+    "wallet get_identity": {
+      "command": [
+        "wallet",
+        "get_identity",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "result": null
+    },
+    "wallets get-identity": {
+      "command": [
+        "wallets",
+        "get-identity",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "result": null
+    },
+    "wallets get_identity": {
+      "command": [
+        "wallets",
+        "get_identity",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "result": null
+    },
+    "w swap-check": {
+      "command": [
+        "w",
+        "swap-check",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "52f6ea58b3f8f27c7a538e4729987e3821a5728a1ce83d72a1351d291d69ab49",
+      "result": {
+        "status": "none"
+      }
+    },
+    "w swap_check": {
+      "command": [
+        "w",
+        "swap_check",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "52f6ea58b3f8f27c7a538e4729987e3821a5728a1ce83d72a1351d291d69ab49",
+      "result": {
+        "status": "none"
+      }
+    },
+    "wallet swap-check": {
+      "command": [
+        "wallet",
+        "swap-check",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "52f6ea58b3f8f27c7a538e4729987e3821a5728a1ce83d72a1351d291d69ab49",
+      "result": {
+        "status": "none"
+      }
+    },
+    "wallet swap_check": {
+      "command": [
+        "wallet",
+        "swap_check",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "52f6ea58b3f8f27c7a538e4729987e3821a5728a1ce83d72a1351d291d69ab49",
+      "result": {
+        "status": "none"
+      }
+    },
+    "wallets swap-check": {
+      "command": [
+        "wallets",
+        "swap-check",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "52f6ea58b3f8f27c7a538e4729987e3821a5728a1ce83d72a1351d291d69ab49",
+      "result": {
+        "status": "none"
+      }
+    },
+    "wallets swap_check": {
+      "command": [
+        "wallets",
+        "swap_check",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "52f6ea58b3f8f27c7a538e4729987e3821a5728a1ce83d72a1351d291d69ab49",
+      "result": {
+        "status": "none"
+      }
+    },
+    "st list": {
+      "command": [
+        "st",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "5c5f54d728514520b7e06f635be767c90987c03eb708a8639a60343a288326ac",
+      "result": [
+        {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "stake": "11.259967933\u03b2",
+          "stake_amount": 11.259967933,
+          "stake_unit": "alpha (netuid 2)",
+          "value": "\u03c411.486293277",
+          "value_tao": 11.486293277,
+          "registered": true,
+          "subnet_state": "started",
+          "locked": "0.000000000\u03b2",
+          "locked_amount": 0.0,
+          "available": "21.259967912\u03b2",
+          "available_amount": 21.259967912,
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        }
+      ]
+    },
+    "stake list": {
+      "command": [
+        "stake",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "5c5f54d728514520b7e06f635be767c90987c03eb708a8639a60343a288326ac",
+      "result": [
+        {
+          "netuid": 2,
+          "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+          "stake": "11.259967933\u03b2",
+          "stake_amount": 11.259967933,
+          "stake_unit": "alpha (netuid 2)",
+          "value": "\u03c411.486293277",
+          "value_tao": 11.486293277,
+          "registered": true,
+          "subnet_state": "started",
+          "locked": "0.000000000\u03b2",
+          "locked_amount": 0.0,
+          "available": "21.259967912\u03b2",
+          "available_amount": 21.259967912,
+          "accrued_basket_yield": "\u03c40.000000000",
+          "accrued_basket_yield_tao": 0.0,
+          "root_staked": "\u03c40.000000000",
+          "root_staked_tao": 0.0,
+          "personal_yield": null,
+          "auto_claim": false
+        }
+      ]
+    },
+    "st auto": {
+      "command": [
+        "st",
+        "auto",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "df02fe14833a568f9c4f87a40ed316398617b768b4901d8e03499f52f2e20bc4",
+      "result": {
+        "destinations": []
+      }
+    },
+    "stake auto": {
+      "command": [
+        "stake",
+        "auto",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "df02fe14833a568f9c4f87a40ed316398617b768b4901d8e03499f52f2e20bc4",
+      "result": {
+        "destinations": []
+      }
+    },
+    "st child get": {
+      "command": [
+        "st",
+        "child",
+        "get",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "05402ea5b3c42bac86d8c82f9ffb15bd75179b542429456484c7e7a692ee3c76",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "netuid": 2,
+        "children": []
+      }
+    },
+    "st children get": {
+      "command": [
+        "st",
+        "children",
+        "get",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "05402ea5b3c42bac86d8c82f9ffb15bd75179b542429456484c7e7a692ee3c76",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "netuid": 2,
+        "children": []
+      }
+    },
+    "stake child get": {
+      "command": [
+        "stake",
+        "child",
+        "get",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "05402ea5b3c42bac86d8c82f9ffb15bd75179b542429456484c7e7a692ee3c76",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "netuid": 2,
+        "children": []
+      }
+    },
+    "stake children get": {
+      "command": [
+        "stake",
+        "children",
+        "get",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "05402ea5b3c42bac86d8c82f9ffb15bd75179b542429456484c7e7a692ee3c76",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "netuid": 2,
+        "children": []
+      }
+    },
+    "s hparams": {
+      "command": [
+        "s",
+        "hparams",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "8785487051fc7c334192d958b12592a14f2cb932171d177c393a9c18401e0340",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "s hyperparameters": {
+      "command": [
+        "s",
+        "hyperparameters",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "8785487051fc7c334192d958b12592a14f2cb932171d177c393a9c18401e0340",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "subnet hparams": {
+      "command": [
+        "subnet",
+        "hparams",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "8785487051fc7c334192d958b12592a14f2cb932171d177c393a9c18401e0340",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "subnet hyperparameters": {
+      "command": [
+        "subnet",
+        "hyperparameters",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "8785487051fc7c334192d958b12592a14f2cb932171d177c393a9c18401e0340",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "subnets hparams": {
+      "command": [
+        "subnets",
+        "hparams",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "8785487051fc7c334192d958b12592a14f2cb932171d177c393a9c18401e0340",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "subnets hyperparameters": {
+      "command": [
+        "subnets",
+        "hyperparameters",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "8785487051fc7c334192d958b12592a14f2cb932171d177c393a9c18401e0340",
+      "result": {
+        "epoch_consensus": 0,
+        "kappa": 32767,
+        "immunity_period": 5000,
+        "min_allowed_weights": 1,
+        "max_weights_limit": 65535,
+        "tempo": 10,
+        "weights_version": 0,
+        "weights_rate_limit": 100,
+        "activity_cutoff": 138,
+        "activity_cutoff_factor": 13889,
+        "registration_allowed": true,
+        "target_regs_per_interval": 2,
+        "min_burn": 500000,
+        "max_burn": 100000000000,
+        "burn_half_life": 360,
+        "burn_increase_mult": 23242897532874035200,
+        "bonds_moving_avg": 900000,
+        "max_regs_per_block": 1,
+        "serving_rate_limit": 50,
+        "max_validators": 64,
+        "commit_reveal_period": 1,
+        "commit_reveal_weights_enabled": true,
+        "alpha_high": 58982,
+        "alpha_low": 45875,
+        "liquid_alpha_enabled": false,
+        "alpha_sigmoid_steepness": 1000,
+        "yuma_version": 3,
+        "subnet_is_active": true,
+        "transfers_enabled": true,
+        "bonds_reset_enabled": false,
+        "user_liquidity_enabled": false,
+        "owner_cut_enabled": true,
+        "owner_emission": 3320329489486196244,
+        "validator_emission": 7563207292111677685,
+        "miner_emission": 7563207292111677686,
+        "owner_cut_auto_lock_enabled": false,
+        "min_childkey_take": 0,
+        "collateral_lock_share": 0,
+        "collateral_drain_ratio": 18446744073709551616,
+        "gamma_enabled": false,
+        "adjustment_alpha": 0,
+        "bonds_penalty": 65535,
+        "max_allowed_uids": 256,
+        "max_difficulty": 4611686018427387903,
+        "network_pow_registration_allowed": false,
+        "owner_immune_neuron_limit": 1,
+        "rho": 10,
+        "yuma3_enabled": true
+      }
+    },
+    "s emission show": {
+      "command": [
+        "s",
+        "emission",
+        "show",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "ed4fa5fb2444b24b78e5bf52cc3dba7a45ece21ab64d3f85e90a30cbfbe5e279",
+      "result": {
+        "netuid": 2,
+        "block": 81,
+        "weights": [
+          0,
+          0,
+          3320329489486196244,
+          7563207292111677685,
+          7563207292111677686
+        ],
+        "shares": {
+          "burn": 0.0,
+          "recycle": 0.0,
+          "owner": 0.179995422293431,
+          "validator": 0.4100022888532845,
+          "miner": 0.4100022888532845
+        },
+        "gamma_share": 0,
+        "gamma_shares": {},
+        "gamma_targets": {},
+        "global_tao_weight": 0.05267697438728329,
+        "root_share": 0.0,
+        "baseline_root_share": 0.0,
+        "validator_share_after_root": 0.4100022888532845,
+        "root_capped": false,
+        "root_tao": 0,
+        "alpha_issuance": 1038000000000,
+        "min_validator": 1,
+        "created_via_lease": false,
+        "leased": false,
+        "limits": {
+          "burn": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "burn + recycle together may be at most 33%; burn destroys alpha (still counts toward issuance), recycle removes it from issuance"
+          },
+          "recycle": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "burn + recycle together may be at most 33%; burn destroys alpha (still counts toward issuance), recycle removes it from issuance"
+          },
+          "owner": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "0 turns the owner cut off"
+          },
+          "validator": {
+            "min": 5.421010862427522e-20,
+            "max": 0.5,
+            "min_parts": 1,
+            "max_parts": 9223372036854775807,
+            "why": "must exceed root's baseline share, which is paid off the top of this slot"
+          },
+          "miner": {
+            "min": 0.33,
+            "max": 1.0,
+            "min_parts": 6087425544324152032,
+            "max_parts": 18446744073709551615,
+            "why": "miner incentive floor"
+          },
+          "gamma": {
+            "min": 0.0,
+            "max": 0.1,
+            "min_parts": 0,
+            "max_parts": 1844674407370955161,
+            "why": "per gamma share; at most 16 shares, each to another whitelisted subnet with gamma enabled; none on a leased subnet"
+          }
+        },
+        "rate_limit": {
+          "limit_blocks": 1,
+          "last_change_block": 0,
+          "next_allowed_block": 81,
+          "blocks_until_allowed": 0,
+          "owner_can_change_now": true
+        }
+      }
+    },
+    "subnet emission show": {
+      "command": [
+        "subnet",
+        "emission",
+        "show",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "d8e3602591c58968f4bc1b182775d39c173ff0396082ee58b27cb61c9fb43c62",
+      "result": {
+        "netuid": 2,
+        "block": 83,
+        "weights": [
+          0,
+          0,
+          3320329489486196244,
+          7563207292111677685,
+          7563207292111677686
+        ],
+        "shares": {
+          "burn": 0.0,
+          "recycle": 0.0,
+          "owner": 0.179995422293431,
+          "validator": 0.4100022888532845,
+          "miner": 0.4100022888532845
+        },
+        "gamma_share": 0,
+        "gamma_shares": {},
+        "gamma_targets": {},
+        "global_tao_weight": 0.05267697438728329,
+        "root_share": 0.0,
+        "baseline_root_share": 0.0,
+        "validator_share_after_root": 0.4100022888532845,
+        "root_capped": false,
+        "root_tao": 0,
+        "alpha_issuance": 1040000000000,
+        "min_validator": 1,
+        "created_via_lease": false,
+        "leased": false,
+        "limits": {
+          "burn": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "burn + recycle together may be at most 33%; burn destroys alpha (still counts toward issuance), recycle removes it from issuance"
+          },
+          "recycle": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "burn + recycle together may be at most 33%; burn destroys alpha (still counts toward issuance), recycle removes it from issuance"
+          },
+          "owner": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "0 turns the owner cut off"
+          },
+          "validator": {
+            "min": 5.421010862427522e-20,
+            "max": 0.5,
+            "min_parts": 1,
+            "max_parts": 9223372036854775807,
+            "why": "must exceed root's baseline share, which is paid off the top of this slot"
+          },
+          "miner": {
+            "min": 0.33,
+            "max": 1.0,
+            "min_parts": 6087425544324152032,
+            "max_parts": 18446744073709551615,
+            "why": "miner incentive floor"
+          },
+          "gamma": {
+            "min": 0.0,
+            "max": 0.1,
+            "min_parts": 0,
+            "max_parts": 1844674407370955161,
+            "why": "per gamma share; at most 16 shares, each to another whitelisted subnet with gamma enabled; none on a leased subnet"
+          }
+        },
+        "rate_limit": {
+          "limit_blocks": 1,
+          "last_change_block": 0,
+          "next_allowed_block": 83,
+          "blocks_until_allowed": 0,
+          "owner_can_change_now": true
+        }
+      }
+    },
+    "subnets emission show": {
+      "command": [
+        "subnets",
+        "emission",
+        "show",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "d8e3602591c58968f4bc1b182775d39c173ff0396082ee58b27cb61c9fb43c62",
+      "result": {
+        "netuid": 2,
+        "block": 83,
+        "weights": [
+          0,
+          0,
+          3320329489486196244,
+          7563207292111677685,
+          7563207292111677686
+        ],
+        "shares": {
+          "burn": 0.0,
+          "recycle": 0.0,
+          "owner": 0.179995422293431,
+          "validator": 0.4100022888532845,
+          "miner": 0.4100022888532845
+        },
+        "gamma_share": 0,
+        "gamma_shares": {},
+        "gamma_targets": {},
+        "global_tao_weight": 0.05267697438728329,
+        "root_share": 0.0,
+        "baseline_root_share": 0.0,
+        "validator_share_after_root": 0.4100022888532845,
+        "root_capped": false,
+        "root_tao": 0,
+        "alpha_issuance": 1040000000000,
+        "min_validator": 1,
+        "created_via_lease": false,
+        "leased": false,
+        "limits": {
+          "burn": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "burn + recycle together may be at most 33%; burn destroys alpha (still counts toward issuance), recycle removes it from issuance"
+          },
+          "recycle": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "burn + recycle together may be at most 33%; burn destroys alpha (still counts toward issuance), recycle removes it from issuance"
+          },
+          "owner": {
+            "min": 0.0,
+            "max": 0.33,
+            "min_parts": 0,
+            "max_parts": 6087425544324152032,
+            "why": "0 turns the owner cut off"
+          },
+          "validator": {
+            "min": 5.421010862427522e-20,
+            "max": 0.5,
+            "min_parts": 1,
+            "max_parts": 9223372036854775807,
+            "why": "must exceed root's baseline share, which is paid off the top of this slot"
+          },
+          "miner": {
+            "min": 0.33,
+            "max": 1.0,
+            "min_parts": 6087425544324152032,
+            "max_parts": 18446744073709551615,
+            "why": "miner incentive floor"
+          },
+          "gamma": {
+            "min": 0.0,
+            "max": 0.1,
+            "min_parts": 0,
+            "max_parts": 1844674407370955161,
+            "why": "per gamma share; at most 16 shares, each to another whitelisted subnet with gamma enabled; none on a leased subnet"
+          }
+        },
+        "rate_limit": {
+          "limit_blocks": 1,
+          "last_change_block": 0,
+          "next_allowed_block": 83,
+          "blocks_until_allowed": 0,
+          "owner_can_change_now": true
+        }
+      }
+    },
+    "hparams get-take": {
+      "command": [
+        "hparams",
+        "get-take",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "ead49c84d81663dc979c29ce08a12b8ff7a6803b606ef14d472879161cf0c536",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "hparams get_take": {
+      "command": [
+        "hparams",
+        "get_take",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "ead49c84d81663dc979c29ce08a12b8ff7a6803b606ef14d472879161cf0c536",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "su get-take": {
+      "command": [
+        "su",
+        "get-take",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "ead49c84d81663dc979c29ce08a12b8ff7a6803b606ef14d472879161cf0c536",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "su get_take": {
+      "command": [
+        "su",
+        "get_take",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "ead49c84d81663dc979c29ce08a12b8ff7a6803b606ef14d472879161cf0c536",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "sudo get-take": {
+      "command": [
+        "sudo",
+        "get-take",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "ead49c84d81663dc979c29ce08a12b8ff7a6803b606ef14d472879161cf0c536",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "sudo get_take": {
+      "command": [
+        "sudo",
+        "get_take",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "ead49c84d81663dc979c29ce08a12b8ff7a6803b606ef14d472879161cf0c536",
+      "result": {
+        "hotkey": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+        "take": 0.179995422293431,
+        "take_u16": 11796,
+        "min": 0.0,
+        "max": 0.179995422293431
+      }
+    },
+    "conviction list": {
+      "command": [
+        "conviction",
+        "list",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "lock list": {
+      "command": [
+        "lock",
+        "list",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "conviction show": {
+      "command": [
+        "conviction",
+        "show",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "6178a0512048393b13bb42f52fd1f6fc7cde6e1861c2780c2add40af92e6bc4d",
+      "result": {
+        "lock": null,
+        "conviction": null
+      }
+    },
+    "lock show": {
+      "command": [
+        "lock",
+        "show",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "6178a0512048393b13bb42f52fd1f6fc7cde6e1861c2780c2add40af92e6bc4d",
+      "result": {
+        "lock": null,
+        "conviction": null
+      }
+    },
+    "root list": {
+      "command": [
+        "root",
+        "list",
+        "--mine"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "rt list": {
+      "command": [
+        "rt",
+        "list",
+        "--mine"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "gamma show": {
+      "command": [
+        "gamma",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "refusal",
+      "reason": "no gamma deposit at 5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y on netuid 2"
+    },
+    "gamma list": {
+      "command": [
+        "gamma",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "cr list": {
+      "command": [
+        "cr",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "618de7d9f46f3f697d827a1b6d84974760d5deda62e4e592adaa3c646602a94c",
+      "result": {
+        "count": 0
+      }
+    },
+    "crowd list": {
+      "command": [
+        "crowd",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "618de7d9f46f3f697d827a1b6d84974760d5deda62e4e592adaa3c646602a94c",
+      "result": {
+        "count": 0
+      }
+    },
+    "crowdloan list": {
+      "command": [
+        "crowdloan",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "618de7d9f46f3f697d827a1b6d84974760d5deda62e4e592adaa3c646602a94c",
+      "result": {
+        "count": 0
+      }
+    },
+    "misc crowd list": {
+      "command": [
+        "misc",
+        "crowd",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "618de7d9f46f3f697d827a1b6d84974760d5deda62e4e592adaa3c646602a94c",
+      "result": {
+        "count": 0
+      }
+    },
+    "utils crowd list": {
+      "command": [
+        "utils",
+        "crowd",
+        "list"
+      ],
+      "kind": "read",
+      "outputSha256": "618de7d9f46f3f697d827a1b6d84974760d5deda62e4e592adaa3c646602a94c",
+      "result": {
+        "count": 0
+      }
+    },
+    "commitment price": {
+      "command": [
+        "commitment",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "commitments price": {
+      "command": [
+        "commitments",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "misc commitments price": {
+      "command": [
+        "misc",
+        "commitments",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "utils commitments price": {
+      "command": [
+        "utils",
+        "commitments",
+        "price",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "commitment show": {
+      "command": [
+        "commitment",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "commitments show": {
+      "command": [
+        "commitments",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "misc commitments show": {
+      "command": [
+        "misc",
+        "commitments",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "utils commitments show": {
+      "command": [
+        "utils",
+        "commitments",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "result": {}
+    },
+    "collateral list": {
+      "command": [
+        "collateral",
+        "list",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "misc collateral list": {
+      "command": [
+        "misc",
+        "collateral",
+        "list",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "utils collateral list": {
+      "command": [
+        "utils",
+        "collateral",
+        "list",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "collateral show": {
+      "command": [
+        "collateral",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "3eb58ad51504f35eb4729901406ae99d9ae3c77a9958e8910d10eb1cfa82c97c",
+      "result": {
+        "collateral": null,
+        "policy": {
+          "netuid": 2,
+          "lock_share": 0.0,
+          "drain_ratio": 1.0
+        }
+      }
+    },
+    "misc collateral show": {
+      "command": [
+        "misc",
+        "collateral",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "3eb58ad51504f35eb4729901406ae99d9ae3c77a9958e8910d10eb1cfa82c97c",
+      "result": {
+        "collateral": null,
+        "policy": {
+          "netuid": 2,
+          "lock_share": 0.0,
+          "drain_ratio": 1.0
+        }
+      }
+    },
+    "utils collateral show": {
+      "command": [
+        "utils",
+        "collateral",
+        "show",
+        "--netuid",
+        "2",
+        "--hotkey",
+        "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+      ],
+      "kind": "read",
+      "outputSha256": "3eb58ad51504f35eb4729901406ae99d9ae3c77a9958e8910d10eb1cfa82c97c",
+      "result": {
+        "collateral": null,
+        "policy": {
+          "netuid": 2,
+          "lock_share": 0.0,
+          "drain_ratio": 1.0
+        }
+      }
+    },
+    "proxy list": {
+      "command": [
+        "proxy",
+        "list",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "read",
+      "outputSha256": "c7566192e9989d1578f94197fc864340651bb62defa2219d5f9037747df357af",
+      "result": {
+        "account": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "proxies": [],
+        "deposit": "\u03c40.000000000"
+      }
+    },
+    "service list": {
+      "command": [
+        "service",
+        "list",
+        "--netuid",
+        "2"
+      ],
+      "kind": "read",
+      "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": []
+    },
+    "w list": {
+      "command": [
+        "w",
+        "list"
+      ],
+      "kind": "local",
+      "outputSha256": "3bff98f8a848a83a000f874aa674d641ea20cc77f9eecf67fa179f7d1114ce69",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/wallets",
+        "coldkeys": [
+          {
+            "coldkey": "first",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+              }
+            ]
+          },
+          {
+            "coldkey": "miner",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              }
+            ]
+          },
+          {
+            "coldkey": "owner",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+              }
+            ]
+          },
+          {
+            "coldkey": "second",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+              }
+            ]
+          },
+          {
+            "coldkey": "validator",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+              }
+            ]
+          }
+        ],
+        "multisigs": [],
+        "addresses": [],
+        "proxies": []
+      }
+    },
+    "wallet list": {
+      "command": [
+        "wallet",
+        "list"
+      ],
+      "kind": "local",
+      "outputSha256": "3bff98f8a848a83a000f874aa674d641ea20cc77f9eecf67fa179f7d1114ce69",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/wallets",
+        "coldkeys": [
+          {
+            "coldkey": "first",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+              }
+            ]
+          },
+          {
+            "coldkey": "miner",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              }
+            ]
+          },
+          {
+            "coldkey": "owner",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+              }
+            ]
+          },
+          {
+            "coldkey": "second",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+              }
+            ]
+          },
+          {
+            "coldkey": "validator",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+              }
+            ]
+          }
+        ],
+        "multisigs": [],
+        "addresses": [],
+        "proxies": []
+      }
+    },
+    "wallets list": {
+      "command": [
+        "wallets",
+        "list"
+      ],
+      "kind": "local",
+      "outputSha256": "3bff98f8a848a83a000f874aa674d641ea20cc77f9eecf67fa179f7d1114ce69",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/wallets",
+        "coldkeys": [
+          {
+            "coldkey": "first",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5CQCyXBhzQEEBk49soVPVqpofNjZCNHvkjLYL6gCnogU53yY",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5C5PFktYNyKN7gQcipFt5fymStBLhMZKvPV9CVe7W421iC6J"
+              }
+            ]
+          },
+          {
+            "coldkey": "miner",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5FgmJpZXaP5nN8ojFVvXKmuCne1cveFKAXuEhHUAuMhibBcw"
+              }
+            ]
+          },
+          {
+            "coldkey": "owner",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y"
+              }
+            ]
+          },
+          {
+            "coldkey": "second",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5HY2VGf5x1jVnT3vpvaXhDUjXzx354Jfoft779bPacDeqC2r",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5GGyJkbKzMEv4s9iRxKkibRtw2BuYBzKcg8ZNMfnyLEmZXVt"
+              }
+            ]
+          },
+          {
+            "coldkey": "validator",
+            "crypto_type": "sr25519",
+            "account_type": "standard",
+            "signing_scheme": "sr25519",
+            "ss58": "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy",
+            "hotkeys": [
+              {
+                "name": "default",
+                "crypto_type": "sr25519",
+                "account_type": "standard",
+                "signing_scheme": "sr25519",
+                "ss58": "5F1Hajd2QFfGkLFJ1vc941kzmuDZiDNtEx2Efq1GNQkArvJr"
+              }
+            ]
+          }
+        ],
+        "multisigs": [],
+        "addresses": [],
+        "proxies": []
+      }
+    },
+    "c get": {
+      "command": [
+        "c",
+        "get",
+        "network"
+      ],
+      "kind": "local",
+      "outputSha256": "22ae83ac030b2aa4ad4a8b07827f2618a91d8a8c33e9f4bc940401d8ac19fb7f",
+      "result": "ws://127.0.0.1:59669"
+    },
+    "conf get": {
+      "command": [
+        "conf",
+        "get",
+        "network"
+      ],
+      "kind": "local",
+      "outputSha256": "22ae83ac030b2aa4ad4a8b07827f2618a91d8a8c33e9f4bc940401d8ac19fb7f",
+      "result": "ws://127.0.0.1:59669"
+    },
+    "config get": {
+      "command": [
+        "config",
+        "get"
+      ],
+      "kind": "local",
+      "outputSha256": "e6e2392f08a820ab645c5fe978fce52099417e889304e189e6f95ba1fa7c3041",
+      "result": {
+        "(empty)": ""
+      }
+    },
+    "c path": {
+      "command": [
+        "c",
+        "path"
+      ],
+      "kind": "local",
+      "outputSha256": "d2755056e4ca343037a9d7e15f807bb71befc5ff334bd0597a2a1ac62cc527f8",
+      "result": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+    },
+    "conf path": {
+      "command": [
+        "conf",
+        "path"
+      ],
+      "kind": "local",
+      "outputSha256": "d2755056e4ca343037a9d7e15f807bb71befc5ff334bd0597a2a1ac62cc527f8",
+      "result": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+    },
+    "config path": {
+      "command": [
+        "config",
+        "path"
+      ],
+      "kind": "local",
+      "outputSha256": "d2755056e4ca343037a9d7e15f807bb71befc5ff334bd0597a2a1ac62cc527f8",
+      "result": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+    },
+    "multisig list": {
+      "command": [
+        "multisig",
+        "list"
+      ],
+      "kind": "local",
+      "outputSha256": "a2df3f5a88aa04e216c57e70c75a5b8cbb5428002bc5a3e3aab40b36e647d249",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_multisigs.json",
+        "multisigs": []
+      }
+    },
+    "misc convert": {
+      "command": [
+        "misc",
+        "convert",
+        "1"
+      ],
+      "kind": "local",
+      "outputSha256": "168250ab6090eb1b2238dc7cbc0f84781dd68f4d6bfd2e89fb5e0db6d91c2a9c",
+      "result": {
+        "amount": 1.0,
+        "currency": "TAO",
+        "rao": 1000000000,
+        "display": "\u03c41.000000000"
+      }
+    },
+    "utils convert": {
+      "command": [
+        "utils",
+        "convert",
+        "1"
+      ],
+      "kind": "local",
+      "outputSha256": "168250ab6090eb1b2238dc7cbc0f84781dd68f4d6bfd2e89fb5e0db6d91c2a9c",
+      "result": {
+        "amount": 1.0,
+        "currency": "TAO",
+        "rao": 1000000000,
+        "display": "\u03c41.000000000"
+      }
+    },
+    "c set": {
+      "command": [
+        "c",
+        "set",
+        "network",
+        "ws://127.0.0.1:59669"
+      ],
+      "kind": "local",
+      "outputSha256": "6b221e111e93d24f23c8d17979bf1ce01717fdbcea48ee7fde7023d64d658172",
+      "result": {
+        "key": "network",
+        "value": "ws://127.0.0.1:59669",
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+      }
+    },
+    "c unset": {
+      "command": [
+        "c",
+        "unset",
+        "network"
+      ],
+      "kind": "local",
+      "outputSha256": "9bdcbf51bf9fe0758f0f913a90b5b213037192b5c45cf7205d7b7f2e1a8c1a02",
+      "result": {
+        "key": "network",
+        "existed": true
+      }
+    },
+    "conf set": {
+      "command": [
+        "conf",
+        "set",
+        "network",
+        "ws://127.0.0.1:59669"
+      ],
+      "kind": "local",
+      "outputSha256": "6b221e111e93d24f23c8d17979bf1ce01717fdbcea48ee7fde7023d64d658172",
+      "result": {
+        "key": "network",
+        "value": "ws://127.0.0.1:59669",
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+      }
+    },
+    "conf unset": {
+      "command": [
+        "conf",
+        "unset",
+        "network"
+      ],
+      "kind": "local",
+      "outputSha256": "9bdcbf51bf9fe0758f0f913a90b5b213037192b5c45cf7205d7b7f2e1a8c1a02",
+      "result": {
+        "key": "network",
+        "existed": true
+      }
+    },
+    "config set": {
+      "command": [
+        "config",
+        "set",
+        "network",
+        "ws://127.0.0.1:59669"
+      ],
+      "kind": "local",
+      "outputSha256": "6b221e111e93d24f23c8d17979bf1ce01717fdbcea48ee7fde7023d64d658172",
+      "result": {
+        "key": "network",
+        "value": "ws://127.0.0.1:59669",
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+      }
+    },
+    "config unset": {
+      "command": [
+        "config",
+        "unset",
+        "network"
+      ],
+      "kind": "local",
+      "outputSha256": "9bdcbf51bf9fe0758f0f913a90b5b213037192b5c45cf7205d7b7f2e1a8c1a02",
+      "result": {
+        "key": "network",
+        "existed": true
+      }
+    },
+    "addr add": {
+      "command": [
+        "addr",
+        "add",
+        "fixture0",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "local",
+      "outputSha256": "41d2fcddde7a2635b9636274d8559c6e6077f62ea9220a347222504e003e191d",
+      "result": {
+        "entry": {
+          "name": "fixture0",
+          "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "note": ""
+        },
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_addresses.json"
+      }
+    },
+    "addr show": {
+      "command": [
+        "addr",
+        "show",
+        "fixture0"
+      ],
+      "kind": "local",
+      "outputSha256": "3264be4bbc5c9fd3eae1e25ef1d4deffb03d129fcd9ed2219f58f95d0d305b96",
+      "result": {
+        "name": "fixture0",
+        "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "note": ""
+      }
+    },
+    "addr list": {
+      "command": [
+        "addr",
+        "list"
+      ],
+      "kind": "local",
+      "outputSha256": "6f0c3580b0f1b94d189216bd2137f625df2b8810acd41a7d1bff3d319b2b218e",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_addresses.json",
+        "addresses": []
+      }
+    },
+    "addr remove": {
+      "command": [
+        "addr",
+        "remove",
+        "fixture0"
+      ],
+      "kind": "local",
+      "outputSha256": "2f253dbff7f9a1a347102d5f6c10379544b4614f267aa420ed87fdfd09d33c3b",
+      "result": {
+        "name": "fixture0",
+        "existed": true
+      }
+    },
+    "addresses add": {
+      "command": [
+        "addresses",
+        "add",
+        "fixture1",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "local",
+      "outputSha256": "3ab563921a75b64dedf698e0f31f82bf894d6f24aa18e5ae88b883e2e5549465",
+      "result": {
+        "entry": {
+          "name": "fixture1",
+          "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "note": ""
+        },
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_addresses.json"
+      }
+    },
+    "addresses show": {
+      "command": [
+        "addresses",
+        "show",
+        "saved1"
+      ],
+      "kind": "local",
+      "outputSha256": "34eb201e25c724458833a830de4e9c436b6a770286e04b904242fd0cec8e5b80",
+      "result": {
+        "name": "saved1",
+        "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "note": ""
+      }
+    },
+    "addresses list": {
+      "command": [
+        "addresses",
+        "list"
+      ],
+      "kind": "local",
+      "outputSha256": "6f0c3580b0f1b94d189216bd2137f625df2b8810acd41a7d1bff3d319b2b218e",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_addresses.json",
+        "addresses": []
+      }
+    },
+    "addresses remove": {
+      "command": [
+        "addresses",
+        "remove",
+        "fixture1"
+      ],
+      "kind": "local",
+      "outputSha256": "12ff8c567437598e6341d9a8c4c53f79eb2b9fde7cf911b7e665fabd8a222646",
+      "result": {
+        "name": "fixture1",
+        "existed": true
+      }
+    },
+    "w sign": {
+      "command": [
+        "w",
+        "sign",
+        "--message",
+        "private spec499 wallet proof"
+      ],
+      "kind": "local",
+      "outputSha256": "71862a478e1fb8aab05c7d4e199a14f5830b8cbd0d2091eb18a8087c2f3dacbc",
+      "result": {
+        "signed_message": "889502672a5470c470a6bc417da7cc8291f57a5f9ec99b1c2eacadc8cf99d70f65c8042cd5c0e5ca631594be4a3286eca83506c2c1b7b5625ffe0f10aa7c8685",
+        "signer_address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      }
+    },
+    "w verify": {
+      "command": [
+        "w",
+        "verify",
+        "--message",
+        "private spec499 wallet proof",
+        "--signature",
+        "889502672a5470c470a6bc417da7cc8291f57a5f9ec99b1c2eacadc8cf99d70f65c8042cd5c0e5ca631594be4a3286eca83506c2c1b7b5625ffe0f10aa7c8685",
+        "--ss58",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "--crypto-type",
+        "sr25519"
+      ],
+      "kind": "local",
+      "outputSha256": "4a31e15d50dd293beb6dbe16692b26fd3c3f9a370bd14ed5e4fcf7497954a77c",
+      "result": {
+        "valid": true,
+        "ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      }
+    },
+    "wallet sign": {
+      "command": [
+        "wallet",
+        "sign",
+        "--message",
+        "private spec499 wallet proof"
+      ],
+      "kind": "local",
+      "outputSha256": "a567b914da92971346ef6382bdca04c4439f1e76e9f33d8f2a8838c8ced16657",
+      "result": {
+        "signed_message": "8ed768d9009a244862e9d2ca3e3a17fa4eff8a9fb5c1b7339ae7fbe3c57d201e8b4ebe11a4bd58ff8a6e0e9a4f704c0d3c2cd59a99e570152768aa62c270fd8d",
+        "signer_address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      }
+    },
+    "wallet verify": {
+      "command": [
+        "wallet",
+        "verify",
+        "--message",
+        "private spec499 wallet proof",
+        "--signature",
+        "8ed768d9009a244862e9d2ca3e3a17fa4eff8a9fb5c1b7339ae7fbe3c57d201e8b4ebe11a4bd58ff8a6e0e9a4f704c0d3c2cd59a99e570152768aa62c270fd8d",
+        "--ss58",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "--crypto-type",
+        "sr25519"
+      ],
+      "kind": "local",
+      "outputSha256": "4a31e15d50dd293beb6dbe16692b26fd3c3f9a370bd14ed5e4fcf7497954a77c",
+      "result": {
+        "valid": true,
+        "ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      }
+    },
+    "wallets sign": {
+      "command": [
+        "wallets",
+        "sign",
+        "--message",
+        "private spec499 wallet proof"
+      ],
+      "kind": "local",
+      "outputSha256": "ccd87eba0b2e2c5de993871bdc96d3079e531031e1b11555794488ab05bf7b6d",
+      "result": {
+        "signed_message": "7e1a017c0449e9a849d503dccb2c686f06f2870cb8b324725a814ead790dc87c5b34726805c6e5fc74a0083119971da0e4fb6390b129d5e359b5590c298a5682",
+        "signer_address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      }
+    },
+    "wallets verify": {
+      "command": [
+        "wallets",
+        "verify",
+        "--message",
+        "private spec499 wallet proof",
+        "--signature",
+        "7e1a017c0449e9a849d503dccb2c686f06f2870cb8b324725a814ead790dc87c5b34726805c6e5fc74a0083119971da0e4fb6390b129d5e359b5590c298a5682",
+        "--ss58",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "--crypto-type",
+        "sr25519"
+      ],
+      "kind": "local",
+      "outputSha256": "4a31e15d50dd293beb6dbe16692b26fd3c3f9a370bd14ed5e4fcf7497954a77c",
+      "result": {
+        "valid": true,
+        "ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      }
+    },
+    "addr save": {
+      "command": [
+        "addr",
+        "save",
+        "saved0",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "local",
+      "outputSha256": "431adccdce50817aa1e19d0c687a057b8ee53eaeb1e4356b6557c440fc771d35",
+      "result": {
+        "entry": {
+          "name": "saved0",
+          "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "note": ""
+        },
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_addresses.json"
+      }
+    },
+    "addresses save": {
+      "command": [
+        "addresses",
+        "save",
+        "saved1",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "local",
+      "outputSha256": "1af75ac8d8d6ab8e86e9ff90da5b799bbc92bcd797b8b41172c385e23dcd8f8b",
+      "result": {
+        "entry": {
+          "name": "saved1",
+          "address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "note": ""
+        },
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli_addresses.json"
+      }
+    },
+    "c clear": {
+      "command": [
+        "c",
+        "clear"
+      ],
+      "kind": "local",
+      "outputSha256": "3ff0aea46bed71ee46497a26c26721abe099926afde66d773be35b1de5ea02fc",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+      }
+    },
+    "conf clear": {
+      "command": [
+        "conf",
+        "clear"
+      ],
+      "kind": "local",
+      "outputSha256": "3ff0aea46bed71ee46497a26c26721abe099926afde66d773be35b1de5ea02fc",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+      }
+    },
+    "config clear": {
+      "command": [
+        "config",
+        "clear"
+      ],
+      "kind": "local",
+      "outputSha256": "3ff0aea46bed71ee46497a26c26721abe099926afde66d773be35b1de5ea02fc",
+      "result": {
+        "path": "/var/folders/kq/ngj3t1b16xvbw4fjj2tc8wnh0000gn/T/tmp2b3r8izy/.bittensor/btcli.json"
+      }
+    },
+    "st wizard": {
+      "command": [
+        "st",
+        "wizard"
+      ],
+      "kind": "local",
+      "outputSha256": "93996a7db58c07d2e5f065da9f8383d6891b1091f13e332e8f95adf34944270b",
+      "result": {
+        "move": "btcli stake move --origin-netuid N --destination-netuid M --all",
+        "move-swap": "btcli stake move-swap --origin-netuid N --dest-netuid M --all",
+        "transfer": "btcli stake transfer --origin-hotkey H1 --destination-hotkey H2 --all",
+        "swap": "btcli stake swap --origin-netuid N --destination-netuid M --all",
+        "units": "amounts are in the ORIGIN subnet's alpha (TAO when origin netuid is 0); pass `--all` or `--amount all` to move the whole position"
+      }
+    },
+    "stake wizard": {
+      "command": [
+        "stake",
+        "wizard"
+      ],
+      "kind": "local",
+      "outputSha256": "93996a7db58c07d2e5f065da9f8383d6891b1091f13e332e8f95adf34944270b",
+      "result": {
+        "move": "btcli stake move --origin-netuid N --destination-netuid M --all",
+        "move-swap": "btcli stake move-swap --origin-netuid N --dest-netuid M --all",
+        "transfer": "btcli stake transfer --origin-hotkey H1 --destination-hotkey H2 --all",
+        "swap": "btcli stake swap --origin-netuid N --destination-netuid M --all",
+        "units": "amounts are in the ORIGIN subnet's alpha (TAO when origin netuid is 0); pass `--all` or `--amount all` to move the whole position"
+      }
+    },
+    "w history": {
+      "command": [
+        "w",
+        "history",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "refusal",
+      "reason": "transfer history is not indexed for network 'ws://127.0.0.1:59669'"
+    },
+    "wallet history": {
+      "command": [
+        "wallet",
+        "history",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "refusal",
+      "reason": "transfer history is not indexed for network 'ws://127.0.0.1:59669'"
+    },
+    "wallets history": {
+      "command": [
+        "wallets",
+        "history",
+        "--coldkey",
+        "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+      ],
+      "kind": "refusal",
+      "reason": "transfer history is not indexed for network 'ws://127.0.0.1:59669'"
+    }
+  },
+  "firstFinalized": 47,
+  "lastFinalized": 203
+}

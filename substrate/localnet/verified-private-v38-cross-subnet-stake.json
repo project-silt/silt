@@ -1,0 +1,1299 @@
+{
+  "scenario": "v38 cross-subnet stake route",
+  "genesis": "0x4233a84ef5b6bb294319c9a04e321a8cdf31aba00d5fbb72eb5aa60adccb4e42",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "runtime": 38,
+  "runtimeCode": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+  "rpcTransport": "pq-tls-v1",
+  "cliSha256": "17c096a808810264df8e72a4c349284e3596048b37369bc1556d5f1e4eb0a7d1",
+  "walletSha256": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10",
+  "accounts": {
+    "owner": {
+      "account": "89cc3df304ea79b39b1b3e3f76624ecf82e4618cf43539b0fb9b58cbf8aab20f",
+      "address": "5FBP6AhxvmXqLkBk8r8oxqHAfmmGxZhjaGJarB9j1hTufTV5"
+    },
+    "owner/default": {
+      "account": "110e87dc1cba3a0b1df8252d246d04a33d89d88e0003e6aad64a3d49074820d4",
+      "address": "5CT4zEwoHSoTfwDVZruguQsfJMQT6Lz5yk6hG1GVw3U2NMAm"
+    },
+    "miner": {
+      "account": "a4e2afe6b3d0d229d818091a46826f4336e585235969751ee135f130f0ea5c42",
+      "address": "5Fnu3smUakCSayLs8Tw48Kc6ZEHS4rkv9oLw4CV7EQBZWsSR"
+    },
+    "miner/default": {
+      "account": "1b0362fc62df75a79c51dea4deb34a4cc3b2ad0bc86b4a7c83fb9c91c12cf950",
+      "address": "5Cg8A1Mz6UJxs8qFAFBaKtrponxqPhUoXmMGoPwYpbEgiDM1"
+    },
+    "trader": {
+      "account": "a2bc4c3bf29054123710929eb1ff58582512fd11e133fff4ead7dc7957ae60af",
+      "address": "5Fk5YtWFdPQ2PFcibPyBHAuj4C36uj7qHT2WsRKZLrSyAW4m"
+    },
+    "trader/default": {
+      "account": "1894415a86c3b0451c727859ff6c61bebe722014d779248a9297fb3aa83b3b7a",
+      "address": "5Ccw3hkUrM7F2MBb8kxWBBMSvBJdxg5i7oTYSzGY555RVzMC"
+    },
+    "entrant": {
+      "account": "c776086e67e9be311f1d70613b58618cac87fa71f87805b91cee56cde37022c5",
+      "address": "5GaET1mniwhDFBKgURD8t2dBWzMbA2Mq7wa3xk4MGFUZHX2w"
+    },
+    "entrant/default": {
+      "account": "3d3c4cab079d05a75a7501bf28c00a188f66e8a1dc205c90fb5932df39bba0f2",
+      "address": "5DSzh2A8FdsQugnEayxBzShLHPVfVCHLgrj4h1EPXEDH8gEN"
+    },
+    "successor": {
+      "account": "ac5760b11f575e7a04322a83b3baa47d6eed824518eec166c8deface1179b4e9",
+      "address": "5Fxg3rDQecnkNjqCnWXg3BStZHAzLHo46LENXJKCvBmVu6ti"
+    },
+    "successor/default": {
+      "account": "06687afa89a451c7f4d7fb0aa912f5af51d7822b09c9ab8424a0a48cdc23fedd",
+      "address": "5CD7BVF5Vbj8wMtAVzL1CunTU142PiNNqpKy8Gtwr97KV9qp"
+    }
+  },
+  "funding": {
+    "owner": {
+      "sponsor": "v1",
+      "amount": 1110000000,
+      "block": "0xee0b9804d253fb49850723f797c47457cd46e38b65b2a05e0b7b969ec8d86f37",
+      "extrinsicHash": "0x11d2d45efba80383f5903d7521e9105602cae2b807586ad617b29ea94c45ed8a"
+    },
+    "miner": {
+      "sponsor": "v1",
+      "amount": 36000000,
+      "block": "0xf2ab1b65b8a96929b70b127b4d0c922de43103ef583d9f4518e9cc142b8af692",
+      "extrinsicHash": "0x64f7544634ee37d59792db09955779b133a81b7d9f755078a0d3df3138f649a5"
+    },
+    "miner/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xdef57ebdf95bf507bb8b198d8972aaf510a358dd28a70740c78b8ac716cef862",
+      "extrinsicHash": "0xd86255aa6e6ff9c9c90a843cb3f588d8b78aa1e155d8b5145e458d39b4ff3629"
+    },
+    "trader": {
+      "sponsor": "v1",
+      "amount": 80000000,
+      "block": "0xe0a5707eb2c48526253e314e60fc01bf3049ae4b370d7a3a292817f87341e4aa",
+      "extrinsicHash": "0x2c8503aba089908d6f277a300fa96fd4646c2f6a890099dac908de2895b5aba2"
+    },
+    "entrant": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x2ff8e0ceaa7bccc11ee3dc06899617180e17dd3e19def5ba1d9648b462c4cf61",
+      "extrinsicHash": "0x208968597b28515b815b500b8d34e98c6d4a42726c092df8d9c3a1602ef85556"
+    },
+    "successor/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xb831257fd1585fd4312f688f26b6cbb1ed4b5082431a150be73bbd3cc1533968",
+      "extrinsicHash": "0x08915d335d24b3a77b10ddff88c611e7a9dad2846ef76e5c0bf80790111731dd"
+    },
+    "destinationOwner": {
+      "amount": 2097291667,
+      "sponsor": "v1",
+      "block": "0x8c07549931e633b7670cce0ae573d918dcbf990440059a0526a7f3823b74cf09",
+      "extrinsicHash": "0x19749d843af26a487c2d97e8d953d175493f37b75d3ce59a5efb51ed0ddfe0d6"
+    }
+  },
+  "cases": {
+    "registerSubnet": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 46,
+      "block": "0xa6662dc5c090cfe847ee33bb7a997854e4825eb1af0c3a49462f8322643e1a4a",
+      "parent": "0xb831257fd1585fd4312f688f26b6cbb1ed4b5082431a150be73bbd3cc1533968",
+      "extrinsicHash": "0x1da932b6e1dcf3ce6b918656baafbc809f0ba9b3e55a45c993bf3c5a47ca0511",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 1110000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 109900000,
+        "nonce": 1
+      }
+    },
+    "registerMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 47,
+      "block": "0xe57724af6f39714293b8be956100adc83889eacd6e4ccb29ad63809e6747fa59",
+      "parent": "0xa6662dc5c090cfe847ee33bb7a997854e4825eb1af0c3a49462f8322643e1a4a",
+      "extrinsicHash": "0x96f04e2bb573acbf96b268cc7353f7d50028aa89680218088901ceaf1da9e9d8",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 36000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 35900000,
+        "nonce": 1
+      }
+    },
+    "setCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 48,
+      "block": "0x16221c80ecd35d7b415b334fa40f68e127ac813b16708b86c9d5c445d2b30dee",
+      "parent": "0xe57724af6f39714293b8be956100adc83889eacd6e4ccb29ad63809e6747fa59",
+      "extrinsicHash": "0x9fa3d896549651481202555fac7660e9115d9f588ebfa6623546724beeab44f3",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 109800000,
+        "nonce": 2
+      }
+    },
+    "start": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 49,
+      "block": "0xdd7673b1dbeab257b9d6fac8961cc1abef15b0bd4bde081ce0138609f0d189d6",
+      "parent": "0x16221c80ecd35d7b415b334fa40f68e127ac813b16708b86c9d5c445d2b30dee",
+      "extrinsicHash": "0x314fa2d6bb94369d9f48c05f70dc3732cd18341bb8ed5fb51a30764d451a905d",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 109800000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 109700000,
+        "nonce": 3
+      }
+    },
+    "createDestination": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 74,
+      "block": "0x8ccb0090db05aa62cd2054256844b083f43166f98ae2854da260287bde641269",
+      "parent": "0x8c07549931e633b7670cce0ae573d918dcbf990440059a0526a7f3823b74cf09",
+      "extrinsicHash": "0x9089b35a6b0c7843019a339941d95945f703423fc83aa4337014234b78268e21",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 2206991667,
+        "nonce": 3
+      },
+      "after": {
+        "free": 209808333,
+        "nonce": 4
+      }
+    },
+    "registerDestinationMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 75,
+      "block": "0x268befb3eac5f899b03ec6a655f9b6cc9d7f070764d30f1da5065852271d0b5b",
+      "parent": "0x8ccb0090db05aa62cd2054256844b083f43166f98ae2854da260287bde641269",
+      "extrinsicHash": "0xf83cfb434e6be09ce42e9257de6dc76b29fbd211715a53239c1d1d92f5459f29",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 35900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 35800000,
+        "nonce": 2
+      }
+    },
+    "activateDestination": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 76,
+      "block": "0xffa0a7ef241ee43eb4b1ae2cf7285b7da6cea230297273c29aef13a866e39e87",
+      "parent": "0x268befb3eac5f899b03ec6a655f9b6cc9d7f070764d30f1da5065852271d0b5b",
+      "extrinsicHash": "0x633382baa88f3781293a027e811a1834cc0707c3827e5932d298d741502c7cf0",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 209808333,
+        "nonce": 4
+      },
+      "after": {
+        "free": 209708333,
+        "nonce": 5
+      }
+    },
+    "fundOriginAsk": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 77,
+      "block": "0x8dbf391920e7a32bac3340392a72950b8c9388b0e1f671bf92b37e7519091312",
+      "parent": "0xffa0a7ef241ee43eb4b1ae2cf7285b7da6cea230297273c29aef13a866e39e87",
+      "extrinsicHash": "0x2afb2462e712c058711a46dbd230ce8320423b28bde70aa378d60a58a46f42e9",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 209708333,
+        "nonce": 5
+      },
+      "after": {
+        "free": 209608333,
+        "nonce": 6
+      }
+    },
+    "buyOrigin": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 80,
+      "block": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b",
+      "parent": "0xc015c5feb8c2f4bd212fa957637da51f0b9b2afea9af8e57cb30879d42a68f33",
+      "extrinsicHash": "0xee83632053d7f19688934220c42c3adbb523105d94b79a0ce8e8fc8f93627607",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 8000000,
+            "shares": "147573952589676412928000000",
+            "deposited": "8000000",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "crossMove": {
+      "command": [
+        "stake",
+        "move",
+        "--origin-netuid",
+        1,
+        "--dest-netuid",
+        2,
+        "--origin-hotkey",
+        "5Cg8A1Mz6UJxs8qFAFBaKtrponxqPhUoXmMGoPwYpbEgiDM1",
+        "--dest-hotkey",
+        "5Cg8A1Mz6UJxs8qFAFBaKtrponxqPhUoXmMGoPwYpbEgiDM1",
+        "--amount-alpha",
+        "0.002"
+      ],
+      "stage": "parser refusal",
+      "reason": "siltcli: error: stake move supports two validators on the same subnet; choose the origin subnet as --dest-netuid",
+      "exit": 2,
+      "signer": "trader",
+      "fee": 0,
+      "before": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "beforeHeight": 80,
+      "beforeBlock": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b",
+      "afterHeight": 80,
+      "afterBlock": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b"
+    },
+    "crossSwap": {
+      "command": [
+        "stake",
+        "swap",
+        "--origin-netuid",
+        1,
+        "--dest-netuid",
+        2,
+        "--hotkey",
+        "5Cg8A1Mz6UJxs8qFAFBaKtrponxqPhUoXmMGoPwYpbEgiDM1",
+        "--amount-alpha",
+        "0.002"
+      ],
+      "stage": "parser refusal",
+      "reason": "siltcli stake: error: argument ACTION: invalid choice: 'swap' (choose from 'list', 'move', 'add', 'bond', 'remove', 'withdraw', 'set-payee', 'rewards')",
+      "exit": 2,
+      "signer": "trader",
+      "fee": 0,
+      "before": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "beforeHeight": 80,
+      "beforeBlock": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b",
+      "afterHeight": 80,
+      "afterBlock": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b"
+    },
+    "crossTransfer": {
+      "command": [
+        "stake",
+        "transfer",
+        "--origin-netuid",
+        1,
+        "--dest-netuid",
+        2,
+        "--hotkey",
+        "5Cg8A1Mz6UJxs8qFAFBaKtrponxqPhUoXmMGoPwYpbEgiDM1",
+        "--dest-coldkey",
+        "5GaET1mniwhDFBKgURD8t2dBWzMbA2Mq7wa3xk4MGFUZHX2w",
+        "--amount-alpha",
+        "0.002"
+      ],
+      "stage": "parser refusal",
+      "reason": "siltcli stake: error: argument ACTION: invalid choice: 'transfer' (choose from 'list', 'move', 'add', 'bond', 'remove', 'withdraw', 'set-payee', 'rewards')",
+      "exit": 2,
+      "signer": "trader",
+      "fee": 0,
+      "before": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "beforeHeight": 80,
+      "beforeBlock": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b",
+      "afterHeight": 80,
+      "afterBlock": "0x7efd21ece4c2a08f3cbc495b6a26faf0497563526dfaa5bffd9bf90b4088e46b"
+    },
+    "fundOriginBid": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 82,
+      "block": "0x805929e9df493acd573aa07546d58c946e90e33dbff4065a3a35983851c4d25d",
+      "parent": "0x001e82e67cdf58cbad1766fcea2e82e8c6c7f3c8f8fe5896f87306a32ab0873f",
+      "extrinsicHash": "0xa84dedc98b872f81784d0bb89bfd0310fbe02ecd5eb2518d0af729110e295687",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 217608333,
+        "nonce": 6
+      },
+      "after": {
+        "free": 213508333,
+        "nonce": 7
+      }
+    },
+    "sellSource": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 83,
+      "block": "0x1db65bae1f66b98a09fb9349999456a657cce4ebfdddf2eb9fc8245e0f6b91c6",
+      "parent": "0x805929e9df493acd573aa07546d58c946e90e33dbff4065a3a35983851c4d25d",
+      "extrinsicHash": "0xe3fa9c18ba0572bc316b9286ecf4ea948edbebc24c45a42f68247638d2a41869",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 71900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 75800000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 10803629,
+            "shares": "147573952589676412928000000",
+            "deposited": "8000000",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "missingDestinationAsk": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: insufficient funded orders within the price limit for this amount",
+      "fee": 0,
+      "before": {
+        "free": 75800000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 75800000,
+        "nonce": 2
+      },
+      "beforeBlock": "0x1db65bae1f66b98a09fb9349999456a657cce4ebfdddf2eb9fc8245e0f6b91c6",
+      "afterBlock": "0x1db65bae1f66b98a09fb9349999456a657cce4ebfdddf2eb9fc8245e0f6b91c6"
+    },
+    "fundDestinationAsk": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 85,
+      "block": "0xb16c9b2985ba2fd34af920c5e3b4b0c1e1262a7a5419ee075c56a647df843872",
+      "parent": "0x37d785a4211b43d1de9e1ad6089a92c8fd32f8644d937051fd8f242c75496880",
+      "extrinsicHash": "0x33e93cd88dc5aa3f4780406ed790855afc77cb8f8db1fb5762f008fdb729be83",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 213508333,
+        "nonce": 7
+      },
+      "after": {
+        "free": 213408333,
+        "nonce": 8
+      }
+    },
+    "buyDestination": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 86,
+      "block": "0xc4b76456f14a86c8d2ac4db3b127fabcda2e803121c4c58bce9c4cb11bf07916",
+      "parent": "0xb16c9b2985ba2fd34af920c5e3b4b0c1e1262a7a5419ee075c56a647df843872",
+      "extrinsicHash": "0x0015917c455a2243861171d62be326590a697049f278f7916721078a42e6ed6d",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 75800000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 72700000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 3000000,
+            "shares": "55340232221128654848000000",
+            "deposited": "3000000",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "withdrawForHandoff": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 87,
+      "block": "0x06a58b907e154087fa4729d5241312b2ecd5774ad26d2ae520f3ec8a2c61cfd7",
+      "parent": "0xc4b76456f14a86c8d2ac4db3b127fabcda2e803121c4c58bce9c4cb11bf07916",
+      "extrinsicHash": "0x3e33f726d15f62db9c035b80d9adc83603ab749f3145e5e328588080caeb8dc6",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 72700000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 72600000,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 3000000,
+            "shares": "55340232221128654848000000",
+            "deposited": "3000000",
+            "withdrawn": "0",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 1000000
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "sendAlpha": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 88,
+      "block": "0xfc93ac17d91df84291c8b46863ac8676876fae38695e841604992fb19584c9a4",
+      "parent": "0x06a58b907e154087fa4729d5241312b2ecd5774ad26d2ae520f3ec8a2c61cfd7",
+      "extrinsicHash": "0x94b77a58857e601486421d3deda0311fbb492fb8ba69c0cb2d8f4f1bfbdbd499",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 72600000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 72500000,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 1000000
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 1000000
+          }
+        }
+      }
+    },
+    "recipientRestake": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 89,
+      "block": "0x4f70a3512fad14bf4d1b4b014e8edb1f35cc5476fb166d4cc365e97be93e19c1",
+      "parent": "0xfc93ac17d91df84291c8b46863ac8676876fae38695e841604992fb19584c9a4",
+      "extrinsicHash": "0x56f216a785dc55c3df894aa8921d074bf9d946ca897ff3b391cb7cfef5c788b5",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24900000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 1000000
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 1000000,
+            "shares": "18446744073709551616000000",
+            "deposited": "1000000",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "fundDestinationBid": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 90,
+      "block": "0x3503863ae0a0a15f0e49f4f5a21c400c0dddeb8b6f55c0ee4f8d2a36b855ef02",
+      "parent": "0x4f70a3512fad14bf4d1b4b014e8edb1f35cc5476fb166d4cc365e97be93e19c1",
+      "extrinsicHash": "0xe33be44df6dbea73e79e8da425b5efcb889c51cb4422f3b3c1c946986ec84ce5",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 216408333,
+        "nonce": 8
+      },
+      "after": {
+        "free": 214308333,
+        "nonce": 9
+      }
+    },
+    "recipientSale": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 91,
+      "block": "0x83973b67b30fce95e63fcbd13116a8d3a9b1a8ae45c18117bedbf6ba7464df86",
+      "parent": "0x3503863ae0a0a15f0e49f4f5a21c400c0dddeb8b6f55c0ee4f8d2a36b855ef02",
+      "extrinsicHash": "0x3a4d1fdf618a8635eda3766f4e15e940a1264ce581f2ec5a684ed497f0551fad",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 24900000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 25800000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 1000000,
+            "shares": "18446744073709551616000000",
+            "deposited": "1000000",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 6803629,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 2000000,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "1000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "recipientEmptyExit": {
+      "stage": "client refusal",
+      "signer": "entrant",
+      "error": "siltcli: stake trade requires a positive amount and lot size",
+      "fee": 0,
+      "before": {
+        "free": 25800000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 25800000,
+        "nonce": 2
+      },
+      "beforeBlock": "0x83973b67b30fce95e63fcbd13116a8d3a9b1a8ae45c18117bedbf6ba7464df86",
+      "afterBlock": "0x83973b67b30fce95e63fcbd13116a8d3a9b1a8ae45c18117bedbf6ba7464df86"
+    },
+    "bulkExit": {
+      "command": [
+        "stake",
+        "remove",
+        "--all",
+        "--all-positions"
+      ],
+      "stage": "parser refusal",
+      "reason": "siltcli: error: unrecognized arguments: --all-positions",
+      "exit": 2,
+      "signer": "trader",
+      "fee": 0,
+      "before": {
+        "free": 72500000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 72500000,
+        "nonce": 5
+      },
+      "beforeHeight": 121,
+      "beforeBlock": "0x2b7c95ad32c1e84395cde5bf120e64ae64b7fe767d04b54ffd92189d6d38505b",
+      "afterHeight": 121,
+      "afterBlock": "0x2b7c95ad32c1e84395cde5bf120e64ae64b7fe767d04b54ffd92189d6d38505b"
+    },
+    "exitOriginInKind": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 122,
+      "block": "0x22576f0ffb37e3d6926549aaaa06da4354d458aaac63a2f6d334db3f45d6d601",
+      "parent": "0x2b7c95ad32c1e84395cde5bf120e64ae64b7fe767d04b54ffd92189d6d38505b",
+      "extrinsicHash": "0xbfdccea8a04c97f6c80037c80ac5c66ac4e1a181ca4e12fc3992b965a92be0aa",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 72500000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 72400000,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 11626983,
+            "shares": "92935294155055210785031817",
+            "deposited": "8000000",
+            "withdrawn": "4000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 3366834,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "1000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "8000000",
+            "withdrawn": "15626983",
+            "liquid": 11626983
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 3366834,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "1000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "exitDestinationInKind": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 124,
+      "block": "0xaaa7be9d97799f76fc9ad56ef31857adef2e764f3c9147c0d3bb2340e3ff112b",
+      "parent": "0xef67023fcdb02f77922a744faf3ef30c887daa0419f88226a190f1da61f98c2a",
+      "extrinsicHash": "0x18f049915b44cd96b869ecad85e2ce40e4de30f3e94a90c601cf48709be30cad",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 72400000,
+        "nonce": 6
+      },
+      "after": {
+        "free": 72300000,
+        "nonce": 7
+      },
+      "stateBefore": {
+        "source": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "8000000",
+            "withdrawn": "15626983",
+            "liquid": 11626983
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 3366834,
+            "shares": "36893488147419103232000000",
+            "deposited": "3000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "1000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          }
+        }
+      },
+      "stateAfter": {
+        "source": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "8000000",
+            "withdrawn": "15626983",
+            "liquid": 11626983
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "0",
+            "withdrawn": "0",
+            "liquid": 0
+          }
+        },
+        "destination": {
+          "trader": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "3000000",
+            "withdrawn": "4366834",
+            "liquid": 3366834
+          },
+          "entrant": {
+            "redeemable": 0,
+            "shares": "0",
+            "deposited": "1000000",
+            "withdrawn": "1000000",
+            "liquid": 0
+          }
+        }
+      }
+    },
+    "emptyNativeClaim": {
+      "stage": "client refusal",
+      "signer": "trader",
+      "error": "siltcli: nothing withdrawable at the next block; use siltcli stake to inspect the position",
+      "fee": 0,
+      "before": {
+        "free": 72300000,
+        "nonce": 7
+      },
+      "after": {
+        "free": 72300000,
+        "nonce": 7
+      },
+      "beforeBlock": "0xaaa7be9d97799f76fc9ad56ef31857adef2e764f3c9147c0d3bb2340e3ff112b",
+      "afterBlock": "0xcf9b61bf2adcbfe3b3c4b3f2dd8e00de19f6e876ddc77c01a9286bfb91148e70"
+    }
+  },
+  "genesisRuntimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "upgrade": {
+    "extrinsic": "0x321f11946f1ab14d5833dd14aec023725ccc8445750ff3694da1a90bf1dcb758",
+    "wasmSha256": "2f0c276544e8eb59f727e37f9660a27daa6f7f2a667a55ce0c1ee2926c5af98e",
+    "candidateBytes": 2711427,
+    "applied": {
+      "height": 35,
+      "oldVersion": 37,
+      "newVersion": 38,
+      "codeHash": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6"
+    },
+    "checkpoints": [
+      {
+        "height": 34,
+        "block": "0x3f41d1c1c867d1279f03bfc189748c84ca26afc523283b6152d3dc3ae8bf2cfb",
+        "code": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+        "spec": 37,
+        "fee": 1000000,
+        "stateRoot": "0xfab5ac26aa1930ed73bbe3a9cb88e7b1e95cccf1a193df3ff52eb86b17471fa7",
+        "upgradeInclusions": 0
+      },
+      {
+        "height": 35,
+        "block": "0x6ac1329bbfdc23c2a567126ca6becf57f82cc018df206740fcb15e392a72ffd7",
+        "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+        "spec": 38,
+        "fee": 100000,
+        "stateRoot": "0xe53c08d5f0d9cdc77a2c31ee3f4551e3a2ad6741c78f29cbade25553a654cea2",
+        "upgradeInclusions": 1
+      },
+      {
+        "height": 36,
+        "block": "0x22757e83db0b5d62162627b988b1c323f78b67067058a4f956cc416efbb9c53f",
+        "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+        "spec": 38,
+        "fee": 100000,
+        "stateRoot": "0xaf8adfd1a58ec7adea0e1adc21e5d9c3ebfbbc05b2eb293dc2bb92b7b77bf9c5",
+        "upgradeInclusions": 0
+      }
+    ]
+  },
+  "sourceNetuid": 1,
+  "targetNetuid": 2,
+  "finality": {
+    "height": 124,
+    "block": "0xaaa7be9d97799f76fc9ad56ef31857adef2e764f3c9147c0d3bb2340e3ff112b",
+    "signedParent": "0xef67023fcdb02f77922a744faf3ef30c887daa0419f88226a190f1da61f98c2a",
+    "prepare": {
+      "5097ee622241047043868974c2bd97c06c124764f2e4a970fceb4eb672c03934": 65,
+      "c239ef3e749029d874e559aa91a85e494fa1fbbe95e5a728d3ba913bde695d41": 65,
+      "cf7c900279d66b959933caf02d8bf6fd1987bd5dcdb3ffd34539722188f8fa9c": 65
+    },
+    "commit": {
+      "5097ee622241047043868974c2bd97c06c124764f2e4a970fceb4eb672c03934": 65,
+      "c239ef3e749029d874e559aa91a85e494fa1fbbe95e5a728d3ba913bde695d41": 65,
+      "cf7c900279d66b959933caf02d8bf6fd1987bd5dcdb3ffd34539722188f8fa9c": 65
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,9 @@
+{
+  "scope": "isolated original mainnet archive, production bridge at archived checkpoint, two blocks mined after copy",
+  "prefixThrough": 61233,
+  "finalHeight": 61235,
+  "finalHash": "0xc874e3f72bceca5bb5058dd4c4e3fb3d6e9b43b3e13d8d14ad2ef679c9c4f95c",
+  "runtime": "silt-pq",
+  "version": 45,
+  "marker": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b31ef000061e3333bef0ff04efe7a18172701a613600d0e11354639396eb0583f5fc74b4980f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc4fe82bfd680711a886a33a1ab30a6e5fdac39498f714d8d5b088ab9b0658e084"
+}

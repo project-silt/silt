@@ -1,0 +1,160 @@
+{
+  "scope": "Two Linux OS boots on one Mac; fixed private observer route, hard-cut pin replacement.",
+  "genesis": "0x35795a6301a1e83f9a4cd69b7a1c8357128900fe3a2c26f408930ebaad6ca841",
+  "runtime": 37,
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "specSha256": "df670d9f4c8b6d36272e1f8008173e74e4be8ca89f729e3afbafbf60228dc4a3",
+  "operatorImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "gatewayImage": "sha256:5b7808c36a7295b09159c75077b6d2d9a9056aa89a37cb965aa90ed5a7f3e172",
+  "originBootId": "32b68612-2836-4f1e-a005-ad219abf7512",
+  "observerHost": {
+    "bootId": "c5930fdd-8fa3-4fbe-94e3-aeb9d571f4fe",
+    "kernel": "7.0.12-linuxkit",
+    "networkInterfaces": {
+      "gretap0": {
+        "flags": 4098,
+        "hardware": false
+      },
+      "erspan0": {
+        "flags": 4098,
+        "hardware": false
+      },
+      "ip6_vti0": {
+        "flags": 128,
+        "hardware": false
+      },
+      "ip6tnl0": {
+        "flags": 128,
+        "hardware": false
+      },
+      "ip_vti0": {
+        "flags": 128,
+        "hardware": false
+      },
+      "tunl0": {
+        "flags": 128,
+        "hardware": false
+      },
+      "sit0": {
+        "flags": 128,
+        "hardware": false
+      },
+      "lo": {
+        "flags": 9,
+        "hardware": false
+      },
+      "ip6gre0": {
+        "flags": 128,
+        "hardware": false
+      },
+      "gre0": {
+        "flags": 128,
+        "hardware": false
+      }
+    },
+    "routes": [],
+    "nodeSha256": "5666d7d5b9b200943293b931dbe1dad629f38b01827668dc288f6f7f4d7b123e"
+  },
+  "seedPeer": "12D3KooWL8bHERsPhXKhC5kRP1vVpMmV9hg1wnztn4z26oQXYZn2",
+  "observerPeer": "12D3KooWDoGpx7sJWxqrti4NBG5ZZBUmvU3XBaqeMrkTvduaZ3w6",
+  "pinsPemSha256": {
+    "server": [
+      "15bc916097cc472b8875aac66ef74e34dbea7288866b0a436b303515221bdb99",
+      "4ab538c2a12a19867f2f358e12385f920c3b42a933a3a77b58008c7fd37afe18"
+    ],
+    "client": [
+      "2f9ff2e38d2067633cb5a51fe59fbf8cc3932b28cca71c3475a29ae6d102023b",
+      "711d934741f1073f7342135c6b08e6edc4fff32efdd1949a3adbe27aef9c9b49"
+    ]
+  },
+  "negotiated": "TLS 1.3 / X25519MLKEM768 / ML-DSA-65",
+  "before": {
+    "server": 0,
+    "client": 0,
+    "observerPid": 109,
+    "tls": "Connecting to 127.0.0.1\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nRequested Signature Algorithms: id-ml-dsa-65\nPeer certificate: CN=v1.silt-private.test\nHash used: UNDEF\nSignature type: mldsa65\nVerification: OK\nVerified peername: v1.silt-private.test\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE",
+    "finality": {
+      "height": 408,
+      "block": "0xaa803cee584e675054e918a928700ba3c43a622f5992f1467a50561473163255",
+      "stateRoot": "0x1e238c7d7215aa18db99933a20824873237ca33e0a3b4586fe708db9352c4da3",
+      "certificateSha256": "4c47609f285cef0329b6529bf91c9f3b555256438855046d77b67f4b697d7210",
+      "prepare": {
+        "419f8f1cd6a7203101e28510b44cb653215d630119cc7eb0194ca191640b0725": 65,
+        "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65,
+        "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65
+      },
+      "commit": {
+        "419f8f1cd6a7203101e28510b44cb653215d630119cc7eb0194ca191640b0725": 65,
+        "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65,
+        "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65,
+        "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65
+      }
+    }
+  },
+  "afterServerRotation": {
+    "server": 1,
+    "client": 0,
+    "observerPid": 109,
+    "tls": "Connecting to 127.0.0.1\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nRequested Signature Algorithms: id-ml-dsa-65\nPeer certificate: CN=v1.silt-private.test\nHash used: UNDEF\nSignature type: mldsa65\nVerification: OK\nVerified peername: v1.silt-private.test\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE",
+    "finality": {
+      "height": 418,
+      "block": "0x1e917a6c863da619c3db208c0a5d9534f17d15a5ab9ae27a07e772dbde749ff4",
+      "stateRoot": "0xcf9cbcc013ec0a103e737ae930b83bd5d984f50269b24cd38a07ffcaa45996b2",
+      "certificateSha256": "b4f53a3c95ca380f7cb285a3ad27fcff3367a96be1ad5c2589a7770e452ef839",
+      "prepare": {
+        "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65,
+        "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65,
+        "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65
+      },
+      "commit": {
+        "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65,
+        "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65,
+        "419f8f1cd6a7203101e28510b44cb653215d630119cc7eb0194ca191640b0725": 65,
+        "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65
+      }
+    }
+  },
+  "afterClientRotation": {
+    "server": 1,
+    "client": 1,
+    "observerPid": 109,
+    "tls": "Connecting to 127.0.0.1\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nRequested Signature Algorithms: id-ml-dsa-65\nPeer certificate: CN=v1.silt-private.test\nHash used: UNDEF\nSignature type: mldsa65\nVerification: OK\nVerified peername: v1.silt-private.test\nNegotiated TLS1.3 group: X25519MLKEM768\nDONE",
+    "finality": {
+      "height": 427,
+      "block": "0x51294b528004bdacdd85c924ad117b2560fa55952fcc5c4430c3590a88f79f19",
+      "stateRoot": "0x8450a6071563aa74b5883c2fc434d4540d5f01f9b7b308c0d3fd442170bcc576",
+      "certificateSha256": "093578b5e475ebe0b93f391951d30b2c28638678ace53f4f2eb09d0db29e4245",
+      "prepare": {
+        "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65,
+        "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65,
+        "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65
+      },
+      "commit": {
+        "ac5533d81a70a7471d04208ce62728918cbc35b16e082360682ae29d8bc6b512": 65,
+        "56a948e412d3eeb776fb57677611574d5c300442a14eb8a829fd378c141038d1": 65,
+        "77a1cd4da0e4f6621cc84f9be674af248f7769d87869ea57d9b4939e0255bf6a": 65,
+        "419f8f1cd6a7203101e28510b44cb653215d630119cc7eb0194ca191640b0725": 65
+      }
+    }
+  },
+  "serverCut": {
+    "guestFinalized": 412,
+    "guestBlock": "0x2f53f24956873a670a60d05dfa691e55b86273828e1bd6b9e5204ffd030f4f55",
+    "seedBefore": 414,
+    "seedAfter": 416
+  },
+  "clientCut": {
+    "guestFinalized": 421,
+    "guestBlock": "0x19206e6c8f7fa167fb7e5dc68d51cd29678f46e7ff791482fee9bb820a804f1c",
+    "seedBefore": 423,
+    "seedAfter": 425
+  },
+  "rejected": {
+    "classicalGroup": "handshake failure",
+    "classicalSignature": "handshake failure",
+    "missingClient": "certificate required",
+    "staleServerPin": "self-signed certificate",
+    "retiredClient": "unknown ca",
+    "oldServerAfterBoth": "self-signed certificate"
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "scope": "Poll of one private testnet observer on the local Docker host during build work. Wall-clock spacing of advancing finalized heads, not peer-to-peer or per-transaction latency.",
+  "genesis": "0xb888b4eb67c7b194d0c66a422512cae5e369aadbb93cd70aaa80e5989be910d3",
+  "firstHeight": 209,
+  "lastHeight": 241,
+  "observedIntervals": 32,
+  "blocks": 32,
+  "elapsedSeconds": 104.2,
+  "secondsPerFinalizedBlock": 3.256,
+  "rows": [
+    {
+      "height": 209,
+      "hash": "0x436957d3b831aa1c55f9dff5eac9cb42b98d32e23ddf2a0e38611d710045c4ee",
+      "secondsFromFirst": 0.0,
+      "readMilliseconds": 1.4
+    },
+    {
+      "height": 210,
+      "hash": "0xe11183aafa84b6cda01f01d5f0ff2f693647eae2913295124d73b190b734f4be",
+      "secondsFromFirst": 1.53,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 211,
+      "hash": "0x0f8dda6e40153d692769628087700cd479b658a5d8c550e6c9a2ead6691dc1b1",
+      "secondsFromFirst": 4.883,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 212,
+      "hash": "0x4db6654c07da8517c1c0469dcf96561b4c57dcdc3e8bdd09cafb030e00d3b7cb",
+      "secondsFromFirst": 8.249,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 213,
+      "hash": "0x966fa0b74fc65876f848057993422743ebf9c497980c0f015962292e1b306086",
+      "secondsFromFirst": 11.306,
+      "readMilliseconds": 1.9
+    },
+    {
+      "height": 214,
+      "hash": "0x54ec65f1260aed883f10fda4b7053e3d1cd9b3b68a4bcae1f20925043f2dd989",
+      "secondsFromFirst": 14.667,
+      "readMilliseconds": 2.5
+    },
+    {
+      "height": 215,
+      "hash": "0x36f2e7d33ac95b9d886ee80e19cf5d6777913f27cda5ee27b26fbaa5c7b94c45",
+      "secondsFromFirst": 17.723,
+      "readMilliseconds": 1.8
+    },
+    {
+      "height": 216,
+      "hash": "0x1fd3121b7dfd778884d024d37d29d63c18459395f71ee8f9a7be7c65e263235a",
+      "secondsFromFirst": 21.089,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 217,
+      "hash": "0x0be7d9d33b7abaf878f15160a07fba63db4cf1b917c6f76cc3009a976d38dc27",
+      "secondsFromFirst": 24.45,
+      "readMilliseconds": 1.7
+    },
+    {
+      "height": 218,
+      "hash": "0x2df97c10ed0a599e89337b826eb1a1b4f8db398bee341114dabf4d9216a67c07",
+      "secondsFromFirst": 27.815,
+      "readMilliseconds": 1.9
+    },
+    {
+      "height": 219,
+      "hash": "0x4ebdfbbca4fb4554701a4e0669652a37f6a225b5393efee58c0802cfdb3d9e4d",
+      "secondsFromFirst": 30.888,
+      "readMilliseconds": 2.2
+    },
+    {
+      "height": 220,
+      "hash": "0xde0a0a8638ee7cf2014f20b510157757ae96758afb04e90e189b687271ad0a49",
+      "secondsFromFirst": 34.257,
+      "readMilliseconds": 1.8
+    },
+    {
+      "height": 221,
+      "hash": "0x47edb850db9a29e33fda5cfa7dc87d2fe1625c1e1a9b9d1066e35cb72c28dafe",
+      "secondsFromFirst": 37.616,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 222,
+      "hash": "0x4ba106209b01450912957b4c784a5e224ed2e1afa678909442f3907842c2bf74",
+      "secondsFromFirst": 40.985,
+      "readMilliseconds": 2.1
+    },
+    {
+      "height": 223,
+      "hash": "0xd4c66782e491b9df5e973ccef3bd3503e79ec23bc5d3ce50140d647284ee90db",
+      "secondsFromFirst": 44.031,
+      "readMilliseconds": 2.4
+    },
+    {
+      "height": 224,
+      "hash": "0xafe160ccf3e39187a5668fcb88ba9fb2535280ab6593517d7ca2585b59a0df33",
+      "secondsFromFirst": 47.395,
+      "readMilliseconds": 2.2
+    },
+    {
+      "height": 225,
+      "hash": "0x6f7dc7c34e92f8dd4c24e2a5f58fcf2fcbb6b267c73cd3ab4c03266453db0387",
+      "secondsFromFirst": 50.762,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 226,
+      "hash": "0x94e904dbf0cdff180e78632096196ae5d02669e4d8d394dedc41990b38de4ef2",
+      "secondsFromFirst": 54.128,
+      "readMilliseconds": 1.9
+    },
+    {
+      "height": 227,
+      "hash": "0x0514ab656a75e55301f40481e4928cfe18df391acd732c0bd0094659c5d64fcc",
+      "secondsFromFirst": 57.495,
+      "readMilliseconds": 2.1
+    },
+    {
+      "height": 228,
+      "hash": "0x066a000bbeb0cddefc63baac885687645a68877400a3e2f605efb6c4de8d0dc2",
+      "secondsFromFirst": 60.855,
+      "readMilliseconds": 2.2
+    },
+    {
+      "height": 229,
+      "hash": "0xdaac22ae197dea8c8cdf29885e7377e67217203c9d3ad2f54f8a4941777532cd",
+      "secondsFromFirst": 64.209,
+      "readMilliseconds": 2.2
+    },
+    {
+      "height": 230,
+      "hash": "0xd41ff30559fe3ed308ba43500f14a9dd1de02cb57aa72fbe00d2f786fd1ba674",
+      "secondsFromFirst": 67.566,
+      "readMilliseconds": 1.8
+    },
+    {
+      "height": 231,
+      "hash": "0xc439d6c7dd21bcb16d86e15acccc5c2d902c0fa86e32c5fd66725ac44b180792",
+      "secondsFromFirst": 70.623,
+      "readMilliseconds": 1.7
+    },
+    {
+      "height": 232,
+      "hash": "0xd7aa07af1533756a769575d35d39c23b0981fca32a100777852c26182b256c76",
+      "secondsFromFirst": 73.987,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 233,
+      "hash": "0x38304a54ac214649fcb84be1dcd82018a545bbe6c51f7f1809a81530a36dbc83",
+      "secondsFromFirst": 77.332,
+      "readMilliseconds": 2.0
+    },
+    {
+      "height": 234,
+      "hash": "0x54d440e3780054f258594f0a1dc26e8c15df3cedbd5cd0b6d53a91d01c57a7e2",
+      "secondsFromFirst": 80.697,
+      "readMilliseconds": 2.8
+    },
+    {
+      "height": 235,
+      "hash": "0xeeffe08cb78edb42b25a721d0e3a7c6377273b494b8d2942ebe2cf3b2863c42c",
+      "secondsFromFirst": 84.057,
+      "readMilliseconds": 2.8
+    },
+    {
+      "height": 236,
+      "hash": "0xce0e33fed90b46b82fc01f3977b63c83fb2288e33f3e7717179c08d9d955742e",
+      "secondsFromFirst": 87.416,
+      "readMilliseconds": 1.9
+    },
+    {
+      "height": 237,
+      "hash": "0xa4694576f201fed7335908de356b1bb78c1a4d811462079f9416651b9b6826a4",
+      "secondsFromFirst": 90.773,
+      "readMilliseconds": 1.9
+    },
+    {
+      "height": 238,
+      "hash": "0x619c8c0ff6c056ea10be69e32b4289288925c15b8e423e038c4c53d0ed8e40f3",
+      "secondsFromFirst": 94.123,
+      "readMilliseconds": 1.8
+    },
+    {
+      "height": 239,
+      "hash": "0x174df5f982aee146f98c4ea20edb4ae8f68fe8495487fe8b3b76be9ae5eb0611",
+      "secondsFromFirst": 97.471,
+      "readMilliseconds": 1.9
+    },
+    {
+      "height": 240,
+      "hash": "0x59e50bad2a015026e290eedf2fa6c017ea201fbc4d498b7b57de33ba30db2f87",
+      "secondsFromFirst": 100.836,
+      "readMilliseconds": 2.3
+    },
+    {
+      "height": 241,
+      "hash": "0xc11d446d32938273f62ec97b7997f80a58fa6db2be1e4f3d0ddb6d107e907720",
+      "secondsFromFirst": 104.2,
+      "readMilliseconds": 2.0
+    }
+  ]
+}

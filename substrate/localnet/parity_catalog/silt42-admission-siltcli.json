@@ -1,0 +1,2982 @@
+{
+  "runtime": 42,
+  "genesis": "0x8593b77e615becbaf21aecb5a7c4317d8069ee3d7421b0e0220ea4fb4de69da8",
+  "metadataBlock": "0x2d1da1d602f0ebba87472ddb693f5b8cf3f8ed4a36756c5baed61edd5e2f6b7d",
+  "quorum": "3/4",
+  "commands": {
+    "transfer": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5DwUU87a9xV7fgzZ4aNFi6Ht5YNnV5URiuPvEPpb3rxDkFkZ",
+        "--amount",
+        "5"
+      ],
+      "signer": "funder",
+      "height": 400005,
+      "hash": "0x166411066471d12784333da52b4d03fdd8edf6fec6179b3431f2c8843b72973e",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x2b92d61a06a6f1e32a6ed2bda19837a8e5ef44b765b42ad2fcf9ef244e7d5240",
+      "txId": "51c20d33cd96fb9c7e3be9b488cd986af1136048f8a6fe2e0937eb58ec0850d0",
+      "state": {
+        "recipientIncrease": 5000000000
+      }
+    },
+    "fund-hot": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5CNLdnPGcaWwwoPREfahRsQwoEtgfZ6WUEu6aCeX9Gz4Cccf",
+        "--amount",
+        "0.3"
+      ],
+      "signer": "funder",
+      "height": 400009,
+      "hash": "0xdc7805c392277a38249a99598d8dff2be8d56b3514b1ac807b60cecc11a57033",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x861a8c74ad6ba192921f683d8856295ca9f0865bb5a7365e36317ea63829ac10",
+      "txId": "8d2015e755a4ece240103e7dd17d896ba87a83723231442547499e0369c68cf8",
+      "state": 300000000
+    },
+    "create": {
+      "command": [
+        "subnet",
+        "create",
+        "PARITY",
+        "--max-burn",
+        "1",
+        "-H",
+        "default",
+        "--tempo",
+        "3",
+        "--permits",
+        "2"
+      ],
+      "signer": "owner",
+      "height": 400013,
+      "hash": "0xc7bc12ecfd22ba0d741aeba2b63a306be02d3f6cadfe89fee8d10bb1c41d0651",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xc8bdc33e387b2f2f69a8f5f02669202323c04e3bb2d78a837c3f4b02b7a68149",
+      "txId": "5b9d5e691dc583fd706f741bad62de03c16502338bd83c148e26ef583f2099ff",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "hotkey": [
+          13,
+          114,
+          250,
+          35,
+          219,
+          207,
+          140,
+          35,
+          61,
+          43,
+          170,
+          89,
+          98,
+          58,
+          139,
+          90,
+          94,
+          137,
+          219,
+          157,
+          85,
+          84,
+          200,
+          1,
+          139,
+          169,
+          188,
+          102,
+          183,
+          119,
+          206,
+          77
+        ],
+        "netuid": 1,
+        "registered_at": 400013
+      }
+    },
+    "start": {
+      "command": [
+        "sudo",
+        "start",
+        "--netuid",
+        "1"
+      ],
+      "signer": "owner",
+      "height": 400017,
+      "hash": "0x415be776ce513f6a334e5cb426d986a3e92d546c4a7844dae24c1c3473ca8397",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xa4b20c5606f6e66ce6901db627dd61873874beabd64952c27c19ad1dcc9d5b74",
+      "txId": "50b5a7066f72ffc2981e6ed48b1b9a1c4c516d91ddfe519b80eec0f428bdbe34",
+      "state": {
+        "asset": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "earliest_start_block": 400013,
+        "first_emission_block": 400018,
+        "gross_emission": 0,
+        "lapsed_emission": 0,
+        "legacy": false,
+        "netuid": 1,
+        "owner": [
+          82,
+          244,
+          173,
+          188,
+          59,
+          151,
+          92,
+          61,
+          202,
+          107,
+          138,
+          48,
+          4,
+          72,
+          9,
+          57,
+          160,
+          120,
+          158,
+          126,
+          93,
+          120,
+          75,
+          73,
+          116,
+          150,
+          132,
+          227,
+          83,
+          46,
+          220,
+          244
+        ],
+        "pending_emission": 0,
+        "registered_at": 400013,
+        "settled_emission": 0,
+        "start_call_delay": 0
+      }
+    },
+    "fund-entrant": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5Eq3BsjA76djPAw7HtNBrYm9eUnbxoZV3hzha9LnLAHsZV4f",
+        "--amount",
+        "0.5"
+      ],
+      "signer": "funder",
+      "height": 400021,
+      "hash": "0xdec750cdea8547ab3e8a42590af482dff280b031cb8f8913979924732d2417a3",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x36d7306ef243b2235c56ee62c63d97870176d6da3374e436db19eef5cb64c7d5",
+      "txId": "9821e0f329406b37198183abda1fe54a2a938e62daa80d33f309cc17b6c34f91",
+      "state": {
+        "free": 500000000,
+        "nonce": 0
+      }
+    },
+    "fund-worker": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5GqfMUnhARHksS68hqyCHK5Qu7RgPxBZGjfNH4VS1xo7A9Ji",
+        "--amount",
+        "0.5"
+      ],
+      "signer": "funder",
+      "height": 400025,
+      "hash": "0x02d7cfcce228ee5ea5724ac2e18421f410a51dc7df27336c3dc280e7f1a181c8",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x77e81c9d28ce70d9f6e55fe6956ff7498f92ab217fc2c3e203c99a252024150d",
+      "txId": "0efcebe3f5188bfac0fd716feaf9ee8a1df3a1b0f82fcac9cd801a07eb4682a2",
+      "state": {
+        "free": 500000000,
+        "nonce": 0
+      }
+    },
+    "fund-worker/default": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5F6WtSF3VME82t5YEkRvEeGmTNHRs2HA4EKaKdoCr1kbANzm",
+        "--amount",
+        "0.5"
+      ],
+      "signer": "funder",
+      "height": 400029,
+      "hash": "0x06ff50d0c7d0099101da77826722ba11941ec386c7a58e1092610aab4fe15f1c",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x50ab4cff98915700c55a5118f4def6f825093eabeded09e8b2ecf1971e5727ed",
+      "txId": "00f1947c9f1878ab50b4539a0a4194eb84aaf4dbdda6d5c469b70316c73fa163",
+      "state": {
+        "free": 500000000,
+        "nonce": 0
+      }
+    },
+    "fund-extra": {
+      "command": [
+        "wallet",
+        "transfer",
+        "--dest",
+        "5H5mLbQ2E8XsgeTW8wzr32SPk9czbUWUQuTzVjoh5cfHBqUU",
+        "--amount",
+        "0.5"
+      ],
+      "signer": "funder",
+      "height": 400033,
+      "hash": "0xfaf9e15fde83ff7a0c2e609eedc2c2544a8da531b5cd635e6e0891efbcd47e47",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xe7119f0da976e7105d0919bc3c7b88eea08c57c26a33dfb8061e8fe2db8343ae",
+      "txId": "80ac800bf7390d84c47b0662f459539d66c2d3bd5bfbddb0b2c084978def7d47",
+      "state": {
+        "free": 500000000,
+        "nonce": 0
+      }
+    },
+    "fee-policy-attempt-1": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 1,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 25000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0xfaf9e15fde83ff7a0c2e609eedc2c2544a8da531b5cd635e6e0891efbcd47e47",
+      "signedHeight": 400033,
+      "submittedAt": "0xfaf9e15fde83ff7a0c2e609eedc2c2544a8da531b5cd635e6e0891efbcd47e47",
+      "hash": "0x7db9b75f254e12367a5b1459ae65f875dda42c135c8fba29a681b78d17f9b100",
+      "height": 400037,
+      "extrinsicHash": "0x42a13f08b3331329c919e74a5d2b7cc724ea7011f0327129526721d47f0bcb7f",
+      "txId": "24156b32ca575ef4f555dd945330b21910725f813cdae997a94fddff022d53fa",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 3999800000,
+          "nonce": 2
+        },
+        "owner": {
+          "free": 3999800000,
+          "nonce": 2
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 1,
+        "gate": "Open"
+      },
+      "after": {
+        "payer": {
+          "free": 3999700000,
+          "nonce": 3
+        },
+        "owner": {
+          "free": 3999700000,
+          "nonce": 3
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 1,
+        "gate": "Open"
+      }
+    },
+    "fee-policy-attempt-2": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 1,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 25000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x7db9b75f254e12367a5b1459ae65f875dda42c135c8fba29a681b78d17f9b100",
+      "signedHeight": 400037,
+      "submittedAt": "0x7db9b75f254e12367a5b1459ae65f875dda42c135c8fba29a681b78d17f9b100",
+      "hash": "0x428147bf0ef8d4d7f6b271078ae15d23ccda654bb1eaba671ebcb00e24dc81f1",
+      "height": 400041,
+      "extrinsicHash": "0x3a76de174bef53960b583355245c2a7874c844ee2ed13233da4cb455f6aa15e9",
+      "txId": "27ef18e5d4b6cedc81f6abce1506e3765b964673e9c2734c922680262bf9b4bb",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 3999700000,
+          "nonce": 3
+        },
+        "owner": {
+          "free": 3999700000,
+          "nonce": 3
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 1,
+        "gate": "Open"
+      },
+      "after": {
+        "payer": {
+          "free": 3999600000,
+          "nonce": 4
+        },
+        "owner": {
+          "free": 3999600000,
+          "nonce": 4
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 1,
+        "gate": "Open"
+      }
+    },
+    "fee-policy": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 1,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 25000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x428147bf0ef8d4d7f6b271078ae15d23ccda654bb1eaba671ebcb00e24dc81f1",
+      "signedHeight": 400041,
+      "submittedAt": "0x428147bf0ef8d4d7f6b271078ae15d23ccda654bb1eaba671ebcb00e24dc81f1",
+      "hash": "0x5475b9388dddf14466c97acf077aeff341789ef6a0af41c76da771ee11cea7e1",
+      "height": 400045,
+      "extrinsicHash": "0x3701a9ce200a3d20005ba6f322e916ed19786314244b8af2a5e8dc7a2d8dc78d",
+      "txId": "3f63776ea80baa08ba94e22f326172416993eca01d0581fcb55b622e5e4ec534",
+      "feeGrains": 100000,
+      "dispatchError": null,
+      "before": {
+        "payer": {
+          "free": 3999600000,
+          "nonce": 4
+        },
+        "owner": {
+          "free": 3999600000,
+          "nonce": 4
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 1,
+        "gate": "Open"
+      },
+      "after": {
+        "payer": {
+          "free": 3999500000,
+          "nonce": 5
+        },
+        "owner": {
+          "free": 3999500000,
+          "nonce": 5
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 2,
+        "gate": {
+          "Fee": {
+            "amount": 25000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "lower-price-attempt-1": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 2,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 20000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x5475b9388dddf14466c97acf077aeff341789ef6a0af41c76da771ee11cea7e1",
+      "signedHeight": 400045,
+      "submittedAt": "0x5475b9388dddf14466c97acf077aeff341789ef6a0af41c76da771ee11cea7e1",
+      "hash": "0x798470f1a7d920e3af2671771f4f53d7495d36eb1eab0c9f5f68d9ee5d081cb6",
+      "height": 400049,
+      "extrinsicHash": "0x1e20f0072413f59e29f8a9b2ee6db61e28bc315f91a86418283cab170cb61e8d",
+      "txId": "9930cb89e21def89e7ae3a8de975e4f15ec6c35708ea162d0e4bf5b35aa75505",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 3999500000,
+          "nonce": 5
+        },
+        "owner": {
+          "free": 3999500000,
+          "nonce": 5
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 2,
+        "gate": {
+          "Fee": {
+            "amount": 25000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 3999400000,
+          "nonce": 6
+        },
+        "owner": {
+          "free": 3999400000,
+          "nonce": 6
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 2,
+        "gate": {
+          "Fee": {
+            "amount": 25000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "lower-price-attempt-2": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 2,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 20000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x798470f1a7d920e3af2671771f4f53d7495d36eb1eab0c9f5f68d9ee5d081cb6",
+      "signedHeight": 400049,
+      "submittedAt": "0x798470f1a7d920e3af2671771f4f53d7495d36eb1eab0c9f5f68d9ee5d081cb6",
+      "hash": "0x849ffedceea29c98ef2e9b6f5b926adf035a6ba408f0e1702c0fde620237968c",
+      "height": 400053,
+      "extrinsicHash": "0x9f1cc95d5c9f5b1065caf7fe16077ef2fe9151c72c3094cb290f33890e3afaeb",
+      "txId": "25e46fc173c2043c5dbfde6fe6ff61d0253954a6e679d0fddebf290d70bf9e87",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 3999400000,
+          "nonce": 6
+        },
+        "owner": {
+          "free": 3999400000,
+          "nonce": 6
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 2,
+        "gate": {
+          "Fee": {
+            "amount": 25000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 3999300000,
+          "nonce": 7
+        },
+        "owner": {
+          "free": 3999300000,
+          "nonce": 7
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 2,
+        "gate": {
+          "Fee": {
+            "amount": 25000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "lower-price": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 2,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 20000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x849ffedceea29c98ef2e9b6f5b926adf035a6ba408f0e1702c0fde620237968c",
+      "signedHeight": 400053,
+      "submittedAt": "0x849ffedceea29c98ef2e9b6f5b926adf035a6ba408f0e1702c0fde620237968c",
+      "hash": "0x238e05e9dfaa9e99a43f7aed6cf2ad44d2427326ff6aa1b306b5a17cc8da106f",
+      "height": 400057,
+      "extrinsicHash": "0xe8ad1dfa2a5a3ea2f2b00fbe208b8306856ce36cb77cc4bd42bc3a9498a04365",
+      "txId": "c9ceafc09e8fa81d7286895be10b83a1048c26693531256157fecab3513a90b4",
+      "feeGrains": 100000,
+      "dispatchError": null,
+      "before": {
+        "payer": {
+          "free": 3999300000,
+          "nonce": 7
+        },
+        "owner": {
+          "free": 3999300000,
+          "nonce": 7
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 2,
+        "gate": {
+          "Fee": {
+            "amount": 25000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 3999200000,
+          "nonce": 8
+        },
+        "owner": {
+          "free": 3999200000,
+          "nonce": 8
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 3,
+        "gate": {
+          "Fee": {
+            "amount": 20000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "fee-price-fell": {
+      "signer": "entrant",
+      "call": "BurnedRegister",
+      "params": {
+        "netuid": 1,
+        "hotkey": [
+          30,
+          231,
+          27,
+          81,
+          163,
+          110,
+          17,
+          100,
+          250,
+          241,
+          95,
+          5,
+          120,
+          14,
+          24,
+          170,
+          83,
+          225,
+          185,
+          213,
+          46,
+          144,
+          79,
+          45,
+          189,
+          57,
+          242,
+          221,
+          39,
+          210,
+          255,
+          7
+        ],
+        "version": 2,
+        "max_burn": 50000000
+      },
+      "signedAt": "0x5475b9388dddf14466c97acf077aeff341789ef6a0af41c76da771ee11cea7e1",
+      "signedHeight": 400045,
+      "submittedAt": "0x238e05e9dfaa9e99a43f7aed6cf2ad44d2427326ff6aa1b306b5a17cc8da106f",
+      "hash": "0x244ceb27890137cff1c080f0e18477ae20477785f982b7fdcf299a9efed9b366",
+      "height": 400061,
+      "extrinsicHash": "0xba2b83cb083404219441ee424759884240e242316556ffdd3515f96730c1f47c",
+      "txId": "4ec380ddb76841a30599b15667a0d1578778c24f5ef99d02e766f6a37ae16b8a",
+      "feeGrains": 100000,
+      "dispatchError": "current epoch subnet version required",
+      "before": {
+        "payer": {
+          "free": 500000000,
+          "nonce": 0
+        },
+        "owner": {
+          "free": 3999200000,
+          "nonce": 8
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 3,
+        "gate": {
+          "Fee": {
+            "amount": 20000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 499900000,
+          "nonce": 1
+        },
+        "owner": {
+          "free": 3999200000,
+          "nonce": 8
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 3,
+        "gate": {
+          "Fee": {
+            "amount": 20000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "raise-price-attempt-1": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 3,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 30000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x244ceb27890137cff1c080f0e18477ae20477785f982b7fdcf299a9efed9b366",
+      "signedHeight": 400061,
+      "submittedAt": "0x244ceb27890137cff1c080f0e18477ae20477785f982b7fdcf299a9efed9b366",
+      "hash": "0x821520c9c5b54bfb33facd63e5bfc1a5a1098b03f7f5bc4da35bb77da2b7589d",
+      "height": 400065,
+      "extrinsicHash": "0x27d83a9cab4010f6420776b77c63301ded3d4f7fa75bce5704370889f41f4a19",
+      "txId": "8bd61e1c4b5fa244a2e71804f3e2b8e824bd9eb5883a330ca39212c991f8fa4f",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 3999200000,
+          "nonce": 8
+        },
+        "owner": {
+          "free": 3999200000,
+          "nonce": 8
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 3,
+        "gate": {
+          "Fee": {
+            "amount": 20000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 3999100000,
+          "nonce": 9
+        },
+        "owner": {
+          "free": 3999100000,
+          "nonce": 9
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 3,
+        "gate": {
+          "Fee": {
+            "amount": 20000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "raise-price": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 3,
+        "rules": {
+          "admission": {
+            "Fee": {
+              "asset": "Silt",
+              "amount": 30000000,
+              "capacity": 4
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x821520c9c5b54bfb33facd63e5bfc1a5a1098b03f7f5bc4da35bb77da2b7589d",
+      "signedHeight": 400065,
+      "submittedAt": "0x821520c9c5b54bfb33facd63e5bfc1a5a1098b03f7f5bc4da35bb77da2b7589d",
+      "hash": "0x997d513475aa837022cfe8162957148b58093a149b783c7548ad5118cc898563",
+      "height": 400069,
+      "extrinsicHash": "0xd1ead319660b4574a191661e0b6287d00f0dcfe7f09b884327d657af357a2bf3",
+      "txId": "479e3d310f401c1809f1c62be238413e09f5b69144a4b82f4c321f6346eb1488",
+      "feeGrains": 100000,
+      "dispatchError": null,
+      "before": {
+        "payer": {
+          "free": 3999100000,
+          "nonce": 9
+        },
+        "owner": {
+          "free": 3999100000,
+          "nonce": 9
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 3,
+        "gate": {
+          "Fee": {
+            "amount": 20000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 3999000000,
+          "nonce": 10
+        },
+        "owner": {
+          "free": 3999000000,
+          "nonce": 10
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "fee-price-changed": {
+      "signer": "entrant",
+      "call": "BurnedRegister",
+      "params": {
+        "netuid": 1,
+        "hotkey": [
+          30,
+          231,
+          27,
+          81,
+          163,
+          110,
+          17,
+          100,
+          250,
+          241,
+          95,
+          5,
+          120,
+          14,
+          24,
+          170,
+          83,
+          225,
+          185,
+          213,
+          46,
+          144,
+          79,
+          45,
+          189,
+          57,
+          242,
+          221,
+          39,
+          210,
+          255,
+          7
+        ],
+        "version": 3,
+        "max_burn": 50000000
+      },
+      "signedAt": "0x244ceb27890137cff1c080f0e18477ae20477785f982b7fdcf299a9efed9b366",
+      "signedHeight": 400061,
+      "submittedAt": "0x997d513475aa837022cfe8162957148b58093a149b783c7548ad5118cc898563",
+      "hash": "0x356c641d855d1c4d02fc6b415da2781153116d5db8fe0749e749988050470d8c",
+      "height": 400073,
+      "extrinsicHash": "0x3b96a078bea85ea71008fe2042bf359f73226b31b2019fd95fce3cf98da07f97",
+      "txId": "1a20b15c5fcce69635c0a5fe4b01fd73eb944a6870a98161d0d1c45de6e1a816",
+      "feeGrains": 100000,
+      "dispatchError": "current epoch subnet version required",
+      "before": {
+        "payer": {
+          "free": 499900000,
+          "nonce": 1
+        },
+        "owner": {
+          "free": 3999000000,
+          "nonce": 10
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 499800000,
+          "nonce": 2
+        },
+        "owner": {
+          "free": 3999000000,
+          "nonce": 10
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "preview": {
+        "state": "preview",
+        "operation": "Enroll",
+        "network": "https://127.0.0.1:18443/",
+        "genesis": "0x8593b77e615becbaf21aecb5a7c4317d8069ee3d7421b0e0220ea4fb4de69da8",
+        "wallet": "entrant",
+        "address": "5Eq3BsjA76djPAw7HtNBrYm9eUnbxoZV3hzha9LnLAHsZV4f",
+        "fee_grains": 100000,
+        "subnet": "1",
+        "hotkey": "5CmDws5AyXM4JQMYZwdLk6DaCSapAZ5rNJywNPv7Hh6611hw",
+        "effect": "Register the hotkey. Admission charge: 0.02 SILT"
+      }
+    },
+    "fee-over-cap": {
+      "signer": "entrant",
+      "call": "BurnedRegister",
+      "params": {
+        "netuid": 1,
+        "hotkey": [
+          30,
+          231,
+          27,
+          81,
+          163,
+          110,
+          17,
+          100,
+          250,
+          241,
+          95,
+          5,
+          120,
+          14,
+          24,
+          170,
+          83,
+          225,
+          185,
+          213,
+          46,
+          144,
+          79,
+          45,
+          189,
+          57,
+          242,
+          221,
+          39,
+          210,
+          255,
+          7
+        ],
+        "version": 4,
+        "max_burn": 29999999
+      },
+      "signedAt": "0x356c641d855d1c4d02fc6b415da2781153116d5db8fe0749e749988050470d8c",
+      "signedHeight": 400073,
+      "submittedAt": "0x356c641d855d1c4d02fc6b415da2781153116d5db8fe0749e749988050470d8c",
+      "hash": "0x57ba14792fe699bbd946d09ac05ce5d53ac067240ebc309d72e9ba171a2674fd",
+      "height": 400077,
+      "extrinsicHash": "0x832001e9ef34f24515c4e17476f4fc8c08be93659a877ed0a4b92b33186bbafd",
+      "txId": "8a108abde32214bdad359f68146cb71fba94c9d76d94c5cd4e77685a3fe483ac",
+      "feeGrains": 100000,
+      "dispatchError": "admission fee exceeds the signed maximum",
+      "before": {
+        "payer": {
+          "free": 499800000,
+          "nonce": 2
+        },
+        "owner": {
+          "free": 3999000000,
+          "nonce": 10
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 499700000,
+          "nonce": 3
+        },
+        "owner": {
+          "free": 3999000000,
+          "nonce": 10
+        },
+        "member": null,
+        "size": 1,
+        "occupied": 0,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "fee-register": {
+      "command": [
+        "subnet",
+        "register",
+        "--netuid",
+        "1",
+        "--max-admission",
+        "0.05"
+      ],
+      "signer": "entrant",
+      "height": 400081,
+      "hash": "0x6946d615ba819bdfe3c3b95f0058c5b6adde87f081cb63c732c358ef389e0934",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xbed689331f749311e499d6c5ed0b8d2becae5c8bfe00f883364250aac247d58b",
+      "txId": "aae5c8cdcd0225038835b54945bf4d80c0a458bdbfdb7667e4fec1a00231205a",
+      "state": {
+        "before": {
+          "payer": {
+            "free": 499700000,
+            "nonce": 3
+          },
+          "owner": {
+            "free": 3999000000,
+            "nonce": 10
+          },
+          "member": null,
+          "size": 1,
+          "occupied": 0,
+          "version": 4,
+          "gate": {
+            "Fee": {
+              "amount": 30000000,
+              "asset": "Silt",
+              "capacity": 4
+            }
+          }
+        },
+        "after": {
+          "payer": {
+            "free": 469600000,
+            "nonce": 4
+          },
+          "owner": {
+            "free": 4029000000,
+            "nonce": 10
+          },
+          "member": {
+            "uid": 1,
+            "hotkey": [
+              30,
+              231,
+              27,
+              81,
+              163,
+              110,
+              17,
+              100,
+              250,
+              241,
+              95,
+              5,
+              120,
+              14,
+              24,
+              170,
+              83,
+              225,
+              185,
+              213,
+              46,
+              144,
+              79,
+              45,
+              189,
+              57,
+              242,
+              221,
+              39,
+              210,
+              255,
+              7
+            ],
+            "coldkey": [
+              122,
+              72,
+              86,
+              210,
+              96,
+              70,
+              20,
+              41,
+              79,
+              152,
+              34,
+              22,
+              69,
+              33,
+              215,
+              86,
+              51,
+              191,
+              161,
+              31,
+              202,
+              44,
+              46,
+              134,
+              140,
+              170,
+              74,
+              179,
+              109,
+              136,
+              133,
+              188
+            ]
+          },
+          "size": 2,
+          "occupied": 1,
+          "version": 4,
+          "gate": {
+            "Fee": {
+              "amount": 30000000,
+              "asset": "Silt",
+              "capacity": 4
+            }
+          }
+        }
+      }
+    },
+    "pow-policy-attempt-1": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 4,
+        "rules": {
+          "admission": {
+            "Pow": {
+              "bits": 5,
+              "capacity": 2
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x6946d615ba819bdfe3c3b95f0058c5b6adde87f081cb63c732c358ef389e0934",
+      "signedHeight": 400081,
+      "submittedAt": "0x6946d615ba819bdfe3c3b95f0058c5b6adde87f081cb63c732c358ef389e0934",
+      "hash": "0xcf70dd57f342bbfe43cc3ebe514eaf5febcceb6a48c01e5eba52a15215a1740c",
+      "height": 400085,
+      "extrinsicHash": "0x7067092054d3b3243d2343622fcbdba431151b3d681d19b2e269b05480ca2e17",
+      "txId": "aa6412893308d09de5e6edec3f6e4c655b855860b82b4e92e7513c21bfc10272",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 4029000000,
+          "nonce": 10
+        },
+        "owner": {
+          "free": 4029000000,
+          "nonce": 10
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 4028900000,
+          "nonce": 11
+        },
+        "owner": {
+          "free": 4028900000,
+          "nonce": 11
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "pow-policy-attempt-2": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 4,
+        "rules": {
+          "admission": {
+            "Pow": {
+              "bits": 5,
+              "capacity": 2
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0xcf70dd57f342bbfe43cc3ebe514eaf5febcceb6a48c01e5eba52a15215a1740c",
+      "signedHeight": 400085,
+      "submittedAt": "0xcf70dd57f342bbfe43cc3ebe514eaf5febcceb6a48c01e5eba52a15215a1740c",
+      "hash": "0xd9472e1d9a662dfddad12e8f2053b049ba85522f3daa5fe38e5d52ecddd8f4c4",
+      "height": 400089,
+      "extrinsicHash": "0x417c05de7ed0625d602df9d0107b1aedee11ff9cd27348c0686f9f5eb2cbbb63",
+      "txId": "084a2a5642cf511f2e22cd5d27d5e5c0fedabe44f8b6ca0b485f75c7b31db33e",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 4028900000,
+          "nonce": 11
+        },
+        "owner": {
+          "free": 4028900000,
+          "nonce": 11
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 4028800000,
+          "nonce": 12
+        },
+        "owner": {
+          "free": 4028800000,
+          "nonce": 12
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      }
+    },
+    "pow-policy": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 4,
+        "rules": {
+          "admission": {
+            "Pow": {
+              "bits": 5,
+              "capacity": 2
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0xd9472e1d9a662dfddad12e8f2053b049ba85522f3daa5fe38e5d52ecddd8f4c4",
+      "signedHeight": 400089,
+      "submittedAt": "0xd9472e1d9a662dfddad12e8f2053b049ba85522f3daa5fe38e5d52ecddd8f4c4",
+      "hash": "0x2a609586349892e7888906333eb70bf290e49c2ff74145ea7f2673642fbe5010",
+      "height": 400093,
+      "extrinsicHash": "0xd06b6574d751057286a2265ff59af4304caa9daf8b551e449e10a270bae76a4a",
+      "txId": "c0406d191e6cd9b76e718dc4a259e64e8cf202e9f2cf7af111dfad1c94765cc0",
+      "feeGrains": 100000,
+      "dispatchError": null,
+      "before": {
+        "payer": {
+          "free": 4028800000,
+          "nonce": 12
+        },
+        "owner": {
+          "free": 4028800000,
+          "nonce": 12
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 4,
+        "gate": {
+          "Fee": {
+            "amount": 30000000,
+            "asset": "Silt",
+            "capacity": 4
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 4028700000,
+          "nonce": 13
+        },
+        "owner": {
+          "free": 4028700000,
+          "nonce": 13
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 5,
+        "gate": {
+          "Pow": {
+            "bits": 5,
+            "capacity": 2
+          }
+        }
+      }
+    },
+    "invite-work-key": {
+      "command": [
+        "subnet",
+        "prepare-hotkey",
+        "PARITY",
+        "5F6WtSF3VME82t5YEkRvEeGmTNHRs2HA4EKaKdoCr1kbANzm"
+      ],
+      "signer": "worker",
+      "height": 400097,
+      "hash": "0x9212b8085c7759d0386af7286f4abb69c2b5fe1c7c532b460c6a672e2ac4cba6",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xf2e2d43edeacedbbfe4e7e5ca5a11e0a3da629caead2b18e868fc7a59dbd905a",
+      "txId": "405338294cca674be1c152afe83968cb621b0f583acb716fec972eb08781e786",
+      "state": 5
+    },
+    "raise-work-attempt-1": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 5,
+        "rules": {
+          "admission": {
+            "Pow": {
+              "bits": 10,
+              "capacity": 2
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x9212b8085c7759d0386af7286f4abb69c2b5fe1c7c532b460c6a672e2ac4cba6",
+      "signedHeight": 400097,
+      "submittedAt": "0x9212b8085c7759d0386af7286f4abb69c2b5fe1c7c532b460c6a672e2ac4cba6",
+      "hash": "0x0af4cf1910109b064727229ff47dfb53f89fc569935482f77ae36501fe8c4a0b",
+      "height": 400101,
+      "extrinsicHash": "0xd8747bb20cdaeeeb6375b3aaeac599dad2c91bb3e2acd003e152c85caf8c344f",
+      "txId": "334cb57531ac8d02d1df698bf287dac057120c246ff6a4863291fae42a0578a0",
+      "feeGrains": 100000,
+      "dispatchError": "epoch policy can only change at a settled boundary",
+      "before": {
+        "payer": {
+          "free": 4028700000,
+          "nonce": 13
+        },
+        "owner": {
+          "free": 4028700000,
+          "nonce": 13
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 5,
+        "gate": {
+          "Pow": {
+            "bits": 5,
+            "capacity": 2
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 4028600000,
+          "nonce": 14
+        },
+        "owner": {
+          "free": 4028600000,
+          "nonce": 14
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 5,
+        "gate": {
+          "Pow": {
+            "bits": 5,
+            "capacity": 2
+          }
+        }
+      }
+    },
+    "raise-work": {
+      "signer": "owner",
+      "call": "Edit",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 5,
+        "rules": {
+          "admission": {
+            "Pow": {
+              "bits": 10,
+              "capacity": 2
+            }
+          },
+          "policy": {
+            "Epoch": {
+              "config": {
+                "activity_cutoff": 6,
+                "bonds_moving_average": 900000,
+                "bonds_penalty": 65535,
+                "kappa": 32767,
+                "mode": "Yuma",
+                "permits": 2,
+                "tempo": 3
+              }
+            }
+          },
+          "split": {
+            "miner": 4100,
+            "owner": 1800,
+            "reviewers": 4100
+          }
+        }
+      },
+      "signedAt": "0x0af4cf1910109b064727229ff47dfb53f89fc569935482f77ae36501fe8c4a0b",
+      "signedHeight": 400101,
+      "submittedAt": "0x0af4cf1910109b064727229ff47dfb53f89fc569935482f77ae36501fe8c4a0b",
+      "hash": "0xa9392e649722a87502793848dd6101a5080609e3dfffe968706f0b97f874f16a",
+      "height": 400105,
+      "extrinsicHash": "0xac270d1dec3eef7f8966f80566a3b35e457fb29eae6a83318cc4fc13777f131a",
+      "txId": "1f39ba503c17a65078d29d985e812582dc96e25c7aa808bbf4b3af601f23dea8",
+      "feeGrains": 100000,
+      "dispatchError": null,
+      "before": {
+        "payer": {
+          "free": 4028600000,
+          "nonce": 14
+        },
+        "owner": {
+          "free": 4028600000,
+          "nonce": 14
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 5,
+        "gate": {
+          "Pow": {
+            "bits": 5,
+            "capacity": 2
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": {
+          "uid": 1,
+          "hotkey": [
+            30,
+            231,
+            27,
+            81,
+            163,
+            110,
+            17,
+            100,
+            250,
+            241,
+            95,
+            5,
+            120,
+            14,
+            24,
+            170,
+            83,
+            225,
+            185,
+            213,
+            46,
+            144,
+            79,
+            45,
+            189,
+            57,
+            242,
+            221,
+            39,
+            210,
+            255,
+            7
+          ],
+          "coldkey": [
+            122,
+            72,
+            86,
+            210,
+            96,
+            70,
+            20,
+            41,
+            79,
+            152,
+            34,
+            22,
+            69,
+            33,
+            215,
+            86,
+            51,
+            191,
+            161,
+            31,
+            202,
+            44,
+            46,
+            134,
+            140,
+            170,
+            74,
+            179,
+            109,
+            136,
+            133,
+            188
+          ]
+        },
+        "size": 2,
+        "occupied": 1,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      }
+    },
+    "pow-rule-changed": {
+      "signer": "worker/default",
+      "call": "RegisterUid",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 5,
+        "proof_nonce": 9,
+        "coldkey": [
+          211,
+          58,
+          140,
+          224,
+          85,
+          223,
+          206,
+          210,
+          250,
+          16,
+          129,
+          203,
+          82,
+          32,
+          108,
+          130,
+          14,
+          115,
+          59,
+          218,
+          186,
+          236,
+          103,
+          78,
+          175,
+          120,
+          16,
+          32,
+          72,
+          111,
+          35,
+          207
+        ],
+        "max_admission": 0
+      },
+      "signedAt": "0x9212b8085c7759d0386af7286f4abb69c2b5fe1c7c532b460c6a672e2ac4cba6",
+      "signedHeight": 400097,
+      "submittedAt": "0xa9392e649722a87502793848dd6101a5080609e3dfffe968706f0b97f874f16a",
+      "hash": "0x978f63feb6554500c49af2fb2f81d89eec35d60087daae6b32acc757fdc43161",
+      "height": 400109,
+      "extrinsicHash": "0xd9679676eac5e76a5527ae6a8bbcd847a32413da72d205465b62d82fb1cbc573",
+      "txId": "bea930550c28f8477fa764a60330e7df672808819bd9259b781be13d84cfff30",
+      "feeGrains": 100000,
+      "dispatchError": "current epoch subnet version required",
+      "before": {
+        "payer": {
+          "free": 500000000,
+          "nonce": 0
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": null,
+        "size": 2,
+        "occupied": 1,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 499900000,
+          "nonce": 1
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": null,
+        "size": 2,
+        "occupied": 1,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      }
+    },
+    "refresh-work-key-invitation": {
+      "command": [
+        "subnet",
+        "prepare-hotkey",
+        "PARITY",
+        "5F6WtSF3VME82t5YEkRvEeGmTNHRs2HA4EKaKdoCr1kbANzm"
+      ],
+      "signer": "worker",
+      "height": 400113,
+      "hash": "0x938da3e3c0006644e3b8284a9b2a95df322cf6eabf0866b637cac5ee5078c054",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x20414fe998021e90849d3eb3095be51f2c9e1127e06b47b9a64e10192cc8e899",
+      "txId": "b725d16825245b4c32e74e78aa328ee29deb50a94bc8c2a0b69c178d5ab9e8a4",
+      "state": 6
+    },
+    "wrong-pow": {
+      "signer": "worker/default",
+      "call": "RegisterUid",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 6,
+        "proof_nonce": 0,
+        "coldkey": [
+          211,
+          58,
+          140,
+          224,
+          85,
+          223,
+          206,
+          210,
+          250,
+          16,
+          129,
+          203,
+          82,
+          32,
+          108,
+          130,
+          14,
+          115,
+          59,
+          218,
+          186,
+          236,
+          103,
+          78,
+          175,
+          120,
+          16,
+          32,
+          72,
+          111,
+          35,
+          207
+        ],
+        "max_admission": 0
+      },
+      "signedAt": "0x938da3e3c0006644e3b8284a9b2a95df322cf6eabf0866b637cac5ee5078c054",
+      "signedHeight": 400113,
+      "submittedAt": "0x938da3e3c0006644e3b8284a9b2a95df322cf6eabf0866b637cac5ee5078c054",
+      "hash": "0x3a512d2e114b9f9386ad3c3727ad73ed63fb4cacec1fce50297df817beffd3f8",
+      "height": 400117,
+      "extrinsicHash": "0x82de7bdf17d61a88209dd366727cea02e141a0be2e8464934ddb374d353bd671",
+      "txId": "06452ce1e83f2842a6d521f290b3b6d7559e0ae5728bf75926c156557ca5997e",
+      "feeGrains": 100000,
+      "dispatchError": "insufficient admission work",
+      "before": {
+        "payer": {
+          "free": 499900000,
+          "nonce": 1
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": null,
+        "size": 2,
+        "occupied": 1,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 499800000,
+          "nonce": 2
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": null,
+        "size": 2,
+        "occupied": 1,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      }
+    },
+    "pow-register": {
+      "command": [
+        "subnet",
+        "claim-uid",
+        "PARITY",
+        "--proof-nonce",
+        "897",
+        "--coldkey",
+        "5GqfMUnhARHksS68hqyCHK5Qu7RgPxBZGjfNH4VS1xo7A9Ji"
+      ],
+      "signer": "worker/default",
+      "height": 400121,
+      "hash": "0x38f7610c321e3d917dd47ab6930dde4460eda059f20bb952172a16751037fa65",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x6709c769d2fa62e091fb6a882fbe45f39f206c57c495b44064e124c4d39e057b",
+      "txId": "16a85502c60ec3a68ecf871f79bae765479db24f99a3e934959cf2da33c96175",
+      "state": {
+        "before": {
+          "payer": {
+            "free": 499800000,
+            "nonce": 2
+          },
+          "owner": {
+            "free": 4028500000,
+            "nonce": 15
+          },
+          "member": null,
+          "size": 2,
+          "occupied": 1,
+          "version": 6,
+          "gate": {
+            "Pow": {
+              "bits": 10,
+              "capacity": 2
+            }
+          }
+        },
+        "after": {
+          "payer": {
+            "free": 499700000,
+            "nonce": 3
+          },
+          "owner": {
+            "free": 4028500000,
+            "nonce": 15
+          },
+          "member": {
+            "uid": 2,
+            "hotkey": [
+              134,
+              22,
+              67,
+              178,
+              66,
+              244,
+              167,
+              90,
+              50,
+              156,
+              117,
+              234,
+              170,
+              184,
+              172,
+              89,
+              152,
+              54,
+              3,
+              61,
+              48,
+              238,
+              13,
+              4,
+              80,
+              69,
+              24,
+              209,
+              154,
+              116,
+              43,
+              52
+            ],
+            "coldkey": [
+              211,
+              58,
+              140,
+              224,
+              85,
+              223,
+              206,
+              210,
+              250,
+              16,
+              129,
+              203,
+              82,
+              32,
+              108,
+              130,
+              14,
+              115,
+              59,
+              218,
+              186,
+              236,
+              103,
+              78,
+              175,
+              120,
+              16,
+              32,
+              72,
+              111,
+              35,
+              207
+            ]
+          },
+          "size": 3,
+          "occupied": 2,
+          "version": 6,
+          "gate": {
+            "Pow": {
+              "bits": 10,
+              "capacity": 2
+            }
+          }
+        }
+      }
+    },
+    "capacity-full": {
+      "signer": "extra",
+      "call": "RegisterUid",
+      "params": {
+        "id": [
+          80,
+          65,
+          82,
+          73,
+          84,
+          89
+        ],
+        "version": 6,
+        "proof_nonce": 442,
+        "coldkey": null,
+        "max_admission": 0
+      },
+      "signedAt": "0x38f7610c321e3d917dd47ab6930dde4460eda059f20bb952172a16751037fa65",
+      "signedHeight": 400121,
+      "submittedAt": "0x38f7610c321e3d917dd47ab6930dde4460eda059f20bb952172a16751037fa65",
+      "hash": "0xe606def9ace9b640236845b3ac6d795a5c67482d7e517e725b014a934d45b541",
+      "height": 400125,
+      "extrinsicHash": "0x9f61c2d7256142797f0b12b3a2dcd4223324e1ee9a32d1a94a6164608beea433",
+      "txId": "2d00f306cc0375dcace09fa218bcac0a84578160d59184935854cfcbebf12615",
+      "feeGrains": 100000,
+      "dispatchError": "epoch roster is full",
+      "before": {
+        "payer": {
+          "free": 500000000,
+          "nonce": 0
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": null,
+        "size": 3,
+        "occupied": 2,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      },
+      "after": {
+        "payer": {
+          "free": 499900000,
+          "nonce": 1
+        },
+        "owner": {
+          "free": 4028500000,
+          "nonce": 15
+        },
+        "member": null,
+        "size": 3,
+        "occupied": 2,
+        "version": 6,
+        "gate": {
+          "Pow": {
+            "bits": 10,
+            "capacity": 2
+          }
+        }
+      }
+    }
+  },
+  "certificateSha256": "fa3555d52f7213575b6d69f50c12428e992acbbcd1a520c674565e0b2f7a4f17",
+  "cliSha256": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "verifiedBySdkNodes": 4
+}

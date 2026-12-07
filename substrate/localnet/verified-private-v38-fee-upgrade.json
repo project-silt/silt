@@ -1,0 +1,1333 @@
+{
+  "scenario": "Private v37 to v38 fee and custody upgrade",
+  "genesis": "0xb79b9bf7df02324c7b00f912f0d951dd3fcf2292fe3b44a6e4053c270c6a9587",
+  "nodeImage": "sha256:44e3a1ac18c0a0b7a7f95056f2b31a30da678adccfc1f7d7b89b05071af82b17",
+  "runtime": 37,
+  "runtimeCode": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+  "rpcTransport": "pq-tls-v1",
+  "cliSha256": "17c096a808810264df8e72a4c349284e3596048b37369bc1556d5f1e4eb0a7d1",
+  "walletSha256": "efdd38356126d27b4fc69ed25a45df756b645602b338003e12140856f25a0a10",
+  "accounts": {
+    "owner": {
+      "account": "55ef9fe0e88824ff692649e6d29f33e847de883462ffb420fb42fe1358192dfa",
+      "address": "5E1P7Nh67jppgui2ZT29ddbp6xRPnqtYug35SWzX35Jm7SF7"
+    },
+    "owner/default": {
+      "account": "11581325ff313f335f456bdd11a943625914e696d5ef89a1557dfaed2b62ae3d",
+      "address": "5CTSqNnsKtNb6Cc73JLMb3gVGMmqVZgifLTCfUcorAjzrXRS"
+    },
+    "miner": {
+      "account": "f0496ea7f037c77385bf02db07a0aa6ce81f4e16ba91e0951cc059ff75804c18",
+      "address": "5HVmAS1gGSGqRZjwMRYCQvFwkTywZkrvuq7wu4wiqTLsMhCG"
+    },
+    "miner/default": {
+      "account": "582e562696fc9d6c2b53a5f2a5cc98f63f8036369a5668a813aa7b60cf9f0e56",
+      "address": "5E4KqS1f2gUbELt4yCKN9pTY3hT78cgrrxm8thvBBQLJRkfA"
+    },
+    "trader": {
+      "account": "cdf2902273d79c5cf7a73748af9eff22a87771701d56afbf4a94327ef37f0456",
+      "address": "5GijjHHJXqxwuvchwUBPDb6XeZqT3xo6YJ2PhywbtukqCqV1"
+    },
+    "trader/default": {
+      "account": "d90febc49e1c59a334ffc7a93ffb9292d90214e2e67943d8e2f8986df5f9d86a",
+      "address": "5GyJyf6FqojB9U3fKzMonZXpAfhGotG5g4i3eka9aXihiv7A"
+    },
+    "entrant": {
+      "account": "3c419377578d239516e1bfb14fe0b9378bb918d051c42629a2410e69c9cf962a",
+      "address": "5DRiDA2LDc6PC1f8azmyxcZK2diefpGLNdDiZ1eLy4H8GckG"
+    },
+    "entrant/default": {
+      "account": "e00c6c636c2a6e3c5543e712b047f758a45d0941337da993c99d7e918cfa4de3",
+      "address": "5H8UGqVa4DgCSHCwbjoXDaUDdjjZ24Z9am6vh3YJeAnC8WXx"
+    },
+    "successor": {
+      "account": "23cef55fb8af93dbc3a7a495a9c49795d8a21891de850d6939816fec0a45b6a0",
+      "address": "5Csf1gmeESAVDQiEpVPiqriM5g6drfHFgVCAXcks37tx7PYf"
+    },
+    "successor/default": {
+      "account": "c2a5fa07a3fe2bb7d61bf29a1ab5011a100b0a92a9da38b018700a9b098f45b4",
+      "address": "5GTvTBLam8BCUAyHzqv6nTWo9tZRDdwLAirxaYGaVvzRecap"
+    }
+  },
+  "funding": {
+    "owner": {
+      "sponsor": "v1",
+      "amount": 1110000000,
+      "block": "0x58d121875b2ca0e24d061e3b86428bfd346a413489eb28d74f7b6482abab2cda",
+      "extrinsicHash": "0xe98d9865a5bcbcafaac44f60c12121ddf07f57cf8cef701cb56b66def149cecd"
+    },
+    "miner": {
+      "sponsor": "v1",
+      "amount": 36000000,
+      "block": "0xed146fefe247fa6c896dc3bdb588aa4451c826af1538e0c403479f9ebe266bdd",
+      "extrinsicHash": "0xfce311396894ef223ea2e312f205994d216b5eca81d716b8575c48c9167ae508"
+    },
+    "miner/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xa5204b67f69f381c82332b2319c070a107afd703bc279a124819fdcdd1ab8bcd",
+      "extrinsicHash": "0x26eb09200ed99aa3faa22ecb1c592768fd714371e9e8e21b198d3054c218f671"
+    },
+    "trader": {
+      "sponsor": "v1",
+      "amount": 80000000,
+      "block": "0xb6718c487562cf18ed4c8cfb78b6291773e4bd82c2a5180d49688a7f494340d1",
+      "extrinsicHash": "0x0510bc2668507e736ca38375a1b164c38dbd2b4b946100e894bf4d4aedfe7b1c"
+    },
+    "entrant": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0xd36d2806377c8b3e7450756a805286f3c5ff03ba565bda4c74a95464fb661cbb",
+      "extrinsicHash": "0x2d3067848ac33d5315739df711da3b4142af34b6d694fdec22c314a02403e6bb"
+    },
+    "successor/default": {
+      "sponsor": "v1",
+      "amount": 25000000,
+      "block": "0x2e155b1604452ab9c407237f9efb16e8169adece8e2a2b05c4b8ac975f021f1a",
+      "extrinsicHash": "0x0403d1ead868bdbfa2b1ba95f3942ec0034023ac0de744d1e0c7ba170ec627bc"
+    }
+  },
+  "cases": {
+    "registerSubnet": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 49,
+      "block": "0x00c3f895b9c4267e96df9629481013bf49af1fac1faff2249fe59af335f5edd4",
+      "parent": "0x2e155b1604452ab9c407237f9efb16e8169adece8e2a2b05c4b8ac975f021f1a",
+      "extrinsicHash": "0x1eeb3be929128f86b71b36e719f0d2346dd2a748488820612e1ecf6265f7d130",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 1110000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 109000000,
+        "nonce": 1
+      }
+    },
+    "registerMiner": {
+      "stage": "finalized dispatch",
+      "signer": "miner",
+      "height": 50,
+      "block": "0x42666c97db705d8917317369c63425d3f590c1a857cf07722ece6a6871ce7556",
+      "parent": "0x00c3f895b9c4267e96df9629481013bf49af1fac1faff2249fe59af335f5edd4",
+      "extrinsicHash": "0x3af5929879ef6b674b0fff1872acb82cbcec105792bc2cbaa2097c1b81b52a92",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 36000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 35000000,
+        "nonce": 1
+      }
+    },
+    "setCapacity": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 51,
+      "block": "0xdc676b5e66a7a049486cf3403478b5fd11aa9d4f1d17dd20354bd392706a315d",
+      "parent": "0x42666c97db705d8917317369c63425d3f590c1a857cf07722ece6a6871ce7556",
+      "extrinsicHash": "0xbd7a4f4e5525bef06f13a5d4547107cee2ea86ca4aa6a1fd9300e5513d8ddd30",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 109000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 108000000,
+        "nonce": 2
+      }
+    },
+    "start": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 52,
+      "block": "0x6f69929be6e2e228558a24a5fcf92801da9373d1883dff2df0cbc2d450dee567",
+      "parent": "0xdc676b5e66a7a049486cf3403478b5fd11aa9d4f1d17dd20354bd392706a315d",
+      "extrinsicHash": "0x238b603a5e146cbfacd47442359e5b0747c331241a6486a2320c2defdf5dddab",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 108000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 107000000,
+        "nonce": 3
+      }
+    },
+    "seedBuyerAlpha": {
+      "stage": "finalized dispatch",
+      "signer": "owner",
+      "height": 83,
+      "block": "0x029df758c19016710c08daa190815a45f3698ac2543d7932b2b948e25ef7f3c7",
+      "parent": "0x81a426627e8fc313945815d4e5aada26f54033b3d5457b37f169c11955a4a8a3",
+      "extrinsicHash": "0xaa3f1b8e605da314b53aeea02e66024cdcb698cac1da5cc81ccf11f30d1fc043",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 107000000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 106000000,
+        "nonce": 4
+      }
+    },
+    "oldGrantToUse": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 84,
+      "block": "0xf496820593e9a2dd468dad233afda755b5674773d8d44e2fdff7eaa175b9600a",
+      "parent": "0x029df758c19016710c08daa190815a45f3698ac2543d7932b2b948e25ef7f3c7",
+      "extrinsicHash": "0x9e95cc7421fc2061bc36eaa197bc1f0c20ced81a80d8b30b0d9c6ed77b0e5393",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 23000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 0,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 25000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 25000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 1000000,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 23000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 25000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      }
+    },
+    "oldGrantToRevoke": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 85,
+      "block": "0x1310f1f8b0d248cf328f0763c49a6e9017c07409586fe8eb9fe620dcb5cd3a81",
+      "parent": "0xf496820593e9a2dd468dad233afda755b5674773d8d44e2fdff7eaa175b9600a",
+      "extrinsicHash": "0x7d341c2de44953de47647816efd58d55f39a05797bff12ba625a85ef4610021e",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 23000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 21000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 1000000,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 23000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 25000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 25000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      }
+    },
+    "oldShortOffer": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 86,
+      "block": "0xfe522ace9fb5700caffc5807110746590f6b662f940efcba75fbd8bb2f4ae642",
+      "parent": "0x1310f1f8b0d248cf328f0763c49a6e9017c07409586fe8eb9fe620dcb5cd3a81",
+      "extrinsicHash": "0x90d91dba0d9037d2c109fd2cc2a8490388e9edcbced8b93ef1760e998ae7fa86",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 17000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 25000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 7000000,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 17000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      }
+    },
+    "oldLongOffer": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 87,
+      "block": "0x0dac8577622e3f4b70619e4cb530f94486dbc02f6e84edcdf76482d547d905fe",
+      "parent": "0xfe522ace9fb5700caffc5807110746590f6b662f940efcba75fbd8bb2f4ae642",
+      "extrinsicHash": "0x7855a42f17b2bf9e63310d1b07ec4d4e20bcba400c995b71f693d1b6676d330d",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 17000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 14000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 7000000,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 17000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 9000000,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      }
+    },
+    "oldPrepaySponsoredRefund": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 88,
+      "block": "0x4038fcefdff34d05b51a8ca75af75be43370dc781bd837a6d7debafd458f708b",
+      "parent": "0x0dac8577622e3f4b70619e4cb530f94486dbc02f6e84edcdf76482d547d905fe",
+      "extrinsicHash": "0xda6118eff9fa3d8a2f37d696a87408905edfe4d5400cac897ce72041cba94b7d",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 80000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 80000000,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 9000000,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 10000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 8000000,
+        "alphaEscrow": 1000,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 0
+        }
+      }
+    },
+    "oldPrepayNativeRefund": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 89,
+      "block": "0xda73b28bf505c5f0bf2f4fd24008db1ede937b1474dcbbf767444f6bd4b4b08e",
+      "parent": "0x4038fcefdff34d05b51a8ca75af75be43370dc781bd837a6d7debafd458f708b",
+      "extrinsicHash": "0x6769f13245d3432725277d1e8a38ae9fd106e27241610c2f5e4993d8253c3d48",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 80000000,
+        "nonce": 1
+      },
+      "after": {
+        "free": 80000000,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 8000000,
+        "alphaEscrow": 1000,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 7000000,
+        "alphaEscrow": 2000,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 8000,
+          "entrant": 0
+        }
+      }
+    },
+    "oldPrepayDelivery": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 90,
+      "block": "0xa860bcb7ec1855a39fa1786b1273d94479754067539951b31a6bf754eabb9ac2",
+      "parent": "0xda73b28bf505c5f0bf2f4fd24008db1ede937b1474dcbbf767444f6bd4b4b08e",
+      "extrinsicHash": "0x8e41c474ad4ede005a50da559d21649a125cc45f9891cbee9c0e07e235fd5183",
+      "error": null,
+      "fee": 1000000,
+      "before": {
+        "free": 80000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 80000000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 7000000,
+        "alphaEscrow": 2000,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 8000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 1000000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "newGrantToUse": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 109,
+      "block": "0x01e72643e7ea32f67151ea62397e87ab2d27fd33da9200fac78db96d8650a993",
+      "parent": "0x39f3985ddebe4cdf5516a572e84265eab30dae55f768fc063d434973f303e825",
+      "extrinsicHash": "0xfafd10296f71e96b786860ed30b0bde4b34074a43bff9ff92b443993b78aad21",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 21000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 20800000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 2000000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 21000000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 2100000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 20800000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "newGrantToRevoke": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 110,
+      "block": "0xe40591ae078562fc4917920318b82583b3a2250aca44561a7e8fa6abf99dfabc",
+      "parent": "0x01e72643e7ea32f67151ea62397e87ab2d27fd33da9200fac78db96d8650a993",
+      "extrinsicHash": "0xd33b9fc4d3badbf9d20af727969b3c7a8d1e383794eea1a9e02e7485a9b48faf",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 20800000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 20600000,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 2100000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 20800000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 2200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 20600000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "useColdGrant": {
+      "stage": "finalized dispatch",
+      "signer": "miner/default",
+      "height": 113,
+      "block": "0x0e8442a2cfd3a858535d956122c4fd6d5bf548ffc7721cdf39219a5003ad015d",
+      "parent": "0xccfb1696bbb941eef0e02f95cdacc43d546a1fc891e54f6d974441ca6ee25fd4",
+      "extrinsicHash": "0xa7b24121e776e0251b066d1d40f467f9315e998f1c24b328525fff8884e5cfcb",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 25000000,
+        "nonce": 0
+      },
+      "after": {
+        "free": 24998766,
+        "nonce": 1
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 2200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 20600000,
+          "miner/default": 25000000,
+          "trader": 80000000,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 1200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 21500000,
+          "miner/default": 24998766,
+          "trader": 80001234,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "revokeColdGrant": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 115,
+      "block": "0xe78ee1c1160155350cec4cfde38bcd6bac216d17afaade1d09170195ad854d92",
+      "parent": "0xb9c14455f2e56af8fae0f09b0265773286399eb7f8be50697a47dbbc260f609e",
+      "extrinsicHash": "0x57056b02f6f2e7c2e95d22e293ee7fea61fe98c8b45bb6a563fe93b711167610",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 21500000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 22400000,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 1200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 21500000,
+          "miner/default": 24998766,
+          "trader": 80001234,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24998766,
+          "trader": 80001234,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "nativeTransferNewFee": {
+      "stage": "finalized dispatch",
+      "signer": "miner/default",
+      "height": 117,
+      "block": "0x2ecbfa54d3415420a17801aee4024e9ee0a29ab5b4422d2f93e5e38316572727",
+      "parent": "0x62d8b5c6bd7788c113e599ed898a6186cf53af13f28ff409a3a27e6692eafc44",
+      "extrinsicHash": "0xe579993e8592b94d91143cb5a0236e229aaa640158a4384106fb34804cbb8a93",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 24998766,
+        "nonce": 1
+      },
+      "after": {
+        "free": 24897532,
+        "nonce": 2
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24998766,
+          "trader": 80001234,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24897532,
+          "trader": 80002468,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "useCurrentGrant": {
+      "stage": "finalized dispatch",
+      "signer": "miner/default",
+      "height": 119,
+      "block": "0xb92b330ebfb0af763d94d62e0a0acaf44df7ee2efee59cd3cfd0713635ea6802",
+      "parent": "0x5bf8c4b9c2605aff7f2f21a6e26de7a65550e01796a197b913b5b9a6aa8be8e0",
+      "extrinsicHash": "0x53155a93212b537ffa64d1b7efbb5d5c813adfed4d2e4ce7ad05fe254731a9de",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 24897532,
+        "nonce": 2
+      },
+      "after": {
+        "free": 24896298,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 200000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24897532,
+          "trader": 80002468,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 100000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "revokeCurrentGrant": {
+      "stage": "finalized dispatch",
+      "signer": "successor/default",
+      "height": 120,
+      "block": "0x687ddd47ebec002a5b27df2a1cde23d3f855611738fdb793b8c02ca8cb9f0722",
+      "parent": "0xb92b330ebfb0af763d94d62e0a0acaf44df7ee2efee59cd3cfd0713635ea6802",
+      "extrinsicHash": "0xc298b92efc112b28fadf9b793cacb5639c3e72b25615efe8fd369586e353cdae",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 22400000,
+        "nonce": 5
+      },
+      "after": {
+        "free": 22400000,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 100000,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      }
+    },
+    "newPrepaySponsoredRefund": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 122,
+      "block": "0x81857ad5a70f17627134d172051611114fdf7f87c861d8972c8f4116f7bc52d0",
+      "parent": "0x23625cd9dd068f6fe13049d965d112de204622f4fb30b1c02e6f1d0bd41d3e19",
+      "extrinsicHash": "0x167a751fe2d56b0b5f9f3d2d0a29461faffe8628e14c0411d1c17561eae2d75f",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 80003702,
+        "nonce": 3
+      },
+      "after": {
+        "free": 80003702,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 6000000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 5900000,
+        "alphaEscrow": 4000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 6000,
+          "entrant": 0
+        }
+      }
+    },
+    "deliverColdPrepaidOrder": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 123,
+      "block": "0x5d99697bef263bcad6e9a68258a9454e254f96e295b662585c86cafb829c8729",
+      "parent": "0x81857ad5a70f17627134d172051611114fdf7f87c861d8972c8f4116f7bc52d0",
+      "extrinsicHash": "0x0b50130a808f479a9246f1544098c1cd889f1a8dc61928b4622b06600ba1fe06",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 14000000,
+        "nonce": 2
+      },
+      "after": {
+        "free": 14900000,
+        "nonce": 3
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 5900000,
+        "alphaEscrow": 4000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14000000
+        },
+        "alpha": {
+          "trader": 6000,
+          "entrant": 0
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 4900000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14900000
+        },
+        "alpha": {
+          "trader": 6000,
+          "entrant": 1000
+        }
+      }
+    },
+    "refundColdSponsoredOrder": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 126,
+      "block": "0xcb5dc3f49b9aa6211eb3f191992494e9a18c6490b36bceb703c99aff6d9f080a",
+      "parent": "0xda2e80a0c389fbc712b1d2ab54ee9f25f1ebe62a4e039d22f9d526f9d44361ee",
+      "extrinsicHash": "0x5b709a8a49a123975e7f2d37199af7c37090fb47f3ace40bb5e245728f73467a",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 80003702,
+        "nonce": 4
+      },
+      "after": {
+        "free": 80003702,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 4900000,
+        "alphaEscrow": 3000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 14900000
+        },
+        "alpha": {
+          "trader": 6000,
+          "entrant": 1000
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 3900000,
+        "alphaEscrow": 2000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 15800000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 1000
+        }
+      }
+    },
+    "refundColdSeparatelyPaidOrder": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 127,
+      "block": "0x4eb945d2de4885cba7aacb949f10433d5e304bd2aec298a662a4529787305826",
+      "parent": "0xcb5dc3f49b9aa6211eb3f191992494e9a18c6490b36bceb703c99aff6d9f080a",
+      "extrinsicHash": "0x887a3f9928710b7b5bc25b5f941c0d04fcf3ed91ad0e41e0a47c795eae983204",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 80003702,
+        "nonce": 5
+      },
+      "after": {
+        "free": 79903702,
+        "nonce": 6
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 3900000,
+        "alphaEscrow": 2000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 80003702,
+          "entrant": 15800000
+        },
+        "alpha": {
+          "trader": 7000,
+          "entrant": 1000
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 2900000,
+        "alphaEscrow": 1000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 16800000
+        },
+        "alpha": {
+          "trader": 8000,
+          "entrant": 1000
+        }
+      }
+    },
+    "refundNewSponsoredOrder": {
+      "stage": "finalized dispatch",
+      "signer": "trader",
+      "height": 128,
+      "block": "0x8a436010637e2accb5f50dddc29a5b509d221ae5981f03226ec4d656c7500ae1",
+      "parent": "0x4eb945d2de4885cba7aacb949f10433d5e304bd2aec298a662a4529787305826",
+      "extrinsicHash": "0xad5ef445eae1770207df30efeb1bcbb1849d214e74134755a42d77e165819aba",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 79903702,
+        "nonce": 6
+      },
+      "after": {
+        "free": 79903702,
+        "nonce": 7
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 2900000,
+        "alphaEscrow": 1000,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 16800000
+        },
+        "alpha": {
+          "trader": 8000,
+          "entrant": 1000
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 2800000,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 16800000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 1000
+        }
+      }
+    },
+    "closeShortOffer": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 129,
+      "block": "0x8fb05cd3e583cad915db850f7ecadc4d8c4e4c8772587013daf393008afe6f37",
+      "parent": "0x8a436010637e2accb5f50dddc29a5b509d221ae5981f03226ec4d656c7500ae1",
+      "extrinsicHash": "0xe1ea1b49a9bfe2575a6851a5791dfadf8a6c1cb02b527c66fabff8c585de0c9f",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 16800000,
+        "nonce": 3
+      },
+      "after": {
+        "free": 19500000,
+        "nonce": 4
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 2800000,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 16800000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 1000
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 19500000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 1000
+        }
+      }
+    },
+    "closeLongOffer": {
+      "stage": "finalized dispatch",
+      "signer": "entrant",
+      "height": 130,
+      "block": "0x017f9f9d84680c96c5250acbc3db2a7f016dd3727ba8e9c9532e73685ed5139e",
+      "parent": "0x8fb05cd3e583cad915db850f7ecadc4d8c4e4c8772587013daf393008afe6f37",
+      "extrinsicHash": "0x856b873badea4d6f786e52c5fd0192b9569d06d46070db2ff97c3521e4baf515",
+      "error": null,
+      "fee": 100000,
+      "before": {
+        "free": 19500000,
+        "nonce": 4
+      },
+      "after": {
+        "free": 19400000,
+        "nonce": 5
+      },
+      "stateBefore": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 19500000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 1000
+        }
+      },
+      "stateAfter": {
+        "fee": 100000,
+        "grantEscrow": 0,
+        "serviceEscrow": 0,
+        "alphaEscrow": 0,
+        "free": {
+          "successor/default": 22400000,
+          "miner/default": 24896298,
+          "trader": 79903702,
+          "entrant": 19400000
+        },
+        "alpha": {
+          "trader": 9000,
+          "entrant": 1000
+        }
+      }
+    }
+  },
+  "custodyCheckpoints": {
+    "legacyRows": {
+      "height": 90,
+      "block": "0xa860bcb7ec1855a39fa1786b1273d94479754067539951b31a6bf754eabb9ac2"
+    },
+    "mixedGrants": {
+      "height": 109,
+      "block": "0x01e72643e7ea32f67151ea62397e87ab2d27fd33da9200fac78db96d8650a993"
+    },
+    "mixedServiceOrders": {
+      "height": 122,
+      "block": "0x81857ad5a70f17627134d172051611114fdf7f87c861d8972c8f4116f7bc52d0"
+    },
+    "allSettled": {
+      "height": 130,
+      "block": "0x017f9f9d84680c96c5250acbc3db2a7f016dd3727ba8e9c9532e73685ed5139e"
+    }
+  },
+  "upgrade": {
+    "extrinsic": "0x321f11946f1ab14d5833dd14aec023725ccc8445750ff3694da1a90bf1dcb758",
+    "wasmSha256": "2f0c276544e8eb59f727e37f9660a27daa6f7f2a667a55ce0c1ee2926c5af98e",
+    "candidateBytes": 2711427,
+    "applied": {
+      "height": 91,
+      "oldVersion": 37,
+      "newVersion": 38,
+      "codeHash": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6"
+    },
+    "checkpoints": [
+      {
+        "height": 90,
+        "block": "0xa860bcb7ec1855a39fa1786b1273d94479754067539951b31a6bf754eabb9ac2",
+        "code": "0xef402870d8e93f291b1eb17d3d31512c64fd40f80075fe2bf7046fd2f3a99638",
+        "spec": 37,
+        "fee": 1000000,
+        "stateRoot": "0xc67c89c76ed80fde98dc51a1cf4e688fa49e0f0cc14a6e5033077c97792460e6",
+        "upgradeInclusions": 0
+      },
+      {
+        "height": 91,
+        "block": "0xff42b67744e20d52a80c6af92555550eb792612c85ba60a11490a380ffb80226",
+        "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+        "spec": 38,
+        "fee": 100000,
+        "stateRoot": "0xc452b6d4d25a02b31f4f11c2b808d1bed650457414c8fdfb3d379ac3d0276fa5",
+        "upgradeInclusions": 1
+      },
+      {
+        "height": 92,
+        "block": "0x3d3a86d90f7aaabab2b132621df406a296e69a448e3bc11075aa09f8dd311d55",
+        "code": "0x71a71b69c0fe3d10e01426b54dd2e171ed142b4bb53eb42d936ea7941312e8b6",
+        "spec": 38,
+        "fee": 100000,
+        "stateRoot": "0x7e63ac4cbbf55527a75cd6860bd67e52e896b026379e33c0f49bb8b9214938c5",
+        "upgradeInclusions": 0
+      }
+    ]
+  },
+  "finality": {
+    "height": 130,
+    "block": "0x017f9f9d84680c96c5250acbc3db2a7f016dd3727ba8e9c9532e73685ed5139e",
+    "signedParent": "0x8fb05cd3e583cad915db850f7ecadc4d8c4e4c8772587013daf393008afe6f37",
+    "prepare": {
+      "c4f1a561f771163803832e5a9c1e64657de611b095b5078dc842daed5170991d": 65,
+      "28ae5ecbc6de33a7072943f6b8e0250e09bd0b0438b8d101bb4010e0576029cb": 65,
+      "e889ff5860c37a21f65418c45c9f6cb952e3ef53ebe21a2a7946493945d6f7ea": 65
+    },
+    "commit": {
+      "c4f1a561f771163803832e5a9c1e64657de611b095b5078dc842daed5170991d": 65,
+      "400e4ed7bcafdfd61c88586a4b22c21447d351dbe18b88be2ccf1984ddd690fd": 65,
+      "28ae5ecbc6de33a7072943f6b8e0250e09bd0b0438b8d101bb4010e0576029cb": 65,
+      "e889ff5860c37a21f65418c45c9f6cb952e3ef53ebe21a2a7946493945d6f7ea": 65
+    }
+  },
+  "passed": true,
+  "perGrantStorage": {
+    "oldGrantToUse": {
+      "height": 84,
+      "storageKey": "0x13a9cf7f9fee1f94a4d548e8da9b8a147115e284de0c54c75fd6ae85cfd3c5a73da186162c5df81a2325c152d73b9fe1c2a5fa07a3fe2bb7d61bf29a1ab5011a100b0a92a9da38b018700a9b098f45b4582e562696fc9d6c2b53a5f2a5cc98f63f8036369a5668a813aa7b60cf9f0e560000000000000000",
+      "raw": null,
+      "reserved": 1000000
+    },
+    "oldGrantToRevoke": {
+      "height": 85,
+      "storageKey": "0x13a9cf7f9fee1f94a4d548e8da9b8a147115e284de0c54c75fd6ae85cfd3c5a7256a115247e160c32102dbdd4b8d4ed6c2a5fa07a3fe2bb7d61bf29a1ab5011a100b0a92a9da38b018700a9b098f45b4582e562696fc9d6c2b53a5f2a5cc98f63f8036369a5668a813aa7b60cf9f0e560100000000000000",
+      "raw": null,
+      "reserved": 1000000
+    },
+    "newGrantToUse": {
+      "height": 109,
+      "storageKey": "0x13a9cf7f9fee1f94a4d548e8da9b8a147115e284de0c54c75fd6ae85cfd3c5a7366114f4be7a151ad79bcd00b556f31ac2a5fa07a3fe2bb7d61bf29a1ab5011a100b0a92a9da38b018700a9b098f45b4582e562696fc9d6c2b53a5f2a5cc98f63f8036369a5668a813aa7b60cf9f0e560200000000000000",
+      "raw": "0xa086010000000000",
+      "reserved": 100000
+    },
+    "newGrantToRevoke": {
+      "height": 110,
+      "storageKey": "0x13a9cf7f9fee1f94a4d548e8da9b8a147115e284de0c54c75fd6ae85cfd3c5a7933420ecce2dadebebf572dc30dde1c0c2a5fa07a3fe2bb7d61bf29a1ab5011a100b0a92a9da38b018700a9b098f45b4582e562696fc9d6c2b53a5f2a5cc98f63f8036369a5668a813aa7b60cf9f0e560300000000000000",
+      "raw": "0xa086010000000000",
+      "reserved": 100000
+    }
+  }
+}

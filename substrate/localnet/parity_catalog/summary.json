@@ -1,0 +1,119 @@
+{
+  "upstreamCli": {
+    "total": 993,
+    "visible": 428,
+    "hidden": 565,
+    "literalStandaloneMatches": 75,
+    "visibleLiteralMatches": 37,
+    "rows": {
+      "literal path only": 62,
+      "no paired command evidence indexed": 856,
+      "paired command in scoped flow": 17,
+      "read in paired flow": 3,
+      "same handler as exercised path": 55
+    }
+  },
+  "siltCli": {
+    "scope": {
+      "localnet": 216,
+      "standalone": 218,
+      "testnet": 6
+    },
+    "rows": {
+      "historical Silt-only command exercise": 307,
+      "paired command or read in scoped flow": 20,
+      "parser action only": 113
+    }
+  },
+  "pairedScenarioRows": 56,
+  "runtimes": {
+    "finney498": {
+      "metadataSha256": "5f96cd1fd85d9ad50209d9090efa9b172665aacec9f60e2ae31cefd5f1bc106f",
+      "pallets": 29,
+      "frameDispatch": 368,
+      "methods": 134
+    },
+    "local499": {
+      "metadataSha256": "1bec88521eb25001cf3338c2d5fd2dfa5916dc49c7d954dd50a4c586b8aba213",
+      "pallets": 29,
+      "frameDispatch": 370,
+      "methods": 134
+    },
+    "silt37": {
+      "metadataSha256": "0ee5cec154af9dbeecb06b54b7857d472071a1b06f033ecd369f0e4636fb549a",
+      "pallets": 4,
+      "frameDispatch": 18,
+      "methods": 27
+    },
+    "silt38": {
+      "metadataSha256": "e9f9fd99b4c5a5157407358c661a6e22a3b2f529e4140174ec9ae31039c7bdf7",
+      "pallets": 4,
+      "frameDispatch": 18,
+      "methods": 27
+    }
+  },
+  "upstreamDispatchRows": {
+    "finney498": {
+      "archived metadata only": 368
+    },
+    "local499": {
+      "documented architectural difference": 10,
+      "historical source mapping": 31,
+      "no current paired mapping indexed": 298,
+      "paired dispatch in scoped flow": 20,
+      "same FRAME name and declared argument types": 11
+    }
+  },
+  "siltNested": {
+    "silt37": {
+      "action selector": 9,
+      "governance choice": 3,
+      "grade payload": 4,
+      "signed action": 97
+    },
+    "silt38": {
+      "action selector": 9,
+      "governance choice": 3,
+      "grade payload": 4,
+      "signed action": 97
+    }
+  },
+  "pairedV37NativeVariantCount": 12,
+  "directV38NativeVariantCount": 27,
+  "pairedRuntimeApiMethods": [
+    "Core.version",
+    "Metadata.metadata",
+    "Metadata.metadata_at_version",
+    "Metadata.metadata_versions",
+    "SubnetRegistrationRuntimeApi.get_network_registration_cost",
+    "SubnetRegistrationRuntimeApi.get_mech_weight_delegate",
+    "AccountNonceApi.account_nonce"
+  ],
+  "runtimeDelta": {
+    "local499Only": [
+      "SubtensorModule.disassociate_hotkey",
+      "SubtensorModule.faucet"
+    ],
+    "finney498Only": [],
+    "changedNamedArgumentSignatures": [],
+    "changedFrameIndices": []
+  },
+  "scopePolicies": {
+    "ethereum": "Ethereum accounts, signatures, key association, EVM, precompiles, and Ethereum RPCs excluded.",
+    "subnetLifetime": "Permanent netuids. No subnet deregistration, pruning, slot reuse or network-registration cooldown.",
+    "consensus": {
+      "testedPrivateV37AndV38": "Mining followed by NPoS. Target block time is three seconds.",
+      "proposedMigration": {
+        "protocol": "Stellar Consensus Protocol",
+        "lastMinedBlock": 400000,
+        "firstRequiredScpBlock": 400001,
+        "status": "Prototype. Migrating existing bonds and nominations and verifying SCP finality on the integrated release remain open.",
+        "design": "prototype/silt-scp/DESIGN.md"
+      }
+    },
+    "liquidity": "Funded order books. No liquidity pools.",
+    "alphaSchedule": "Owner activation required. Accrual begins on the following block at the rate for the subnet registration age. Starts at 0.25 alpha per block, halved every 42 million blocks.",
+    "scoringRules": "Changes to minimum weights, scoring software version and the reveal period activate after settlement at the next epoch boundary. Silt pays the closing round using its original rules.",
+    "validatorEligibility": "Ordinary validators must hold a permit for the subnet and mechanism before submitting any row, including a self-only score. The designated Yuma owner key may grade before election. Null requires a permit for all graders."
+  }
+}
