@@ -21,3 +21,5 @@ Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md) 
 To initialize the pinned wallet sources referenced by the handbook, run `git submodule update --init --recursive`. To regenerate the local static site, run `uv run --script docs/build_site.py` from the checkout. With Python and the declared Markdown renderer already installed, `python3 docs/build_site.py` also works. Distribute the contents of `docs/site/` together. Preview just that directory when using an HTTP server. The site has no wallet connection and needs no RPC endpoint.
 
 The online Mac install guide and handbook version search read the public GitHub releases for `project-silt/silt`. Publish with the tag `siltcli-VERSION-macos-arm64`, one matching Apple Silicon wheel, and the usual `release.json`, `release.sig`, and `release-public.pem` assets. The guide selects the highest complete version, including release candidates. The static Markdown and offline guide link to the release list and use the verified wheel in a fresh directory.
+
+- [Why Silt chose SCP and how it works](silt-consensus.md)

@@ -19,6 +19,7 @@ DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
 PAGES = [
+    ("silt-consensus", "Silt Consensus Protocol", "Start here"),
     ("join", "Join mainnet", "Start here"),
     ("network", "How Silt works", "Start here"),
     ("tokenomics", "SILT tokenomics", "Start here"),
@@ -56,7 +57,7 @@ ICONS = {
     "developers": "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
 }
 def icon(slug):
-    return f'<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="{ICONS[slug]}"/></svg>'
+    return f'<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="{ICONS["network" if slug == "silt-consensus" else slug]}"/></svg>'
 
 def heading_id(title):
     return re.sub(r"[\s]+", "-", re.sub(r"[^\w -]", "", title.lower())).strip("-")
