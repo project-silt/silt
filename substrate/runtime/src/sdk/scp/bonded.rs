@@ -168,6 +168,13 @@ impl Roster {
     }
 }
 
+fn roster_owner(key: &Key) -> Account {
+    let id = silt_consensus::account_id(key);
+    #[cfg(feature = "private-scp-v45")]
+    let id = rotation::owner(&id);
+    id
+}
+
 pub(crate) fn begin(batch: Batch) -> Result<(), &'static str> {
     super::begin(Default::default())?;
     let h = System::block_number() - 1;
@@ -264,8 +271,10 @@ pub(crate) fn begin(batch: Batch) -> Result<(), &'static str> {
         let bonded = rotation::checkin_owner(&who, h + 2)?;
         #[cfg(not(feature = "private-scp-v45"))]
         let bonded = who;
-        if !super::admitted(&bonded) {
-            return Err("check-in from an account not yet admitted");
+        // While joining is closed only accounts already on the roster may check in
+        // (e.g. to rejoin after going offline or with a rotated key).
+        if !super::admission_open() && !current.keys.iter().any(|k| roster_owner(k) == bonded) {
+            return Err("joining is closed: check-in from an account outside the roster");
         }
         if !ScpBondedAt::get(bonded).is_some_and(|at| at <= h)
             || next
