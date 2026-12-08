@@ -518,3 +518,57 @@ Lee asked for these after 2B. DESIGN.md still wins wherever there is a conflict.
 ### C4. Registration collateral (question)
 - See the 2C report. It is not in DESIGN.md. Until Lee decides, it stays as it is but reads
   the TWAP.
+
+### C5. Block-height halvings for SILT and alpha (replaces C2's alpha schedule)
+The constants below are copied from the current Silt runtime
+(`universal incentive layer/substrate/runtime/src/lib.rs`, `subnets.rs`, `election/src/lib.rs`).
+They are not chosen here.
+
+| Constant | Value | Source |
+|---|---|---|
+| `GRAIN_UNIT` (9 decimals) | 1_000_000_000 | subnets.rs:28 |
+| `INITIAL_SUBSIDY` | 250_000_000 grains = 0.25 per block | lib.rs:511 |
+| `ERA` (halving interval) | 42_000_000 blocks | lib.rs:510 |
+| `MAX_ISSUED_GRAINS` (cap) | 21_000_000 × 10^9 | election/src/lib.rs:12 |
+| `DECAY_BLOCKS` (registration price) | 9_600 blocks | subnets.rs:29 |
+
+- **Subsidy:** `subsidy(h) = 0` for `h = 0`, else `INITIAL_SUBSIDY >> ((h − 1) / ERA)`, or 0
+  once the shift runs out.
+- **Total issued:** `issued_through(h)` is the closed-form sum over eras.
+  - Silt's own test `subsidy_is_height_based_and_clipped_at_integer_grain` gives
+    `issued_through(ERA+1) = 0.25·ERA + 0.125` SILT and
+    `issued_through(u32::MAX) = 20_999_999_454_000_000` grains.
+  - The fork's port must pass the same assertions.
+- **SILT** continues mainnet's schedule by **mainnet block height**:
+  - `silt_height = fork_block + SiltHeightOffset`, where the offset is a genesis value: 0 if
+    the fork keeps mainnet numbering, otherwise the mainnet height at the fork's genesis.
+  - Each block mints `subsidy(silt_height)` into `SiltEmissionSink`.
+  - **Interim:** the runtime sink pays the block author (Aura). DESIGN.md says SILT pays
+    only for chain security, and the consensus phase will split it with the finality
+    committee. Until then SILT issuance continues on the fork.
+- **Alpha** follows the same function per subnet, by subnet age:
+  - `age = block − NetworkRegisteredAt(netuid) + 1`, and each block mints `subsidy(age)` for
+    that subnet. This is Silt's `claim_budget`.
+  - The schedule counts from registration, not from `start_call`. Blocks before emission
+    starts still count toward the halving.
+- **Burns never delay a halving and never allow re-emission:**
+  - Halvings depend only on height (or age), never on issuance.
+  - Each asset has a monotonic minted counter (`SiltMinted`, `AlphaMinted[netuid]`).
+    Burns and recycles never decrease it.
+  - Minting is clipped so the counter never exceeds `issued_through(height)` or
+    `MAX_ISSUED_GRAINS`.
+- **Issuance curve removed:** `get_block_emission_for_issuance` and the issuance-based
+  `TotalSupply` checks for emission are deleted.
+- **Registration price** is aligned to Silt's `registration_price`:
+  - `price = max(2·paid − paid·elapsed/DECAY_BLOCKS, 1 SILT)`, using the last registration's
+    (height, paid). The first registration costs 1 SILT.
+  - This replaces 2A's 14-day `NetworkBurnDecayInterval` guess.
+- **Open question for Lee: block time.**
+  - The fork runs 12 s blocks (Subtensor's slot). Silt targets 3 s (`sdk.rs TARGET_MS`,
+    `slots.rs SLOT_MS`).
+  - All constants above are in blocks, so at 12 s:
+    - one ERA is about 16 years, not 4;
+    - DECAY_BLOCKS is 32 h, not 8 h;
+    - SILT and alpha issue 4× slower in wall-clock time.
+  - Left unchanged until Lee decides: switch the fork to 3 s, or rescale the constants
+    (keeping SILT's mainnet-height mapping exact).
