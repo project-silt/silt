@@ -641,45 +641,6 @@ fn null_consensus_switch_waits_for_timelock_queues_to_drain() {
     });
 }
 
-// PROTECTED_REGRESSION: null no validator fallback excludes recycled root budget; changes require explicit human approval.
-#[test]
-fn null_no_validator_fallback_excludes_recycled_root_budget() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = setup([0, 0]);
-        // Ensure every participant is a miner, including UID zero.
-        SubtensorModule::set_validator_permit_for_uid(netuid, 0, false);
-        SubtensorModule::set_validator_permit_for_uid(netuid, 1, false);
-        SubnetOwner::<Test>::insert(netuid, U256::from(100));
-        SubnetAlphaOut::<Test>::insert(netuid, AlphaBalance::from(1_000u64));
-        let before: u64 = (0..4u16)
-            .map(|uid| {
-                SubtensorModule::get_stake_for_hotkey_on_subnet(&U256::from(uid), netuid).to_u64()
-            })
-            .sum();
-        SubtensorModule::distribute_emission(
-            netuid,
-            500u64.into(),
-            200u64.into(),
-            300u64.into(),
-            0u64.into(),
-        );
-        let after: u64 = (0..4u16)
-            .map(|uid| {
-                SubtensorModule::get_stake_for_hotkey_on_subnet(&U256::from(uid), netuid).to_u64()
-            })
-            .sum();
-        assert_eq!(after - before, 700);
-        assert_eq!(SubnetAlphaOut::<Test>::get(netuid).to_u64(), 700);
-        assert_eq!(
-            Emission::<Test>::get(netuid)
-                .iter()
-                .map(|e| e.to_u64())
-                .sum::<u64>(),
-            700
-        );
-    });
-}
-
 #[test]
 fn null_fallback_whole_units_respect_each_mechanism_budget() {
     new_test_ext(1).execute_with(|| {
@@ -689,12 +650,10 @@ fn null_fallback_whole_units_respect_each_mechanism_budget() {
         assert_ok!(SubtensorModule::do_set_max_mechanism_count(4.into()));
         assert_ok!(SubtensorModule::do_set_mechanism_count(netuid, 4.into()));
         for local_budget in [0u64, 1, 2, 7, 700, u64::MAX - 300] {
-            let total_budget = local_budget.saturating_add(300);
             let output = SubtensorModule::epoch_with_mechanism_budgets(
                 netuid,
                 local_budget.into(),
                 0u64.into(),
-                total_budget.saturating_sub(local_budget).into(),
             );
             assert_eq!(
                 output
@@ -801,7 +760,6 @@ fn null_multiple_mechanisms_cannot_multiply_miner_rounding_remainders() {
                 netuid,
                 miner_budget.into(),
                 200u64.into(),
-                300u64.into(),
             );
             assert_eq!(
                 output

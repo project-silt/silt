@@ -1317,9 +1317,7 @@ fn test_set_alpha_disabled() {
 
         // Enable Liquid Alpha and setup
         SubtensorModule::set_liquid_alpha_enabled(netuid, true);
-        migrations::migrate_create_root_network::migrate_create_root_network::<Test>();
         add_balance_to_coldkey_account(&coldkey, 1_000_000_000_000_000_u64.into());
-        assert_ok!(SubtensorModule::root_register(signer.clone(), hotkey,));
         let fee = <Test as pallet::Config>::SwapInterface::approx_fee_amount(
             netuid.into(),
             DefaultMinStake::<Test>::get(),
@@ -2340,9 +2338,7 @@ fn test_get_set_alpha() {
 
         // Enable Liquid Alpha and setup
         SubtensorModule::set_liquid_alpha_enabled(netuid, true);
-        migrations::migrate_create_root_network::migrate_create_root_network::<Test>();
         add_balance_to_coldkey_account(&coldkey, 1_000_000_000_000_000_u64.into());
-        assert_ok!(SubtensorModule::root_register(signer.clone(), hotkey,));
 
         // Should fail as signer does not own the subnet
         assert_err!(

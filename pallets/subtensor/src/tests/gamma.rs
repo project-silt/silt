@@ -2916,8 +2916,6 @@ fn emission_split_v2_sets_gamma_shares_and_refuses_bad_splits() {
                 owner: info.owner,
                 validator: info.validator,
                 miner: info.miner,
-                root_baseline_share: info.root_baseline_share,
-                root_share: info.root_share,
                 gamma_shares: vec![(target.into(), share.into())],
             })
         );
@@ -3019,7 +3017,6 @@ fn gamma_emission_accrues_each_block_and_mints_at_the_epoch() {
             &[source],
             &BTreeMap::from([(source, U96F32::from_num(12_345_678))]),
             credit,
-            true,
         );
         let alpha_out = SubnetAlphaOutEmission::<Test>::get(source).to_u64();
         let pending = PendingGammaEmission::<Test>::get(source).to_u64();

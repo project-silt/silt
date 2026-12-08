@@ -7,12 +7,10 @@ use frame_support::dispatch::{DispatchClass, GetDispatchInfo, Pays};
 use frame_support::sp_runtime::DispatchError;
 use frame_support::{assert_err, assert_noop, assert_ok, traits::Currency};
 use frame_system::RawOrigin;
-use safe_math::FixedExt;
 use share_pool::SafeFloat;
 use sp_core::{Get, H256, U256};
 use sp_runtime::PerU16;
-use substrate_fixed::traits::FromFixed;
-use substrate_fixed::types::{I96F32, I110F18, U64F64, U96F32};
+use substrate_fixed::types::{U64F64, U96F32};
 use subtensor_runtime_common::{AlphaBalance, NetUid, NetUidStorageIndex, TaoBalance, Token};
 use subtensor_swap_interface::{Order, SwapHandler};
 
@@ -5297,105 +5295,6 @@ fn test_unstake_all_hits_liquidity_min() {
 }
 
 #[test]
-fn test_unstake_all_alpha_hits_liquidity_min() {
-    new_test_ext(1).execute_with(|| {
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-
-        let stake_amount = TaoBalance::from(100_000_000_000_u64); // 100 TAO
-
-        let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
-        register_ok_neuron(netuid, hotkey, coldkey, 192213123);
-        add_balance_to_coldkey_account(&coldkey, stake_amount + ExistentialDeposit::get());
-        // Give the neuron some stake to remove
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(coldkey),
-            hotkey,
-            netuid,
-            stake_amount
-        ));
-
-        // Setup the pool so that removing all the TAO will bring liqudity below the minimum
-        let remaining_tao = I96F32::from_num(u64::from(mock::SwapMinimumReserve::get()) - 1)
-            .saturating_sub(I96F32::from(1));
-        let alpha =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
-        let alpha_reserves = I110F18::from(u64::from(alpha) + 10_000_000);
-
-        let k = I110F18::from_fixed(remaining_tao)
-            .saturating_mul(alpha_reserves.saturating_add(I110F18::from(u64::from(alpha))));
-        let tao_reserves = k.safe_div(alpha_reserves);
-
-        mock::setup_reserves(
-            netuid,
-            (tao_reserves.to_num::<u64>() / 100_u64).into(),
-            alpha_reserves.to_num::<u64>().into(),
-        );
-
-        // Try to unstake, but we reduce liquidity too far
-
-        frame_support::assert_err_ignore_postinfo!(
-            SubtensorModule::unstake_all_alpha(RuntimeOrigin::signed(coldkey), hotkey),
-            Error::<Test>::AmountTooLow
-        );
-
-        // Expect nothing to be unstaked
-        let new_alpha =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
-        assert_eq!(new_alpha, alpha);
-    });
-}
-
-#[test]
-fn test_unstake_all_alpha_works() {
-    new_test_ext(1).execute_with(|| {
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-
-        let stake_amount = TaoBalance::from(190_000_000_000_u64); // 190 TAO
-
-        let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
-        register_ok_neuron(netuid, hotkey, coldkey, 192213123);
-        add_balance_to_coldkey_account(&coldkey, stake_amount + ExistentialDeposit::get());
-
-        // Give the neuron some stake to remove
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(coldkey),
-            hotkey,
-            netuid,
-            stake_amount
-        ));
-
-        // Setup the pool so that removing all the TAO will keep liq above min
-        mock::setup_reserves(
-            netuid,
-            stake_amount * 10.into(),
-            u64::from(stake_amount * 100.into()).into(),
-        );
-
-        // Unstake all alpha to root
-        assert_ok!(SubtensorModule::unstake_all_alpha(
-            RuntimeOrigin::signed(coldkey),
-            hotkey,
-        ));
-
-        let new_alpha =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
-        assert_abs_diff_eq!(new_alpha, AlphaBalance::ZERO, epsilon = 1_000.into());
-        let new_root = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        assert!(new_root > 100_000.into());
-    });
-}
-
-#[test]
 fn test_unstake_all_works() {
     new_test_ext(1).execute_with(|| {
         let subnet_owner_coldkey = U256::from(1001);
@@ -5497,14 +5396,6 @@ fn test_unstake_all_weight_covers_every_subnet() {
         assert!(
             declared.all_lte(max_extrinsic),
             "declared {declared:?} exceeds max extrinsic {max_extrinsic:?}"
-        );
-        let alpha_declared =
-            RuntimeCall::SubtensorModule(crate::Call::unstake_all_alpha { hotkey })
-                .get_dispatch_info()
-                .call_weight;
-        assert!(
-            alpha_declared.all_lte(max_extrinsic),
-            "unstake_all_alpha declared {alpha_declared:?} exceeds max extrinsic {max_extrinsic:?}"
         );
 
         // Actual: the legs really run, never more than declared, never less than their work.
@@ -6220,22 +6111,6 @@ fn test_maybe_remove_staking_hotkey_only_removes_empty_relationships() {
     });
 }
 
-// PROTECTED_REGRESSION: maybe remove staking hotkey preserves basket claimant; changes require explicit human approval.
-#[test]
-fn test_maybe_remove_staking_hotkey_preserves_basket_claimant() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-
-        StakingHotkeys::<Test>::insert(coldkey, vec![hotkey]);
-        BasketClaimed::<Test>::insert(hotkey, coldkey, -1);
-
-        SubtensorModule::maybe_remove_staking_hotkey(&hotkey, &coldkey);
-
-        assert_eq!(StakingHotkeys::<Test>::get(coldkey), vec![hotkey]);
-    });
-}
-
 #[test]
 fn test_remove_stake_full_limit_ok() {
     new_test_ext(1).execute_with(|| {
@@ -6464,120 +6339,6 @@ fn test_large_swap() {
             netuid,
             swap_amount,
         ));
-    });
-}
-
-// cargo test --package pallet-subtensor --lib -- tests::staking::test_add_root_updates_counters --exact --show-output
-#[test]
-fn test_add_root_updates_counters() {
-    new_test_ext(0).execute_with(|| {
-        let hotkey_account_id = U256::from(561337);
-        let coldkey_account_id = U256::from(61337);
-        add_network(NetUid::ROOT, 10, 0);
-        root_register_ok(hotkey_account_id, coldkey_account_id);
-        let stake_amount = TaoBalance::from(1_000_000_000_u64);
-
-        // Give it some $$$ in his coldkey balance
-        let initial_balance = stake_amount + ExistentialDeposit::get();
-        add_balance_to_coldkey_account(&coldkey_account_id, initial_balance);
-
-        // Setup SubnetAlphaIn (because we are going to stake)
-        SubnetAlphaIn::<Test>::insert(NetUid::ROOT, AlphaBalance::from(stake_amount.to_u64()));
-
-        // Stake to hotkey account, and check if the result is ok
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id,
-            NetUid::ROOT,
-            stake_amount
-        ));
-
-        // Check if stake has increased
-        let new_stake = SubtensorModule::get_total_stake_for_hotkey(&hotkey_account_id);
-        assert_eq!(new_stake, stake_amount);
-
-        // Check if total stake has increased accordingly.
-        assert_eq!(SubtensorModule::get_total_stake(), stake_amount);
-
-        // SubnetTAO updated
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), stake_amount);
-
-        // SubnetAlphaIn updated
-        assert_eq!(SubnetAlphaIn::<Test>::get(NetUid::ROOT), 0.into());
-
-        // SubnetAlphaOut updated
-        assert_eq!(
-            SubnetAlphaOut::<Test>::get(NetUid::ROOT),
-            AlphaBalance::from(stake_amount.to_u64())
-        );
-
-        // SubnetVolume updated
-        assert_eq!(
-            SubnetVolume::<Test>::get(NetUid::ROOT),
-            stake_amount.to_u64() as u128
-        );
-    });
-}
-
-// cargo test --package pallet-subtensor --lib -- tests::staking::test_remove_root_updates_counters --exact --show-output
-#[test]
-fn test_remove_root_updates_counters() {
-    new_test_ext(0).execute_with(|| {
-        let hotkey_account_id = U256::from(561337);
-        let coldkey_account_id = U256::from(61337);
-        add_network(NetUid::ROOT, 10, 0);
-        root_register_ok(hotkey_account_id, coldkey_account_id);
-        let stake_amount = TaoBalance::from(1_000_000_000);
-
-        // Give it some $$$ in his coldkey balance
-        let initial_balance = stake_amount + ExistentialDeposit::get();
-        add_balance_to_coldkey_account(&coldkey_account_id, initial_balance);
-
-        // Setup existing stake
-        mock_increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey_account_id,
-            &coldkey_account_id,
-            NetUid::ROOT,
-            AlphaBalance::from(stake_amount.to_u64()),
-        );
-
-        // Setup TotalStake, SubnetAlphaOut and SubnetTAO (because we are going to unstake)
-        TotalStake::<Test>::set(stake_amount);
-        SubnetTAO::<Test>::insert(NetUid::ROOT, stake_amount);
-        SubnetAlphaOut::<Test>::insert(NetUid::ROOT, AlphaBalance::from(stake_amount.to_u64()));
-
-        // Stake to hotkey account, and check if the result is ok
-        assert_ok!(SubtensorModule::remove_stake(
-            RuntimeOrigin::signed(coldkey_account_id),
-            hotkey_account_id,
-            NetUid::ROOT,
-            AlphaBalance::from(stake_amount.to_u64())
-        ));
-
-        // Check if stake has been decreased
-        let new_stake = SubtensorModule::get_total_stake_for_hotkey(&hotkey_account_id);
-        assert_eq!(new_stake, 0.into());
-
-        // Check if total stake has decreased accordingly.
-        assert_eq!(SubtensorModule::get_total_stake(), 0.into());
-
-        // SubnetTAO updated
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), 0.into());
-
-        // SubnetAlphaIn updated
-        assert_eq!(
-            SubnetAlphaIn::<Test>::get(NetUid::ROOT),
-            AlphaBalance::from(stake_amount.to_u64())
-        );
-
-        // SubnetAlphaOut updated
-        assert_eq!(SubnetAlphaOut::<Test>::get(NetUid::ROOT), 0.into());
-
-        // SubnetVolume updated
-        assert_eq!(
-            SubnetVolume::<Test>::get(NetUid::ROOT),
-            stake_amount.to_u64() as u128
-        );
     });
 }
 
@@ -7338,7 +7099,6 @@ fn null_miner_credit_with_dividends_retains_shares_and_full_budget() {
             0u64.into(),
             BTreeMap::from([(hotkey, 101u64.into())]),
             BTreeMap::from([(hotkey, U96F32::from_num(137u64))]),
-            BTreeMap::new(),
         );
         assert_eq!(AlphaV2::<Test>::get((hotkey, owner, netuid)), shares);
         assert_eq!(

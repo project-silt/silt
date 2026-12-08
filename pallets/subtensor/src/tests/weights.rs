@@ -6137,9 +6137,9 @@ fn test_subnet_owner_can_validate_without_stake_or_manual_permit() {
         let other_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &other_hotkey)
             .expect("other hotkey should be registered on the subnet");
 
-        let (owner_weight_stake, _, _) =
+        let owner_weight_stake =
             SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&owner_hotkey, netuid);
-        let (other_weight_stake, _, _) =
+        let other_weight_stake =
             SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&other_hotkey, netuid);
         assert!(owner_weight_stake < other_weight_stake);
 

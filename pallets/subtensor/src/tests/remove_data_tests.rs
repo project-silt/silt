@@ -109,10 +109,8 @@ fn test_remove_data_for_dissolved_networks_all_phases() {
             AlphaBalance::from(lock_tao),
         ));
 
-        // Queue pending basket-deposit credits: the one for the dissolving netuid must be
-        // recycled+purged by the `NetworkPendingBasketDeposits` phase (otherwise a subnet
-        // reusing the netuid would inherit the old subnet's queued alpha), while the credit
-        // for an unrelated netuid must survive untouched.
+        // Per-netuid state for the dissolving netuid must be purged, while state for an
+        // unrelated netuid must survive untouched.
         let other_netuid = NetUid::from(u16::from(netuid).saturating_add(1));
         let pending_alpha = AlphaBalance::from(12_345);
         // Seed issuance so the dissolve-phase recycle has something to decrement.
@@ -122,8 +120,6 @@ fn test_remove_data_for_dissolved_networks_all_phases() {
             netuid,
             issuance_before.saturating_add(pending_alpha),
         );
-        PendingBasketDeposits::<Test>::insert(owner_hot, netuid, pending_alpha);
-        PendingBasketDeposits::<Test>::insert(owner_hot, other_netuid, AlphaBalance::from(777));
         StakeMoveCooldownUntil::<Test>::insert(netuid, owner_hot, 100);
         StakeMoveCooldownUntil::<Test>::insert(other_netuid, owner_hot, 100);
 
@@ -171,16 +167,7 @@ fn test_remove_data_for_dissolved_networks_all_phases() {
             owner_hot
         ));
 
-        // The dissolved netuid's queued credit is gone; the unrelated netuid's survives.
-        assert!(!PendingBasketDeposits::<Test>::contains_key(
-            owner_hot, netuid
-        ));
-        assert_eq!(
-            PendingBasketDeposits::<Test>::get(owner_hot, other_netuid),
-            AlphaBalance::from(777)
-        );
-        // The queued credit is recycled before the completed generation is dropped;
-        // no alpha-asset counter from it may survive netuid reuse.
+        // No alpha-asset counter may survive netuid reuse.
         assert!(!pallet_alpha_assets::TotalAlphaIssuance::<Test>::contains_key(netuid));
         assert!(!pallet_alpha_assets::AlphaBurned::<Test>::contains_key(
             netuid
@@ -188,96 +175,6 @@ fn test_remove_data_for_dissolved_networks_all_phases() {
         assert!(!pallet_alpha_assets::AlphaRecycled::<Test>::contains_key(
             netuid
         ));
-    });
-}
-
-#[test]
-fn test_clean_up_root_claimable_for_subnet() {
-    new_test_ext(0).execute_with(|| {
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-
-        // Add some stake
-        let stake_tao: u64 = 1000;
-        setup_reserves(
-            netuid,
-            (stake_tao * 1_000_000).into(),
-            (stake_tao * 10_000_000).into(),
-        );
-        let amount: TaoBalance = (stake_tao).into();
-        assert_ok!(SubtensorModule::create_account_if_non_existent(
-            &owner_cold,
-            &owner_hot
-        ));
-        add_balance_to_coldkey_account(&owner_cold, amount);
-        assert_ok!(SubtensorModule::stake_into_subnet(
-            &owner_hot,
-            &owner_cold,
-            netuid,
-            amount,
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        ));
-
-        // Verify root dividend exists before cleanup - we'll check this by running the function
-
-        // Test the cleanup function
-        let w = Weight::from_parts(u64::MAX, u64::MAX);
-        let mut weight_meter = frame_support::weights::WeightMeter::with_limit(w);
-        let (result, _) =
-            SubtensorModule::clean_up_root_claimable_for_subnet(netuid, &mut weight_meter, None);
-        // This function should return true when it completes its work (or false if weight limited)
-        // In our test case with generous weight limit, it should complete
-        assert!(
-            result,
-            "clean_up_root_claimable_for_subnet should complete successfully"
-        );
-    });
-}
-
-#[test]
-fn test_clean_up_root_claimed_for_subnet() {
-    new_test_ext(0).execute_with(|| {
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-
-        // Add some stake to have alpha value
-        let stake_tao: u64 = 1000;
-        setup_reserves(
-            netuid,
-            (stake_tao * 1_000_000).into(),
-            (stake_tao * 10_000_000).into(),
-        );
-        let amount: TaoBalance = (stake_tao).into();
-        assert_ok!(SubtensorModule::create_account_if_non_existent(
-            &owner_cold,
-            &owner_hot
-        ));
-        add_balance_to_coldkey_account(&owner_cold, amount);
-        // Stake into subnet to create some alpha
-        assert_ok!(SubtensorModule::stake_into_subnet(
-            &owner_hot,
-            &owner_cold,
-            netuid,
-            amount,
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        ));
-
-        // Note: We don't need to actually create root dividend data for this test
-        // The cleanup function should handle the case where there's nothing to clean up
-
-        // Test the cleanup function
-        let w = Weight::from_parts(u64::MAX, u64::MAX);
-        let mut weight_meter = frame_support::weights::WeightMeter::with_limit(w);
-        let result = SubtensorModule::clean_up_root_claimed_for_subnet(netuid, &mut weight_meter);
-        // This function should return true when it completes its work
-        assert!(
-            result,
-            "clean_up_root_claimed_for_subnet should complete successfully"
-        );
     });
 }
 

@@ -17,7 +17,7 @@ use crate::*;
 use codec::{Compact, Encode};
 use frame_benchmarking::v2::*;
 use frame_support::{
-    StorageDoubleMap, assert_ok,
+    assert_ok,
     dispatch::{DispatchInfo, PostDispatchInfo},
     traits::{Get, IsSubType, OriginTrait},
 };
@@ -25,14 +25,14 @@ use frame_system::{RawOrigin, pallet_prelude::BlockNumberFor};
 pub use pallet::*;
 use sp_core::{H160, H256, ecdsa};
 use sp_runtime::{
-    BoundedVec, PerU16, Percent,
+    BoundedVec, PerU16,
     traits::{BlakeTwo256, Dispatchable, Hash},
 };
 use sp_std::collections::vec_deque::VecDeque;
 use sp_std::vec;
 use substrate_fixed::types::{I96F32, U64F64};
 use subtensor_runtime_common::{
-    AlphaBalance, AuthorshipInfo, GammaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance,
+    AlphaBalance, GammaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance,
 };
 use subtensor_swap_interface::SwapHandler;
 
@@ -307,105 +307,6 @@ mod pallet_benchmarks {
                 &coldkey, netuid, 1, 0, &work, &hotkey
             ));
         }
-    }
-
-    #[benchmark]
-    fn root_register() {
-        let coldkey: T::AccountId = account("root_register_cold", 0, 1);
-        let hotkey: T::AccountId = account("root_register_hot", 0, 1);
-
-        setup_full_root_registration_benchmark::<T>();
-        // Root admission is burn-based: fund the coldkey for the burn charge
-        // so the recycle path (the worst case) is exercised.
-        fund_for_registration::<T>(NetUid::ROOT, &coldkey);
-        // Evicting a seat requires at least the seat's root stake; the seeded
-        // seats hold 1 rao each, so give the registrant enough to displace one.
-        Subtensor::<T>::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-            AlphaBalance::from(2_u64),
-        );
-
-        #[extrinsic_call]
-        _(RawOrigin::Signed(coldkey.clone()), hotkey.clone());
-    }
-
-    /// Root eviction scans dust while registered, then scans and recycles it after
-    /// membership removal. Keep both passes in the bounded registration fixture.
-    #[benchmark(extra)]
-    fn root_register_pending_dividends() {
-        setup_full_root_registration_benchmark::<T>();
-        let coldkey: T::AccountId = account("root_pending_cold", 0, 1);
-        let hotkey: T::AccountId = account("root_pending_hot", 0, 1);
-        fund_for_registration::<T>(NetUid::ROOT, &coldkey);
-        Subtensor::<T>::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-            AlphaBalance::from(2_u64),
-        );
-        let uid =
-            Subtensor::<T>::get_root_neuron_to_prune().expect("full root has a pruneable seat");
-        let old_hotkey = Keys::<T>::get(NetUid::ROOT, uid);
-        RootClaimableThreshold::<T>::insert(NetUid::ROOT, I96F32::from_num(1_000_001));
-        for i in 1..=crate::MAX_ROOT_CLAIM_WORK {
-            let netuid = NetUid::from(i as u16);
-            NetworksAdded::<T>::insert(netuid, true);
-            SubnetMechanism::<T>::insert(netuid, 1);
-            SubnetFastMovingPrice::<T>::insert(netuid, U64F64::from_num(1));
-            SubnetAlphaOut::<T>::insert(netuid, AlphaBalance::from(1_000_000_u64));
-            PendingBasketDeposits::<T>::insert(
-                &old_hotkey,
-                netuid,
-                AlphaBalance::from(1_000_000_u64),
-            );
-        }
-
-        TotalNetworks::<T>::put(crate::MAX_ROOT_CLAIM_WORK.saturating_add(1) as u16);
-
-        #[extrinsic_call]
-        root_register(RawOrigin::Signed(coldkey), hotkey.clone());
-
-        assert_eq!(Keys::<T>::get(NetUid::ROOT, uid), hotkey);
-        assert_eq!(
-            PendingBasketDeposits::<T>::iter_prefix(old_hotkey).count(),
-            0
-        );
-    }
-
-    /// Exercise the full queue-check axis shared by root stake and root churn. The
-    /// dispatch envelopes reuse existing quote/credit weights; measurements remain a
-    /// reference-hardware task, not locally invented constants.
-    #[benchmark(extra)]
-    fn root_pending_dividend_check() {
-        let hotkey: T::AccountId = account("pending_root_hot", 0, 1);
-        Uids::<T>::insert(NetUid::ROOT, &hotkey, 1);
-        // Keep every credit below the threshold so this measures the full read-only
-        // queue check, without relying on a failed deposit to preserve the queue.
-        RootClaimableThreshold::<T>::insert(NetUid::ROOT, I96F32::from_num(1_000_001));
-        for i in 0..crate::MAX_ROOT_CLAIM_WORK {
-            let netuid = NetUid::from(i as u16);
-            NetworksAdded::<T>::insert(netuid, true);
-            SubnetMechanism::<T>::insert(netuid, 1);
-            SubnetFastMovingPrice::<T>::insert(netuid, U64F64::from_num(1));
-            PendingBasketDeposits::<T>::insert(&hotkey, netuid, AlphaBalance::from(1_000_000u64));
-        }
-
-        #[block]
-        {
-            let (work, last_key, completed) =
-                Subtensor::<T>::flush_basket_deposits_for_hotkey(&hotkey);
-            assert!(completed);
-            assert!(last_key.is_some());
-            assert_eq!(work.quotes, u64::from(crate::MAX_ROOT_CLAIM_WORK));
-            assert_eq!(work.rows, 0);
-        }
-        assert_eq!(
-            PendingBasketDeposits::<T>::iter_prefix(&hotkey).count(),
-            crate::MAX_ROOT_CLAIM_WORK as usize
-        );
-        assert_eq!(BasketShares::<T>::get(&hotkey), 0);
     }
 
     #[benchmark]
@@ -1127,8 +1028,7 @@ mod pallet_benchmarks {
         m: Linear<1, { MAX_MECHANISM_COUNT_PER_SUBNET as u32 }>,
         n: Linear<1, { NULL_UID_BUDGET as u32 }>,
     ) {
-        let (netuid, miner_budget, local_dividend_budget, root_budget) =
-            setup_null_epoch_benchmark::<T>(m, n);
+        let (netuid, miner_budget, local_dividend_budget) = setup_null_epoch_benchmark::<T>(m, n);
 
         let emissions;
         #[block]
@@ -1137,7 +1037,6 @@ mod pallet_benchmarks {
                 netuid,
                 miner_budget,
                 local_dividend_budget,
-                root_budget,
             );
         }
 
@@ -1152,10 +1051,7 @@ mod pallet_benchmarks {
             },
         );
         assert_eq!(miners, miner_budget);
-        assert_eq!(
-            validators,
-            local_dividend_budget.saturating_add(root_budget)
-        );
+        assert_eq!(validators, local_dividend_budget);
         for mechanism in 0..m as u8 {
             let index = Subtensor::<T>::get_mechanism_storage_index(netuid, mechanism.into());
             assert_eq!(Incentive::<T>::get(index).len(), n as usize);
@@ -2314,27 +2210,6 @@ mod pallet_benchmarks {
 
         #[extrinsic_call]
         _(RawOrigin::Signed(coldkey.clone()), netuid, hotkey.clone());
-    }
-
-    #[benchmark]
-    fn set_auto_parent_delegation_enabled() {
-        let seed: u32 = 1;
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-
-        Subtensor::<T>::init_new_network(NetUid::ROOT, 1);
-        Subtensor::<T>::set_network_registration_allowed(NetUid::ROOT, true);
-        FirstEmissionBlockNumber::<T>::insert(NetUid::ROOT, 1);
-        SubtokenEnabled::<T>::insert(NetUid::ROOT, true);
-
-        fund_for_registration::<T>(NetUid::ROOT, &coldkey);
-        let _ = Subtensor::<T>::do_root_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
-        );
-
-        #[extrinsic_call]
-        _(RawOrigin::Signed(coldkey.clone()), hotkey, true);
     }
 
     #[benchmark]

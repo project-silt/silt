@@ -417,9 +417,6 @@ fn test_recycle_errors() {
         let subnet_owner_hotkey = U256::from(1002);
         let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
 
-        // Create root subnet
-        migrations::migrate_create_root_network::migrate_create_root_network::<Test>();
-
         let initial_balance = 1_000_000_000;
         Balances::make_free_balance_be(&coldkey, initial_balance.into());
 
@@ -446,7 +443,8 @@ fn test_recycle_errors() {
                 100_000.into(),
                 NetUid::ROOT,
             ),
-            Error::<Test>::CannotBurnOrRecycleOnRootSubnet
+            // Silt: there is no root subnet, so netuid 0 does not exist.
+            Error::<Test>::SubnetNotExists
         );
 
         assert_noop!(
@@ -489,9 +487,6 @@ fn test_burn_errors() {
         let subnet_owner_hotkey = U256::from(1002);
         let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
 
-        // Create root subnet
-        migrations::migrate_create_root_network::migrate_create_root_network::<Test>();
-
         let initial_balance = 1_000_000_000;
         Balances::make_free_balance_be(&coldkey, initial_balance.into());
 
@@ -518,7 +513,8 @@ fn test_burn_errors() {
                 100_000.into(),
                 NetUid::ROOT,
             ),
-            Error::<Test>::CannotBurnOrRecycleOnRootSubnet
+            // Silt: there is no root subnet, so netuid 0 does not exist.
+            Error::<Test>::SubnetNotExists
         );
 
         assert_noop!(

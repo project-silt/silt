@@ -182,53 +182,6 @@ pub(super) fn setup_full_subnet_registration_benchmark<T: Config>(
     assert_eq!(Subtensor::<T>::get_subnetwork_n(netuid), uid_count);
 }
 
-pub(super) fn setup_full_root_registration_benchmark<T: Config>() {
-    Subtensor::<T>::init_new_network(NetUid::ROOT, 1);
-    SubtokenEnabled::<T>::insert(NetUid::ROOT, true);
-    Subtensor::<T>::set_network_registration_allowed(NetUid::ROOT, true);
-    FirstEmissionBlockNumber::<T>::insert(NetUid::ROOT, 1);
-
-    let root_validator_count = Subtensor::<T>::get_max_allowed_validators(NetUid::ROOT);
-    assert!(
-        root_validator_count > 0,
-        "root registration benchmark requires at least one root validator"
-    );
-
-    Subtensor::<T>::set_max_allowed_uids(NetUid::ROOT, root_validator_count);
-    // Seeded seats must be pruneable: `root_register` on a full senate
-    // skips immune UIDs and fails with `NoNeuronIdAvailable` if none remain.
-    Subtensor::<T>::set_immunity_period(NetUid::ROOT, 0);
-    Subtensor::<T>::set_max_registrations_per_block(
-        NetUid::ROOT,
-        root_validator_count.saturating_add(1),
-    );
-    Subtensor::<T>::set_target_registrations_per_interval(
-        NetUid::ROOT,
-        root_validator_count.saturating_add(1),
-    );
-
-    let netuid_index = NetUidStorageIndex::from(NetUid::ROOT);
-    let dense_weights = dense_benchmark_weights(root_validator_count);
-
-    for uid in 0..root_validator_count {
-        seed_benchmark_neuron::<T>(
-            NetUid::ROOT,
-            "root_register_existing_hot",
-            "root_register_existing_cold",
-            u32::from(uid),
-            AlphaBalance::from(1_u64),
-        );
-        Subtensor::<T>::set_validator_permit_for_uid(NetUid::ROOT, uid, true);
-        Weights::<T>::insert(netuid_index, uid, dense_weights.clone());
-        Bonds::<T>::insert(netuid_index, uid, dense_weights.clone());
-    }
-
-    assert_eq!(
-        Subtensor::<T>::get_subnetwork_n(NetUid::ROOT),
-        root_validator_count
-    );
-}
-
 /// Add a zero lock to a random hotkey just so that the lock records exist
 pub(super) fn add_lock<T: Config>(coldkey: &T::AccountId, netuid: NetUid) {
     let hotkey: T::AccountId = account("RandomHotkey", 0, 999);
@@ -251,40 +204,6 @@ pub(super) fn add_lock<T: Config>(coldkey: &T::AccountId, netuid: NetUid) {
     );
 }
 
-/// Give the block an author so the fee paths that pay the block author (`settle_alpha_fee_to_author`,
-/// `settle_tao_fee_to_author`) take their `Some` branch and are measured.
-///
-/// The runtime's `AuthorshipProvider` is `BlockAuthorFromAura`: it reads the slot from the Aura
-/// pre-runtime digest and indexes `Aura::Authorities` with it. Both are seeded here through
-/// `frame_system` and the pallet's well-known storage key rather than a `pallet_aura::Config`
-/// bound, because the pallet mock has no Aura pallet (its provider returns a fixed author).
-/// The digest goes through `System::initialize`, which survives the benchmark framework's
-/// `commit_db` where `deposit_log` does not. Returns the resolved author, funded above the
-/// existential deposit so a fee transfer to it cannot fail on account creation.
-pub(super) fn seed_block_author<T: Config>() -> T::AccountId {
-    let authority: [u8; 32] = [7u8; 32];
-    let authorities_key: Vec<u8> = [
-        sp_io::hashing::twox_128(b"Aura"),
-        sp_io::hashing::twox_128(b"Authorities"),
-    ]
-    .concat();
-    frame_support::storage::unhashed::put(&authorities_key, &vec![authority]);
-
-    let digest = sp_runtime::Digest {
-        logs: vec![sp_runtime::DigestItem::PreRuntime(*b"aura", 0u64.encode())],
-    };
-    // `initialize` records `BlockHash[number - 1]`, which underflows at block 0. The mock and
-    // the `cargo test` benchmark harness start there; real block production never does.
-    let block_number: BlockNumberFor<T> =
-        frame_system::Pallet::<T>::block_number().max(1u32.into());
-    frame_system::Pallet::<T>::initialize(&block_number, &Default::default(), &digest);
-
-    let author = T::AuthorshipProvider::author()
-        .expect("benchmark block author must resolve after seeding the Aura digest");
-    add_balance_to_coldkey_account::<T>(&author, TaoBalance::from(1_000_000_000_u64));
-    author
-}
-
 pub(super) fn set_benchmark_block_number<T: Config>(block_number: u64) {
     let block_number: BlockNumberFor<T> = match block_number.try_into() {
         Ok(block_number) => block_number,
@@ -297,8 +216,7 @@ pub(super) fn set_benchmark_block_number<T: Config>(block_number: u64) {
 /// Seed a mainnet-like block_step state without measuring registration costs.
 ///
 /// The measured block_step path iterates over subnets repeatedly: burn-price
-/// updates, coinbase, moving prices, root proportion, pending children,
-/// root dividend auto-claims, and root coldkey map population. Keep the setup
+/// updates, coinbase, moving prices and pending children. Keep the setup
 /// intentionally large so this hook benchmark reflects a 128-subnet mainnet
 /// state instead of a one-subnet toy state.
 ///
@@ -397,10 +315,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         "block_step benchmark requires MaxEpochsPerBlock > 0"
     );
 
-    let dense_weights = (0..MAINNET_NEURONS_PER_SUBNET)
-        .map(|dest_uid| (dest_uid, u16::MAX))
-        .collect::<Vec<_>>();
-
     // Every subnet can receive gamma emission, priced by a fresh TAO/USD feed.
     GammaEnabled::<T>::put(true);
     TaoUsdPrice::<T>::put(TaoUsdPriceState {
@@ -409,50 +323,7 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         fed_at: CURRENT_BLOCK,
     });
 
-    Subtensor::<T>::init_new_network(NetUid::ROOT, TEMPO);
-    Subtensor::<T>::set_network_registration_allowed(NetUid::ROOT, true);
-    Subtensor::<T>::set_max_allowed_uids(NetUid::ROOT, MAINNET_NEURONS_PER_SUBNET);
-    FirstEmissionBlockNumber::<T>::insert(NetUid::ROOT, CURRENT_BLOCK);
-    LastEpochBlock::<T>::insert(NetUid::ROOT, CURRENT_BLOCK);
-    LastMechansimStepBlock::<T>::insert(NetUid::ROOT, CURRENT_BLOCK);
-    BlocksSinceLastStep::<T>::insert(NetUid::ROOT, 0);
-    PendingEpochAt::<T>::insert(NetUid::ROOT, 0);
-    SubtokenEnabled::<T>::insert(NetUid::ROOT, true);
-    SubnetEmissionEnabled::<T>::insert(NetUid::ROOT, true);
-    set_reserves::<T>(
-        NetUid::ROOT,
-        TaoBalance::from(SUBNET_TAO_RESERVE),
-        AlphaBalance::from(SUBNET_ALPHA_RESERVE),
-    );
-    SubnetAlphaOut::<T>::insert(NetUid::ROOT, AlphaBalance::from(SUBNET_ALPHA_RESERVE));
-
-    // Root is also populated because block_step ends by rebuilding root coldkey
-    // staking maps. These root neurons mirror the high-cardinality account map
-    // shape seen on a populated mainnet chain.
-    let root_index = NetUidStorageIndex::from(NetUid::ROOT);
-    initialize_block_step_neuron_vectors::<T>(NetUid::ROOT, MAINNET_NEURONS_PER_SUBNET);
-    for uid in 0..MAINNET_NEURONS_PER_SUBNET {
-        let hotkey: T::AccountId = account("block_step_root_hot", 0, u32::from(uid));
-        let coldkey: T::AccountId = account("block_step_root_cold", 0, u32::from(uid));
-
-        Owner::<T>::insert(&hotkey, &coldkey);
-        Keys::<T>::insert(NetUid::ROOT, uid, &hotkey);
-        Uids::<T>::insert(NetUid::ROOT, &hotkey, uid);
-        BlockAtRegistration::<T>::insert(NetUid::ROOT, uid, 0);
-        IsNetworkMember::<T>::insert(&hotkey, NetUid::ROOT, true);
-        Subtensor::<T>::set_validator_permit_for_uid(NetUid::ROOT, uid, true);
-        Subtensor::<T>::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-            AlphaBalance::from(VALIDATOR_ALPHA_STAKE),
-        );
-
-        if uid < MAINNET_VALIDATORS_PER_SUBNET {
-            Weights::<T>::insert(root_index, uid, dense_weights.clone());
-            Bonds::<T>::insert(root_index, uid, dense_weights.clone());
-        }
-    }
+    // Silt: no root network to populate.
 
     // 128 live non-root subnets. Epoch-due subnets use the selected mode's size,
     // with 128 dense validator rows. Null does not read or write bonds. Only
@@ -662,7 +533,7 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
 /// split gives every mechanism its own budgets. The elected validator holds, in
 /// every mechanism, the longest row that mechanism index ever admitted. Commit
 /// reveal is enabled, with the Null commit queue filled for the current epoch.
-/// Returns the subnet and the miner, local dividend and root budgets to settle.
+/// Returns the subnet and the miner and local dividend budgets to settle.
 ///
 /// The stake graph is not at its limit. A UID can hold `MAX_PARENTS_PER_CHILD`
 /// parents, and a list stored before that limit can be longer. Each parent that
@@ -671,7 +542,7 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
 pub(super) fn setup_null_epoch_benchmark<T: Config>(
     mechanisms: u32,
     uid_count: u32,
-) -> (NetUid, AlphaBalance, AlphaBalance, AlphaBalance) {
+) -> (NetUid, AlphaBalance, AlphaBalance) {
     const TEMPO: u16 = 360;
     const CURRENT_BLOCK: u64 = 7_000;
     const RING: u16 = 5;
@@ -682,7 +553,6 @@ pub(super) fn setup_null_epoch_benchmark<T: Config>(
 
     set_benchmark_block_number::<T>(CURRENT_BLOCK);
     StakeThreshold::<T>::put(0u64);
-    Subtensor::<T>::set_tao_weight(u64::MAX / 6);
     Subtensor::<T>::init_new_network(netuid, TEMPO);
     Subtensor::<T>::set_epoch_consensus(netuid, EpochConsensus::Null);
     Subtensor::<T>::set_max_allowed_uids(netuid, NULL_UID_BUDGET);
@@ -727,11 +597,6 @@ pub(super) fn setup_null_epoch_benchmark<T: Config>(
             netuid,
             AlphaBalance::from(1_000_000_000 + 1_000_003 * u64::from(uid)),
         );
-        TotalHotkeyAlpha::<T>::insert(
-            hotkey,
-            NetUid::ROOT,
-            AlphaBalance::from(500_000_000 + 700_001 * u64::from(uid)),
-        );
         ChildKeys::<T>::insert(
             hotkey,
             netuid,
@@ -748,7 +613,7 @@ pub(super) fn setup_null_epoch_benchmark<T: Config>(
         );
     }
 
-    let (stakes, _, _) = Subtensor::<T>::get_null_stake_weights_for_network(netuid);
+    let stakes = Subtensor::<T>::get_null_stake_weights_for_network(netuid);
     let winner = Subtensor::<T>::null_validator_winner(&stakes).unwrap() as u16;
     let winner_hotkey = ring(winner, 0);
     ValidatorPermit::<T>::insert(netuid, (0..n).map(|uid| uid == winner).collect::<Vec<_>>());
@@ -811,8 +676,7 @@ pub(super) fn setup_null_epoch_benchmark<T: Config>(
     (
         netuid,
         AlphaBalance::from(1_000_000_000_000_u64),
-        AlphaBalance::from(700_000_000_000_u64),
-        AlphaBalance::from(300_000_000_000_u64),
+        AlphaBalance::from(1_000_000_000_000_u64),
     )
 }
 

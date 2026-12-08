@@ -973,24 +973,18 @@ mod tests {
         });
     }
 
-    // PROTECTED_REGRESSION: escrow and retired epochs are not revived or cashed out; changes require explicit human approval.
+    // PROTECTED_REGRESSION: retired epochs are not revived or cashed out; changes require explicit human approval.
+    // Silt: the beta escrow half of this regression was removed with baskets/beta.
     #[test]
-    fn escrow_and_retired_epochs_are_not_revived_or_cashed_out() {
+    fn retired_epochs_are_not_revived_or_cashed_out() {
         new_test_ext(1).execute_with(|| {
             let netuid = network();
-            let hot = U256::from(2);
-            let escrow = SubtensorModule::get_beta_escrow_account_id();
-            legacy_position(hot, escrow, netuid, 1000);
             let retired_hot = U256::from(4);
             let cold = U256::from(5);
             legacy_position(retired_hot, cold, netuid, 1000);
             AlphaSharePoolEpoch::<Test>::insert(retired_hot, netuid, 1);
             let denominator = SafeFloat::from(1000u64);
             run_batches();
-            assert_eq!(
-                SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hot, &escrow, netuid),
-                1000.into()
-            );
             assert!(!AlphaV2::<Test>::contains_key((retired_hot, cold, netuid)));
             assert_eq!(
                 TotalHotkeySharesV2::<Test>::get(retired_hot, netuid),
