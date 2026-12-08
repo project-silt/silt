@@ -1746,12 +1746,21 @@ fn test_do_swap_coldkey_effect_on_delegations() {
             epsilon = approx_total_stake / 100.into()
         );
         let actual_stake_new: u64 = AlphaV2::<Test>::get((delegate, new_coldkey, netuid)).into();
-        assert_eq!(expected_stake, actual_stake_new.into());
+        // Silt: `netuid` used to be root (1:1, no fee); on a dynamic subnet the swap fee applies.
+        assert_abs_diff_eq!(
+            u64::from(expected_stake),
+            actual_stake_new,
+            epsilon = u64::from(expected_stake) / 100
+        );
         let actual_stake_old: u64 = AlphaV2::<Test>::get((delegate, coldkey, netuid)).into();
         assert_eq!(actual_stake_old, 0u64);
 
         let actual_stake_new_2: u64 = AlphaV2::<Test>::get((delegate, new_coldkey, netuid2)).into();
-        assert_eq!(expected_stake, actual_stake_new_2.into());
+        assert_abs_diff_eq!(
+            u64::from(expected_stake),
+            actual_stake_new_2,
+            epsilon = u64::from(expected_stake) / 100
+        );
         let actual_stake_old_2: u64 = AlphaV2::<Test>::get((delegate, coldkey, netuid2)).into();
         assert_eq!(actual_stake_old_2, 0u64);
     });

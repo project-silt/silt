@@ -1213,26 +1213,8 @@ fn test_update_registration_prices_for_networks_many_half_lives_over_thousands_o
             factors_q32.push(ref_decay_factor_q32(case.half_life));
         }
 
-        // Root subnet: only root gets RegistrationsThisInterval reset here.
-        let root = NetUid::from(0);
-        if !SubtensorModule::if_subnet_exist(root) {
-            SubtensorModule::init_new_network(root, 2);
-        }
-
-        let root_half_life: u16 = 17;
-        let root_initial_burn: u64 = 123_456;
-        let root_factor_q32 = ref_decay_factor_q32(root_half_life);
-        let mut root_expected_burn = root_initial_burn;
-
-        BurnHalfLife::<Test>::insert(root, root_half_life);
-        BurnIncreaseMult::<Test>::insert(root, U64F64::from_num(97));
-        SubtensorModule::set_min_burn(root, TaoBalance::from(test_min_burn));
-        SubtensorModule::set_max_burn(root, TaoBalance::from(test_max_burn));
-        SubtensorModule::set_burn(root, root_initial_burn.into());
-
+        // Silt: no root subnet, so the root registration-interval branch is gone.
         let total_blocks: u16 = 5_000;
-        let mut root_interval_resets_seen: u32 = 0;
-        let mut root_interval_non_resets_seen: u32 = 0;
 
         for step in 0..total_blocks {
             // Seed per-block counters before stepping so the next block's
@@ -1245,16 +1227,7 @@ fn test_update_registration_prices_for_networks_many_half_lives_over_thousands_o
                 RegistrationsThisBlock::<Test>::insert(netuid, seed_this_block);
             }
 
-            let root_this_block_seed: u16 = (step.wrapping_mul(19) % 31).saturating_add(1);
-            let root_interval_seed: u16 = (step.wrapping_mul(23) % 37).saturating_add(1);
-
-            RegistrationsThisBlock::<Test>::insert(root, root_this_block_seed);
-            RegistrationsThisInterval::<Test>::insert(root, root_interval_seed);
-
             let next_block: u64 = System::block_number() + 1;
-            // Root never runs an epoch; its interval counter resets once per root tempo.
-            let root_tempo = u64::from(Tempo::<Test>::get(root));
-            let root_should_reset_interval = root_tempo == 0 || next_block % root_tempo == 0;
 
             step_block(1);
 
@@ -1275,12 +1248,9 @@ fn test_update_registration_prices_for_networks_many_half_lives_over_thousands_o
                 let actual_burn: u64 = SubtensorModule::get_burn(netuid).into();
 
                 assert_eq!(
-                    actual_burn,
-                    expected_burns[idx],
+                    actual_burn, expected_burns[idx],
                     "burn mismatch: netuid={:?}, half_life={}, block={}",
-                    netuid,
-                    case.half_life,
-                    next_block
+                    netuid, case.half_life, next_block
                 );
 
                 assert_eq!(
@@ -1292,55 +1262,7 @@ fn test_update_registration_prices_for_networks_many_half_lives_over_thousands_o
                     next_block
                 );
             }
-
-            root_expected_burn = ref_next_burn(
-                root_expected_burn,
-                root_factor_q32,
-                root_half_life,
-                next_block,
-                test_min_burn,
-                test_max_burn,
-            );
-
-            let actual_root_burn: u64 = SubtensorModule::get_burn(root).into();
-            assert_eq!(
-                actual_root_burn,
-                root_expected_burn,
-                "root burn mismatch at block={}",
-                next_block
-            );
-
-            assert_eq!(
-                RegistrationsThisBlock::<Test>::get(root),
-                0,
-                "root RegistrationsThisBlock not reset at block={}",
-                next_block
-            );
-
-            let actual_root_interval = RegistrationsThisInterval::<Test>::get(root);
-            if root_should_reset_interval {
-                root_interval_resets_seen = root_interval_resets_seen.saturating_add(1);
-                assert_eq!(
-                    actual_root_interval,
-                    0,
-                    "root RegistrationsThisInterval should reset on epoch boundary at block={}",
-                    next_block
-                );
-            } else {
-                root_interval_non_resets_seen =
-                    root_interval_non_resets_seen.saturating_add(1);
-                assert_eq!(
-                    actual_root_interval,
-                    root_interval_seed,
-                    "root RegistrationsThisInterval should remain unchanged off epoch boundary at block={}",
-                    next_block
-                );
-            }
         }
-
-        // Prove that the root-only interval branch was exercised both ways.
-        assert!(root_interval_resets_seen > 0);
-        assert!(root_interval_non_resets_seen > 0);
 
         // Final assertion for every non-root case.
         for (idx, case) in cases.iter().enumerate() {
@@ -1348,24 +1270,11 @@ fn test_update_registration_prices_for_networks_many_half_lives_over_thousands_o
             let final_actual: u64 = SubtensorModule::get_burn(netuid).into();
 
             assert_eq!(
-                final_actual,
-                expected_burns[idx],
+                final_actual, expected_burns[idx],
                 "final burn mismatch: netuid={:?}, half_life={}, initial_burn={}, after {} blocks",
-                netuid,
-                case.half_life,
-                case.initial_burn,
-                total_blocks
+                netuid, case.half_life, case.initial_burn, total_blocks
             );
         }
-
-        // Final assertion for root too.
-        let final_root_burn: u64 = SubtensorModule::get_burn(root).into();
-        assert_eq!(
-            final_root_burn,
-            root_expected_burn,
-            "final root burn mismatch after {} blocks",
-            total_blocks
-        );
     });
 }
 

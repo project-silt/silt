@@ -759,7 +759,8 @@ fn null_multiple_mechanisms_cannot_multiply_miner_rounding_remainders() {
             let output = SubtensorModule::epoch_with_mechanism_budgets(
                 netuid,
                 miner_budget.into(),
-                200u64.into(),
+                // Silt: the old 300 root budget is folded into the local dividend budget.
+                500u64.into(),
             );
             assert_eq!(
                 output
