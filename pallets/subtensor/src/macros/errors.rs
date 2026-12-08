@@ -63,9 +63,6 @@ mod errors {
         HotKeyAlreadyRegisteredInSubNet,
         /// The new hotkey is the same as old one
         NewHotKeyIsSameWithOld,
-        /// The new hotkey has outstanding root claimable or non-zero root stake,
-        /// so the root rate-book cannot be merged without misallocating dividends.
-        NewHotKeyNotCleanForRootSwap,
         /// The supplied PoW hash block is in the future or negative.
         InvalidWorkBlock,
         /// The supplied PoW hash block does not meet the network difficulty.
@@ -332,10 +329,6 @@ mod errors {
         /// with no holdings are held as the fund's root (TAO cash) slot instead of
         /// erroring.
         BasketHasNoWeights,
-        /// Root (netuid 0) stake is still within its `RootStakeUnlockInterval` hold window
-        /// (measured from the last root stake add/remove/claim for that coldkey/hotkey) and
-        /// cannot leave root yet. Prevents epoch-boundary just-in-time dividend sniping.
-        RootStakeLocked,
         /// The `migrate_seed_beta_basket_v2` seed has not completed. Basket deposits, claims,
         /// coldkey / root-touching hotkey swaps, and root stake add/remove/transfer/swap are
         /// paused until it finishes so snapshotted conversion cannot desync from live stake
@@ -427,13 +420,6 @@ mod errors {
         /// `set_subnet_emission_weights`: the validator share (slot 3) may be at most 50% of
         /// emission.
         ValidatorEmissionAboveMaximum,
-        /// `set_subnet_emission_weights`: root is paid its baseline share of this subnet's
-        /// emission (what root earns here with the default validator share and the global
-        /// `TaoWeight`) off the top of the validator slot every block, and alpha validators
-        /// get the rest. The requested validator share (slot 3) is at or below root's
-        /// baseline share right now, so validators would receive nothing. Raise the
-        /// validator share above the baseline and resubmit.
-        ValidatorEmissionTooLowToPreserveRoot,
         /// `set_subnet_emission_weights`: the miner share (slot 4) must be at least 33% of
         /// emission.
         MinerEmissionBelowMinimum,

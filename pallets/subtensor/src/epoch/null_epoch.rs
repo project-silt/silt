@@ -280,8 +280,7 @@ impl<T: Config> Pallet<T> {
         let current_block: u64 = Self::get_current_block_as_u64();
         let activity_cutoff: u64 = Self::get_activity_cutoff_blocks(netuid);
         let block_at_registration: Vec<u64> = Self::get_block_at_registration(netuid);
-        let (total_stake, _alpha_stake, _tao_stake): (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) =
-            Self::get_null_stake_weights_for_network(netuid);
+        let total_stake: Vec<I64F64> = Self::get_null_stake_weights_for_network(netuid);
         let min_stake = Self::get_stake_threshold();
         let owner_uid: Option<u16> = Self::get_owner_uid(netuid);
 

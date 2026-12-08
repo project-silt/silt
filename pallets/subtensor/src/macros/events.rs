@@ -597,14 +597,6 @@ mod events {
             burn_increase_mult: U64F64,
         },
 
-        /// A root validator toggled the "auto parent delegation" flag.
-        AutoParentDelegationEnabledSet {
-            /// The validator hotkey.
-            hotkey: T::AccountId,
-            /// Whether delegation is now enabled.
-            enabled: bool,
-        },
-
         /// Stake has been locked to a hotkey on a subnet.
         StakeLocked {
             /// The coldkey that locked the stake.

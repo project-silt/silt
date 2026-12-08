@@ -546,7 +546,7 @@ impl<T: Config> Pallet<T> {
     /// Switch without pruning implicitly. Clamp capacity only after every check.
     pub fn do_set_epoch_consensus(netuid: NetUid, mode: EpochConsensus) -> DispatchResult {
         ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
-        // Root uses its separate dividend/basket mechanism, not subnet epochs.
+        // Netuid 0 (former root) runs no subnet epochs.
         ensure!(!netuid.is_root(), Error::<T>::InvalidValue);
         // Do not import legacy queues outside Null's work bound or move large
         // pending Null reveals into Yuma. Probe keys without decoding values.
@@ -592,7 +592,7 @@ impl<T: Config> Pallet<T> {
                 Self::get_max_allowed_validators(netuid),
             );
             Self::set_max_allowed_validators(netuid, 1);
-            let (stakes, _, _) = Self::get_null_stake_weights_for_network(netuid);
+            let stakes = Self::get_null_stake_weights_for_network(netuid);
             let winner = Self::null_validator_winner(&stakes);
             ValidatorPermit::<T>::insert(
                 netuid,

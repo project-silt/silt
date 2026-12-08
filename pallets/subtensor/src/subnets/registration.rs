@@ -670,40 +670,6 @@ impl<T: Config> Pallet<T> {
         best_immune.map(|(_, _, uid)| uid)
     }
 
-    /// Lowest-staked non-immune root member, or `None` if every seat is immune.
-    ///
-    /// Sibling of [`Self::get_neuron_to_prune`]: that helper uses emission and
-    /// can fall back to an immune UID. Root admission uses stake, skips
-    /// immune UIDs, and never falls back — the caller then fails with
-    /// `NoNeuronIdAvailable`. Equal stake breaks by older
-    /// `BlockAtRegistration`, then lower UID.
-    pub fn get_root_neuron_to_prune() -> Option<u16> {
-        let mut best: Option<(AlphaBalance, u64, u16)> = None;
-        for (uid, hotkey) in Keys::<T>::iter_prefix(NetUid::ROOT) {
-            if Self::get_neuron_is_immune(NetUid::ROOT, uid) {
-                continue;
-            }
-            let stake = Self::get_stake_for_hotkey_on_subnet(&hotkey, NetUid::ROOT);
-            let reg_block = Self::get_neuron_block_at_registration(NetUid::ROOT, uid);
-            let better = match best {
-                None => true,
-                Some((best_stake, best_block, best_uid)) => {
-                    if stake != best_stake {
-                        stake < best_stake
-                    } else if reg_block != best_block {
-                        reg_block < best_block
-                    } else {
-                        uid < best_uid
-                    }
-                }
-            };
-            if better {
-                best = Some((stake, reg_block, uid));
-            }
-        }
-        best.map(|(_, _, uid)| uid)
-    }
-
     /// Determine whether the given hash satisfies the given difficulty.
     /// The test is done by multiplying the two together. If the product
     /// overflows the bounds of U256, then the product (and thus the hash)
@@ -835,15 +801,13 @@ impl<T: Config> Pallet<T> {
                 Self::decayed_registration_price(burn_u64, min_burn_u64, max_burn_u64, factor);
 
             // PoW and burn consume the same UID capacity and share demand
-            // parameters. Root remains burn-only. Keep prices responsive even
-            // while PoW admission is disabled, so enabling it cannot reset demand.
-            if !netuid.is_root() {
-                let difficulty = Difficulty::<T>::get(netuid);
-                let (min, max) = Self::pow_difficulty_bounds(netuid);
-                let new_difficulty = Self::decayed_registration_price(difficulty, min, max, factor);
-                if new_difficulty != difficulty {
-                    Self::set_difficulty(netuid, new_difficulty);
-                }
+            // parameters. Keep prices responsive even while PoW admission is
+            // disabled, so enabling it cannot reset demand.
+            let difficulty = Difficulty::<T>::get(netuid);
+            let (min, max) = Self::pow_difficulty_bounds(netuid);
+            let new_difficulty = Self::decayed_registration_price(difficulty, min, max, factor);
+            if new_difficulty != difficulty {
+                Self::set_difficulty(netuid, new_difficulty);
             }
 
             if new_burn_u64 != burn_u64 {
@@ -852,17 +816,6 @@ impl<T: Config> Pallet<T> {
 
             // --- 2) Reset per-block registrations counter for the new block.
             Self::set_registrations_this_block(netuid, 0);
-
-            // --- 3) Root keeps interval-based admission, so reset that counter once per
-            // root tempo. Root never runs an epoch, so its `LastEpochBlock` anchor does not
-            // advance and `should_run_epoch` cannot be used here: it would reset the counter
-            // every block and leave the interval cap inert. A zero tempo resets every block.
-            if netuid.is_root() {
-                let tempo = u64::from(Tempo::<T>::get(netuid));
-                if current_block.checked_rem(tempo).is_none_or(|rem| rem == 0) {
-                    Self::set_registrations_this_interval(netuid, 0);
-                }
-            }
         }
     }
 

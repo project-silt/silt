@@ -86,8 +86,7 @@ impl ColdkeySwapPolicyImportMode {
 
 impl<T: Config> Pallet<T> {
     /// Weight of a coldkey swap over `base` (the benchmarked fixed part): one `transfer_stake`
-    /// per position moved plus the per-hotkey bookkeeping reads (watermark, unlock age,
-    /// root stake) for every admitted hotkey in the combined source∪destination set.
+    /// per position moved plus the per-hotkey bookkeeping reads for every admitted hotkey in the combined source∪destination set.
     fn coldkey_swap_weight(base: Weight, work: ColdkeySwapWork) -> Weight {
         base.saturating_add(Self::hotkey_owner_policy_weight())
             // Successor checks, reversal preferences, and lock consent (including pre-v492 swaps).
@@ -452,7 +451,7 @@ impl<T: Config> Pallet<T> {
         work
     }
 
-    /// Include claim-only root-swap credits without appending them to the staking list.
+    /// The coldkey's staking hotkeys, bounded for the swap.
     fn coldkey_swap_hotkeys(coldkey: &T::AccountId) -> BTreeSet<T::AccountId> {
         Self::coldkey_swap_hotkeys_bounded(
             coldkey,
@@ -1213,8 +1212,7 @@ impl<T: Config> Pallet<T> {
 
     /// Move every stake position of `old_coldkey` to `new_coldkey`, one `(hotkey, netuid)`
     /// row at a time. Walking the coldkey's own rows (instead of every subnet for every
-    /// hotkey) keeps the work proportional to what actually moves. The root unlock age is
-    /// moved for every staking hotkey, stake or not.
+    /// hotkey) keeps the work proportional to what actually moves.
     ///
     /// When the destination already holds a position on the same `(hotkey, netuid)`,
     /// `increase_stake_*` sums shares.
@@ -1246,7 +1244,6 @@ impl<T: Config> Pallet<T> {
                     alpha_moved,
                 );
             }
-            Self::migrate_root_stake_age(old_coldkey, &hotkey, new_coldkey, &hotkey);
         }
         Ok(())
     }

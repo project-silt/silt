@@ -60,8 +60,7 @@ pub fn migrate_rao<T: Config>() -> Weight {
     // Set global weight to 18% from the start
     // Set min lock
     NetworkMinLockCost::<T>::set(TaoBalance::from(1_000_000_000));
-    // Set tao weight.
-    TaoWeight::<T>::set(3_320_413_933_267_719_290);
+    // Silt: TaoWeight removed with root; nothing to set.
     for netuid in netuids.iter() {
         if netuid.is_root() {
             // Give root a single RAO in pool to avoid any catestrophic division by zero.

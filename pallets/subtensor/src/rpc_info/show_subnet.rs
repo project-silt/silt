@@ -124,11 +124,11 @@ impl<T: Config> Pallet<T> {
             .collect();
         let trust: Vec<Compact<PerU16>> = Vec::new(); // Deprecated: no longer computed
         let rank: Vec<Compact<u16>> = Vec::new(); // Deprecated: no longer computed
-        let (total_stake_fl, alpha_stake_fl, tao_stake_fl): (
-            Vec<I64F64>,
-            Vec<I64F64>,
-            Vec<I64F64>,
-        ) = Self::get_reported_stake_weights_for_network(netuid);
+        // Silt: stake weight is alpha only; TAO (root) stake is reported as zero.
+        // Silt: phase-2 drop the root-only fields with the SDK regen.
+        let alpha_stake_fl: Vec<I64F64> = Self::get_reported_stake_weights_for_network(netuid);
+        let total_stake_fl = alpha_stake_fl.clone();
+        let tao_stake_fl = vec![I64F64::from_num(0); alpha_stake_fl.len()];
         let alpha_stake: Vec<Compact<AlphaBalance>> = alpha_stake_fl
             .iter()
             .map(|xi| Compact::from(AlphaBalance::from(fixed64_to_u64(*xi))))

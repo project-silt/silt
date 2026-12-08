@@ -1,5 +1,4 @@
 use super::*;
-use substrate_fixed::types::U96F32;
 use subtensor_runtime_common::NetUid;
 
 impl<T: Config + pallet_drand::Config> Pallet<T> {
@@ -21,9 +20,8 @@ impl<T: Config + pallet_drand::Config> Pallet<T> {
         let null_epoch_weight = Self::run_coinbase_weighing_null_epochs(block_emission);
         // --- 5. Update moving prices AFTER using them for emissions.
         Self::update_moving_prices();
-        // --- 6. Update roop prop AFTER using them for emissions.
-        Self::update_root_prop();
-        // --- 7. Set pending children on the epoch; but only after the coinbase has been run.
+        // Silt: root proportion (RootProp) removed with root.
+        // --- 6. Set pending children on the epoch; but only after the coinbase has been run.
         Self::try_set_pending_children(block_number);
 
         // Return the weight that the fixed block-step envelope does not include.
@@ -53,35 +51,6 @@ impl<T: Config + pallet_drand::Config> Pallet<T> {
         for netuid in netuids.into_iter().filter(|netuid| !netuid.is_root()) {
             Self::update_gamma_price(netuid);
         }
-    }
-
-    pub fn update_root_prop() {
-        let subnets_to_emit_to: Vec<NetUid> =
-            Self::get_subnets_to_emit_to(&Self::get_all_subnet_netuids());
-        // Only root_prop for subnets that we emit to.
-        for netuid_i in subnets_to_emit_to.iter() {
-            let root_prop = Self::root_proportion(*netuid_i);
-
-            RootProp::<T>::insert(netuid_i, root_prop);
-        }
-    }
-
-    /// Root proportion
-    /// `root_tao · TaoWeight / (root_tao · TaoWeight + alpha_issuance)` with the
-    /// global TAO weight. It drives the alpha-injection cap in
-    /// `get_subnet_terms` and the `RootProp` view, and scaled by the default
-    /// validator share it is root's baseline share of the subnet's emission
-    /// (`baseline_root_emission_share`). Independent of the subnet's emission
-    /// weight vector: changing the validator share must not move TAO-in,
-    /// alpha-in, the pool cap or root's payout.
-    pub fn root_proportion(netuid: NetUid) -> U96F32 {
-        let alpha_issuance = U96F32::from_num(Self::get_alpha_issuance(netuid));
-        let root_tao: U96F32 = U96F32::from_num(Self::get_subnet_tao(NetUid::ROOT));
-        let weighted_root_tao: U96F32 = root_tao.saturating_mul(Self::get_tao_weight());
-
-        weighted_root_tao
-            .checked_div(weighted_root_tao.saturating_add(alpha_issuance))
-            .unwrap_or(U96F32::from_num(0.0))
     }
 
     pub fn reveal_crv3_commits() {

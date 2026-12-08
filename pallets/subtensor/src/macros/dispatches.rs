@@ -817,32 +817,7 @@ mod dispatches {
             Self::do_register_with_post_info(origin, netuid, hotkey)
         }
 
-        /// Register the hotkey to root network.
-        ///
-        /// Admission is burn-based: the coldkey pays the root burn price
-        /// (demand-priced like subnet registration), recycled out of issuance.
-        /// No prior stake is required. When the network is full, the
-        /// lowest-staked non-immune member is pruned to make room.
-        ///
-        /// After a successful registration, the hotkey is auto-childkeyed
-        /// to every existing subnet owner unless the validator opted out
-        /// of auto parent delegation. Pruning a seat clears that
-        /// validator's protocol auto-parent edges.
-        ///
-        /// Declared weight is `WeightInfo::root_register` plus the evicted hotkey's
-        /// two possible pending-dividend flushes and a `TotalNetworks`-scaled
-        /// `DbWeight` term for the per-subnet persist (and prune cleanup).
-        /// Re-benchmark on reference hardware so the base measurement
-        /// includes that work.
-        #[pallet::call_index(62)]
-        #[pallet::weight(Pallet::<T>::root_register_dispatch_weight())]
-        pub fn root_register(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-        ) -> DispatchResultWithPostInfo {
-            let (base, _) = Self::root_register_weight_parts();
-            Self::with_actual_weight(Self::do_root_register(origin, hotkey), base)
-        }
+        // Silt: call_index 62 (root_register) removed
 
         /// User register a new subnetwork via burning token
         #[pallet::call_index(7)]
@@ -1285,49 +1260,7 @@ mod dispatches {
                 .into())
         }
 
-        /// The implementation for the extrinsic unstake_all: Removes all stake from a hotkey account across all subnets and adds it onto a coldkey.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        ///
-        /// * `hotkey`: The associated hotkey account.
-        ///
-        /// # Events
-        /// * `StakeRemoved`: On the successfully removing stake from the hotkey account.
-        ///
-        /// # Errors
-        /// * `NotRegistered`: Thrown if the account we are attempting to unstake from is non existent.
-        ///
-        /// * `NonAssociatedColdKey`: Thrown if the coldkey does not own the hotkey we are unstaking from.
-        ///
-        /// * `NotEnoughStakeToWithdraw`: Thrown if there is not enough stake on the hotkey to withdraw this amount.
-        ///
-        /// * `TxRateLimitExceeded`: Thrown if key has hit transaction rate limit.
-        ///
-        /// The declared weight covers up to [`crate::MAX_UNSTAKE_ALL_LEGS`] positions
-        /// (one `remove_stake` plus a `StakingHotkeys` walk each) and is refunded to
-        /// the subnets actually visited and unstaked. Remaining positions stay for a
-        /// later call so the envelope fits the normal-class block.
-        #[pallet::call_index(84)]
-        #[pallet::weight(Pallet::<T>::unstake_all_alpha_declared_weight_for(&hotkey))]
-        pub fn unstake_all_alpha(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey = ensure_signed(origin.clone())?;
-            let work =
-                Self::do_unstake_all_alpha_tracked(origin, hotkey).map_err(|(done, error)| {
-                    Self::fail_with_weight(
-                        error,
-                        Self::unstake_all_alpha_actual_weight(&coldkey, done),
-                    )
-                })?;
-            Ok((
-                Some(Self::unstake_all_alpha_actual_weight(&coldkey, work)),
-                Pays::Yes,
-            )
-                .into())
-        }
+        // Silt: call_index 84 (unstake_all_alpha) removed
 
         /// The implementation for the extrinsic move_stake: Moves specified amount of stake from a hotkey to another across subnets.
         ///
@@ -2496,31 +2429,7 @@ mod dispatches {
             Self::do_register_limit_with_post_info(origin, netuid, hotkey, limit_price)
         }
 
-        /// Allows a root validator to toggle auto parent delegation.
-        /// When enabled (the default), the validator is childkeyed to
-        /// subnet owners on new subnet registration and on this
-        /// validator's own root registration.
-        #[pallet::call_index(135)]
-        #[pallet::weight((<T as crate::pallet::Config>::WeightInfo::set_auto_parent_delegation_enabled(), DispatchClass::Normal, Pays::Yes))]
-        pub fn set_auto_parent_delegation_enabled(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            enabled: bool,
-        ) -> DispatchResult {
-            let coldkey = ensure_signed(origin)?;
-
-            ensure!(
-                Self::coldkey_owns_hotkey(&coldkey, &hotkey),
-                Error::<T>::NonAssociatedColdKey
-            );
-
-            // Allowed before root registration so a validator can opt out
-            // and then `root_register` without being auto-childkeyed.
-            AutoParentDelegationEnabled::<T>::insert(&hotkey, enabled);
-
-            Self::deposit_event(Event::AutoParentDelegationEnabledSet { hotkey, enabled });
-            Ok(())
-        }
+        // Silt: call_index 135 (set_auto_parent_delegation_enabled) removed
 
         /// Locks stake on a subnet to a specific hotkey, building conviction over time.
         ///

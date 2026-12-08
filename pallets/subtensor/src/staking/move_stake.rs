@@ -502,9 +502,10 @@ impl<T: Config> Pallet<T> {
         };
 
         let moved = if origin_netuid != destination_netuid {
-            // Any way to charge fees that works
-            let drop_fee_origin = origin_netuid == NetUid::ROOT;
-            let drop_fee_destination = !drop_fee_origin;
+            // Charge the origin leg's fee and drop the destination's.
+            // Silt: there is no root origin, so the origin leg always pays.
+            let drop_fee_origin = false;
+            let drop_fee_destination = true;
 
             // do not pay remove fees to avoid double fees in moves transactions.
             // The unstaked TAO is credited straight to the destination coldkey. Routing it
@@ -518,7 +519,6 @@ impl<T: Config> Pallet<T> {
                 move_amount,
                 T::SwapInterface::min_price(),
                 drop_fee_origin,
-                true,
             )?;
 
             // Stake the unstaked amount into the destination.
