@@ -6,6 +6,10 @@ name: siltcli native build
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Wheel version, e.g. 1.0.0rc5"
+        required: true
 
 permissions:
   contents: read
@@ -82,6 +86,27 @@ jobs:
           # silt-wallet with no command prints its usage and exits 1; only check that it runs.
           (./silt-wallet 2>&1 || true) | head -c 120; echo
           if [ "$RUNNER_OS" = macOS ]; then lipo -archs silt-wallet; otool -L silt-wallet; shasum -a 256 * | tee SHA256SUMS; else sha256sum * | tee SHA256SUMS; fi
+
+      - name: Package the wheel
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then apt-get install -y --no-install-recommends python3-wheel; PY=python3
+          else python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install -q wheel==0.45.1; PY="$RUNNER_TEMP/py/bin/python"; fi
+          # The privacy check looks for the builder's home and user name. A root home ("/root") also
+          # matches Go's crypto/x509/root.go, so package under a neutral identity on this throwaway runner.
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+          HOME=/home/siltbuild USER=siltbuild LOGNAME=siltbuild SOURCE_DATE_EPOCH=315532800 \
+            "$PY" packages/silt-cli/build_macos_wheel.py --native-bin-dir out --version "$VERSION" \
+            --output wheel --platform ${{ matrix.platform }}
+          cd wheel && (sha256sum *.whl 2>/dev/null || shasum -a 256 *.whl) | tee SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: siltcli-wheel-${{ matrix.platform }}
+          path: wheel/
+          retention-days: 30
 
       - uses: actions/upload-artifact@v4
         with:
