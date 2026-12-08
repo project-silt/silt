@@ -1,37 +1,54 @@
 # Silt
 
-Silt is a universal incentive layer for any kind of task. A subnet defines the work, chooses how to grade it and pays contributors in its own token, called **alpha**. The shared blockchain secures accounts, verifies payouts and settles trades. **SILT** pays the people who secure the chain and is the quote currency for every alpha trading pair. [Read the litepaper](OVERVIEW.md)
+Silt is a universal incentive layer for any kind of work. Anyone can create a **subnet** that pays people for a task in its own token, called **alpha**. A shared blockchain secures accounts, checks payouts and settles trades. **SILT**, the native token, pays the people who secure that chain, and every alpha trades against it on an order book. Silt is inspired by and built on Bittensor's Subtensor, and its order book is modelled on Stellar's. [Read the litepaper](OVERVIEW.md)
 
-> **Upgrade notice: node operators must install v46 before block 300,000** (around December 15, 2026). At block 300,000 the chain installs the v46 runtime, and older nodes stop following the chain. [Download the signed v46 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux)
+> **Upgrade notice: every node and miner must install v46 before block 300,000** (around December 15, 2026). At block 300,000 the v46 rules switch on, and older nodes stop following the chain. [Download the signed v46 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux) · [How to install it](docs/join.md#upgrade-an-existing-node)
 
-**Public mainnet is in its mining phase.** You can sync a node, mine SILT, look up balances and transfer spendable SILT with siltcli. The explorer shows the latest mined block and finalized height. Subnet registration hasn’t launched on mainnet yet. [Join mainnet](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
+## Today: a live CPU-mined chain
 
-**Try subnet payouts and trading on localnet.** The Stocktensor payout walkthrough and the VEC/SCI order books come from two separate test runs. The hosted demos replay those results with test tokens. [Stocktensor replay](https://localnet.siltapp.io/#subnets/recorded/SN1) · [Trading simulation](https://localnet.siltapp.io/#trade)
+Mainnet opened on December 4, 2026 with zero SILT. There was no presale and there is no founder allocation. **Anyone can mine** with an ordinary CPU on Linux (x86-64 or ARM64), or with Docker on a Mac or Windows PC. Each block pays 0.25 SILT. **Mining is the only way to get SILT right now.** [Mine SILT, step by step](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
+
+## The plan
+
+| Block | Around | What happens |
+| --- | --- | --- |
+| 300,000 | December 15, 2026 | v46 rules switch on. Upgrade before this. |
+| 400,000 | December 19, 2026 | The last mined block. About 100,000 SILT mined in total. |
+| 400,001 | right after | **Silt v2** begins. Mining never resumes. |
+
+**v47** is the safety release for the current chain. It makes the handoff safe even if Silt v2 isn't ready in time. [The full plan and the reasons behind it](docs/roadmap.md)
+
+## Silt v2
+
+Silt v2 is a fork of [Subtensor](https://github.com/opentensor/subtensor), the chain behind Bittensor. It keeps all of Silt's mainnet history, and every address and balance carries over.
+
+- **Open seats.** Anyone can bond 10 SILT for one seat. There is no cap on seats, and every seat counts equally. Seats take turns producing 3-second blocks. *Why:* securing the chain should reward running a node, not holding a large balance. [Consensus](docs/silt-consensus.md)
+- **A 150-seat finality committee.** Each hour, 150 seats are drawn at random. A block is final when 101 of them agree. *Why:* post-quantum signatures are large, so a fixed-size committee keeps costs flat however many seats join. A random draw of 150 is very unlikely to hand an attacker control.
+- **Equal rewards.** Each epoch's subsidy and fees are split equally among active seats. Double-signing burns the 10 SILT bond. *Why:* everyone who keeps the chain safe gets paid, and only provable attacks are punished.
+- **No pools: an order book per alpha.** Alpha is held free or staked (staked by default) and trades against SILT on its own order book, modelled on Stellar's. *Why:* buyers and sellers set the prices, instead of a protocol pool that falls apart when many holders sell. [How Silt works](docs/network.md)
+- **Permanent subnets.** No deregistration, no pruning and no limit. Registering burns SILT: 1 SILT at first, doubling with each registration and decaying back to 1. *Why:* real work takes time, and contributors should be able to trust that their subnet will still exist.
+- **Post-quantum throughout.** Accounts and consensus use ML-DSA-65. No EVM. *Why:* a future quantum computer shouldn't be able to forge blocks or take over accounts.
+- **Halvings by block height.** SILT keeps its 21M cap and its 0.25-per-block, 4-year halving schedule. Each subnet's alpha has the same schedule, counted from its own registration. *Why:* anyone can work out the supply at any block, and burns never delay a halving. [Supply and rewards](docs/tokenomics.md)
+
+The v2 code is in development and not yet public. It will be released, signed and tested, before it runs on mainnet.
 
 ## Start here
 
 | I want to… | Where to start |
 | --- | --- |
-| Run a mainnet node or mine SILT | [Verify the signed founding release, sync and start mining](docs/join.md) |
-| Pilot a Bittensor subnet on a practice chain | [Port a miner and validator, stake alpha and verify a payout](docs/bittensor-pilot.md) |
-| Review the founding launch procedure | [Prepare genesis and bring validators online](docs/launch.md) |
-| Understand the supply and the handoff | [SILT issuance, burns and the planned SCP transition](docs/tokenomics.md) |
-| Create an account, mine or check rewards | [Use siltcli](docs/siltcli.md) |
-| Create a browser wallet or watch a mainnet address | [Set up Silt Wallet](docs/browser-wallet.md) |
-| Learn how alpha trading and fees work after subnet registration opens | [Order books, lot sizes and fee quotes](docs/alpha-markets.md) |
-| Check what has been verified | [Mainnet observations and local rehearsals](docs/review.md) |
+| Mine SILT | [Step-by-step mining guide](docs/join.md) |
+| Upgrade or run a node | [Run a node](docs/launch.md) |
+| Understand the plan | [From mining to Silt v2](docs/roadmap.md) |
+| Understand seats and finality | [Silt v2 consensus](docs/silt-consensus.md) |
+| Understand the supply | [SILT supply and rewards](docs/tokenomics.md) |
+| Use a wallet | [siltcli](docs/siltcli.md) · [Browser wallet](docs/browser-wallet.md) |
+| Try subnets and trading on a practice network | [Subnet guide](docs/subnet-guide.md) · [Alpha Market](docs/alpha-markets.md) · [Bring a Bittensor subnet](docs/bittensor-pilot.md) |
 
-## How the pieces fit together
-
-**The Silt Consensus Protocol is the planned successor to proof-of-work mining.** Its validators would use the Stellar Consensus Protocol (SCP) to agree on blocks. Silt defines how participants earn SILT. Block 400,000 is the final mined block and block 400,001 requires SCP, regardless of validator count. One validator can finalize alone if configured as its own quorum. When quorum is unavailable, the chain waits. Each reward account would permanently bond 10 SILT. Accounts with verified, timely participation divide the full block subsidy equally, initially 0.25 SILT. The signed founding release implements the previous NPoS election and needs an upgrade for these rules. [Consensus and reward design](docs/tokenomics.md) [Why Silt chose SCP and how it works](docs/silt-consensus.md)
-
-**Subnet registration hasn’t launched on mainnet yet.** Registration burns SILT and assigns a subnet ID. Each subnet has a ticker, work and payout rules, and its own alpha supply. A chain validator signs blocks for SILT. A subnet validator grades work for alpha. A person can do either or both.
-
-**One Alpha Market serves the network.** Each alpha trades against SILT through funded bids and asks. A holder can keep free alpha, stake it with a subnet validator, unstake it or pay for a service. Only a currency conversion needs a willing counterparty. [Network overview](docs/network.md) · [Subnet participation](docs/subnet-guide.md)
+The full handbook is at [siltnetwork.org/docs](https://siltnetwork.org/docs/). For AI agents, [docs/llms.txt](docs/llms.txt) gives the key facts and page index in plain text.
 
 ## Source and builds
 
-The production node is in [substrate/sdk-node](substrate/sdk-node). The [runtime](substrate/runtime), [finality protocol](substrate/consensus) and [elections](substrate/election) implement the chain rules. The Python [CLI and SDK](substrate/clients) use the native Silt wallet codec. The [browser extension](https://github.com/project-silt/wallet) is a separate repository pinned here as a Git submodule. To obtain the matching sources:
+The mainnet node is in [substrate/sdk-node](substrate/sdk-node), and the chain rules are in [substrate/runtime](substrate/runtime). The Python [CLI and SDK](substrate/clients) use the native Silt wallet format. The [browser extension](https://github.com/project-silt/wallet) is a separate repository, pinned here as a Git submodule.
 
 ```sh
 git clone --recurse-submodules https://github.com/project-silt/silt.git
@@ -39,6 +56,12 @@ cd silt
 ./siltcli --help
 ```
 
-Use the [mainnet joining guide](docs/join.md) for the signed node release, raw chain specification and bootnodes. The JavaScript code in `src/` is an executable economic model. Run its tests with `npm test`. Run the Python client and operator tests with `python3 -B -m unittest discover -s test`. The [handbook](https://siltnetwork.org/docs/) is built from [docs](docs/README.md). [Report a security issue](SECURITY.md)
+The JavaScript in `src/` is an executable economic model. Run its tests with `npm test`. Run the Python client and operator tests with `python3 -B -m unittest discover -s test`. The handbook is built from [docs](docs/README.md). [Report a security issue](SECURITY.md)
 
-Silt's original code is licensed under [Apache-2.0](LICENSE). Retain the [third-party notices](NOTICE) when redistributing it. The wallet carries its own license and notices.
+## Credits
+
+- **Bittensor and Subtensor** by the Opentensor Foundation, for the idea of subnets that reward different kinds of work, and for the chain software Silt v2 is forked from (Apache-2.0).
+- **Stellar**, for the design of the decentralized exchange that Silt's order book is modelled on. Silt uses none of Stellar's code.
+- **Parity Technologies**, for Substrate, Aura and the GRANDPA finality voter.
+
+Silt's original code is licensed under [Apache-2.0](LICENSE). Keep the [third-party notices](NOTICE) when redistributing it. The wallet has its own license and notices.

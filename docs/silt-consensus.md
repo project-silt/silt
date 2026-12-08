@@ -1,20 +1,103 @@
-# Silt Consensus Protocol
+# Silt v2 consensus: seats and the finality committee
 
-Silt mainnet began with CPU mining so people could earn SILT from a zero initial supply. The production software still carries its original nominated proof-of-stake (NPoS) handoff rules. Silt Consensus Protocol is the planned successor. The target is to finish proof of work at block **400,000** and finalize the first SCP block at **400,001**. That switch depends on installing the authorized production upgrade before the legacy election window.
+From block 400,001, Silt is secured by **seats** instead of miners. Anyone can bond 10 SILT to take a seat. Seats take turns producing blocks, and a randomly drawn **committee of 150 seats** finalizes them. Every active seat gets an equal share of the block rewards. All consensus signatures are post-quantum.
 
-## Why change the validator selection rules?
+The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are produced Aura-style, one leader per slot, and finalized GRANDPA-style. Silt changes who may take part (anyone with a seat) and which keys they sign with (ML-DSA-65). This page gives each rule and the reason for it. [The plan and timeline](roadmap.md)
 
-Under Silt’s original NPoS design, token holders back candidates and an election selects a small set of validators. Each elected validator has one vote, but stake backing affects who gets elected. The initial handoff also depends on filling four funded seats. We wanted someone who can run a node to qualify without collecting nominations or asking the founder to add them. We chose Stellar’s approach to reaching agreement on a block, then gave Silt its own rules for deciding who participates.
+## Key facts
 
-## What Silt takes from Stellar
+| Rule | Value |
+| --- | --- |
+| Seat bond | 10 SILT, permanent. One seat per account. |
+| Number of seats | No limit |
+| Probation for a new seat | About 1 hour of check-ins before it can produce blocks or be drawn |
+| Growth limit | Eligible seats grow by at most 10% per hour (at least 4 per hour) |
+| Block time | 3 seconds, one leader per slot |
+| Finality committee | 150 seats, drawn at random every epoch (about 1 hour) |
+| Finality threshold | 101 of 150 votes (more than two-thirds). While fewer than 150 seats are eligible, all of them form the committee, with the same more-than-two-thirds rule. |
+| Rewards | Block subsidy plus all fees, split equally among the seats active that epoch |
+| Double-signing | The 10 SILT bond is burned and the seat is removed |
+| Signatures | ML-DSA-65 (FIPS 204) for block seals, votes, check-ins and seat keys |
+| Status | In development. See [the plan](roadmap.md). |
 
-Validators nominate candidates for a slot and exchange ballot statements until a quorum agrees on one value. Silt uses that agreement process to certify a specific block hash. The certificate commits to the block’s parent and state. Stellar validators configure which other validators they rely on. [Stellar’s explanation of quorum configuration](https://stellar.org/blog/developers/how-trust-works-on-the-stellar-network)
+## Seats
 
-## What Silt changes
+**Anyone can bond 10 SILT for one seat, and there is no limit on the number of seats.** Nobody approves new seats, and nobody has to collect votes from token holders. If you can run a node and hold 10 SILT, you can take part.
 
-- **The chain determines the roster.** An account permanently bonds 10 SILT and submits a signed check-in. Once the chain records it and the account qualifies, the account can vote without individual operator approval. Each eligible account gets one vote. Extra SILT in that account gives it no extra votes. An operator can still run several accounts by bonding separately for each.
-- **Validators apply the same threshold.** The finalized parent determines the roster for its child. Finality requires strictly more than two-thirds of that roster. That means 67 of 100, or all three in a roster of three. If too few voters are online, finality pauses. Nodes cannot independently lower the threshold by deciding which peers look offline.
-- **SILT pays for recorded votes.** Check-ins qualify an account to vote. A valid vote for block H can earn a share if its proof is recorded by H+2, with payment at H+3. Recording the deadline on-chain avoids disagreements caused by different machines receiving the same message at different local times.
-- **Voting keys use ML-DSA-65.** The bonded account can authorize a replacement voting key for a future height. The account keeps its existing bond and payout destination. This lets an operator move the voting key to a replacement machine without moving the account that owns the bond.
+**Why equal seats?** Each seat has the same chance to produce a block, the same chance to be drawn for the committee and the same share of rewards. Extra SILT in the account buys nothing. In stake-weighted systems, the largest holders earn the most and gain the most influence, so power tends to concentrate over time. Equal seats reward running a node rather than holding a large balance. A wealthy operator can still run many seats, but only by bonding 10 SILT and running a live node for each one. The cost is linear and visible, and every seat must actually stay online to earn.
 
-A sole founding validator can finalize while it is available. Its outage pauses finality until it returns or the operator restores it. Later validators spread responsibility as they join the finalized roster. The private implementation has exercised 100 voting accounts, reward deadlines, key rotation and restart recovery. The private handoff selected block 400,000 from the node and certified its child. A signed Live-spec upgrade and an unattended production validator are still required. [Rehearsal evidence and release gates](../substrate/localnet/scp_handoff/README.md)
+**Why 10 SILT?** It is small enough that an early miner could earn it in about 40 blocks, so taking part isn't reserved for large holders. It is large enough that creating thousands of fake seats costs real money. It is also the penalty for double-signing, so it has to hurt.
+
+**Why is the bond permanent?** A bond that can be withdrawn can be pulled out just before misbehaving, which leaves nothing to punish. A permanent bond also shows long-term commitment. If a seat goes quiet, the bond stays, and the seat can come back by checking in again.
+
+**Why one seat per account?** It keeps the accounting simple. One account maps to one seat, one key and one reward share. An operator who wants more seats uses more accounts, each with its own bond.
+
+## Joining: probation and the growth limit
+
+A new seat must stay online and check in for about an hour before it can produce blocks or be drawn for the committee. After probation, seats are admitted in order, and the number of eligible seats can grow by at most 10% per hour. It can always grow by at least 4 per hour, so a small network can still grow.
+
+**Why?** Without these rules, an attacker with enough SILT could bond thousands of seats at once and immediately make up most of the next committee. Probation proves a seat is really online. The growth limit means any takeover would take many hours of steady, visible growth, giving everyone else time to notice and respond.
+
+## Block production
+
+Time is divided into 3-second slots. For each slot, one leader is picked from the eligible seats using a deterministic draw seeded from the last finalized block. The leader builds the block and signs it with one post-quantum signature. If the leader is offline, the slot stays empty and the next leader continues. Nodes follow the longest chain built on top of the latest finalized block.
+
+**Why seed from the finalized block?** Finalized blocks can't change. If the seed came from recent, unfinalized blocks, a leader could try many versions of its block to steer future draws toward itself.
+
+**Why 3 seconds?** Silt has run at a 3-second target since its first mined block, and the halving schedule is counted in blocks. Keeping the same pace keeps the issuance schedule on the same calendar.
+
+## Finality: the 150-seat committee
+
+Producing a block doesn't make it final. Every epoch (about an hour), 150 seats are drawn at random from the eligible seats to form the finality committee. The committee votes GRANDPA-style. When 101 of the 150 agree on a block, that block and all blocks before it are final and can never be reversed.
+
+**Why separate production from finality?** The chain keeps producing blocks and including transactions even if finality stalls for a while. When enough voters return, the committee finalizes the whole backlog at once. A temporary outage slows confirmations but doesn't stop the chain.
+
+**Why a committee instead of every seat?** Seats are unlimited, but every vote costs bandwidth and storage. Post-quantum signatures are large: an ML-DSA-65 signature is about 3.3 KB, compared with 64 bytes for a classical one. If every seat voted on every round, costs would grow without bound. A fixed committee keeps them flat however many seats join.
+
+**Why 150?** It is large enough that a random draw is very unlikely to favour an attacker, and small enough to keep votes affordable. To stop finality, an attacker needs more than a third of the committee (50 seats). With 10% of all seats, the chance of drawing 50 is about 1 in 10^14. With 20%, it is about 1 in 11,000 per draw. Even then, the attacker can only pause finality while blocks keep coming. To finalize a false block, it would need 101 seats. With 30% of all seats, the chance of that is about 1 in 10^20.
+
+**Why 101?** Agreement from more than two-thirds of a group means any two agreeing groups overlap in more than a third of its members. So as long as fewer than a third are dishonest, two conflicting blocks can never both be finalized. This is the standard threshold for Byzantine fault-tolerant agreement.
+
+**Why redraw every hour?** A committee that stays the same for a long time is an easier target for bribes or attacks. Hourly draws also spread voting work fairly across all seats.
+
+## Inactivity and double-signing
+
+A seat that misses its block slots or its committee votes for a set period becomes **inactive**. It isn't picked to lead or drawn for the committee, and it earns nothing until it checks in again. Its bond stays.
+
+A seat that signs two different blocks for the same slot, or two conflicting finality votes, can be caught with a proof. Anyone can submit the proof. The seat's 10 SILT bond is **burned** and the seat is removed for good.
+
+**Why punish only double-signing?** Going offline is usually an accident, such as a power cut or a bad update. Inactivity already stops the rewards, and that is enough. Signing two conflicting things is the actual attack on safety, it is never an accident with correct software, and it can be proven. Burning the bond (instead of giving it to the reporter) stops an operator from reporting itself to recover part of the penalty.
+
+## Rewards
+
+Each block's SILT subsidy, plus all transaction fees, goes into a pot for the epoch. At the end of the epoch, the pot is split **equally** among every seat that was active during it. SILT emission pays only for chain security. None of it goes to subnets.
+
+**Why split equally instead of paying the block author?** Paying whoever produces a block makes income lumpy and rewards fighting over slots. A seat that votes on the committee does as much security work as one that produces blocks. An equal split among active seats pays everyone who keeps the chain safe, and makes a seat's income predictable.
+
+**Why give fees to seats instead of burning them?** As the subsidy halves over the years, fees must eventually pay for security. Sending them to seats from the start keeps that incentive in place.
+
+## Post-quantum keys
+
+Block seals, finality votes, check-ins and seat keys all use **ML-DSA-65**, the post-quantum signature standardized as FIPS 204. Silt accounts already use it. No classical sr25519 or ed25519 keys are used in consensus. Each key records its scheme, so a smaller signature such as FN-DSA (Falcon-512) can be added by a later upgrade once it is standardized and well tested.
+
+**Why?** A large enough quantum computer could forge classical signatures. In consensus, that would mean forging blocks or votes, which breaks the chain whatever the account keys use. Silt aims to be quantum-resistant end to end.
+
+**What it costs:** the design budget is 0.6 GB of signature data per day. The current estimate for a full 150-seat committee is about 0.16 GB per day stored, in the worst case. The real figure will be measured on a long multi-node test before release.
+
+## Emergency fallback
+
+If nothing is finalized for 24 hours, one offline emergency key, held by the founder, may sign a single kind of message. It tells the chain to redraw the committee from seats that produced blocks in the last 2 hours. The chain accepts the message only in that stalled state, at most once per 24 hours of stall. The key can't move funds, change seats, change any setting or do anything else. It can be changed only by a chain upgrade.
+
+**Why?** If most of a committee disappears at once, for example because of a network split or a bad release, GRANDPA-style finality can't continue on its own. The fallback is a narrow, visible way to restart it with seats that are provably online. It is a trust assumption, so its powers are as small as possible and the rules are public.
+
+## Tests before release
+
+Silt v2 consensus ships only after these pass: silent voters, a sudden flood of new seats, network partitions, double-signing, a stall followed by an emergency redraw, and a long run on a multi-node local network.
+
+## Why not the Stellar Consensus Protocol?
+
+Earlier Silt plans used the Stellar Consensus Protocol (SCP) after mining. Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works well for Stellar's known institutions, but it is hard to combine with open entry, where anyone can join without being trusted by name, and with equal rewards. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. So v46 closes validator joining at the handoff. Silt v2 uses a random committee with a fixed threshold instead. That model is well understood and fits open seats. Silt still credits Stellar for the design of its order book. [How the order book works](alpha-markets.md)
+
+## Credits
+
+Silt v2 is a fork of [Subtensor](https://github.com/opentensor/subtensor) by the Opentensor Foundation (Apache-2.0). Block production follows the shape of Aura, and finality uses the `finality-grandpa` voter from Parity's [polkadot-sdk](https://github.com/paritytech/polkadot-sdk). The doppelganger check, which stops a node from signing if its key is already active elsewhere, follows an idea from Ethereum consensus clients.

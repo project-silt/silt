@@ -1,47 +1,71 @@
-# SILT tokenomics
+# SILT supply and rewards
 
-SILT pays the people who secure the shared chain. Mainnet began with proof-of-work mining. Under the planned upgrade, mining ends permanently after block 400,000. Under the proposed Silt Consensus Protocol, validators would use the Stellar Consensus Protocol (SCP) to agree on each block. Silt’s reward rules would determine who earns that block’s SILT subsidy. The signed founding release still contains the earlier nominated proof-of-stake (NPoS) handoff. The fixed cutoff and new reward rules require a compatible node and network upgrade.
+SILT is Silt's native token. It pays the people who secure the chain, it pays transaction fees, and every subnet token (alpha) trades against it. SILT started at zero on December 4, 2026. There was no presale and there is no founder allocation. Today the only way to get SILT is to mine it. [Mine SILT](join.md)
 
-## Issuance per block
+## Key facts
 
-| Rule | SILT |
+| Rule | Value |
 | --- | --- |
-| Smallest unit | One grain, or 0.000000001 SILT |
-| Initial subsidy | 0.25 SILT per produced block, beginning at height 1 |
-| Halving interval | 42,000,000 produced blocks, about four years at the target pace |
-| Lifetime ceiling | 21,000,000 SILT |
-| Total scheduled issuance | 20,999,999.454 SILT across all paying heights |
+| Supply cap | 21,000,000 SILT |
+| Decimals | 9. The smallest unit, one grain, is 0.000000001 SILT. |
+| Starting supply | 0 |
+| Block subsidy | 0.25 SILT per block, from block 1 |
+| Halving | Every 42,000,000 blocks (about 4 years at 3 seconds per block) |
+| Mined before Silt v2 | About 100,000 SILT (blocks 1 to 400,000) |
+| Who earns new SILT | Miners until block 400,000. From block 400,001, the active seats in equal shares. |
+| Subnet registration | Burns SILT. Starts at 1 SILT, doubles with each registration, decays back toward 1 SILT. |
 
-Block 42,000,000 earns 0.25 SILT and block 42,000,001 earns 0.125. Each halving rounds the subsidy down to a whole grain. That produces 28 paying eras and accounts for the 0.546 SILT difference between scheduled issuance and the ceiling. Mining and the planned SCP phase use the same height counter. [Subsidy arithmetic](../substrate/runtime/src/lib.rs)
+## Issuance and halvings
 
-## Mining and block times
+Every block creates a fixed subsidy, starting at 0.25 SILT. The subsidy halves every 42,000,000 blocks: block 42,000,000 pays 0.25 SILT and block 42,000,001 pays 0.125 SILT. Each halving rounds down to a whole grain, so issuance stops after 28 halving periods, at 20,999,999.454 SILT, just under the cap. At 3 seconds per block, the first period creates 7,200 SILT a day. [Subsidy code](../substrate/runtime/src/lib.rs)
 
-Each miner’s CPU tries SHA-384 hashes until one meets the current difficulty. A node runs one mining thread. Faster hardware makes more attempts and has a higher chance of winning. One person can also mine to several different payout addresses. The proposer of an accepted mining block receives its subsidy and included transaction fees. On mainnet a mining reward becomes spendable after 100 additional blocks. Before the first checkpoint, a competing mining history can replace a provisional balance. [First mainnet reward and unlock height](https://siltapp.io/#explorer/1)
+**Why halvings by block height?** The schedule depends only on the block number, which everyone can see and nobody can change. It doesn't depend on how much SILT has been burned, on prices or on any vote. Burning SILT never delays a halving and never frees up room for new SILT to be issued again. Anyone can work out the total supply at any future block.
 
-PoW targets a three-second average. The first recalculation affects block 19. Every 16 blocks thereafter, the runtime compares 16 observed intervals with a 48-second target. One adjustment can raise or lower difficulty by up to a factor of four, within integer limits. If every miner stops, observers can still serve existing blocks. New blocks and subsidies resume when someone mines the next block.
+**Why the same schedule through the switch?** Silt v2 continues counting from mainnet's block height. Moving from miners to seats doesn't reset or change the schedule. Only who receives the subsidy changes.
 
-Three seconds per block is also the design target for SCP. At that pace, 28,800 produced blocks distribute 7,200 SILT in the first era. A pause in block production also pauses issuance. [Mining and handoff guide](launch.md)
+## Mining (blocks 1 to 400,000)
 
-## What triggers the switch
+Each node hashes with SHA-384 on one CPU thread until it finds a block that meets the current difficulty. The miner who finds an accepted block earns its 0.25 SILT subsidy plus its fees. The reward becomes spendable after 100 more blocks. Difficulty is recalculated every 16 blocks to keep the average at 3 seconds. One adjustment can raise or lower it by up to a factor of four.
 
-**Block 400,000 is the last mined block. Block 400,001 must use SCP.** Under the plan, miners earn 100,000 SILT across the 400,000 mining blocks. The cutoff applies however many validators have joined. If nobody can finalize the next block, the chain waits at 400,000. Mining ends permanently.
+Mining ends permanently after block 400,000. By then miners will have earned about 100,000 SILT (400,000 × 0.25). [Why mining ends](roadmap.md#at-block-400000-mining-ends)
 
-In SCP, each validator chooses which other validators it relies on and how many must agree. A **quorum** is a group large enough to satisfy the trust requirements of every member of that group. A network can start with one validator configured to trust its own signature. If it goes offline, the chain pauses. With several validators, the chain can keep going without the founder if the remaining validators form a quorum. To avoid conflicting histories, different quorums need to overlap in validators that follow the protocol. The initial trust configuration and the procedure for changing it are still being designed. [Stellar’s consensus protocol](https://developers.stellar.org/docs/learn/fundamentals/stellar-consensus-protocol)
+**Why CPU mining first?** A fair start. Anyone with an ordinary computer could earn the first SILT, without buying in or being chosen. Silt v2 needs SILT to be spread among many people before seats can secure the chain. Mining does that.
 
-## How votes and block rewards work
+## Seat rewards (from block 400,001)
 
-Anyone would be able to register a reward account by bonding **10 SILT permanently**, then run a node using that account. Each account can register once. An account qualifies for a block when the network verifies its timely participation in that block. A missed block earns zero for that account. When it participates again, it can earn again using the same bond. Simply holding SILT or nominating someone else earns no share.
+In Silt v2, each block's subsidy and all transaction fees go into a pot for that epoch (about an hour). At the end of the epoch, the pot is split equally among every seat that was active during it. A seat costs a permanent 10 SILT bond.
 
-Eligible accounts divide the **entire block subsidy equally**. In the first era, one eligible account earns 0.25 SILT. Ten earn 0.025 SILT each. Splits use whole grains and distribute any rounding remainder. The production rules for proving timely participation and handling a block with no qualifying receipts still need to be specified.
+For example, in the first halving period about 300 SILT is created per hour. With 100 active seats, each earns about 3 SILT per hour, plus a share of fees. With 1,000 seats, each earns about 0.3 SILT per hour. [How seats work and why](silt-consensus.md)
 
-One operator can register multiple accounts, even on one machine. A hundred registrations require 1,000 SILT in permanent bonds. They can earn a hundred shares if each account qualifies for that block. A receipt identifies a participating key. It cannot tell who owns the key or which machine ran it. Consensus influence depends on whom other validators trust. Buying more reward accounts does not automatically give their owner more say over which blocks finalize.
+**Why does SILT only pay for security?** SILT issuance pays for one shared job: keeping the chain honest and running. Subnets pay for their own work in their own alpha tokens, on their own schedules. Keeping the two apart means no subnet can capture SILT emission, and SILT holders aren't diluted to subsidize any particular subnet.
 
-The founding release uses a different system. Its bond and nomination calls enter a stake-based election. Its existing CLI cannot register a permanent SCP bond. How existing bonds and nominations will be treated at migration remains open. [Founding-release operator procedure](launch.md#bond-compare-the-election-and-switch-to-staking) · [Released CLI](siltcli.md)
+## Burns
 
-## Issuance, burns and subnet alpha
+A burn removes SILT permanently. The main burn is subnet registration.
 
-**Issued supply** counts all SILT minted so far. **Existing supply** subtracts all burns, and includes spendable SILT, bonds and funds reserved for orders. Burning SILT never postpones its halvings. A fee transfers existing SILT. It does not increase supply.
+- The price starts at 1 SILT.
+- Each registration doubles the price for the next one. Starting at the floor, three registrations in a row cost 1, 2 and 4 SILT.
+- Between registrations the price falls steadily, by the amount last paid every 9,600 blocks (about 8 hours), until it is back at 1 SILT. After a 4 SILT registration, the quote starts at 8 SILT and is down to 4 SILT 8 hours later.
+- The SILT is burned, not locked. It is never refunded, even to the subnet's owner.
 
-Registering a subnet permanently burns SILT. The price starts at 1 SILT and can fall back to that floor. When a registration costs 4 SILT, for example, the next quote starts at 8. Over the next 9,600 blocks it falls by 4 SILT, then continues falling at the same rate toward the floor. A new registration resets the decay using its actual burn. [Registration pricing](../substrate/runtime/src/subnets.rs)
+Registering a miner or validator on a subnet (a neuron) also burns SILT. [Registration pricing code](../substrate/runtime/src/subnets.rs)
 
-Each subnet’s alpha begins at zero, has nine decimals, and follows its own 21-million ceiling and halving schedule from registration. A task subnet can issue an allowance on accepted work. A scoring subnet can accumulate allowances over an epoch. An empty or expired allowance can result in less issuance. Owners choose how alpha is divided among miners, validators and the owner. A validator’s stakers can earn a share of its dividends. Trading takes place in each alpha token’s funded order book against SILT. [Subnet rewards](subnet-guide.md) · [Alpha Market](alpha-markets.md)
+**Why burn instead of lock?** A lock gives money back to whoever leaves, which rewards churn. A burn is a one-time, honest cost of taking a permanent place. It also returns value to all SILT holders by reducing supply.
+
+**Why does the price double and then decay?** It stops anyone from grabbing many subnets in a burst, because each one costs twice the last. Someone who is willing to wait can register at the floor price. There is no cap on subnets and no waiting list. The price is the only limit.
+
+## Subnet tokens (alpha)
+
+Each subnet has its own token, called **alpha**, with its own ticker. Every alpha has the same rules as SILT, counted from the block its subnet was registered: a 21,000,000 cap, 9 decimals, 0.25 per block to start and a halving every 42,000,000 blocks.
+
+By default, a subnet's alpha is split 41% to miners, 41% to validators and 18% to the owner. Owners can choose their own split, including a zero owner share.
+
+**Why does each subnet get its own schedule?** A subnet registered in 2030 starts at the beginning of its own curve, just as an early one did. Late subnets aren't stuck with a tiny, already-halved reward.
+
+**Why no pools?** In Bittensor, each subnet's alpha trades against TAO in a liquidity pool that the protocol feeds. Silt v2 has no pools. Alpha is simply a balance you hold, either free or staked with a validator (staked is the default). To trade it, you use the subnet's order book against SILT, where buyers and sellers set their own prices. [Why Silt uses order books](network.md#why-order-books-instead-of-pools)
+
+## Supply terms
+
+- **Issued supply** is all SILT created so far.
+- **Existing supply** is issued supply minus everything burned. It includes spendable SILT, seat bonds and SILT held in open orders.
+- A transaction fee moves existing SILT. It doesn't create any.

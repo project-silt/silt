@@ -6,7 +6,9 @@ Participants supply the bids and asks. There are no liquidity pools or protocol 
 
 Each subnet has a permanent number (its **netuid**) and an alpha ticker. In the Stocktensor local pilot, **SN1 · STOCK** meant subnet 1 on that Silt network, and its trading pair was **STOCK/SILT**. If someone gives you a subnet number, run `./siltcli subnets list` on the same network to find the ticker, then select that ticker in Markets. [Worked subnet migration](bittensor-pilot.md)
 
-On local networks using the founding release, it opens after the first finalized nominated proof-of-stake (NPoS) block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote during mainnet mining, open the trading simulation and choose a pair. It uses recorded localnet orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [Network launch](launch.md)
+Subnet registration opens on mainnet with Silt v2. On a local network using the founding software, it opens after the first finalized block. Each registration creates an empty alpha/SILT order book. The first trade can take place when a buyer and seller agree on a price and quantity. To try a quote during mainnet mining, open the trading simulation and choose a pair. It uses recorded localnet orders. [Open the trading simulation](https://localnet.siltapp.io/#trade) · [The plan](roadmap.md)
+
+**Silt v2 differences.** This guide describes the founding software you can run today. Silt v2's order book keeps the same model: one book per alpha against SILT, funded offers and no pools. Some details change. Prices are exact ratios instead of lot sizes, each open offer holds a small refundable deposit (as on Stellar), there is no trading fee, and an order that crosses more offers than one block can handle is partly filled instead of rejected. [Why order books](network.md#why-order-books-instead-of-pools)
 
 ## Make your first trade
 

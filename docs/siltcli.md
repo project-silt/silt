@@ -1,6 +1,6 @@
 # Use siltcli
 
-Use the released CLI to create a spending account, mine to a receiving address or inspect your balance. It also supports the founding release’s nominated proof-of-stake (NPoS) commands and subnet alpha staking. Permanent SCP registration will require an updated client. [Planned SCP rewards](tokenomics.md#how-votes-and-block-rewards-work) · [Browser wallet](browser-wallet.md)
+Use the released CLI to create an account, check your balance and mining rewards, and send SILT on mainnet. On a local practice network, it also covers subnets, alpha staking and trading. Silt v2 will bring an updated CLI with seat commands. [The plan](roadmap.md) · [Browser wallet](browser-wallet.md)
 
 ## Install and create an account
 
@@ -91,57 +91,23 @@ Wallet payments, grouped staking, status, and common subnet and market commands 
 siltcli --account miner status
 ```
 
-During early mining the best height can increase while finalized height stays at zero. The CLI labels provisional observations. After the handoff, use finalized height and the signing status to check progress.
+During mining, the best height increases while the finalized height stays at zero. The CLI labels these observations as provisional. After block 400,000, check the finalized height instead.
 
-## Mine during the PoW window
+## Mine and check rewards
 
-Obtain the shared raw specification and bootnode address from the release. Set `SILT_RAW_SPEC` and `SILT_BOOTNODE` accordingly. Run a node with a persistent data directory. The first operator creates and announces a bootnode using the [launch procedure](launch.md).
+To mine on mainnet, use the v46 launcher. It is the tested path, and it runs on Linux x86-64 and ARM64 or under Docker. [Mine SILT step by step](join.md)
 
-```sh
-siltcli --account miner mine --chain "$SILT_RAW_SPEC" \
-  --base-path "$HOME/silt-node" -- --bootnodes "$SILT_BOOTNODE"
-```
+The CLI can show what you have earned. Run `siltcli status --address YOUR_PUBLIC_ADDRESS` to see your free balance, your total pending mining rewards, and the amount and block of your next unlock. Add `--json` to list every pending reward and its unlock height. Each reward moves into your free balance automatically 100 blocks after the block that earned it.
 
-The miner tries proofs continuously. A winning block pays 0.25 SILT initially. The reward becomes spendable after the mining maturity set at genesis. The miner needs the public payout address. Spending or bonding those coins requires the encrypted wallet. If you stop the miner, restart with the same specification and data directory. Another miner can continue while yours is offline.
+## Chain validators and staking SILT
 
-Use `siltcli status --address YOUR_PUBLIC_ADDRESS` on the selected network to see your free balance, your total pending mining rewards, and the amount and block of your next unlock. Add `--json` to see every pending reward and its unlock height. Each reward moves automatically into your free balance at maturity. During PoW these balances follow the current best chain.
+Mainnet doesn't accept new chain validators or SILT nominations. In v46, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 replaces validator elections and nominations with **seats**: anyone can bond 10 SILT for one seat, and active seats share block rewards equally. The CLI will get seat commands with the Silt v2 release. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
 
-## Become a chain validator
-
-These commands register an NPoS candidate on the founding software. The planned SCP system will have its own registration process. In a second terminal, point the CLI at the running node and check `status`. Once you have the minimum **spendable** self-bond plus the fee, set `SELF_BOND` to your amount in SILT.
-
-```sh
-siltcli --account miner bond "$SELF_BOND"
-siltcli --account miner election
-siltcli --account miner status
-```
-
-Bonding makes the account a candidate. The first bond from an encrypted account authorizes a separate online session key. The spending key can stay offline while the session key signs. When the funded election appears, compare its height and hash with the other operators. Only after agreeing, set `SILT_ANCHOR` to the full `HEIGHT:0xHASH` value. Stop your mining process cleanly and restart it with the same database:
-
-```sh
-siltcli --account miner mine --as-validator --election-anchor "$SILT_ANCHOR" \
-  --chain "$SILT_RAW_SPEC" --base-path "$HOME/silt-node" -- --bootnodes "$SILT_BOOTNODE"
-```
-
-This runs both jobs during the overlap. The node ends mining when the chain's handoff completes. Check `status` for NPoS, increasing finalized height and a recent signature. The founding NPoS release requires four funded seats to start its transition. With four elected seats, three can finalize. A two-and-two split waits for a quorum. Keep one active process per signing key and retain its database and signing journal together. [Founding-release election procedure](launch.md#bond-compare-the-election-and-switch-to-staking)
-
-## Nominate and unstake SILT
-
-The following commands apply to NPoS. The SCP design pays accounts for running a node and participating in each block. An NPoS nominator needs a funded Silt account and a connected CLI. Read the elected list, choose the validator's **staking address**, and leave enough SILT for the fee. In this example `backer` is an account you have already created and funded. The amounts are in whole SILT.
-
-```sh
-siltcli --account backer validators
-siltcli --account backer nominate 1 "$VALIDATOR_ADDRESS"
-siltcli --account backer stake
-siltcli --account backer rewards
-siltcli --account backer unstake 1
-```
-
-An accepted unstake makes that SILT spendable in the same transaction. New backing may take an election to earn rewards. A validator missing from the rewarded proof earns nothing for that checkpoint, and its nominators keep their principal. A validator removing its own backing uses `unstake AMOUNT --self-bond`. An exit that would leave too little eligible backing can be refused. Wait for another candidate to qualify before retrying.
+The CLI's `bond`, `election`, `nominate`, `validators` and `unstake` commands, and `stake add --validator`, belong to the founding software's elections. They work only on local practice networks running that software.
 
 ## Hold or stake alpha
 
-The founding software opens registration after its first finalized NPoS block. You can try these commands once your local chain reaches that point. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
+Subnet registration opens on mainnet with Silt v2. Until then, try these commands on a local practice network. On the founding software, registration opens after the practice chain's first finalized block. Each subnet has a numeric ID, a ticker and its own alpha balances. If you created a practice subnet with the example ticker GAMMA, the following commands read your free balance, list subnet validators and inspect your position. Staking and unstaking require signatures.
 
 ```sh
 siltcli --account backer subnet balance GAMMA

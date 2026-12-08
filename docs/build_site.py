@@ -19,11 +19,12 @@ DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
 SITE = DOCS / "site"
 PAGES = [
-    ("silt-consensus", "Silt Consensus Protocol", "Start here"),
-    ("join", "Join mainnet", "Start here"),
+    ("join", "Mine SILT", "Start here"),
+    ("roadmap", "The plan", "Start here"),
     ("network", "How Silt works", "Start here"),
-    ("tokenomics", "SILT tokenomics", "Start here"),
-    ("launch", "Nodes & mainnet launch", "Start here"),
+    ("silt-consensus", "Silt v2 consensus", "Start here"),
+    ("tokenomics", "SILT supply", "Start here"),
+    ("launch", "Run a node", "Start here"),
     ("siltcli", "siltcli", "Use Silt"),
     ("browser-wallet", "Browser wallet", "Use Silt"),
     ("alpha-markets", "Alpha Market", "Use Silt"),
@@ -45,6 +46,7 @@ NOTICES = {
 }
 ICONS = {
     "join": "M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4",
+    "roadmap": "M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12",
     "network": "M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8",
     "launch": "M4 16l6-6 4 4 6-9 M15 5h5v5",
     "tokenomics": "M3 5h5v5h6v4h7 M3 19h18",
@@ -275,6 +277,7 @@ def main():
     SITE.mkdir(exist_ok=True)
     copyfile(ROOT / "assets/brand/silt-logo.svg", SITE / "silt.svg")
     copyfile(DOCS / "theme.js", SITE / "theme.js")
+    copyfile(DOCS / "llms.txt", SITE / "llms.txt")
     docs, files, checkout, parsed = collect()
     notice_files = {p: name for p, (name, _) in NOTICES.items()}
     links = {**docs, **files, **notice_files, SITE / "index.html": "index.html"}
@@ -296,19 +299,21 @@ def main():
     detail = '<article><h1>Source files</h1><p>Paths are relative to the chain checkout. Each guide links directly to its sources on GitHub.</p><ul class="checkout-list">' + records + '</ul></article>'
     (SITE / "repository.html").write_text(frame("repository", "Repository files", detail))
     (SITE / "search-index.js").write_text("window.siltDocs = " + json.dumps(entries,ensure_ascii=True) + ";\n")
-    cards = [("join","Join mainnet","Verify the founding release, sync an observer and mine SILT."),
+    cards = [("join","Mine SILT","Verify v46, sync a node and mine SILT on Linux or with Docker, step by step."),
+             ("roadmap","The plan","Mining ends at block 400,000. Silt v2 begins at 400,001. See what happens and why."),
+             ("silt-consensus","Silt v2 consensus","Open 10 SILT seats, a 150-seat finality committee and equal rewards, with the reasons."),
+             ("network","How Silt works","Permanent subnets, alpha, order books instead of pools, and post-quantum accounts."),
+             ("tokenomics","SILT supply","21M cap, halvings by block height, burns and how seats are paid."),
              ("bittensor-pilot","Bring a Bittensor subnet","Run one of your subnet’s jobs on a local Silt network and verify the payout."),
-             ("tokenomics","SILT tokenomics","See when mining ends, how SCP validators reach agreement and who earns each block’s subsidy."),
-             ("launch","Nodes and mainnet launch","Read the founding release procedure and the planned move to SCP."),
              ("alpha-markets","The Alpha Market","Use a practice market to learn how bids, asks and trades work."),
              ("subnet-guide","Subnet participation","Create a practice subnet and follow a miner’s work from grade to payout."),
-             ("siltcli","Use siltcli","Create an account, mine SILT and track your rewards from a terminal."),
+             ("siltcli","Use siltcli","Create an account, check balances and mining rewards, and send SILT from a terminal."),
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
-    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>You can run a mainnet node and mine SILT today. Subnet registration hasn’t launched on mainnet yet. To test a subnet, start a local Silt network on your own computer. The hosted trading demo uses recorded orders. Under the planned upgrade, block 400,000 is the final mined block. The proposed Silt Consensus Protocol would take effect at block 400,001. Validators would use the Stellar Consensus Protocol (SCP) to agree on each block. Silt defines the rewards for participation.</p><a class="cta" href="join.html">Join mainnet</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor in which anyone can bond 10 SILT for a seat, and a randomly drawn committee of 150 seats finalizes blocks.</p><a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
-    expected = set(links.values()) | {"notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
+    expected = set(links.values()) | {"llms.txt", "notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
     expected.update(keep_published_links())
     for f in SITE.iterdir():
         if f.name not in expected and f.is_file() and f.name.startswith("ref-"): f.unlink()

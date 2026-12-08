@@ -1,129 +1,174 @@
-# Join Silt mainnet
+# Mine SILT on mainnet
 
-Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can follow its blocks and look up a public receiving address in Siltapp. To sync or mine, the signed v2 release includes a Linux ARM64 Docker node and command-line wallet. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. [Explore mainnet blocks](https://siltapp.io/#explorer) · [Look up an account](https://siltapp.io/#accounts) · [Download the signed node](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v2-pq-linux-arm64)
+Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed **v46** release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. [Live explorer](https://siltapp.io/#explorer) · [Download v46](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux)
 
-## Network details
+**Install v46 before block 300,000 (around December 15, 2026).** At block 300,000 the chain switches to the v46 rules, and nodes on older releases stop following it. If you already mine, keep your payout address and database and switch to v46. See [Upgrade an existing node](#upgrade-an-existing-node).
 
-| Setting | Mainnet |
+## Key facts
+
+| Item | Value |
 | --- | --- |
-| Genesis block hash | `0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b` |
-| Scheduled public release | December 4, 2026 at 19:50 UTC (1:50 p.m. Chicago time) |
-| Earliest mining time | December 4, 2026 at 19:30 UTC |
-| Wallet HTTPS RPC | `https://rpc.siltnetwork.org/` |
-| Explorer WebSocket | `wss://rpc.siltnetwork.org/ws` |
-| Founding bootnode | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J` |
-| Archive observer bootnode | `/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT` |
+| Release | v46, tag `silt-mainnet-v46-linux`, runtime `silt-pq` spec 46 |
+| Platforms | Linux x86-64 and Linux ARM64 (native programs). Mac and Windows through Docker. |
+| Genesis hash | `0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b` |
+| Release manifest SHA-256 | `4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2` |
+| Release key fingerprint | `f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f` |
+| Block reward | 0.25 SILT per mined block, spendable after 100 more blocks |
+| Block target | 3 seconds on average |
+| Last mined block | 400,000. Mining stops there permanently. |
+| Peer port | TCP 30333. Outbound access is enough to mine. |
+| Local RPC | `http://127.0.0.1:9944` |
+| Public RPC | `https://rpc.siltnetwork.org/` and `wss://rpc.siltnetwork.org/ws` |
+| Bootnodes (built into the release) | `/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J` and `/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT` |
 
-Polkadot.js Apps can also inspect a block, its extrinsics and events through the public WebSocket. [Open the Polkadot.js explorer](https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer)
+## What you need
 
-Mining starts with a subsidy of **0.25 SILT** per accepted block. A miner can spend a block reward after **100 additional blocks**. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. [Issuance and handoff](tokenomics.md)
+- A Linux machine (x86-64 or ARM64) with Python 3.9 or later, `curl` and `tar`. On a Mac or Windows PC, install Docker Desktop and follow [Mine with Docker](#mine-with-docker-mac-or-windows).
+- OpenSSL 3.5 or later to check the release signature. It is the first OpenSSL version that supports ML-DSA-65, the post-quantum signature Silt uses. Debian 13 includes it. On an older system, run the check inside a `debian:trixie-slim` container.
+- Disk space for a full copy of the chain's history. It keeps growing as the chain does.
+- One CPU core per node. A node mines on one thread. More hashing power gives a better chance of winning each block.
 
-Block zero includes a founding inscription. Its text is preserved in `genesis-report.json` and can be read from an archival node with the storage key recorded there. The passage was sourced from [a post by @erick_miller](https://x.com/erick_miller/status/2128402722705813755).
+## Step 1: download and verify the release
 
-## Download and verify
-
-On an Apple Silicon Mac, the standalone CLI can create an account offline or check your balance through the public mainnet endpoint. Follow the CLI guide to verify and install the signed wheel. [Install siltcli on Apple Silicon](siltcli.md#install-and-create-an-account)
-
-To sync a node or mine, use Docker, Node.js 26 with ML-DSA-65 support, Python 3.12 or later, `curl` and `jq`. From a trusted channel, confirm the full release-key fingerprint and the genesis hash with an operator you know. Keep the fingerprint for future releases.
-
-```text
-f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-```
-
-Start in an empty directory that you own. Run the commands in order in one terminal. The verifier below is pinned to the reviewed source commit. If you already have an authenticated copy, use it.
+Work in a new, empty folder. These commands download the four release files and the verification script from the exact v46 source commit. They then check the release signature twice: before and after unpacking.
 
 ```sh
-RELEASE=silt-mainnet-v2-pq-linux-arm64
-GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
-PIN=f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-curl -fLO "https://github.com/project-silt/silt/releases/download/$RELEASE/$RELEASE.tar.gz"
-python3 -m tarfile --filter data -e "$RELEASE.tar.gz" .
-curl -fLo release-verifier.mjs https://raw.githubusercontent.com/project-silt/silt/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/packages/silt-testnet/release_manifest.mjs
-node release-verifier.mjs verify --mainnet-genesis \
-  --bundle downloads/artifacts --manifest downloads/release.json \
-  --signature downloads/release.sig --public-key downloads/release-public.pem \
-  --pin "$PIN" --release "$RELEASE" --expected-genesis "$GENESIS"
+mkdir -p ~/silt/release && cd ~/silt/release
+R=https://github.com/project-silt/silt/releases/download/silt-mainnet-v46-linux
+for f in release.json release.sig release-public.pem operator.tar.gz; do curl -fLO "$R/$f"; done
+curl -fL --create-dirs -o packages/mainnet/sign-scp-release.py \
+  https://raw.githubusercontent.com/project-silt/silt/36a10339f2d50b22ee6be32064044894ca36cdeb/packages/mainnet/sign-scp-release.py
+M=4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
+python3 packages/mainnet/sign-scp-release.py verify-archive "$M" --bundle "$PWD"
+tar -xzf operator.tar.gz
+python3 packages/mainnet/sign-scp-release.py verify "$M" --bundle "$PWD"
 ```
 
-Look for `Verified silt-mainnet-v2-pq-linux-arm64` and the block-zero hash above before loading the node. For the browser wallet alone, download the latest signed Silt Wallet ZIP. Follow its signature and checksum instructions, extract it, then select the folder containing `manifest.json` under **Load unpacked** in Chrome. [Silt Wallet releases](https://github.com/project-silt/wallet/releases/latest) · [Wallet setup and backups](browser-wallet.md)
+Both checks must end with `SIGNATURE VERIFIED`. Keep the script in `packages/mainnet/` as shown, because it looks for its default paths relative to that folder. The release key fingerprint above is built into the script. Before you rely on it, compare it with a copy from someone you trust.
 
-## Sync an observer
+If your OpenSSL is older than 3.5, run the same commands (from `R=` on) inside a container started from `~/silt/release` with `docker run --rm -it -v "$PWD:/r" -w /r debian:trixie-slim bash`. First run `apt-get update && apt-get install -y curl python3 openssl ca-certificates`.
 
-During mining, start an observer to check that your machine can join the public network. The signed release supports syncing and mining now. Joining the planned SCP phase will require compatible node software and the initial validator trust configuration. [Planned handoff](tokenomics.md#what-triggers-the-switch)
+**Why verify?** The node program decides which chain you follow and where your rewards go. A tampered download could mine for someone else or follow a fake chain. The signature proves the files came from the Silt release key. The manifest hash proves they are exactly the files that were reviewed.
 
-The signed chain specification supplies two bootnodes. On first start your node creates an ML-DSA-65 peer identity. Node connections require TLS 1.3 with X25519MLKEM768. Peer discovery runs over those connections automatically. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.
+## Step 2: get a payout address
+
+Your rewards go to a Silt address. If you already have one from Silt Wallet, siltcli or an earlier miner, use it and skip this step. Mining needs only the public address. The private key never has to be on the mining machine.
+
+To make a new encrypted key with the tool included in the release:
 
 ```sh
-docker image load --input downloads/artifacts/operator.tar
-SILT_IMAGE=$(jq -er .operatorImageId downloads/artifacts/genesis-report.json)
-docker image inspect "$SILT_IMAGE" --format '{{.Id}}'
-ARTIFACTS="$PWD/downloads/artifacts"
-SILT_DATA="$HOME/silt-mainnet-participant"
-umask 077
-mkdir -p "$SILT_DATA/node" "$SILT_DATA/wallet"
-start_silt_peer() {
-  docker run -d --name silt-peer --restart unless-stopped --stop-timeout 45 \
-    --user "$(id -u):$(id -g)" -e HOME=/state \
-    --mount "type=bind,src=$SILT_DATA/node,dst=/state" \
-    --mount "type=bind,src=$ARTIFACTS,dst=/release,readonly" \
-    "$SILT_IMAGE" silt-sdk-node \
-    --chain /release/silt-mainnet.raw.json --base-path /state \
-    --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
-    --no-mdns --no-telemetry --rpc-methods safe "$@"
-}
-start_silt_peer
+mkdir -p -m 700 ~/silt/keys
+python3 -c 'import getpass, json; print(json.dumps({"password": getpass.getpass("New wallet password: ")}))' \
+  | artifacts/bin/silt-wallet keygen-encrypted ~/silt/keys/miner.key
+artifacts/bin/silt-wallet address ~/silt/keys/miner.key
 ```
 
-Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for `isSyncing` to turn false and compare its height with the public explorer. If the peer count stays at zero, check outbound TCP access to the founding peer on port 30333 or the archive observer on port 30334.
+The last command prints your address, which starts with `5`. Check that you remember the password:
 
 ```sh
-rpc() {
-  docker exec silt-peer python3 -c '
-import json, sys, urllib.request
-body = json.dumps(dict(jsonrpc="2.0", id=1, method=sys.argv[1], params=json.loads(sys.argv[2])))
-request = urllib.request.Request("http://127.0.0.1:9944", data=body.encode(), headers={"Content-Type": "application/json"})
-print(json.dumps(json.load(urllib.request.urlopen(request, timeout=10))["result"]))' "$1" "$2" | jq -er .
-}
-rpc chain_getBlockHash '[0]'
-rpc system_health '[]'
-rpc chain_getHeader '[]'
+python3 -c 'import getpass, json; print(json.dumps({"password": getpass.getpass("Wallet password: ")}))' \
+  | artifacts/bin/silt-wallet verify-backup ~/silt/keys/miner.key
 ```
 
-## Mine to your own wallet
+Copy `~/silt/keys/miner.key` to offline storage. Anyone with the file and the password can spend your SILT. Without both, nobody can, including the Silt team. Silt keys use ML-DSA-65, a post-quantum signature, so a Bittensor or Polkadot key won't work here. [Use siltcli instead](siltcli.md) · [Use the browser wallet instead](browser-wallet.md)
 
-You can supply an existing Silt receiving address. To create a new encrypted wallet in a private directory on your machine, run the following command. Back up the complete `wallet/accounts/miner` directory and check that its encrypted backup opens with your saved password. [Wallet recovery](siltcli.md)
+## Step 3: sync the chain
+
+Start the node without mining first. It catches up with the network before it spends any effort on blocks.
 
 ```sh
-docker run --rm -it --network none --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$SILT_DATA/wallet,dst=/wallet" "$SILT_IMAGE" \
-  siltcli --home /wallet --account miner wallet create
+cd ~/silt/release
+python3 artifacts/run-scp-node.py --base-path ~/silt/node --state ~/silt/state
 ```
 
-If you created the wallet above, read its public address into `PAYOUT`. For an existing wallet, set `PAYOUT` to its full Silt receiving address instead.
+The node finds peers through the bootnodes built into the release and prints `Syncing … target=#…` lines. Check it from a second terminal:
 
 ```sh
-PAYOUT=$(docker run --rm --network none --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly" "$SILT_IMAGE" \
-  siltcli --home /wallet --account miner --json wallet show | jq -er .address)
-echo "$PAYOUT"
+python3 - <<'EOF'
+import json, urllib.request
+def rpc(method, params=[]):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    req = urllib.request.Request("http://127.0.0.1:9944", body, {"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=10))["result"]
+print("genesis:", rpc("chain_getBlockHash", [0]))
+print("health: ", rpc("system_health"))
+print("sync:   ", rpc("system_syncState"))
+EOF
 ```
 
-Compare that address with the one you backed up. Stop the observer and reopen the same database with mining enabled. The encrypted wallet stays outside the miner. The commands require a matching genesis and a connected, synchronized observer.
+The genesis must be `0x3ba972a4…ac3b0b`, and `peers` should be at least 1. Wait until `isSyncing` is `false` and `currentBlock` matches the [explorer](https://siltapp.io/#explorer). A new node usually syncs a few hundred blocks per second. If `peers` stays at 0, allow outbound TCP to ports 30333 and 30334.
+
+## Step 4: start mining
+
+Stop the node with Ctrl-C, then start it again with the same folders and your address:
 
 ```sh
-test -n "$PAYOUT" && test "$(rpc chain_getBlockHash '[0]')" = "$GENESIS" && \
-  rpc system_health '[]' | jq -e '.peers > 0 and .isSyncing == false' >/dev/null && \
-  docker stop -t 45 silt-peer && docker rm silt-peer && start_silt_peer --mine-to "$PAYOUT"
+PAYOUT=5...your address...
+python3 artifacts/run-scp-node.py --base-path ~/silt/node --state ~/silt/state --mine-to "$PAYOUT"
 ```
 
-Use `docker logs --tail 20 silt-peer` to see recent activity. If you used the CLI wallet above, check your balance in a second terminal with the same variables set.
+The node now tries proofs of work continuously. It stops mining by itself after block 400,000. Use the same `--base-path` and `--state` folders each time you restart.
+
+To keep it running after you log out, use a service manager. Here is a systemd example. Replace `you` with your user name:
+
+```ini
+# /etc/systemd/system/silt-miner.service
+[Unit]
+Description=Silt miner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=you
+WorkingDirectory=/home/you/silt/release
+ExecStart=/usr/bin/python3 artifacts/run-scp-node.py --base-path /home/you/silt/node --state /home/you/silt/state --mine-to 5...your address...
+Restart=on-failure
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then run `sudo systemctl enable --now silt-miner`, and `journalctl -u silt-miner -f` to watch it.
+
+## Step 5: check your rewards
+
+Paste your address into **Accounts** on Siltapp. It shows each block you mined, the 0.25 SILT reward and the height at which it unlocks. A reward becomes spendable 100 blocks after the block that earned it. [Siltapp accounts](https://siltapp.io/#accounts)
+
+**Why the 100-block wait?** Two miners sometimes find a block at nearly the same moment. The network keeps one and drops the other. The wait means a reward becomes spendable only once its block is safely buried. v46 also has fixed checkpoints at blocks 61,233, 80,000 and 82,000, so the history before them can never be replaced.
+
+## Mine with Docker (Mac or Windows)
+
+The release contains Linux programs. On a Mac (Apple Silicon or Intel) or a Windows PC, run them in a Linux container. Do Step 1 first, using the container command in that step if you need it, and keep the unpacked `~/silt/release` folder. To create a payout address, open a shell from that folder:
 
 ```sh
-docker run --rm --network container:silt-peer --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly" "$SILT_IMAGE" \
-  siltcli --home /wallet --account miner --genesis "$GENESIS" status
+docker run --rm -it -v "$PWD:/silt:ro" -v "$HOME/silt/keys:/keys" -w /silt python:3.12-slim bash
 ```
 
-To check a payout in a browser, paste the miner’s public receiving address into **Accounts** in Siltapp. Its history shows the mined block, the credited amount and the unlock height. The first block earned 0.25 SILT, which became spendable at block 101. Before a checkpoint is finalized, the mining history can change. [Account history](https://siltapp.io/#accounts) · [The first mined block](https://siltapp.io/#explorer/1)
+Inside it, run the Step 2 commands with `/keys/miner.key` in place of `~/silt/keys/miner.key`, then type `exit`. The key file stays in `~/silt/keys` on your computer.
 
-**After mining.** Under the planned upgrade, block 400,000 is the final mined block and 400,001 is the first SCP block, regardless of validator count. A single configured validator can finalize alone. If the network loses quorum, the chain waits. Anyone would be able to bond 10 SILT permanently and run a node for an equal share of each block’s subsidy when their participation is verified. The founding node and CLI still implement the earlier NPoS election. [SCP rewards and participation](tokenomics.md#how-votes-and-block-rewards-work)
+Then start the miner. Its database lives in a Docker volume called `silt-data`.
+
+```sh
+PAYOUT=5...your address...
+docker run -d --name silt-miner --restart unless-stopped --stop-timeout 60 \
+  -v "$PWD:/silt:ro" -v silt-data:/data python:3.12-slim \
+  python3 /silt/artifacts/run-scp-node.py --base-path /data/node --state /data/state --mine-to "$PAYOUT"
+docker logs -f silt-miner
+```
+
+The container doesn't need any published ports to mine. To sync before mining, start it once without `--mine-to` and wait until the logs show it has caught up. Then run `docker rm -f silt-miner` and start it again with `--mine-to`. The volume keeps the database.
+
+## Upgrade an existing node
+
+If you mined on an earlier release, stop that node cleanly and keep its database. Verify v46 as in Step 1. Then start v46 with the **same** database folder and the **same** payout address:
+
+```sh
+python3 artifacts/run-scp-node.py --base-path "$YOUR_EXISTING_DB" --state ~/silt/state --mine-to "$YOUR_ADDRESS"
+```
+
+Your address and balance stay the same. If you only use a wallet, you don't need to do anything.
+
+## After mining ends
+
+Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. Mined SILT carries over unchanged. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)

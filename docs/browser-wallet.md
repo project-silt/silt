@@ -31,7 +31,7 @@ The released wallet connects to Silt mainnet automatically and checks the node a
 
 For a chain you run locally, open **Silt Network → Advanced**. Choose **Personal localnet** for port 9944, **Private testnet** for port 19945, or **Custom local node** for another loopback endpoint. Enter the genesis hash from your node’s startup output and choose **Connect local node**. Each chain has its own balances. To switch back, open **Silt Network** and choose **Use Silt mainnet**.
 
-During PoW, watch-only and signing accounts can show free SILT and pending mining rewards. The released wallet enables transaction signing only on chains that have finalized an NPoS block. Use a node to mine and siltcli for supported PoW transactions. SCP participation will require compatible software. [Mining with siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
+During mining, watch-only and signing accounts can show free SILT and pending mining rewards. The released wallet signs transactions only on chains that already have finalized blocks, so on mainnet it signs from Silt v2 onward. Until then, use siltcli to send SILT. [Mine SILT](join.md) · [siltcli](siltcli.md) · [Mainnet account history](https://siltapp.io/#accounts)
 
 ## Send and pay a fee with alpha
 
@@ -47,13 +47,13 @@ Open **Recent transactions** for the selected account to see incoming and outgoi
 | --- | --- |
 | **Assets** | **Free balance** is available to spend. **Bonded** is a validator’s own stake. **Nominated** is SILT backing a validator. **Pending mining rewards** shows the total awaiting maturity and the next unlock amount and height. Unbonding appears when the chain reports a queued amount. Hover over or focus the information icon for a definition. |
 | **Markets** | Select an alpha/SILT trading pair to see its funded bids and asks. **Buy now** quotes the available asks for your quantity and shows the highest price you will sign for. **Place bid** and **Place ask** let you post at a chosen price. **Cancel order** releases the unfilled funds after finalization. |
-| **Staking** | On a network using the founding NPoS rules, select SILT to nominate a chain validator or unstake. Unstaking a nomination makes its SILT spendable in the included transaction. A validator’s own exit must leave the required funded candidates available. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
+| **Staking** | On a local practice network running the founding software, select SILT to nominate a chain validator or unstake. Mainnet doesn't use SILT nominations, and Silt v2 replaces them with seats. Select an alpha token to inspect a subnet validator's commission, delegate alpha, or unstake alpha into your spendable balance. |
 | **Rewards** | Review miner emissions and task bounties in the selected subnet's token for the finalized block range shown. **Lower bound** means the wallet could confirm only part of the range. The figures apply to that range. |
 | **Plans** | Choose an alpha token and **Set purchase plan**. Review the percentage of future SILT staking earnings, maximum SILT price per whole alpha and per-purchase SILT spending cap. Confirm once to authorize the chain to run the plan while the wallet is closed. Unspent SILT returns at settlement. **Cancel purchase plan** ends future buys. |
 
 A subnet stake buys a share of its validator’s alpha balance. Dividend payments can increase the value of that share. The amount available to unstake is rounded down to whole grains. To leave a subnet validator entirely, enter `all` under **Unstake subnet alpha**. The redeemed alpha returns to the same account. With SILT available for the fee, this also works when the trading pair has no funded bids.
 
-Under the founding NPoS rules, SILT chain-staking rewards go to your free balance by default. To increase your stake, nominate or bond the additional SILT. Mainnet has no automatic restaking setting. A purchase plan can separately direct part of your future SILT rewards toward buying a selected subnet token. The planned SCP subsidy goes to bonded accounts that run nodes and participate. [Planned SCP rewards](tokenomics.md#how-votes-and-block-rewards-work)
+On a practice network running the founding software, SILT staking rewards go to your free balance by default. A purchase plan can direct part of your future SILT rewards toward buying a selected subnet token. On mainnet, from block 400,001, SILT rewards go to seats: accounts that bond 10 SILT and run a node. [Seat rewards](tokenomics.md#seat-rewards-from-block-400001)
 
 Mining and chain validation run in a separate node process. A miner can direct its block rewards to the wallet address shown under **Receive**. [Mine with siltcli](siltcli.md)
 

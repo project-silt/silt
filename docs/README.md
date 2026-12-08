@@ -1,25 +1,33 @@
 # Silt documentation
 
-[Read the published handbook](https://siltnetwork.org/docs/) or [open the offline website](site/index.html) from the checkout. The offline copy includes the public guides and works without Docker. Links to supporting source files open on GitHub. The Markdown guides below can also be read on GitHub.
+[Read the published handbook](https://siltnetwork.org/docs/) or [open the offline website](site/index.html) from the checkout. The Markdown guides below can also be read on GitHub. Every page starts with a short summary and a **Key facts** table, so it reads well for people and for AI agents. Agents can start from [llms.txt](llms.txt), a plain-text index with the main facts.
 
-Mainnet is open for mining. Use the signed founding release to join the public chain. The planned upgrade ends mining at block 400,000 and requires SCP from 400,001. The founding release still implements the earlier NPoS transition. Subnet registration hasn’t launched on mainnet yet. The hosted Stocktensor and trading demos use recorded localnet data. [Join mainnet](join.md) · [Localnet demos](https://localnet.siltapp.io/) · [Mainnet verification and rehearsal results](review.md)
+**Where Silt is today:** mainnet is a live CPU-mined chain. Anyone can mine SILT on Linux (x86-64 or ARM64) or through Docker with the signed v46 release. Mining ends at block 400,000, after about 100,000 SILT. Silt v2, a fork of Bittensor's Subtensor with open seats and a 150-seat finality committee, takes over at block 400,001. The only way to get SILT now is to mine it.
 
-Already operating a Bittensor subnet? The [migration guide](bittensor-pilot.md) starts with the owner, miner, validator and staker roles. It includes a v11 worker example, the integration changes each SDK family needs, and the account and payout checks to make before inviting participants.
+## Start here
 
-- [Join Silt mainnet](join.md)
-- [How Silt works](network.md)
-- [SILT tokenomics, halvings and the planned move from mining to SCP](tokenomics.md)
-- [Nodes, network operation and mainnet launch](launch.md)
-- [siltcli accounts, mining and founding-release staking commands](siltcli.md)
+- [Mine SILT on mainnet, step by step](join.md)
+- [The plan: from mining to Silt v2](roadmap.md)
+- [How Silt works, and why](network.md)
+- [Silt v2 consensus: seats and the finality committee](silt-consensus.md)
+- [SILT supply and rewards](tokenomics.md)
+- [Run a node](launch.md)
+
+## Use Silt
+
+- [siltcli: accounts, balances and transfers](siltcli.md)
 - [Install, recover and use the browser wallet](browser-wallet.md)
 - [The Alpha Market, trading pairs and fees](alpha-markets.md)
+
+## Build a subnet (practice network)
+
 - [Subnet ownership, mining, validation and dividends](subnet-guide.md)
 - [Pilot an existing Bittensor subnet on Silt](bittensor-pilot.md)
 - [Developer guide to RPC, pallets, signing and Bittensor SDK migration](developers.md)
 - [Audit findings and release work](review.md)
 
-To initialize the pinned wallet sources referenced by the handbook, run `git submodule update --init --recursive`. To regenerate the local static site, run `uv run --script docs/build_site.py` from the checkout. With Python and the declared Markdown renderer already installed, `python3 docs/build_site.py` also works. Distribute the contents of `docs/site/` together. Preview just that directory when using an HTTP server. The site has no wallet connection and needs no RPC endpoint.
+## Build the site
 
-The online Mac install guide and handbook version search read the public GitHub releases for `project-silt/silt`. Publish with the tag `siltcli-VERSION-macos-arm64`, one matching Apple Silicon wheel, and the usual `release.json`, `release.sig`, and `release-public.pem` assets. The guide selects the highest complete version, including release candidates. The static Markdown and offline guide link to the release list and use the verified wheel in a fresh directory.
+To regenerate the static site, run `uv run --script docs/build_site.py` from the checkout. With Python and `markdown-it-py` 3.0.0 installed, `python3 docs/build_site.py` also works. Distribute the contents of `docs/site/` together. The site needs no wallet connection and no RPC endpoint. To fetch the pinned wallet sources the handbook links to, run `git submodule update --init --recursive`.
 
-- [Why Silt chose SCP and how it works](silt-consensus.md)
+The online Mac install guide and handbook version search read the public GitHub releases for `project-silt/silt`. Publish a Mac CLI with the tag `siltcli-VERSION-macos-arm64`, one matching Apple Silicon wheel, and the usual `release.json`, `release.sig` and `release-public.pem` assets. The guide picks the highest complete version, including release candidates.
