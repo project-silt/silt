@@ -1545,3 +1545,21 @@ fn many_founding_seats_draw_a_full_committee_in_epoch_0() {
 fn genesis_with_only_keyless_founders_panics() {
     ExtBuilder { seats: 0, founding: vec![(5, false)], ..Default::default() }.build();
 }
+
+// ------------------------------------------------------------------ inherent dispatch path
+
+#[test]
+fn note_finality_passes_pre_dispatch_but_not_the_pool() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 4);
+        let call = Call::<Test>::note_finality { cert: cert_for(0, 2, &[0, 1, 2]) };
+        // In a block (the inherent path) it is accepted ...
+        assert_ok!(<SiltSeats as ValidateUnsigned>::pre_dispatch(&call));
+        // ... but never from the pool.
+        assert!(SiltSeats::validate_unsigned(TransactionSource::External, &call).is_err());
+        // Other unsigned calls are still fully checked at pre-dispatch.
+        let bad = Call::<Test>::check_in { seat: 0, window: 999, key_gen: 0, signature: check_in_sig(0, 999, 0) };
+        assert!(<SiltSeats as ValidateUnsigned>::pre_dispatch(&bad).is_err());
+    });
+}

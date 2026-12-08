@@ -192,6 +192,10 @@ pub struct SiltVerifier<B: BlockT, C, CIDP> {
     pub pool: Option<OffchainTransactionPoolFactory<B>>,
     pub keystore: Arc<SeatKeystore>,
     pub doppelganger: Arc<Doppelganger>,
+    /// Slot at which this node started. Seals from earlier slots are history (seen while
+    /// syncing, possibly made by this same node before a restart that lost its database);
+    /// only later seals can come from another live node running our key.
+    pub started_slot: u64,
 }
 
 #[async_trait::async_trait]
@@ -236,6 +240,7 @@ where
 
         // Doppelganger: a seal by one of our seats that this node did not make.
         if block.origin != BlockOrigin::Own
+            && pre.slot >= self.started_slot
             && self.keystore.signer(&key.key_hash()).is_some()
             && journaled(&*self.client, seat, pre.slot) != Some(sealed_pre_hash(&block.header))
         {

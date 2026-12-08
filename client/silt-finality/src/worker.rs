@@ -100,12 +100,15 @@ where
             log::error!(target: LOG_TARGET, "no finality state at #{}; finality stops", info.finalized_number);
             return;
         };
-        let api = client.runtime_api();
-        let members = api
+        // A fresh `ApiRef` for each block: sp_api refuses calls at a second block on the
+        // same handle (that once hid the pending change and restarted voters every second).
+        let members = client
+            .runtime_api()
             .committee(info.finalized_hash, set_id)
             .ok()
             .flatten()
-            .or_else(|| api.committee(info.best_hash, set_id).ok().flatten());
+            .or_else(|| client.runtime_api().committee(info.best_hash, set_id).ok().flatten());
+        let api = client.runtime_api();
         let Some(set) = members.and_then(|m| SetInfo::new(set_id, m)).map(Arc::new) else {
             log::warn!(target: LOG_TARGET, "committee of set {set_id} not known yet; waiting");
             futures_timer::Delay::new(Duration::from_secs(1)).await;
@@ -198,13 +201,19 @@ where
             futures::select! {
                 r = voters.select_next_some() => {
                     match r {
-                        Err(Error::SetChange) => break true,
+                        Err(Error::SetChange) => {
+                            log::info!(target: LOG_TARGET, "set change after finalizing; restarting voters");
+                            break true;
+                        }
                         Err(e) => {
                             log::warn!(target: LOG_TARGET, "voter stopped: {e}; restarting");
                             futures_timer::Delay::new(Duration::from_secs(1)).await;
                             break true;
                         }
-                        Ok(()) => break true,
+                        Ok(()) => {
+                            log::info!(target: LOG_TARGET, "voter ended; restarting");
+                            break true;
+                        }
                     }
                 }
                 cert = commits.select_next_some() => {
@@ -232,13 +241,16 @@ where
                     tick = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
                     let info = chain.client.info();
                     net.validator.view.write().last_finalized = info.finalized_number;
-                    if chain.derived_set(info.finalized_hash, info.finalized_number) != Some(set_id) {
+                    let derived = chain.derived_set(info.finalized_hash, info.finalized_number);
+                    if derived != Some(set_id) {
+                        log::info!(target: LOG_TARGET, "finalized #{} is in set {derived:?}, voting set {set_id}; restarting voters", info.finalized_number);
                         break true;
                     }
                     // A new next set or new local seats also restart the voters.
                     let st = chain.client.runtime_api().finality_state(info.best_hash).ok();
                     let nxt = st.and_then(|st| st.pending_change.map(|p| p.0).or(st.pending_forced.map(|p| p.0))).filter(|n| *n != set_id);
                     if nxt != next_set {
+                        log::info!(target: LOG_TARGET, "next set now {nxt:?} (was {next_set:?}); restarting voters");
                         break true;
                     }
                     if ticks % COMMIT_GOSSIP_EVERY_ROUNDS == 0 {

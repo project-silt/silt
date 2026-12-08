@@ -168,6 +168,7 @@ pub fn new_partial(
             pool: Some(pool_factory),
             keystore: keystore.clone(),
             doppelganger: doppelganger.clone(),
+            started_slot: u64::from(slot_now(slot_duration_ms).0),
         };
         BasicQueue::new(
             verifier,

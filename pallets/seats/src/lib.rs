@@ -614,6 +614,17 @@ pub mod pallet {
                 _ => InvalidTransaction::Call.into(),
             }
         }
+
+        /// `note_finality` is an inherent: it is checked by `check_inherent` and by the
+        /// call itself, never by the pool (FRAME refuses mandatory calls there). Without
+        /// this, the default `pre_dispatch` (= `validate_unsigned`) rejects it with
+        /// `InvalidTransaction::Call` and the block author drops it.
+        fn pre_dispatch(call: &Self::Call) -> Result<(), TransactionValidityError> {
+            if matches!(call, Call::note_finality { .. }) {
+                return Ok(());
+            }
+            Self::validate_unsigned(TransactionSource::InBlock, call).map(|_| ())
+        }
     }
 
     // ---------------------------------------------------------------- inherent
