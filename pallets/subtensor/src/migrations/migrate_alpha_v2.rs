@@ -115,15 +115,7 @@ fn delete_dust<T: Config>(
         SubnetAlphaOut::<T>::mutate(netuid, |total| *total = total.saturating_sub(alpha));
         Pallet::<T>::increase_provided_alpha_reserve(netuid, alpha);
     }
-    if netuid.is_root() && !alpha.is_zero() {
-        Pallet::<T>::remove_stake_adjust_root_claimed_for_hotkey_and_coldkey(
-            hotkey, coldkey, alpha,
-        )?;
-    }
     remove_share::<T>(hotkey, coldkey, netuid);
-    if netuid.is_root() && !Pallet::<T>::coldkey_has_root_stake(coldkey) {
-        Pallet::<T>::maybe_remove_coldkey_index(coldkey);
-    }
     Pallet::<T>::cleanup_lock_if_zero(coldkey, netuid);
     Pallet::<T>::queue_childkey_threshold_check(hotkey);
     Ok(())
@@ -219,12 +211,6 @@ fn convert_row<T: Config>(hotkey: &T::AccountId, coldkey: &T::AccountId, netuid:
     let shares = retired::Alpha::<T>::take((hotkey, coldkey, netuid));
     AlphaV2::<T>::insert((hotkey, coldkey, netuid), SafeFloat::from(shares));
     // Do not stamp AlphaShareEpoch: doing so would revive retired positions.
-    if netuid.is_root()
-        && !Pallet::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, netuid)
-            .is_zero()
-    {
-        Pallet::<T>::maybe_add_coldkey_index(coldkey);
-    }
 }
 
 /// Whether the complete position can leave staking without violating a
@@ -236,8 +222,7 @@ fn can_settle_position<T: Config>(
     netuid: NetUid,
     alpha: AlphaBalance,
 ) -> bool {
-    coldkey != &Pallet::<T>::get_beta_escrow_account_id()
-        && Pallet::<T>::ensure_available_to_unstake(coldkey, netuid, alpha).is_ok()
+    Pallet::<T>::ensure_available_to_unstake(coldkey, netuid, alpha).is_ok()
         && Pallet::<T>::ensure_hotkey_covers_collateral(coldkey, hotkey, netuid, alpha).is_ok()
 }
 
@@ -355,27 +340,17 @@ pub fn continue_migration<T: Config>(limit: Weight) -> Weight {
         if legacy {
             cost.saturating_accrue(T::DbWeight::get().reads_writes(8, 8));
         }
-        let mut flush_allowance = Weight::zero();
         if settlement_candidate {
             cost.saturating_accrue(Pallet::<T>::staking_hotkeys_walk_actual(&coldkey));
-            // Removing a share also checks both alpha key prefixes and BasketClaimed,
-            // then may read/rewrite StakingHotkeys. Reserve this before settling the row.
+            // Removing a share also checks both alpha key prefixes, then may
+            // read/rewrite StakingHotkeys. Reserve this before settling the row.
             cost.saturating_accrue(T::DbWeight::get().reads_writes(4, 1));
-            if netuid.is_root()
-                && payout
-                && PendingBasketDeposits::<T>::iter_key_prefix(&hotkey)
-                    .next()
-                    .is_some()
-            {
-                flush_allowance = Pallet::<T>::basket_flush_weight_bound();
-                cost.saturating_accrue(flush_allowance);
-            }
         }
         if !used.saturating_add(cost).all_lte(limit) {
             break;
         }
         used.saturating_accrue(cost);
-        let result: Result<(u64, u64, Weight), DispatchError> = with_storage_layer(|| {
+        let result: Result<(u64, u64), DispatchError> = with_storage_layer(|| {
             if legacy {
                 convert_row::<T>(&hotkey, &coldkey, netuid);
             }
@@ -383,13 +358,9 @@ pub fn continue_migration<T: Config>(limit: Weight) -> Weight {
                 let burn = executable_value.unwrap_or_default();
                 collect_burn::<T>(netuid, burn)?;
                 delete_dust::<T>(&hotkey, &coldkey, netuid)?;
-                Ok((burn, 0, Weight::zero()))
+                Ok((burn, 0))
             } else if payout {
-                ensure!(
-                    coldkey != Pallet::<T>::get_beta_escrow_account_id(),
-                    Error::<T>::NotEnoughStakeToWithdraw
-                );
-                let (tao, flush_work) = Pallet::<T>::unstake_from_subnet_with_flush_work(
+                let tao = Pallet::<T>::unstake_from_subnet(
                     &hotkey,
                     &coldkey,
                     &coldkey,
@@ -407,18 +378,13 @@ pub fn continue_migration<T: Config>(limit: Weight) -> Weight {
                     Error::<T>::NotEnoughStakeToWithdraw
                 );
                 Pallet::<T>::queue_childkey_threshold_check(&hotkey);
-                Ok((
-                    0,
-                    tao.to_u64(),
-                    Pallet::<T>::basket_flush_weight(flush_work),
-                ))
+                Ok((0, tao.to_u64()))
             } else {
-                Ok((0, 0, Weight::zero()))
+                Ok((0, 0))
             }
         });
         match result {
-            Ok((burn, refund, flush_weight)) => {
-                used = used.saturating_sub(flush_allowance.saturating_sub(flush_weight));
+            Ok((burn, refund)) => {
                 progress.pending_burn = progress.pending_burn.saturating_add(burn);
                 progress.refunded = progress.refunded.saturating_add(refund);
                 if legacy {

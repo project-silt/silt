@@ -30,7 +30,7 @@ type ColdkeySwapPolicySnapshotV492<T: Config> = StorageMap<
     OptionQuery,
 >;
 
-/// Stake work a coldkey swap moves: `StakingHotkeys` / basket-credit entries visited
+/// Stake work a coldkey swap moves: `StakingHotkeys` entries visited
 /// (combined across source and destination), positions moved from the source,
 /// destination lock rows scanned/purged, network-registration queue work (total entries
 /// scanned plus owned rows rewritten), and gamma deposits moved from the source.
@@ -177,7 +177,7 @@ impl<T: Config> Pallet<T> {
             .reads(3)
             .saturating_add(T::DbWeight::get().writes(4));
         // Snapshot whether the destination already carries state that rejects
-        // policy import: staking/basket/ownership, flags, lineage, identity, balance, proxy.
+        // policy import: staking/ownership, flags, lineage, identity, balance, proxy.
         let policy_snapshot = T::DbWeight::get().reads_writes(14, 2);
         // Read flags and other presence for the lock-terms snapshot. The conflict
         // check reads the subnet, both modes, owner hotkey, one lock and a sentinel.
@@ -468,26 +468,17 @@ impl<T: Config> Pallet<T> {
         if limit == 0 {
             return BTreeSet::new();
         }
-        let mut hotkeys: BTreeSet<_> = StakingHotkeys::<T>::get(coldkey)
+        let hotkeys: BTreeSet<_> = StakingHotkeys::<T>::get(coldkey)
             .into_iter()
             .take(limit)
             .collect();
-        if hotkeys.len() >= limit {
-            return hotkeys;
-        }
-        let remaining = limit.saturating_sub(hotkeys.len());
-        hotkeys.extend(HotkeySwapBasketCredits::<T>::iter_key_prefix(coldkey).take(remaining));
         hotkeys
     }
 
     /// Whether `coldkey` already holds coldkey-keyed economic associations that make
     /// a swap into it a merge for staking / lock-transfer purposes.
     pub(crate) fn coldkey_already_in_use(coldkey: &T::AccountId) -> bool {
-        !StakingHotkeys::<T>::get(coldkey).is_empty()
-            || HotkeySwapBasketCredits::<T>::iter_key_prefix(coldkey)
-                .next()
-                .is_some()
-            || !OwnedHotkeys::<T>::get(coldkey).is_empty()
+        !StakingHotkeys::<T>::get(coldkey).is_empty() || !OwnedHotkeys::<T>::get(coldkey).is_empty()
     }
 
     /// A retired original key can have an outgoing successor without a root row.
@@ -735,7 +726,6 @@ impl<T: Config> Pallet<T> {
         }
         // Reservation lookup (maps + TTL) charged on every admission path.
         let reservation_weight = T::DbWeight::get().reads(3);
-        Self::ensure_beta_basket_seed_idle().map_err(|e| (precheck(), e))?;
         if Self::hotkey_account_exists(new_coldkey) {
             return Err((precheck(), Error::<T>::NewColdKeyIsHotkey));
         }
@@ -835,9 +825,6 @@ impl<T: Config> Pallet<T> {
                 .reads(u64::from(work.hotkeys).saturating_add(1).saturating_mul(2));
             for hotkey in Self::coldkey_swap_hotkeys_bounded(old_coldkey, hotkey_limit) {
                 if dest_staking.contains(&hotkey) {
-                    continue;
-                }
-                if HotkeySwapBasketCredits::<T>::contains_key(new_coldkey, &hotkey) {
                     continue;
                 }
                 return Err((
@@ -1226,39 +1213,24 @@ impl<T: Config> Pallet<T> {
 
     /// Move every stake position of `old_coldkey` to `new_coldkey`, one `(hotkey, netuid)`
     /// row at a time. Walking the coldkey's own rows (instead of every subnet for every
-    /// hotkey) keeps the work proportional to what actually moves. Root bookkeeping —
-    /// basket watermark and unlock age — is moved for every staking hotkey, stake or not:
-    /// the signed watermark can be negative with zero stake (claim-then-unstake) and must
-    /// follow the coldkey rather than be orphaned on the dead key.
+    /// hotkey) keeps the work proportional to what actually moves. The root unlock age is
+    /// moved for every staking hotkey, stake or not.
     ///
     /// When the destination already holds a position on the same `(hotkey, netuid)`,
-    /// `increase_stake_*` sums shares; `transfer_basket_claimed_for_new_coldkey` sums
-    /// watermarks (anti double-claim, see GHSA-2026-010).
+    /// `increase_stake_*` sums shares.
     fn transfer_coldkey_positions(
         old_coldkey: &T::AccountId,
         new_coldkey: &T::AccountId,
     ) -> DispatchResult {
-        // No check refuses the basket escrow as the destination. A position that moves
-        // there becomes a holding of the fund of its hotkey. On a subnet where that fund
-        // had no row, this opens a row that a single-hotkey claim declared earlier in this
-        // transaction did not count. Record it, as a `swap_basket` buy and a hotkey swap
-        // do, so that such a claim is refused. The root cash slot is exempt: every claim
-        // reserves it. The record is one write for a hotkey that moved a position, and
-        // the weight of that position (`transfer_stake`) covers it.
-        let into_escrow = *new_coldkey == Self::get_beta_escrow_account_id();
         for hotkey in Self::coldkey_swap_hotkeys(old_coldkey) {
             let netuids: BTreeSet<NetUid> = Self::alpha_iter_prefix((&hotkey, old_coldkey))
                 .map(|(netuid, _)| netuid)
                 .collect();
-            let mut fund_row_opened = false;
             for netuid in netuids {
                 let alpha_old =
                     Self::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, old_coldkey, netuid);
                 if alpha_old.is_zero() {
                     continue;
-                }
-                if into_escrow && !netuid.is_root() && !Self::basket_row_stored(&hotkey, netuid) {
-                    fund_row_opened = true;
                 }
                 // Credit the new coldkey with exactly what left the old one.
                 let alpha_moved = Self::decrease_stake_for_hotkey_and_coldkey_on_subnet(
@@ -1274,26 +1246,12 @@ impl<T: Config> Pallet<T> {
                     alpha_moved,
                 );
             }
-            if fund_row_opened {
-                Self::note_basket_rows_opened(&hotkey);
-            }
-
-            Self::transfer_basket_claimed_for_new_coldkey(&hotkey, old_coldkey, new_coldkey)?;
             Self::migrate_root_stake_age(old_coldkey, &hotkey, new_coldkey, &hotkey);
-            if !Self::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, new_coldkey, NetUid::ROOT)
-                .is_zero()
-            {
-                Self::maybe_add_coldkey_index(new_coldkey);
-            }
         }
-
-        // All root stake has left the old coldkey; drop its auto-claim index entry.
-        Self::maybe_remove_coldkey_index(old_coldkey);
         Ok(())
     }
 
     /// Transfer staking hotkeys from the old coldkey to the new coldkey (union).
-    /// Drop claim-only basket credits for any hotkey now present in the staking list.
     fn transfer_staking_hotkeys(old_coldkey: &T::AccountId, new_coldkey: &T::AccountId) {
         let old_staking_hotkeys: Vec<T::AccountId> = StakingHotkeys::<T>::get(old_coldkey);
         let mut new_staking_hotkeys: Vec<T::AccountId> = StakingHotkeys::<T>::get(new_coldkey);
@@ -1308,21 +1266,7 @@ impl<T: Config> Pallet<T> {
         if new_staking_hotkeys.is_empty() {
             StakingHotkeys::<T>::remove(new_coldkey);
         } else {
-            StakingHotkeys::<T>::insert(new_coldkey, new_staking_hotkeys.clone());
-        }
-
-        // Credits are claim-only associations for hotkeys NOT on StakingHotkeys.
-        // After the union, drop any credit that is now redundant.
-        for hotkey in &new_staking_hotkeys {
-            HotkeySwapBasketCredits::<T>::remove(new_coldkey, hotkey);
-            HotkeySwapBasketCredits::<T>::remove(old_coldkey, hotkey);
-        }
-        // Move any remaining source-only credits onto the destination.
-        let leftover_credits: Vec<T::AccountId> =
-            HotkeySwapBasketCredits::<T>::iter_key_prefix(old_coldkey).collect();
-        for hotkey in leftover_credits {
-            HotkeySwapBasketCredits::<T>::remove(old_coldkey, &hotkey);
-            HotkeySwapBasketCredits::<T>::insert(new_coldkey, hotkey, ());
+            StakingHotkeys::<T>::insert(new_coldkey, new_staking_hotkeys);
         }
     }
 

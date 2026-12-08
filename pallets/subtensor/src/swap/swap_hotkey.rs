@@ -17,8 +17,6 @@ impl<T: Config> Pallet<T> {
     /// Use the generated all-subnet stake-moving benchmark for every v2 path
     /// that scans and moves stake. Preserve the previous lightweight weight for
     /// the single-subnet `keep_stake` path, which does not scan stake prefixes.
-    /// Root-touching swaps also reserve weight for migrating `BasketClaimed`,
-    /// pending-deposit, and liquidity-flow rows.
     /// Keep the shared `swap_hotkey` envelope: the generated `swap_hotkey_v2`
     /// value still prices the former 4,096-subnet benchmark and exceeds a block.
     /// Its updated subnet-split benchmark needs reference measurements before
@@ -38,64 +36,15 @@ impl<T: Config> Pallet<T> {
                 .saturating_add(T::DbWeight::get().reads(62_u64))
                 .saturating_add(T::DbWeight::get().writes(45_u64))
         };
-        base.saturating_add(Self::basket_claimed_swap_weight(old_hotkey, netuid))
-            .saturating_add(Self::hotkey_owner_policy_weight().saturating_mul(2))
-    }
-
-    /// Pre-dispatch weight for moving basket rows on a root-touching hotkey swap.
-    /// Counts each prefix and charges per row so the block scheduler reserves the
-    /// work up front (post-dispatch accrual alone does not expand the inclusion
-    /// reservation). `BasketLiquidityUsed` is Identity-keyed by `NetUid` (≤ 2^16).
-    pub fn basket_claimed_swap_weight(
-        old_hotkey: &T::AccountId,
-        netuid: &Option<NetUid>,
-    ) -> Weight {
-        let touches_root = match netuid {
-            None => true,
-            Some(n) => *n == NetUid::ROOT,
-        };
-        if !touches_root {
-            return Weight::zero();
-        }
-        let rows = Self::basket_claimed_swap_rows(old_hotkey);
-        // One read per scanned row + remove/insert pair per row. Three prefix
-        // heads are covered by the +1 / +2 slack on the first map plus the
-        // extra reads here being cheaper than an under-reservation.
-        T::DbWeight::get().reads_writes(
-            rows.saturating_mul(2).saturating_add(3),
-            rows.saturating_mul(2),
-        )
-    }
-
-    /// Basket rows keyed by `old_hotkey` that a root-touching swap moves: claim
-    /// watermarks, queued deposits and liquidity-flow rows.
-    fn basket_claimed_swap_rows(old_hotkey: &T::AccountId) -> u64 {
-        let claimed_rows = BasketClaimed::<T>::iter_prefix(old_hotkey).count() as u64;
-        let pending_rows = PendingBasketDeposits::<T>::iter_prefix(old_hotkey).count() as u64;
-        let used_rows = BasketLiquidityUsed::<T>::iter_prefix(old_hotkey).count() as u64;
-        let deferred_rates = DeferredBasketRates::<T>::iter_prefix(old_hotkey).count() as u64;
-        let deferred_debts = DeferredBasketDebts::<T>::iter_prefix(old_hotkey)
-            .fold(0u64, |rows, (_, debts)| {
-                rows.saturating_add(debts.len() as u64)
-            });
-        let conversions = DeferredBasketConversions::<T>::iter_prefix((old_hotkey,)).count() as u64;
-        let cash_claimed = DeferredBasketCashClaimed::<T>::iter_prefix(old_hotkey).count() as u64;
-        claimed_rows
-            .saturating_add(pending_rows)
-            .saturating_add(used_rows)
-            .saturating_add(deferred_rates)
-            .saturating_add(deferred_debts)
-            .saturating_add(conversions)
-            .saturating_add(cash_claimed)
+        let _ = old_hotkey;
+        base.saturating_add(Self::hotkey_owner_policy_weight().saturating_mul(2))
     }
 
     /// Weight a single-subnet swap refused by [`Self::check_swap_hotkey`] is charged: the
     /// pre-checks read the subnet, the owners (twice each), the new hotkey's account, one
     /// collateral row and one membership row (eight reads at most), and for root the
-    /// clean-root state — seed state, `BasketRate`, `BasketShares`, the root stake,
-    /// `RootClaimable` and the first `RootClaimed` row (six more) — a fixed set of single
-    /// reads priced at twenty, plus the basket row count taken twice on a root swap (once
-    /// by the declaration, once here). Nothing is written before they pass, so a refused
+    /// root stake — a fixed set of single reads priced at twenty. Nothing is written
+    /// before they pass, so a refused
     /// swap does not pay the benchmarked stake-moving envelope. All-subnet refusals are
     /// not priced here: their checks walk the subnet list and the membership prefix, which
     /// no stored count bounds, so they keep the declaration.
@@ -103,14 +52,9 @@ impl<T: Config> Pallet<T> {
         old_hotkey: &T::AccountId,
         netuid: &Option<NetUid>,
     ) -> Weight {
-        let basket_rows = match netuid {
-            Some(n) if *n == NetUid::ROOT => {
-                Self::basket_claimed_swap_rows(old_hotkey).saturating_mul(2)
-            }
-            _ => 0,
-        };
+        let _ = (old_hotkey, netuid);
         T::DbWeight::get()
-            .reads(basket_rows.saturating_add(20))
+            .reads(20)
             .saturating_add(Self::hotkey_owner_policy_weight())
     }
 
@@ -171,8 +115,7 @@ impl<T: Config> Pallet<T> {
     /// * `NewHotKeyIsSameWithOld`: If the new hotkey is the same as the old hotkey.
     /// * `HotKeyAlreadyRegisteredInSubNet`: If the new hotkey is already registered in the subnet.
     /// * `NewHotKeyNotCleanForRootSwap`: If the swap touches root and the new hotkey
-    ///   has an outstanding basket fund (`BasketRate`/`BasketShares`), residual legacy
-    ///   claim state, or non-zero root stake.
+    ///   has non-zero root stake.
     /// * `NotEnoughBalanceToPaySwapHotKey`: If there is not enough balance to pay for the swap.
     pub fn do_swap_hotkey(
         origin: OriginFor<T>,
@@ -290,11 +233,6 @@ impl<T: Config> Pallet<T> {
             Some(n) => n == NetUid::ROOT,
         };
         if touches_root {
-            // The multi-block seed keeps `RootClaimable`/`RootClaimed` and any
-            // `HotkeyConvertState` keyed to the old hotkey until that hotkey finishes
-            // converting. Moving root stake/basket mid-migration would value those
-            // leftovers against zero stake under the retired key.
-            Self::ensure_beta_basket_seed_idle()?;
             ensure!(
                 Self::hotkey_is_clean_on_root(new_hotkey),
                 Error::<T>::NewHotKeyNotCleanForRootSwap
@@ -303,24 +241,9 @@ impl<T: Config> Pallet<T> {
         Ok(weight)
     }
 
-    /// Whether `hotkey` holds no root stake, basket fund or claim state of its own.
+    /// Whether `hotkey` holds no root stake of its own.
     pub(crate) fn hotkey_is_clean_on_root(hotkey: &T::AccountId) -> bool {
-        !BasketRate::<T>::contains_key(hotkey)
-            && DeferredBasketRates::<T>::iter_prefix(hotkey).next().is_none()
-            && DeferredBasketDebts::<T>::iter_prefix(hotkey).next().is_none()
-            && DeferredBasketConversions::<T>::iter_prefix((hotkey,)).next().is_none()
-            && !DeferredBasketCashRate::<T>::contains_key(hotkey)
-            && !DeferredBasketCashReserve::<T>::contains_key(hotkey)
-            && DeferredBasketCashClaimed::<T>::iter_prefix(hotkey).next().is_none()
-            && BasketShares::<T>::get(hotkey) == 0
-            && Self::get_stake_for_hotkey_on_subnet(hotkey, NetUid::ROOT).is_zero()
-            // Legacy claim state (drained by `migrate_seed_beta_basket`) must also be
-            // clean: a residual watermark would be seeded into the basket fund and
-            // inflate the merged claim total (GHSA-2026-010).
-            && RootClaimable::<T>::get(hotkey).is_empty()
-            && RootClaimed::<T>::iter_prefix((NetUid::ROOT, hotkey))
-                .next()
-                .is_none()
+        Self::get_stake_for_hotkey_on_subnet(hotkey, NetUid::ROOT).is_zero()
     }
 
     /// The stake scan and the transactional body of a hotkey swap, after
@@ -386,8 +309,8 @@ impl<T: Config> Pallet<T> {
             });
             // A single-subnet refusal here is charged additively: the pre-check figure
             // (which covers the reads the pre-checks do not meter) plus everything accrued
-            // since — the position scan and the collateral reads. Evaluated on failure
-            // only: it rescans the basket rows. An all-subnet refusal keeps the declaration
+            // since — the position scan and the collateral reads. An all-subnet refusal
+            // keeps the declaration
             // (see `do_swap_hotkey`).
             Self::ensure_hotkey_collateral_swappable(old_hotkey, new_hotkey, &coldkey, netuid)
                 .map_err(|error| match netuid {
@@ -428,21 +351,6 @@ impl<T: Config> Pallet<T> {
         // success path.
         with_transaction(|| {
             let result = (|| -> DispatchResultWithPostInfo {
-                if !keep_stake && netuid.is_none_or(|n| n.is_root()) {
-                    // The destination has no root claimant base (the clean-root
-                    // precheck). Recycle stale unowned dust before moving an
-                    // already-snapshotted alpha ledger onto that key.
-                    let (destination_flush, _, destination_ready) =
-                        Self::flush_basket_deposits_for_hotkey(new_hotkey);
-                    weight.saturating_accrue(Self::basket_flush_weight(destination_flush));
-                    ensure!(destination_ready, Error::<T>::BasketDepositPending);
-                    // Close dissolved origins before moving the fund's scan key;
-                    // otherwise a rename could move behind the cleanup cursor.
-                    let (flush, _, ready) = Self::flush_basket_deposits_for_hotkey(old_hotkey);
-                    weight.saturating_accrue(Self::basket_flush_weight(flush));
-                    ensure!(ready, Error::<T>::BasketDepositPending);
-                    Self::snapshot_deferred_dividends(old_hotkey)?;
-                }
                 // Swap LastTxBlockDelegateTake / ChildKeyTake.
                 let last_tx_block_delegate_take: u64 =
                     Self::get_last_tx_block_delegate_take(old_hotkey);
@@ -1242,45 +1150,10 @@ impl<T: Config> Pallet<T> {
             Self::swap_voting_power_for_hotkey(old_hotkey, new_hotkey, netuid);
             weight.saturating_accrue(T::DbWeight::get().reads_writes(2, 2));
 
-            // The beta escrow's basket positions are tied to the validator's root identity, not
-            // to per-subnet membership. Skip it here and migrate baskets atomically in the root
-            // branch below, so a non-root single-subnet swap never moves a basket out from under
-            // its (unchanged) root accounting.
-            let beta_escrow = Self::get_beta_escrow_account_id();
-
             // Move only the positions prepared for this subnet. The V1/V2
             // prefixes were already scanned and deduplicated once during preflight.
             for coldkey in stake_coldkeys {
-                if *coldkey == beta_escrow {
-                    continue;
-                }
                 if retained.contains(coldkey) {
-                    // Rebase to zero claimant base before moving the root fund: its
-                    // watermark becomes a negative, independently claimable credit.
-                    if netuid.is_root() {
-                        let stake = Self::get_stake_for_hotkey_and_coldkey_on_subnet(
-                            old_hotkey,
-                            coldkey,
-                            NetUid::ROOT,
-                        )
-                        .to_u64();
-                        Self::rebase_deferred_dividends(
-                            old_hotkey,
-                            coldkey,
-                            i128::from(stake).saturating_neg(),
-                        )?;
-                        let gross = Self::get_basket_claimable_shares(old_hotkey, coldkey)
-                            .saturating_to_num::<i128>();
-                        BasketClaimed::<T>::mutate(old_hotkey, coldkey, |claimed| {
-                            *claimed = claimed.saturating_sub(gross)
-                        });
-                        if BasketClaimed::<T>::get(old_hotkey, coldkey) < 0
-                            || DeferredBasketDebts::<T>::contains_key(old_hotkey, coldkey)
-                            || DeferredBasketCashClaimed::<T>::get(old_hotkey, coldkey) < 0
-                        {
-                            HotkeySwapBasketCredits::<T>::insert(coldkey, old_hotkey, ());
-                        }
-                    }
                     Self::deposit_event(Event::HotkeySwapStakeRetained {
                         coldkey: coldkey.clone(),
                         old_hotkey: old_hotkey.clone(),
@@ -1325,25 +1198,6 @@ impl<T: Config> Pallet<T> {
             }
 
             if netuid == NetUid::ROOT {
-                // 9. Migrate the validator's whole basket fund only for the root subnet: shares,
-                // rate, per-coldkey claimed watermarks, pending credits, liquidity-flow
-                // counters, and every escrow holding move by value. The clean-hotkey guard
-                // above makes this a move, not a merge. Claimant and flow rows are
-                // unbounded (like stake coldkeys); charge weight for each row moved.
-                let num_holdings = Self::get_basket_holdings(old_hotkey).len() as u64;
-                let claimed_count =
-                    Self::transfer_basket_for_new_hotkey(old_hotkey, new_hotkey) as u64;
-                for coldkey in stake_coldkeys {
-                    if !retained.contains(coldkey) {
-                        Self::maybe_remove_staking_hotkey(old_hotkey, coldkey);
-                    }
-                }
-                let ops = num_holdings
-                    .saturating_mul(2)
-                    .saturating_add(4)
-                    .saturating_add(claimed_count.saturating_mul(2));
-                weight.saturating_accrue(T::DbWeight::get().reads_writes(ops, ops));
-
                 // Transfer AutoParentDelegationEnabled flag from old_hotkey to new_hotkey.
                 // Only migrate if it was explicitly set, to preserve the storage default semantics.
                 if AutoParentDelegationEnabled::<T>::contains_key(old_hotkey) {

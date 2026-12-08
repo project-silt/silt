@@ -45,7 +45,7 @@ impl<T: Config> Pallet<T> {
 
     pub fn update_moving_price(netuid: NetUid) {
         let Some(first_emission_block) = FirstEmissionBlockNumber::<T>::get(netuid) else {
-            // Basket price protection needs a live fast anchor even before start_call.
+            // Gamma price protection needs a live fast anchor even before start_call.
             // The slow emission/pruning EMA must not accumulate a pre-start history.
             Self::update_fast_moving_price(netuid);
             return;
@@ -832,9 +832,6 @@ impl<T: Config> Pallet<T> {
                 staking_hotkeys.push(hotkey.clone());
                 StakingHotkeys::<T>::insert(coldkey, staking_hotkeys.clone());
             }
-            // Once a voluntary stake establishes the association, the staking
-            // list also discovers any root-swap credit for this fund.
-            HotkeySwapBasketCredits::<T>::remove(coldkey, hotkey);
         }
 
         let mut alpha_share_pool = Self::get_alpha_share_pool(hotkey.clone(), netuid);
@@ -949,17 +946,10 @@ impl<T: Config> Pallet<T> {
     ) -> bool {
         (T::LegacyAlphaCompatibility::get() && Alpha::<T>::contains_prefix((hotkey, coldkey)))
             || AlphaV2::<T>::contains_prefix((hotkey, coldkey))
-            || BasketClaimed::<T>::get(hotkey, coldkey) != 0
-            || DeferredBasketDebts::<T>::contains_key(hotkey, coldkey)
-            || DeferredBasketCashClaimed::<T>::get(hotkey, coldkey) != 0
             || AutoStakeDestination::<T>::iter_prefix(coldkey).any(|(_, target)| target == *hotkey)
     }
 
     /// Remove a staking-hotkey association once the pair has no alpha keys left anywhere.
-    ///
-    /// A non-zero basket watermark also keeps the association alive. In particular, an
-    /// unstaked root claimant can have a negative watermark representing basket shares that
-    /// still need to be claimed or moved during a coldkey swap.
     pub(crate) fn maybe_remove_staking_hotkey(hotkey: &T::AccountId, coldkey: &T::AccountId) {
         if Self::staking_hotkey_must_remain(hotkey, coldkey) {
             return;
@@ -984,8 +974,6 @@ impl<T: Config> Pallet<T> {
         price_limit: TaoBalance,
         drop_fees: bool,
     ) -> Result<SwapResult<TaoBalance, AlphaBalance>, DispatchError> {
-        #[cfg(test)]
-        crate::tests::mock::inc_basket_swap_ops();
         // Step 1: Get the mechanism type for the subnet (0 for Stable, 1 for Dynamic)
         let mechanism_id: u16 = SubnetMechanism::<T>::get(netuid);
         let swap_result = if mechanism_id == 1 {
@@ -1040,8 +1028,6 @@ impl<T: Config> Pallet<T> {
         price_limit: TaoBalance,
         drop_fees: bool,
     ) -> Result<SwapResult<AlphaBalance, TaoBalance>, DispatchError> {
-        #[cfg(test)]
-        crate::tests::mock::inc_basket_swap_ops();
         // Step 1: Get the mechanism type for the subnet (0 for Stable, 1 for Dynamic)
         let mechanism_id: u16 = SubnetMechanism::<T>::get(netuid);
         // Step 2: Swap alpha and attain tao
@@ -1187,43 +1173,8 @@ impl<T: Config> Pallet<T> {
         drop_fees: bool,
         enforce_root_hold: bool,
     ) -> Result<TaoBalance, DispatchError> {
-        Self::unstake_from_subnet_with_flush_work(
-            hotkey,
-            coldkey,
-            beneficiary,
-            netuid,
-            alpha,
-            price_limit,
-            drop_fees,
-            enforce_root_hold,
-        )
-        .map(|(tao, _)| tao)
-    }
-
-    /// Internal withdrawal result includes basket work so bounded callers can return
-    /// unused flush weight after reserving the same allowance as normal extrinsics.
-    pub(crate) fn unstake_from_subnet_with_flush_work(
-        hotkey: &T::AccountId,
-        coldkey: &T::AccountId,
-        beneficiary: &T::AccountId,
-        netuid: NetUid,
-        alpha: AlphaBalance,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-        enforce_root_hold: bool,
-    ) -> Result<(TaoBalance, crate::staking::basket_flush::BasketFlushWork), DispatchError> {
-        let mut flush_work = crate::staking::basket_flush::BasketFlushWork::default();
-        // Root stake is the claimant base for queued basket deposits: flush the hotkey's
-        // pending dividend credits before the stake leaves, so a staker doesn't forfeit
-        // flushable dividends earned while they were staked. (Sub-threshold credits
-        // deliberately stay queued and accrue to whoever is staked when they flush.)
-        if netuid.is_root() {
-            if enforce_root_hold {
-                Self::ensure_root_stake_unlocked(coldkey, hotkey)?;
-            }
-            let completed;
-            (flush_work, _, completed) = Self::flush_basket_deposits_for_hotkey(hotkey);
-            ensure!(completed, Error::<T>::BasketDepositPending);
+        if netuid.is_root() && enforce_root_hold {
+            Self::ensure_root_stake_unlocked(coldkey, hotkey)?;
         }
 
         // Refuse to strip conviction-locked or collateral-bonded alpha even when
@@ -1257,18 +1208,6 @@ impl<T: Config> Pallet<T> {
         // Swap (in a fee-less way) the block builder alpha fee
         let fee_outflow: u64 =
             Self::settle_alpha_fee_to_author(netuid, swap_result.fee_to_block_author)?.into();
-
-        // If this is a root-stake
-        if netuid == NetUid::ROOT {
-            // Adjust root claimed value for this hotkey and coldkey.
-            Self::remove_stake_adjust_root_claimed_for_hotkey_and_coldkey(hotkey, coldkey, alpha)?;
-
-            // If the coldkey no longer holds any root stake, remove it from the
-            // auto-claim staking-coldkey index so dead entries do not accumulate.
-            if !Self::coldkey_has_root_stake(coldkey) {
-                Self::maybe_remove_coldkey_index(coldkey);
-            }
-        }
 
         Self::maybe_remove_staking_hotkey(hotkey, coldkey);
 
@@ -1307,7 +1246,7 @@ impl<T: Config> Pallet<T> {
             swap_result.fee_paid
         );
 
-        Ok((swap_result.amount_paid_out.into(), flush_work))
+        Ok(swap_result.amount_paid_out.into())
     }
 
     /// Stakes TAO into a subnet for a given hotkey and coldkey pair.
@@ -1321,14 +1260,6 @@ impl<T: Config> Pallet<T> {
         price_limit: TaoBalance,
         drop_fees: bool,
     ) -> Result<AlphaBalance, DispatchError> {
-        // Root stake is the claimant base for queued basket deposits: flush the hotkey's
-        // pending dividend credits before the new stake lands, so it can't capture
-        // flushable dividends earned before it arrived.
-        if netuid.is_root() {
-            let (_, _, completed) = Self::flush_basket_deposits_for_hotkey(hotkey);
-            ensure!(completed, Error::<T>::BasketDepositPending);
-        }
-
         // Transfer TAO from coldkey to the subnet account.
         // Actual transfered may be different within ED amount.
         let tao_staked = Self::transfer_tao_to_subnet(netuid, coldkey, tao)?;
@@ -1390,10 +1321,6 @@ impl<T: Config> Pallet<T> {
         // If this is a root-stake
         if netuid == NetUid::ROOT {
             Self::touch_root_stake_age(coldkey, hotkey);
-            // Adjust root claimed for this hotkey and coldkey.
-            let alpha = swap_result.amount_paid_out.into();
-            Self::add_stake_adjust_root_claimed_for_hotkey_and_coldkey(hotkey, coldkey, alpha)?;
-            Self::maybe_add_coldkey_index(coldkey);
         }
 
         // A suspended parent may qualify again: queue the metered re-check (one read).
@@ -1454,18 +1381,6 @@ impl<T: Config> Pallet<T> {
         netuid: NetUid,
         alpha: AlphaBalance,
     ) -> Result<TaoBalance, DispatchError> {
-        // Root stake moves claimant base on both hotkeys: settle queued basket deposits
-        // on each side first (see `stake_into_subnet` / `unstake_from_subnet`).
-        if netuid.is_root() {
-            let (_, _, origin_completed) = Self::flush_basket_deposits_for_hotkey(origin_hotkey);
-            ensure!(origin_completed, Error::<T>::BasketDepositPending);
-            if destination_hotkey != origin_hotkey {
-                let (_, _, destination_completed) =
-                    Self::flush_basket_deposits_for_hotkey(destination_hotkey);
-                ensure!(destination_completed, Error::<T>::BasketDepositPending);
-            }
-        }
-
         // Transfer lock (may fail if destination coldkey has a conflicting lock).
         // The lock must follow the stake to the destination hotkey, otherwise a
         // hotkey-changing transfer would leave the recipient's lock and conviction
@@ -1488,13 +1403,6 @@ impl<T: Config> Pallet<T> {
             alpha,
         );
         ensure!(alpha_removed == alpha, Error::<T>::NotEnoughStakeToWithdraw);
-        if netuid == NetUid::ROOT {
-            Self::remove_stake_adjust_root_claimed_for_hotkey_and_coldkey(
-                origin_hotkey,
-                origin_coldkey,
-                alpha,
-            )?;
-        }
 
         // If the destination coldkey does not own the destination hotkey, make the
         // hotkey a delegate, matching the cross-subnet transfer path.
@@ -1509,13 +1417,6 @@ impl<T: Config> Pallet<T> {
             netuid,
             alpha_removed,
         );
-        if netuid == NetUid::ROOT {
-            Self::add_stake_adjust_root_claimed_for_hotkey_and_coldkey(
-                destination_hotkey,
-                destination_coldkey,
-                u64::from(alpha).into(),
-            )?;
-        }
 
         // Calculate TAO equivalent based on current price (it is accurate because
         // there's no slippage in this move)
@@ -1587,7 +1488,6 @@ impl<T: Config> Pallet<T> {
     ) -> bool {
         Self::alpha_iter_prefix((old_hotkey, coldkey))
             .any(|(other, shares)| other != netuid && !shares.is_zero())
-            || (!netuid.is_root() && BasketClaimed::<T>::get(old_hotkey, coldkey) != 0)
             || AutoStakeDestination::<T>::iter_prefix(coldkey)
                 .any(|(other, target)| other != netuid && target == *old_hotkey)
     }
@@ -1763,12 +1663,6 @@ impl<T: Config> Pallet<T> {
         max_amount: TaoBalance,
         allow_partial: bool,
     ) -> Result<(), Error<T>> {
-        // Root stake changes during the multi-block basket seed break snapshotted
-        // conversion (`Σ owed == BasketShares`); pause until the seed finishes.
-        if netuid.is_root() {
-            Self::ensure_beta_basket_seed_idle()?;
-        }
-
         // Ensure that the subnet exists.
         ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
 
@@ -1851,10 +1745,6 @@ impl<T: Config> Pallet<T> {
         max_amount: AlphaBalance,
         allow_partial: bool,
     ) -> Result<(), Error<T>> {
-        if netuid.is_root() {
-            Self::ensure_beta_basket_seed_idle()?;
-        }
-
         // Ensure that the subnet exists.
         ensure!(Self::if_subnet_exist(netuid), Error::<T>::SubnetNotExists);
 
@@ -1920,11 +1810,6 @@ impl<T: Config> Pallet<T> {
         hotkey: &T::AccountId,
         only_alpha: bool,
     ) -> Result<(), Error<T>> {
-        // `unstake_all` (not only_alpha) withdraws root stake too.
-        if !only_alpha {
-            Self::ensure_beta_basket_seed_idle()?;
-        }
-
         // Get all netuids (filter out root)
         let subnets = Self::get_all_subnet_netuids();
 
@@ -1973,18 +1858,6 @@ impl<T: Config> Pallet<T> {
         maybe_allow_partial: Option<bool>,
         check_transfer_toggle: bool,
     ) -> Result<(), Error<T>> {
-        if origin_netuid.is_root() || destination_netuid.is_root() {
-            Self::ensure_beta_basket_seed_idle()?;
-        }
-
-        // The beta escrow is protocol-owned custody for basket holdings. Allowing user stake
-        // transitions into it would create holdings without matching basket shares and can block
-        // legitimate claims, particularly for same-subnet transfers that have no minimum amount.
-        ensure!(
-            *destination_coldkey != Self::get_beta_escrow_account_id(),
-            Error::<T>::CannotUseSystemAccount
-        );
-
         // A V2 coldkey-swap announcement reserves the destination so third parties
         // cannot grow its staking associations / locks during the delay and force
         // `ColdkeySwapTooHeavy` or dest opt-out failures at execute. Same-coldkey

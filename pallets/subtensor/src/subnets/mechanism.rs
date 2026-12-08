@@ -823,7 +823,6 @@ impl<T: Config> Pallet<T> {
             netuid,
             rao_emission.saturating_sub(dividends),
             dividends,
-            AlphaBalance::ZERO,
         )
     }
 
@@ -832,7 +831,6 @@ impl<T: Config> Pallet<T> {
         netuid: NetUid,
         miner_budget: AlphaBalance,
         local_dividend_budget: AlphaBalance,
-        root_budget: AlphaBalance,
     ) -> Vec<(T::AccountId, AlphaBalance, AlphaBalance)> {
         if Self::get_epoch_consensus(netuid) == EpochConsensus::Null {
             // Same storage, events and emissions as the per-mechanism path,
@@ -841,15 +839,9 @@ impl<T: Config> Pallet<T> {
                 netuid,
                 miner_budget,
                 local_dividend_budget,
-                root_budget,
             );
         }
-        Self::epoch_per_mechanism_with_budgets(
-            netuid,
-            miner_budget,
-            local_dividend_budget,
-            root_budget,
-        )
+        Self::epoch_per_mechanism_with_budgets(netuid, miner_budget, local_dividend_budget)
     }
 
     /// Runs one complete epoch per mechanism and folds the results. This is the
@@ -858,14 +850,10 @@ impl<T: Config> Pallet<T> {
         netuid: NetUid,
         miner_budget: AlphaBalance,
         local_dividend_budget: AlphaBalance,
-        root_budget: AlphaBalance,
     ) -> Vec<(T::AccountId, AlphaBalance, AlphaBalance)> {
-        let rao_emission = miner_budget
-            .saturating_add(local_dividend_budget)
-            .saturating_add(root_budget);
+        let rao_emission = miner_budget.saturating_add(local_dividend_budget);
         let miners = Self::split_emissions(netuid, miner_budget);
         let local_dividends = Self::split_emissions(netuid, local_dividend_budget);
-        let roots = Self::split_emissions(netuid, root_budget);
         // Each mechanism's normal and fallback pools derive from these same
         // funded slices. Remainders cannot multiply the subnet's miner budget.
         let null_consensus = Self::get_epoch_consensus(netuid) == EpochConsensus::Null;
@@ -873,8 +861,7 @@ impl<T: Config> Pallet<T> {
             miners
                 .iter()
                 .zip(&local_dividends)
-                .zip(&roots)
-                .map(|((miner, local), root)| miner.saturating_add(*local).saturating_add(*root))
+                .map(|(miner, local)| miner.saturating_add(*local))
                 .collect()
         } else {
             Self::split_emissions(netuid, rao_emission)
@@ -893,13 +880,12 @@ impl<T: Config> Pallet<T> {
                     .get(sub_id_usize)
                     .copied()
                     .unwrap_or_default();
-                let root = roots.get(sub_id_usize).copied().unwrap_or_default();
                 let epoch_output = Self::epoch_mechanism_with_budgets(
                     netuid,
                     sub_id,
                     sub_emission,
                     mining_budget,
-                    local.saturating_add(root),
+                    local,
                     mining_budget.saturating_add(local),
                 );
                 Self::persist_mechanism_epoch_terms(netuid, sub_id, epoch_output.as_map());

@@ -19,9 +19,6 @@ mod hooks {
             let hotkey_swap_clean_up_weight = Self::clean_up_hotkey_swap_records(block_number);
 
             let block_step_result = Self::block_step();
-            // Advance the paged beta-index sweep right after the block step (deposit
-            // queue drained), charging its bounded page into the hook weight.
-            let beta_index_sweep_weight = Self::advance_beta_index_sweep_weight();
             // Reserve the larger measured hook envelope once per block. The
             // existing MaxEpochsPerBlock scheduler bounds both consensus modes.
             let null_weight =
@@ -33,7 +30,7 @@ mod hooks {
                 null_weight.proof_size().max(yuma_weight.proof_size()),
             );
             match block_step_result {
-                // The basket flush and each Null epoch report their own weight:
+                // Each Null epoch reports its own weight:
                 // a Null epoch's work depends on its mechanism and UID counts.
                 Ok(metered_weight) => {
                     // --- If the block step was successful, return the weight.
@@ -41,14 +38,11 @@ mod hooks {
                     block_step_weight
                         .saturating_add(metered_weight)
                         .saturating_add(hotkey_swap_clean_up_weight)
-                        .saturating_add(beta_index_sweep_weight)
                 }
                 Err(e) => {
                     // --- If the block step was unsuccessful, return the weight anyway.
                     log::error!("Error while stepping block: {:?}", e);
-                    block_step_weight
-                        .saturating_add(hotkey_swap_clean_up_weight)
-                        .saturating_add(beta_index_sweep_weight)
+                    block_step_weight.saturating_add(hotkey_swap_clean_up_weight)
                 }
             }
         }
@@ -175,8 +169,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_clear_deprecated_registration_maps::migrate_clear_deprecated_registration_maps::<T>())
                 // Migrate fix bad hk swap
                 .saturating_add(migrations::migrate_fix_bad_hk_swap::migrate_fix_bad_hk_swap::<T>())
-                // Fix RootClaimed overclaim caused by single-subnet hotkey swap bug
-                .saturating_add(migrations::migrate_fix_root_claimed_overclaim::migrate_fix_root_claimed_overclaim::<T>())
                 // Mint missing SubnetTAO and SubnetLocked into subnet accounts to make TotalIssuance match in balances and subtensor
                 .saturating_add(migrations::migrate_subnet_balances::migrate_subnet_balances::<T>())
                 // Fix testnet Subtensor TotalIssuance after the EVM fees issue.
@@ -206,10 +198,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_total_voting_power::migrate_total_voting_power::<T>())
                 // Backfill the per-subnet aggregate of all hotkey alpha stake.
                 .saturating_add(migrations::migrate_total_alpha_staked::migrate_total_alpha_staked::<T>())
-                // Kick off the unified beta-basket seed (cursor only — conversion is on_idle
-                // so ORU stays idempotent for try-runtime). Fresh key so chains that ran the
-                // superseded per-slot v1 seed still convert.
-                .saturating_add(migrations::migrate_seed_beta_basket::kickoff_seed_beta_basket_v2::<T>())
                 // Root admission: 1 reg/block, 2/interval, 7200-block immunity,
                 // 1 TAO burn floor. Prune in `do_root_register` skips immune UIDs.
                 .saturating_add(migrations::migrate_tune_root_registration::migrate_tune_root_registration::<T>())
@@ -237,11 +225,10 @@ mod hooks {
                 // Schedule stale StakingHotkeys relationship cleanup. It runs after storage GC
                 // and uses only otherwise-unused on_idle weight; normal operations stay enabled.
                 .saturating_add(migrations::migrate_cleanup_staking_hotkeys::kickoff_staking_hotkeys_cleanup::<T>());
-            // The beta-baseline seed (`migrate_stamp_beta_baselines`), the root pot
+            // The root pot
             // reconciliation (`migrate_fix_root_pot_shortfall`), the TotalStake resync
             // (`migrate_resync_total_stake`, issue #3156), the share-pool reconciliation,
-            // the subnet lifecycle backfill, and the root-weights removal
-            // (`migrate_remove_root_weights`) run from the runtime `Migrations` tuple instead
+            // and the subnet lifecycle backfill run from the runtime `Migrations` tuple instead
             // of this hook, so try-runtime validates their pre/post-upgrade invariants against
             // real network state.
             weight
@@ -263,14 +250,10 @@ mod hooks {
         fn on_idle(_block: BlockNumberFor<T>, limit: Weight) -> Weight {
             let status_weight = T::DbWeight::get().reads(2);
             let alpha_in_progress = migrations::migrate_alpha_v2::in_progress::<T>();
-            let seed_in_progress =
-                migrations::migrate_seed_beta_basket::seed_beta_basket_v2_in_progress::<T>();
 
-            // Dissolution removes RootClaimable/RootClaimed state that the seed still needs.
-            // Give the migration exclusive ownership of those legacy maps until it completes;
-            // queued dissolutions resume on the first subsequent idle block. Alpha conversion
-            // also retains ownership of positions until its accounting sweep finishes.
-            let mut weight = if seed_in_progress || alpha_in_progress {
+            // Alpha conversion retains ownership of positions until its accounting sweep
+            // finishes; queued dissolutions resume on the first subsequent idle block.
+            let mut weight = if alpha_in_progress {
                 status_weight
             } else {
                 Self::remove_data_for_dissolved_networks(limit.saturating_sub(status_weight))
@@ -295,21 +278,8 @@ mod hooks {
                 ));
             }
 
-            // Continue the multi-block beta-basket seed migration until HasMigrationRun is set.
-            // Always call it while the cursor exists: its adaptive limits normally respect the
-            // remaining weight, but it deliberately performs one overweight item when needed
-            // so an individually oversized row/hotkey cannot stall the migration forever.
-            if seed_in_progress {
-                weight.saturating_accrue(
-                    migrations::migrate_seed_beta_basket::migrate_seed_beta_basket_v2_with_limit::<
-                        T,
-                    >(limit.saturating_sub(weight)),
-                );
-            }
-
-            // Storage GC is independent from beta-basket conversion, but both are large. Let the
-            // state-sensitive seed finish first and then consume only otherwise-unused block
-            // weight, so normal extrinsics and dissolution work retain priority.
+            // Storage GC consumes only otherwise-unused block weight, so normal extrinsics
+            // and dissolution work retain priority.
             if weight.all_lt(limit) {
                 weight.saturating_accrue(
                     migrations::migrate_total_alpha_staked::continue_total_alpha_staked::<T>(
@@ -318,13 +288,13 @@ mod hooks {
                 );
             }
 
-            if !seed_in_progress && alpha_in_progress && weight.all_lt(limit) {
+            if alpha_in_progress && weight.all_lt(limit) {
                 weight.saturating_accrue(migrations::migrate_alpha_v2::continue_migration::<T>(
                     limit.saturating_sub(weight),
                 ));
             }
 
-            if !seed_in_progress && !alpha_in_progress && weight.all_lt(limit) {
+            if !alpha_in_progress && weight.all_lt(limit) {
                 weight.saturating_accrue(
                     migrations::migrate_storage_bloat_v2::continue_storage_bloat_cleanup::<T>(
                         limit.saturating_sub(weight),
@@ -336,8 +306,7 @@ mod hooks {
             // Gate on the positive completion marker rather than cursor absence so an absent or
             // unexpectedly removed cursor cannot start the dependent cleanup early.
             let storage_bloat_completion_read = T::DbWeight::get().reads(1);
-            let storage_bloat_complete = if !seed_in_progress
-                && !alpha_in_progress
+            let storage_bloat_complete = if !alpha_in_progress
                 && weight
                     .saturating_add(storage_bloat_completion_read)
                     .all_lt(limit)
@@ -347,7 +316,7 @@ mod hooks {
             } else {
                 false
             };
-            if !seed_in_progress && storage_bloat_complete && weight.all_lt(limit) {
+            if storage_bloat_complete && weight.all_lt(limit) {
                 weight.saturating_accrue(
                     migrations::migrate_cleanup_staking_hotkeys::continue_staking_hotkeys_cleanup::<
                         T,
@@ -358,8 +327,7 @@ mod hooks {
             // Repair historical omissions only after conversion and destructive
             // index cleanup finish. Normal deposits maintain their own associations.
             let repair_status = T::DbWeight::get().reads(1);
-            if !seed_in_progress
-                && !alpha_in_progress
+            if !alpha_in_progress
                 && storage_bloat_complete
                 && weight.saturating_add(repair_status).all_lte(limit)
             {

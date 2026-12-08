@@ -9,6 +9,16 @@ use substrate_fixed::types::{I32F32, I64F64, U64F64};
 use subtensor_runtime_common::{AlphaBalance, NetUid, NetUidStorageIndex, TaoBalance};
 
 impl<T: Config> Pallet<T> {
+    /// `a * b / denom` computed in u128 so the u64*u64 product cannot overflow, saturated
+    /// back to u64. Returns 0 when `denom` is zero.
+    pub(crate) fn mul_div_u64(a: u64, b: u64, denom: u64) -> u64 {
+        u128::from(a)
+            .saturating_mul(u128::from(b))
+            .checked_div(u128::from(denom))
+            .unwrap_or(0)
+            .min(u128::from(u64::MAX)) as u64
+    }
+
     pub fn ensure_subnet_owner_or_root(
         o: OriginFor<T>,
         netuid: NetUid,

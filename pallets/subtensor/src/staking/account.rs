@@ -40,10 +40,6 @@ impl<T: Config> Pallet<T> {
                     .any(|c| !c.is_empty())
                 && Self::hotkey_is_clean_on_root(hotkey)
                 // Former stakers keep their watermarks after the last share is claimed.
-                && !BasketClaimed::<T>::contains_prefix(hotkey)
-                && !BasketDepositedTao::<T>::contains_key(hotkey)
-                && !BasketRedeemedTao::<T>::contains_key(hotkey)
-                && !PendingBasketDeposits::<T>::contains_prefix(hotkey)
                 && !NetworkRegistrationQueue::<T>::get()
                     .iter()
                     .any(|info| info.hotkey == *hotkey),

@@ -30,10 +30,6 @@ pub struct UnstakeAllWork {
     /// (lock / collateral), so a locked skip still costs the walk, not just the
     /// cheap quote reads.
     pub validated: u32,
-    /// Whether the pending-root-dividend settlement point was reached.
-    pub root_checked: bool,
-    /// Pending-dividend settlement work actually performed.
-    pub flush: crate::staking::basket_flush::BasketFlushWork,
 }
 
 impl<T: Config> Pallet<T> {
@@ -183,8 +179,7 @@ impl<T: Config> Pallet<T> {
                 Self::unstake_all_consider_subnet(work, &coldkey, &hotkey, netuid)
             {
                 work.legs = work.legs.saturating_add(1);
-                work.root_checked |= netuid.is_root();
-                let (_, flush) = Self::unstake_from_subnet_with_flush_work(
+                Self::unstake_from_subnet(
                     &hotkey,
                     &coldkey,
                     &coldkey,
@@ -194,7 +189,6 @@ impl<T: Config> Pallet<T> {
                     false,
                     true,
                 )?;
-                work.flush = work.flush.saturating_add(flush);
                 Self::clear_small_nomination_if_required(&hotkey, &coldkey, netuid);
             }
         }
@@ -266,11 +260,6 @@ impl<T: Config> Pallet<T> {
             scanned: networks,
             legs: cap,
             validated: cap,
-            root_checked: true,
-            flush: crate::staking::basket_flush::BasketFlushWork::new(
-                crate::staking::basket_flush::MAX_BASKET_ROWS.saturating_mul(6),
-                crate::staking::basket_flush::MAX_BASKET_ROWS,
-            ),
         }
     }
 
@@ -374,7 +363,6 @@ impl<T: Config> Pallet<T> {
     ) -> DispatchResult {
         // 1. We check the transaction is signed by the caller and retrieve the T::AccountId coldkey information.
         let coldkey = ensure_signed(origin)?;
-        Self::ensure_beta_basket_seed_idle()?;
         log::debug!("do_unstake_all( origin:{coldkey:?} hotkey:{hotkey:?} )");
 
         // 2. Ensure that the hotkey account exists this is only possible through registration.
@@ -418,10 +406,6 @@ impl<T: Config> Pallet<T> {
         }
 
         // Stake into root.
-        work.root_checked = true;
-        let (flush, _, completed) = Self::flush_basket_deposits_for_hotkey(&hotkey);
-        work.flush = work.flush.saturating_add(flush);
-        ensure!(completed, Error::<T>::BasketDepositPending);
         Self::stake_into_subnet(
             &hotkey,
             &coldkey,

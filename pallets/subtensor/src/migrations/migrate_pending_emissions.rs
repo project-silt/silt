@@ -33,11 +33,8 @@ pub fn migrate_pending_emissions<T: Config>() -> Weight {
         deprecated_pending_emission_format::PendingEmission::<T>::iter()
     {
         // Split up the pending emission into server and validator emission
-        // Server emission is pending+root_alpha times the 50% miner cut.
-        let root_alpha: U96F32 =
-            U96F32::saturating_from_num(PendingRootAlphaDivs::<T>::get(netuid).to_u64());
+        // Server emission is pending times the 50% miner cut.
         let server_emission_float: U96F32 = U96F32::saturating_from_num(pending_emission.to_u64())
-            .saturating_add(root_alpha)
             .saturating_div(U96F32::saturating_from_num(2));
         let server_emission: AlphaBalance = server_emission_float.saturating_to_num::<u64>().into();
         let validator_emission = pending_emission.saturating_sub(server_emission);

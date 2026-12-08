@@ -135,10 +135,8 @@ impl<T: Config> Pallet<T> {
         netuid: NetUid,
         miner_budget: AlphaBalance,
         local_dividend_budget: AlphaBalance,
-        root_budget: AlphaBalance,
     ) -> Vec<(T::AccountId, AlphaBalance, AlphaBalance)> {
-        let aggregated =
-            Self::null_epoch_terms(netuid, miner_budget, local_dividend_budget, root_budget);
+        let aggregated = Self::null_epoch_terms(netuid, miner_budget, local_dividend_budget);
 
         // State updates from epoch function
         Self::persist_netuid_epoch_terms(netuid, &aggregated);
@@ -159,10 +157,8 @@ impl<T: Config> Pallet<T> {
         netuid: NetUid,
         miner_budget: AlphaBalance,
         local_dividend_budget: AlphaBalance,
-        root_budget: AlphaBalance,
     ) -> BTreeMap<T::AccountId, EpochTerms> {
-        let budgets =
-            Self::null_mechanism_budgets(netuid, miner_budget, local_dividend_budget, root_budget);
+        let budgets = Self::null_mechanism_budgets(netuid, miner_budget, local_dividend_budget);
         let (mut terms_map, inputs) = Self::null_subnet_inputs(netuid);
 
         let mut totals = NullTotals {
@@ -232,26 +228,21 @@ impl<T: Config> Pallet<T> {
         netuid: NetUid,
         miner_budget: AlphaBalance,
         local_dividend_budget: AlphaBalance,
-        root_budget: AlphaBalance,
     ) -> Vec<NullMechanismBudgets> {
-        let rao_emission = miner_budget
-            .saturating_add(local_dividend_budget)
-            .saturating_add(root_budget);
+        let rao_emission = miner_budget.saturating_add(local_dividend_budget);
         let miners = Self::split_emissions(netuid, miner_budget);
         let local_dividends = Self::split_emissions(netuid, local_dividend_budget);
-        let roots = Self::split_emissions(netuid, root_budget);
         miners
             .iter()
             .zip(&local_dividends)
-            .zip(&roots)
             .enumerate()
-            .map(|(index, ((miner, local), root))| {
+            .map(|(index, (miner, local))| {
                 let mecid: u8 = index.try_into().unwrap_or_default();
-                let emission = miner.saturating_add(*local).saturating_add(*root);
+                let emission = miner.saturating_add(*local);
                 NullMechanismBudgets {
                     mecid: MechId::from(mecid),
                     mining: *miner,
-                    dividend: local.saturating_add(*root),
+                    dividend: *local,
                     fallback: miner.saturating_add(*local),
                     // The first mechanism has full weight in an epoch with no emission.
                     weight: U64F64::saturating_from_num(emission).safe_div_or(
