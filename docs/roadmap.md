@@ -7,7 +7,7 @@ Silt starts as a proof-of-work chain so that SILT is spread fairly from zero. It
 | Block | Around | What happens |
 | --- | --- | --- |
 | 0 | December 4, 2026 | Mainnet starts with zero SILT. CPU mining opens to everyone. |
-| 300,000 | December 15, 2026 | The v46 rules switch on. Nodes on older releases stop following the chain. **Upgrade before this block.** |
+| 300,000 | December 15, 2026 | The v46 rules switch on. Nodes on older releases stop following the chain. **Upgrade before this block.** Founding-seat bonds open. |
 | 400,000 | December 19, 2026 | The last mined block. About **100,000 SILT** has been mined in total (400,000 blocks × 0.25 SILT). |
 | 400,001 | right after | The first block of **Silt v2**. Mining never resumes. If v2 isn't live yet, the v47 bridge runs with no block reward until it is. |
 
@@ -15,7 +15,17 @@ The current height is on the [explorer](https://siltapp.io/#explorer). If miners
 
 ## Now: mine with v46
 
+**Why by block 300,000?** At block 300,000 the chain installs the v46 rules on itself, and a node running older software can't follow those rules, so it stops at that block.
+
 v46 is the release everyone should run today. It adds Linux x86-64 builds alongside ARM64, so most PCs and cloud servers can mine. It also adds fixed checkpoints at blocks 61,233, 80,000 and 82,000, so nobody can replace mined history with a private chain. [Mine SILT step by step](join.md)
+
+## Founding seats (from block 300,000)
+
+From block 300,000, anyone can permanently bond 10 SILT on the current chain. Under v46 the bond gives no vote: only the founding validator finalizes blocks. But every bond made under v46 **carries over as a Silt v2 seat at block 400,001**. It starts eligible: it can produce blocks and be drawn for the committee from v2's first block, without waiting through probation or the hourly growth limit. As in v2, the bond is permanent and one account holds at most one seat.
+
+**Why?** Silt v2 is secure because its 150-seat committee is drawn at random from many independent seats. A chain that starts with only a handful of seats has a tiny committee, and a tiny committee is cheap to take over. With 5 seats, an attacker who controls 2 can stall finality and one who controls 4 can finalize anything. Seats can only be added at about 10% an hour, so growing from a handful to 150 seats would take about a day. Founding seats let v2 start with many independent seats from its first block.
+
+**What you need:** 10 SILT of spendable (matured) balance plus a small fee. The bond can never be withdrawn. Step-by-step bonding instructions will be published in the [mining guide](join.md) when bonding opens at block 300,000.
 
 ## At block 400,000: mining ends
 
@@ -64,6 +74,6 @@ The exact checkpoint heights and install steps will be published with v47's sign
 | --- | --- |
 | A miner | Install v46 before block 300,000 and keep mining until 400,000. [Mining guide](join.md) |
 | A SILT holder | Nothing. Your address and balance carry over to Silt v2. |
-| Planning to run a seat | Keep at least 10 SILT plus a little for fees. Seats open in Silt v2. [Seats](silt-consensus.md) |
+| Planning to run a seat | Bond 10 SILT from block 300,000 for a founding seat that carries over to Silt v2. [Founding seats](#founding-seats-from-block-300000) |
 | Planning a subnet | Registration opens in Silt v2. It costs at least 1 SILT, which is burned. Practice on a local network now. [Subnet guide](subnet-guide.md) |
 | Running a Bittensor subnet | Read how subnets, alpha and staking map over. [Bring a Bittensor subnet](bittensor-pilot.md) |

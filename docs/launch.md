@@ -2,6 +2,12 @@
 
 This page is for people who run a Silt mainnet node: an observer that follows the chain, a miner, or a node that serves RPC. To start mining from scratch, follow [Mine SILT](join.md). It covers download, verification and the first sync step by step.
 
+## Use an AI agent
+
+You can have an AI coding agent, such as [Claude Code](https://claude.com/claude-code), walk through running and upgrading your node with you. It can run the commands, read the output and fix problems as they come up. Point it at [siltnetwork.org/llms.txt](https://siltnetwork.org/llms.txt) first. That file lists Silt's key facts and pages in plain text.
+
+**Never paste a seed phrase, password or key file into an agent**, or into any chat. When a step asks for a password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything you paste can be stored or logged.
+
 ## Key facts
 
 | Item | Value |
@@ -20,6 +26,7 @@ This page is for people who run a Silt mainnet node: an observer that follows th
 - **Observer.** Follows and checks the chain and serves RPC on your machine. Start the launcher without `--mine-to`.
 - **Miner.** An observer that also mines until block 400,000. Add `--mine-to ADDRESS`.
 - **Founding validator.** In v46, only the founding validator votes after block 400,001. Joining is closed until a later upgrade. In v46, `--join` and new bonds don't add a voter.
+- **Founding seat.** From block 300,000, any account can permanently bond 10 SILT. It gives no vote under v46, but carries over as an eligible Silt v2 seat at block 400,001. [Founding seats](roadmap.md#founding-seats-from-block-300000)
 
 **Why is joining closed in v46?** An audit found that, with joining open, a single newcomer could stall finality on the current chain permanently. Closing it keeps the handoff safe. Open participation arrives with Silt v2's seats, which were designed for it. [Silt v2 consensus](silt-consensus.md)
 

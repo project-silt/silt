@@ -39,7 +39,7 @@
 <tr>
 <td>300,000</td>
 <td>December 15, 2026</td>
-<td>The v46 rules switch on. Nodes on older releases stop following the chain. <strong>Upgrade before this block.</strong></td>
+<td>The v46 rules switch on. Nodes on older releases stop following the chain. <strong>Upgrade before this block.</strong> Founding-seat bonds open.</td>
 </tr>
 <tr>
 <td>400,000</td>
@@ -55,7 +55,12 @@
 </table>
 <p>The current height is on the <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">explorer</a>. If miners slow down or speed up, difficulty adjusts every 16 blocks to pull the average back to 3 seconds, so the dates move only a little.</p>
 <h2 id="now-mine-with-v46">Now: mine with v46</h2>
+<p><strong>Why by block 300,000?</strong> At block 300,000 the chain installs the v46 rules on itself, and a node running older software can't follow those rules, so it stops at that block.</p>
 <p>v46 is the release everyone should run today. It adds Linux x86-64 builds alongside ARM64, so most PCs and cloud servers can mine. It also adds fixed checkpoints at blocks 61,233, 80,000 and 82,000, so nobody can replace mined history with a private chain. <a href="join.html">Mine SILT step by step</a></p>
+<h2 id="founding-seats-from-block-300000">Founding seats (from block 300,000)</h2>
+<p>From block 300,000, anyone can permanently bond 10 SILT on the current chain. Under v46 the bond gives no vote: only the founding validator finalizes blocks. But every bond made under v46 <strong>carries over as a Silt v2 seat at block 400,001</strong>. It starts eligible: it can produce blocks and be drawn for the committee from v2's first block, without waiting through probation or the hourly growth limit. As in v2, the bond is permanent and one account holds at most one seat.</p>
+<p><strong>Why?</strong> Silt v2 is secure because its 150-seat committee is drawn at random from many independent seats. A chain that starts with only a handful of seats has a tiny committee, and a tiny committee is cheap to take over. With 5 seats, an attacker who controls 2 can stall finality and one who controls 4 can finalize anything. Seats can only be added at about 10% an hour, so growing from a handful to 150 seats would take about a day. Founding seats let v2 start with many independent seats from its first block.</p>
+<p><strong>What you need:</strong> 10 SILT of spendable (matured) balance plus a small fee. The bond can never be withdrawn. Step-by-step bonding instructions will be published in the <a href="join.html">mining guide</a> when bonding opens at block 300,000.</p>
 <h2 id="at-block-400000-mining-ends">At block 400,000: mining ends</h2>
 <p><strong>Why end mining at all?</strong> Proof of work was chosen to hand out the first coins fairly: anyone with a CPU could earn them, with no presale and no founder allocation. It is a poor long-term way to secure a small chain. Whoever rents the most CPU can rewrite recent blocks, and energy goes into hashing instead of useful work. Once enough SILT is spread among many holders, bonded seats can secure the chain more cheaply and give faster, final confirmations.</p>
 <p><strong>Why a fixed height?</strong> Everyone can see exactly when mining ends, from the first block. Nobody can extend mining for their own benefit, and miners can plan around a known end.</p>
@@ -131,7 +136,7 @@
 </tr>
 <tr>
 <td>Planning to run a seat</td>
-<td>Keep at least 10 SILT plus a little for fees. Seats open in Silt v2. <a href="silt-consensus.html">Seats</a></td>
+<td>Bond 10 SILT from block 300,000 for a founding seat that carries over to Silt v2. <a href="#founding-seats-from-block-300000">Founding seats</a></td>
 </tr>
 <tr>
 <td>Planning a subnet</td>
@@ -143,4 +148,4 @@
 </tr>
 </tbody>
 </table>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#timeline">Timeline</a><a href="#now-mine-with-v46">Now: mine with v46</a><a href="#at-block-400000-mining-ends">At block 400,000: mining ends</a><a href="#at-block-400001-silt-v2">At block 400,001: Silt v2</a><a href="#v47-the-safety-release-in-preparation">v47: the safety release (in preparation)</a><a href="#what-this-means-for-you">What this means for you</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#timeline">Timeline</a><a href="#now-mine-with-v46">Now: mine with v46</a><a href="#founding-seats-from-block-300000">Founding seats (from block 300,000)</a><a href="#at-block-400000-mining-ends">At block 400,000: mining ends</a><a href="#at-block-400001-silt-v2">At block 400,001: Silt v2</a><a href="#v47-the-safety-release-in-preparation">v47: the safety release (in preparation)</a><a href="#what-this-means-for-you">What this means for you</a></aside></div></body></html>
