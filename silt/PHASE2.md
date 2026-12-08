@@ -437,3 +437,84 @@ Phase 2B:
   - Real benchmark weights: the weights are hand estimates marked `// Silt: benchmark`.
   - A signed end-to-end trade on a live dev chain: the runtime integration tests cover trades.
   - Linking the node test binary in debug mode, which runs out of memory on the 7.7 GB Docker VM.
+
+## Phase 2C: follow-ups (spec, 2026-12-08)
+
+Lee asked for these after 2B. DESIGN.md still wins wherever there is a conflict.
+
+### C1. Price oracle: no self-trades, TWAP only
+- **Self-trade prevention:**
+  - When a taker would match a resting offer from the same account, the resting offer is
+    cancelled and refunded ("expire maker"), and matching continues. This counts as one crossing.
+  - A self-trade can therefore never happen, so it never reaches the price.
+  - Event: `SelfTradePrevented { taker_offer, cancelled_offer }`.
+  - Stellar instead fails such an operation with `opCROSS_SELF`. Silt cancels the resting offer
+    because orders fill partially.
+- **TWAP accumulator** (Uniswap-v2 style), per netuid:
+  - `PriceCumulative { cum: u128, last_block, last_price }`. The cumulative grows by
+    `last_price × blocks elapsed`, using the last trade price held constant between trades.
+  - A ring of `TwapCheckpoints` keeps one checkpoint every `TwapCheckpointInterval` blocks
+    (300, about 1 h at 12 s), with `TwapCheckpointCount` slots (24, so a 24 h window).
+  - `twap(netuid)` = (cum_now − cum_at_oldest_checkpoint) / blocks between them. It uses the
+    longest window available up to 24 h. With no trade ever it returns 0.
+- **The mid-price fallback is removed.** Book quotes cost nothing to place, so they are
+  trivial to manipulate.
+- `AlphaPriceOracle::alpha_price` returns the TWAP. `last_trade_price` stays for RPC
+  display only.
+- `SubnetMovingPrice` and `SubnetFastMovingPrice` (the EMAs) are deleted. Every remaining
+  user of price reads the TWAP: collateral, gamma (until it is removed), fee slippage (C3)
+  and the RPC.
+- No consensus path may read the spot price or the last trade.
+
+### C2. No price in emissions
+- SILT never goes to subnets (DESIGN.md). The whole SILT block emission goes to
+  `SiltEmissionSink`. The price-based subnet emission shares are deleted:
+  - `get_subnet_block_emissions`, `get_shares` and the flow/EMA share code in
+    `coinbase/subnet_emissions.rs`;
+  - `SubnetTaoFlow` and its EMA and parameters;
+  - the emission-share hyperparameters, admin setters, events and RPC fields, with removed-index
+    markers on the admin calls.
+- **Each subnet's alpha follows its own schedule** (DESIGN.md: halving counted in blocks from
+  the subnet's registration, 21M cap):
+  - `alpha_per_block(netuid) = 1 alpha >> ((now − NetworkRegisteredAt) / 10_500_000)`.
+  - The 10.5M-block halving period is about 4 years at 12 s blocks. 1 alpha × 10.5M × 2 =
+    21M, so the cap follows from the schedule. Integer halving keeps the total just under 21M.
+  - A per-subnet `AlphaMinted` counter (minted, not issuance) hard-caps emission at 21M, so
+    burns and recycles never free up room for new emission.
+  - This replaces the issuance-based halving (`get_block_emission_for_issuance`) for alpha.
+- Whether a subnet emits (subtoken enabled or `start_call`, `SubnetEmissionEnabled`) is
+  unchanged. Blocks before the subnet starts emitting still count toward its halving,
+  because DESIGN.md counts from registration.
+
+### C3. Fees paid by selling alpha into funded bids
+- **When it applies:** in `pallets/transaction-fee` `withdraw_fee`, if the signer's spendable
+  SILT can't cover the fee, the shortfall is raised by selling the signer's alpha into resting
+  bids. This works for an account holding zero SILT.
+- **Which alpha is sold:**
+  1. The call's own netuid and hotkey when the call names them (reuse upstream's call-to-netuid
+     extraction where it still exists): first free alpha on that netuid, then stake at that
+     (hotkey, coldkey).
+  2. Otherwise, the signer's free alpha, taking the netuid with the largest free balance first.
+  - Stake is only sold through the same rules as `unstake_alpha`.
+- **How the sale works:** it is an exact-output taker sale through a new market-interface
+  trait, `FeeMarket::sell_alpha_for_silt(seller, netuid, source, silt_needed, max_crossings,
+  price_floor) -> Result<(alpha_sold, silt_received), _>`, implemented by the order book.
+  - It fills against the best funded bids and never creates a resting offer or takes a deposit.
+  - Self-trade prevention applies.
+  - It takes at most `MaxFeeCrossings` bids (8).
+  - It only fills at or above `price_floor = TWAP × (1 − MaxFeeSlippage)`, with
+    MaxFeeSlippage at 20%. If the TWAP is 0, there is no fee market and the transaction is
+    invalid (`Payment`).
+- **If the bids can't cover the fee:** the transaction is invalid (`InvalidTransaction::Payment`),
+  so the pool drops it, and nothing changes.
+- **What the payer keeps:** any SILT above the fee stays with the payer, and so does the
+  post-dispatch refund (paid in SILT).
+- **Events:** `FeePaidWithAlpha { who, netuid, alpha_sold, silt_received }`.
+- **Validation:** runs in the same transactional context as normal fee withdrawal, so
+  validation and dispatch see the same result.
+- **Nonce rule:** the `CheckNonce` "alpha-only signer" exemption becomes a real path. It must
+  not let an alpha-only signer whose fee sale fails reach dispatch.
+
+### C4. Registration collateral (question)
+- See the 2C report. It is not in DESIGN.md. Until Lee decides, it stays as it is but reads
+  the TWAP.
