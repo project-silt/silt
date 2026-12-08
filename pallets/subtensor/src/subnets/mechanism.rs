@@ -8,8 +8,6 @@ use safe_math::*;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, MechId, NetUid, NetUidStorageIndex};
 
-pub type LeaseId = u32;
-
 pub type CurrencyOf<T> = <T as Config>::Currency;
 
 pub type BalanceOf<T> =

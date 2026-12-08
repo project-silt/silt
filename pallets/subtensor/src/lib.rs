@@ -348,7 +348,6 @@ pub mod pallet {
     use crate::staking::lock::LockState;
     use crate::subnets::dissolution::DissolveCleanupStatus;
     use crate::subnets::emission_weights::{EmissionWeightsVec, GammaEmission};
-    use crate::subnets::leasing::{LeaseId, SubnetLeaseOf};
     use crate::subnets::subnet::NetworkRegistrationInfo;
     use crate::weights::WeightInfo;
     use crate::{
@@ -2620,12 +2619,6 @@ pub mod pallet {
         DefaultSubnetEmissionWeights<T>,
     >;
 
-    /// MAP ( netuid ) --> true when the subnet was registered through a lease. Persists after
-    /// the lease ends; such subnets may not lower their owner cut below the launch default.
-    #[pallet::storage]
-    pub type SubnetCreatedViaLease<T: Config> =
-        StorageMap<_, Identity, NetUid, bool, ValueQuery, DefaultFalse<T>>;
-
     /// ITEM( network_rate_limit )
     #[pallet::storage]
     pub type NetworkRateLimit<T> = StorageValue<_, u64, ValueQuery, DefaultNetworkRateLimit<T>>;
@@ -3933,52 +3926,6 @@ pub mod pallet {
         ValueQuery,
     >;
 
-    // Subnet Leasing
-    /// MAP ( lease_id ) --> subnet lease | The subnet lease for a given lease id.
-    #[pallet::storage]
-    pub type SubnetLeases<T: Config> =
-        StorageMap<_, Twox64Concat, LeaseId, SubnetLeaseOf<T>, OptionQuery>;
-
-    /// Internal settlement marker: a formally terminated lease's residual payout hotkey.
-    /// Kept only while a contributor debt or residual stake remains; the frozen lease layout is unchanged.
-    #[pallet::storage]
-    pub type SubnetLeaseTerminationHotkey<T: Config> =
-        StorageMap<_, Twox64Concat, LeaseId, T::AccountId, OptionQuery>;
-
-    /// DMAP ( lease_id, contributor ) --> shares | The shares of a contributor for a given lease.
-    #[pallet::storage]
-    pub type SubnetLeaseShares<T: Config> =
-        StorageDoubleMap<_, Twox64Concat, LeaseId, Identity, T::AccountId, U64F64, ValueQuery>;
-
-    /// MAP ( netuid ) --> lease_id | The lease id for a given netuid.
-    #[pallet::storage]
-    pub type SubnetUidToLeaseId<T: Config> =
-        StorageMap<_, Twox64Concat, NetUid, LeaseId, OptionQuery>;
-
-    /// ITEM ( next_lease_id ) | The next lease id.
-    #[pallet::storage]
-    pub type NextSubnetLeaseId<T: Config> = StorageValue<_, LeaseId, ValueQuery, ConstU32<0>>;
-
-    /// MAP ( lease_id ) --> accumulated_dividends | The accumulated dividends for a given lease that needs to be distributed.
-    #[pallet::storage]
-    pub type AccumulatedLeaseDividends<T: Config> =
-        StorageMap<_, Twox64Concat, LeaseId, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
-
-    /// DMAP ( lease_id, contributor ) --> alpha | A contributor's dividend slices that could not
-    /// be transferred yet. The alpha stays in the lease position and is retried, for that
-    /// contributor only, at the next distribution.
-    #[pallet::storage]
-    pub type SubnetLeaseUnpaidDividends<T: Config> = StorageDoubleMap<
-        _,
-        Twox64Concat,
-        LeaseId,
-        Identity,
-        T::AccountId,
-        AlphaBalance,
-        ValueQuery,
-        DefaultZeroAlpha<T>,
-    >;
-
     /// ITEM ( CommitRevealWeightsVersion )
     #[pallet::storage]
     pub type CommitRevealWeightsVersion<T> =
@@ -4630,29 +4577,11 @@ pub enum RateLimitKey<AccountId> {
 }
 
 pub trait ProxyInterface<AccountId> {
-    fn add_lease_beneficiary_proxy(beneficiary: &AccountId, lease: &AccountId) -> DispatchResult;
-    fn remove_lease_beneficiary_proxy(beneficiary: &AccountId, lease: &AccountId)
-    -> DispatchResult;
     /// Whether `delegator` already holds any proxy grants (including reserved deposit).
     fn has_delegator_proxies(delegator: &AccountId) -> bool;
-    /// Whether the exact zero-delay lease-beneficiary grant is still installed.
-    fn has_lease_beneficiary_proxy(lease: &AccountId, beneficiary: &AccountId) -> bool;
 }
 
 impl<T> ProxyInterface<T> for () {
-    fn add_lease_beneficiary_proxy(_: &T, _: &T) -> DispatchResult {
-        Ok(())
-    }
-
-    fn remove_lease_beneficiary_proxy(_: &T, _: &T) -> DispatchResult {
-        Ok(())
-    }
-
-    fn has_lease_beneficiary_proxy(_: &T, _: &T) -> bool {
-        // No-op backends accept grants without storing them; the explicit marker tracks termination.
-        true
-    }
-
     fn has_delegator_proxies(_: &T) -> bool {
         false
     }

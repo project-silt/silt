@@ -223,24 +223,8 @@ mod errors {
         SameNetuid,
         /// The caller does not have enough TAO balance for the operation.
         InsufficientTaoBalance,
-        /// Invalid lease beneficiary to register the leased network.
-        InvalidLeaseBeneficiary,
-        /// Lease cannot end in the past.
-        LeaseCannotEndInThePast,
-        /// Couldn't find the lease netuid.
-        LeaseNetuidNotFound,
-        /// Lease does not exist.
-        LeaseDoesNotExist,
-        /// Lease has no end block.
-        LeaseHasNoEndBlock,
-        /// Lease has not ended.
-        LeaseHasNotEnded,
         /// An overflow occurred.
         Overflow,
-        /// Beneficiary does not own hotkey.
-        BeneficiaryDoesNotOwnHotkey,
-        /// Expected beneficiary origin.
-        ExpectedBeneficiaryOrigin,
         /// Admin operation is prohibited during the protected weights window
         AdminActionProhibitedDuringWeightsWindow,
         /// Symbol does not exist.
@@ -440,10 +424,6 @@ mod errors {
         /// `set_subnet_emission_weights`: the owner cut (slot 2) may be at most 33% of
         /// emission.
         OwnerEmissionAboveMaximum,
-        /// `set_subnet_emission_weights`: this subnet was created through a lease, so its
-        /// owner cut (slot 2) may not drop below the launch default (18%) and squeeze lease
-        /// dividends. Root is bound by this rule too.
-        LeasedSubnetOwnerCutBelowMinimum,
         /// `set_subnet_emission_weights`: the validator share (slot 3) may be at most 50% of
         /// emission.
         ValidatorEmissionAboveMaximum,
@@ -502,8 +482,6 @@ mod errors {
         GammaEmissionTargetNotWhitelisted,
         /// `set_subnet_emission_weights_v2`: a split may have at most 16 gamma shares.
         TooManyGammaShares,
-        /// `set_subnet_emission_weights_v2`: a subnet under a lease may not have gamma shares.
-        GammaEmissionNotSettableOnLeasedSubnet,
         /// The hotkey has no service on this subnet.
         ServiceDoesNotExist,
         /// The signer is not the validator's delegate for this exact mechanism.

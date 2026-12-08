@@ -1797,29 +1797,6 @@ impl<T: Config> Pallet<T> {
         )
     }
 
-    /// Transfer a lease's lock after subnet ownership has moved away from its synthetic
-    /// coldkey. The owner transition has already rolled the aggregate buckets, so
-    /// roll the source lock under its actual current role. The beneficiary consents to receive
-    /// locked alpha by signing `terminate_lease`, so the account-level unsolicited-transfer
-    /// preference does not apply to this protocol hand-over.
-    pub(crate) fn transfer_former_owner_lock_with_consent(
-        origin_coldkey: &T::AccountId,
-        destination_coldkey: &T::AccountId,
-        destination_hotkey: &T::AccountId,
-        netuid: NetUid,
-        amount: AlphaBalance,
-    ) -> DispatchResult {
-        Self::transfer_lock_with_policy(
-            origin_coldkey,
-            destination_coldkey,
-            destination_hotkey,
-            netuid,
-            amount,
-            None,
-            true,
-        )
-    }
-
     fn transfer_lock_with_policy(
         origin_coldkey: &T::AccountId,
         destination_coldkey: &T::AccountId,

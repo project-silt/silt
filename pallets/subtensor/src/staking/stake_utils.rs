@@ -13,13 +13,6 @@ use substrate_fixed::types::{I64F64, I96F32, U64F64, U96F32};
 use subtensor_runtime_common::{AlphaBalance, AuthorshipInfo, NetUid, TaoBalance, Token};
 use subtensor_swap_interface::{Order, SwapHandler, SwapResult};
 
-#[derive(Clone, Copy)]
-enum StakeTransferPurpose {
-    User,
-    LeaseDividend,
-    LeaseHandover,
-}
-
 impl<T: Config> Pallet<T> {
     /// Retrieves the total alpha issuance for a given subnet.
     ///
@@ -1450,49 +1443,6 @@ impl<T: Config> Pallet<T> {
             destination_hotkey,
             netuid,
             alpha,
-            StakeTransferPurpose::User,
-        )
-    }
-
-    /// Protocol hand-over of a former subnet owner's position. The signed lease beneficiary
-    /// consents to receiving its lock.
-    pub(crate) fn transfer_former_owner_stake_within_subnet(
-        origin_coldkey: &T::AccountId,
-        origin_hotkey: &T::AccountId,
-        destination_coldkey: &T::AccountId,
-        destination_hotkey: &T::AccountId,
-        netuid: NetUid,
-        alpha: AlphaBalance,
-    ) -> Result<TaoBalance, DispatchError> {
-        Self::transfer_stake_within_subnet_impl(
-            origin_coldkey,
-            origin_hotkey,
-            destination_coldkey,
-            destination_hotkey,
-            netuid,
-            alpha,
-            StakeTransferPurpose::LeaseHandover,
-        )
-    }
-
-    /// Pay an ended lease's contributor entitlement without the user transfer minimum.
-    /// Lock preferences and the exact funded debit remain enforced.
-    pub(crate) fn transfer_lease_dividend_within_subnet(
-        origin_coldkey: &T::AccountId,
-        origin_hotkey: &T::AccountId,
-        destination_coldkey: &T::AccountId,
-        destination_hotkey: &T::AccountId,
-        netuid: NetUid,
-        alpha: AlphaBalance,
-    ) -> Result<TaoBalance, DispatchError> {
-        Self::transfer_stake_within_subnet_impl(
-            origin_coldkey,
-            origin_hotkey,
-            destination_coldkey,
-            destination_hotkey,
-            netuid,
-            alpha,
-            StakeTransferPurpose::LeaseDividend,
         )
     }
 
@@ -1503,7 +1453,6 @@ impl<T: Config> Pallet<T> {
         destination_hotkey: &T::AccountId,
         netuid: NetUid,
         alpha: AlphaBalance,
-        purpose: StakeTransferPurpose,
     ) -> Result<TaoBalance, DispatchError> {
         // Root stake moves claimant base on both hotkeys: settle queued basket deposits
         // on each side first (see `stake_into_subnet` / `unstake_from_subnet`).
@@ -1521,23 +1470,13 @@ impl<T: Config> Pallet<T> {
         // The lock must follow the stake to the destination hotkey, otherwise a
         // hotkey-changing transfer would leave the recipient's lock and conviction
         // stranded on the origin hotkey.
-        if matches!(purpose, StakeTransferPurpose::LeaseHandover) {
-            Self::transfer_former_owner_lock_with_consent(
-                origin_coldkey,
-                destination_coldkey,
-                destination_hotkey,
-                netuid,
-                alpha,
-            )?;
-        } else {
-            Self::transfer_lock(
-                origin_coldkey,
-                destination_coldkey,
-                destination_hotkey,
-                netuid,
-                alpha,
-            )?;
-        }
+        Self::transfer_lock(
+            origin_coldkey,
+            destination_coldkey,
+            destination_hotkey,
+            netuid,
+            alpha,
+        )?;
 
         // Decrease alpha on origin keys. The destination is credited only with what was
         // really debited; a transfer that cannot debit the full amount is refused so that
@@ -1587,11 +1526,8 @@ impl<T: Config> Pallet<T> {
             .saturating_to_num::<u64>()
             .into();
 
-        // Final lease dividends and residual handovers must preserve every positive unit.
-        // Ordinary user transfers retain their minimum.
         ensure!(
-            !matches!(purpose, StakeTransferPurpose::User)
-                || tao_equivalent >= DefaultMinTransfer::<T>::get(),
+            tao_equivalent >= DefaultMinTransfer::<T>::get(),
             Error::<T>::AmountTooLow
         );
 

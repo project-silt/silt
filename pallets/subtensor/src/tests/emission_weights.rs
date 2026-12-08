@@ -237,7 +237,6 @@ fn test_default_vector_tracks_initial_owner_cut() {
         assert_eq!(weights[2], owner);
         assert_eq!(weights[3], (ONE - owner) / 2);
         assert_eq!(sum(&weights), ONE as u128);
-        assert_eq!(SubtensorModule::leased_subnet_min_owner_emission(), owner);
 
         let netuid = new_subnet();
         assert_eq!(
@@ -508,41 +507,6 @@ fn test_set_rejects_vector_not_summing_to_one() {
             SubtensorModule::do_set_subnet_emission_weights(netuid, vec![VALIDATOR], vec![pct(40)]),
             Error::<Test>::EmissionWeightsDoNotSumToOne
         );
-    });
-}
-
-#[test]
-fn test_set_enforces_leased_subnet_owner_floor() {
-    new_test_ext(1).execute_with(|| {
-        InitialSubnetOwnerCut::set(11_796); // mainnet 18%
-        let netuid = new_subnet();
-        let floor = SubtensorModule::leased_subnet_min_owner_emission();
-        assert!(floor > 0);
-
-        // Not lease-created: owner may drop to zero.
-        let (uids, values) = full_vector(0, pct(50));
-        assert_ok!(SubtensorModule::do_set_subnet_emission_weights(
-            netuid,
-            uids.clone(),
-            values.clone()
-        ));
-
-        // Lease-created: the owner slot may not fall below the launch default.
-        SubnetCreatedViaLease::<Test>::insert(netuid, true);
-        assert_noop!(
-            SubtensorModule::do_set_subnet_emission_weights(netuid, uids, values),
-            Error::<Test>::LeasedSubnetOwnerCutBelowMinimum
-        );
-        let (uids, values) = full_vector(floor - 1, pct(45));
-        assert_noop!(
-            SubtensorModule::do_set_subnet_emission_weights(netuid, uids, values),
-            Error::<Test>::LeasedSubnetOwnerCutBelowMinimum
-        );
-        let (uids, values) = full_vector(floor, pct(45));
-        assert_ok!(SubtensorModule::do_set_subnet_emission_weights(
-            netuid, uids, values
-        ));
-        InitialSubnetOwnerCut::set(0);
     });
 }
 
@@ -941,7 +905,6 @@ fn test_emission_weights_info_reports_vector_and_root_shares() {
             epsilon = 1e-9
         );
         assert_eq!(info.root_share, info.root_baseline_share);
-        assert!(!info.created_via_lease);
 
         // Capped: the baseline overtakes V, root_share reports the slot.
         fund_root_and_issuance(netuid, 1_000_000_000 * TAO, 1_000_000 * TAO);
@@ -967,9 +930,6 @@ fn test_emission_weights_view_matches_per_netuid_helpers() {
             view.weights,
             SubtensorModule::get_subnet_emission_weights(netuid)
         );
-        assert!(!view.created_via_lease);
-        SubnetCreatedViaLease::<Test>::insert(netuid, true);
-        assert!(SubtensorModule::read_subnet_emission_weights_view(netuid).created_via_lease);
     });
 }
 
@@ -1473,8 +1433,7 @@ fn test_migration_seeds_from_legacy_owner_cut_state() {
         InitialSubnetOwnerCut::set(11_796); // mainnet 18% → V0 = 41%
         let enabled = NetUid::from(1);
         let disabled = NetUid::from(2);
-        let leased = NetUid::from(3);
-        for netuid in [enabled, disabled, leased] {
+        for netuid in [enabled, disabled] {
             add_network(netuid, 1, 0);
             // Wipe whatever registration seeded so the migration is observable.
             SubnetEmissionWeights::<Test>::remove(netuid);
@@ -1486,7 +1445,6 @@ fn test_migration_seeds_from_legacy_owner_cut_state() {
         SubnetAlphaOut::<Test>::insert(disabled, AlphaBalance::from(2_000_000 * TAO));
         SubnetOwnerCut::<Test>::put(11_796u16);
         OwnerCutEnabled::<Test>::insert(disabled, false);
-        SubnetUidToLeaseId::<Test>::insert(leased, 0u32);
         assert!(!HasMigrationRun::<Test>::get(MIGRATION_NAME.to_vec()));
 
         let weight = migrate_seed_subnet_emission_weights::<Test>();
@@ -1517,7 +1475,7 @@ fn test_migration_seeds_from_legacy_owner_cut_state() {
             SubtensorModule::default_validator_emission(),
         );
         assert_abs_diff_eq!(v0.to_num::<f64>(), 0.41, epsilon = 1e-4);
-        for netuid in [enabled, disabled, leased] {
+        for netuid in [enabled, disabled] {
             let root_prop = SubtensorModule::root_proportion(netuid);
             assert!(root_prop > U96F32::saturating_from_num(0));
             assert!(!SubtensorModule::is_root_emission_share_capped(netuid));
@@ -1537,13 +1495,11 @@ fn test_migration_seeds_from_legacy_owner_cut_state() {
                 < SubtensorModule::emission_weight_to_fixed(ONE / 2)
                     * SubtensorModule::root_proportion(disabled)
         );
-        assert!(SubtensorModule::get_subnet_created_via_lease(leased));
-        assert!(!SubtensorModule::get_subnet_created_via_lease(enabled));
         assert!(!SubnetEmissionWeights::<Test>::contains_key(NetUid::ROOT));
 
         // The accrued owner cut is seeded to the legacy refund deduction
         // (issuance × global cut), independent of OwnerCutEnabled.
-        for netuid in [enabled, disabled, leased] {
+        for netuid in [enabled, disabled] {
             let issuance = SubtensorModule::get_alpha_issuance(netuid).to_u64();
             let expected = (issuance as u128 * 11_796 / u16::MAX as u128) as u64;
             assert_eq!(
@@ -1903,41 +1859,25 @@ fn test_dissolution_clears_emission_weight_state_and_reuse_starts_clean() {
         assert_ok!(SubtensorModule::do_set_subnet_emission_weights(
             netuid, uids, values
         ));
-        SubnetCreatedViaLease::<Test>::insert(netuid, true);
         SubnetOwnerCutAccrued::<Test>::insert(netuid, AlphaBalance::from(123_u64));
 
         assert_ok!(SubtensorModule::do_dissolve_network(netuid));
         run_block_idle();
 
         assert!(!SubnetEmissionWeights::<Test>::contains_key(netuid));
-        assert!(!SubnetCreatedViaLease::<Test>::contains_key(netuid));
         assert!(!SubnetOwnerCutAccrued::<Test>::contains_key(netuid));
 
-        // A plain registration reusing the netuid is not bound by the old lease.
+        // A registration reusing the netuid starts clean.
         let reused = add_dynamic_network(&U256::from(5), &U256::from(6));
         assert_eq!(reused, netuid, "test expects the freed netuid to be reused");
-        assert!(!SubtensorModule::get_subnet_created_via_lease(reused));
         assert_eq!(SubnetOwnerCutAccrued::<Test>::get(reused).to_u64(), 0);
         assert_eq!(
             SubtensorModule::get_subnet_emission_weights(reused),
             SubtensorModule::default_emission_weights()
         );
-        // ... so it may lower its owner cut below the lease floor.
         let (uids, values) = full_vector(pct(5), pct(45));
         assert_ok!(SubtensorModule::do_set_subnet_emission_weights(
             reused, uids, values
         ));
-    });
-}
-
-#[test]
-fn test_registration_seed_clears_stale_lease_marker_even_without_cleanup() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(7);
-        SubnetCreatedViaLease::<Test>::insert(netuid, true);
-        SubnetOwnerCutAccrued::<Test>::insert(netuid, AlphaBalance::from(9_u64));
-        SubtensorModule::seed_subnet_emission_weights(netuid);
-        assert!(!SubtensorModule::get_subnet_created_via_lease(netuid));
-        assert_eq!(SubnetOwnerCutAccrued::<Test>::get(netuid).to_u64(), 0);
     });
 }

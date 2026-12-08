@@ -595,27 +595,6 @@ fn registration_refused_after_the_prune_search_keeps_the_declaration() {
     });
 }
 
-// -------------------------------------------------------- terminate_lease ---
-
-#[test]
-fn refused_terminate_lease_pays_its_prechecks() {
-    new_test_ext(1).execute_with(|| {
-        let actual = failed_weight(
-            SubtensorModule::terminate_lease(
-                RuntimeOrigin::signed(U256::from(1)),
-                0,
-                U256::from(2),
-            ),
-            Error::<Test>::LeaseDoesNotExist,
-        );
-        assert_eq!(
-            actual,
-            <Test as frame_system::Config>::DbWeight::get().reads(3)
-        );
-        assert!(actual.all_lt(SubtensorModule::terminate_lease_declared_weight()));
-    });
-}
-
 // ------------------------------------------------------------------ smoke ---
 
 /// The success path is unchanged: a root-registered validator's fund still reports its

@@ -815,7 +815,6 @@ fn test_disassociate_hotkey_refuses_while_in_use() {
         |hot, cold, netuid| HotkeyRoot::<Test>::insert(netuid, hot, cold),
         |hot, cold, netuid| HotkeySuccessor::<Test>::insert(netuid, hot, cold),
         |hot, _, netuid| VotingPower::<Test>::insert(netuid, hot, 1),
-        |hot, _, _| SubnetLeaseTerminationHotkey::<Test>::insert(0, hot),
         |hot, _, netuid| SubnetOwnerHotkey::<Test>::insert(netuid, hot),
         |hot, cold, netuid| GammaDeposits::<Test>::insert(netuid, hot, deposit(cold)),
         |hot, _, netuid| {

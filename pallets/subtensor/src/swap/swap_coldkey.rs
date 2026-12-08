@@ -6,7 +6,6 @@ use frame_support::weights::Weight;
 
 use super::*;
 use crate::migrations::migrate_alpha_v2::retired::Alpha;
-use crate::subnets::leasing::LeaseId;
 use crate::weights::WeightInfo;
 use sp_core::Get;
 use sp_runtime::{Saturating, traits::Hash};
@@ -1014,12 +1013,6 @@ impl<T: Config> Pallet<T> {
                     IdentitiesV2::<T>::insert(new_coldkey.clone(), identity);
                 }
 
-                // Lease rows outlive `NetworksAdded` while a dissolved subnet awaits cleanup,
-                // so discover them through the lease index rather than the active-subnet list.
-                for (_, lease_id) in SubnetUidToLeaseId::<T>::iter() {
-                    Self::transfer_coldkey_lease(lease_id, old_coldkey, new_coldkey)?;
-                }
-
                 // Move stake by the coldkey's actual positions (not every subnet × every
                 // hotkey), then the per-subnet ownership, auto-stake, collateral and gamma
                 // state.
@@ -1084,50 +1077,6 @@ impl<T: Config> Pallet<T> {
                 Err(e) => TransactionOutcome::Rollback(Err(e)),
             }
         })
-    }
-
-    /// Move lease entitlements alongside the subnet's other coldkey-owned state.
-    /// Called inside the swap transaction so proxy failures roll back the swap.
-    fn transfer_coldkey_lease(
-        lease_id: LeaseId,
-        old_coldkey: &T::AccountId,
-        new_coldkey: &T::AccountId,
-    ) -> DispatchResult {
-        if SubnetLeaseShares::<T>::contains_key(lease_id, old_coldkey) {
-            let share = SubnetLeaseShares::<T>::take(lease_id, old_coldkey);
-            SubnetLeaseShares::<T>::try_mutate(lease_id, new_coldkey, |destination| {
-                *destination = destination
-                    .checked_add(share)
-                    .ok_or(sp_runtime::ArithmeticError::Overflow)?;
-                Ok::<(), DispatchError>(())
-            })?;
-        }
-        if SubnetLeaseUnpaidDividends::<T>::contains_key(lease_id, old_coldkey) {
-            let unpaid = SubnetLeaseUnpaidDividends::<T>::take(lease_id, old_coldkey);
-            SubnetLeaseUnpaidDividends::<T>::try_mutate(lease_id, new_coldkey, |destination| {
-                let sum = u64::from(*destination)
-                    .checked_add(u64::from(unpaid))
-                    .ok_or(sp_runtime::ArithmeticError::Overflow)?;
-                *destination = AlphaBalance::from(sum);
-                Ok::<(), DispatchError>(())
-            })?;
-        }
-
-        let mut lease = SubnetLeases::<T>::get(lease_id).ok_or(Error::<T>::LeaseDoesNotExist)?;
-        if lease.beneficiary != *old_coldkey || old_coldkey == new_coldkey {
-            return Ok(());
-        }
-
-        // A lease already handed over (terminated with deferred dividends still owed) has
-        // no beneficiary proxy any more; only the record's beneficiary follows the coldkey.
-        let handed_over = Self::lease_has_terminated(lease_id, &lease);
-        if !handed_over {
-            T::ProxyInterface::remove_lease_beneficiary_proxy(&lease.coldkey, old_coldkey)?;
-            T::ProxyInterface::add_lease_beneficiary_proxy(&lease.coldkey, new_coldkey)?;
-        }
-        lease.beneficiary = new_coldkey.clone();
-        SubnetLeases::<T>::insert(lease_id, lease);
-        Ok(())
     }
 
     /// Charges the swap cost from the coldkey's account and recycles the tokens.
