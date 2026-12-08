@@ -515,6 +515,27 @@ pub fn subsidy(height: u32) -> u64 {
     }
     INITIAL_SUBSIDY.checked_shr((height - 1) / ERA).unwrap_or(0)
 }
+/// SILT minted for the block at `height`. With `no-bridge-subsidy`, blocks
+/// after the last mined block mint nothing: the founder-only finality bridge
+/// keeps supply at the mined total until a later runtime (Silt v2) replaces it.
+pub fn block_subsidy(height: u32) -> u64 {
+    if cfg!(feature = "no-bridge-subsidy") && height > LAST_SUBSIDIZED {
+        return 0;
+    }
+    subsidy(height)
+}
+
+/// SILT minted through `height` under [`block_subsidy`].
+pub fn supply_through(height: u32) -> u64 {
+    if cfg!(feature = "no-bridge-subsidy") {
+        return issued_through(height.min(LAST_SUBSIDIZED));
+    }
+    issued_through(height)
+}
+
+/// The last mined mainnet block. Only `no-bridge-subsidy` builds use it.
+pub const LAST_SUBSIDIZED: u32 = 400_000;
+
 pub fn issued_through(height: u32) -> u64 {
     let mut remaining = height;
     let mut reward = INITIAL_SUBSIDY;
@@ -1133,7 +1154,7 @@ fn settle_staking_block(
         }
         TerminalPow::<Runtime>::put(parent);
     }
-    let reward = subsidy(height);
+    let reward = block_subsidy(height);
     pay(
         reward.checked_add(fees).ok_or("staking payout overflow")?,
         height,
@@ -1155,7 +1176,7 @@ fn finish_ledger(spec: &Genesis, height: u32) -> Result<(), String> {
 fn audit(height: u32) -> Result<(), String> {
     let pow = PowIssued::<Runtime>::get();
     let pos = PosIssued::<Runtime>::get();
-    if pow.checked_add(pos) != Some(issued_through(height)) {
+    if pow.checked_add(pos) != Some(supply_through(height)) {
         return Err("issuance disagrees with the subsidy schedule".into());
     }
     if TerminalPow::<Runtime>::exists() {
@@ -1180,7 +1201,7 @@ fn audit(height: u32) -> Result<(), String> {
     };
     #[cfg(feature = "private-scp-v39")]
     let economic_custody = economic_custody + sdk::scp::custody();
-    if holdings + economic_custody != u128::from(issued_through(height)) {
+    if holdings + economic_custody != u128::from(supply_through(height)) {
         return Err("balances and issuance disagree".into());
     }
     Ok(())
@@ -1865,6 +1886,19 @@ mod tests {
             INITIAL_SUBSIDY * u64::from(ERA) + INITIAL_SUBSIDY / 2
         );
         assert_eq!(issued_through(u32::MAX), 20_999_999_454_000_000);
+    }
+
+    #[test]
+    fn bridge_subsidy_stops_after_the_last_mined_block_only_when_enabled() {
+        assert_eq!(block_subsidy(LAST_SUBSIDIZED), INITIAL_SUBSIDY);
+        assert_eq!(supply_through(LAST_SUBSIDIZED), 100_000_000_000_000);
+        if cfg!(feature = "no-bridge-subsidy") {
+            assert_eq!(block_subsidy(LAST_SUBSIDIZED + 1), 0);
+            assert_eq!(supply_through(LAST_SUBSIDIZED + 1_000_000), supply_through(LAST_SUBSIDIZED));
+        } else {
+            assert_eq!(block_subsidy(LAST_SUBSIDIZED + 1), INITIAL_SUBSIDY);
+            assert_eq!(supply_through(LAST_SUBSIDIZED + 1), issued_through(LAST_SUBSIDIZED + 1));
+        }
     }
 
     #[cfg(not(feature = "sdk"))]

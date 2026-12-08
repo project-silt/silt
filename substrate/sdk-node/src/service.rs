@@ -17,6 +17,15 @@ pub type Client = sc_service::TFullClient<
     sc_executor::WasmExecutor<sp_io::SubstrateHostFunctions>,
 >;
 pub type Pool = sc_transaction_pool::TransactionPoolHandle<Block>;
+pub type Backend = sc_service::TFullBackend<Block>;
+
+/// Open the client and database without networking, for offline maintenance.
+pub fn open(config: &Configuration) -> Result<(Arc<Client>, Arc<Backend>, TaskManager), Error> {
+    let executor = sc_service::new_wasm_executor::<sp_io::SubstrateHostFunctions>(&config.executor);
+    let (client, backend, _, tasks) =
+        sc_service::new_full_parts::<Block, RuntimeApi, _>(config, None, executor, vec![])?;
+    Ok((Arc::new(client), backend, tasks))
+}
 
 pub fn run(
     config: Configuration,

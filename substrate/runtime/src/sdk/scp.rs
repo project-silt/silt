@@ -285,7 +285,7 @@ pub(super) fn settle(
             ScpPaid::put((height,credits));
         }
     }
-    let reward = subsidy(height);
+    let reward = block_subsidy(height);
     ScpRewardEscrow::put((
         height,
         reward.checked_add(fees).ok_or("SCP reward overflow")?,

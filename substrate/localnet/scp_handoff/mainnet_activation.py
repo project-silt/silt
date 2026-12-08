@@ -11,7 +11,7 @@ GENESIS = "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b"
 FOUNDING_WASM = "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc"
 FIRST_LEGACY_ELECTION = 371_200
 # Mainnet launch release: v45 consensus with closed SCP admission.
-MAINNET_SCP_SPEC = 46
+MAINNET_SCP_SPEC = 47
 
 
 def prepare(build, history, founding, bridge_height):
