@@ -87,7 +87,6 @@ pub trait WeightInfo {
 	}
 	fn sudo_set_coldkey_swap_announcement_delay() -> Weight;
 	fn sudo_set_coldkey_swap_reannouncement_delay() -> Weight;
-	fn sudo_set_dissolve_network_schedule_duration() -> Weight;
 	fn sudo_set_toggle_transfer() -> Weight;
 	fn sudo_set_subnet_moving_alpha() -> Weight;
 	fn sudo_set_ema_price_halving_period() -> Weight;
@@ -128,10 +127,6 @@ pub trait WeightInfo {
 	fn sudo_set_adjustment_alpha() -> Weight;
 	fn sudo_set_network_pow_registration_allowed() -> Weight;
 	fn sudo_set_subnet_owner_cut() -> Weight;
-	fn sudo_set_network_rate_limit() -> Weight;
-	fn sudo_set_network_immunity_period() -> Weight;
-	fn sudo_set_network_min_lock_cost() -> Weight;
-	fn sudo_set_subnet_limit() -> Weight;
 	fn sudo_set_lock_reduction_interval() -> Weight;
 	fn sudo_set_recycle_or_burn() -> Weight;
 	fn sudo_set_ck_burn() -> Weight;
@@ -925,16 +920,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		Weight::from_parts(5_760_000, 0)
 			.saturating_add(T::DbWeight::get().writes(1_u64))
 	}
-	/// Storage: `SubtensorModule::DissolveNetworkScheduleDuration` (r:0 w:1)
-	/// Proof: `SubtensorModule::DissolveNetworkScheduleDuration` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_dissolve_network_schedule_duration() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 5_240_000 picoseconds.
-		Weight::from_parts(5_660_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
 	/// Storage: `SubtensorModule::Tempo` (r:1 w:0)
 	/// Proof: `SubtensorModule::Tempo` (`max_values`: None, `max_size`: None, mode: `Measured`)
 	/// Storage: `SubtensorModule::PendingEpochAt` (r:1 w:0)
@@ -1208,46 +1193,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		//  Estimated: `0`
 		// Minimum execution time: 3_996_000 picoseconds.
 		Weight::from_parts(4_416_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetworkRateLimit` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetworkRateLimit` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_network_rate_limit() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_996_000 picoseconds.
-		Weight::from_parts(4_267_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetworkImmunityPeriod` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetworkImmunityPeriod` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_network_immunity_period() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_996_000 picoseconds.
-		Weight::from_parts(4_347_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetworkMinLockCost` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetworkMinLockCost` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_network_min_lock_cost() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_896_000 picoseconds.
-		Weight::from_parts(4_166_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::SubnetLimit` (r:0 w:1)
-	/// Proof: `SubtensorModule::SubnetLimit` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_subnet_limit() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_896_000 picoseconds.
-		Weight::from_parts(4_246_000, 0)
 			.saturating_add(T::DbWeight::get().writes(1_u64))
 	}
 	/// Storage: `SubtensorModule::NetworkLockReductionInterval` (r:0 w:1)
@@ -2331,16 +2276,6 @@ impl WeightInfo for () {
 		Weight::from_parts(5_760_000, 0)
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
 	}
-	/// Storage: `SubtensorModule::DissolveNetworkScheduleDuration` (r:0 w:1)
-	/// Proof: `SubtensorModule::DissolveNetworkScheduleDuration` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_dissolve_network_schedule_duration() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 5_240_000 picoseconds.
-		Weight::from_parts(5_660_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
 	/// Storage: `SubtensorModule::Tempo` (r:1 w:0)
 	/// Proof: `SubtensorModule::Tempo` (`max_values`: None, `max_size`: None, mode: `Measured`)
 	/// Storage: `SubtensorModule::PendingEpochAt` (r:1 w:0)
@@ -2614,46 +2549,6 @@ impl WeightInfo for () {
 		//  Estimated: `0`
 		// Minimum execution time: 3_996_000 picoseconds.
 		Weight::from_parts(4_416_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetworkRateLimit` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetworkRateLimit` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_network_rate_limit() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_996_000 picoseconds.
-		Weight::from_parts(4_267_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetworkImmunityPeriod` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetworkImmunityPeriod` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_network_immunity_period() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_996_000 picoseconds.
-		Weight::from_parts(4_347_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetworkMinLockCost` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetworkMinLockCost` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_network_min_lock_cost() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_896_000 picoseconds.
-		Weight::from_parts(4_166_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::SubnetLimit` (r:0 w:1)
-	/// Proof: `SubtensorModule::SubnetLimit` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_subnet_limit() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_896_000 picoseconds.
-		Weight::from_parts(4_246_000, 0)
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
 	}
 	/// Storage: `SubtensorModule::NetworkLockReductionInterval` (r:0 w:1)

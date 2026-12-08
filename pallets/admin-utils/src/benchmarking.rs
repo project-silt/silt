@@ -700,12 +700,6 @@ mod benchmarks {
     }
 
     #[benchmark]
-    fn sudo_set_dissolve_network_schedule_duration() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 100u32.into());
-    }
-
-    #[benchmark]
     fn sudo_set_toggle_transfer() {
         let netuid = NetUid::from(1);
         pallet_subtensor::Pallet::<T>::set_admin_freeze_window(0);
@@ -999,30 +993,6 @@ mod benchmarks {
                 Error::<T>::Deprecated
             );
         }
-    }
-
-    #[benchmark]
-    fn sudo_set_network_rate_limit() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, u64::MAX);
-    }
-
-    #[benchmark]
-    fn sudo_set_network_immunity_period() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, u64::MAX);
-    }
-
-    #[benchmark]
-    fn sudo_set_network_min_lock_cost() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, TaoBalance::from(u64::MAX));
-    }
-
-    #[benchmark]
-    fn sudo_set_subnet_limit() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, u16::MAX);
     }
 
     #[benchmark]
