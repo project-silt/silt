@@ -8,7 +8,6 @@ use subtensor_runtime_common::{
 
 use crate::{pallet::balancer::Balancer, weights::WeightInfo};
 pub use pallet::*;
-use subtensor_macros::freeze_struct;
 
 mod balancer;
 mod hooks;
@@ -177,9 +176,6 @@ mod pallet {
 
         /// Swap input is too large relative to input-side liquidity
         SwapInputTooLarge,
-
-        /// The extrinsic is deprecated
-        Deprecated,
     }
 
     #[pallet::call]
@@ -210,100 +206,8 @@ mod pallet {
             Ok(())
         }
 
-        /// DEPRECATED
-        #[pallet::call_index(4)]
-        #[pallet::weight(<T as Config>::WeightInfo::toggle_user_liquidity())]
-        pub fn toggle_user_liquidity(
-            _origin: OriginFor<T>,
-            _netuid: NetUid,
-            _enable: bool,
-        ) -> DispatchResult {
-            Err(Error::<T>::Deprecated.into())
-        }
-
-        /// DEPRECATED
-        #[pallet::call_index(1)]
-        #[pallet::weight(<T as Config>::WeightInfo::add_liquidity())]
-        pub fn add_liquidity(
-            _origin: OriginFor<T>,
-            _hotkey: T::AccountId,
-            _netuid: NetUid,
-            _tick_low: TickIndex,
-            _tick_high: TickIndex,
-            _liquidity: u64,
-        ) -> DispatchResult {
-            Err(Error::<T>::Deprecated.into())
-        }
-
-        /// DEPRECATED
-        #[pallet::call_index(2)]
-        #[pallet::weight(<T as Config>::WeightInfo::remove_liquidity())]
-        pub fn remove_liquidity(
-            _origin: OriginFor<T>,
-            _hotkey: T::AccountId,
-            _netuid: NetUid,
-            _position_id: PositionId,
-        ) -> DispatchResult {
-            Err(Error::<T>::Deprecated.into())
-        }
-
-        /// DEPRECATED
-        #[pallet::call_index(3)]
-        #[pallet::weight(<T as Config>::WeightInfo::modify_position())]
-        #[deprecated(note = "Deprecated, user liquidity is permanently disabled")]
-        pub fn modify_position(
-            _origin: OriginFor<T>,
-            _hotkey: T::AccountId,
-            _netuid: NetUid,
-            _position_id: PositionId,
-            _liquidity_delta: i64,
-        ) -> DispatchResult {
-            Err(Error::<T>::Deprecated.into())
-        }
-
-        /// DEPRECATED
-        #[pallet::call_index(5)]
-        #[pallet::weight(<T as Config>::WeightInfo::disable_lp())]
-        #[deprecated(note = "Deprecated, user liquidity is permanently disabled")]
-        pub fn disable_lp(_origin: OriginFor<T>) -> DispatchResult {
-            Err(Error::<T>::Deprecated.into())
-        }
+        // Silt: user-liquidity calls removed; indices are never reused:
+        // call_index 1 (add_liquidity), 2 (remove_liquidity), 3 (modify_position),
+        // 4 (toggle_user_liquidity), 5 (disable_lp).
     }
 }
-
-/// Struct representing a tick index, DEPRECATED
-#[freeze_struct("7c280c2b3bbbb33e")]
-#[derive(
-    Debug,
-    Default,
-    Clone,
-    Copy,
-    Decode,
-    Encode,
-    DecodeWithMemTracking,
-    TypeInfo,
-    MaxEncodedLen,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-)]
-pub struct TickIndex(i32);
-
-/// Struct representing a liquidity position ID, DEPRECATED
-#[freeze_struct("e695cd6455c3f0cb")]
-#[derive(
-    Clone,
-    Copy,
-    Decode,
-    DecodeWithMemTracking,
-    Default,
-    Encode,
-    Eq,
-    MaxEncodedLen,
-    PartialEq,
-    RuntimeDebug,
-    TypeInfo,
-)]
-pub struct PositionId(u128);
