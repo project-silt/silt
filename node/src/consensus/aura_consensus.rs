@@ -2,7 +2,6 @@ use crate::consensus::hybrid_import_queue::HybridBlockImport;
 use crate::consensus::{ConsensusMechanism, StartAuthoringParams};
 use crate::{
     client::{FullBackend, FullClient},
-    ethereum::EthConfiguration,
     service::{BIQ, FullSelectChain, GrandpaBlockImport},
 };
 use jsonrpsee::tokio;
@@ -96,12 +95,6 @@ impl ConsensusMechanism for AuraConsensus {
         Ok(())
     }
 
-    fn frontier_consensus_data_provider(
-        client: Arc<FullClient>,
-    ) -> Result<Box<dyn fc_rpc::pending::ConsensusDataProvider<Block>>, sp_blockchain::Error> {
-        Ok(Box::new(fc_aura::AuraConsensusDataProvider::new(client)))
-    }
-
     fn create_inherent_data_providers(
         slot_duration: SlotDuration,
         shield_keystore: ShieldKeystorePtr,
@@ -113,25 +106,6 @@ impl ConsensusMechanism for AuraConsensus {
                 slot_duration,
             );
         let shield = ShieldInherentDataProvider::new(shield_keystore);
-        Ok((slot, timestamp, shield))
-    }
-
-    fn pending_create_inherent_data_providers(
-        slot_duration: SlotDuration,
-        shield_keystore: ShieldKeystorePtr,
-    ) -> Result<Self::InherentDataProviders, Box<dyn Error + Send + Sync>> {
-        let current = sp_timestamp::InherentDataProvider::from_system_time();
-        let next_slot = current
-            .timestamp()
-            .as_millis()
-            .saturating_add(slot_duration.as_millis());
-        let timestamp = sp_timestamp::InherentDataProvider::new(next_slot.into());
-        let slot =
-            sp_consensus_aura::inherents::InherentDataProvider::from_timestamp_and_slot_duration(
-                *timestamp,
-                slot_duration,
-            );
-        let shield = stc_shield::InherentDataProvider::new(shield_keystore);
         Ok((slot, timestamp, shield))
     }
 
@@ -147,7 +121,6 @@ impl ConsensusMechanism for AuraConsensus {
             move |client: Arc<FullClient>,
                   backend: Arc<FullBackend>,
                   service_config: &Configuration,
-                  _eth_config: &EthConfiguration,
                   task_manager: &TaskManager,
                   telemetry: Option<TelemetryHandle>,
                   grandpa_block_import: GrandpaBlockImport,

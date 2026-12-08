@@ -182,7 +182,7 @@ fn malformed_markers_and_transcript_mutations_never_rotate_or_charge() {
         for mutation in 0..8 {
             let mut bad = tx.clone();
             let UncheckedExtrinsic::Legacy(ref mut legacy) = bad;
-            let Preamble::Signed(Address::Raw(raw), marker, extension) = &mut legacy.0.preamble
+            let Preamble::Signed(Address::Raw(raw), marker, extension) = &mut legacy.preamble
             else {
                 panic!("raw signer")
             };
@@ -209,7 +209,7 @@ fn malformed_markers_and_transcript_mutations_never_rotate_or_charge() {
         }
         let mut changed_call = tx;
         let UncheckedExtrinsic::Legacy(ref mut legacy) = changed_call;
-        legacy.0.function = RuntimeCall::System(SystemCall::remark { remark: vec![9] });
+        legacy.function = RuntimeCall::System(SystemCall::remark { remark: vec![9] });
         assert!(Executive::apply_extrinsic(changed_call).is_err());
         assert_eq!(MlDsaAccounts::<Runtime>::get(account), state);
     });
@@ -267,8 +267,6 @@ fn included_dispatch_error_rotates_but_disabled_and_overweight_do_not() {
 
 #[test]
 fn single_admin_toggle_controls_all_hashed_schemes_and_preserves_authority() {
-    use pallet_hashed_accounts::EvmAliases;
-
     with_profiles(|| {
         // Registered rotating ML-DSA is gated through the same AdminUtils flag.
         let account = register(44);
@@ -343,10 +341,6 @@ fn single_admin_toggle_controls_all_hashed_schemes_and_preserves_authority() {
         assert_eq!(System::account_nonce(&account), nonce);
         assert_eq!(Balances::free_balance(&account), balance);
         assert!(HashedAccounts::is_protected(&account));
-        assert_eq!(
-            EvmAliases::<Runtime>::get(HashedAccounts::evm_alias(&account)),
-            Some(account.clone())
-        );
         let fresh_ms = descriptor(45);
         assert_noop!(
             HashedAccounts::register(RuntimeOrigin::signed(sponsor_id.clone()), fresh_ms.into()),
@@ -363,10 +357,6 @@ fn single_admin_toggle_controls_all_hashed_schemes_and_preserves_authority() {
                 *state
             );
             assert!(HashedAccounts::is_protected(who));
-            assert_eq!(
-                EvmAliases::<Runtime>::get(HashedAccounts::evm_alias(who)),
-                Some(who.clone())
-            );
             let mut fresh = *descriptor;
             fresh.initial_commitment[0] ^= 1;
             assert_noop!(
@@ -653,158 +643,6 @@ fn pq_delegates_preserve_identity_and_classical_delegates_are_rejected() {
     });
 }
 
-// PROTECTED_REGRESSION: derived protection cannot elevate restricted proxies through evm; changes require explicit human approval.
-#[test]
-fn derived_protection_cannot_elevate_restricted_proxies_through_evm() {
-    use pallet_evm::{AddressMapping, FeeCalculator};
-    use sp_core::{H160, U256};
-    for kind in 0..3 {
-        with_profiles(|| {
-            let parent = register(54);
-            let member = register(55);
-            let delegate = register(56);
-            let attacker = register(57);
-            let descriptor = match kind {
-                0 => {
-                    let mut members = vec![parent.clone(), member];
-                    members.sort();
-                    DerivedDescriptor::Multisig {
-                        threshold: 2,
-                        signatories: members.try_into().unwrap(),
-                    }
-                }
-                1 => DerivedDescriptor::Derivative {
-                    parent: parent.clone(),
-                    index: 42,
-                },
-                _ => {
-                    assert_ok!(Proxy::create_protected_pure(
-                        RuntimeOrigin::signed(parent.clone()),
-                        ProxyType::Any,
-                        0,
-                        42
-                    ));
-                    DerivedDescriptor::PureProxy {
-                        spawner: parent.clone(),
-                        proxy_type: ProxyType::Any.encode().try_into().unwrap(),
-                        index: 42,
-                        height: System::block_number(),
-                        extrinsic_index: System::extrinsic_index().unwrap_or_default(),
-                    }
-                }
-            };
-            let account = descriptor.account_id();
-            let _ =
-                Balances::make_free_balance_be(&account, TaoBalance::new(1_000_000_000_000_000));
-            assert_ok!(Proxy::add_proxy(
-                RuntimeOrigin::signed(account.clone()),
-                delegate.clone().into(),
-                ProxyType::NonCritical,
-                0
-            ));
-            assert_ok!(HashedAccounts::register_derived(
-                RuntimeOrigin::signed(account.clone()),
-                descriptor
-            ));
-            let source = H160::from_slice(&AsRef::<[u8; 32]>::as_ref(&account)[..20]);
-            assert_eq!(
-                crate::evm_origin::HashedAddressMapping::into_account_id(source),
-                account
-            );
-            assert!(
-                Proxy::proxies(account.clone())
-                    .0
-                    .iter()
-                    .any(|p| p.delegate == delegate && p.proxy_type == ProxyType::NonCritical)
-            );
-            let escalation = RuntimeCall::Proxy(pallet_proxy::Call::add_proxy {
-                delegate: attacker.clone().into(),
-                proxy_type: ProxyType::Any,
-                delay: 0,
-            });
-            let evm = RuntimeCall::EVM(pallet_evm::Call::call {
-                source,
-                target: H160::from_low_u64_be(6),
-                input: escalation.encode(),
-                value: U256::zero(),
-                gas_limit: 5_000_000,
-                max_fee_per_gas: <Runtime as pallet_evm::Config>::FeeCalculator::min_gas_price().0,
-                max_priority_fee_per_gas: None,
-                nonce: None,
-                access_list: vec![],
-                authorization_list: Default::default(),
-            });
-            let nested = RuntimeCall::Utility(pallet_utility::Call::batch_all {
-                calls: vec![evm.clone()],
-            });
-            for inner in [evm.clone(), nested] {
-                System::reset_events();
-                assert_ok!(Proxy::proxy(
-                    RuntimeOrigin::signed(delegate.clone()),
-                    account.clone().into(),
-                    Some(ProxyType::NonCritical),
-                    Box::new(inner)
-                ));
-                assert!(System::events().iter().any(|record| matches!(&record.event,
-                    RuntimeEvent::Proxy(pallet_proxy::Event::ProxyExecuted { result: Err(error) })
-                    if *error == frame_system::Error::<Runtime>::CallFiltered.into()
-                )));
-                assert!(
-                    !Proxy::proxies(account.clone())
-                        .0
-                        .iter()
-                        .any(|p| p.delegate == attacker)
-                );
-            }
-            let call_hash = sp_io::hashing::blake2_256(&evm.encode()).into();
-            assert_ok!(Proxy::announce(
-                RuntimeOrigin::signed(delegate.clone()),
-                account.clone().into(),
-                call_hash
-            ));
-            System::reset_events();
-            assert_ok!(Proxy::proxy_announced(
-                RuntimeOrigin::signed(parent),
-                delegate.clone().into(),
-                account.clone().into(),
-                Some(ProxyType::NonCritical),
-                Box::new(evm.clone())
-            ));
-            assert!(System::events().iter().any(|record| matches!(&record.event,
-                RuntimeEvent::Proxy(pallet_proxy::Event::ProxyExecuted { result: Err(error) })
-                if *error == frame_system::Error::<Runtime>::CallFiltered.into()
-            )));
-            assert!(
-                !Proxy::proxies(account.clone())
-                    .0
-                    .iter()
-                    .any(|p| p.delegate == attacker)
-            );
-            // A grant of full authority may use precisely the same EVM call.
-            // This proves the negative cases are filter enforcement, not an
-            // unusable payload, gas shortage or unrelated precompile failure.
-            assert_ok!(Proxy::add_proxy(
-                RuntimeOrigin::signed(account.clone()),
-                delegate.clone().into(),
-                ProxyType::Any,
-                0
-            ));
-            assert_ok!(Proxy::proxy(
-                RuntimeOrigin::signed(delegate),
-                account.clone().into(),
-                Some(ProxyType::Any),
-                Box::new(evm)
-            ));
-            assert!(
-                Proxy::proxies(account)
-                    .0
-                    .iter()
-                    .any(|p| p.delegate == attacker && p.proxy_type == ProxyType::Any)
-            );
-        });
-    }
-}
-
 #[test]
 fn protected_derivatives_and_pure_proxies_preserve_their_floor_through_lifecycle() {
     with_profiles(|| {
@@ -1000,11 +838,6 @@ fn restricted_proxies_cannot_reserve_permanent_protected_account_deposits() {
                         balances
                     );
                     assert!(!DerivedAuthorities::<Runtime>::contains_key(&child));
-                    assert!(
-                        !pallet_hashed_accounts::EvmAliases::<Runtime>::contains_key(
-                            HashedAccounts::evm_alias(&child)
-                        )
-                    );
                     assert!(Proxy::proxies(child.clone()).0.is_empty());
                     assert_eq!(System::account_nonce(&child), 0);
                 }
@@ -1069,7 +902,7 @@ fn shield_mldsa_outer_and_inner_consume_exactly_the_two_prepared_generations() {
         // carrier but cannot pass the outer apply step that precedes unshielding.
         let mut forged = outer.clone();
         let UncheckedExtrinsic::Legacy(ref mut raw) = forged;
-        if let Preamble::Signed(Address::Raw(proof), _, _) = &mut raw.0.preamble {
+        if let Preamble::Signed(Address::Raw(proof), _, _) = &mut raw.preamble {
             *proof.last_mut().unwrap() ^= 1;
         } else {
             panic!("expected signed ML-DSA carrier");

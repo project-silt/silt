@@ -30,8 +30,8 @@ type AdminAll = (SubnetManagementCalls, RootConfigCalls);
 /// `Transfer`: liquid value movement.
 type TransferAllowed = (BalanceTransferCalls, StakeTransferCalls, GammaTransferCalls);
 
-/// `Staking`: stake position management and accumulated root-dividend claims.
-type StakingAllowed = (StakeManagementCalls, RootClaimCalls);
+/// `Staking`: stake position management.
+type StakingAllowed = StakeManagementCalls;
 
 /// `Lock`: stake conviction-lock management and nothing else.
 type LockAllowed = LockCalls;
@@ -44,37 +44,27 @@ type RegistrationAllowed = (PowRegistrationCalls, BurnedRegistrationCalls);
 /// owner-key rotation.
 type OwnerAllowed = (SubnetIdentityCalls, SubnetManagementCalls);
 
-/// `SubnetLeaseBeneficiary`: operate a leased subnet (activation, identity, the
-/// owner-settable subnet management config, and the subnet's service).
-type SubnetLeaseAllowed = (
-    SubnetActivationCalls,
-    SubnetIdentityCalls,
-    SubnetManagementCalls,
-    ServiceCalls,
-);
-
 /// `Weights`: submit weights for the real hotkey and nothing else. The
 /// least-privilege grant for a third-party weight setter: it cannot re-point
-/// the axon or the EVM key, so it cannot redirect where the subnet reaches or
+/// the axon, so it cannot redirect where the subnet reaches or
 /// pays the neuron.
 type WeightsAllowed = WeightCalls;
 
 /// `Validate`: run a validator hotkey from an operations key. Weights, axon /
-/// prometheus serving, EVM-key association, and commitments. No stake, no
+/// prometheus serving, and commitments. No stake, no
 /// transfers, no key rotation, no child keys, no take changes, no wrappers
 /// (`Utility`, `Proxy`, `Multisig`), so the delegate can never move or lock the
 /// real's TAO or alpha. Carries forward `ProxyType::Validate` from PR #2543
-/// (ppolewicz) and PR #3041 (cisterciansis), re-indexed after `BasketTrading`.
+/// (ppolewicz) and PR #3041 (cisterciansis).
 type ValidateAllowed = (WeightCalls, NeuronServingCalls, CommitmentCalls);
 
-/// `NonTransfer`: excludes liquid value movement, coldkey swaps, sudo, EVM,
-/// Contracts, and Crowdloan calls that can move value indirectly, Multisig
+/// `NonTransfer`: excludes liquid value movement, coldkey swaps, sudo,
+/// Contracts calls that can move value indirectly, Multisig
 /// wrappers (they re-dispatch on a fresh origin that drops this filter),
 /// `MevShield::store_encrypted` (decrypt-and-dispatch drops the filter),
-/// owner-key rotation, deferred order approvals, protected-account creation,
+/// owner-key rotation, protected-account creation,
 /// crediting gamma to a coldkey's balance or deposit, lifting a gamma
-/// deposit's daily spend cap, or listing a service, basket trading (which
-/// needs the explicit `BasketTrading` grant) and gamma spending (only `Any`).
+/// deposit's daily spend cap, or listing a service, and gamma spending (only `Any`).
 /// Sudo is excluded because a sudo-key principal would otherwise hand the
 /// delegate root, including forced transfers.
 /// `SudoCalls` and `TaoUsdPriceFeedCalls` are inventory-only: no restricted
@@ -86,11 +76,9 @@ type NonTransferAllowed = (
     PowRegistrationCalls,
     BurnedRegistrationCalls,
     FaucetCalls,
-    RootRegistrationCalls,
     HotkeySwapCalls,
     CriticalNetworkCalls,
     ChildKeyCalls,
-    RootClaimCalls,
     SubnetIdentityCalls,
     SubnetActivationCalls,
     LockCalls,
@@ -102,7 +90,7 @@ type NonTransferAllowed = (
 
 /// `NonFungible`: nothing that moves, locks, burns or spends TAO/alpha, no key
 /// swaps, no sudo, no Multisig wrappers (fresh-origin re-dispatch), no
-/// `store_encrypted`, deferred order approvals, protected-account creation, and no owner-key rotation.
+/// `store_encrypted`, protected-account creation, and no owner-key rotation.
 type NonFungibleAllowed = (
     InfraCommonCalls,
     AdminAll,
@@ -110,7 +98,6 @@ type NonFungibleAllowed = (
     FaucetCalls,
     CriticalNetworkCalls,
     ChildKeyCalls,
-    RootClaimCalls,
     SubnetIdentityCalls,
     SubnetActivationCalls,
     WeightCalls,
@@ -119,13 +106,9 @@ type NonFungibleAllowed = (
 );
 
 /// `NonCritical`: day-to-day operations including value movement, but no sudo,
-/// network dissolution, root/burned registration, coldkey swaps, Crowdloan
-/// wrappers (they re-dispatch a caller-supplied call as the real coldkey),
-/// Multisig wrappers, `store_encrypted`, owner-key rotation, deferred order approvals,
-/// protected-account creation, basket trading (which needs the explicit
-/// `BasketTrading` grant) or gamma spending (only `Any`). EVM execution can
-/// reconstruct an unrestricted native origin through precompiles, so it requires
-/// full authority even when the requested target is an ordinary contract.
+/// network dissolution, burned registration, coldkey swaps,
+/// Multisig wrappers, `store_encrypted`, owner-key rotation,
+/// protected-account creation, or gamma spending (only `Any`).
 type NonCriticalAllowed = (
     InfraCommonCalls,
     ContractsCalls,
@@ -138,7 +121,6 @@ type NonCriticalAllowed = (
     FaucetCalls,
     HotkeySwapCalls,
     ChildKeyCalls,
-    RootClaimCalls,
     SubnetIdentityCalls,
     SubnetActivationCalls,
     LockCalls,
@@ -173,9 +155,6 @@ pub(crate) fn proxy_type_filter(proxy_type: &ProxyType, call: &RuntimeCall) -> b
         ProxyType::SmallTransfer => SmallTransferCalls::contains(call),
         ProxyType::ChildKeys => ChildKeyCalls::contains(call),
         ProxyType::SwapHotkey => HotkeySwapCalls::contains(call),
-        ProxyType::SubnetLeaseBeneficiary => SubnetLeaseAllowed::contains(call),
-        ProxyType::RootClaim => RootClaimCalls::contains(call),
-        ProxyType::BasketTrading => BasketTradingCalls::contains(call),
         ProxyType::Validate => ValidateAllowed::contains(call),
         ProxyType::Weights => WeightsAllowed::contains(call),
         ProxyType::Lock => LockAllowed::contains(call),
@@ -184,7 +163,11 @@ pub(crate) fn proxy_type_filter(proxy_type: &ProxyType, call: &RuntimeCall) -> b
         | ProxyType::Senate
         | ProxyType::Governance
         | ProxyType::RootWeights
-        | ProxyType::GammaSpend => false,
+        | ProxyType::GammaSpend
+        // Silt: leasing, root claims and baskets were removed.
+        | ProxyType::SubnetLeaseBeneficiary
+        | ProxyType::RootClaim
+        | ProxyType::BasketTrading => false,
     }
 }
 
@@ -201,8 +184,7 @@ impl InstanceFilter<RuntimeCall> for ProxyType {
             // Keep this positive list explicit. A future proxy type that can
             // move value must not become addable through `NonTransfer` by
             // default. `SudoUncheckedSetCode` is not listed: `NonTransfer`
-            // no longer reaches Sudo. `SubnetLeaseBeneficiary` is not listed: it
-            // lists the subnet's service.
+            // no longer reaches Sudo.
             (
                 ProxyType::NonTransfer,
                 ProxyType::Owner
@@ -215,13 +197,11 @@ impl InstanceFilter<RuntimeCall> for ProxyType {
                 | ProxyType::RootWeights
                 | ProxyType::ChildKeys
                 | ProxyType::SwapHotkey
-                | ProxyType::RootClaim
                 | ProxyType::Validate
                 | ProxyType::Weights
                 | ProxyType::Lock,
             ) => true,
             (ProxyType::Transfer, ProxyType::SmallTransfer) => true,
-            (ProxyType::Staking, ProxyType::RootClaim) => true,
             (ProxyType::Validate, ProxyType::Weights) => true,
             _ => false,
         }
@@ -249,9 +229,6 @@ fn proxy_filter_mode(proxy_type: ProxyType) -> FilterMode {
         ProxyType::SmallTransfer => FilterMode::Allow(SmallTransferCalls::call_infos()),
         ProxyType::ChildKeys => FilterMode::Allow(ChildKeyCalls::call_infos()),
         ProxyType::SwapHotkey => FilterMode::Allow(HotkeySwapCalls::call_infos()),
-        ProxyType::SubnetLeaseBeneficiary => FilterMode::Allow(SubnetLeaseAllowed::call_infos()),
-        ProxyType::RootClaim => FilterMode::Allow(RootClaimCalls::call_infos()),
-        ProxyType::BasketTrading => FilterMode::Allow(BasketTradingCalls::call_infos()),
         ProxyType::Validate => FilterMode::Allow(ValidateAllowed::call_infos()),
         ProxyType::Weights => FilterMode::Allow(WeightsAllowed::call_infos()),
         ProxyType::Lock => FilterMode::Allow(LockAllowed::call_infos()),
@@ -260,7 +237,10 @@ fn proxy_filter_mode(proxy_type: ProxyType) -> FilterMode {
         | ProxyType::Senate
         | ProxyType::Governance
         | ProxyType::RootWeights
-        | ProxyType::GammaSpend => FilterMode::Allow(Vec::new()),
+        | ProxyType::GammaSpend
+        | ProxyType::SubnetLeaseBeneficiary
+        | ProxyType::RootClaim
+        | ProxyType::BasketTrading => FilterMode::Allow(Vec::new()),
     };
     if supports_recipient_guards(&proxy_type)
         && let FilterMode::Allow(ref mut calls) = mode
@@ -390,6 +370,9 @@ mod tests {
             ProxyType::Governance,
             ProxyType::RootWeights,
             ProxyType::GammaSpend,
+            ProxyType::SubnetLeaseBeneficiary,
+            ProxyType::RootClaim,
+            ProxyType::BasketTrading,
         ] {
             assert!(allowed_calls(deprecated).is_empty());
         }
@@ -404,11 +387,10 @@ mod tests {
         let denied = &(&group_calls::<BalanceTransferCalls>()
             | &group_calls::<BalanceMaintenanceCalls>())
             | &(&group_calls::<StakeTransferCalls>() | &group_calls::<ColdkeySwapCalls>());
-        let denied = &denied | &group_calls::<(EvmCalls, ContractsCalls, CrowdloanCalls)>();
+        let denied = &denied | &group_calls::<ContractsCalls>();
         let denied = &denied | &group_calls::<(SudoCalls, MultisigCalls)>();
         let denied = &denied
             | &group_calls::<(
-                BasketTradingCalls,
                 GammaSpendCalls,
                 GammaCreditCalls,
                 GammaTransferCalls,
@@ -421,7 +403,6 @@ mod tests {
                 MevShieldStoreEncryptedCalls,
                 OwnerKeyCalls,
                 HashedAccountsCalls,
-                LimitOrderApprovalCalls,
                 ProtectedAccountCreationCalls,
                 MechWeightDelegateCalls,
             )>();
@@ -437,15 +418,13 @@ mod tests {
         let denied = &(&(&group_calls::<BalanceTransferCalls>()
             | &group_calls::<BalanceMaintenanceCalls>())
             | &(&group_calls::<StakeManagementCalls>() | &group_calls::<StakeTransferCalls>()))
-            | &(&(&group_calls::<BurnedRegistrationCalls>()
-                | &group_calls::<RootRegistrationCalls>())
+            | &(&group_calls::<BurnedRegistrationCalls>()
                 | &(&group_calls::<HotkeySwapCalls>() | &group_calls::<ColdkeySwapCalls>()));
-        let denied = &denied | &group_calls::<(EvmCalls, ContractsCalls, CrowdloanCalls)>();
+        let denied = &denied | &group_calls::<ContractsCalls>();
         let denied = &denied | &group_calls::<(LockCalls, SubtensorValueCalls, SudoCalls)>();
         let denied = &denied | &group_calls::<MultisigCalls>();
         let denied = &denied
             | &group_calls::<(
-                BasketTradingCalls,
                 GammaSpendCalls,
                 GammaCreditCalls,
                 GammaTransferCalls,
@@ -458,7 +437,6 @@ mod tests {
                 MevShieldStoreEncryptedCalls,
                 OwnerKeyCalls,
                 HashedAccountsCalls,
-                LimitOrderApprovalCalls,
                 ProtectedAccountCreationCalls,
                 MechWeightDelegateCalls,
             )>();
@@ -516,10 +494,6 @@ mod tests {
             RuntimeCall::SubtensorModule(pallet_subtensor::Call::register_network_with_identity {
                 hotkey: hotkey.clone(),
                 identity: None,
-            }),
-            RuntimeCall::SubtensorModule(pallet_subtensor::Call::register_leased_network {
-                emissions_share: sp_runtime::Percent::from_percent(10),
-                end_block: None,
             }),
         ];
         let sudo_calls = [
@@ -692,24 +666,6 @@ mod tests {
     }
 
     #[test]
-    fn native_evm_deposit_has_transfer_permissions_without_evm_execution_authority() {
-        for value in [Some(subtensor_runtime_common::TaoBalance::new(1)), None] {
-            let call = RuntimeCall::EVM(pallet_evm::Call::deposit {
-                address: sp_core::H160::repeat_byte(1),
-                value,
-            });
-            for proxy_type in all_proxy_types() {
-                let expected = matches!(
-                    proxy_type,
-                    ProxyType::Any | ProxyType::Transfer | ProxyType::NonCritical
-                );
-                assert_eq!(proxy_type.filter(&call), expected, "{proxy_type:?}");
-                assert_eq!(allowed_calls(proxy_type).contains("EVM::deposit"), expected);
-            }
-        }
-    }
-
-    #[test]
     fn safe_derivative_and_pure_calls_retain_ordinary_proxy_policy() {
         use alloc::boxed::Box;
         let calls = [
@@ -752,17 +708,16 @@ mod tests {
     #[test]
     fn non_critical_is_everything_but_sudo_and_critical_ops() {
         let denied = &(&(&group_calls::<SudoCalls>() | &group_calls::<BurnedRegistrationCalls>())
-            | &(&group_calls::<RootRegistrationCalls>() | &group_calls::<CriticalNetworkCalls>()))
+            | &group_calls::<CriticalNetworkCalls>())
             | &group_calls::<ColdkeySwapCalls>();
-        let denied = &denied | &group_calls::<(EvmCalls, CrowdloanCalls, MultisigCalls)>();
-        let denied = &denied | &group_calls::<(BasketTradingCalls, GammaSpendCalls)>();
+        let denied = &denied | &group_calls::<MultisigCalls>();
+        let denied = &denied | &group_calls::<GammaSpendCalls>();
         let denied = &denied | &group_calls::<ProxyAnnouncementCalls>();
         let denied = &denied
             | &group_calls::<(
                 MevShieldStoreEncryptedCalls,
                 OwnerKeyCalls,
                 HashedAccountsCalls,
-                LimitOrderApprovalCalls,
                 ProtectedAccountCreationCalls,
                 MechWeightDelegateCalls,
             )>();
@@ -779,40 +734,13 @@ mod tests {
         use subtensor_runtime_common::{AccountId, TaoBalance};
 
         let dest = AccountId::new([2; 32]);
-        let calls = [
-            RuntimeCall::EVM(pallet_evm::Call::call {
-                source: Default::default(),
-                target: Default::default(),
-                input: vec![],
-                value: 1.into(),
-                gas_limit: 100_000,
-                max_fee_per_gas: 1.into(),
-                max_priority_fee_per_gas: None,
-                nonce: None,
-                access_list: vec![],
-                authorization_list: Default::default(),
-            }),
-            RuntimeCall::Contracts(pallet_contracts::Call::call {
-                dest: dest.clone().into(),
-                value: TaoBalance::from(1),
-                gas_limit: Weight::from_parts(100_000, 0),
-                storage_deposit_limit: None,
-                data: vec![],
-            }),
-            RuntimeCall::Crowdloan(pallet_crowdloan::Call::create {
-                deposit: TaoBalance::from(1),
-                min_contribution: TaoBalance::from(1),
-                cap: TaoBalance::from(10),
-                end: 100,
-                call: None,
-                target_address: Some(dest),
-            }),
-            RuntimeCall::Crowdloan(pallet_crowdloan::Call::contribute {
-                crowdloan_id: 0,
-                amount: TaoBalance::from(1),
-            }),
-            RuntimeCall::Crowdloan(pallet_crowdloan::Call::finalize { crowdloan_id: 0 }),
-        ];
+        let calls = [RuntimeCall::Contracts(pallet_contracts::Call::call {
+            dest: dest.clone().into(),
+            value: TaoBalance::from(1),
+            gas_limit: Weight::from_parts(100_000, 0),
+            storage_deposit_limit: None,
+            data: vec![],
+        })];
 
         for proxy_type in [
             ProxyType::Any,
@@ -827,12 +755,9 @@ mod tests {
             assert_eq!(info.proxy_type, proxy_type as u8);
             for call in &calls {
                 let metadata = call.get_call_metadata();
-                let recreates_origin = matches!(metadata.pallet_name, "Crowdloan" | "EVM");
-                // Crowdloan wrappers re-dispatch as the real coldkey; they stay on Any
-                // only. EVM precompiles also recreate an unrestricted origin.
                 let expected = match proxy_type {
                     ProxyType::Any => true,
-                    ProxyType::NonCritical => !recreates_origin,
+                    ProxyType::NonCritical => true,
                     ProxyType::NonTransfer | ProxyType::NonFungible => false,
                     _ => false,
                 };
@@ -916,7 +841,6 @@ mod tests {
             ProxyType::RootWeights,
             ProxyType::ChildKeys,
             ProxyType::SwapHotkey,
-            ProxyType::RootClaim,
             ProxyType::Validate,
             ProxyType::Weights,
             ProxyType::Lock,
@@ -963,16 +887,6 @@ mod tests {
     }
 
     #[test]
-    fn staking_is_a_strict_superset_of_root_claim() {
-        assert!(ProxyType::Staking.is_superset(&ProxyType::RootClaim));
-        assert!(!ProxyType::RootClaim.is_superset(&ProxyType::Staking));
-        assert!(allowed_calls(ProxyType::RootClaim).is_subset(&allowed_calls(ProxyType::Staking)));
-        assert!(
-            allowed_calls(ProxyType::Staking).len() > allowed_calls(ProxyType::RootClaim).len()
-        );
-    }
-
-    #[test]
     fn owner_allows_only_owner_settable_config() {
         let owner = allowed_calls(ProxyType::Owner);
         // Owner-settable subnet params + subnet identity.
@@ -1001,22 +915,6 @@ mod tests {
     }
 
     #[test]
-    fn subnet_lease_boundaries() {
-        let lease = allowed_calls(ProxyType::SubnetLeaseBeneficiary);
-        // Can activate and tune the subnet's owner-settable params...
-        assert!(lease.contains("SubtensorModule::start_call"));
-        assert!(lease.contains("SubtensorModule::set_subnet_identity"));
-        assert!(lease.contains("AdminUtils::sudo_set_serving_rate_limit"));
-        assert!(lease.contains("SubtensorModule::set_service"));
-        // ...but not root-only params, owner keys, authorities, or lease teardown.
-        assert!(!lease.contains("AdminUtils::sudo_set_kappa"));
-        assert!(!lease.contains("AdminUtils::sudo_set_total_issuance"));
-        assert!(!lease.contains("AdminUtils::sudo_set_sn_owner_hotkey"));
-        assert!(!lease.contains("AdminUtils::swap_authorities"));
-        assert!(!lease.contains("SubtensorModule::terminate_lease"));
-    }
-
-    #[test]
     fn narrow_proxies_have_exact_allow_lists() {
         assert_eq!(
             allowed_calls(ProxyType::Transfer),
@@ -1024,7 +922,6 @@ mod tests {
                 "Balances::transfer_keep_alive",
                 "Balances::transfer_allow_death",
                 "Balances::transfer_all",
-                "EVM::deposit",
                 "SubtensorModule::transfer_stake",
                 "SubtensorModule::transfer_stake_and_hotkey",
                 "SubtensorModule::transfer_gamma",
@@ -1049,15 +946,11 @@ mod tests {
                 "SubtensorModule::remove_stake_limit",
                 "SubtensorModule::remove_stake_full_limit",
                 "SubtensorModule::unstake_all",
-                "SubtensorModule::unstake_all_alpha",
                 "SubtensorModule::move_stake",
                 "SubtensorModule::move_stake_limit",
                 "SubtensorModule::set_min_collateral",
-                "SubtensorModule::stake_into_basket",
                 "SubtensorModule::swap_stake",
                 "SubtensorModule::swap_stake_limit",
-                "SubtensorModule::claim_root",
-                "SubtensorModule::claim_root_with_hotkey",
             ])
         );
         assert_eq!(
@@ -1092,20 +985,6 @@ mod tests {
             ])
         );
         assert_eq!(
-            allowed_calls(ProxyType::RootClaim),
-            expected(&[
-                "SubtensorModule::claim_root",
-                "SubtensorModule::claim_root_with_hotkey",
-            ])
-        );
-        assert_eq!(
-            allowed_calls(ProxyType::BasketTrading),
-            expected(&[
-                "SubtensorModule::swap_basket",
-                "SubtensorModule::swap_basket_many",
-            ])
-        );
-        assert_eq!(
             allowed_calls(ProxyType::SudoUncheckedSetCode),
             expected(&["Sudo::sudo_unchecked_weight"])
         );
@@ -1134,7 +1013,6 @@ mod tests {
             allowed_calls(ProxyType::Validate),
             expected_calls(&[
                 "Commitments::set_commitment",
-                "SubtensorModule::associate_evm_key",
                 "SubtensorModule::batch_commit_weights",
                 "SubtensorModule::batch_reveal_weights",
                 "SubtensorModule::batch_set_weights",
@@ -1162,7 +1040,7 @@ mod tests {
     /// inventory group that moves, locks, burns or spends value, rotates a key,
     /// changes take or child keys, or re-dispatches on a fresh / inherited origin
     /// (`Utility`, `Proxy`, `Multisig`, `Sudo`, `MevShield::store_encrypted`,
-    /// EVM, Contracts, Crowdloan) is disjoint from both allow-lists. Because the
+    /// Contracts) is disjoint from both allow-lists. Because the
     /// inventory groups partition every runtime call, a new value-moving call
     /// that lands in one of these groups is covered without editing this test.
     #[test]
@@ -1173,14 +1051,11 @@ mod tests {
             StakeManagementCalls,
             StakeTransferCalls,
             BurnedRegistrationCalls,
-            RootRegistrationCalls,
             FaucetCalls,
             HotkeySwapCalls,
             ColdkeySwapCalls,
             CriticalNetworkCalls,
             ChildKeyCalls,
-            RootClaimCalls,
-            BasketTradingCalls,
             GammaSpendCalls,
             GammaCreditCalls,
             GammaTransferCalls,
@@ -1196,16 +1071,12 @@ mod tests {
                 MultisigCalls,
                 MevShieldStoreEncryptedCalls,
                 MevShieldCalls,
-                EvmCalls,
-                EthereumCalls,
                 ContractsCalls,
-                CrowdloanCalls,
                 UtilityCalls,
                 ProxyCalls,
                 SchedulerCalls,
                 PreimageCalls,
                 SwapCalls,
-                LimitOrdersCalls,
                 SubnetManagementCalls,
                 RootConfigCalls,
             )>();
@@ -1300,25 +1171,8 @@ mod tests {
                 destination_netuid: netuid,
                 alpha_amount: AlphaBalance::from(1),
             }),
-            RuntimeCall::SubtensorModule(SubtensorCall::swap_basket {
-                hotkey: hotkey.clone(),
-                origin_netuid: netuid,
-                destination_netuid: NetUid::from(2),
-                amount: AlphaBalance::from(1),
-                min_amount_out: 0,
-            }),
-            RuntimeCall::SubtensorModule(SubtensorCall::stake_into_basket {
-                hotkey: hotkey.clone(),
-                amount_staked: TaoBalance::from(1),
-            }),
-            RuntimeCall::SubtensorModule(SubtensorCall::claim_root_with_hotkey {
-                hotkey: hotkey.clone(),
-            }),
             RuntimeCall::SubtensorModule(SubtensorCall::burned_register {
                 netuid,
-                hotkey: hotkey.clone(),
-            }),
-            RuntimeCall::SubtensorModule(SubtensorCall::root_register {
                 hotkey: hotkey.clone(),
             }),
             RuntimeCall::SubtensorModule(SubtensorCall::swap_hotkey {
@@ -1369,18 +1223,6 @@ mod tests {
             RuntimeCall::MevShield(pallet_shield::Call::store_encrypted {
                 encrypted_call: Default::default(),
             }),
-            RuntimeCall::EVM(pallet_evm::Call::call {
-                source: Default::default(),
-                target: Default::default(),
-                input: vec![],
-                value: 0.into(),
-                gas_limit: 100_000,
-                max_fee_per_gas: 1.into(),
-                max_priority_fee_per_gas: None,
-                nonce: None,
-                access_list: vec![],
-                authorization_list: Default::default(),
-            }),
             RuntimeCall::System(SystemCall::remark { remark: vec![] }),
         ];
         let validate_only_calls = [
@@ -1400,12 +1242,6 @@ mod tests {
                 ip: 1,
                 port: 1,
                 ip_type: 4,
-            }),
-            RuntimeCall::SubtensorModule(SubtensorCall::associate_evm_key {
-                netuid,
-                evm_key: Default::default(),
-                block_number: 0,
-                signature: sp_core::ecdsa::Signature::from_raw([0u8; 65]),
             }),
             RuntimeCall::Commitments(pallet_commitments::Call::set_commitment {
                 netuid,
@@ -1504,10 +1340,8 @@ mod tests {
             assert!(!allowed.contains("Multisig::as_multi"));
             assert!(!allowed.contains("Multisig::as_multi_threshold_1_safe"));
             assert!(!allowed.contains("Multisig::as_multi_safe"));
-            assert!(!allowed.contains("Crowdloan::finalize"));
             assert!(!allowed.contains("Sudo::sudo"));
             assert!(!allowed.contains("MevShield::store_encrypted"));
-            assert!(!allowed.contains("LimitOrders::authorize_order"));
             assert!(!allowed.contains("Utility::as_protected_derivative"));
             assert!(!allowed.contains("Proxy::create_protected_pure"));
             assert!(!allowed.contains("Proxy::announce"));
@@ -1604,139 +1438,6 @@ mod tests {
         assert!(proxy_type_filter(
             &ProxyType::Transfer,
             &balance_transfer(SMALL_TRANSFER_LIMIT)
-        ));
-    }
-
-    /// `BasketTrading` admits only the single- and multi-leg basket trade calls, no other
-    /// narrow proxy admits either call, and broad proxies include them only where
-    /// value-moving stake calls are allowed.
-    #[test]
-    fn basket_trading_proxy_grants_exactly_swap_basket() {
-        use frame_system::Call as SystemCall;
-        use pallet_subtensor::Call as SubtensorCall;
-        use subtensor_runtime_common::{AccountId, AlphaBalance, NetUid, TaoBalance};
-
-        let hotkey = AccountId::new([7u8; 32]);
-        let swap_basket = RuntimeCall::SubtensorModule(SubtensorCall::swap_basket {
-            hotkey: hotkey.clone(),
-            origin_netuid: NetUid::from(1),
-            destination_netuid: NetUid::from(2),
-            amount: AlphaBalance::from(1),
-            min_amount_out: 0,
-        });
-        let swap_basket_many = RuntimeCall::SubtensorModule(SubtensorCall::swap_basket_many {
-            hotkey: hotkey.clone(),
-            legs: sp_runtime::BoundedVec::truncate_from(vec![(
-                NetUid::from(1),
-                NetUid::from(2),
-                AlphaBalance::from(1),
-                0,
-            )]),
-        });
-        let stake_into_basket = RuntimeCall::SubtensorModule(SubtensorCall::stake_into_basket {
-            hotkey: hotkey.clone(),
-            amount_staked: TaoBalance::from(1),
-        });
-        let claim = RuntimeCall::SubtensorModule(SubtensorCall::claim_root_with_hotkey { hotkey });
-        let remark = RuntimeCall::System(SystemCall::remark { remark: vec![] });
-
-        // The trading proxy admits the trade and nothing adjacent to it.
-        assert!(proxy_type_filter(&ProxyType::BasketTrading, &swap_basket));
-        assert!(proxy_type_filter(
-            &ProxyType::BasketTrading,
-            &swap_basket_many
-        ));
-        for denied in [&stake_into_basket, &claim, &remark] {
-            assert!(!proxy_type_filter(&ProxyType::BasketTrading, denied));
-        }
-
-        // No other narrow proxy can be used to trade the basket.
-        for narrow in [
-            ProxyType::Owner,
-            ProxyType::Staking,
-            ProxyType::Registration,
-            ProxyType::Transfer,
-            ProxyType::SmallTransfer,
-            ProxyType::RootClaim,
-            ProxyType::ChildKeys,
-            ProxyType::SwapHotkey,
-            ProxyType::SubnetLeaseBeneficiary,
-            ProxyType::SudoUncheckedSetCode,
-            ProxyType::RootWeights,
-            ProxyType::Validate,
-            ProxyType::Weights,
-            ProxyType::Lock,
-        ] {
-            assert!(
-                !proxy_type_filter(&narrow, &swap_basket),
-                "{narrow:?} must not admit swap_basket"
-            );
-            assert!(
-                !proxy_type_filter(&narrow, &swap_basket_many),
-                "{narrow:?} must not admit swap_basket_many"
-            );
-        }
-
-        // Only `Any` may trade among the broad proxies; `NonFungible` (no value movement)
-        // may not. `NonTransfer` / `NonCritical` are pinned separately below.
-        assert!(proxy_type_filter(&ProxyType::Any, &swap_basket));
-        assert!(proxy_type_filter(&ProxyType::Any, &swap_basket_many));
-        assert!(!proxy_type_filter(&ProxyType::NonFungible, &swap_basket));
-        assert!(!proxy_type_filter(
-            &ProxyType::NonFungible,
-            &swap_basket_many
-        ));
-
-        // Superset relation: only `Any` covers the trading grant.
-        let supersets = all_proxy_types()
-            .into_iter()
-            .filter(|proxy_type| proxy_type.is_superset(&ProxyType::BasketTrading))
-            .collect::<BTreeSet<_>>();
-        assert_eq!(
-            supersets,
-            [ProxyType::Any, ProxyType::BasketTrading]
-                .into_iter()
-                .collect::<BTreeSet<_>>()
-        );
-    }
-
-    /// Basket trades need the explicit `BasketTrading` grant: the broad `NonTransfer` and
-    /// `NonCritical` delegations do not admit them (PR #3150 calibration pass §5.6), so an
-    /// existing delegate does not gain trading power at upgrade without opting in.
-    #[test]
-    fn broad_proxies_do_not_admit_swap_basket_without_explicit_grant() {
-        use pallet_subtensor::Call as SubtensorCall;
-        use subtensor_runtime_common::{AccountId, AlphaBalance, NetUid};
-
-        let swap_basket = RuntimeCall::SubtensorModule(SubtensorCall::swap_basket {
-            hotkey: AccountId::new([7u8; 32]),
-            origin_netuid: NetUid::from(1),
-            destination_netuid: NetUid::from(2),
-            amount: AlphaBalance::from(1),
-            min_amount_out: 0,
-        });
-        let swap_basket_many = RuntimeCall::SubtensorModule(SubtensorCall::swap_basket_many {
-            hotkey: AccountId::new([7u8; 32]),
-            legs: sp_runtime::BoundedVec::truncate_from(vec![(
-                NetUid::from(1),
-                NetUid::from(2),
-                AlphaBalance::from(1),
-                0,
-            )]),
-        });
-        for broad in [ProxyType::NonTransfer, ProxyType::NonCritical] {
-            assert!(
-                !proxy_type_filter(&broad, &swap_basket),
-                "{broad:?} must not admit swap_basket"
-            );
-            assert!(!allowed_calls(broad).contains("SubtensorModule::swap_basket"));
-            assert!(!proxy_type_filter(&broad, &swap_basket_many));
-            assert!(!allowed_calls(broad).contains("SubtensorModule::swap_basket_many"));
-        }
-        assert!(proxy_type_filter(&ProxyType::BasketTrading, &swap_basket));
-        assert!(proxy_type_filter(
-            &ProxyType::BasketTrading,
-            &swap_basket_many
         ));
     }
 

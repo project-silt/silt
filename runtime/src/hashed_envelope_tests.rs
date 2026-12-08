@@ -13,7 +13,7 @@ fn direct_call_authenticates_rotates_and_rejects_replay() {
         let decoded = UncheckedExtrinsic::decode(&mut &bytes[..]).unwrap();
         let legacy = LegacyUnchecked::decode(&mut &bytes[..]).unwrap();
         assert!(matches!(
-            legacy.0.preamble,
+            legacy.preamble,
             sp_runtime::generic::Preamble::Signed(Address::Raw(_), Signature::Sr25519(_), _)
         ));
         assert_eq!(legacy.encode(), bytes);
@@ -47,7 +47,7 @@ fn bare_general_and_ordinary_signature_cannot_impersonate_hashed_account() {
             .using_encoded(|p| pair(10).sign(p));
         let mut tx = signed(call(), 0, &pair(10));
         let UncheckedExtrinsic::Legacy(xt) = &mut tx;
-        let sp_runtime::generic::Preamble::Signed(_, sig, _) = &mut xt.0.preamble else {
+        let sp_runtime::generic::Preamble::Signed(_, sig, _) = &mut xt.preamble else {
             panic!("signed")
         };
         *sig = Signature::Sr25519(ordinary);
@@ -69,7 +69,7 @@ fn raw_signer_rejects_unknown_versions_trailing_bytes_and_oversized_lengths() {
         ] {
             let mut changed = tx.clone();
             let UncheckedExtrinsic::Legacy(xt) = &mut changed;
-            let sp_runtime::generic::Preamble::Signed(address, _, _) = &mut xt.0.preamble else {
+            let sp_runtime::generic::Preamble::Signed(address, _, _) = &mut xt.preamble else {
                 panic!("signed")
             };
             *address = Address::Raw(bad);
@@ -278,32 +278,6 @@ fn account_metadata_uses_scheme_names_and_contiguous_call_indices() {
                         (5, "check_registration_deposit"),
                     ]
                 );
-                let orders = data
-                    .pallets
-                    .iter()
-                    .find(|p| p.name == "LimitOrders")
-                    .unwrap();
-                let scale_info::TypeDef::Variant(order_calls) = &data
-                    .types
-                    .resolve(orders.calls.as_ref().unwrap().ty.id)
-                    .unwrap()
-                    .type_def
-                else {
-                    panic!("order call enum")
-                };
-                let mut indices = order_calls
-                    .variants
-                    .iter()
-                    .map(|v| v.index)
-                    .collect::<Vec<_>>();
-                indices.sort_unstable();
-                assert_eq!(
-                    indices,
-                    (0..order_calls.variants.len() as u8).collect::<Vec<_>>()
-                );
-                let storage = &orders.storage.as_ref().unwrap().entries;
-                assert!(storage.iter().any(|entry| entry.name == "ApprovedOrders"));
-                assert!(!storage.iter().any(|entry| entry.name == "OrderNonces"));
             }};
         }
         match metadata.1 {
@@ -313,26 +287,6 @@ fn account_metadata_uses_scheme_names_and_contiguous_call_indices() {
             _ => panic!("unexpected metadata version"),
         }
     }
-}
-
-#[test]
-fn detached_order_proof_variants_are_rejected() {
-    use pallet_limit_orders::{OrderAuthorization, OrderSignature};
-
-    // Include enough trailing bytes for the former proofs, so these fail on
-    // their removed variant rather than merely on a truncated payload.
-    for index in [4, 5] {
-        let mut encoded = vec![0; 6000];
-        encoded[0] = index;
-        assert!(OrderSignature::decode(&mut encoded.as_slice()).is_err());
-    }
-    for index in [1, 2] {
-        let mut encoded = vec![0; 6000];
-        encoded[0] = index;
-        assert!(OrderAuthorization::decode(&mut encoded.as_slice()).is_err());
-    }
-    assert_eq!(OrderSignature::AccountApproved.encode(), vec![3]);
-    assert_eq!(OrderAuthorization::AccountApproved.encode(), vec![0]);
 }
 
 #[test]

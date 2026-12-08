@@ -12,10 +12,9 @@ use node_subtensor_runtime::{
     sudo_wrapper, transaction_payment_wrapper,
 };
 use pallet_hashed_accounts::DerivedDescriptor;
-use pallet_limit_orders::{Order, OrderSignature, OrderType, SignedOrder, VersionedOrder};
 use sp_runtime::{generic::Era, traits::TransactionExtension};
 use subtensor_hashed::mldsa;
-use subtensor_runtime_common::{AccountId, NetUid, ProxyType, Signature, TaoBalance, Token};
+use subtensor_runtime_common::{AccountId, ProxyType, Signature, TaoBalance, Token};
 
 fn extra() -> TxExtension {
     (
@@ -98,26 +97,6 @@ fn envelope_for_profile(call: RuntimeCall, profile: Option<u8>, nonce: u32) -> U
     UncheckedExtrinsic::new_signed(call, address, signature, extra)
 }
 
-fn sample_order() -> VersionedOrder<AccountId> {
-    VersionedOrder::V1(Order {
-        signer: AccountId::from([1; 32]),
-        hotkey: AccountId::from([1; 32]),
-        netuid: NetUid::from(1u16),
-        order_type: OrderType::LimitBuy,
-        amount: 1,
-        limit_price: 1,
-        expiry: 1,
-        fee_rate: sp_runtime::Perbill::from_parts(1),
-        fee_recipient: AccountId::from([1; 32]),
-        relayer: None,
-        max_slippage: None,
-        chain_id: 1,
-        partial_fills_enabled: false,
-    })
-    .with_nonce(0)
-    .expect("authorized terms")
-}
-
 #[test]
 fn measured_calls_quote_finite_fees_with_real_envelope_sizes() {
     let mut ext: sp_io::TestExternalities = RuntimeGenesisConfig::default()
@@ -128,7 +107,6 @@ fn measured_calls_quote_finite_fees_with_real_envelope_sizes() {
         System::set_block_number(1);
         let descriptor = mldsa::Descriptor { version: 2, algorithm: 4, initial_commitment: [2; 64] };
         let derived = DerivedDescriptor::Multisig { threshold: 2, signatories: vec![AccountId::from([2; 32]), AccountId::from([3; 32])].try_into().expect("two members") };
-        let order = sample_order();
         let mut rows = vec![
             ("register MS (SR sponsor)", false, RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::register { descriptor: descriptor.into() })),
             ("check_registered MS (SR sponsor)", false, RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::check_registered { descriptor: descriptor.into() })),
@@ -137,17 +115,9 @@ fn measured_calls_quote_finite_fees_with_real_envelope_sizes() {
             ("check_derived (2-of-2 descriptor)", false, RuntimeCall::HashedAccounts(pallet_hashed_accounts::Call::check_derived { descriptor: derived })),
             ("create_protected_pure (MS)", true, RuntimeCall::Proxy(pallet_subtensor_proxy::Call::create_protected_pure { proxy_type: ProxyType::Any, delay: 0, index: 0 })),
             ("as_protected_derivative (MS; empty remark)", true, RuntimeCall::Utility(pallet_subtensor_utility::Call::as_protected_derivative { index: 0, call: Box::new(RuntimeCall::System(frame_system::Call::remark { remark: vec![] })) })),
-            ("authorize_order (MS; V1 terms)", true, RuntimeCall::LimitOrders(pallet_limit_orders::Call::authorize_order { order: order.clone() })),
-            ("cancel_order (MS; authorized V1 terms)", true, RuntimeCall::LimitOrders(pallet_limit_orders::Call::cancel_order { order: order.clone() })),
             ("transfer 1 TAO (MS; registered destination)", true, RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive { dest: AccountId::from([9; 32]).into(), value: TaoBalance::new(1_000_000_000) })),
             ("transfer 1 TAO (SR comparison)", false, RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive { dest: AccountId::from([9; 32]).into(), value: TaoBalance::new(1_000_000_000) })),
         ];
-        for (n, label, batch_label) in [(1, "execute_orders (1 account approval; SR relayer)", "execute_batched_orders (1 account approval; SR relayer)"), (8, "execute_orders (8 account approvals; SR relayer)", "execute_batched_orders (8 account approvals; SR relayer)")] {
-            let entry = SignedOrder { order: order.clone(), signature: OrderSignature::AccountApproved, partial_fill: None };
-            let orders: frame_support::BoundedVec<_, <Runtime as pallet_limit_orders::Config>::MaxOrdersPerBatch> = vec![entry; n].try_into().expect("bounded orders");
-            rows.push((label, false, RuntimeCall::LimitOrders(pallet_limit_orders::Call::execute_orders { orders: orders.clone(), should_fail: true })));
-            rows.push((batch_label, false, RuntimeCall::LimitOrders(pallet_limit_orders::Call::execute_batched_orders { netuid: 1.into(), orders })));
-        }
         for (size, label) in [(8192, "Shield carrier (8192 bytes; SR)"), (8193, "Shield carrier (8193 bytes; SR)"), (32768, "Shield carrier (32768 bytes; SR)")] {
             rows.push((label, false, RuntimeCall::MevShield(pallet_shield::Call::submit_encrypted { ciphertext: vec![0; size].try_into().expect("carrier bound") })));
         }
@@ -248,7 +218,7 @@ fn measured_production_weights_admit_and_execute_ms_transfer() {
 #[test]
 fn configured_runtime_admits_fixed_ms_transfer_without_registration() {
     use frame_support::{assert_ok, traits::Currency};
-    use node_subtensor_runtime::{AdminUtils, Balances, Executive, HashedAccounts, RuntimeOrigin};
+    use node_subtensor_runtime::{AdminUtils, Balances, Executive, RuntimeOrigin};
     let mut ext: sp_io::TestExternalities = RuntimeGenesisConfig::default()
         .build_storage()
         .expect("genesis")
@@ -280,11 +250,6 @@ fn configured_runtime_admits_fixed_ms_transfer_without_registration() {
         assert_eq!(System::account_nonce(&account), 1);
         assert_eq!(Balances::reserved_balance(&account).to_u64(), 0);
         assert!(!pallet_hashed_accounts::MlDsaAccounts::<Runtime>::contains_key(&account));
-        assert!(
-            !pallet_hashed_accounts::EvmAliases::<Runtime>::contains_key(
-                HashedAccounts::evm_alias(&account)
-            )
-        );
         assert!(Balances::free_balance(&account).to_u64() < 9_000_000_000);
         assert!(Executive::apply_extrinsic(tx).is_err());
     });

@@ -4,10 +4,8 @@ use crate::{
     chain_spec,
     cli::{Cli, HistoryBackfill, Subcommand, SupportedConsensusMechanism},
     consensus::BabeConsensus,
-    ethereum::db_config_dir,
     service,
 };
-use fc_db::{DatabaseSource, kv::frontier_database_dir};
 
 use crate::consensus::AuraConsensus;
 use clap::{ArgMatches, CommandFactory, FromArgMatches, parser::ValueSource};
@@ -73,97 +71,49 @@ pub fn run() -> sc_cli::Result<()> {
         Some(Subcommand::CheckBlock(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.async_run(|mut config| {
-                let (client, _, import_queue, task_manager, _) = cli
+                let (client, _, import_queue, task_manager) = cli
                     .initial_consensus
-                    .new_chain_ops(&mut config, &cli.eth, skip_history_backfill)?;
+                    .new_chain_ops(&mut config, skip_history_backfill)?;
                 Ok((cmd.run(client, import_queue), task_manager))
             })
         }
         Some(Subcommand::ExportBlocks(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.async_run(|mut config| {
-                let (client, _, _, task_manager, _) = cli.initial_consensus.new_chain_ops(
-                    &mut config,
-                    &cli.eth,
-                    skip_history_backfill,
-                )?;
+                let (client, _, _, task_manager) = cli
+                    .initial_consensus
+                    .new_chain_ops(&mut config, skip_history_backfill)?;
                 Ok((cmd.run(client, config.database), task_manager))
             })
         }
         Some(Subcommand::ExportState(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.async_run(|mut config| {
-                let (client, _, _, task_manager, _) = cli.initial_consensus.new_chain_ops(
-                    &mut config,
-                    &cli.eth,
-                    skip_history_backfill,
-                )?;
+                let (client, _, _, task_manager) = cli
+                    .initial_consensus
+                    .new_chain_ops(&mut config, skip_history_backfill)?;
                 Ok((cmd.run(client, config.chain_spec), task_manager))
             })
         }
         Some(Subcommand::ImportBlocks(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.async_run(|mut config| {
-                let (client, _, import_queue, task_manager, _) = cli
+                let (client, _, import_queue, task_manager) = cli
                     .initial_consensus
-                    .new_chain_ops(&mut config, &cli.eth, skip_history_backfill)?;
+                    .new_chain_ops(&mut config, skip_history_backfill)?;
                 Ok((cmd.run(client, import_queue), task_manager))
             })
         }
         Some(Subcommand::PurgeChain(cmd)) => {
             let runner = cli.create_runner(cmd)?;
-            runner.sync_run(|config| {
-                // Remove Frontier offchain db
-                let db_config_dir = db_config_dir(&config);
-                match cli.eth.frontier_backend_type {
-                    crate::ethereum::BackendType::KeyValue => {
-                        let frontier_database_config = match config.database {
-                            DatabaseSource::RocksDb { .. } => DatabaseSource::RocksDb {
-                                path: frontier_database_dir(&db_config_dir, "db"),
-                                cache_size: 0,
-                            },
-                            DatabaseSource::ParityDb { .. } => DatabaseSource::ParityDb {
-                                path: frontier_database_dir(&db_config_dir, "paritydb"),
-                            },
-                            _ => {
-                                return Err(format!(
-                                    "Cannot purge `{:?}` database",
-                                    config.database
-                                )
-                                .into());
-                            }
-                        };
-                        cmd.run(frontier_database_config)?;
-                    }
-                    crate::ethereum::BackendType::Sql => {
-                        let db_path = db_config_dir.join("sql");
-                        match std::fs::remove_dir_all(&db_path) {
-                            Ok(_) => {
-                                println!("{:?} removed.", &db_path);
-                            }
-                            Err(ref err) if err.kind() == std::io::ErrorKind::NotFound => {
-                                eprintln!("{:?} did not exist.", &db_path);
-                            }
-                            Err(err) => {
-                                return Err(format!(
-                                    "Cannot purge `{db_path:?}` database: {err:?}",
-                                )
-                                .into());
-                            }
-                        };
-                    }
-                };
-                cmd.run(config.database)
-            })
+            runner.sync_run(|config| cmd.run(config.database))
         }
         Some(Subcommand::Revert(cmd)) => {
             let runner = cli.create_runner(cmd)?;
             runner.async_run(|mut config| {
-                let (client, backend, _, task_manager, _) = cli.initial_consensus.new_chain_ops(
-                    &mut config,
-                    &cli.eth,
-                    skip_history_backfill,
-                )?;
+                let (client, backend, _, task_manager) = cli
+                    .initial_consensus
+                    .new_chain_ops(&mut config, skip_history_backfill)?;
                 let aux_revert = Box::new(move |client, _, blocks| {
                     sc_consensus_grandpa::revert(client, blocks)?;
                     Ok(())
@@ -191,7 +141,6 @@ pub fn run() -> sc_cli::Result<()> {
                     client, backend, ..
                 } = crate::service::new_partial(
                     &config,
-                    &cli.eth,
                     Box::new(crate::service::build_manual_seal_import_queue),
                 )?;
 
@@ -287,7 +236,6 @@ fn start_babe_service(
         let config = customise_config(arg_matches, config);
         service::build_full::<BabeConsensus>(
             config,
-            cli.eth,
             cli.sealing,
             None,
             skip_history_backfill,
@@ -343,7 +291,6 @@ fn start_aura_service(
         let config = customise_config(arg_matches, config);
         service::build_full::<AuraConsensus>(
             config,
-            cli.eth,
             cli.sealing,
             Some(custom_service_signal_clone),
             skip_history_backfill,

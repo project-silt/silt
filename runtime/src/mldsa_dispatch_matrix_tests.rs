@@ -1,7 +1,6 @@
 //! Exhaustive metadata-to-Executive envelope coverage. Minimal arguments exercise
 //! authentication and dispatch, not every operation's successful business state.
 use super::*;
-use fp_self_contained::SelfContainedCall;
 use scale_info::{PortableRegistry, TypeDef, TypeDefPrimitive};
 use sp_core::ed25519;
 use sp_runtime::traits::TransactionExtension;
@@ -156,7 +155,6 @@ fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
     };
     let mut unresolved = Vec::new();
     let mut covered = 0usize;
-    let mut self_contained = 0usize;
     let mut uninhabited = Vec::new();
     let mut registration_deposit_setter_covered = false;
     let mut registration_deposit_guard_covered = false;
@@ -202,29 +200,6 @@ fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
                     }
                 }
             }
-            // Ethereum encodes its transaction using a custom codec. Supply a
-            // valid typed legacy transaction so all native signing modes prove
-            // that the self-contained ECDSA route cannot be wrapped as signed.
-            if name == "Ethereum.transact" {
-                encoded = RuntimeCall::Ethereum(pallet_ethereum::Call::transact {
-                    transaction: ethereum::TransactionV3::Legacy(ethereum::LegacyTransaction {
-                        nonce: sp_core::U256::zero(),
-                        gas_price: sp_core::U256::from(1_000_000_000_u64),
-                        gas_limit: sp_core::U256::from(21_000),
-                        action: ethereum::TransactionAction::Call(sp_core::H160::repeat_byte(2)),
-                        value: sp_core::U256::zero(),
-                        input: Vec::new(),
-                        signature: ethereum::legacy::TransactionSignature::new(
-                            27,
-                            sp_core::H256::repeat_byte(1),
-                            sp_core::H256::repeat_byte(1),
-                        )
-                        .unwrap(),
-                    }),
-                })
-                .encode();
-                supported = true;
-            }
             let mut input = encoded.as_slice();
             let call = RuntimeCall::decode(&mut input);
             let Ok(call) = call else {
@@ -249,8 +224,6 @@ fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
                 call => call,
             };
             covered += 1;
-            let ethereum = call.is_self_contained();
-            self_contained += <usize as From<bool>>::from(ethereum);
             let mut outcomes = Vec::new();
             for mode in [
                 Mode::Sr,
@@ -269,14 +242,6 @@ fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
                     let (account, tx) = signed(call.clone(), mode);
                     let protected = matches!(mode, Mode::HashedMs | Mode::Falcon(6 | 8));
                     let checked = tx.clone().check(&ChainContext::default());
-                    if ethereum {
-                        assert!(
-                            checked.is_err(),
-                            "{name} {mode:?}: signed Ethereum wrapper accepted"
-                        );
-                        println!("MS_MATRIX {name} {mode:?} self-contained-signature-required");
-                        return;
-                    }
                     assert!(
                         checked.is_ok(),
                         "{name} {mode:?}: signature/envelope rejected"
@@ -337,94 +302,78 @@ fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
                     outcomes.push((result, validity.map(|_| ())));
                 });
             }
-            if !ethereum {
-                let [
-                    sr,
-                    ed,
-                    hashed_ms,
-                    fixed_ms,
-                    hashed512,
-                    fixed512,
-                    hashed1024,
-                    fixed1024,
-                ] = outcomes.as_slice()
-                else {
-                    panic!("{name}: missing wallet result");
+            let [
+                sr,
+                ed,
+                hashed_ms,
+                fixed_ms,
+                hashed512,
+                fixed512,
+                hashed1024,
+                fixed1024,
+            ] = outcomes.as_slice()
+            else {
+                panic!("{name}: missing wallet result");
+            };
+            assert_eq!(sr, ed, "{name}: ordinary SR/ED outcome differs");
+            assert_eq!(sr, fixed512, "{name}: fixed Falcon512 outcome differs");
+            assert_eq!(sr, fixed1024, "{name}: fixed Falcon1024 outcome differs");
+            assert_eq!(
+                hashed_ms, hashed512,
+                "{name}: hashed Falcon512 outcome differs"
+            );
+            assert_eq!(
+                hashed_ms, hashed1024,
+                "{name}: hashed Falcon1024 outcome differs"
+            );
+            assert_eq!(sr, fixed_ms, "{name}: registrationless MS outcome differs");
+            assert_eq!(sr.1, hashed_ms.1, "{name}: pool validity differs");
+            // These are the only expected dispatch differences for the
+            // common minimal fixture. Enforce their exact authority errors
+            // rather than allowing a whole pallet to escape parity checks.
+            let expected: Option<(sp_runtime::DispatchResult, sp_runtime::DispatchResult)> =
+                match name.as_str() {
+                    "SubtensorModule.announce_coldkey_swap_v2" => Some((
+                        Ok(()),
+                        Err(pallet_subtensor::Error::<Runtime>::HotkeyOwnerPolicyViolation.into()),
+                    )),
+                    "Utility.as_derivative" => Some((
+                        Ok(()),
+                        Err(sp_runtime::DispatchError::Other(
+                            "ProtectedDerivativeRequired",
+                        )),
+                    )),
+                    "Utility.as_protected_derivative" => Some((
+                        Err(sp_runtime::DispatchError::Other("PqParentRequired")),
+                        Ok(()),
+                    )),
+                    "Proxy.add_proxy" | "Proxy.create_pure" => Some((
+                        Ok(()),
+                        Err(crate::pallet_proxy::Error::<Runtime>::AccountPolicyViolation.into()),
+                    )),
+                    "Proxy.set_real_pays_fee" => Some((
+                        Err(crate::pallet_proxy::Error::<Runtime>::NotProxy.into()),
+                        Err(crate::pallet_proxy::Error::<Runtime>::AccountPolicyViolation.into()),
+                    )),
+                    "Proxy.create_protected_pure" => Some((
+                        Err(crate::pallet_proxy::Error::<Runtime>::AccountPolicyViolation.into()),
+                        Ok(()),
+                    )),
+                    _ => None,
                 };
-                assert_eq!(sr, ed, "{name}: ordinary SR/ED outcome differs");
-                assert_eq!(sr, fixed512, "{name}: fixed Falcon512 outcome differs");
-                assert_eq!(sr, fixed1024, "{name}: fixed Falcon1024 outcome differs");
+            if let Some((classical, protected)) = expected {
+                assert_eq!(sr.0, Ok(classical), "{name}: classical policy changed");
                 assert_eq!(
-                    hashed_ms, hashed512,
-                    "{name}: hashed Falcon512 outcome differs"
+                    hashed_ms.0,
+                    Ok(protected),
+                    "{name}: protected policy changed"
                 );
-                assert_eq!(
-                    hashed_ms, hashed1024,
-                    "{name}: hashed Falcon1024 outcome differs"
-                );
-                assert_eq!(sr, fixed_ms, "{name}: registrationless MS outcome differs");
-                assert_eq!(sr.1, hashed_ms.1, "{name}: pool validity differs");
-                // These are the only expected dispatch differences for the
-                // common minimal fixture. Enforce their exact authority errors
-                // rather than allowing a whole pallet to escape parity checks.
-                let expected: Option<(sp_runtime::DispatchResult, sp_runtime::DispatchResult)> =
-                    match name.as_str() {
-                        "SubtensorModule.announce_coldkey_swap_v2" => Some((
-                            Ok(()),
-                            Err(
-                                pallet_subtensor::Error::<Runtime>::HotkeyOwnerPolicyViolation
-                                    .into(),
-                            ),
-                        )),
-                        "Utility.as_derivative" => Some((
-                            Ok(()),
-                            Err(sp_runtime::DispatchError::Other(
-                                "ProtectedDerivativeRequired",
-                            )),
-                        )),
-                        "Utility.as_protected_derivative" => Some((
-                            Err(sp_runtime::DispatchError::Other("PqParentRequired")),
-                            Ok(()),
-                        )),
-                        "Proxy.add_proxy" | "Proxy.create_pure" => Some((
-                            Ok(()),
-                            Err(
-                                crate::pallet_proxy::Error::<Runtime>::AccountPolicyViolation
-                                    .into(),
-                            ),
-                        )),
-                        "Proxy.set_real_pays_fee" => Some((
-                            Err(crate::pallet_proxy::Error::<Runtime>::NotProxy.into()),
-                            Err(
-                                crate::pallet_proxy::Error::<Runtime>::AccountPolicyViolation
-                                    .into(),
-                            ),
-                        )),
-                        "Proxy.create_protected_pure" => Some((
-                            Err(
-                                crate::pallet_proxy::Error::<Runtime>::AccountPolicyViolation
-                                    .into(),
-                            ),
-                            Ok(()),
-                        )),
-                        _ => None,
-                    };
-                if let Some((classical, protected)) = expected {
-                    assert_eq!(sr.0, Ok(classical), "{name}: classical policy changed");
-                    assert_eq!(
-                        hashed_ms.0,
-                        Ok(protected),
-                        "{name}: protected policy changed"
-                    );
-                } else {
-                    assert_eq!(sr.0, hashed_ms.0, "{name}: dispatch parity failed");
-                }
+            } else {
+                assert_eq!(sr.0, hashed_ms.0, "{name}: dispatch parity failed");
             }
         }
     }
-    println!(
-        "MS_MATRIX covered={covered} self_contained={self_contained} uninhabited={uninhabited:?} unresolved={unresolved:?}"
-    );
+    println!("MS_MATRIX covered={covered} uninhabited={uninhabited:?} unresolved={unresolved:?}");
     // New calls must never silently disappear from the report. A custom codec
     // needs an explicit fixture before this matrix can be called exhaustive.
     assert!(
@@ -660,9 +609,5 @@ fn atomic_ms_registration_payment_does_not_fund_a_hostile_association() {
         assert_eq!(Balances::reserved_balance(&attacker), reserved);
         assert_eq!(pallet_subtensor::Owner::<Runtime>::get(&victim), attacker);
         assert!(!HashedAccounts::is_protected(&victim));
-        assert!(
-            pallet_hashed_accounts::EvmAliases::<Runtime>::get(HashedAccounts::evm_alias(&victim))
-                .is_none()
-        );
     });
 }

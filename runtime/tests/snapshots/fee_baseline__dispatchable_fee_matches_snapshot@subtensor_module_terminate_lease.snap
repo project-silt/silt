@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: subtensor_module_terminate_lease
-expression: fee
----
-16041089

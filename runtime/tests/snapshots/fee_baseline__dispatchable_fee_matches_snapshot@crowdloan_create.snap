@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: crowdloan_create
-expression: fee
----
-201116

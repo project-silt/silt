@@ -2,7 +2,7 @@
 use super::*;
 use crate::hashed_extrinsic::LegacyUnchecked;
 use frame_support::{dispatch::GetDispatchInfo, traits::Currency};
-use sp_core::{Pair, sr25519};
+use sp_core::{H256, Pair, sr25519};
 use sp_runtime::{
     generic::Era,
     traits::{Applyable, Checkable},
@@ -19,10 +19,6 @@ mod mldsa;
 mod mldsa_benchmarks;
 #[path = "mldsa_dispatch_matrix_tests.rs"]
 mod mldsa_dispatch_matrix;
-#[path = "mldsa_order_tests.rs"]
-mod mldsa_orders;
-#[path = "hashed_native_evm_tests.rs"]
-mod native_evm;
 fn ext() -> sp_io::TestExternalities {
     let mut ext = sp_io::TestExternalities::default();
     ext.execute_with(|| frame_system::BlockHash::<Runtime>::insert(0, H256::zero()));
@@ -355,8 +351,6 @@ fn admin_switch_defaults_off_requires_root_and_preserves_authority() {
         );
         setup();
         let before = HashedAccounts::accounts(account()).unwrap();
-        let alias = HashedAccounts::evm_alias(&account());
-        pallet_hashed_accounts::EvmAliases::<Runtime>::insert(alias, account());
         frame_support::assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
             RuntimeOrigin::root(),
             false
@@ -364,10 +358,6 @@ fn admin_switch_defaults_off_requires_root_and_preserves_authority() {
         assert!(!HashedEnabled::get());
         assert!(Executive::apply_extrinsic(signed(call(), 0, &pair(10))).is_err());
         assert_eq!(HashedAccounts::accounts(account()).unwrap(), before);
-        assert_eq!(
-            pallet_hashed_accounts::EvmAliases::<Runtime>::get(alias),
-            Some(account())
-        );
         frame_support::assert_ok!(AdminUtils::sudo_set_hashed_accounts_enabled(
             RuntimeOrigin::root(),
             true
@@ -782,11 +772,6 @@ fn failed_first_funding_rolls_back_registration_and_can_be_retried() {
             ))
         );
         assert!(!HashedAccounts::is_registered(&account()));
-        assert!(
-            !pallet_hashed_accounts::EvmAliases::<Runtime>::contains_key(
-                HashedAccounts::evm_alias(&account())
-            )
-        );
         assert_eq!(System::providers(&account()), 0);
         assert_eq!(System::account_nonce(account()), 0);
         assert_eq!(Balances::reserved_balance(&sponsor_id), TaoBalance::new(0));
@@ -825,7 +810,7 @@ fn changing_the_call_nonce_tip_or_next_key_cannot_reuse_a_signature() {
             let mut changed = original.clone();
             let UncheckedExtrinsic::Legacy(transaction) = &mut changed;
             let sp_runtime::generic::Preamble::Signed(signer, signature, extensions) =
-                &mut transaction.0.preamble
+                &mut transaction.preamble
             else {
                 panic!("signed v4")
             };
@@ -835,7 +820,7 @@ fn changing_the_call_nonce_tip_or_next_key_cannot_reuse_a_signature() {
             let mut address = subtensor_hashed::SignerAddress::from_bytes(raw).unwrap();
             match field {
                 "call" => {
-                    transaction.0.function = RuntimeCall::System(SystemCall::remark {
+                    transaction.function = RuntimeCall::System(SystemCall::remark {
                         remark: b"altered call".to_vec(),
                     })
                 }
@@ -929,11 +914,6 @@ fn first_funding(descriptor: Descriptor, value: TaoBalance) -> RuntimeCall {
 
 fn assert_no_received_account(recipient: &AccountId) {
     assert!(!HashedAccounts::is_registered(recipient));
-    assert!(
-        !pallet_hashed_accounts::EvmAliases::<Runtime>::contains_key(HashedAccounts::evm_alias(
-            recipient
-        ))
-    );
     assert_eq!(System::providers(recipient), 0);
     assert_eq!(System::account_nonce(recipient), 0);
     assert_eq!(Balances::free_balance(recipient), TaoBalance::new(0));
@@ -1746,7 +1726,7 @@ mod composable_accounts {
             // would return `BadProof` if reached.
             let mut bad_sig = signed(call(), 0, &pair(10));
             let UncheckedExtrinsic::Legacy(ref mut legacy) = bad_sig;
-            let sp_runtime::generic::Preamble::Signed(_, sig, _) = &mut legacy.0.preamble else {
+            let sp_runtime::generic::Preamble::Signed(_, sig, _) = &mut legacy.preamble else {
                 panic!("expected signed V1 extrinsic");
             };
             *sig = Signature::Sr25519(sr25519::Signature::from_raw([0xff; 64]));
@@ -1767,7 +1747,7 @@ mod composable_accounts {
                 as usize;
             let mut oversized = bad_sig.clone();
             let UncheckedExtrinsic::Legacy(ref mut legacy) = oversized;
-            legacy.0.function = RuntimeCall::System(SystemCall::remark {
+            legacy.function = RuntimeCall::System(SystemCall::remark {
                 remark: vec![0u8; max_len],
             });
             assert_eq!(

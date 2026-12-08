@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: subtensor_module_associate_evm_key
-expression: fee
----
-0

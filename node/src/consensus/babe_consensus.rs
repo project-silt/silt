@@ -1,12 +1,10 @@
 use crate::consensus::ConsensusMechanism;
 use crate::consensus::StartAuthoringParams;
 use crate::{
+    backfill_block_import::BackfillBlockImport,
     client::{FullBackend, FullClient},
-    conditional_evm_block_import::ConditionalEVMBlockImport,
-    ethereum::EthConfiguration,
     service::{BIQ, FullSelectChain, GrandpaBlockImport},
 };
-use fc_consensus::FrontierBlockImport;
 use jsonrpsee::Methods;
 use node_subtensor_runtime::opaque::Block;
 use num_traits::Zero as _;
@@ -31,7 +29,6 @@ use sp_consensus_slots::SlotDuration;
 use sp_inherents::CreateInherentDataProviders;
 use sp_keystore::KeystorePtr;
 use sp_runtime::traits::NumberFor;
-use stc_shield::InherentDataProvider as ShieldInherentDataProvider;
 use std::{error::Error, sync::Arc};
 use stp_shield::ShieldKeystorePtr;
 
@@ -106,12 +103,6 @@ impl ConsensusMechanism for BabeConsensus {
         Ok(())
     }
 
-    fn frontier_consensus_data_provider(
-        client: Arc<FullClient>,
-    ) -> Result<Box<dyn fc_rpc::pending::ConsensusDataProvider<Block>>, sp_blockchain::Error> {
-        Ok(Box::new(fc_babe::BabeConsensusDataProvider::new(client)?))
-    }
-
     fn create_inherent_data_providers(
         slot_duration: SlotDuration,
         shield_keystore: ShieldKeystorePtr,
@@ -123,25 +114,6 @@ impl ConsensusMechanism for BabeConsensus {
                 slot_duration,
             );
         let shield = stc_shield::InherentDataProvider::new(shield_keystore);
-        Ok((slot, timestamp, shield))
-    }
-
-    fn pending_create_inherent_data_providers(
-        slot_duration: SlotDuration,
-        shield_keystore: ShieldKeystorePtr,
-    ) -> Result<Self::InherentDataProviders, Box<dyn Error + Send + Sync>> {
-        let current = sp_timestamp::InherentDataProvider::from_system_time();
-        let next_slot = current
-            .timestamp()
-            .as_millis()
-            .saturating_add(slot_duration.as_millis());
-        let timestamp = sp_timestamp::InherentDataProvider::new(next_slot.into());
-        let slot =
-            sp_consensus_babe::inherents::InherentDataProvider::from_timestamp_and_slot_duration(
-                *timestamp,
-                slot_duration,
-            );
-        let shield = ShieldInherentDataProvider::new(shield_keystore);
         Ok((slot, timestamp, shield))
     }
 
@@ -160,7 +132,6 @@ impl ConsensusMechanism for BabeConsensus {
             move |client: Arc<FullClient>,
                   backend: Arc<FullBackend>,
                   config: &Configuration,
-                  _eth_config: &EthConfiguration,
                   task_manager: &TaskManager,
                   telemetry: Option<TelemetryHandle>,
                   grandpa_block_import: GrandpaBlockImport,
@@ -185,11 +156,8 @@ impl ConsensusMechanism for BabeConsensus {
                     client.clone(),
                 )?;
 
-                let conditional_block_import = ConditionalEVMBlockImport::new(
-                    babe_import.clone(),
-                    FrontierBlockImport::new(babe_import.clone(), client.clone()),
-                    skip_history_backfill,
-                );
+                let conditional_block_import =
+                    BackfillBlockImport::new(babe_import.clone(), skip_history_backfill);
 
                 let slot_duration = babe_link.config().slot_duration();
                 let create_inherent_data_providers = move |_, ()| async move {

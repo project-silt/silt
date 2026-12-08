@@ -9,16 +9,11 @@
 use frame_system::Call as SystemCall;
 use pallet_admin_utils::Call as AdminUtilsCall;
 use pallet_balances::Call as BalancesCall;
-use pallet_base_fee::Call as BaseFeeCall;
 use pallet_commitments::Call as CommitmentsCall;
 use pallet_contracts::Call as ContractsCall;
-use pallet_crowdloan::Call as CrowdloanCall;
 use pallet_drand::Call as DrandCall;
-use pallet_ethereum::Call as EthereumCall;
-use pallet_evm::Call as EvmCall;
 use pallet_grandpa::Call as GrandpaCall;
 use pallet_hashed_accounts::Call as HashedAccountsCall;
-use pallet_limit_orders::Call as LimitOrdersCall;
 use pallet_multisig::Call as MultisigCall;
 use pallet_preimage::Call as PreimageCall;
 use pallet_safe_mode::Call as SafeModeCall;
@@ -78,11 +73,6 @@ call_filter_group!(
     ]
 );
 
-call_filter_group!(
-    EthereumCalls,
-    [RuntimeCall::Ethereum(EthereumCall::transact),]
-);
-
 // Registration reserves the sponsor's funds and requires a direct outer signer.
 // Keep it inventory-only; restricted proxy grants must not sponsor accounts.
 call_filter_group!(
@@ -116,26 +106,6 @@ call_filter_group!(
 );
 
 call_filter_group!(
-    EvmCalls,
-    [
-        RuntimeCall::EVM(EvmCall::withdraw),
-        RuntimeCall::EVM(EvmCall::call),
-        RuntimeCall::EVM(EvmCall::create),
-        RuntimeCall::EVM(EvmCall::create2),
-        RuntimeCall::EVM(EvmCall::set_whitelist),
-        RuntimeCall::EVM(EvmCall::disable_whitelist),
-    ]
-);
-
-call_filter_group!(
-    BaseFeeCalls,
-    [
-        RuntimeCall::BaseFee(BaseFeeCall::set_base_fee_per_gas),
-        RuntimeCall::BaseFee(BaseFeeCall::set_elasticity),
-    ]
-);
-
-call_filter_group!(
     DrandCalls,
     [
         RuntimeCall::Drand(DrandCall::write_pulse),
@@ -144,33 +114,7 @@ call_filter_group!(
     ]
 );
 
-call_filter_group!(
-    CrowdloanCalls,
-    [
-        RuntimeCall::Crowdloan(CrowdloanCall::create),
-        RuntimeCall::Crowdloan(CrowdloanCall::contribute),
-        RuntimeCall::Crowdloan(CrowdloanCall::withdraw),
-        RuntimeCall::Crowdloan(CrowdloanCall::finalize),
-        RuntimeCall::Crowdloan(CrowdloanCall::refund),
-        RuntimeCall::Crowdloan(CrowdloanCall::dissolve),
-        RuntimeCall::Crowdloan(CrowdloanCall::update_min_contribution),
-        RuntimeCall::Crowdloan(CrowdloanCall::update_end),
-        RuntimeCall::Crowdloan(CrowdloanCall::update_cap),
-        RuntimeCall::Crowdloan(CrowdloanCall::set_max_contribution),
-    ]
-);
-
-call_filter_group!(
-    SwapCalls,
-    [
-        RuntimeCall::Swap(SwapCall::toggle_user_liquidity),
-        RuntimeCall::Swap(SwapCall::add_liquidity),
-        RuntimeCall::Swap(SwapCall::remove_liquidity),
-        RuntimeCall::Swap(SwapCall::modify_position),
-        RuntimeCall::Swap(SwapCall::disable_lp),
-        RuntimeCall::Swap(SwapCall::set_fee_rate),
-    ]
-);
+call_filter_group!(SwapCalls, [RuntimeCall::Swap(SwapCall::set_fee_rate),]);
 
 call_filter_group!(
     ContractsCalls,
@@ -206,24 +150,6 @@ call_filter_group!(
 call_filter_group!(
     MevShieldStoreEncryptedCalls,
     [RuntimeCall::MevShield(MevShieldCall::store_encrypted)]
-);
-
-call_filter_group!(
-    LimitOrdersCalls,
-    [
-        RuntimeCall::LimitOrders(LimitOrdersCall::execute_orders),
-        RuntimeCall::LimitOrders(LimitOrdersCall::execute_batched_orders),
-        RuntimeCall::LimitOrders(LimitOrdersCall::cancel_order),
-        RuntimeCall::LimitOrders(LimitOrdersCall::set_pallet_status),
-        RuntimeCall::LimitOrders(LimitOrdersCall::prune_linked_output),
-    ]
-);
-
-// An approval delegates future asset movement to a relayer, after the proxy
-// origin's filter is gone. Only full authority may create that permission.
-call_filter_group!(
-    LimitOrderApprovalCalls,
-    [RuntimeCall::LimitOrders(LimitOrdersCall::authorize_order),]
 );
 
 // These wrappers install permanent authority records and reserve the principal's
@@ -352,14 +278,13 @@ call_filter_group!(
     [RuntimeCall::Commitments(CommitmentsCall::set_max_space),]
 );
 
-// Ordinary balance transfers, including funding an EVM address without executing code.
+// Ordinary balance transfers.
 call_filter_group!(
     BalanceTransferCalls,
     [
         RuntimeCall::Balances(BalancesCall::transfer_keep_alive),
         RuntimeCall::Balances(BalancesCall::transfer_allow_death),
         RuntimeCall::Balances(BalancesCall::transfer_all),
-        RuntimeCall::EVM(EvmCall::deposit),
     ]
 );
 
@@ -387,12 +312,10 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::remove_stake_limit),
         RuntimeCall::SubtensorModule(SubtensorCall::remove_stake_full_limit),
         RuntimeCall::SubtensorModule(SubtensorCall::unstake_all),
-        RuntimeCall::SubtensorModule(SubtensorCall::unstake_all_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::move_stake),
         RuntimeCall::SubtensorModule(SubtensorCall::move_stake_limit),
         RuntimeCall::SubtensorModule(SubtensorCall::swap_stake),
         RuntimeCall::SubtensorModule(SubtensorCall::swap_stake_limit),
-        RuntimeCall::SubtensorModule(SubtensorCall::stake_into_basket),
         RuntimeCall::SubtensorModule(SubtensorCall::add_collateral),
         RuntimeCall::SubtensorModule(SubtensorCall::set_min_collateral),
     ]
@@ -422,12 +345,6 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::register_limit),
         RuntimeCall::SubtensorModule(SubtensorCall::burned_register),
     ]
-);
-
-// Registration into the root subnet.
-call_filter_group!(
-    RootRegistrationCalls,
-    [RuntimeCall::SubtensorModule(SubtensorCall::root_register),]
 );
 
 // Development/testnet faucet. This call only exists when the runtime is built
@@ -503,25 +420,6 @@ call_filter_group!(
     ]
 );
 
-// Claiming accumulated root dividends.
-call_filter_group!(
-    RootClaimCalls,
-    [
-        RuntimeCall::SubtensorModule(SubtensorCall::claim_root),
-        RuntimeCall::SubtensorModule(SubtensorCall::claim_root_with_hotkey),
-    ]
-);
-
-// Rebalancing a validator's own beta basket. Kept out of `StakeManagementCalls`
-// so a trader multisig can be granted this alone via `ProxyType::BasketTrading`.
-call_filter_group!(
-    BasketTradingCalls,
-    [
-        RuntimeCall::SubtensorModule(SubtensorCall::swap_basket),
-        RuntimeCall::SubtensorModule(SubtensorCall::swap_basket_many),
-    ]
-);
-
 // Spending gamma deposits; only `Any` grants it.
 call_filter_group!(
     GammaSpendCalls,
@@ -556,8 +454,7 @@ call_filter_group!(
     ),]
 );
 
-// Listing the service hotkeys spend gamma at; granted to proxies that may transfer, and to a
-// lease's beneficiary for the subnet's own service.
+// Listing the service hotkeys spend gamma at; granted to proxies that may transfer.
 call_filter_group!(
     ServiceCalls,
     [RuntimeCall::SubtensorModule(SubtensorCall::set_service),]
@@ -602,7 +499,6 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::burn_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::register_network),
         RuntimeCall::SubtensorModule(SubtensorCall::register_network_with_identity),
-        RuntimeCall::SubtensorModule(SubtensorCall::register_leased_network),
         RuntimeCall::SubtensorModule(SubtensorCall::close_gamma_deposit),
         // Coldkey-paid channel commitments spend TAO and must never use the free
         // hotkey commitment proxy permission.
@@ -635,8 +531,7 @@ call_filter_group!(
     ]
 );
 
-// A neuron's network presence: axon / prometheus endpoints and the EVM key it
-// answers for. Hotkey-signed, no value. These re-point where a subnet reaches
+// A neuron's network presence: axon / prometheus endpoints. Hotkey-signed, no value. These re-point where a subnet reaches
 // (and may pay) the neuron, so they stay out of `Weights` and belong to
 // `Validate` only.
 call_filter_group!(
@@ -645,7 +540,6 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::serve_axon),
         RuntimeCall::SubtensorModule(SubtensorCall::serve_axon_tls),
         RuntimeCall::SubtensorModule(SubtensorCall::serve_prometheus),
-        RuntimeCall::SubtensorModule(SubtensorCall::associate_evm_key),
     ]
 );
 
@@ -663,7 +557,7 @@ call_filter_group!(
 
 // Residual pallet-subtensor calls that no proxy needs to grant on their own:
 // delegate-take, alpha preferences, childkey admin, account association,
-// tempo control, voting power, root-claim admin, and lease teardown.
+// tempo control, and voting power.
 // Nothing here moves, locks or destroys value.
 call_filter_group!(
     SubtensorCommonCalls,
@@ -676,13 +570,10 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::try_associate_hotkey),
         RuntimeCall::SubtensorModule(SubtensorCall::set_coldkey_auto_stake_hotkey),
         RuntimeCall::SubtensorModule(SubtensorCall::set_pending_childkey_cooldown),
-        RuntimeCall::SubtensorModule(SubtensorCall::set_auto_parent_delegation_enabled),
         RuntimeCall::SubtensorModule(SubtensorCall::sudo_set_tx_childkey_take_rate_limit),
         RuntimeCall::SubtensorModule(SubtensorCall::sudo_set_min_childkey_take),
         RuntimeCall::SubtensorModule(SubtensorCall::sudo_set_max_childkey_take),
-        RuntimeCall::SubtensorModule(SubtensorCall::terminate_lease),
         RuntimeCall::SubtensorModule(SubtensorCall::trigger_epoch),
-        RuntimeCall::SubtensorModule(SubtensorCall::sudo_set_root_claim_threshold),
         RuntimeCall::SubtensorModule(SubtensorCall::enable_voting_power_tracking),
         RuntimeCall::SubtensorModule(SubtensorCall::disable_voting_power_tracking),
         RuntimeCall::SubtensorModule(SubtensorCall::sudo_set_voting_power_ema_alpha),
@@ -782,8 +673,6 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_tx_delegate_take_rate_limit),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_min_delegate_take),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_dissolve_network_schedule_duration),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_evm_chain_id),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_toggle_evm_precompile),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_moving_alpha),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_ema_price_halving_period),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subtoken_enabled),
@@ -806,18 +695,8 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_coldkey_swap_reannouncement_delay),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_emission_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_max_epochs_per_block),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_concentration_cap),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_trading_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_hashed_accounts_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_hashed_account_registration_deposit),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_trading_frozen),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_daily_turnover_cap),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_liquidity_cap),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_min_trade_tao),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_trade_max_slippage_bps),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_trade_price_reference),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_trade_refill_blocks),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_basket_claim_dust),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_tao_usd_price_oracle),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_gamma_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_gamma_emission_whitelisted),
@@ -896,12 +775,9 @@ pub(super) type InfraCommonCalls = (
     CommitmentCalls,
     CommitmentsAdminCalls,
     SafeModeCalls,
-    EthereumCalls,
-    BaseFeeCalls,
     DrandCalls,
     SwapCalls,
     MevShieldCalls,
-    LimitOrdersCalls,
 );
 
 #[cfg(test)]
@@ -921,10 +797,7 @@ type WholesalePalletCalls = (
     SudoCalls,
     MultisigCalls,
     MevShieldStoreEncryptedCalls,
-    LimitOrderApprovalCalls,
     ProtectedAccountCreationCalls,
-    EvmCalls,
-    CrowdloanCalls,
     ContractsCalls,
 );
 
@@ -937,14 +810,11 @@ type SubtensorSplitCalls = (
     StakeTransferCalls,
     PowRegistrationCalls,
     BurnedRegistrationCalls,
-    RootRegistrationCalls,
     FaucetCalls,
     HotkeySwapCalls,
     ColdkeySwapCalls,
     CriticalNetworkCalls,
     ChildKeyCalls,
-    RootClaimCalls,
-    BasketTradingCalls,
     GammaSpendCalls,
     GammaCreditCalls,
     GammaTransferCalls,

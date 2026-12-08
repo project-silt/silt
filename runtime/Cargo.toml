@@ -62,7 +62,6 @@ sp-transaction-pool.workspace = true
 sp-version.workspace = true
 sp-authority-discovery.workspace = true
 subtensor-runtime-common.workspace = true
-subtensor-precompiles.workspace = true
 sp-weights.workspace = true
 sp-io.workspace = true
 
@@ -123,23 +122,6 @@ sp-npos-elections = { workspace = true }
 sp-consensus-slots = { workspace = true }
 sp-consensus-grandpa = { workspace = true }
 
-# Frontier
-fp-evm.workspace = true
-fp-rpc.workspace = true
-fp-self-contained = { workspace = true, features = ["serde"] }
-precompile-utils.workspace = true
-
-# Frontier FRAME
-pallet-base-fee.workspace = true
-pallet-ethereum.workspace = true
-pallet-evm.workspace = true
-pallet-evm-chain-id.workspace = true
-pallet-evm-precompile-modexp.workspace = true
-pallet-evm-precompile-sha3fips.workspace = true
-pallet-evm-precompile-simple.workspace = true
-pallet-hotfix-sufficients.workspace = true
-fp-account.workspace = true
-
 #drand
 pallet-drand.workspace = true
 tle.workspace = true
@@ -149,25 +131,15 @@ w3f-bls.workspace = true
 sha2.workspace = true
 ark-serialize = { workspace = true, features = ["derive"] }
 
-# Crowdloan
-pallet-crowdloan.workspace = true
-
-# Limit Orders
-pallet-limit-orders.workspace = true
-
 # Mev Shield
 pallet-shield.workspace = true
 stp-shield.workspace = true
 
-ethereum.workspace = true
-
 [dev-dependencies]
-evm = "0.43.4"
 sp-keystore = { workspace = true, features = ["std"] }
 frame-metadata.workspace = true
 sp-tracing.workspace = true
 sp-keyring.workspace = true
-precompile-utils = { workspace = true, features = ["testing"] }
 insta.workspace = true
 rstest.workspace = true
 
@@ -213,7 +185,6 @@ std = [
 	"pallet-scheduler/std",
 	"pallet-preimage/std",
 	"pallet-commitments/std",
-	"precompile-utils/std",
 	"sp-api/std",
 	"sp-block-builder/std",
 	"sp-core/std",
@@ -237,10 +208,7 @@ std = [
 	"safe-math/std",
 	"sp-storage/std",
 	"sp-genesis-builder/std",
-	"subtensor-precompiles/std",
 	"subtensor-runtime-common/std",
-	"pallet-limit-orders/std",
-	"pallet-crowdloan/std",
 	"pallet-babe/std",
 	"pallet-session/std",
 	"pallet-staking/std",
@@ -259,20 +227,6 @@ std = [
 	"sp-consensus-babe/std",
 	"sp-npos-elections/std",
 	"sp-staking/std",
-	# Frontier
-	"fp-evm/std",
-	"fp-rpc/std",
-	"fp-self-contained/std",
-	# Frontier FRAME
-	"pallet-base-fee/std",
-	"pallet-ethereum/std",
-	"pallet-evm/std",
-	"pallet-evm-chain-id/std",
-	"pallet-evm-precompile-modexp/std",
-	"pallet-evm-precompile-sha3fips/std",
-	"pallet-evm-precompile-simple/std",
-	"pallet-hotfix-sufficients/std",
-	"fp-account/std",
 	"pallet-drand/std",
 	"tle/std",
 	"ark-serialize/std",
@@ -291,7 +245,6 @@ std = [
 	"subtensor-swap-interface/std",
 	"pallet-contracts/std",
 	"subtensor-chain-extensions/std",
-	"ethereum/std",
 	"pallet-shield/std",
 	"stp-shield/std",
 	"sp-weights/std",
@@ -316,7 +269,6 @@ runtime-benchmarks = [
 	"pallet-preimage/runtime-benchmarks",
 	"pallet-scheduler/runtime-benchmarks",
 	"pallet-sudo/runtime-benchmarks",
-	"pallet-crowdloan/runtime-benchmarks",
 	"runtime-common/runtime-benchmarks",
 	"pallet-babe/runtime-benchmarks",
 	"pallet-staking/runtime-benchmarks",
@@ -329,14 +281,9 @@ runtime-benchmarks = [
 	"sp-staking/runtime-benchmarks",
 	"pallet-contracts/runtime-benchmarks",
 
-	# EVM + Frontier
-	"pallet-ethereum/runtime-benchmarks",
-	"pallet-evm/runtime-benchmarks",
-	"pallet-hotfix-sufficients/runtime-benchmarks",
 	"pallet-drand/runtime-benchmarks",
 	"pallet-transaction-payment/runtime-benchmarks",
 	"pallet-subtensor-swap/runtime-benchmarks",
-	"subtensor-precompiles/runtime-benchmarks",
 
 	# Smart Tx fees pallet
 	"subtensor-transaction-fee/runtime-benchmarks",
@@ -344,7 +291,6 @@ runtime-benchmarks = [
 
 	"subtensor-runtime-common/runtime-benchmarks",
 	"subtensor-chain-extensions/runtime-benchmarks",
-	"pallet-limit-orders/runtime-benchmarks",
 	"subtensor-swap-interface/runtime-benchmarks",
 ]
 try-runtime = [
@@ -356,7 +302,6 @@ try-runtime = [
 	"pallet-sudo/try-runtime",
 	"pallet-balances/try-runtime",
 	"pallet-grandpa/try-runtime",
-	"pallet-hotfix-sufficients/try-runtime",
 	"pallet-insecure-randomness-collective-flip/try-runtime",
 	"pallet-timestamp/try-runtime",
 	"pallet-transaction-payment/try-runtime",
@@ -370,7 +315,6 @@ try-runtime = [
 	"sp-runtime/try-runtime",
 	"pallet-admin-utils/try-runtime",
 	"pallet-commitments/try-runtime",
-	"pallet-crowdloan/try-runtime",
 	"pallet-babe/try-runtime",
 	"pallet-session/try-runtime",
 	"pallet-staking/try-runtime",
@@ -384,12 +328,6 @@ try-runtime = [
 	"pallet-nomination-pools/try-runtime",
 	"pallet-offences/try-runtime",
 
-	# EVM + Frontier
-	"fp-self-contained/try-runtime",
-	"pallet-base-fee/try-runtime",
-	"pallet-ethereum/try-runtime",
-	"pallet-evm/try-runtime",
-	"pallet-evm-chain-id/try-runtime",
 	"pallet-drand/try-runtime",
 	"runtime-common/try-runtime",
 	"pallet-aura/try-runtime",

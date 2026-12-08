@@ -1,7 +1,7 @@
 //! Falcon uses the same Executive, nonce, dispatch and composite paths as MS.
 use super::*;
 use frame_support::assert_ok;
-use pallet_hashed_accounts::{DerivedAuthorities, EvmAliases, MlDsaAccounts};
+use pallet_hashed_accounts::{DerivedAuthorities, MlDsaAccounts};
 use sp_runtime::traits::TransactionExtension;
 use subtensor_hashed::{falcon, mldsa};
 
@@ -119,9 +119,6 @@ fn assert_registrationless(account: &AccountId) {
         account
     ));
     assert!(!DerivedAuthorities::<Runtime>::contains_key(account));
-    assert!(!EvmAliases::<Runtime>::contains_key(
-        HashedAccounts::evm_alias(account)
-    ));
     assert_eq!(Balances::reserved_balance(account), TaoBalance::new(0));
 }
 
@@ -203,7 +200,7 @@ fn falcon_rejects_other_genesis_nonce_and_call_without_consuming_authority() {
 
             let mut wrong_nonce = tx.clone();
             let UncheckedExtrinsic::Legacy(legacy) = &mut wrong_nonce;
-            let sp_runtime::generic::Preamble::Signed(_, _, extension) = &mut legacy.0.preamble
+            let sp_runtime::generic::Preamble::Signed(_, _, extension) = &mut legacy.preamble
             else {
                 panic!("Falcon fixture must be signed");
             };
@@ -212,7 +209,7 @@ fn falcon_rejects_other_genesis_nonce_and_call_without_consuming_authority() {
 
             let mut wrong_call = tx.clone();
             let UncheckedExtrinsic::Legacy(legacy) = &mut wrong_call;
-            legacy.0.function = transfer(&AccountId::new([156; 32]), 1_000_000_000);
+            legacy.function = transfer(&AccountId::new([156; 32]), 1_000_000_000);
             assert!(Executive::apply_extrinsic(wrong_call).is_err());
 
             assert_eq!(
@@ -347,7 +344,7 @@ fn falcon_malformed_envelopes_cannot_charge_fees_or_consume_authority() {
                 let mut bad = tx.clone();
                 let UncheckedExtrinsic::Legacy(legacy) = &mut bad;
                 let sp_runtime::generic::Preamble::Signed(Address::Raw(bytes), signature, _) =
-                    &mut legacy.0.preamble
+                    &mut legacy.preamble
                 else {
                     panic!("Falcon fixture must carry a raw proof");
                 };
@@ -619,9 +616,6 @@ fn safe_falcon_derivative_and_pure_proxy_use_full_width_authority() {
             assert_eq!(delegates[0].delegate, wallet.account);
             assert_eq!(Balances::reserved_balance(&wallet.account), deposit);
             assert!(!DerivedAuthorities::<Runtime>::contains_key(&pure));
-            assert!(!EvmAliases::<Runtime>::contains_key(
-                HashedAccounts::evm_alias(&pure)
-            ));
             fund(&pure);
             assert_ok!(
                 Executive::apply_extrinsic(wallet.sign(RuntimeCall::Proxy(
@@ -670,64 +664,6 @@ fn safe_falcon_derivative_and_pure_proxy_use_full_width_authority() {
             assert!(Proxy::proxies(pure.clone()).0.is_empty());
             assert_registrationless(&wallet.account);
             assert_registrationless(&pure);
-        });
-    }
-}
-
-#[test]
-fn native_evm_keeps_ordinary_separate_backing_balance_and_nonce() {
-    use pallet_evm::{AddressMapping, FeeCalculator};
-    use sp_core::{H160, U256};
-    for profile in [falcon::FIXED_ALGORITHM_512, falcon::FIXED_ALGORITHM_1024] {
-        ext().execute_with(|| {
-            setup();
-            let wallet = Wallet::new(98, profile);
-            fund(&wallet.account);
-            let source = H160::from_slice(&AsRef::<[u8; 32]>::as_ref(&wallet.account)[..20]);
-            let backing = evm_origin::HashedAddressMapping::into_account_id(source);
-            assert_eq!(
-            backing,
-            pallet_evm::HashedAddressMapping::<sp_runtime::traits::BlakeTwo256>::into_account_id(
-                source
-            )
-        );
-            assert_ne!(backing, wallet.account);
-            // Ordinary native funding of the historical EVM backing address.
-            assert_ok!(
-                Executive::apply_extrinsic(wallet.sign(transfer(&backing, 10_000_000_000)))
-                    .unwrap()
-            );
-            assert_eq!(System::account_nonce(&wallet.account), 1);
-            assert_eq!(EVM::account_basic(&source).0.nonce, U256::zero());
-            let target = H160::repeat_byte(0x42);
-            let destination = evm_origin::HashedAddressMapping::into_account_id(target);
-            let before = Balances::free_balance(&backing);
-            pallet_evm::DisableWhitelistCheck::<Runtime>::put(true);
-            assert_ok!(
-                Executive::apply_extrinsic(wallet.sign(RuntimeCall::EVM(pallet_evm::Call::call {
-                    source,
-                    target,
-                    input: vec![],
-                    value: U256::from(1_000_000_000_u64) * U256::from(EVM_TO_SUBSTRATE_DECIMALS),
-                    gas_limit: 100_000,
-                    max_fee_per_gas:
-                        <Runtime as pallet_evm::Config>::FeeCalculator::min_gas_price().0,
-                    max_priority_fee_per_gas: None,
-                    nonce: Some(U256::zero()),
-                    access_list: vec![],
-                    authorization_list: vec![],
-                },)))
-                .unwrap()
-            );
-            assert_eq!(
-                Balances::free_balance(destination),
-                TaoBalance::new(1_000_000_000)
-            );
-            assert!(Balances::free_balance(&backing) < before - TaoBalance::new(1_000_000_000));
-            assert_eq!(System::account_nonce(&wallet.account), 2);
-            assert_eq!(EVM::account_basic(&source).0.nonce, U256::one());
-            assert!(evm_origin::HashedAddressMapping::is_ethereum_authority_allowed(source));
-            assert_registrationless(&wallet.account);
         });
     }
 }

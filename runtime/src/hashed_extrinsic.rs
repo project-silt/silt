@@ -8,13 +8,11 @@ use codec::{
     Compact, CountedInput, Decode, DecodeLimit, DecodeWithMemTracking, Encode, Input,
     MemTrackingInput,
 };
-use fp_self_contained::SelfContainedCall;
 use frame_support::{
     dispatch::{DispatchInfo, GetDispatchInfo},
     traits::{InherentBuilder, SignedTransactionBuilder},
 };
 use scale_info::{Type, TypeInfo};
-use sp_core::H160;
 use sp_runtime::{
     OpaqueExtrinsic,
     generic::{self, ExtrinsicFormat, Preamble},
@@ -27,10 +25,11 @@ use sp_runtime::{
     },
 };
 use subtensor_hashed::SignerAddress;
+// Silt: Frontier's self-contained wrapper was removed with EVM support. The
+// generic Substrate extrinsic has the same signed-v4 wire encoding.
 pub type LegacyUnchecked =
-    fp_self_contained::UncheckedExtrinsic<Address, RuntimeCall, Signature, AccountTxExtension>;
-type LegacyChecked =
-    fp_self_contained::CheckedExtrinsic<AccountId, RuntimeCall, AccountTxExtension, H160>;
+    generic::UncheckedExtrinsic<Address, RuntimeCall, Signature, AccountTxExtension>;
+type LegacyChecked = generic::CheckedExtrinsic<AccountId, RuntimeCall, AccountTxExtension>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UncheckedExtrinsic {
     Legacy(LegacyUnchecked),
@@ -55,7 +54,7 @@ impl UncheckedExtrinsic {
     }
     pub fn into_call(self) -> RuntimeCall {
         let Self::Legacy(xt) = self;
-        xt.0.function
+        xt.function
     }
 }
 pub fn metadata_at_version(version: u32) -> Option<sp_core::OpaqueMetadata> {
@@ -174,15 +173,15 @@ impl ExtrinsicCall for UncheckedExtrinsic {
     type Call = RuntimeCall;
     fn call(&self) -> &RuntimeCall {
         let Self::Legacy(xt) = self;
-        &xt.0.function
+        &xt.function
     }
 }
 impl GetDispatchInfo for UncheckedExtrinsic {
     fn get_dispatch_info(&self) -> DispatchInfo {
         let Self::Legacy(xt) = self;
-        let mut info = xt.0.function.get_dispatch_info();
-        if let Preamble::Signed(_, _, extension) = &xt.0.preamble {
-            info.extension_weight = extension.weight(&xt.0.function);
+        let mut info = xt.function.get_dispatch_info();
+        if let Preamble::Signed(_, _, extension) = &xt.preamble {
+            info.extension_weight = extension.weight(&xt.function);
         }
         info
     }
@@ -272,18 +271,15 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
     type Checked = CheckedExtrinsic;
     fn check(self, context: &ChainContext) -> Result<Self::Checked, TransactionValidityError> {
         let Self::Legacy(mut xt) = self;
-        if let Preamble::Signed(address, signature, extension) = &mut xt.0.preamble {
+        if let Preamble::Signed(address, signature, extension) = &mut xt.preamble {
             // Context is derived only from the signed address, never caller-supplied state.
             extension.1 = None;
             extension.2 = None;
             if let Address::Raw(ref bytes) = *address {
-                if xt.0.function.is_self_contained() {
-                    return Err(InvalidTransaction::Call.into());
-                }
                 let authorization = AccountAuthorization::from_bytes(bytes)
                     .map_err(|_| InvalidTransaction::BadProof)?;
                 let account = authorization.account();
-                let call_len = xt.0.function.encoded_size();
+                let call_len = xt.function.encoded_size();
                 let len =
                     u32::try_from(call_len).map_err(|_| InvalidTransaction::ExhaustsResources)?;
                 ensure_within_mandatory_block_length(address, signature, extension, call_len)?;
@@ -313,7 +309,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                         )
                         .map_err(|_| InvalidTransaction::BadProof)?;
                         if !signature.verify(
-                            signing_hash(address, &xt.0.function, &extension.0)?.as_slice(),
+                            signing_hash(address, &xt.function, &extension.0)?.as_slice(),
                             &AccountId::new(address.public_key),
                         ) {
                             return Err(InvalidTransaction::BadProof.into());
@@ -347,7 +343,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                         .map_err(|_| InvalidTransaction::BadProof)?;
                         let address = subtensor_hashed::falcon::SignerAddress::from_bytes(bytes)
                             .map_err(|_| InvalidTransaction::BadProof)?;
-                        let payload = (&xt.0.function, &extension.0, extension.0.implicit()?);
+                        let payload = (&xt.function, &extension.0, extension.0.implicit()?);
                         if !address.verify_signature_encoded(&payload) {
                             return Err(InvalidTransaction::BadProof.into());
                         }
@@ -385,7 +381,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                         .map_err(|_| InvalidTransaction::BadProof)?;
                         let address = subtensor_hashed::mldsa::SignerAddress::from_bytes(bytes)
                             .map_err(|_| InvalidTransaction::BadProof)?;
-                        let payload = (&xt.0.function, &extension.0, extension.0.implicit()?);
+                        let payload = (&xt.function, &extension.0, extension.0.implicit()?);
                         if !address.verify_signature_encoded(&payload) {
                             return Err(InvalidTransaction::BadProof.into());
                         }
@@ -397,10 +393,8 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
                 extension.1 = Some(authorization);
                 extension.2 = validated_stateless;
                 return Ok(CheckedExtrinsic(LegacyChecked {
-                    signed: fp_self_contained::CheckedSignature::GenericDelegated(
-                        ExtrinsicFormat::Signed(account, extension.clone()),
-                    ),
-                    function: xt.0.function,
+                    format: ExtrinsicFormat::Signed(account, extension.clone()),
+                    function: xt.function,
                 }));
             }
         }
@@ -412,7 +406,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
         context: &ChainContext,
     ) -> Result<Self::Checked, TransactionValidityError> {
         let Self::Legacy(xt) = &self;
-        if matches!(&xt.0.preamble, Preamble::Signed(Address::Raw(_), _, _)) {
+        if matches!(&xt.preamble, Preamble::Signed(Address::Raw(_), _, _)) {
             return self.check(context);
         }
         let Self::Legacy(xt) = self;
@@ -424,11 +418,7 @@ impl Checkable<ChainContext> for UncheckedExtrinsic {
 impl GetDispatchInfo for CheckedExtrinsic {
     fn get_dispatch_info(&self) -> DispatchInfo {
         let mut info = self.0.function.get_dispatch_info();
-        if let fp_self_contained::CheckedSignature::GenericDelegated(ExtrinsicFormat::Signed(
-            _,
-            extension,
-        )) = &self.0.signed
-        {
+        if let ExtrinsicFormat::Signed(_, extension) = &self.0.format {
             info.extension_weight = extension.weight(&self.0.function);
         }
         info
@@ -450,8 +440,8 @@ impl Applyable for CheckedExtrinsic {
         len: usize,
     ) -> sp_runtime::ApplyExtrinsicResultWithInfo<PostDispatchInfoOf<RuntimeCall>> {
         crate::hashed_auth::with_registration_extrinsic_length(len, || {
-            let authorized = matches!(&self.0.signed,
-                fp_self_contained::CheckedSignature::GenericDelegated(ExtrinsicFormat::Signed(_, extension)) if extension.1.is_some());
+            let authorized = matches!(&self.0.format,
+                ExtrinsicFormat::Signed(_, extension) if extension.1.is_some());
             if !authorized {
                 return self.0.apply::<U>(info, len);
             }
@@ -480,10 +470,10 @@ pub(crate) fn shielded_transaction(
     xt: UncheckedExtrinsic,
 ) -> Option<stp_shield::ShieldedTransaction> {
     let UncheckedExtrinsic::Legacy(xt) = xt;
-    if !matches!(xt.0.preamble, Preamble::Signed(..)) {
+    if !matches!(xt.preamble, Preamble::Signed(..)) {
         return None;
     }
-    let RuntimeCall::MevShield(call) = xt.0.function else {
+    let RuntimeCall::MevShield(call) = xt.function else {
         return None;
     };
     stp_shield::ShieldedTransaction::parse(crate::MevShield::carrier_ciphertext(&call)?)

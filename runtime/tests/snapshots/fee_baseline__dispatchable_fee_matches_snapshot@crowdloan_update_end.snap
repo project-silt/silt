@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: crowdloan_update_end
-expression: fee
----
-76418

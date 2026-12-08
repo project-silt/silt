@@ -250,7 +250,7 @@ impl TransactionExtension<RuntimeCall> for AccountTxExtension {
             };
             self.0.weight(call).saturating_add(auth)
         } else {
-            // Preserve Frontier's ordinary signed-v4 fee policy.
+            // Ordinary signed-v4 fee policy (three protected-namespace reads).
             <Runtime as frame_system::Config>::DbWeight::get().reads(3)
         }
     }
@@ -457,26 +457,7 @@ fn prepare_pq_authority(account: &AccountId) -> DispatchResult {
             DispatchError::Other("MlDsaPendingProxyAnnouncement")
         );
     }
-    // A relayer can execute an approved order after the approving proxy is
-    // removed. Require live approvals to be cancelled or expire before the
-    // account acquires its permanent PQ security floor.
-    ensure!(
-        pallet_limit_orders::ApprovedOrders::<Runtime>::get(account).is_none_or(|state| {
-            let now = crate::Timestamp::get();
-            state.orders.values().all(|approval| {
-                now > approval.expiry
-                    || matches!(
-                        approval.status,
-                        Some(
-                            pallet_limit_orders::OrderStatus::Fulfilled
-                                | pallet_limit_orders::OrderStatus::Cancelled
-                        )
-                    )
-            })
-        }),
-        DispatchError::Other("MlDsaPendingOrderApproval")
-    );
-    crate::evm_origin::prepare_hashed_alias(account)
+    Ok(())
 }
 
 /// An application-scoped bound supplied by Executive through CheckedExtrinsic.
@@ -663,7 +644,7 @@ impl pallet_hashed_accounts::OnRegister for OnHashedRegistered {
         let outer = crate::UncheckedExtrinsic::decode(&mut input).map_err(|_| invalid)?;
         ensure!(input.is_empty(), invalid);
         let crate::UncheckedExtrinsic::Legacy(outer) = outer;
-        let Preamble::Signed(address, _, _) = outer.0.preamble else {
+        let Preamble::Signed(address, _, _) = outer.preamble else {
             return Err(invalid);
         };
         let outer_account = match address {
@@ -677,7 +658,7 @@ impl pallet_hashed_accounts::OnRegister for OnHashedRegistered {
         ensure!(
             &outer_account == payer
                 && &descriptor.account_id() == account
-                && commits_sponsored_registration(&outer.0.function, payer, descriptor, 0),
+                && commits_sponsored_registration(&outer.function, payer, descriptor, 0),
             invalid
         );
         Ok(())
@@ -840,7 +821,7 @@ impl pallet_hashed_accounts::OnRegister for OnHashedRegistered {
         let outer = crate::UncheckedExtrinsic::decode(&mut bytes).map_err(|_| invalid)?;
         ensure!(bytes.is_empty(), invalid);
         let crate::UncheckedExtrinsic::Legacy(outer) = outer;
-        let Preamble::Signed(address, _, _) = outer.0.preamble else {
+        let Preamble::Signed(address, _, _) = outer.preamble else {
             return Err(invalid);
         };
         let outer_account = match address {
@@ -851,7 +832,7 @@ impl pallet_hashed_accounts::OnRegister for OnHashedRegistered {
                 <Runtime as frame_system::Config>::Lookup::lookup(address).map_err(|_| invalid)?
             }
         };
-        let call = outer.0.function;
+        let call = outer.function;
         ensure!(&outer_account == sponsor, invalid);
         let matches_registration = |call: &RuntimeCall| {
             matches!(call,
@@ -900,7 +881,6 @@ impl pallet_hashed_accounts::OnRegister for OnHashedRegistered {
                 .is_none_or(|owner| authority_satisfies_scheme(descriptor.scheme, &owner)),
             DispatchError::Other("HashedHotkeyRequiresHashedOwner")
         );
-        crate::evm_origin::prepare_hashed_alias(account)?;
         crate::Proxy::remove_all_proxy_delegates(account);
         pallet_subtensor::ColdkeySwapAnnouncements::<Runtime>::remove(account);
         pallet_subtensor::ColdkeySwapDisputes::<Runtime>::remove(account);
@@ -919,7 +899,6 @@ impl pallet_hashed_accounts::OnRegister for OnHashedRegistered {
             account,
             crate::TaoBalance::new(1_000_000_000_000),
         );
-        setup_alias_gamma_benchmark(account);
         for index in 0..crate::MaxProxies::get() {
             let delegate = AccountId::new(sp_io::hashing::blake2_256(
                 &(b"hashed-benchmark-proxy", index).encode(),
@@ -1050,16 +1029,6 @@ fn sponsored_registration_consent_traverses_safe_wrappers_without_changing_its_c
             7
         ));
     }
-    let deposit = RuntimeCall::EVM(pallet_evm::Call::deposit {
-        address: sp_core::H160::repeat_byte(1),
-        value: None,
-    });
-    assert!(!commits_sponsored_registration(
-        &deposit,
-        &payer,
-        &descriptor,
-        0
-    ));
 }
 
 /// Alternative authorities must also use committed, rotating keys.
@@ -1135,7 +1104,6 @@ impl crate::pallet_proxy::ProxyAccountPolicy<AccountId> for HashedProxyPolicy {
             crate::System::set_block_number(1);
         }
         let pure = crate::Proxy::pure_account(&spawner, &crate::ProxyType::default(), 0, None)?;
-        setup_alias_gamma_benchmark(&pure);
         Ok(spawner)
     }
     fn weight() -> Weight {
@@ -1200,7 +1168,6 @@ impl crate::pallet_utility::DerivedAccountPolicy<AccountId> for HashedDerivedPol
             parent: parent.clone(),
             index: 0,
         };
-        setup_alias_gamma_benchmark(&child.account_id());
         Ok(parent)
     }
 }
@@ -1287,7 +1254,7 @@ fn setup_pq_benchmark_graph(marker: &AccountId) -> Result<AccountId, DispatchErr
     Ok(parent)
 }
 
-/// Maximum valid alternate-authority scans and the nonempty alias sweep. The
+/// Maximum valid alternate-authority scans. The
 /// announcements intentionally target another real account; target-specific
 /// pending approvals would correctly make registration fail instead.
 #[cfg(feature = "runtime-benchmarks")]
@@ -1332,28 +1299,5 @@ fn setup_pq_registration_benchmark(account: &AccountId) -> DispatchResult {
             )?;
         }
     }
-    let backing = setup_alias_gamma_benchmark(account);
-    let _ = crate::Balances::make_free_balance_be(&backing, crate::TaoBalance::new(1_000_000_000));
     Ok(())
-}
-
-/// Registration probes every subnet for a gamma deposit at the account's old
-/// alias backing account and moves its gamma balance on each: root and as many
-/// more as `SubnetLimit` admits.
-#[cfg(feature = "runtime-benchmarks")]
-fn setup_alias_gamma_benchmark(account: &AccountId) -> AccountId {
-    use pallet_evm::AddressMapping;
-    let alias = sp_core::H160::from(crate::HashedAccounts::evm_alias(account));
-    let backing =
-        pallet_evm::HashedAddressMapping::<sp_runtime::traits::BlakeTwo256>::into_account_id(alias);
-    for netuid in 0..=pallet_subtensor::SubnetLimit::<Runtime>::get() {
-        let netuid = subtensor_runtime_common::NetUid::from(netuid);
-        pallet_subtensor::NetworksAdded::<Runtime>::insert(netuid, true);
-        pallet_subtensor::GammaBalances::<Runtime>::insert(
-            netuid,
-            &backing,
-            subtensor_runtime_common::GammaBalance::from(1),
-        );
-    }
-    backing
 }
