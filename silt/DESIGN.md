@@ -29,3 +29,20 @@ Wherever Subtensor behaves differently from these rules, Silt follows the rules.
 - Quantum-resistant end to end: post-quantum accounts only, with consensus keys, networking and RPC to follow.
 - Silt's existing ML-DSA-65 address derivation becomes a legacy account type, so every current address and balance stays the same.
 - No EVM.
+
+## Miner registration collateral (Lee, Dec 8)
+- Remove it: storage, calls, the collateral lock share and price-valued checks. Neuron registration is a pure SILT burn. It could come back later as an upgrade if subnet owners ask for it.
+
+## Consensus (Lee, Dec 7–8): permissionless, post-quantum, paid in SILT
+Built on Subtensor's shape (Aura-style block production + GRANDPA-style finality), made permissionless. Do not call it SCP.
+- **Seats:** any account can permanently bond **10 SILT** for one seat. One seat per account; extra SILT buys nothing. There is no cap on the number of seats.
+- **Probation and rate limit:** a new seat must stay online about 1 hour (check-ins) before it can produce blocks or be drawn for the committee. Eligibility growth is capped per epoch (about 10% per hour) so nobody can flood in at once.
+- **Block production:** one leader per 3-second slot, picked deterministically from eligible seats and seeded from the last finalized block. The leader signs the block with one post-quantum signature. An offline leader means an empty slot, and the chain continues. Fork choice: the longest chain on top of the latest finalized block.
+- **Finality is separate from production:** blocks and transactions continue while finality stalls. A **committee of 150 seats**, drawn at random each epoch (about 1 hour) from eligible seats, finalizes with more than 2/3 (101 of 150) votes, GRANDPA-style.
+- **Inactivity:** seats that miss slots or votes for a set period become inactive (not drawn, no rewards) until they check in again. The bond stays.
+- **Double-signing:** provable equivocation (two blocks for one slot, or conflicting votes) burns the 10 SILT bond and removes the seat.
+- **Rewards:** each block's SILT subsidy (the block-height schedule in this file) plus fees is split equally among the seats recorded as active that epoch. This replaces the interim "pay the block author" sink.
+- **Post-quantum keys everywhere in consensus:** block seals, finality votes and session/seat keys use ML-DSA-65, or FN-DSA (Falcon-512) if available and well tested, to cut size. No sr25519/ed25519 in consensus.
+- **Emergency fallback:** if nothing is finalized for a long time (for example 24 hours of slots), one offline emergency key held by Lee may sign a "re-draw the committee from seats that produced blocks recently" message. It is accepted only in that stalled state and can do nothing else.
+- **Size budget:** about 0.6 GB/day of signatures with ML-DSA-65 at 150 seats; less with Falcon. Measure it.
+- **Tests required before this ships:** silent voters, a flood of new seats, network partitions, double-signing, a stall with emergency re-draw, and a long run on a multi-node local network.
