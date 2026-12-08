@@ -4416,8 +4416,6 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 [[package]]
 name = "litep2p"
 version = "0.17.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "afdc06c6cc978c1cf3d0793cebf2d99bd104ae0dd000d64f6f9c22b7ca1e9f34"
 dependencies = [
  "async-trait",
  "bs58",
@@ -4437,6 +4435,7 @@ dependencies = [
  "multihash",
  "multihash-codetable",
  "network-interface",
+ "openssl",
  "parking_lot 0.12.5",
  "pin-project",
  "prost 0.14.6",
@@ -4451,8 +4450,10 @@ dependencies = [
  "snow",
  "socket2 0.5.10",
  "str0m",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-openssl",
  "tokio-stream",
  "tokio-tungstenite",
  "tokio-util",
@@ -6851,8 +6852,6 @@ dependencies = [
 [[package]]
 name = "sc-network"
 version = "0.62.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1e89620bedce4dd2e16cab6f65d34ba0b49285875c11a65319d6e2157b8c8af"
 dependencies = [
  "array-bytes",
  "async-channel",
@@ -9223,6 +9222,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "tokio-openssl"
+version = "0.6.5"
+dependencies = [
+ "openssl",
+ "openssl-sys",
+ "tokio",
 ]
 
 [[package]]

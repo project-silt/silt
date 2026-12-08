@@ -1,0 +1,18 @@
+{
+  "scope": "offline production preflight of previously signed mainnet spec, using a disposable public founder for the rejection test",
+  "signedRelease": "siltcli-1.0.0rc3-macos-arm64",
+  "releaseKeyPin": "f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f",
+  "specSha256": "39d5a1a2cc7bbf0c27b4b3ac5940b21222399ed8b44032ab8e70d9381a6622a3",
+  "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+  "predecessorWasmSha256": "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc",
+  "archiveThrough": 61233,
+  "labCandidateRefused": "expected a public silt-pq v45 successor; private rehearsal artifacts cannot stage this upgrade",
+  "operatorPlanSigned": false,
+  "productionInstalled": false,
+  "mainnetObservation": {
+    "block": 62310,
+    "hash": "0xa12dcbf3b7d0bd226a45cdd7119a1b4dbad0bee401155d6ff73f40f6bd7811ed",
+    "runtime": "silt-pq",
+    "specVersion": 33
+  }
+}

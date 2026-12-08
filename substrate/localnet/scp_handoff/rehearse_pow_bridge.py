@@ -108,7 +108,7 @@ def run_nodes():
             True,
             ["--reserved-nodes", address(9944, src)],
         )
-        wait_for(lambda: tip(9955) == height)
+        wait_for(lambda: tip(9955) == height, timeout=max(300, height // 10))
         original = check(9944, 9955, genesis, parent)
         approved = lab / "approved-history.json"
         if approved.exists():
@@ -171,13 +171,17 @@ def run_nodes():
             ["--reserved-only", "--reserved-nodes", address(9955, miner)],
         )
         rpc(9955, "system_addReservedPeer", address(9966, replica))
-        wait_for(lambda: tip(9955) == height + 2 and tip(9966) == height + 2)
+        wait_for(lambda: tip(9955) == height + 2 and tip(9966) == height + 2, timeout=max(300, height // 10))
         end = rpc(9955, "chain_getBlockHash", height + 2)
         result = check(9955, 9966, genesis, end)
         marker = "0x" + b"silt/private-scp/pow-transition/v1".hex()
         first = rpc(9955, "chain_getBlockHash", height + 1)
         successor = (build / "successor.wasm").read_bytes()
         for port in (9955, 9966):
+            if expected_version in (44,45):
+                from operator_storage import key as storage_key
+                if rpc(port,"state_getStorage",storage_key("ScpRosterCommitment"),first) != "0x"+plan[-32:].hex():
+                    raise ValueError("missing bonded founding roster at the upgrade block")
             if (
                 rpc(port, "chain_getBlockHash", height) != parent
                 or rpc(port, "state_getRuntimeVersion", parent)["specVersion"] != 33
@@ -216,7 +220,7 @@ def main():
         type=Path,
         help="retain and restore-check an archive of the original block history before the private fork",
     )
-    p.add_argument("--successor-version", type=int, choices=(40, 41, 42), default=40)
+    p.add_argument("--successor-version", type=int, choices=(40, 41, 42, 44, 45), default=40)
     p.add_argument("--founding-roster", type=Path, help="public founding keys and any scheduled rotations")
     p.add_argument("--operator-authority", type=Path, help="independently pinned ML-DSA operator quorum")
     p.add_argument("--operator-approvals", type=Path, help="detached signatures and the approved plan")
@@ -229,11 +233,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="silt-private-history-") as temp:
         lab = Path(temp)
         authorization = None
-        if args.successor_version == 42 and not all((args.founding_roster, args.operator_authority, args.operator_approvals, args.approved_history)):
-            p.error("v42 archive rehearsal requires the founding roster, independent operator authority, approvals and history")
+        if args.successor_version in (42, 44, 45) and not all((args.founding_roster, args.operator_authority, args.operator_approvals, args.approved_history)):
+            p.error("this archive rehearsal requires the founding roster, independent operator authority, approvals and history")
         if any((args.operator_authority, args.operator_approvals, args.approved_history, args.founding_roster)):
-            if not all((args.operator_authority, args.operator_approvals, args.approved_history)) or args.successor_version not in (41, 42):
-                p.error("signed rehearsal requires all three operator inputs and successor version 41 or 42")
+            if not all((args.operator_authority, args.operator_approvals, args.approved_history)) or args.successor_version not in (41, 42, 44, 45):
+                p.error("signed rehearsal requires all three operator inputs and a supported private successor")
             from activation import ARTIFACTS, verify
             frozen = lab / "authorized-build"
             frozen.mkdir()
@@ -244,11 +248,12 @@ def main():
             authorization = verify(frozen, history, json.loads(args.operator_authority.read_bytes()),
                                    json.loads(args.operator_approvals.read_bytes()), args.successor_version)
             if args.founding_roster:
-                from roster_commitment import commitment
+                from roster_commitment import bonded_founder, commitment
                 founding = json.loads(args.founding_roster.read_bytes())
                 if set(founding) - {"threshold","publicKeys","successor"}:
                     raise ValueError("provide a founding roster without future block hashes")
-                if commitment(founding) != (frozen/"transition.scale").read_bytes()[100:].hex():
+                charter = bonded_founder if args.successor_version in (44,45) else commitment
+                if charter(founding) != (frozen/"transition.scale").read_bytes()[100:].hex():
                     raise ValueError("public founding roster differs from the authorized bridge")
             (lab / "approved-history.json").write_text(json.dumps(history))
         (lab / "successor-version").write_text(str(args.successor_version))
@@ -277,7 +282,7 @@ def main():
             + (args.build / "bridge.wasm").read_bytes().hex()
         }
         (lab / "fork.json").write_text(json.dumps(raw))
-        for file in ("rehearse_pow_bridge.py", "check_archive.py"):
+        for file in ("rehearse_pow_bridge.py", "check_archive.py", "operator_storage.py"):
             shutil.copy(Path(__file__).with_name(file), lab / file)
         subprocess.run(
             [

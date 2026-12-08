@@ -1,0 +1,71 @@
+{
+  "scope": "private v42 Wasm, 65 signed bonds, one physical host",
+  "genesis": "0xb96a97add6fd2b5943366a0ba99a71e075c8586e60304a23ad30873356c6ab25",
+  "runtimeSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "parentRewardHeight": 400002,
+  "potGrains": 250100000,
+  "payoutPages": [
+    64,
+    1
+  ],
+  "paidWallets": 65,
+  "paidGrains": 250100000,
+  "minShare": 3847692,
+  "maxShare": 3847693,
+  "restartedAfterFirstPage": true,
+  "quorum": [
+    3,
+    4
+  ],
+  "rejected": {
+    "empty-missingQuorum": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "cohort-missingQuorum": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "cohort-omitted": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "tail-missingQuorum": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "tail-replayedPage": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "replay-missingQuorum": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "replay-replayedPage": "Extrinsic is not valid: Invalid(BadMandatory)"
+  },
+  "blocks": [
+    {
+      "height": 400001,
+      "hash": "0xe6f715ad3d36c3c2973189ab0052ee79d08819f0520b9b1b8f68f1bcae2b0e8f",
+      "bondTransactions": 64,
+      "mode": "first",
+      "votes": 3
+    },
+    {
+      "height": 400002,
+      "hash": "0x7633a004b2456f5b04393f4cbe43e3d8bbbbb9306a8fb67daedfa1e0f6563f83",
+      "bondTransactions": 1,
+      "mode": "empty",
+      "votes": 3
+    },
+    {
+      "height": 400003,
+      "hash": "0x1ce7d259fba6f9da2a5b45562514f575cd4c9180deaf83a02cd4a677a4d7ef83",
+      "bondTransactions": 0,
+      "mode": "cohort",
+      "votes": 3
+    },
+    {
+      "height": 400004,
+      "hash": "0xd2169d87ce2b4f163890b7d99eb4b335a44cecc92374e7384f6d6237a4719367",
+      "bondTransactions": 0,
+      "mode": "tail",
+      "votes": 3
+    },
+    {
+      "height": 400005,
+      "hash": "0x364230988e989c6fee7cfc1278c30412eb84ba638f0254b6f8275f5fc8290a42",
+      "bondTransactions": 0,
+      "mode": "replay",
+      "votes": 3
+    }
+  ],
+  "finalHashes": [
+    "0x364230988e989c6fee7cfc1278c30412eb84ba638f0254b6f8275f5fc8290a42",
+    "0x364230988e989c6fee7cfc1278c30412eb84ba638f0254b6f8275f5fc8290a42",
+    "0x364230988e989c6fee7cfc1278c30412eb84ba638f0254b6f8275f5fc8290a42"
+  ]
+}

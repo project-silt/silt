@@ -1,6 +1,7 @@
 //! Polkadot SDK service and consensus import queue for Silt.
 
 pub mod chain_spec;
+mod checkpoints;
 mod commit;
 pub mod consensus;
 mod finality;
@@ -10,6 +11,8 @@ mod mining;
 mod release_pool;
 mod retained;
 mod saved_commits;
+#[cfg(feature = "private-scp-v43")]
+mod private_ballots;
 #[cfg(feature = "private-scp")]
 mod private_scp;
 pub mod service;

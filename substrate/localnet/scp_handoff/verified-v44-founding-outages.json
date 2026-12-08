@@ -1,0 +1,93 @@
+{
+  "runtime": 44,
+  "genesis": "0x1c3b4063ce974def911c0612a3b4fed7d365ce10feada51709dcd42a329f057f",
+  "withheldSignerGroupAt": {
+    "2": 400003,
+    "3": 400004
+  },
+  "sdkDatabases": 4,
+  "physicalHosts": 1,
+  "blocks": [
+    {
+      "height": 400001,
+      "hash": "0x0ecea353220b6f16e858323a61230d1bb046a9996fe262a707da0ece07ad00b9",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 0,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400002,
+      "hash": "0xba068d30540e3b15fa42eb0c4b28fb1c874d9e722c4c9da793a8b458fd26d5c1",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400003,
+      "hash": "0x5407d57a812e22aec009ac9059916002ff6bcc816ce905427f5213e9e6553eed",
+      "eligible": 2,
+      "signers": 2,
+      "threshold": 2,
+      "observedFinalVotes": [
+        2,
+        2
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400004,
+      "hash": "0xc3a48b010788113abf26f818e7b14c9fd2618db250a5dbc568ccd87c0eae493c",
+      "eligible": 3,
+      "signers": 3,
+      "threshold": 3,
+      "observedFinalVotes": [
+        3,
+        3
+      ],
+      "priorVotesInBody": 2,
+      "olderProofsInBody": 0,
+      "paidHeight": 400001,
+      "grossGrains": 250200000
+    },
+    {
+      "height": 400005,
+      "hash": "0x5af35808932283b92642f44cd369d68fe2b3c4805283b824bd3e495b8feeebd8",
+      "eligible": 3,
+      "signers": 3,
+      "threshold": 3,
+      "observedFinalVotes": [
+        3,
+        3
+      ],
+      "priorVotesInBody": 3,
+      "olderProofsInBody": 0,
+      "paidHeight": 400002,
+      "grossGrains": 250000000
+    }
+  ],
+  "refusals": {
+    "1of2": "insufficient final votes",
+    "2of3": "insufficient final votes"
+  },
+  "scope": "Separate disposable SDK databases on one Mac. A test driver withheld the second group\u2019s messages for two seconds, checked all finalized heads, restored delivery and waited for finality. The importer also rejected the under-threshold detached proofs.",
+  "wasmSha256": "6b18508a79ccc87e79dce080c775a7ac42c7020d9637d2040f91ebf7d40a2c66"
+}

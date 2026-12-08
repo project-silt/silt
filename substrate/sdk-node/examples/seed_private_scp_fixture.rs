@@ -147,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("invalid funder")?
         .parse()?;
     let page_accounts = a.next();
-    if a.next().is_some() || db.exists() || (page_accounts.is_some() && !cfg!(feature = "private-scp-v42")) {
+    if a.next().is_some() || db.exists() || (page_accounts.is_some() && !cfg!(any(feature="private-scp-v42",feature="private-scp-v43"))) {
         return Err("expected a fresh fixture database directory".into());
     }
     let spec: GenericChainSpec = GenericChainSpec::from_json_file(spec_path)?;
@@ -182,7 +182,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = Arc::new(client);
     let genesis = client.info().genesis_hash;
     let version = client.runtime_api().version(genesis)?;
-    if version.spec_name.as_ref() != "silt-scp-lab" || !(matches!(version.spec_version, 39..=41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42)) {
+    if version.spec_name.as_ref() != "silt-scp-lab" || !(matches!(version.spec_version, 39..=41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42) || (cfg!(feature="private-scp-v43") && version.spec_version==43) || (cfg!(feature="private-scp-v44") && version.spec_version==44) || (cfg!(feature="private-scp-v45") && version.spec_version==45)) {
         return Err("expected private v39 runtime".into());
     }
     let mut storage: Storage = spec.as_storage_builder().build_storage()?;
@@ -196,9 +196,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .insert(PowIssued::<Runtime>::hashed_key().into(), total.encode());
     let mut remainder = total;
     if let Some(file) = page_accounts {
-        if version.spec_version != 42 { return Err("attendance funding requires the private v42 fixture".into()); }
+        if !matches!(version.spec_version,42..=45) { return Err("attendance funding requires a private attendance fixture".into()); }
         let accounts: Vec<H256> = serde_json::from_slice(&std::fs::read(file)?)?;
-        if accounts.len() != 65 { return Err("expected 65 test accounts".into()); }
+        if accounts.len() != (if version.spec_version>=43 {100} else {65}) { return Err("unexpected number of test accounts".into()); }
         for account in accounts {
             let funds = silt_runtime::sdk::scp::BOND + 1_000_000;
             remainder = remainder.checked_sub(funds).ok_or("insufficient fixture funds")?;

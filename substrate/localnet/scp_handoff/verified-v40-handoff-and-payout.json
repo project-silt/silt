@@ -1,0 +1,126 @@
+{
+  "scope": "Private v40, separate seeded handoff chain, one physical host.",
+  "genesis": "0x0db1878ab18b95117384b7123ae3c042186293717effe8b808d0e14c3bc04245",
+  "terminal": "0x9ca7335d2b9302f0c01bf0319f96322fa4a38336366a2ba9bbc5519e6ab1df20",
+  "archivedOriginalThrough": 27591,
+  "runtimeSha256": "1e4b5b86df11be6663a08e5bdfb9d59e779f683ff5b84f86501e598fb7a2254a",
+  "sdkNodeSha256": "c3bb20fb9942419efdd69b36999f66920aa82c5b5857d34efc7e834e08e3560d",
+  "nativeWalletSha256": "46d69c688440a4ccda9661b87678ba5898344bda54fc9a1387a6d345445b7364",
+  "hostSignerSha256": "e4a39cd6735735f218867f9d26bf72f029aa8fc4f158c0135fa3fb67182d393a",
+  "linuxSignerSha256": "2f5fdcfd863cd22c50f8d842ec72d176d482b4a6262e483e95f7b0a183efddb6",
+  "terminalHeight": 400000,
+  "firstScpHeight": 400001,
+  "successorHeight": 400002,
+  "online": [
+    "v0",
+    "v1",
+    "v2"
+  ],
+  "offline": [
+    "v3"
+  ],
+  "threshold": 3,
+  "transport": "TLS 1.3 / ML-DSA-65 / X25519MLKEM768",
+  "refusedMeshConnections": [
+    "classical exchange",
+    "classical signature",
+    "missing client certificate",
+    "direct native ballot port"
+  ],
+  "proposalChecksBySource": {
+    "v0": {
+      "local": 7,
+      "peer": 13
+    },
+    "v1": {
+      "peer": 13,
+      "local": 7
+    },
+    "v2": {
+      "peer": 14,
+      "local": 6
+    }
+  },
+  "isolatedBallotsStalled": true,
+  "sdkDatabases": 3,
+  "certifiedHeight": 400021,
+  "historyHeaders": 21,
+  "repeatedCertificateChecked": true,
+  "nodeAnchorRestored": true,
+  "rejectedBlockControls": [
+    "invalidStateRoot",
+    "postTerminalMining",
+    "emptyCertificate"
+  ],
+  "registeredAttendanceBalances": {
+    "400001": 99990000000000,
+    "400002": 99990250000000
+  },
+  "gradeHeight": 400016,
+  "firstWorkDerivedPayout": {
+    "height": 400019,
+    "payout": {
+      "owner": 180000000,
+      "miner": 410000000,
+      "validator": 410000000
+    },
+    "hash": "0xf91fe2620623c7e32204b66f63b4902aa2c6e101e41f8666b700a1100fa6c749",
+    "streamedHeaders": 19
+  },
+  "actions": {
+    "register subnet": {
+      "height": 400004,
+      "hash": "0x0c7a49ed1ad2b5c42a9732137c57e3bfe3ebda4e9dada9c7db019742442f025d",
+      "extrinsic": "0x65bf47193b360450cde4f9a4de66bd76440b2b21b703500377c841778cf6a827",
+      "fee": 100000
+    },
+    "register miner": {
+      "height": 400005,
+      "hash": "0x9e9b87d0892abcfc95e3aad7bc0320c9ee046dcc0874d3be2f8000e60ae8300b",
+      "extrinsic": "0x592373593a706369779d6153a7774b03a8485cfb32c4db0053dece67f9b187a1",
+      "fee": 100000
+    },
+    "register validator": {
+      "height": 400006,
+      "hash": "0x4ef7d74283596f65fe7137656fc074b12a29c5228e519a2013f08bc30c40292f",
+      "extrinsic": "0x8b8e578ad5b1428cd20f0c5f4b555968f27ddce0a7434c99b3dfdee703ad4ccc",
+      "fee": 100000
+    },
+    "start subnet": {
+      "height": 400007,
+      "hash": "0x0836b2a07bd42b767ed45f09d4f9d7712c1b4b0adb9f80348998364d00d26381",
+      "extrinsic": "0x16982c35627225e521b5c9faa8e717515b33d30af3a092a55602a82e61d74dae",
+      "fee": 100000
+    },
+    "fund validator stake": {
+      "height": 400012,
+      "hash": "0x675a862d9a59d76e7b56845df4eec7851c32e3d82e9a81b9eb7c16232abc6a95",
+      "extrinsic": "0xaa149228ff2079332e743589258bd15fe9fc5b1fdad7aed8cd9c332e410a6a04",
+      "fee": 100000
+    },
+    "stake validator": {
+      "height": 400013,
+      "hash": "0xd2a7979218d1c3f2e72562ea389a6a5784da20966360993eede2cdc56ce7326b",
+      "extrinsic": "0xf297cf0fa031c24f2e5acaf6f0fe53b15f2b8e8dd4690ab695b2c167d935f1c3",
+      "fee": 100000
+    },
+    "submit work grade": {
+      "height": 400016,
+      "hash": "0x21c414347d1a59be7190f0e46a574a4f99a94237e70ca1ffda90c1c780aa6b58",
+      "extrinsic": "0x81aeac7963b06201b63564231152d35d0f9f4e81430802dacb8d76c76f1ea93c",
+      "fee": 100000
+    }
+  },
+  "rejectedWorkerInputs": [
+    "unsigned job",
+    "modified signed result"
+  ],
+  "browserBlock": "0x4cef8631606c51327aec281a8eed7cb094de6b5847fd82c745f6bc8925c69248",
+  "browserFeeGrains": 100000,
+  "publicFilesSha256": {
+    "verified-v40-anchor.json": "8e56cad924bc974f45ee06468f1375119a503cd52e648ebee454baf7da171f67",
+    "verified-v40-subnet-witness.json.gz": "c804fe21e6f0c9b08ea82d04192a51a8f710f142b007bf70cc49e74581a0d467",
+    "verified-v40-browser-wallet.json": "d881aff31b196741cbac743a9d407dffcc92023b9c45bef4d1c8911289b7be63",
+    "verified-v40-certified-history.ndjson.gz": "258363a4c04f0a9e8622566289fcc41cd10689f1391d64c84e0ff0a5c18fc8b8"
+  }
+}

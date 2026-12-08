@@ -1,0 +1,72 @@
+{
+  "silt": {
+    "spec": 42,
+    "genesis": "0x81cf55f05899cc890a91b2a8e73d74fc19c86fe227f49dd424ef5d91afc8aa5e",
+    "quorum": "3/4",
+    "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+    "rpcCertificateSha256": "7c1698587a9c0ba2a68e7d31ad69cc5f1e0787ff8a1108f8f24b3a9953a45e13",
+    "independentSDKs": 4,
+    "transport": "TLSv1.3 / ML-DSA-65 / X25519MLKEM768",
+    "sweep": {
+      "height": 400041,
+      "block": "0x7deb01e1749fe2a7c373bbf0e57ac27728de711679f7dec7be9315adc57da6b0",
+      "senderBefore": 1000000000,
+      "senderAfter": 0,
+      "recipientCredited": 999900000,
+      "fee": 100000,
+      "nonceBefore": 2,
+      "nonceAfter": 3
+    }
+  },
+  "bittensor": {
+    "spec": 499,
+    "genesis": "0x08b6332c0f3f84e179f4c05017499cf8ad89310858b23d24edbeb7cb5b26d341",
+    "runtimeCodeHash": "0x106878bb6238a8e03ca5fd0394b03d768518486dad8ea3f59361b491fa18b649",
+    "sweep": {
+      "height": 187,
+      "block": "0xc5666bc8691e3c8f5bf1c1b9b4ade695fd00075fe6a3fd34b2fd22bc3f31365a",
+      "senderBefore": 1000000000,
+      "senderAfter": 0,
+      "recipientCredited": 999895838,
+      "fee": 104162,
+      "nonceBefore": 0,
+      "nonceAfter": 0
+    },
+    "keepAliveBalance": 500
+  },
+  "bothCreditedOneBaseUnitAfterRefunding": true,
+  "siltOfflineWalletChecks": [
+    {
+      "block": "0x149e06b7b73c0b53238c3300663b6e462dda3e2ef6d213f4a1869d644b34a8a4",
+      "genesis": "81cf55f05899cc890a91b2a8e73d74fc19c86fe227f49dd424ef5d91afc8aa5e",
+      "headersChecked": 21,
+      "height": 400021,
+      "stateRoot": "0x02db41d11a39e7ee1e902fca60b61a175c21774fee9e18a46a98cc9f5e369223",
+      "terminal": "364733088a2642b3790474ec0fd6656ca854ef9768ce10a995ca04774eba6d9f"
+    },
+    {
+      "block": "0xba34c4b24773972feb703d2269f9fce38797829e516e13c96176370dbaf29db7",
+      "genesis": "81cf55f05899cc890a91b2a8e73d74fc19c86fe227f49dd424ef5d91afc8aa5e",
+      "headersChecked": 25,
+      "height": 400025,
+      "stateRoot": "0x0981224d5e9ce15287b9fdd882733bc765b9f9450d6d53e83971c58deface744",
+      "terminal": "364733088a2642b3790474ec0fd6656ca854ef9768ce10a995ca04774eba6d9f"
+    },
+    {
+      "block": "0x7deb01e1749fe2a7c373bbf0e57ac27728de711679f7dec7be9315adc57da6b0",
+      "genesis": "81cf55f05899cc890a91b2a8e73d74fc19c86fe227f49dd424ef5d91afc8aa5e",
+      "headersChecked": 41,
+      "height": 400041,
+      "stateRoot": "0xa7c1f141c7e1912bc41467b2a117e56df541aa4271c4191bca18615b68205e9f",
+      "terminal": "364733088a2642b3790474ec0fd6656ca854ef9768ce10a995ca04774eba6d9f"
+    },
+    {
+      "block": "0xb8ae66bec332a661983f7eecd552be5bb5216a3cdb3b07d967ec2492bd603f70",
+      "genesis": "81cf55f05899cc890a91b2a8e73d74fc19c86fe227f49dd424ef5d91afc8aa5e",
+      "headersChecked": 53,
+      "height": 400053,
+      "stateRoot": "0x5d8e0705a52b91394307b892afcf79e01c138d9900c7da2329b5ca79247dcbcf",
+      "terminal": "364733088a2642b3790474ec0fd6656ca854ef9768ce10a995ca04774eba6d9f"
+    }
+  ]
+}

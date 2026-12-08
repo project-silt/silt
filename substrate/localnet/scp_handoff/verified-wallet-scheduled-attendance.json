@@ -1,0 +1,46 @@
+{
+  "scope": "ML-DSA attendance receipt in the certified v39 SDK block; native bond, escrow and free balance proved against both state roots",
+  "genesis": "0xef08a594b7e1b85eb193a51d55511c1fb82efacabdff51df8440c512d2c6c6d2",
+  "terminal": "0x6d3cf09e350071b85379f89bc2dcd111db6074501d0b80c2e17ed938f03496f2",
+  "wasmVersion": 39,
+  "firstScp": {
+    "block": "0xf4196c5dcfd1055099848c7a2b0dda27b0a5160df4be8ae5b4d9f63275f232d6",
+    "height": 400001,
+    "stateRoot": "0x17a4508f143fd49458611729dc38ee73971d22a720c665c11363fc21c0e6bed2"
+  },
+  "genesisRoster": {
+    "genesis": "0xef08a594b7e1b85eb193a51d55511c1fb82efacabdff51df8440c512d2c6c6d2",
+    "rosterCommitment": "9f842dd104ca4fe0f1fa9daf9e2f6de4fe191c475347b80d885e09d066c428e7",
+    "stateRoot": "0x469b15c6fe111ff37203a1ff93e8dd9c98ba50475a705b83a08f86857c080be9",
+    "successorHeight": 400002
+  },
+  "payout": {
+    "account": "1f90b39c4f5868c10482c90568faba8cbd7462d25c37f9eb114034ad7383950d",
+    "after": 99990250000000,
+    "before": 99990000000000,
+    "block": "0xecb12dddc9b0011e5c8f2670d0559e1603a22c0ac3d50c2ac373ad3aab6e57c7",
+    "bondedAt": 400000,
+    "credited": 250000000,
+    "height": 400002,
+    "nextEscrow": 250000000,
+    "paidHeight": 400001,
+    "parent": "0xf4196c5dcfd1055099848c7a2b0dda27b0a5160df4be8ae5b4d9f63275f232d6",
+    "parentEscrow": 250000000,
+    "signers": 1
+  },
+  "refused": {
+    "wrongWallet": "wallet did not attend this block",
+    "modifiedAttendanceExtrinsic": "extrinsics do not match the certified header",
+    "absentExtrinsics": "extrinsics do not match the certified header",
+    "oldAttendanceBody": "extrinsics do not match the certified header",
+    "absentParentBondAndEscrowProof": "invalid state trie proof: Invalid execution proof",
+    "parentStateAsPaidBalance": "read proof block or size is invalid",
+    "payoutForWrongHeight": "unexpected SCP target height or ancestry length",
+    "noGenesisRosterWitness": "invalid state trie proof: Invalid execution proof",
+    "alteredTrustConfiguration": "genesis state does not authorize this SCP roster configuration",
+    "missingFoundingCertificate": "missing previous quorum certificate at transition",
+    "successorSubstitutedForFoundingProof": "SCP certificate does not cover the required block or quorum"
+  },
+  "passed": true,
+  "witnessSha256": "654ac580db08be924304e332a5aa09788538dcd45646cc391c7bcdef4f38f4c5"
+}

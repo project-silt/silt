@@ -1,0 +1,49 @@
+{
+  "scope": "private v45 singleton, one machine, separately supervised node and signer",
+  "genesis": "0xca46b8f27614df9f0748802c8e2847a13d0f5cec8546748716b59d715cf3ebbd",
+  "terminal": "0xc4b29f9f6800275d0b20120a6056917dccf215d59104fc6c3be2cfebec3d3881",
+  "restarts": 1,
+  "firstScpHash": "0xd67534be2a344423798abe4e3652e881a18d9eb303a3c5d294dfdd4a7907f6af",
+  "firstScpParent": "0xc4b29f9f6800275d0b20120a6056917dccf215d59104fc6c3be2cfebec3d3881",
+  "sdkRestarted": true,
+  "finalHeight": 400009,
+  "finalHash": "0x5a79cf630fedb642f34411eae970b1197e1654b6d4c426d672b7de15bef3dd38",
+  "blocks": [
+    {
+      "height": 400001,
+      "hash": "0xd67534be2a344423798abe4e3652e881a18d9eb303a3c5d294dfdd4a7907f6af"
+    },
+    {
+      "height": 400002,
+      "hash": "0xe45c6d7f4a82aeb8d69c9830736aed15c068c38239dbf4d03f9349a686cbac30"
+    },
+    {
+      "height": 400003,
+      "hash": "0x398f20a1a6846485a8681bad3d055683c8c898be590f2226d269aa04e0937d33"
+    },
+    {
+      "height": 400004,
+      "hash": "0x90470b20211f1ee7b4800fbe5141e5db4eaf5ea96582297d76a5811c593ba796"
+    },
+    {
+      "height": 400005,
+      "hash": "0xc9131b6b7e08e7599fb6ed562259c1122c16344df5c6a0b5fffeba42ab9bf06b"
+    },
+    {
+      "height": 400006,
+      "hash": "0xe95fb4abffb656af937e27b1e10ede7b442783f3fa6d7ee7f7736ad1df840238"
+    },
+    {
+      "height": 400007,
+      "hash": "0xe988a525d2c5c31235d3ab70f535511014302b50eff2ed00d339a4e2164d09d8"
+    },
+    {
+      "height": 400008,
+      "hash": "0xd4058aa3aeb8f76100494bb3ef8f5fb6354984288cb3a009f07b622a0de31e96"
+    },
+    {
+      "height": 400009,
+      "hash": "0x5a79cf630fedb642f34411eae970b1197e1654b6d4c426d672b7de15bef3dd38"
+    }
+  ]
+}

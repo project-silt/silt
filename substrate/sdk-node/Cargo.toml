@@ -10,6 +10,10 @@ localnet-delayed-commit = []
 private-scp = ["silt-consensus/private-scp", "silt-runtime/private-scp-v39"]
 private-scp-fixture = ["private-scp"]
 private-scp-v40 = ["private-scp", "silt-runtime/private-scp-v40"]
+mainnet-scp-v45 = ["private-scp-v45", "silt-runtime/mainnet-scp-v45"]
+private-scp-v45 = ["private-scp-v44", "silt-runtime/private-scp-v45"]
+private-scp-v44 = ["private-scp-v43", "silt-runtime/private-scp-v44"]
+private-scp-v43 = ["private-scp-v41", "silt-runtime/private-scp-v43"]
 private-scp-v42 = ["private-scp-v41", "silt-runtime/private-scp-v42"]
 private-scp-v41 = ["private-scp-v40", "silt-runtime/private-scp-v41"]
 steward-wire = ["silt-runtime/steward-wire"]
@@ -52,9 +56,15 @@ debug = 0
 
 # Backport the upstream Hickory 0.26 integrations to this SDK's libp2p Core ABI.
 [patch.crates-io]
+litep2p = { path = "vendor/litep2p-0.17.0" }
+sc-network = { path = "vendor/sc-network-0.62.0" }
 libp2p-dns = { path = "vendor/libp2p-dns" }
 libp2p-mdns = { path = "vendor/libp2p-mdns" }
 
 [[example]]
 name = "seed_private_scp_fixture"
+required-features = ["private-scp-fixture"]
+
+[[example]]
+name = "seed_archive_boundary"
 required-features = ["private-scp-fixture"]

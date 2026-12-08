@@ -88,6 +88,19 @@ fn verify_signature(domain: &[u8], message: &[u8], vote: &Vote) -> Result<Accoun
     Ok(account_id(&pk))
 }
 
+/// Private SCP externalization: caller constructs the canonical statement from chain state.
+pub fn verify_scp_externalize(message: &[u8], vote: &Vote) -> Result<Account, &'static str> {
+    verify_signature(b"silt-scp-prototype/consensus-envelope/v1", message, vote)
+}
+
+pub fn verify_scp_voting_key(genesis: &Hash, owner: &Account, height: u32, proof: &Vote) -> Result<Account, &'static str> {
+    verify_signature(b"silt-scp/voting-key-possession/v1", &(genesis, owner, height).encode(), proof)
+}
+
+pub fn verify_scp_vote_window(message: &[u8], vote: &Vote) -> Result<Account, &'static str> {
+    verify_signature(b"silt-scp/v43-vote-window/v1",message,vote)
+}
+
 pub fn verify_action(genesis: &Hash, payload: &[u8], vote: &Vote) -> Result<Account, &'static str> {
     verify_signature(ACTION_DOMAIN, &(genesis, payload).encode(), vote)
 }

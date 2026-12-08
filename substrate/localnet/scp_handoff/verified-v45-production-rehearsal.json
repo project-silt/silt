@@ -1,0 +1,91 @@
+{
+  "scope": "Isolated Linux ARM64 and Linux x86-64 nodes in distinct containers on one physical Mac. Disposable encrypted accounts signed consensus; production private keys were not used.",
+  "archive": {
+    "through": 61233,
+    "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "bestPowHash": "0x61e3333bef0ff04efe7a18172701a613600d0e11354639396eb0583f5fc74b49",
+    "blocksChecked": 61234,
+    "canonicalHashSequenceSha256": "8f4a97e7bd7e7dbeb52bee7e46773392e54fe769a5640df3df64ba5c030098ff"
+  },
+  "acceleration": {
+    "stateFrom": 61233,
+    "seededHeights": [
+      299999,
+      399959
+    ],
+    "minedFinalPowRange": [
+      399960,
+      400000
+    ],
+    "seededRewards": "Skipped subsidies were credited to disposable accounts on the copy. The fixture was excluded from the node package."
+  },
+  "productionBridge": {
+    "bridge": "0x096e3daa6c9862f5e39717c8f7dcf4920473577559701d01d3a0373728283833",
+    "child": "0xe43bf64d88c05b898960de2b22df3d06fa2a65b7d78a4db0e05ad8c38ccde528",
+    "rosterCommitment": "4fe82bfd680711a886a33a1ab30a6e5fdac39498f714d8d5b088ab9b0658e084",
+    "specVersion": 45,
+    "specName": "silt-pq"
+  },
+  "boundary": {
+    "terminal": "0xcf44490e588e024d82183fea0b56e86db7c2efe309143a82e86338243591c505",
+    "first": "0x14e544de0cd8618af6c642b94b0de72b3e6f458f09efbd4d4ea32cb22adf443d",
+    "firstParent": "0xcf44490e588e024d82183fea0b56e86db7c2efe309143a82e86338243591c505",
+    "arm64Genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "amd64Genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+    "automaticSecondVoter": {
+      "height": 400003,
+      "hash": "0xf5ae0000db9a26c5c5f928f9d7d73b3fef58ded7b578cc713a030b201e564641",
+      "signatures": 2
+    },
+    "signerRestart": {
+      "height": 400008,
+      "hash": "0xc48315b9020c421165b4b85044b6ded6c73b5842e8474079b324d83a75cdb0d7",
+      "signatures": 2
+    },
+    "nodeRestart": {
+      "height": 400014,
+      "hash": "0x087d7011d494452cf72a0f6b5711e78f5f7a95fd303a9e57dcaf272f688a0c25",
+      "signatures": 2
+    },
+    "rewardsGrains": [
+      125000000,
+      125000000
+    ],
+    "paidVoteHeight": 400011
+  },
+  "recovery": {
+    "lastFinalizedBeforeRestart": 400035,
+    "after": {
+      "height": 400039,
+      "hash": "0x939976d74446976ae7fc903570a3f9c1dcb8aab73308de49df0a2c6c673166e8",
+      "signatures": 2
+    }
+  },
+  "prolongedOutage": {
+    "pausedAfter": 400053,
+    "stalledHash": "0x6611be18df4f9791987d1573f1f3a1ef87bf06d303adeacdf17841d2b4ff4093",
+    "minimumPauseSeconds": 13,
+    "resumedWithoutOperator": {
+      "height": 400057,
+      "hash": "0x9ec369dfefd2ff2bdddf8da9ab16e4a93d7bf50485cd857bd12304a2d27a732a",
+      "signatures": 2
+    }
+  },
+  "retainedProofChecks": {
+    "height": 400036,
+    "acceptedCandidates": [
+      "de4f467217cbcf33562c37fd7c61d5896e03d771646bd0144c8c1ec8c88f170d"
+    ],
+    "wrongHeightRejected": true,
+    "changedSignatureRejected": true
+  },
+  "bridgeComparison": "The rehearsal bridge differs from the production bridge in exactly the 32-byte public founding roster commitment. The successor Wasm is byte-for-byte identical.",
+  "binaries": {
+    "silt-sdk-node-amd64": "0f0d81f83a2efe9610b43d1301c1fb97763b576e2bec3fa7b06f3504be10de28",
+    "silt-sdk-node-arm64": "5fa03dd31405112bad060f9e93a6eaad4ecd3744d30cd3bb63fff90e7f6b648d",
+    "silt-validator-amd64": "61af5e74aff8ae6c63f6bd6e84c9941c0c47db3f562a1e1108e02548f1353052",
+    "silt-validator-arm64": "6e00879ccc627d4d23df1a81ca8dcc6498b695ba284ba204e39f11098eb8979e",
+    "silt-wallet-amd64": "c8602512484d4fcffb932cf2c30a248cac7fd668566d93a468d4b2c0c76715fa",
+    "silt-wallet-arm64": "e14995b9f138fdeb3ba4754eb68db744fd9f4552130b667b066ea237be28722d"
+  }
+}

@@ -59,6 +59,16 @@ def disposable_approvals(build, history, destination, version=41):
 
 
 class TestPrivateApproval(unittest.TestCase):
+    def test_bonded_founder_binds_one_public_key(self):
+        from roster_commitment import bonded_founder, commitment
+        pk = base64.b64encode(bytes([37]) * 1952).decode()
+        founding = dict(threshold=1, publicKeys={"founder": pk})
+        self.assertEqual(bonded_founder(founding), commitment(founding))
+        for bad in (dict(founding, threshold=2), dict(founding, publicKeys={"second": pk}),
+                    dict(founding, successor={}), dict(founding, publicKeys={"founder": "bad"})):
+            with self.assertRaises(ValueError):
+                bonded_founder(bad)
+
     def test_signatures_and_local_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
             build = Path(directory)

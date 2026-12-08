@@ -4,6 +4,8 @@
 use super::*;
 #[cfg(feature = "private-scp-v42")]
 pub mod pages;
+#[cfg(feature="private-scp-v43")]
+pub mod bonded;
 
 pub const TERMINAL: u32 = 400_000;
 pub const ENGINE: [u8; 4] = *b"SSCP";
@@ -18,6 +20,8 @@ type ScpPaid = StorageValue<ScpPaid, (u32, BoundedVec<(Account,u64), ConstU32<64
 
 #[cfg(feature = "private-scp-v41")]
 pub(super) fn credit(owner: &Account) -> u64 {
+    #[cfg(feature="private-scp-v43")]
+    if active() {return bonded::credit(owner)}
     ScpPaid::get().filter(|(h,_)| *h == System::block_number())
         .and_then(|(_,v)|v.iter().find(|(a,_)|a==owner).map(|(_,n)|*n)).unwrap_or(0)
 }
@@ -106,9 +110,25 @@ pub(crate) fn accepts_action(action: &Action) -> bool {
         )
 }
 
+/// Mainnet launch: no new voters join the roster until a later runtime upgrade
+/// sets this flag, so the founding roster (and its rotated keys) is the only
+/// electorate. Under v45 a silent newcomer could freeze finality (every block
+/// needs >2/3 of the roster) and 128 seats could be bought outright.
+/// Consensus v2 replaces this gate.
+#[frame_support::storage_alias(verbatim)]
+type ScpAdmissionOpen = StorageValue<ScpAdmissionOpen, bool, ValueQuery>;
+
+pub(crate) fn admission_open() -> bool {
+    !cfg!(feature = "mainnet-scp-v45") || ScpAdmissionOpen::get()
+}
+
 pub(crate) fn bond(actor: &Account, height: u32) -> Result<(), String> {
     if !active() || ScpBondedAt::contains_key(actor) {
         return Err("private SCP participation unavailable or account already bonded".into());
+    }
+    #[cfg(feature = "private-scp-v45")]
+    if bonded::rotation::owner(actor) != *actor {
+        return Err("this voting key already belongs to a bonded account".into());
     }
     let next = ScpBondCustody::get()
         .checked_add(BOND)
@@ -124,6 +144,8 @@ pub fn custody() -> u128 {
     let outstanding = pages::outstanding();
     #[cfg(not(feature = "private-scp-v42"))]
     let outstanding = 0;
+    #[cfg(feature = "private-scp-v44")]
+    let outstanding = outstanding + bonded::cutoff::outstanding();
     outstanding + u128::from(ScpUnassigned::get())
         + u128::from(ScpBondCustody::get())
         + u128::from(ScpRewardEscrow::get().map_or(0, |(_, n)| n))
@@ -136,7 +158,7 @@ pub fn extrinsic(attendance: CommitVotes) -> Extrinsic {
 }
 
 pub(super) fn legacy_begin(attendance: CommitVotes) -> Result<(), &'static str> {
-    if cfg!(feature = "private-scp-v42") { return Err("certified attendance manifest required"); }
+    if cfg!(any(feature = "private-scp-v42",feature="private-scp-v43")) { return Err("certified attendance manifest required"); }
     begin(attendance)
 }
 
@@ -225,6 +247,9 @@ pub(super) fn settle(
 ) -> Result<(), String> {
     if height == TERMINAL + 1 {
         TerminalPow::<Runtime>::put(System::parent_hash().0);
+    } else if cfg!(feature="private-scp-v43") {
+        #[cfg(feature="private-scp-v43")]
+        bonded::pay(height)?;
     } else if cfg!(feature = "private-scp-v42") {
         #[cfg(feature = "private-scp-v42")]
         pages::pay(height)?;
@@ -272,7 +297,7 @@ pub(super) fn settle(
     reward_buy::on_block(height)
 }
 
-#[cfg(all(test, not(feature = "private-scp-v42")))]
+#[cfg(all(test, not(any(feature = "private-scp-v42",feature="private-scp-v43"))))]
 mod tests {
     use super::*;
     use silt_consensus::Signer;
@@ -499,6 +524,20 @@ mod tests {
             );
             initialize(&draft(height + 2, second.hash(), clock_tag(height + 2)));
             assert!(apply(extrinsic(votes(vec![good]))).is_err());
+        });
+    }
+}
+
+#[cfg(all(test, feature = "mainnet-scp-v45"))]
+mod admission_tests {
+    use super::*;
+
+    #[test]
+    fn joining_stays_closed_until_an_upgrade_opens_it() {
+        sp_io::TestExternalities::default().execute_with(|| {
+            assert!(!admission_open());
+            ScpAdmissionOpen::put(true);
+            assert!(admission_open());
         });
     }
 }

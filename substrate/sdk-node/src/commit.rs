@@ -81,7 +81,7 @@ impl ImportVerifier {
             if let Some(anchor) = &self.scp {
                 if *header.number() > silt_consensus::scp::TERMINAL_HEIGHT {
                     self.check_scp_parent(&header, anchor)?;
-                    anchor.verify(*header.number(), &hash.0, &proof.1)?;
+                    self.verify_scp_certificate(anchor, &header, &proof.1)?;
                     return self.finalize_checked(
                         hash,
                         *header.number(),

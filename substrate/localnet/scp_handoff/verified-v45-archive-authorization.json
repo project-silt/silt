@@ -1,0 +1,21 @@
+{
+  "scope": "private offline installer with disposable ML-DSA operator keys",
+  "accepted": {
+    "manifestSha256": "be7e0188d5bd4c178f75ce7fe48bde1a03c575e81c306ac9acf93fb4a2c9f784",
+    "authoritySha256": "cf634c4c3380475776c667ef3b89714e09291ff2357ba150beaf40152a46e5a6",
+    "signers": [
+      "0",
+      "1",
+      "2"
+    ],
+    "threshold": 3,
+    "lastPowHeight": 400000
+  },
+  "rejected": {
+    "missingApproval": "operator quorum missing",
+    "differentAuthority": "invalid operator signature from 0",
+    "wrongCheckpoint": "archive and transition disagree",
+    "changedFounder": "signed plan differs from the local archive or build",
+    "modifiedSuccessor": "signed plan differs from the local archive or build"
+  }
+}

@@ -1,0 +1,17 @@
+global
+    maxconn 256
+defaults
+    mode http
+    timeout connect 3s
+    timeout client 30s
+    timeout server 30s
+    timeout tunnel 5m
+    timeout http-request 10s
+
+frontend browser_https
+    bind @LISTEN@:443 ssl crt /link/identity.pem ssl-min-ver TLSv1.3 ssl-max-ver TLSv1.3 curves X25519MLKEM768
+    http-request deny unless { hdr(host) -i @RPC_HOST@ @RPC_HOST@:443 } { method GET } { url -m str /pq-rpc } { hdr(upgrade) -i websocket }
+    default_backend inner_records
+
+backend inner_records
+    server bridge /run/silt-tls/browser.sock

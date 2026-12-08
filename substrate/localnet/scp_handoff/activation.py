@@ -32,7 +32,7 @@ def digest(data):
 
 
 def manifest(build, history, version=41):
-    if version not in (41, 42):
+    if version not in (41, 42, 44, 45):
         raise ValueError("unsupported private successor")
     record = (build / "transition.scale").read_bytes()
     if len(record) != 132:
@@ -140,7 +140,7 @@ if __name__ == "__main__":
     p.add_argument("--authority", type=Path, required=True)
     p.add_argument("--write-signing-input", type=Path)
     p.add_argument("--approvals", type=Path)
-    p.add_argument("--successor-version", type=int, choices=(41, 42), default=41)
+    p.add_argument("--successor-version", type=int, choices=(41, 42, 44, 45), default=41)
     args = p.parse_args()
     history = json.loads(args.history.read_bytes())
     authority = json.loads(args.authority.read_bytes())

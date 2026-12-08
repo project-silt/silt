@@ -167,7 +167,16 @@ sdk_version!(39, "silt-scp-lab");
 sdk_version!(40, "silt-scp-lab");
 #[cfg(feature = "private-scp-v42")]
 sdk_version!(42, "silt-scp-lab");
-#[cfg(all(feature = "private-scp-v41", not(feature = "private-scp-v42")))]
+#[cfg(all(feature = "private-scp-v45", not(feature = "mainnet-scp-v45")))]
+sdk_version!(45, "silt-scp-lab");
+// Mainnet launch release: v45 consensus with closed SCP admission and checkpoints.
+#[cfg(feature = "mainnet-scp-v45")]
+sdk_version!(46, "silt-pq");
+#[cfg(all(feature = "private-scp-v44", not(feature = "private-scp-v45")))]
+sdk_version!(44, "silt-scp-lab");
+#[cfg(all(feature = "private-scp-v43", not(feature = "private-scp-v44")))]
+sdk_version!(43, "silt-scp-lab");
+#[cfg(all(feature = "private-scp-v41", not(any(feature = "private-scp-v42",feature="private-scp-v43"))))]
 sdk_version!(41, "silt-scp-lab");
 #[cfg(all(feature = "stake-layout-v25", feature = "pre-upgrade-v23"))]
 compile_error!("select a single runtime release");
@@ -281,6 +290,14 @@ pub mod transactions {
         pub fn begin_scp_pages(origin: OriginFor<T>, batch: scp::pages::Batch) -> DispatchResult {
             frame_system::ensure_none(origin)?;
             scp::pages::begin(batch).map_err(sp_runtime::DispatchError::Other)
+        }
+
+        #[cfg(feature="private-scp-v43")]
+        #[pallet::call_index(10)]
+        #[pallet::weight((super::weights::signed_stage(batch.work()), frame_support::dispatch::DispatchClass::Mandatory))]
+        pub fn begin_scp_bonded(origin: OriginFor<T>, batch: scp::bonded::Batch) -> DispatchResult {
+            frame_system::ensure_none(origin)?;
+            scp::bonded::begin(batch).map_err(sp_runtime::DispatchError::Other)
         }
 
         #[pallet::call_index(3)]
@@ -611,6 +628,10 @@ fn apply(xt: Extrinsic) -> ApplyExtrinsicResult {
             RuntimeCall::SiltTransactions(transactions::Call::begin_scp_pages { batch }) => {
                 scp::pages::begin(batch).map_err(|_| InvalidTransaction::BadMandatory)
             }
+            #[cfg(feature="private-scp-v43")]
+            RuntimeCall::SiltTransactions(transactions::Call::begin_scp_bonded {batch}) => {
+                scp::bonded::begin(batch).map_err(|_|InvalidTransaction::BadMandatory)
+            }
             RuntimeCall::SiltTransactions(transactions::Call::begin_pos { view, commits }) => {
                 start_stage(Stage::Pos, Some((view, commits)))
                     .map_err(|_| InvalidTransaction::BadMandatory)
@@ -927,9 +948,11 @@ sp_api::impl_runtime_apis! {
                 #[cfg(feature = "private-scp-v42")]
                 Stage::Pos if scp::active() => scp::pages::extrinsic(data.get_data(b"scppages")
                     .expect("valid paged attendance data").expect("missing paged attendance")),
-                #[cfg(all(feature = "private-scp-v39", not(feature = "private-scp-v42")))]
+                #[cfg(all(feature = "private-scp-v39", not(any(feature = "private-scp-v42",feature="private-scp-v43"))))]
                 Stage::Pos if scp::active() => scp::extrinsic(data.get_data(&scp::ATTENDANCE_INHERENT)
                     .expect("valid SCP attendance data").expect("missing SCP attendance")),
+                #[cfg(feature="private-scp-v43")]
+                Stage::Pos if scp::active() => scp::bonded::extrinsic(data.get_data(b"scpact43").expect("valid vote batch").expect("missing vote batch")),
                 Stage::Pos => {
                     let (view, commits): (u64, CommitVotes) = data.get_data(&PARENT_COMMITS_INHERENT)
                         .expect("valid parent commit evidence").expect("missing parent commits");
@@ -945,8 +968,10 @@ sp_api::impl_runtime_apis! {
                 (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin { stage: Stage::Pow(miner) })) => Some(Stage::Pow(miner)),
                 #[cfg(feature = "private-scp-v42")]
                 (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_scp_pages { .. })) if scp::active() => Some(Stage::Pos),
-                #[cfg(all(feature = "private-scp-v39", not(feature = "private-scp-v42")))]
+                #[cfg(all(feature = "private-scp-v39", not(any(feature = "private-scp-v42",feature="private-scp-v43"))))]
                 (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_scp { .. })) if scp::active() => Some(Stage::Pos),
+                #[cfg(feature="private-scp-v43")]
+                (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_scp_bonded { .. })) if scp::active() => Some(Stage::Pos),
                 (Preamble::Bare(5), RuntimeCall::SiltTransactions(transactions::Call::begin_pos { .. })) => {
                     #[cfg(feature = "private-scp-v39")]
                     if scp::active() { return None; }

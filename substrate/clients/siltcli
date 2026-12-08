@@ -704,7 +704,7 @@ def nominate(args, identity):
 
 
 def require_payee_support(chain):
-    version = chain.call("state_getRuntimeVersion", chain.head(False)[1])
+    version = chain.call("state_getRuntimeVersion", chain.head()[1])
     require(supports_runtime(version, minimum=34),
             f"this network does not support choosing a staking reward destination "
             f"(runtime v{version.get('specVersion')}, requires v34 or later). "
@@ -847,7 +847,7 @@ class HomeParser(ClientParser):
         ("Participation, staking and rewards", ("participate", "stake", "nominate", "unstake", "unbond", "withdraw", "rewards", "set-payee")),
         ("Subnets and markets", ("subnet", "market", "weights", "axon", "sudo")),
         ("Mining and validator operations", ("mine", "validate", "bond", "rotate-session")),
-        ("Network and configuration", ("status", "validators", "election", "config")),
+        ("Network and configuration", ("status", "verify-scp-finality", "validators", "election", "config")),
         ("Chain queries and transactions", ("query", "tx")),
     )
 
@@ -1103,10 +1103,14 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
         if name == "add":
             action.add_argument("receiving_address", metavar="ADDRESS")
             action.add_argument("--overwrite", action="store_true", help="replace an existing label")
-    silt_market_pages.arguments(sub)
+    silt_market_pages.arguments(sub, amount_grains)
     silt_subnet.arguments(sub, amount_grains, execution_options)
     silt_weights_cli.arguments(sub, execution_options)
-    st = sub.add_parser("status", help="check network, balance, election and signing status")
+    verification = sub.add_parser("verify-scp-finality", help="verify private bonded SCP certificates from your trusted terminal hash")
+    verification.add_argument("--anchor", required=True, type=Path, help="independently obtained private SCP anchor")
+    verification.add_argument("--address", help="also prove a bonded account’s balance, eligibility and vote reward")
+    verification.add_argument("--height", required=True, type=int, help="finalized target height")
+    st = sub.add_parser("status", help="check balances, consensus phase and voting eligibility")
     st.add_argument("--address", help="inspect a public address without opening a wallet")
     sub.add_parser("election", help="inspect the first funded validator election")
     sub.add_parser("validators", help="list elected validators and their staking addresses")
@@ -1125,13 +1129,13 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
     join = sub.add_parser("participate", help="permanently bond 10 SILT for SCP attendance")
     join.add_argument("--submit-only", action="store_true", help="return after pool admission")
     execution_options(join)
-    rotate = sub.add_parser("rotate-session", help="authorize the next validator session key")
+    rotate = sub.add_parser("rotate-session", help="authorize a replacement NPoS validator session key")
     rotate.add_argument("--session-key", type=Path, help="existing replacement session key; defaults to a fresh key")
     nom = sub.add_parser("nominate", help="stake SILT with one or more validators")
     nom.add_argument("--reward-destination", choices=("free", "staked"),
-                     help="choose a reward destination on runtime v34 or later (default: keep current choice)")
-    payee = sub.add_parser("set-payee", help="change future SILT staking rewards (runtime v34 or later)", description="Choose a reward destination on runtime v34 or later.")
-    payee.add_argument("destination", nargs="?", choices=("free", "staked"), help="reward destination (requires runtime v34 or later)")
+                     help="choose where future native rewards go in the same transaction (default: keep current choice)")
+    payee = sub.add_parser("set-payee", help="change the destination of future SILT staking rewards")
+    payee.add_argument("destination", nargs="?", choices=("free", "staked"))
     nom.add_argument("amount", nargs="?", type=amount_grains, help="additional SILT to stake, e.g. 0.25")
     nom.add_argument("targets", nargs="*", help="one to 16 validator staking addresses")
     nom.add_argument("--replace-targets", action="store_true", help="also reassign your existing nomination to these targets")
@@ -1143,6 +1147,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
     wd = sub.add_parser("withdraw", help="collect previously queued SILT")
     w = wallet.add_subparsers(dest="wallet_action", title="wallet actions", metavar="ACTION")
     balance = w.add_parser("balance", help="show the spendable SILT balance")
+    balance.add_argument("--portfolio", action="store_true", help="include available, staked and sell-order alpha")
     balance.add_argument("--address", help="look up a receiving address without a local wallet")
     payment = w.add_parser("transfer", usage="%(prog)s [--dest ADDRESS_OR_NAME] [--amount SILT] [OPTIONS]", help="send SILT with a fee preview and confirmation",
                            description="Send SILT on mainnet by default. The terminal asks for details you leave out.",
@@ -1181,7 +1186,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
                           description="Enter the recipient and amount when prompted, then review the payment.",
                           epilog="Preview a payment\n  siltcli transfer 1 alice --dry-run")
     payment_options(send, positional_amount=True)
-    for name, help_text in (("mine", "mine to the named wallet"), ("validate", "run a signing node for the named account")):
+    for name, help_text in (("mine", "mine to the named wallet"), ("validate", "run the NPoS validator for the named account")):
         node = sub.add_parser(name, help=help_text)
         node.add_argument("--chain", type=Path, required=True, help="path to the verified raw chain specification")
         node.add_argument("--base-path", type=Path, required=True, help="directory where this node will store its chain data")
@@ -1190,7 +1195,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
         node.add_argument("--session-key", type=Path, help="online ML-DSA session seed authorized by the validator stash")
         node.add_argument("--election-anchor", help="independently checked first election HEIGHT:0xHASH")
         node.add_argument("node_args", nargs=argparse.REMAINDER, help="supply extra SDK node options after --")
-    b = sub.add_parser("bond", help="self-bond SILT as a validator")
+    b = sub.add_parser("bond", help="self-bond for an NPoS election")
     b.add_argument("amount", nargs="?", type=amount_grains, help="amount in SILT, e.g. 0.15")
     b.add_argument("--session-key", type=Path, help="use this separate ML-DSA session key when creating the first bond")
     b.add_argument("--mined", action="store_true", help="use the provisional tip (automatic during bootstrap)")
@@ -1220,7 +1225,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
             ("bond", "bond", b, "bond SILT to become a chain validator"),
             ("remove", "unbond", unbond, "unstake nominated SILT or a validator self-bond"),
             ("withdraw", "withdraw", wd, "withdraw mature, released stake"),
-            ("set-payee", "set-payee", payee, "choose free balance or automatic restaking (runtime v34 or later)"),
+            ("set-payee", "set-payee", payee, "choose free balance or automatic restaking"),
             ("rewards", "rewards", rewards, "show finalized staking earnings")):
         action = actions.add_parser(alias, parents=[original], add_help=False, help=description)
         action.set_defaults(command=target)
@@ -1593,6 +1598,15 @@ def main():
         if args.address_action in ("add", "remove") and not confirm_action(args, "Update the address book"):
             return cancel_action()
         result, message = address_book(args)
+    elif args.command == "verify-scp-finality":
+        from silt_bonded_finality import verify
+        result = verify(chain_for(args), args.anchor, args.height, args.address)
+        message = f"Verified {result['certificatesChecked']} SCP certificates through block {result['height']} ({result['block']})."
+        if args.address:
+            acct = result["account"]
+            message += f" Verified free balance {silt_amount(acct['freeGrains'])}. Next vote eligible: {acct['accountEligible']}."
+            if "grossVoteRewardGrains" in acct:
+                message += f" Gross reward for block {acct['voteHeight']}: {silt_amount(acct['grossVoteRewardGrains'])}."
     elif args.command == "status":
         chain = chain_for(args)
         identity = None
@@ -1608,6 +1622,32 @@ def main():
         message = None if args.json else format_status(result)
         if message and chain.genesis == MAINNET_GENESIS and result["phase"] == "PoW":
             message += "\nDuring mining you can transfer spendable SILT, self-bond and nominate. " + silt_subnet.SUBNET_HELP
+    elif args.command == "market" and args.market_view == "bid":
+        require(silt_market_pages.is_subnet_symbol(args.ticker), "invalid alpha ticker")
+        chain = chain_for(args, signing=True)
+        identity = public_wallet(args)
+        snapshot = chain.head()
+        asset = list(args.ticker.encode("ascii"))
+        subnet = chain.query({"Subnet": {"asset": asset}}, snapshot[1])["subnet"]
+        require(subnet and subnet["lot_size"] > 0, "unknown subnet or lot size")
+        lot = subnet["lot_size"]
+        require(args.quantity % lot == 0, f"order quantity must be a multiple of {lot} alpha grains")
+        spend = args.quantity // lot * args.price_per_lot
+        require(0 < spend < 2**64, "order cost exceeds the supported balance range")
+        action = {"Paid":{"fee":"Native","call":{"Market":{"Place":{"asset":asset,"side":"Buy",
+                  "quantity":args.quantity,"price":args.price_per_lot}}}}}
+        preview = chain.prepare(None, action, identity=identity, snapshot=snapshot)
+        account = chain.query({"Account":{"account":preview["account"]}},snapshot[1])
+        fee = chain.query("Supply", snapshot[1])["fee"]
+        require(account["free"] >= spend + fee, "insufficient available SILT for the bid and fee")
+        quote = wallet_quote(args, chain, identity, "Limit bid", fee, subnet=args.ticker,
+                  quantity=f"{args.quantity} alpha grains", lot_grains=lot, price_per_lot_grains=args.price_per_lot,
+                  maximum_order_cost_grains=spend, total_grains=spend+fee,
+                  effect=f"Commit up to {silt_amount(spend)} to buy {args.ticker} at up to {silt_amount(args.price_per_lot)} per {lot}-grain lot.")
+        result = confirm_transaction(args, quote)
+        if result is None:
+            result = submit_transaction(chain, signing_key(args, identity), preview, action, True, True, identity["address"], fee)
+        message = None if args.json else (transaction_summary(quote) if result["state"] != "finalized" else f"Limit bid finalized at block {result['height']}.")
     elif args.command == "market":
         chain = chain_for(args)
         owner = None
@@ -1827,9 +1867,17 @@ def main():
         funds = chain.query({"Account": {"account": list(bytes.fromhex(identity["account"]))}}, block)
         result = dict(address=identity["address"], freeGrains=funds["free"], height=height, block=block,
                       genesis=chain.genesis, finalized=finalized)
-        message = (f"Spendable balance  {silt_amount(funds['free'])}\n"
+        message = (f"Available SILT     {silt_amount(funds['free'])}\n"
                    f"Address            {identity['address']}\n"
                    f"{'Finalized' if finalized else 'Mining tip'} at block {height}")
+        if args.portfolio:
+            holdings = list(silt_market_pages.alpha_portfolio(chain, list(bytes.fromhex(identity["account"])), block))
+            result["alpha"] = holdings
+            for row in holdings:
+                quantities = [silt_amount(int(row[key])).removesuffix(" SILT")
+                              for key in ("availableGrains", "stakedGrains", "inSellOrdersGrains")]
+                available, staked, orders = quantities
+                message += f"\n{row['symbol']}  {available} available · {staked} staked · {orders} in sell orders"
     elif args.command == "wallet" and args.wallet_action in ("encrypt-backup", "verify-backup", "approve-release", "accept-steward"):
         from sdk_wallet import wallet_password
         choose_wallet(args)

@@ -4,6 +4,10 @@
 
 Bittensor operators create fresh Silt custody and work accounts. Each chain operation on the new network requires an ML-DSA-65 signature. [Bittensor operator walkthrough](SUBTENSOR-COMPAT.md)
 
+## Check private v43 bonded voting
+
+With the private v43 native helper, `siltcli status --address ADDRESS` reports the account’s permanent bond, eligibility for the next block, quorum size and most recent gross vote payment. An account can receive a payment after going offline because its earlier vote earned that reward. To check the same figures independently, run `siltcli --json verify-scp-finality --anchor ANCHOR --height HEIGHT --address ADDRESS` against the private archive. The anchor must come from an independently trusted source. The command checks the header history, voting certificates and an account-state proof. [Private verifier setup](SDK-WALLET.md#bonded-scp-finality-on-private-v43)
+
 ## Private SCP v41
 
 Run `siltcli status` against your pinned private node to see its consensus phase. On an activated SCP chain, the native SILT controls work as follows.

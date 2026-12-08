@@ -8,10 +8,13 @@ publish = false
 [features]
 # Rebuild archived tools for the original silt-sdk chain explicitly.
 historical-sr25519 = []
-private-scp-native = ["private-scp", "silt-runtime/private-scp-v42", "dep:sp-runtime"]
+private-scp-rotation = ["private-scp-bonded", "silt-runtime/private-scp-v45"]
+private-scp-bonded = ["private-scp-native", "silt-runtime/private-scp-v43"]
+private-scp-native = ["private-scp", "silt-runtime/private-scp-v41", "dep:sp-runtime"]
 private-scp = ["silt-consensus/private-scp", "silt-runtime/private-fee-v38", "dep:sp-state-machine", "dep:sp-trie"]
 
 [dependencies]
+base64 = "0.22.1"
 codec = { package = "parity-scale-codec", version = "3.7.5" }
 fips204 = { version = "=0.4.6", default-features = false, features = ["ml-dsa-65"] }
 hex = "0.4"

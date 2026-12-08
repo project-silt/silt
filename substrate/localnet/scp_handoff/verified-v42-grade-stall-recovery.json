@@ -1,0 +1,487 @@
+{
+  "genesis": "0xfb8ba2c6511d1af0ca79757f57f651af03a19d4d9562bad9e35cf3a7b9ad9f83",
+  "height": 400066,
+  "hash": "0x8953e19aca97700a20f59404cf06e9edab53acdde823a3355eea8facc7207b16",
+  "child": "0x55dca1876933877f1404511659a8296ce8e2ad9b357f0ca97366f0afa936092a",
+  "pending": [
+    {
+      "epoch": 2,
+      "hash": [
+        119,
+        153,
+        224,
+        124,
+        92,
+        26,
+        82,
+        80,
+        151,
+        20,
+        170,
+        67,
+        205,
+        206,
+        112,
+        245,
+        51,
+        114,
+        200,
+        160,
+        29,
+        78,
+        170,
+        151,
+        238,
+        183,
+        59,
+        152,
+        177,
+        175,
+        128,
+        216
+      ],
+      "height": 400057
+    },
+    {
+      "epoch": 2,
+      "hash": [
+        171,
+        246,
+        63,
+        231,
+        160,
+        210,
+        168,
+        0,
+        208,
+        37,
+        38,
+        18,
+        242,
+        232,
+        73,
+        10,
+        89,
+        139,
+        231,
+        144,
+        107,
+        23,
+        186,
+        26,
+        183,
+        212,
+        133,
+        170,
+        85,
+        5,
+        138,
+        239
+      ],
+      "height": 400061
+    }
+  ],
+  "heldSeconds": 332.53,
+  "independentlyChecked": 4,
+  "restartedOperators": [
+    "v0",
+    "v1"
+  ],
+  "stopped": {
+    "v0": {
+      "generation": 1,
+      "pid": 7,
+      "running": false
+    },
+    "v1": {
+      "generation": 1,
+      "pid": 7,
+      "running": false
+    }
+  },
+  "restarted": {
+    "v0": {
+      "generation": 2,
+      "pid": 4694,
+      "running": true
+    },
+    "v1": {
+      "generation": 2,
+      "pid": 4696,
+      "running": true
+    }
+  },
+  "journalsBefore": {
+    "v0": {
+      "height": 400066,
+      "head": "8953e19aca97700a20f59404cf06e9edab53acdde823a3355eea8facc7207b16",
+      "witness": "4783f631ac99ba2c22d32325efaa1fd0ea2a27bc72a4a33a049ce0ab7ab6a6c5"
+    },
+    "v1": {
+      "height": 400066,
+      "head": "8953e19aca97700a20f59404cf06e9edab53acdde823a3355eea8facc7207b16",
+      "witness": "0bac2d050f16e3ab3c215549c7990e319994013bbc46e5a5cffb609f33a56520"
+    }
+  },
+  "journalsAfter": {
+    "v0": {
+      "height": 400067,
+      "head": "55dca1876933877f1404511659a8296ce8e2ad9b357f0ca97366f0afa936092a",
+      "witness": "4783f631ac99ba2c22d32325efaa1fd0ea2a27bc72a4a33a049ce0ab7ab6a6c5"
+    },
+    "v1": {
+      "height": 400067,
+      "head": "55dca1876933877f1404511659a8296ce8e2ad9b357f0ca97366f0afa936092a",
+      "witness": "0bac2d050f16e3ab3c215549c7990e319994013bbc46e5a5cffb609f33a56520"
+    }
+  },
+  "cause": "controlled cold outage of 2 of 4 operators",
+  "runtime": 42,
+  "quorum": "3/4",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "rpcCertificateSha256": "d5999356d059a41726c95bb3613ed014c49e1c4317996f475afa0c3fa0ad27fd",
+  "commits": [
+    {
+      "command": [
+        "subnets",
+        "commit-weights",
+        "PARITY",
+        "--reveal-file",
+        "/home/grade1.json"
+      ],
+      "signer": "owner/default",
+      "height": 400057,
+      "hash": "0x9a39da5c0edd85c1265b5897e397656958da3e78f853e713d77c8e02d958d80a",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x86b6fcc1a2339390ccc31a3008d5ff0aae6c340076ea844ae7cfebf8661e5f3c",
+      "txId": "d6da046d85acc086e62e1f670c2f815826ab007382a16b43ad3840951d834dcf",
+      "state": [
+        {
+          "epoch": 2,
+          "hash": [
+            119,
+            153,
+            224,
+            124,
+            92,
+            26,
+            82,
+            80,
+            151,
+            20,
+            170,
+            67,
+            205,
+            206,
+            112,
+            245,
+            51,
+            114,
+            200,
+            160,
+            29,
+            78,
+            170,
+            151,
+            238,
+            183,
+            59,
+            152,
+            177,
+            175,
+            128,
+            216
+          ],
+          "height": 400057
+        }
+      ]
+    },
+    {
+      "command": [
+        "subnets",
+        "commit-weights",
+        "PARITY",
+        "--reveal-file",
+        "/home/grade2.json"
+      ],
+      "signer": "owner/default",
+      "height": 400061,
+      "hash": "0x7dec46a6587cc4467d29c3f229776f2886139185a675bb430067659d8f9b3a53",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xc6212cacb90a6d0975df83d4d176abff4a77386f4a02538b9bf584b0adaf4959",
+      "txId": "10d34587678d1269e1be33091975cf9875ca5354f7965ad5d9719d1d3f0fba7f",
+      "state": [
+        {
+          "epoch": 2,
+          "hash": [
+            119,
+            153,
+            224,
+            124,
+            92,
+            26,
+            82,
+            80,
+            151,
+            20,
+            170,
+            67,
+            205,
+            206,
+            112,
+            245,
+            51,
+            114,
+            200,
+            160,
+            29,
+            78,
+            170,
+            151,
+            238,
+            183,
+            59,
+            152,
+            177,
+            175,
+            128,
+            216
+          ],
+          "height": 400057
+        },
+        {
+          "epoch": 2,
+          "hash": [
+            171,
+            246,
+            63,
+            231,
+            160,
+            210,
+            168,
+            0,
+            208,
+            37,
+            38,
+            18,
+            242,
+            232,
+            73,
+            10,
+            89,
+            139,
+            231,
+            144,
+            107,
+            23,
+            186,
+            26,
+            183,
+            212,
+            133,
+            170,
+            85,
+            5,
+            138,
+            239
+          ],
+          "height": 400061
+        }
+      ]
+    }
+  ],
+  "reveals": [
+    {
+      "command": [
+        "subnets",
+        "reveal-weights",
+        "PARITY",
+        "--reveal-file",
+        "/home/grade1.json"
+      ],
+      "signer": "owner/default",
+      "height": 400085,
+      "hash": "0x4ccf1650fc287c1f3f9769c8506437ed607e1758e4088bc007e477cebd9cfb19",
+      "feeGrains": 100000,
+      "extrinsicHash": "0xa17037ca90aa7ce17dfcda4b7c50fa0e0cbd6bf48f7855b165122d8da5dc5903",
+      "txId": "e49bbc96b5154b5aae4f083421c5fda9b06e27ae9635272b30d947aab0f08346",
+      "state": {
+        "weights": [
+          [
+            0,
+            65535
+          ]
+        ],
+        "queue": [
+          {
+            "epoch": 2,
+            "hash": [
+              171,
+              246,
+              63,
+              231,
+              160,
+              210,
+              168,
+              0,
+              208,
+              37,
+              38,
+              18,
+              242,
+              232,
+              73,
+              10,
+              89,
+              139,
+              231,
+              144,
+              107,
+              23,
+              186,
+              26,
+              183,
+              212,
+              133,
+              170,
+              85,
+              5,
+              138,
+              239
+            ],
+            "height": 400061
+          }
+        ]
+      }
+    },
+    {
+      "command": [
+        "subnets",
+        "reveal-weights",
+        "PARITY",
+        "--reveal-file",
+        "/home/grade2.json"
+      ],
+      "signer": "owner/default",
+      "height": 400089,
+      "hash": "0x3d842f665c4c50ef00406f55adc7a6203cbab4eaa01648de637afee64147b987",
+      "feeGrains": 100000,
+      "extrinsicHash": "0x6ae91d2268d90113376325ec35c45f4327fabc557d3ae47309c25415d2ebc586",
+      "txId": "066caea34f02e3110831e6b6c2c8e8cc860af6e91758485747217b80a6b0aa71",
+      "state": []
+    }
+  ],
+  "wrongReveal": {
+    "command": [
+      "subnets",
+      "reveal-weights",
+      "PARITY",
+      "--reveal-file",
+      "/home/grade3.json"
+    ],
+    "signer": "owner/default",
+    "reason": "siltcli: no finalized commitment matches this wallet and reveal file",
+    "before": [
+      {
+        "epoch": 2,
+        "hash": [
+          171,
+          246,
+          63,
+          231,
+          160,
+          210,
+          168,
+          0,
+          208,
+          37,
+          38,
+          18,
+          242,
+          232,
+          73,
+          10,
+          89,
+          139,
+          231,
+          144,
+          107,
+          23,
+          186,
+          26,
+          183,
+          212,
+          133,
+          170,
+          85,
+          5,
+          138,
+          239
+        ],
+        "height": 400061
+      }
+    ],
+    "after": [
+      {
+        "epoch": 2,
+        "hash": [
+          171,
+          246,
+          63,
+          231,
+          160,
+          210,
+          168,
+          0,
+          208,
+          37,
+          38,
+          18,
+          242,
+          232,
+          73,
+          10,
+          89,
+          139,
+          231,
+          144,
+          107,
+          23,
+          186,
+          26,
+          183,
+          212,
+          133,
+          170,
+          85,
+          5,
+          138,
+          239
+        ],
+        "height": 400061
+      }
+    ],
+    "nonceDelta": 0,
+    "observedAt": "0x4ccf1650fc287c1f3f9769c8506437ed607e1758e4088bc007e477cebd9cfb19",
+    "feeGrains": 0
+  },
+  "uninterruptedControl": {
+    "genesis": "0x0a677ccdc79a6d4ca96026b624ed4b9d092784913c63be0059bb840bb0f05fe5",
+    "quorum": "3/4",
+    "verifiedBySdkNodes": 4,
+    "commits": [
+      400057,
+      400061
+    ],
+    "reveals": [
+      {
+        "height": 400085,
+        "hash": "0xc9fbc501f6db47931e9aba57ff60b67be69929f23ea4895d7ea96760c5518052"
+      },
+      {
+        "height": 400089,
+        "hash": "0xf0ec705f43a2221cbfe6cc7aacf33b35edc35aa794f6d90686ee1da2f9cec970"
+      }
+    ]
+  }
+}

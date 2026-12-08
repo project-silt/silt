@@ -7,7 +7,7 @@ import sys
 import time
 from decimal import Decimal
 
-from sdk_wallet import scp_wallet_state, check_targets, is_subnet_symbol, local, require, supports_runtime, supports_sdk, uid_limits
+from sdk_wallet import scp_wallet_state, check_targets, is_subnet_symbol, local, require, supports_bonded_reads, supports_runtime, supports_sdk, uid_limits
 
 BURN_TARGET = 65535
 READ_ONLY_WEIGHT_SETTINGS = ("max_weights_limit", "weights_rate_limit")
@@ -374,7 +374,7 @@ def format_result(args, result):
             lines.append(f"Next page: --after {result['next_after']}")
         return "\n".join(lines)
     if args.op == "balance":
-        return f"Free balance   {tokens(result['balance'])} {bytes(args.ticker).decode()}   (finalized block {result['height']})"
+        return f"Available alpha   {tokens(result['balance'])} {bytes(args.ticker).decode()}   (finalized block {result['height']})"
     if args.op == "position":
         unit = bytes(args.ticker).decode()
         return f"Redeemable {tokens(result['stake'])} {unit}\nNet staking earnings {tokens(result['earned'])} {unit}"
@@ -754,7 +754,7 @@ def run(args, chain, own=None, key=None, review=None):
 
     height, block = chain.head()
     version = chain.call("state_getRuntimeVersion", block)
-    require(supports_runtime(version, 11),
+    require(supports_runtime(version, 11) or (args.op in ("balance", "position") and supports_bonded_reads(version)),
             "subnet staking and epoch operations require a supported Silt SDK runtime with subnet staking (v11 or later)")
     op = args.op
     asset = getattr(args, "ticker", None)

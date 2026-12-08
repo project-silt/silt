@@ -1,0 +1,149 @@
+{
+  "scope": "private local OS namespaces on one physical host",
+  "quorum": "3/4",
+  "runtimeVersion": 42,
+  "firstScpHeight": 400001,
+  "interruptedAfter": 400004,
+  "agreedHeight": 400008,
+  "agreedHash": "0x15755599047002dc0ad349da528c82181c6b534033ad1df3365dda3cfaca1227",
+  "returningOperator": "v3",
+  "authoredBy": [
+    "v0",
+    "v1",
+    "v2",
+    "v3"
+  ],
+  "operators": {
+    "v0": {
+      "height": 400009,
+      "head": "90c68e5ac7c50639c4fa17717bfa6456251d0a5b0d43ff59d8ca4f44a599b3a1",
+      "fetched": [],
+      "produced": [
+        400001,
+        400007,
+        400008
+      ],
+      "lastError": ""
+    },
+    "v1": {
+      "height": 400009,
+      "head": "90c68e5ac7c50639c4fa17717bfa6456251d0a5b0d43ff59d8ca4f44a599b3a1",
+      "fetched": [],
+      "produced": [
+        400002,
+        400004,
+        400005,
+        400006,
+        400009
+      ],
+      "lastError": ""
+    },
+    "v2": {
+      "height": 400009,
+      "head": "90c68e5ac7c50639c4fa17717bfa6456251d0a5b0d43ff59d8ca4f44a599b3a1",
+      "fetched": [],
+      "produced": [
+        400002,
+        400003,
+        400004,
+        400005,
+        400006,
+        400009
+      ],
+      "lastError": ""
+    },
+    "v3": {
+      "height": 400009,
+      "head": "90c68e5ac7c50639c4fa17717bfa6456251d0a5b0d43ff59d8ca4f44a599b3a1",
+      "fetched": [
+        400001,
+        400005,
+        400006,
+        400007,
+        400008
+      ],
+      "produced": [
+        400003
+      ],
+      "lastError": ""
+    }
+  },
+  "localSdkHashes": [
+    "0x15755599047002dc0ad349da528c82181c6b534033ad1df3365dda3cfaca1227",
+    "0x15755599047002dc0ad349da528c82181c6b534033ad1df3365dda3cfaca1227",
+    "0x15755599047002dc0ad349da528c82181c6b534033ad1df3365dda3cfaca1227",
+    "0x15755599047002dc0ad349da528c82181c6b534033ad1df3365dda3cfaca1227"
+  ],
+  "attendance": {
+    "remoteWitnesses": 3,
+    "certifiedReceipts": 65,
+    "acksPerReceipt": 3,
+    "parentHeight": 400002,
+    "parentHash": "0xa2ad18e3b2eb732229b5c63d0192ef381b21097c478ff4d7297e8138a6012a3b",
+    "blocks": [
+      "0xe882066daeb77d62a6d545eabf5881fec88c77256787d53245918d51e9e78d97",
+      "0x31a60c1644ab39cd9ab51cce4e9811e450e00b835bc1bbf59b7f675f2347e201"
+    ],
+    "paidWallets": 65,
+    "pages": [
+      64,
+      1
+    ],
+    "escrowGrains": 250100000,
+    "paidGrains": 250100000
+  },
+  "directListenerChecks": [
+    {
+      "source": "v3",
+      "remote": "v0",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v3",
+      "remote": "v0",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v0",
+      "remote": "v1",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v0",
+      "remote": "v1",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v1",
+      "remote": "v2",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v1",
+      "remote": "v2",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v2",
+      "remote": "v3",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v2",
+      "remote": "v3",
+      "port": 30333,
+      "errno": 111
+    }
+  ],
+  "transport": "TLSv1.3 / ML-DSA-65 / X25519MLKEM768",
+  "runtimeSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "sdkNodeSha256": "468032b774dbcf5b310ccb3e76279610100957d0edd1d274149a0481dcf96cf4",
+  "signerSha256": "239daaf1cb82c83d653368c40e040a507e6ab4b1f8b927f7da13e3e1c8fc3e3c"
+}

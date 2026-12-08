@@ -36,8 +36,8 @@ backend tls
 """
 
 
-def run(node, extension, tools, cli_wallet, work, genesis, local, query, step, rpc, keys):
-    area = work / "browser-flow"
+def run(node, extension, tools, cli_wallet, work, genesis, local, query, step, rpc, keys, *, bonded_funding=None):
+    area = work / ("browser-flow" if bonded_funding is None else f"bonded-browser-{time.time_ns()}")
     area.mkdir()
     exchange = area / "exchange"
     exchange.mkdir()
@@ -167,6 +167,7 @@ def run(node, extension, tools, cli_wallet, work, genesis, local, query, step, r
     browser = node + "-browser"
 
     def browser_run():
+        scenario = HERE / "bonded_browser_wallet.cjs" if bonded_funding else HERE.parent / "private_browser_wallet.cjs"
         return json.loads(
             command(
                 [
@@ -185,7 +186,7 @@ def run(node, extension, tools, cli_wallet, work, genesis, local, query, step, r
                     "-v",
                     f"{ROOT / 'packages/silt-testnet/browser_wallet_connect.mjs'}:/browser_wallet_connect.mjs:ro",
                     "-v",
-                    f"{HERE.parent / 'private_browser_wallet.cjs'}:/check.cjs:ro",
+                    f"{scenario}:/check.cjs:ro",
                     "-v",
                     f"{exchange}:/exchange",
                     "silt-test:browser-rpc-v32",
@@ -260,6 +261,12 @@ def run(node, extension, tools, cli_wallet, work, genesis, local, query, step, r
         cleanup.callback(stop, browser)
         until(future, lambda: (exchange / "sender").exists(), 90)
         sender = (exchange / "sender").read_text()
+        if bonded_funding is not None:
+            funding = bonded_funding(sender)
+            if funding["state"] != "finalized":
+                raise ValueError("funding the private browser account did not finalize")
+            (exchange / "funded").touch()
+            return future.result(timeout=210)
         status = cli("status")
         if status.get("phase") != "SCP" or status.get("handoff") != "SCP":
             raise ValueError("CLI did not recognize SCP finality")

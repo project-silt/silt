@@ -1,0 +1,139 @@
+{
+  "scope": "private v44, two SDK archives, 50 signers per physical host, native PQ peer connection",
+  "genesis": "0x560f7055194b03da4212e1bfd2f9fc9174671c606ab5ab16508a437ecd584796",
+  "roleAccount": "003574113aa7a3daccd829a4f0ced45ac0600e2ca605d3a3b9fd091174684290",
+  "accountAt": "0x8a77b19919e29d3a6d37f5aee1bd99e236106d5211b6348c06df4f4a8032297e",
+  "freeSiltGrains": 71970337,
+  "freeAlphaGrains": 40000,
+  "asset": "LOAD",
+  "netuid": 1,
+  "transactions": 99,
+  "transfers": 79,
+  "partialFills": 20,
+  "canceledRemaining": 600000,
+  "backlogCleared": true,
+  "blocksToDrain": 4,
+  "p50SubmissionToObservedFinalitySeconds": 39.784,
+  "p95SubmissionToObservedFinalitySeconds": 60.945,
+  "blocks": [
+    {
+      "height": 400023,
+      "hash": "0xbe0460dc48308a1de3be7866a9b224b3571c509ada1f6460f5c18977f0301244",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 1,
+      "transactions": 1,
+      "recipients": 100,
+      "paidGrains": 250000000,
+      "elapsedSeconds": 27.709
+    },
+    {
+      "height": 400024,
+      "hash": "0x36c184d18fa0f33e6271db8aea6a4735111c0c43f008c8f6c1b3c1cdd9dff3bb",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 99,
+      "transactions": 45,
+      "recipients": 100,
+      "paidGrains": 250000000,
+      "elapsedSeconds": 20.931
+    },
+    {
+      "height": 400025,
+      "hash": "0xd8d4e2e52f5aef38e584b24884f7ac02c628495a18f8d86289af927ad7ddd729",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 54,
+      "transactions": 38,
+      "recipients": 100,
+      "paidGrains": 250000000,
+      "elapsedSeconds": 18.25
+    },
+    {
+      "height": 400026,
+      "hash": "0xdf5dda5974573bcfbaf00633914916ecb1d888c2574fb7ed09fcc87929832b2b",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 16,
+      "transactions": 14,
+      "recipients": 100,
+      "paidGrains": 250100000,
+      "elapsedSeconds": 16.362
+    },
+    {
+      "height": 400027,
+      "hash": "0x5edd5e0bac2bfc01f2fe275d2977a788d1f6df3f4f3e1876e5fc5100d3819130",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 2,
+      "transactions": 2,
+      "recipients": 100,
+      "paidGrains": 254500000,
+      "elapsedSeconds": 18.364
+    },
+    {
+      "height": 400028,
+      "hash": "0xc64f62a83959c2cb4f68fbe23aeb6f91fbb6498a175d4c490dbd592141064242",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 1,
+      "transactions": 1,
+      "recipients": 100,
+      "paidGrains": 253800000,
+      "elapsedSeconds": 21.424
+    },
+    {
+      "height": 400029,
+      "hash": "0x80def97493f91feb7f11ba3ef6388de6c53b1b733915ae2304c451db430afe6b",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 0,
+      "transactions": 0,
+      "recipients": 100,
+      "paidGrains": 251400000,
+      "elapsedSeconds": 19.526
+    },
+    {
+      "height": 400030,
+      "hash": "0xc73baf992b93332d2803daeee465a37f47b9d805b5261e4eed675f9463c9dfbd",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 0,
+      "transactions": 0,
+      "recipients": 100,
+      "paidGrains": 250200000,
+      "elapsedSeconds": 17.21
+    },
+    {
+      "height": 400031,
+      "hash": "0x8a77b19919e29d3a6d37f5aee1bd99e236106d5211b6348c06df4f4a8032297e",
+      "eligible": 100,
+      "votes": 100,
+      "poolBefore": 0,
+      "transactions": 0,
+      "recipients": 100,
+      "paidGrains": 250100000,
+      "elapsedSeconds": 14.698
+    }
+  ],
+  "remoteFinalizedBlocksCompared": 9,
+  "independentOperators": 1,
+  "dropletSdkEmulated": true,
+  "firstRun": {
+    "lastFinalized": 400024,
+    "stalledAt": 400025,
+    "retryError": "new proposal has an expired SCP slot"
+  },
+  "retestChanges": [
+    "durable candidate selection on both SDKs",
+    "both peers validated before voting",
+    "private ballot timer 15 seconds"
+  ],
+  "stoppedRemoteArchiveReadback": {
+    "ss58": "5C4yjec7DW3BaJUZWWAGYStNeFjasFz4a8wwhqPbtj7C9Ch5",
+    "freeSiltGrains": 71970337,
+    "freeAlphaGrains": 40000,
+    "certificatesChecked": 31,
+    "stateRoot": "0x0259aabc4152f767f71201e2103b716417fa5b9bb2aa9f43aa2754dfbde363c3"
+  }
+}

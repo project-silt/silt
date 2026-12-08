@@ -520,17 +520,12 @@ impl ImportVerifier {
         bytes: &[u8],
         mined: bool,
     ) -> Result<(), String> {
-        if *header.number() > 400_000
-            && self
-                .client
-                .runtime_api()
-                .version(*header.parent_hash())
-                .map_err(|e| e.to_string())?
-                .spec_name
-                .as_ref()
-                == "silt-scp-lab"
-        {
-            return Err("NPoS checkpoints cannot certify private SCP blocks".into());
+        if *header.number() > 400_000 {
+            let version = self.client.runtime_api().version(*header.parent_hash()).map_err(|e| e.to_string())?;
+            let spec = version.spec_name.as_ref();
+            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == crate::checkpoints::MAINNET_SCP_SPEC) {
+                return Err("SCP blocks require the authorized SCP import path".into());
+            }
         }
         if bytes.len() > MAX_CERTIFICATE_BYTES {
             return Err("oversized Silt justification".into());
@@ -686,6 +681,11 @@ impl Verifier<Block> for ImportVerifier {
         {
             return Err("new block does not extend finalized history".into());
         }
+        crate::checkpoints::check(
+            &format!("{:x}", info.genesis_hash),
+            height,
+            &format!("{:x}", hash),
+        )?;
         #[cfg(feature = "private-scp")]
         if let Some(anchor) = &self.scp {
             let terminal = silt_consensus::scp::TERMINAL_HEIGHT;
@@ -697,17 +697,12 @@ impl Verifier<Block> for ImportVerifier {
                 return Err("terminal PoW block disagrees with the private launch anchor".into());
             }
         }
-        if height > 400_000
-            && self
-                .client
-                .runtime_api()
-                .version(parent)
-                .map_err(|e| e.to_string())?
-                .spec_name
-                .as_ref()
-                == "silt-scp-lab"
-        {
-            return Err("this private runtime requires its pinned SCP import profile".into());
+        if height > 400_000 {
+            let version = self.client.runtime_api().version(parent).map_err(|e| e.to_string())?;
+            let spec = version.spec_name.as_ref();
+            if spec == "silt-scp-lab" || (spec == "silt-pq" && version.spec_version == crate::checkpoints::MAINNET_SCP_SPEC) {
+                return Err("SCP blocks require the authorized SCP import path".into());
+            }
         }
         let state = self.state(parent)?;
         let mined = !state.pos_active && state.terminal_height.is_none_or(|last| height <= last);

@@ -1,0 +1,103 @@
+# Builds the Silt node and command-line wallet for Linux on both
+# x86-64 (most PCs and cloud servers) and ARM64 (Apple Silicon via Docker,
+# ARM servers). The binaries are unsigned build outputs: a release is only
+# official after the founder signs its manifest with the release key.
+name: Linux release build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mainnet-v45-source, mainnet-v46-launch]
+    paths:
+      - "substrate/**"
+      - ".github/workflows/linux-release-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    container:
+      # Same pinned toolchain image the existing release builds use.
+      image: rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94
+    env:
+      CARGO_TARGET_DIR: /target
+      SOURCE_DATE_EPOCH: "0"
+      OPENSSL_STATIC: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends cmake protobuf-compiler clang pkg-config python3
+          rustup target add wasm32v1-none
+
+      - name: Build node
+        run: >
+          cargo build --locked --release
+          --manifest-path substrate/sdk-node/Cargo.toml
+          --features mainnet-scp-v45,steward-wire
+          --bin silt-sdk-node
+
+      - name: Test closed SCP admission (mainnet runtime)
+        if: matrix.arch == 'amd64'
+        run: >
+          cargo test --locked --release
+          --manifest-path substrate/runtime/Cargo.toml
+          --features sdk,mainnet-scp-v45
+          admission_tests
+
+      - name: Test node checkpoints
+        if: matrix.arch == 'amd64'
+        run: >
+          cargo test --locked --release
+          --manifest-path substrate/sdk-node/Cargo.toml
+          --features mainnet-scp-v45,steward-wire
+          --lib checkpoints
+
+      - name: Build the block-300,000 bridge and successor runtimes
+        if: matrix.arch == 'amd64'
+        run: |
+          cargo fetch --locked --manifest-path substrate/runtime/Cargo.toml
+          python3 substrate/localnet/scp_handoff/build_mainnet_runtime.py \
+            --output out-wasm --target /target-wasm \
+            --roster packages/mainnet/v46/founder-public.json --height 300000
+          cd out-wasm && sha256sum *.wasm *.scale | tee SHA256SUMS-wasm
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'amd64'
+        with:
+          name: silt-mainnet-runtimes
+          path: out-wasm/
+          retention-days: 30
+
+      - name: Build wallet
+        run: >
+          cargo build --locked --release
+          --manifest-path substrate/clients/wallet/Cargo.toml
+          --features private-scp-rotation
+          --bin silt-wallet
+
+      - name: Collect binaries and checksums
+        run: |
+          mkdir -p out
+          cp /target/release/silt-sdk-node out/silt-sdk-node-${{ matrix.arch }}
+          cp /target/release/silt-wallet out/silt-wallet-${{ matrix.arch }}
+          cd out && sha256sum * | tee SHA256SUMS-${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silt-linux-${{ matrix.arch }}
+          path: out/
+          retention-days: 30

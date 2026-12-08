@@ -1,0 +1,7 @@
+{
+  "scope": "unsigned Linux arm64 production resume node, disposable database",
+  "nodeSha256": "3d3aef2fad5bafe4b4704407ec439165215fd69763a564739900b7c3dba291f8",
+  "prematureActivationRejected": true,
+  "liveRuntimeObserved": 33,
+  "liveHeightObserved": 64385
+}
