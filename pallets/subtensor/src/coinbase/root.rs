@@ -20,38 +20,32 @@ use subtensor_runtime_common::{NetUid, TaoBalance, Token};
 impl<T: Config> Pallet<T> {
     // Silt: root registration and root validator helpers removed with root.
 
-    /// Silt: the SILT burned to register a subnet.
+    /// Silt: the SILT burned to register a subnet, as Silt's `registration_price`:
     ///
-    /// The cost starts at 1 SILT (`NETWORK_BURN_FLOOR`) and doubles with each registration.
-    /// Between registrations it decays linearly from twice the last burn back to the floor
-    /// over `NetworkBurnDecayInterval` blocks:
+    /// `cost = max(2 * paid - paid * elapsed / interval, NETWORK_BURN_FLOOR)`
     ///
-    /// `cost = max(floor, peak - (peak - floor) * elapsed / interval)`, `peak = 2 * last_burn`.
-    ///
-    /// Before the first registration (no last-registration block) the cost is the floor. An
-    /// interval of 0 means the cost is back at the floor one block after a registration.
+    /// where `paid` is the last registration's burn, `elapsed` the blocks since it, and
+    /// `interval` is `NetworkBurnDecayInterval` (the runtime uses Silt's `DECAY_BLOCKS`,
+    /// 9_600). Integer math, floor division. Before the first registration the cost is the
+    /// floor (1 SILT). An interval of 0 means the cost is back at the floor one block after
+    /// a registration.
     pub fn get_network_burn_cost() -> TaoBalance {
         let floor: u128 = NETWORK_BURN_FLOOR as u128;
         let last_block = Self::get_network_last_registered_block();
         if last_block == 0 {
             return NETWORK_BURN_FLOOR.into();
         }
-        let last_burn: u128 = NetworkLastBurnCost::<T>::get().to_u64() as u128;
-        let peak: u128 = last_burn.saturating_mul(2).max(floor);
+        let paid: u128 = NetworkLastBurnCost::<T>::get().to_u64() as u128;
         let elapsed: u128 = Self::get_current_block_as_u64().saturating_sub(last_block) as u128;
         let interval: u128 = NetworkBurnDecayInterval::<T>::get() as u128;
-        let cost = if elapsed == 0 {
-            peak
-        } else if elapsed >= interval {
-            floor
+        let decay: u128 = if interval == 0 {
+            if elapsed == 0 { 0 } else { u128::MAX }
         } else {
-            let decay = peak
-                .saturating_sub(floor)
-                .saturating_mul(elapsed)
+            paid.saturating_mul(elapsed)
                 .checked_div(interval)
-                .unwrap_or(0);
-            peak.saturating_sub(decay).max(floor)
+                .unwrap_or(u128::MAX)
         };
+        let cost = paid.saturating_mul(2).saturating_sub(decay).max(floor);
         TaoBalance::from(u64::try_from(cost).unwrap_or(u64::MAX))
     }
 

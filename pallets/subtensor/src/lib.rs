@@ -243,7 +243,7 @@ pub mod pallet {
     use sp_std::collections::vec_deque::VecDeque;
     use sp_std::vec;
     use sp_std::vec::Vec;
-    use substrate_fixed::types::{I64F64, I96F32, U64F64, U96F32};
+    use substrate_fixed::types::{I96F32, U64F64};
     use subtensor_macros::freeze_struct;
     use subtensor_runtime_common::{
         AlphaBalance, GammaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance, Token,
@@ -729,11 +729,7 @@ pub mod pallet {
         true
     }
 
-    /// Total Rao in circulation.
-    #[pallet::type_value]
-    pub fn TotalSupply<T: Config>() -> u64 {
-        21_000_000_000_000_000
-    }
+    // Silt: phase-2C `TotalSupply` removed with the issuance-based emission curve.
 
     /// Default Delegate Take.
     #[pallet::type_value]
@@ -769,12 +765,6 @@ pub mod pallet {
     #[pallet::type_value]
     pub fn DefaultAccountTake<T: Config>() -> u64 {
         0
-    }
-
-    /// Default emission per block.
-    #[pallet::type_value]
-    pub fn DefaultBlockEmission<T: Config>() -> u64 {
-        1_000_000_000
     }
 
     /// Default allowed delegation.
@@ -1561,11 +1551,7 @@ pub mod pallet {
         DefaultZeroAlpha<T>,
     >;
 
-    // Coinbase
-    /// ITEM ( global_block_emission )
-    #[deprecated(note = "Use calculate_block_emission() or the block emission RPC instead.")]
-    #[pallet::storage]
-    pub type BlockEmission<T> = StorageValue<_, u64, ValueQuery, DefaultBlockEmission<T>>;
+    // Silt: phase-2C deprecated `BlockEmission` removed with the issuance-based curve.
 
     /// DMap ( hot, netuid ) --> emission | last hotkey emission on network.
     #[pallet::storage]
@@ -1906,115 +1892,27 @@ pub mod pallet {
     pub type TokenSymbol<T: Config> =
         StorageMap<_, Identity, NetUid, Vec<u8>, ValueQuery, DefaultUnicodeVecU8<T>>;
 
-    /// MAP ( netuid ) --> subnet_tao_flow | Returns the TAO inflow-outflow balance.
-    #[pallet::storage]
-    pub type SubnetTaoFlow<T: Config> =
-        StorageMap<_, Identity, NetUid, i64, ValueQuery, DefaultZeroI64<T>>;
+    // Silt: phase-2C SILT-flow and price-share emission items removed (SILT never goes to
+    // subnets): `SubnetTaoFlow`, `SubnetEmaTaoFlow`, `NetTaoFlowEnabled`,
+    // `SubnetProtocolFlow`, `SubnetEmaProtocolFlow`, `TaoFlowCutoff`, `FlowNormExponent`,
+    // `EmissionBarQuantile`, `EmissionBarRank`, `EmissionGateExponent`, `EmissionGateBar`
+    // and `FlowEmaSmoothingFactor`.
 
-    /// MAP ( netuid ) --> subnet_ema_tao_flow | Returns the EMA of TAO inflow-outflow balance.
+    /// ITEM( SiltHeightOffset ) Silt: the mainnet height of block 0 of this chain. SILT's
+    /// halving schedule runs by `block + SiltHeightOffset` (genesis value; 0 if the chain
+    /// keeps mainnet numbering).
     #[pallet::storage]
-    pub type SubnetEmaTaoFlow<T: Config> =
-        StorageMap<_, Identity, NetUid, (u64, I64F64), OptionQuery>;
+    pub type SiltHeightOffset<T> = StorageValue<_, u64, ValueQuery>;
 
-    /// ITEM --> net_tao_flow_enabled | When true, emission shares use net flow (user - protocol). When false, uses gross user flow only.
-    #[pallet::type_value]
-    pub fn DefaultNetTaoFlowEnabled<T: Config>() -> bool {
-        true
-    }
+    /// ITEM( SiltMinted ) Silt: all SILT ever minted by block emission (rao). Monotonic:
+    /// burns never lower it, so they never allow re-emission.
     #[pallet::storage]
-    pub type NetTaoFlowEnabled<T: Config> =
-        StorageValue<_, bool, ValueQuery, DefaultNetTaoFlowEnabled<T>>;
+    pub type SiltMinted<T> = StorageValue<_, u64, ValueQuery>;
 
-    /// MAP ( netuid ) --> subnet_protocol_flow | Per-block accumulator for protocol cost (emission + chain buys - root sells).
+    /// MAP ( netuid ) --> alpha minted | Silt: all alpha ever minted by `netuid`'s block
+    /// emission (rao). Monotonic: burns and recycles never lower it.
     #[pallet::storage]
-    pub type SubnetProtocolFlow<T: Config> =
-        StorageMap<_, Identity, NetUid, i64, ValueQuery, DefaultZeroI64<T>>;
-
-    /// MAP ( netuid ) --> subnet_ema_protocol_flow | EMA of protocol cost flow, same smoothing as SubnetEmaTaoFlow.
-    #[pallet::storage]
-    pub type SubnetEmaProtocolFlow<T: Config> =
-        StorageMap<_, Identity, NetUid, (u64, I64F64), OptionQuery>;
-
-    /// Default value for flow cutoff.
-    #[pallet::type_value]
-    pub fn DefaultFlowCutoff<T: Config>() -> I64F64 {
-        I64F64::saturating_from_num(0)
-    }
-    #[pallet::storage]
-    /// ITEM --> TAO Flow Cutoff
-    pub type TaoFlowCutoff<T: Config> = StorageValue<_, I64F64, ValueQuery, DefaultFlowCutoff<T>>;
-    #[pallet::type_value]
-    /// Default value for flow normalization exponent.
-    pub fn DefaultFlowNormExponent<T: Config>() -> U64F64 {
-        U64F64::saturating_from_num(1)
-    }
-    #[pallet::storage]
-    /// ITEM --> Flow Normalization Exponent (p)
-    pub type FlowNormExponent<T: Config> =
-        StorageValue<_, U64F64, ValueQuery, DefaultFlowNormExponent<T>>;
-
-    #[pallet::type_value]
-    /// Default emission bar quantile (q). The bar theta is the demand share at
-    /// which the sorted cumulative share distribution crosses q.
-    pub fn DefaultEmissionBarQuantile<T: Config>() -> U64F64 {
-        // 0.61: on the July 2026 distribution this lands the bar at the
-        // uniform share (1/active_subnets), around rank 32.
-        U64F64::saturating_from_num(0.61)
-    }
-    #[pallet::storage]
-    /// ITEM --> Emission Bar Quantile (q)
-    pub type EmissionBarQuantile<T: Config> =
-        StorageValue<_, U64F64, ValueQuery, DefaultEmissionBarQuantile<T>>;
-
-    #[pallet::type_value]
-    /// Default emission bar rank (N). N > 0 pins theta to the Nth-largest
-    /// demand share, so the eligible set tracks rank N as the distribution
-    /// shifts instead of drifting with a fixed q. 0 disables rank mode and
-    /// the bar falls back to the q-mass quantile.
-    pub fn DefaultEmissionBarRank<T: Config>() -> u16 {
-        // Near the pre-upgrade q=0.75 crossing (~rank 28 on current demand) so the
-        // upgrade does not shift the emission curve; rank mode then tracks N=32.
-        32
-    }
-    #[pallet::storage]
-    /// ITEM --> Emission Bar Rank (N). When non-zero, overrides the quantile.
-    pub type EmissionBarRank<T: Config> =
-        StorageValue<_, u16, ValueQuery, DefaultEmissionBarRank<T>>;
-
-    #[pallet::type_value]
-    /// Default emission gate Hill exponent (h). Controls cliff sharpness at the bar.
-    pub fn DefaultEmissionGateExponent<T: Config>() -> U64F64 {
-        U64F64::saturating_from_num(3)
-    }
-    #[pallet::storage]
-    /// ITEM --> Emission Gate Exponent (h)
-    pub type EmissionGateExponent<T: Config> =
-        StorageValue<_, U64F64, ValueQuery, DefaultEmissionGateExponent<T>>;
-
-    #[pallet::storage]
-    /// ITEM --> Emission gate bar (theta): the q-mass demand-share threshold the
-    /// Hill gate is centered on. Recomputed on a fixed block cadence from the
-    /// same EMA-price shares that drive emission. Zero means "not yet computed"
-    /// and disables the gate.
-    pub type EmissionGateBar<T: Config> = StorageValue<_, U64F64, ValueQuery>;
-    #[pallet::type_value]
-    /// Default value for flow EMA smoothing.
-    pub fn DefaultFlowEmaSmoothingFactor<T: Config>() -> u64 {
-        // Example values:
-        //   half-life            factor value        i64 normalized (x 2^63)
-        //   216000 (1 month) --> 0.000003209009576 ( 29_597_889_189_277)
-        //    50400 (1 week)  --> 0.000013752825678 (126_847_427_788_335)
-        29_597_889_189_277
-    }
-    #[pallet::type_value]
-    /// Flow EMA smoothing half-life.
-    pub fn FlowHalfLife<T: Config>() -> u64 {
-        216_000
-    }
-    #[pallet::storage]
-    /// ITEM --> Flow EMA smoothing factor (flow alpha), u64 normalized
-    pub type FlowEmaSmoothingFactor<T: Config> =
-        StorageValue<_, u64, ValueQuery, DefaultFlowEmaSmoothingFactor<T>>;
+    pub type AlphaMinted<T> = StorageMap<_, Identity, NetUid, u64, ValueQuery>;
 
     // Global Parameters
     /// StorageItem Global Used Work.
@@ -2258,19 +2156,7 @@ pub mod pallet {
 
     // Silt: `SubnetOwnerCutAccrued` removed. It only fed the lock refund on dissolution.
 
-    /// Default miner-burned proportion.
-    #[pallet::type_value]
-    pub fn DefaultMinerBurned<T: Config>() -> U96F32 {
-        U96F32::saturating_from_num(0.0)
-    }
-    /// MAP ( netuid ) --> miner_burned | Proportion (0..1) of this tempo's miner
-    /// (incentive) emission that was withheld from miners during emission distribution
-    /// because the recipient hotkey is owned by the subnet owner (immune key). Counts
-    /// emission that is either recycled or burned, so the value is independent of the
-    /// subnet's RecycleOrBurn configuration.
-    #[pallet::storage]
-    pub type MinerBurned<T> =
-        StorageMap<_, Identity, NetUid, U96F32, ValueQuery, DefaultMinerBurned<T>>;
+    // Silt: phase-2C `MinerBurned` removed: it only weighted the price-based emission shares.
 
     /// MAP ( netuid ) --> blocks_since_last_step, capped at the subnet's `tempo + 1`
     #[pallet::storage]
@@ -3297,6 +3183,8 @@ pub mod pallet {
         /// Silt: first block at which subnets may be registered (the consensus-switch
         /// height). 0 opens registration immediately (dev and local chains).
         pub subnet_registration_start_block: u64,
+        /// Silt: the mainnet height of this chain's block 0, for SILT's halving schedule.
+        pub silt_height_offset: u64,
     }
 
     impl<T: Config> Default for GenesisConfig<T> {
@@ -3306,6 +3194,7 @@ pub mod pallet {
                 balances_issuance: TaoBalance::ZERO,
                 start_call_delay: None,
                 subnet_registration_start_block: 0,
+                silt_height_offset: 0,
             }
         }
     }

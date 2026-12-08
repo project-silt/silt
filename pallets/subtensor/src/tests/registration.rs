@@ -76,9 +76,6 @@ fn test_registration_ok() {
             SubtensorModule::get_stake_for_uid_and_subnetwork(netuid, uid),
             AlphaBalance::ZERO
         );
-
-        // Silt: the burn is not a pool inflow, so no SILT flow is recorded.
-        assert_eq!(SubnetTaoFlow::<Test>::get(netuid), 0);
     });
 }
 

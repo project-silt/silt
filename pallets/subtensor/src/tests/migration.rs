@@ -4244,36 +4244,6 @@ fn test_migrate_dynamic_tempo_idempotent() {
 }
 
 #[test]
-fn test_migrate_reset_emission_gate_bar() {
-    new_test_ext(1).execute_with(|| {
-        const MIG_NAME: &[u8] = b"reset_emission_gate_bar_rank_32";
-
-        // Pre-state: a stale quantile-derived bar is in place.
-        EmissionGateBar::<Test>::put(U64F64::from_num(0.009));
-        assert!(
-            !HasMigrationRun::<Test>::get(MIG_NAME.to_vec()),
-            "migration flag should be false before run"
-        );
-
-        let w = crate::migrations::migrate_reset_emission_gate_bar::migrate_reset_emission_gate_bar::<Test>();
-        assert!(!w.is_zero(), "weight must be non-zero");
-
-        // The stale bar is killed so the first recompute after the upgrade
-        // rebuilds it under the rank-32 default.
-        assert_eq!(EmissionGateBar::<Test>::get(), U64F64::from_num(0));
-        assert!(
-            HasMigrationRun::<Test>::get(MIG_NAME.to_vec()),
-            "migration flag not set"
-        );
-
-        // Second run is a no-op: a freshly recomputed bar survives.
-        EmissionGateBar::<Test>::put(U64F64::from_num(0.003));
-        crate::migrations::migrate_reset_emission_gate_bar::migrate_reset_emission_gate_bar::<Test>();
-        assert_eq!(EmissionGateBar::<Test>::get(), U64F64::from_num(0.003));
-    });
-}
-
-#[test]
 fn test_rao_alpha_out_corrections_are_generation_safe() {
     use crate::migrations::migrate_fix_rao_alpha_out_accounting::ALPHA_OUT_CORRECTIONS;
 

@@ -155,6 +155,7 @@ fn localnet_genesis(
         // Silt: subnet registration is open from genesis on local chains.
         "subtensorModule": {
             "subnetRegistrationStartBlock": 0,
+            "siltHeightOffset": 0,
         },
     })
 }

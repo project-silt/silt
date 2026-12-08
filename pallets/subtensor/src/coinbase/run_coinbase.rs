@@ -45,17 +45,9 @@ impl<T: Config> Pallet<T> {
         let subnets_to_emit_to: Vec<NetUid> = Self::get_subnets_to_emit_to(&subnets);
         log::debug!("Subnets to emit to: {subnets_to_emit_to:?}");
 
-        // --- 3. Get emissions for subnets to emit to
-        let subnet_emissions =
-            Self::get_subnet_block_emissions(&subnets_to_emit_to, block_emission);
-        log::debug!("Subnet emissions: {subnet_emissions:?}");
-
-        // --- 4. Emit to subnets for this block.
-        Self::emit_to_subnets(
-            &subnets_to_emit_to,
-            &subnet_emissions,
-            block_emission_credit,
-        );
+        // --- 3. Emit this block: SILT to the sink, alpha to each subnet's participants.
+        // Silt: SILT never goes to subnets, so there are no SILT emission shares.
+        Self::emit_to_subnets(&subnets_to_emit_to, block_emission_credit);
 
         // --- 5. Drain pending emissions.
         let emissions_to_distribute = Self::drain_pending(&subnets, current_block);
@@ -98,34 +90,20 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Silt: each subnet's alpha emission this block (`alpha_out`), from the halving curve
-    /// on the subnet's alpha issuance. It is paid only to participants (miners, validators,
-    /// owner); there is no pool injection (`alpha_in`), no SILT injection (`tao_in`) and no
-    /// excess-SILT buyback.
+    /// Silt: each subnet's alpha emission this block (`alpha_out`): `subsidy(age)` of the
+    /// block-height halving schedule, by the subnet's age since registration, clipped by
+    /// [`AlphaMinted`] (see [`crate::coinbase::halving`]). Prices and issuance play no part.
+    /// It is paid only to participants (miners, validators, owner).
     pub fn get_subnet_alpha_out(subnets_to_emit_to: &[NetUid]) -> BTreeMap<NetUid, U96F32> {
         subnets_to_emit_to
             .iter()
-            .map(|netuid_i| {
-                let alpha_emission_i: U96F32 = asfloat!(
-                    Self::get_block_emission_for_issuance(
-                        Self::get_alpha_issuance(*netuid_i).into()
-                    )
-                    .unwrap_or(0)
-                );
-                (*netuid_i, alpha_emission_i)
-            })
+            .map(|netuid_i| (*netuid_i, asfloat!(Self::alpha_block_subsidy(*netuid_i))))
             .collect()
     }
 
-    /// Emit this block: SILT to the emission sink, alpha to each subnet's participants.
-    ///
-    /// `_subnet_emissions` are the subnets' SILT emission shares. They are still computed
-    /// (and feed the future emission sink design) but no SILT enters any subnet.
-    pub fn emit_to_subnets(
-        subnets_to_emit_to: &[NetUid],
-        _subnet_emissions: &BTreeMap<NetUid, U96F32>,
-        credit: CreditOf<T>,
-    ) {
+    /// Emit this block: the whole SILT credit to the emission sink, alpha to each subnet's
+    /// participants. No SILT enters any subnet.
+    pub fn emit_to_subnets(subnets_to_emit_to: &[NetUid], credit: CreditOf<T>) {
         // --- 1. SILT block emission goes to the sink.
         Self::sink_silt_emission(credit);
 
@@ -140,6 +118,10 @@ impl<T: Config> Pallet<T> {
 
             let alpha_created: AlphaBalance = AlphaBalance::from(tou64!(alpha_out_i));
             SubnetAlphaOutEmission::<T>::insert(*netuid_i, alpha_created);
+            // Monotonic: later burns and recycles never lower it.
+            AlphaMinted::<T>::mutate(*netuid_i, |minted| {
+                *minted = minted.saturating_add(alpha_created.to_u64());
+            });
 
             // Mint and resolve outstanding alpha
             Self::resolve_to_alpha_out(Self::mint_alpha(*netuid_i, alpha_created));
@@ -484,24 +466,14 @@ impl<T: Config> Pallet<T> {
         let subnet_owner_coldkey = SubnetOwner::<T>::get(netuid);
         let owner_hotkeys = Self::get_owner_hotkeys(netuid, &subnet_owner_coldkey);
         log::debug!("incentives: owner hotkeys: {owner_hotkeys:?}");
-        // Track total miner emission vs the portion withheld from miners this tempo
-        // (directed to an owner/immune hotkey) to record the withheld proportion.
-        let mut total_incentive: AlphaBalance = AlphaBalance::ZERO;
-        let mut withheld_incentive: AlphaBalance = AlphaBalance::ZERO;
         for (hotkey, incentive) in incentives {
             log::debug!("incentives: hotkey: {incentive:?}");
-            total_incentive = total_incentive.saturating_add(incentive);
 
             // Skip/burn miner-emission for immune keys
             if owner_hotkeys.contains(&hotkey) {
                 log::debug!(
                     "incentives: hotkey: {hotkey:?} is SN owner hotkey or associated hotkey, skipping {incentive:?}"
                 );
-                // Miner emission directed to an owner (immune) hotkey is withheld from
-                // miners whether it is recycled or burned. Count both toward the withheld
-                // proportion so the emission penalty cannot be dodged by choosing Recycle
-                // and an unset RecycleOrBurn config is not uniquely penalized.
-                withheld_incentive = withheld_incentive.saturating_add(incentive);
                 // Check if we should recycle or burn the incentive
                 match RecycleOrBurn::<T>::try_get(netuid) {
                     Ok(RecycleOrBurnEnum::Recycle) => {
@@ -549,13 +521,6 @@ impl<T: Config> Pallet<T> {
 
             Self::credit_epoch_owner_emission(&destination, &owner, netuid, liquid);
         }
-
-        // Record the proportion of this tempo's miner emission that was withheld from
-        // miners (directed to owner/immune hotkeys, whether recycled or burned).
-        let withheld_proportion: U96F32 = U96F32::saturating_from_num(withheld_incentive.to_u64())
-            .checked_div(U96F32::saturating_from_num(total_incentive.to_u64()))
-            .unwrap_or_else(|| U96F32::saturating_from_num(0));
-        MinerBurned::<T>::insert(netuid, withheld_proportion);
 
         // Distribute alpha divs. Split take vs nominators first so nominator
         // shares can never be floor-captured into owner collateral. Full

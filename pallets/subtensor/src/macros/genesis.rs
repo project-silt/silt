@@ -18,6 +18,9 @@ mod genesis {
             // Silt: subnet registration opens at the consensus-switch height.
             SubnetRegistrationStartBlock::<T>::put(self.subnet_registration_start_block);
 
+            // Silt: SILT's halving schedule continues mainnet's by height.
+            SiltHeightOffset::<T>::put(self.silt_height_offset);
+
             // Silt: no root network at genesis; netuid 0 stays unused.
 
             let netuid = NetUid::from(1);
