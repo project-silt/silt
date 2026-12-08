@@ -4,9 +4,6 @@
     clippy::unwrap_used
 )]
 
-use core::num::NonZeroU64;
-
-use frame_support::pallet_prelude::Zero;
 use frame_support::traits::{Contains, Everything, InsideBoth};
 use frame_support::weights::Weight;
 use frame_support::weights::constants::RocksDbWeight;
@@ -25,6 +22,7 @@ use sp_runtime::{
     traits::{BlakeTwo256, Convert, IdentityLookup},
 };
 use sp_std::{cell::RefCell, cmp::Ordering, sync::OnceLock};
+use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, AuthorshipInfo, NetUid, Saturating, TaoBalance};
 
 type Block = frame_system::mocking::MockBlock<Test>;
@@ -40,7 +38,7 @@ frame_support::construct_runtime!(
         Scheduler: pallet_scheduler::{Pallet, Call, Storage, Event<T>} = 9,
         Preimage: pallet_preimage::{Pallet, Call, Storage, Event<T>} = 10,
         Drand: pallet_drand::{Pallet, Call, Storage, Event<T>} = 11,
-        Swap: pallet_subtensor_swap::{Pallet, Call, Storage, Event<T>} = 12,
+        // Silt: phase-2 Swap (12) removed: there are no pools.
         Timestamp: pallet_timestamp::{Pallet, Call, Storage} = 14,
         Contracts: pallet_contracts::{Pallet, Call, Storage, Event<T>} = 15,
         Proxy: pallet_proxy::{Pallet, Call, Storage, Event<T>} = 16,
@@ -143,20 +141,9 @@ impl frame_support::traits::InstanceFilter<RuntimeCall> for subtensor_runtime_co
             subtensor_runtime_common::ProxyType::Any => true,
             subtensor_runtime_common::ProxyType::Staking => matches!(
                 c,
-                RuntimeCall::SubtensorModule(pallet_subtensor::Call::add_stake { .. })
-                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::add_stake_limit { .. })
-                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::remove_stake { .. })
-                    | RuntimeCall::SubtensorModule(
-                        pallet_subtensor::Call::remove_stake_limit { .. }
-                    )
-                    | RuntimeCall::SubtensorModule(
-                        pallet_subtensor::Call::remove_stake_full_limit { .. }
-                    )
-                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_all { .. })
-                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_stake { .. })
-                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_stake_limit { .. })
+                RuntimeCall::SubtensorModule(pallet_subtensor::Call::stake_alpha { .. })
+                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_alpha { .. })
                     | RuntimeCall::SubtensorModule(pallet_subtensor::Call::move_stake { .. })
-                    | RuntimeCall::SubtensorModule(pallet_subtensor::Call::move_stake_limit { .. })
                     | RuntimeCall::SubtensorModule(pallet_subtensor::Call::transfer_stake { .. })
             ),
             _ => false,
@@ -332,11 +319,8 @@ parameter_types! {
     pub const InitialMinDifficulty: u64 = 1;
     pub const InitialMaxDifficulty: u64 = u64::MAX;
     pub const InitialRAORecycledForRegistration: u64 = 0;
-    pub const InitialNetworkImmunityPeriod: u64 = 1_296_000;
-    pub const InitialNetworkMinLockCost: u64 = 100_000_000_000;
     pub const InitialSubnetOwnerCut: u16 = 0; // 0%. 100% of rewards go to validators + miners.
-    pub const InitialNetworkLockReductionInterval: u64 = 2; // 2 blocks.
-    pub const InitialNetworkRateLimit: u64 = 0;
+    pub const InitialNetworkBurnDecayInterval: u64 = 2; // 2 blocks.
     pub const InitialKeySwapCost: u64 = 1_000_000_000;
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -344,7 +328,6 @@ parameter_types! {
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
     pub const InitialColdkeySwapAnnouncementDelay: u64 =  50;
     pub const InitialColdkeySwapReannouncementDelay: u64 = 10;
-    pub const InitialDissolveNetworkScheduleDuration: u64 =  5 * 24 * 60 * 60 / 12; // Default as 5 days
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     pub const InitialStartCallDelay: u64 =  7 * 24 * 60 * 60 / 12; // Default as 7 days
     pub const InitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(10_000_000);
@@ -408,11 +391,8 @@ impl pallet_subtensor::Config for Test {
     type MinActivityCutoffFactorMilli = MinActivityCutoffFactorMilli;
     type MaxActivityCutoffFactorMilli = MaxActivityCutoffFactorMilli;
     type InitialRAORecycledForRegistration = InitialRAORecycledForRegistration;
-    type InitialNetworkImmunityPeriod = InitialNetworkImmunityPeriod;
-    type InitialNetworkMinLockCost = InitialNetworkMinLockCost;
     type InitialSubnetOwnerCut = InitialSubnetOwnerCut;
-    type InitialNetworkLockReductionInterval = InitialNetworkLockReductionInterval;
-    type InitialNetworkRateLimit = InitialNetworkRateLimit;
+    type InitialNetworkBurnDecayInterval = InitialNetworkBurnDecayInterval;
     type KeySwapCost = InitialKeySwapCost;
     type AlphaHigh = InitialAlphaHigh;
     type AlphaLow = InitialAlphaLow;
@@ -422,10 +402,10 @@ impl pallet_subtensor::Config for Test {
     type AlphaAssets = AlphaAssets;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
-    type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
-    type SwapInterface = pallet_subtensor_swap::Pallet<Self>;
+    type PriceOracle = MockPriceOracle;
+    type SiltEmissionSink = ();
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = FakeProxier;
@@ -438,28 +418,6 @@ impl pallet_subtensor::Config for Test {
     type InitialMaxEpochsPerBlock = MaxEpochsPerBlock;
     type WeightInfo = ();
     type LegacyAlphaCompatibility = frame_support::traits::ConstBool<false>;
-}
-
-// Swap-related parameter types
-parameter_types! {
-    pub const SwapProtocolId: PalletId = PalletId(*b"ten/swap");
-    pub const SwapMaxFeeRate: u16 = 10000; // 15.26%
-    pub const SwapMinimumLiquidity: u64 = 1_000;
-    pub const SwapMinimumReserve: NonZeroU64 = NonZeroU64::new(100).unwrap();
-}
-
-impl pallet_subtensor_swap::Config for Test {
-    type SubnetInfo = SubtensorModule;
-    type BalanceOps = SubtensorModule;
-    type ProtocolId = SwapProtocolId;
-    type TaoReserve = TaoBalanceReserve<Self>;
-    type AlphaReserve = AlphaBalanceReserve<Self>;
-    type MaxFeeRate = SwapMaxFeeRate;
-    type MinimumLiquidity = SwapMinimumLiquidity;
-    type MinimumReserve = SwapMinimumReserve;
-    type WeightInfo = ();
-    #[cfg(feature = "runtime-benchmarks")]
-    type BenchmarkHelper = ();
 }
 
 pub struct OriginPrivilegeCmp;
@@ -520,13 +478,6 @@ impl pallet_commitments::Config for Test {
 
 pub struct CommitmentsI;
 impl CommitmentsInterface<AccountId> for CommitmentsI {
-    fn purge_netuid(
-        _netuid: NetUid,
-        _weight_meter: &mut frame_support::weights::WeightMeter,
-    ) -> bool {
-        true
-    }
-
     fn purge_neuron(_netuid: NetUid, _account: &AccountId) {}
 
     fn swap_neuron(_netuid: NetUid, _old_hotkey: &AccountId, _new_hotkey: &AccountId) {}
@@ -681,15 +632,6 @@ pub fn register_ok_neuron(
     coldkey_account_id: U256,
     _start_nonce: u64,
 ) {
-    // Ensure reserves exist for swap/burn path, but do NOT clobber reserves if the test already set them.
-    let reserve: u64 = 1_000_000_000_000;
-    let tao_reserve = SubnetTAO::<Test>::get(netuid);
-    let alpha_reserve = SubnetAlphaIn::<Test>::get(netuid);
-
-    if tao_reserve.is_zero() && alpha_reserve.is_zero() {
-        setup_reserves(netuid, reserve.into(), reserve.into());
-    }
-
     // Ensure coldkey has enough to pay the current burn AND is not fully drained to zero.
     // This avoids ZeroBalanceAfterWithdrawn in burned_register.
     let top_up_for_burn = |netuid: NetUid, cold: U256| {
@@ -758,7 +700,7 @@ pub fn remove_balance_from_coldkey_account(coldkey: &U256, tao: TaoBalance) {
 #[allow(dead_code)]
 pub fn add_dynamic_network(hotkey: &U256, coldkey: &U256) -> NetUid {
     let netuid = SubtensorModule::get_next_netuid();
-    let lock_cost = SubtensorModule::get_network_lock_cost();
+    let lock_cost = SubtensorModule::get_network_burn_cost();
     add_balance_to_coldkey_account(
         coldkey,
         ExistentialDeposit::get().saturating_add(lock_cost.into()),
@@ -775,8 +717,48 @@ pub fn add_dynamic_network(hotkey: &U256, coldkey: &U256) -> NetUid {
     netuid
 }
 
+thread_local! {
+    /// Silt: alpha prices reported by the mock order book, per subnet.
+    static MOCK_ALPHA_PRICES: core::cell::RefCell<std::collections::BTreeMap<NetUid, U64F64>> =
+        core::cell::RefCell::new(Default::default());
+}
+
+/// Silt: the order-book price oracle of the tests. Unset subnets trade at 1 SILT per alpha.
+pub struct MockPriceOracle;
+impl silt_market_interface::AlphaPriceOracle for MockPriceOracle {
+    fn alpha_price(netuid: NetUid) -> U64F64 {
+        MOCK_ALPHA_PRICES.with(|p| {
+            p.borrow()
+                .get(&netuid)
+                .copied()
+                .unwrap_or(U64F64::from_num(1))
+        })
+    }
+    fn last_trade_price(_netuid: NetUid) -> Option<silt_market_interface::Price> {
+        None
+    }
+}
+
+/// Silt: sets the mock order book's price for `netuid`.
 #[allow(dead_code)]
-pub(crate) fn setup_reserves(netuid: NetUid, tao: TaoBalance, alpha: AlphaBalance) {
-    SubnetTAO::<Test>::set(netuid, tao);
-    SubnetAlphaIn::<Test>::set(netuid, alpha);
+pub fn set_mock_alpha_price(netuid: NetUid, price: U64F64) {
+    MOCK_ALPHA_PRICES.with(|p| {
+        p.borrow_mut().insert(netuid, price);
+    });
+}
+
+/// Silt: gives `coldkey` `amount` alpha of stake on `hotkey`, as if bought on the order
+/// book (there are no pools to buy through).
+#[allow(dead_code)]
+pub fn setup_stake(netuid: NetUid, coldkey: &U256, hotkey: &U256, amount: AlphaBalance) {
+    SubnetAlphaOut::<Test>::mutate(netuid, |out| {
+        *out = AlphaBalance::from(u64::from(*out).saturating_add(u64::from(amount)))
+    });
+    SubtensorModule::increase_free_alpha(coldkey, netuid, amount);
+    assert_ok!(SubtensorModule::stake_alpha(
+        RawOrigin::Signed(*coldkey).into(),
+        *hotkey,
+        netuid,
+        amount,
+    ));
 }

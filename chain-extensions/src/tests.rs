@@ -5,7 +5,6 @@ use crate::types::{ColdkeyLock, FunctionId, Output, StakeAvailability, SubnetReg
 use codec::{Decode, Encode};
 use frame_support::pallet_prelude::Zero;
 use frame_support::{assert_ok, weights::Weight};
-use frame_system::RawOrigin;
 use pallet_contracts::chain_extension::RetVal;
 use pallet_subtensor::DefaultMinStake;
 use pallet_subtensor::weights::WeightInfo as SubtensorWeightInfo;
@@ -14,7 +13,6 @@ use sp_core::U256;
 use sp_runtime::DispatchError;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
-use subtensor_swap_interface::SwapHandler;
 
 type AccountId = <mock::Test as frame_system::Config>::AccountId;
 
@@ -30,17 +28,6 @@ fn stake_exit_walk(coldkey: &AccountId) -> Weight {
 
 /// `declared` `unstake_all*` weight with every slot's walk sized to `coldkey`'s current list,
 /// plus the read that sizes it.
-fn unstake_all_exit_weight(declared: Weight, coldkey: &AccountId) -> Weight {
-    declared
-        .saturating_sub(
-            pallet_subtensor::Pallet::<mock::Test>::staking_hotkeys_walk_unused(
-                coldkey,
-                pallet_subtensor::Pallet::<mock::Test>::unstake_all_declared_walks(),
-            ),
-        )
-        .saturating_add(<mock::Test as frame_system::Config>::DbWeight::get().reads(1))
-}
-
 fn stake_availability_weight(coldkey: &AccountId) -> Weight {
     <mock::Test as frame_system::Config>::DbWeight::get()
         .reads(1)
@@ -112,350 +99,6 @@ fn set_coldkey_auto_stake_hotkey_success_sets_destination() {
 }
 
 #[test]
-fn remove_stake_full_limit_success_with_limit_price() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(4801);
-        let owner_coldkey = U256::from(4802);
-        let coldkey = U256::from(5801);
-        let hotkey = U256::from(5802);
-        let stake_amount_raw: u64 = 340_000_000_000;
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            TaoBalance::from(stake_amount_raw + 1_000_000_000),
-        );
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::remove_stake_full_limit()
-            .saturating_add(stake_exit_walk(&coldkey));
-
-        let balance_before = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        let mut env = MockEnv::new(
-            FunctionId::RemoveStakeFullLimitV1,
-            coldkey,
-            (hotkey, netuid, Option::<TaoBalance>::None).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let alpha_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        let balance_after = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        assert!(alpha_after.is_zero());
-        assert!(balance_after > balance_before);
-    });
-}
-
-#[test]
-fn swap_stake_limit_with_tight_price_returns_slippage_error() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey_a = U256::from(4701);
-        let owner_coldkey_a = U256::from(4702);
-        let owner_hotkey_b = U256::from(4703);
-        let owner_coldkey_b = U256::from(4704);
-        let coldkey = U256::from(5701);
-        let hotkey = U256::from(5702);
-
-        let stake_alpha = AlphaBalance::from(150_000_000_000u64);
-
-        let netuid_a = mock::add_dynamic_network(&owner_hotkey_a, &owner_coldkey_a);
-        let netuid_b = mock::add_dynamic_network(&owner_hotkey_b, &owner_coldkey_b);
-
-        mock::setup_reserves(
-            netuid_a,
-            TaoBalance::from(150_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
-        mock::setup_reserves(
-            netuid_b,
-            TaoBalance::from(120_000_000_000_u64),
-            AlphaBalance::from(90_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid_a, hotkey, coldkey, 0);
-        mock::register_ok_neuron(netuid_b, hotkey, coldkey, 1);
-
-        pallet_subtensor::Pallet::<mock::Test>::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            netuid_a,
-            stake_alpha,
-        );
-
-        let alpha_origin_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_a,
-            );
-        let alpha_destination_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_b,
-            );
-
-        let alpha_to_swap: AlphaBalance = (alpha_origin_before.to_u64() / 8).into();
-        let limit_price: TaoBalance = 100u64.into();
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::swap_stake_limit()
-            .saturating_add(stake_exit_walk(&coldkey));
-
-        let mut env = MockEnv::new(
-            FunctionId::SwapStakeLimitV1,
-            coldkey,
-            (hotkey, netuid_a, netuid_b, alpha_to_swap, limit_price, true).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let alpha_origin_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_a,
-            );
-        let alpha_destination_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_b,
-            );
-
-        assert!(alpha_origin_after <= alpha_origin_before);
-        assert!(alpha_destination_after >= alpha_destination_before);
-    });
-}
-
-#[test]
-fn remove_stake_limit_success_respects_price_limit() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(4601);
-        let owner_coldkey = U256::from(4602);
-        let coldkey = U256::from(5601);
-        let hotkey = U256::from(5602);
-        let stake_amount_raw: u64 = 320_000_000_000;
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(120_000_000_000_u64),
-            AlphaBalance::from(100_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            TaoBalance::from(stake_amount_raw + 1_000_000_000),
-        );
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
-
-        let alpha_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-
-        let current_price =
-            <mock::Test as pallet_subtensor::Config>::SwapInterface::current_alpha_price(
-                netuid.into(),
-            );
-        let limit_price_value = (current_price.to_num::<f64>() * 990_000_000f64).round() as u64;
-        let limit_price: TaoBalance = limit_price_value.into();
-
-        let alpha_to_unstake: AlphaBalance = (alpha_before.to_u64() / 2).into();
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::remove_stake_limit()
-            .saturating_add(stake_exit_walk(&coldkey));
-
-        let balance_before = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        let mut env = MockEnv::new(
-            FunctionId::RemoveStakeLimitV1,
-            coldkey,
-            (hotkey, netuid, alpha_to_unstake, limit_price, true).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let alpha_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        let balance_after = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        assert!(alpha_after < alpha_before);
-        assert!(balance_after > balance_before);
-    });
-}
-
-#[test]
-fn add_stake_limit_success_executes_within_price_guard() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(4501);
-        let owner_coldkey = U256::from(4502);
-        let coldkey = U256::from(5501);
-        let hotkey = U256::from(5502);
-        let amount_raw: u64 = 900_000_000_000;
-        let limit_price: TaoBalance = 24_000_000_000u64.into();
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(150_000_000_000_u64),
-            AlphaBalance::from(100_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        add_balance_to_coldkey_account(&coldkey, (amount_raw + 1_000_000_000).into());
-
-        let stake_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        let balance_before = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake_limit();
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeLimitV1,
-            coldkey,
-            (
-                hotkey,
-                netuid,
-                TaoBalance::from(amount_raw),
-                limit_price,
-                true,
-            )
-                .encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let stake_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        let balance_after = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        assert!(stake_after > stake_before);
-        assert!(stake_after > AlphaBalance::ZERO);
-        assert!(balance_after < balance_before);
-    });
-}
-
-#[test]
-fn swap_stake_success_moves_between_subnets() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey_a = U256::from(4401);
-        let owner_coldkey_a = U256::from(4402);
-        let owner_hotkey_b = U256::from(4403);
-        let owner_coldkey_b = U256::from(4404);
-        let coldkey = U256::from(5401);
-        let hotkey = U256::from(5402);
-
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let stake_amount_raw = min_stake.to_u64().saturating_mul(260);
-
-        let netuid_a = mock::add_dynamic_network(&owner_hotkey_a, &owner_coldkey_a);
-        let netuid_b = mock::add_dynamic_network(&owner_hotkey_b, &owner_coldkey_b);
-
-        mock::setup_reserves(
-            netuid_a,
-            stake_amount_raw.saturating_mul(18).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(30)),
-        );
-        mock::setup_reserves(
-            netuid_b,
-            stake_amount_raw.saturating_mul(20).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(28)),
-        );
-
-        mock::register_ok_neuron(netuid_a, hotkey, coldkey, 0);
-        mock::register_ok_neuron(netuid_b, hotkey, coldkey, 1);
-
-        add_balance_to_coldkey_account(&coldkey, (stake_amount_raw + 1_000_000_000).into());
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid_a,
-            stake_amount_raw.into(),
-        ));
-
-        let alpha_origin_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_a,
-            );
-        let alpha_destination_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_b,
-            );
-        let alpha_to_swap: AlphaBalance = (alpha_origin_before.to_u64() / 3).into();
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::swap_stake()
-            .saturating_add(stake_exit_walk(&coldkey));
-
-        let mut env = MockEnv::new(
-            FunctionId::SwapStakeV1,
-            coldkey,
-            (hotkey, netuid_a, netuid_b, alpha_to_swap).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let alpha_origin_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_a,
-            );
-        let alpha_destination_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid_b,
-            );
-
-        assert!(alpha_origin_after < alpha_origin_before);
-        assert!(
-            alpha_destination_after > alpha_destination_before,
-            "destination stake should increase"
-        );
-    });
-}
-
-#[test]
 fn transfer_stake_success_moves_between_coldkeys() {
     mock::new_test_ext(1).execute_with(|| {
         let owner_hotkey = U256::from(4301);
@@ -468,22 +111,12 @@ fn transfer_stake_success_moves_between_coldkeys() {
         let stake_amount_raw = min_stake.to_u64().saturating_mul(250);
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            stake_amount_raw.saturating_mul(15).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(25)),
-        );
 
         mock::register_ok_neuron(netuid, hotkey, origin_coldkey, 0);
 
         add_balance_to_coldkey_account(&origin_coldkey, (stake_amount_raw + 1_000_000_000).into());
 
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(origin_coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
+        mock::setup_stake(netuid, &origin_coldkey, &hotkey, AlphaBalance::from(stake_amount_raw));
 
         let alpha_before =
             pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -545,23 +178,13 @@ fn move_stake_success_moves_alpha_between_hotkeys() {
         let stake_amount_raw = min_stake.to_u64().saturating_mul(240);
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            stake_amount_raw.saturating_mul(15).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(25)),
-        );
 
         mock::register_ok_neuron(netuid, origin_hotkey, coldkey, 0);
         mock::register_ok_neuron(netuid, destination_hotkey, coldkey, 1);
 
         add_balance_to_coldkey_account(&coldkey, (stake_amount_raw + 1_000_000_000).into());
 
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            origin_hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
+        mock::setup_stake(netuid, &coldkey, &origin_hotkey, AlphaBalance::from(stake_amount_raw));
 
         let alpha_before =
             pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -607,80 +230,6 @@ fn move_stake_success_moves_alpha_between_hotkeys() {
 
         assert_eq!(origin_alpha_after, alpha_before - alpha_to_move);
         assert_eq!(destination_alpha_after, alpha_to_move);
-    });
-}
-
-#[test]
-fn move_stake_limit_success_moves_alpha_between_hotkeys() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(6201);
-        let owner_coldkey = U256::from(6202);
-        let coldkey = U256::from(7201);
-        let origin_hotkey = U256::from(7202);
-        let destination_hotkey = U256::from(7203);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let stake_amount_raw = min_stake.to_u64().saturating_mul(240);
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        mock::setup_reserves(
-            netuid,
-            stake_amount_raw.saturating_mul(15).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(25)),
-        );
-        mock::register_ok_neuron(netuid, origin_hotkey, coldkey, 0);
-        mock::register_ok_neuron(netuid, destination_hotkey, coldkey, 1);
-        add_balance_to_coldkey_account(&coldkey, (stake_amount_raw + 1_000_000_000).into());
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            origin_hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
-
-        let origin_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &origin_hotkey,
-                &coldkey,
-                netuid,
-            );
-        let amount: AlphaBalance = (origin_before.to_u64() / 2).into();
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::move_stake_limit()
-            .saturating_add(stake_exit_walk(&coldkey));
-        let mut env = MockEnv::new(
-            FunctionId::MoveStakeLimitV1,
-            coldkey,
-            (
-                origin_hotkey,
-                destination_hotkey,
-                netuid,
-                netuid,
-                amount,
-                TaoBalance::MAX,
-                false,
-            )
-                .encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-        assert_eq!(
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &origin_hotkey,
-                &coldkey,
-                netuid,
-            ),
-            origin_before - amount
-        );
-        assert_eq!(
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &destination_hotkey,
-                &coldkey,
-                netuid,
-            ),
-            amount
-        );
     });
 }
 
@@ -754,11 +303,6 @@ fn recycle_alpha_success_reduces_stake_and_returns_actual_amount() {
         let stake_amount_raw = min_stake.to_u64().saturating_mul(200);
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
 
         mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
 
@@ -767,12 +311,7 @@ fn recycle_alpha_success_reduces_stake_and_returns_actual_amount() {
             TaoBalance::from(stake_amount_raw.saturating_add(1_000_000_000)),
         );
 
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
+        mock::setup_stake(netuid, &coldkey, &hotkey, AlphaBalance::from(stake_amount_raw));
 
         let alpha_before =
             pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -855,11 +394,6 @@ fn burn_alpha_success_reduces_stake_and_returns_actual_amount() {
         let stake_amount_raw = min_stake.to_u64().saturating_mul(200);
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
 
         mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
 
@@ -868,12 +402,7 @@ fn burn_alpha_success_reduces_stake_and_returns_actual_amount() {
             TaoBalance::from(stake_amount_raw.saturating_add(1_000_000_000)),
         );
 
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
+        mock::setup_stake(netuid, &coldkey, &hotkey, AlphaBalance::from(stake_amount_raw));
 
         let alpha_before =
             pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -945,167 +474,6 @@ fn burn_alpha_on_nonexistent_subnet_returns_error() {
 }
 
 #[test]
-fn add_stake_recycle_success_atomically_stakes_and_recycles() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(9601);
-        let owner_coldkey = U256::from(9602);
-        let coldkey = U256::from(9701);
-        let hotkey = U256::from(9702);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let tao_amount_raw = min_stake.to_u64().saturating_mul(200);
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            TaoBalance::from(tao_amount_raw.saturating_add(1_000_000_000)),
-        );
-
-        let alpha_out_before = pallet_subtensor::SubnetAlphaOut::<mock::Test>::get(netuid);
-
-        let expected_weight =
-            <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                .saturating_add(
-                    <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::recycle_alpha(),
-                );
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeRecycleV1,
-            coldkey,
-            (hotkey, netuid, TaoBalance::from(tao_amount_raw)).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let returned_alpha = AlphaBalance::decode(&mut env.output()).unwrap();
-        assert!(returned_alpha > AlphaBalance::ZERO);
-
-        // After atomic add+recycle, the stake should be zero (we recycled everything we added)
-        let alpha_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        assert!(alpha_after.is_zero());
-
-        // SubnetAlphaOut should not have increased (recycle cancels out the add)
-        let alpha_out_after = pallet_subtensor::SubnetAlphaOut::<mock::Test>::get(netuid);
-        assert!(alpha_out_after <= alpha_out_before);
-    });
-}
-
-#[test]
-fn add_stake_burn_success_atomically_stakes_and_burns() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(9801);
-        let owner_coldkey = U256::from(9802);
-        let coldkey = U256::from(9901);
-        let hotkey = U256::from(9902);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let tao_amount_raw = min_stake.to_u64().saturating_mul(200);
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            TaoBalance::from(tao_amount_raw.saturating_add(1_000_000_000)),
-        );
-
-        let alpha_out_before = pallet_subtensor::SubnetAlphaOut::<mock::Test>::get(netuid);
-
-        let expected_weight =
-            <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                .saturating_add(
-                    <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::burn_alpha(),
-                );
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeBurnV1,
-            coldkey,
-            (hotkey, netuid, TaoBalance::from(tao_amount_raw)).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let returned_alpha = AlphaBalance::decode(&mut env.output()).unwrap();
-        assert!(returned_alpha > AlphaBalance::ZERO);
-
-        // After atomic add+burn, the stake should be zero
-        let alpha_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        assert!(alpha_after.is_zero());
-
-        // SubnetAlphaOut should have increased (burn does NOT reduce AlphaOut)
-        let alpha_out_after = pallet_subtensor::SubnetAlphaOut::<mock::Test>::get(netuid);
-        assert!(alpha_out_after > alpha_out_before);
-    });
-}
-
-#[test]
-fn add_stake_recycle_with_insufficient_balance_returns_error() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(10001);
-        let owner_coldkey = U256::from(10002);
-        let coldkey = U256::from(10101);
-        let hotkey = U256::from(10102);
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        // Don't fund the coldkey - should fail with balance error
-
-        let expected_weight =
-            <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                .saturating_add(
-                    <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::recycle_alpha(),
-                );
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeRecycleV1,
-            coldkey,
-            (hotkey, netuid, TaoBalance::from(100_000_000_000_u64)).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        match ret {
-            RetVal::Converging(code) => {
-                assert_ne!(code, Output::Success as u32, "should not succeed")
-            }
-            _ => panic!("unexpected return value"),
-        }
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-    });
-}
-
-#[test]
 fn recycle_alpha_clamps_to_available_when_amount_exceeds_stake() {
     mock::new_test_ext(1).execute_with(|| {
         let owner_hotkey = U256::from(11001);
@@ -1116,11 +484,6 @@ fn recycle_alpha_clamps_to_available_when_amount_exceeds_stake() {
         let stake_amount_raw = min_stake.to_u64().saturating_mul(200);
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
 
         mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
 
@@ -1129,12 +492,7 @@ fn recycle_alpha_clamps_to_available_when_amount_exceeds_stake() {
             TaoBalance::from(stake_amount_raw.saturating_add(1_000_000_000)),
         );
 
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
+        mock::setup_stake(netuid, &coldkey, &hotkey, AlphaBalance::from(stake_amount_raw));
 
         let alpha_before =
             pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -1215,11 +573,6 @@ fn burn_alpha_clamps_to_available_when_amount_exceeds_stake() {
         let stake_amount_raw = min_stake.to_u64().saturating_mul(200);
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(130_000_000_000_u64),
-            AlphaBalance::from(110_000_000_000_u64),
-        );
 
         mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
 
@@ -1228,12 +581,7 @@ fn burn_alpha_clamps_to_available_when_amount_exceeds_stake() {
             TaoBalance::from(stake_amount_raw.saturating_add(1_000_000_000)),
         );
 
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
+        mock::setup_stake(netuid, &coldkey, &hotkey, AlphaBalance::from(stake_amount_raw));
 
         let alpha_before =
             pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
@@ -1345,170 +693,6 @@ fn assert_success(ret: RetVal) {
 }
 
 #[test]
-fn add_stake_recycle_rollback_on_recycle_failure() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(12001);
-        let owner_coldkey = U256::from(12002);
-        let coldkey = U256::from(12101);
-        let hotkey = U256::from(12102);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let tao_amount_raw = min_stake.to_u64().saturating_mul(200);
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-        pallet_subtensor::Pallet::<mock::Test>::insert_lock_state(
-            &coldkey,
-            netuid,
-            &hotkey,
-            pallet_subtensor::staking::lock::LockState {
-                locked_mass: AlphaBalance::from(u64::MAX / 4),
-                conviction: U64F64::saturating_from_num(0),
-                last_update: pallet_subtensor::Pallet::<mock::Test>::get_current_block_as_u64(),
-            },
-        );
-
-        // Leave enough input-side liquidity for add_stake to pass the 1000x swap input cap.
-        // The lock above makes the recycle leg fail, exercising atomic rollback.
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(tao_amount_raw / 1000 + 1),
-            AlphaBalance::from(1_000_u64),
-        );
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            TaoBalance::from(tao_amount_raw.saturating_add(1_000_000_000)),
-        );
-
-        let balance_before = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-        let alpha_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-
-        let expected_weight =
-            <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                .saturating_add(
-                    <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::recycle_alpha(),
-                );
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeRecycleV1,
-            coldkey,
-            (hotkey, netuid, TaoBalance::from(tao_amount_raw)).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        match ret {
-            RetVal::Converging(code) => {
-                assert_ne!(code, Output::Success as u32, "should not succeed")
-            }
-            _ => panic!("unexpected return value"),
-        }
-
-        // Verify full rollback: balance and stake unchanged
-        let balance_after = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-        let alpha_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-
-        assert_eq!(
-            balance_before, balance_after,
-            "balance should be unchanged after rollback"
-        );
-        assert_eq!(
-            alpha_before, alpha_after,
-            "stake should be unchanged after rollback"
-        );
-    });
-}
-
-#[test]
-fn add_stake_burn_rollback_on_burn_failure() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(12201);
-        let owner_coldkey = U256::from(12202);
-        let coldkey = U256::from(12301);
-        let hotkey = U256::from(12302);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let tao_amount_raw = min_stake.to_u64().saturating_mul(200);
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-        pallet_subtensor::Pallet::<mock::Test>::insert_lock_state(
-            &coldkey,
-            netuid,
-            &hotkey,
-            pallet_subtensor::staking::lock::LockState {
-                locked_mass: AlphaBalance::from(u64::MAX / 4),
-                conviction: U64F64::saturating_from_num(0),
-                last_update: pallet_subtensor::Pallet::<mock::Test>::get_current_block_as_u64(),
-            },
-        );
-
-        // Leave enough input-side liquidity for add_stake to pass the 1000x swap input cap.
-        // The lock above makes the burn leg fail, exercising atomic rollback.
-        mock::setup_reserves(
-            netuid,
-            TaoBalance::from(tao_amount_raw / 1000 + 1),
-            AlphaBalance::from(1_000_u64),
-        );
-
-        add_balance_to_coldkey_account(
-            &coldkey,
-            TaoBalance::from(tao_amount_raw.saturating_add(1_000_000_000)),
-        );
-
-        let balance_before = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-        let alpha_before =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-
-        let expected_weight =
-            <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                .saturating_add(
-                    <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::burn_alpha(),
-                );
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeBurnV1,
-            coldkey,
-            (hotkey, netuid, TaoBalance::from(tao_amount_raw)).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        match ret {
-            RetVal::Converging(code) => {
-                assert_ne!(code, Output::Success as u32, "should not succeed")
-            }
-            _ => panic!("unexpected return value"),
-        }
-
-        // Verify full rollback: balance and stake unchanged
-        let balance_after = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-        let alpha_after =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-
-        assert_eq!(
-            balance_before, balance_after,
-            "balance should be unchanged after rollback"
-        );
-        assert_eq!(
-            alpha_before, alpha_after,
-            "stake should be unchanged after rollback"
-        );
-    });
-}
-
-#[test]
 fn get_stake_info_returns_encoded_runtime_value() {
     mock::new_test_ext(1).execute_with(|| {
         let owner_hotkey = U256::from(1);
@@ -1539,140 +723,6 @@ fn get_stake_info_returns_encoded_runtime_value() {
 }
 
 #[test]
-fn add_stake_success_updates_stake_and_returns_success_code() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(1);
-        let owner_coldkey = U256::from(2);
-        let coldkey = U256::from(101);
-        let hotkey = U256::from(202);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let amount_raw = min_stake.to_u64().saturating_mul(10);
-        let amount: TaoBalance = amount_raw.into();
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::setup_reserves(
-            netuid,
-            (amount_raw * 1_000_000).into(),
-            AlphaBalance::from(amount_raw * 10_000_000),
-        );
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        add_balance_to_coldkey_account(&coldkey, amount_raw.into());
-
-        assert!(
-            pallet_subtensor::Pallet::<mock::Test>::get_total_stake_for_hotkey(&hotkey).is_zero()
-        );
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake();
-
-        let mut env = MockEnv::new(
-            FunctionId::AddStakeV1,
-            coldkey,
-            (hotkey, netuid, amount).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let total_stake =
-            pallet_subtensor::Pallet::<mock::Test>::get_total_stake_for_hotkey(&hotkey);
-        assert!(total_stake > TaoBalance::ZERO);
-    });
-}
-
-#[test]
-fn remove_stake_with_no_stake_returns_amount_too_low() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(1);
-        let owner_coldkey = U256::from(2);
-        let coldkey = U256::from(301);
-        let hotkey = U256::from(302);
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let amount: AlphaBalance = AlphaBalance::from(min_stake.to_u64());
-
-        let expected_weight = <<mock::Test as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::remove_stake()
-            .saturating_add(stake_exit_walk(&coldkey));
-        let mut env = MockEnv::new(
-            FunctionId::RemoveStakeV1,
-            coldkey,
-            (hotkey, netuid, amount).encode(),
-        )
-        .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-
-        match ret {
-            RetVal::Converging(code) => {
-                assert_eq!(code, Output::AmountTooLow as u32, "mismatched error output")
-            }
-            _ => panic!("unexpected return value"),
-        }
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-        assert!(
-            pallet_subtensor::Pallet::<mock::Test>::get_total_stake_for_hotkey(&hotkey).is_zero()
-        );
-    });
-}
-
-#[test]
-fn unstake_all_success_unstakes_balance() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(4001);
-        let owner_coldkey = U256::from(4002);
-        let coldkey = U256::from(5001);
-        let hotkey = U256::from(5002);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let stake_amount_raw = min_stake.to_u64().saturating_mul(200);
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        mock::setup_reserves(
-            netuid,
-            stake_amount_raw.saturating_mul(10).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(20)),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-        add_balance_to_coldkey_account(&coldkey, (stake_amount_raw + 1_000_000_000).into());
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
-
-        let expected_weight = unstake_all_exit_weight(
-            pallet_subtensor::Pallet::<mock::Test>::unstake_all_declared_weight(),
-            &coldkey,
-        );
-
-        let pre_balance = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-
-        let mut env = MockEnv::new(FunctionId::UnstakeAllV1, coldkey, hotkey.encode())
-            .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let remaining_alpha =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        assert!(remaining_alpha <= AlphaBalance::from(1_000));
-
-        let post_balance = pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&coldkey);
-        assert!(post_balance > pre_balance);
-    });
-}
-
-#[test]
 fn get_alpha_price_returns_encoded_price() {
     mock::new_test_ext(1).execute_with(|| {
         let owner_hotkey = U256::from(8001);
@@ -1681,16 +731,9 @@ fn get_alpha_price_returns_encoded_price() {
 
         let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        // Set up reserves to establish a price
-        let tao_reserve = TaoBalance::from(150_000_000_000u64);
-        let alpha_reserve = AlphaBalance::from(100_000_000_000u64);
-        mock::setup_reserves(netuid, tao_reserve, alpha_reserve);
-
-        // Get expected price from swap handler
-        let expected_price =
-            <pallet_subtensor_swap::Pallet<mock::Test> as SwapHandler>::current_alpha_price(
-                netuid.into(),
-            );
+        // Silt: the price comes from the order book (the mock oracle).
+        let expected_price = U64F64::from_num(1.5);
+        mock::set_mock_alpha_price(netuid, expected_price);
         let expected_price_scaled = expected_price.saturating_mul(U64F64::from_num(1_000_000_000));
         let expected_price_u64: u64 = expected_price_scaled.saturating_to_num();
 
@@ -1740,77 +783,6 @@ fn get_subnet_registration_state_returns_existing_subnet_counter() {
                 registered_subnet_counter: expected_counter,
             }
         );
-    });
-}
-
-#[test]
-fn get_subnet_registration_state_preserves_counter_after_dissolve() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(8201);
-        let owner_coldkey = U256::from(8202);
-        let caller = U256::from(8203);
-
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let registered_counter =
-            pallet_subtensor::Pallet::<mock::Test>::get_registered_subnet_counter(netuid);
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::do_dissolve_network(
-            netuid
-        ));
-
-        let mut env = MockEnv::new(
-            FunctionId::GetSubnetRegistrationStateV1,
-            caller,
-            netuid.encode(),
-        );
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-
-        let state = SubnetRegistrationState::decode(&mut &env.output()[..]).unwrap();
-        assert_eq!(state.netuid, netuid);
-        assert!(!state.exists);
-        assert_eq!(state.registered_subnet_counter, registered_counter);
-    });
-}
-
-#[test]
-fn get_subnet_registration_state_detects_reused_netuid_generation() {
-    mock::new_test_ext(1).execute_with(|| {
-        let first_hotkey = U256::from(8301);
-        let first_coldkey = U256::from(8302);
-        let second_hotkey = U256::from(8303);
-        let second_coldkey = U256::from(8304);
-        let caller = U256::from(8305);
-
-        let netuid = mock::add_dynamic_network(&first_hotkey, &first_coldkey);
-        let first_counter =
-            pallet_subtensor::Pallet::<mock::Test>::get_registered_subnet_counter(netuid);
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::do_dissolve_network(
-            netuid
-        ));
-
-        pallet_subtensor::Pallet::<mock::Test>::remove_data_for_dissolved_networks(
-            Weight::from_parts(u64::MAX, u64::MAX),
-        );
-
-        let reused_netuid = mock::add_dynamic_network(&second_hotkey, &second_coldkey);
-        assert_eq!(reused_netuid, netuid);
-
-        let mut env = MockEnv::new(
-            FunctionId::GetSubnetRegistrationStateV1,
-            caller,
-            netuid.encode(),
-        );
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-
-        let state = SubnetRegistrationState::decode(&mut &env.output()[..]).unwrap();
-        assert_eq!(state.netuid, netuid);
-        assert!(state.exists);
-        assert!(state.registered_subnet_counter > first_counter);
     });
 }
 
@@ -2061,11 +1033,6 @@ fn legacy_wasm_cannot_spend_caller_assets_or_grant_proxy_authority() {
         let attacker = U256::from(90003);
         let amount = DefaultMinStake::<mock::Test>::get().saturating_mul(100.into());
         let netuid = mock::add_dynamic_network(&hotkey, &victim);
-        mock::setup_reserves(
-            netuid,
-            amount.saturating_mul(20.into()),
-            AlphaBalance::from(amount.to_u64().saturating_mul(30)),
-        );
         for account in [victim, attacker] {
             mock::add_balance_to_coldkey_account(
                 &account,
@@ -2074,12 +1041,13 @@ fn legacy_wasm_cannot_spend_caller_assets_or_grant_proxy_authority() {
                     .saturating_add(1_000_000_000.into()),
             );
         }
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(victim).into(),
-            hotkey,
+        // Silt: stake is alpha bought on the order book (no pool `add_stake`).
+        mock::setup_stake(
             netuid,
-            amount,
-        ));
+            &victim,
+            &hotkey,
+            AlphaBalance::from(amount.to_u64()),
+        );
 
         // Legacy fixture; selectors are from ts-tests/ink/bittensor.json.
         let gas = Weight::from_parts(100_000_000_000, 10_000_000);
@@ -2143,9 +1111,10 @@ fn legacy_wasm_cannot_spend_caller_assets_or_grant_proxy_authority() {
             );
         }
 
-        // Ordinary calls must still spend only the contract's funds.
-        let mut data = vec![0x3a, 0x65, 0x6e, 0x31]; // add_stake
-        data.extend((hotkey, netuid, amount).encode());
+        // Ordinary calls must still spend only the contract's funds. (Silt: `add_stake`,
+        // function 1, was removed with the pools; `add_proxy` reserves a deposit instead.)
+        let mut data = vec![0x52, 0x8b, 0x67, 0x57]; // add_proxy
+        data.extend(attacker.encode());
         let result = mock::Contracts::bare_call(
             victim,
             contract,
@@ -2158,7 +1127,16 @@ fn legacy_wasm_cannot_spend_caller_assets_or_grant_proxy_authority() {
             Determinism::Enforced,
         );
         assert!(!result.result.unwrap().did_revert());
-        assert!(stake_of(&contract) > AlphaBalance::ZERO);
+        assert!(
+            pallet_subtensor_proxy::Proxies::<mock::Test>::get(contract)
+                .0
+                .iter()
+                .any(|proxy| proxy.delegate == attacker)
+        );
+        assert_eq!(
+            pallet_subtensor_proxy::Proxies::<mock::Test>::get(victim),
+            victim_proxies
+        );
         assert_eq!(stake_of(&victim), victim_stake);
         assert_eq!(
             pallet_subtensor::Pallet::<mock::Test>::get_coldkey_balance(&victim),
