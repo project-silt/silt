@@ -11,7 +11,7 @@ use codec::{Decode, DecodeWithMemTracking, Encode, MaxEncodedLen};
 use frame_support::pallet_prelude::*;
 use scale_info::TypeInfo;
 use substrate_fixed::types::U64F64;
-use subtensor_runtime_common::{AlphaBalance, NetUid};
+use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
 
 /// A rational price `n / d`: SILT rao per alpha rao. Both parts are non-zero for a valid price.
 #[derive(
@@ -138,6 +138,55 @@ pub trait AlphaPriceOracle {
     fn last_trade_price(netuid: NetUid) -> Option<Price>;
 }
 
+/// Where the alpha of a fee sale comes from.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AlphaSource<AccountId> {
+    /// The seller's free alpha on the subnet.
+    Free,
+    /// The seller's stake on `hotkey`, unstaked with the same rules as `unstake_alpha`.
+    Stake(AccountId),
+}
+
+/// Raising SILT for a transaction fee by selling alpha into funded bids, implemented by the
+/// order book and used by the transaction-fee handler (the runtime wires them together).
+pub trait FeeMarket<AccountId> {
+    /// Sell `seller`'s alpha on `netuid` (from `source`) into the best resting bids until at
+    /// least `silt_needed` SILT is raised (an exact-output taker sale; rounding favours the
+    /// bids, so the seller may get a little more). The SILT is credited to the seller's
+    /// free balance in one deposit.
+    ///
+    /// - No resting offer is created and no deposit is taken.
+    /// - The seller's own bids are never used.
+    /// - At most `max_crossings` bids are visited, best price first, and only bids priced
+    ///   at or above `price_floor` (SILT per alpha) fill.
+    /// - All or nothing: if the bids cannot raise `silt_needed`, it fails and changes
+    ///   nothing.
+    ///
+    /// Returns `(alpha_sold, silt_received)`.
+    fn sell_alpha_for_silt(
+        seller: &AccountId,
+        netuid: NetUid,
+        source: AlphaSource<AccountId>,
+        silt_needed: TaoBalance,
+        max_crossings: u32,
+        price_floor: U64F64,
+    ) -> Result<(AlphaBalance, TaoBalance), DispatchError>;
+}
+
+/// No fee market: every sale fails.
+impl<AccountId> FeeMarket<AccountId> for () {
+    fn sell_alpha_for_silt(
+        _seller: &AccountId,
+        _netuid: NetUid,
+        _source: AlphaSource<AccountId>,
+        _silt_needed: TaoBalance,
+        _max_crossings: u32,
+        _price_floor: U64F64,
+    ) -> Result<(AlphaBalance, TaoBalance), DispatchError> {
+        Err(DispatchError::Other("no fee market"))
+    }
+}
+
 /// No market: every price is 0 and there has been no trade.
 impl AlphaPriceOracle for () {
     fn alpha_price(_netuid: NetUid) -> U64F64 {
@@ -170,6 +219,21 @@ mod tests {
     fn side_opposite() {
         assert_eq!(Side::Buy.opposite(), Side::Sell);
         assert_eq!(Side::Sell.opposite(), Side::Buy);
+    }
+
+    #[test]
+    fn unit_fee_market_always_fails() {
+        assert!(
+            <() as FeeMarket<u64>>::sell_alpha_for_silt(
+                &1,
+                NetUid::from(1),
+                AlphaSource::Free,
+                TaoBalance::from(10),
+                8,
+                U64F64::from_num(1),
+            )
+            .is_err()
+        );
     }
 
     #[test]

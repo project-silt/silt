@@ -48,22 +48,26 @@ impl<T: Config> CheckNonce<T> {
 }
 
 impl<T: Config + pallet_subtensor::Config> CheckNonce<T> {
-    /// Whether `who` holds alpha stake on any hotkey.
+    /// Whether `who` holds alpha, staked or free.
     ///
-    /// A coldkey that received stake (e.g. via `transfer_stake`) but never held
-    /// TAO has no provider or sufficient reference, yet the transaction-fee
-    /// handler can charge its fee by unstaking alpha (`fees_in_alpha`). Without
-    /// this escape hatch such an account is stuck: every signed extrinsic —
-    /// including the `remove_stake` that would give it TAO — dies here with
-    /// `Payment` before fee logic even runs.
+    /// A coldkey that received alpha (e.g. via `transfer_stake` or an order-book
+    /// trade) but never held SILT has no provider or sufficient reference, yet
+    /// the transaction-fee handler can raise its fee by selling that alpha into
+    /// the order book's bids. Without this escape hatch such an account is
+    /// stuck: every signed extrinsic dies here with `Payment` before fee logic
+    /// even runs.
     ///
     /// `StakingHotkeys` may retain hotkeys whose stake has since dropped to
     /// zero, so this can over-approximate. That is safe: passing this guard
-    /// only admits the transaction to fee validation, where an account that
-    /// cannot actually pay (in TAO or alpha) is still rejected before any
-    /// nonce storage is written.
+    /// only admits the transaction to fee validation, which runs the same
+    /// alpha sale as dispatch and rolls it back; an account that cannot pay is
+    /// rejected there (`Payment`), so it never reaches dispatch and no nonce
+    /// storage is written.
     fn holds_alpha_stake(who: &<T as Config>::AccountId) -> bool {
         pallet_subtensor::StakingHotkeys::<T>::decode_len(who).unwrap_or(0) > 0
+            || pallet_subtensor::FreeAlpha::<T>::iter_prefix(who)
+                .next()
+                .is_some()
     }
 }
 

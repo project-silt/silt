@@ -557,7 +557,9 @@ parameter_types! {
 
 impl pallet_transaction_payment::Config for Runtime {
     type RuntimeEvent = RuntimeEvent;
-    type OnChargeTransaction = SubtensorTxFeeHandler<Balances, TransactionFeeHandler<Runtime>>;
+    // Silt: a payer short of SILT pays by selling alpha into the order book's bids.
+    type OnChargeTransaction =
+        SubtensorTxFeeHandler<Balances, TransactionFeeHandler<Runtime>, OrderBook>;
     // Convert dispatch weight to a chargeable fee.
     type WeightToFee = subtensor_transaction_fee::LinearWeightToFee;
     type OperationalFeeMultiplier = OperationalFeeMultiplier;
