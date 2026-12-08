@@ -1,0 +1,172 @@
+{
+  "scope": "Private v39 on one physical host; synthetic prefix through 399999. The SDK mined 400000. Every later block ran and finalized on three additional isolated SDK databases. Ballots crossed separate authenticated signer namespaces.",
+  "seeded": {
+    "checkpoint": "0x6eb3558682b0011fdf415051f0959e397b32986141690a7e3f12a3f7af6c6e74",
+    "genesis": "0xe019710f97d3fc8c8bed0f334d8e77c61c0e9cbb32a94789783251d2eb05a75c",
+    "height": 399999,
+    "liquidGrains": 99999750000000,
+    "liquidOwner": "0xea9708926afc7b6a372f766e23a851fcab066dd36014cb9dcf2aeb6370e09d15",
+    "syntheticPrefix": true
+  },
+  "genesis": "0xe019710f97d3fc8c8bed0f334d8e77c61c0e9cbb32a94789783251d2eb05a75c",
+  "terminal": "0xcf7ca9e52f5124d830b2bce9cab1e9f70bc42b574795a486bae4905e2fddb096",
+  "minedHeader": {
+    "parentHash": "0x6eb3558682b0011fdf415051f0959e397b32986141690a7e3f12a3f7af6c6e74",
+    "number": "0x61a80",
+    "stateRoot": "0x819eefe841f0fc6eb6f352523fc6916469e9f699e58cd24b0f7085db58e24e54",
+    "extrinsicsRoot": "0xcdf4ee7e238fe7a28b2313afb925774110ff9bc14f1a461a8b74a5c9b79ff6de",
+    "digest": {
+      "logs": [
+        "0x0653494c5430dbb5fe48a201000001000000",
+        "0x0553494c54200000000000000000"
+      ]
+    }
+  },
+  "runtimeWasmSha256": "ecf27f0dc919c9e557dff33fdf54d27d8f1bf828950b1982d6924173ab388c06",
+  "nodeSha256": "82bbdf157e21468e2f20537e7556e61b03a4587c01b40752672bfc11e57447fc",
+  "wasmVersion": 39,
+  "nativeAccount": {
+    "account": "0xea9708926afc7b6a372f766e23a851fcab066dd36014cb9dcf2aeb6370e09d15",
+    "address": "5HNHvoigjXwrTSjPC7jCxeV3QMX1knhD13UsL18W8G2rq1Lv",
+    "freeStorage": "0x0934b225d29c10c315cd2a2b1fea992b8706b3fd1947e099ac3e314b0d215d826b474de6188cc442b44d14ba5548103aea9708926afc7b6a372f766e23a851fcab066dd36014cb9dcf2aeb6370e09d15"
+  },
+  "bondTransaction": "0x02fc3486d6503c26ad7cd03640c6d727a18a31ac8e28e52459800b9e2d6d2535",
+  "freeBalanceGrains": {
+    "400001": 99990000000000,
+    "400002": 99990250000000
+  },
+  "rejected": {
+    "invalidStateRoot": "Execution failed: Execution aborted due to trap: wasm trap: wasm `unreachable` instruction executed\nWASM backtrace:\nerror while executing at wasm backtrace:\n    0: 0x232b4e - <unknown>!<wasm function 2993>\n    1: 0x254fc3 - <unknown>!<wasm function 3353>\n    2: 0x250b18 - <unknown>!<wasm function 3339>\n    3: 0x11c609 - <unknown>!<wasm function 1249>\n    4:  0x6abae - <unknown>!<wasm function 575>\n    5: 0x183890 - <unknown>!<wasm function 2126>",
+    "postTerminalMining": "expected exactly the private SCP pre-runtime digest",
+    "emptyCertificate": "SCP certificate does not cover the required block or quorum"
+  },
+  "withoutQuorumAtTerminalSeconds": 6.26,
+  "restoredPrivateAnchorAfterRestart": true,
+  "verifiedConcurrentRedelivery": true,
+  "finalized": "0x43b425bdf248ac4ace0668a4dd61800f0ac9f1802d758aa9830ef46c0a8e72ac",
+  "passed": true,
+  "founderAt400001": 1,
+  "scheduledThresholdAt400002": 3,
+  "scheduledRosterSize": 4,
+  "successorOffline": [
+    "v3"
+  ],
+  "tls": "TLS 1.3 / ML-DSA-65 / X25519MLKEM768",
+  "transportRefusals": [
+    "classical exchange",
+    "classical signature",
+    "missing client certificate",
+    "direct native ballot port"
+  ],
+  "observerCount": 3,
+  "validatedAndFinalizedOnEachIndependentClient": 19,
+  "throughBlock": 400019,
+  "throughHash": "0xad950033253ea5181383bcec90ee77fa007b4a944beac136c00c30d8600583f2",
+  "actualGradeAt": 400016,
+  "transactions": {
+    "register subnet": {
+      "height": 400004,
+      "hash": "0xe4c74b624734756af82e85b939469d60cbbb25b80d7f19e4819dde5e692e5925",
+      "extrinsic": "0xa213be5e8a9ffed5dce54513ae7c84b50916eaa44611f83885fe67e1d1e6adeb",
+      "fee": 100000
+    },
+    "register miner": {
+      "height": 400005,
+      "hash": "0x4e39b81e62518ff68b83b785bae0823f1732989d65d95d0b403b3b1a846faeae",
+      "extrinsic": "0x80bc828a38cb79b89a7cb5de1cd624d41c5f60bbb29c8221764ef1aa1f86d056",
+      "fee": 100000
+    },
+    "register validator": {
+      "height": 400006,
+      "hash": "0x9b3d5585ac4d65c4388fbc172e92de712726d390b5fa4258e0f35ef82c47ab98",
+      "extrinsic": "0x30c1253873cd8f63fc727a24e789515846fd6c5ec675f7cf34a44359d45e5b6f",
+      "fee": 100000
+    },
+    "start subnet": {
+      "height": 400007,
+      "hash": "0xeb670c044c972c7e78118a2cfe39e3d857b346bedb07a2c57151b1c235c1ac36",
+      "extrinsic": "0xbaec9655224acdc742cf5a4377b95e6c3d52ee02e738b404583a4a0db568b177",
+      "fee": 100000
+    },
+    "fund validator stake": {
+      "height": 400012,
+      "hash": "0xc39bf791da4069cb05fdd47c0378fb84d273e4944154b6ff3ac6e9b4397afaf7",
+      "extrinsic": "0x67f9ff85e08fd199020ca865368bfaf52d9ea8d0d0df357a800d9b0a6db175b8",
+      "fee": 100000
+    },
+    "stake validator": {
+      "height": 400013,
+      "hash": "0x20adde973e8745b58982374888fe1798148c26900c05d2f8e805cacd02ef7fb0",
+      "extrinsic": "0xa54cfd98cbbc8cb257c0358a102df50182f72e270087b5e6eed285ed3a310525",
+      "fee": 100000
+    },
+    "submit work grade": {
+      "height": 400016,
+      "hash": "0xd61d1e2d82ccbe6d55c208991eb41eb59a4f797b64c0f4a421bcdc1dc6026667",
+      "extrinsic": "0xae1d3156f2bac5e59ae932a2a4cba9c86e72a4a7caba755a13418215c601e87f",
+      "fee": 100000
+    }
+  },
+  "subnetWalletProofs": {
+    "owner": {
+      "after": 1123333333,
+      "asset": "SCPT",
+      "before": 943333333,
+      "block": "0xad950033253ea5181383bcec90ee77fa007b4a944beac136c00c30d8600583f2",
+      "cold": "e041902ee77cbe753a8953ba61bce5b1536ff3460b14a6a93f26abc0f33f2fc8",
+      "credited": 180000000,
+      "epochThrough": 400019,
+      "grossDividend": 0,
+      "height": 400019,
+      "mining": 0,
+      "operator": "d9d338245ba669b0812ca9b3fcd2c0f147fed2a25854d311ba0283597fd42443",
+      "ownerReward": 180000000,
+      "parent": "0xd1c5ccd0e21546eab4c0f874a61cc44157d78dddde80143754c4a1a54cf35eac"
+    },
+    "miner": {
+      "after": 683333333,
+      "asset": "SCPT",
+      "before": 273333333,
+      "block": "0xad950033253ea5181383bcec90ee77fa007b4a944beac136c00c30d8600583f2",
+      "cold": "a755f1e0ecd650d36f8f1c43bca8d016639c1c79fb0fa5533db8036d4f4cc5cc",
+      "credited": 410000000,
+      "epochThrough": 400019,
+      "grossDividend": 0,
+      "height": 400019,
+      "mining": 410000000,
+      "operator": "39f502718207232fcdd941638c3be0f8c755259159509d3744908adb911e8ec7",
+      "ownerReward": 0,
+      "parent": "0xd1c5ccd0e21546eab4c0f874a61cc44157d78dddde80143754c4a1a54cf35eac"
+    },
+    "validator": {
+      "after": 783333334,
+      "asset": "SCPT",
+      "before": 373333334,
+      "block": "0xad950033253ea5181383bcec90ee77fa007b4a944beac136c00c30d8600583f2",
+      "cold": "faf42506305de5bb00263f121c8a63ea67373861fa324e045cd7a4da747469be",
+      "credited": 410000000,
+      "epochThrough": 400019,
+      "grossDividend": 410000000,
+      "height": 400019,
+      "mining": 0,
+      "operator": "f1bc390d028d3bd7553e5b95ddfc7e33cf92f87b5da7173c444015a7f412d4fc",
+      "ownerReward": 0,
+      "parent": "0xd1c5ccd0e21546eab4c0f874a61cc44157d78dddde80143754c4a1a54cf35eac"
+    }
+  },
+  "sdkReleaseTests": {
+    "ordinaryStewardWire": 39,
+    "privateScpStewardWire": 39
+  },
+  "privateRunOutputSha256": {
+    "anchor.json": "913766da9b48b76ec3ba764f9f7fb0ea67b7179b1f63b37681e1aa3c29dd996a",
+    "result.json": "c3d2196fdf93256fa29ca657adf724251b8f074c2359dba324546f7bf13c9e06",
+    "multi-validator-mesh.json": "c4d66084afb08cf8484b49ede5b0e301c0924106f153a0b7220d24816ab2b343",
+    "independent-execution.json": "b1e33c0bf9b45546de72697fd988a13eb89aa6ac350085f8aa65a84360949e48",
+    "subnet-payout.json": "5aa9276d1eee96fa5e4417f91e21342d1dbb94f7b7b0c558900f09da1cda26a2",
+    "subnet-wallet-proof.json.gz": "93b3c35557d3171697edbf2db8507afcf417722348cebd8fef669d07c675533d",
+    "genesis-proof.json": "b66f4c24bc267dfdf4fe258ec9195032fae5f18d34f84bbc0226e8518cd553be",
+    "certificate-400001.json": "d31f550a1421f18a0b5d5def87e2244a0aa9422f0cde4f501bd7390189086b75",
+    "certificate-400002.json": "adf7d20025cc4b4f9dacf0a18ade1de9f6434f52afefb1f32f259b1da768e63d"
+  }
+}

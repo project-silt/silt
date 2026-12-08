@@ -92,3 +92,15 @@ For the coordinated private migration, supply the independently pinned terminal 
 For a subnet payout, request `state_getReadProof` for the keys returned by the wallet at the parent and the credited block. Add those RPC objects as `before` and `after`. The wallet reconstructs liquid alpha and the redeemable stake in the supplied operator's position. It confirms a fresh epoch distribution when the recorded owner reward, miner income and gross validator dividend match the observed increase. Delegated dividend splits and blocks with other changes to that position need a separate reconciliation.
 
 For a native participation payment, provide the recipient and any other attendance signers to the key command. Include both read proofs and the full `extrinsics` list from the credited block. The wallet checks the ordered extrinsics root, verifies each parent attendance signature and bond, computes the recipient's share of escrow, and checks the free balance increase. This mode expects a block containing an isolated payment to that account. The private runtime pays the subsidy for block 400001 in block 400002.
+
+
+### Bonded SCP finality on private v43
+
+Build the native wallet with `--features private-scp-bonded`. Use an archive node and an anchor obtained independently of that node. Set `SILT_WALLET_BIN` to the rebuilt executable. From the checkout run:
+
+```sh
+./siltcli --rpc "$PRIVATE_RPC" --genesis "$PRIVATE_GENESIS" verify-scp-finality --anchor "$TRUSTED_ANCHOR" --height 400009 --address "$PUBLIC_ADDRESS"
+./siltcli --rpc "$PRIVATE_RPC" --genesis "$PRIVATE_GENESIS" status --address "$PUBLIC_ADDRESS"
+```
+
+The first command checks the entire post-terminal ancestry through the requested height. The founding keys authorize the first child. For each later block, the wallet verifies a trie proof for the eligible keys in its finalized parent and checks the compact vote certificate. With an address, the first command also proves the account’s free balance, bond height, eligibility and gross payment against the certified state root. The second command reports the node’s snapshot, the next voting roster size and threshold, and the account’s gross vote reward from the previous height. The private runtime can reserve part of that reward for an approved purchase plan.

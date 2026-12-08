@@ -1,0 +1,60 @@
+{
+  "scope": "Synthetic finalized #399999 checkpoint, genuine private PoW #400000; Wasm vote-backed SDK imports and a native attendance payout.",
+  "seeded": {
+    "checkpoint": "0x822f44b60cc8a64245a6ad0e7d3577b557a5cf5e07c516a47941000ae053248e",
+    "genesis": "0x41294dc4e6a2ca9c391b054ff507560da30e25e7e1bfecbc828fcd9c3f58b873",
+    "height": 399999,
+    "liquidGrains": 99999750000000,
+    "liquidOwner": "0x7a92c32b76ae5637f305cc588b92c0d72349dd40da8f26b883823aed935546ac",
+    "syntheticPrefix": true
+  },
+  "genesis": "0x41294dc4e6a2ca9c391b054ff507560da30e25e7e1bfecbc828fcd9c3f58b873",
+  "terminal": "0x6cc776a55e16f0e98fc188fb4ea92018a4f3aad977e3eeffcc5d181174110afd",
+  "minedHeader": {
+    "parentHash": "0x822f44b60cc8a64245a6ad0e7d3577b557a5cf5e07c516a47941000ae053248e",
+    "number": "0x61a80",
+    "stateRoot": "0x2a9e8e916d740d9f73687adbe144b529782f350e9190d43d5864634f02184dfa",
+    "extrinsicsRoot": "0xedc3f15b26e07b0688d809e95124d87c50e0706b43b95510ac245ab6c8a02109",
+    "digest": {
+      "logs": [
+        "0x0653494c543056cc5049a201000001000000",
+        "0x0553494c54200000000000000000"
+      ]
+    }
+  },
+  "runtimeWasmSha256": "f0251f2e5ac923b807463abdb99212032fc7f115fb9b37151ef7dc32ae6c683b",
+  "nodeSha256": "a1f4eb71167fcbd54736f8f8d82022f5aeff5e4aa6bad1364126129e510f4db5",
+  "wasmVersion": 41,
+  "nativeAccount": {
+    "account": "0x7a92c32b76ae5637f305cc588b92c0d72349dd40da8f26b883823aed935546ac",
+    "address": "5EqRJA7QSi5KbJyVTL9fJMKHcccD2ZhLEGtvfejFbq2s56hQ",
+    "freeStorage": "0x0934b225d29c10c315cd2a2b1fea992b8706b3fd1947e099ac3e314b0d215d82175e49ed18daa6dce79a5841379411187a92c32b76ae5637f305cc588b92c0d72349dd40da8f26b883823aed935546ac"
+  },
+  "bondTransaction": "0x53213cc8924ca2c485ce0d98e7e0522e9f8ae8aa6de1566b910d72149f6259e4",
+  "freeBalanceGrains": {
+    "400001": 99990000000000,
+    "400002": 99990248900000,
+    "400003": 99990248900000,
+    "400004": 99990498900000
+  },
+  "rejected": {
+    "invalidStateRoot": "Execution failed: Execution aborted due to trap: wasm trap: wasm `unreachable` instruction executed\nWASM backtrace:\nerror while executing at wasm backtrace:\n    0: 0x231e14 - <unknown>!<wasm function 3014>\n    1: 0x2542aa - <unknown>!<wasm function 3374>\n    2: 0x24fdff - <unknown>!<wasm function 3360>\n    3: 0x1be325 - <unknown>!<wasm function 2505>\n    4: 0x111679 - <unknown>!<wasm function 1534>\n    5:  0x4e513 - <unknown>!<wasm function 420>",
+    "postTerminalMining": "expected one SCP pre-runtime digest",
+    "emptyCertificate": "SCP certificate does not cover the required block or quorum"
+  },
+  "withoutQuorumAtTerminalSeconds": 6.27,
+  "restoredPrivateAnchorAfterRestart": true,
+  "verifiedConcurrentRedelivery": true,
+  "finalized": "0x67fc7815e0f040dadaed2e77c4c6737aaf70f00fd9e8c4e861417d63d9625dd8",
+  "passed": true,
+  "unassignedGrains": {
+    "400001": 0,
+    "400002": 0,
+    "400003": 250100000,
+    "400004": 250100000
+  },
+  "missedParent": 400002,
+  "includedFeeGrains": 100000,
+  "resumedParent": 400003,
+  "resumedCreditGrains": 250000000
+}

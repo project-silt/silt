@@ -9,8 +9,7 @@ import {Worker as Thread} from "node:worker_threads"
 const here = dirname(fileURLToPath(import.meta.url))
 const extension = join(here, "../../../tools/silt-wallet/apps/extension")
 const scripts = join(extension, "public/silt-pq")
-const prefix = process.argv[2]
-if (!prefix) throw new Error("Supply the rotation archive prefix from record_rotations.py")
+const prefix = join(here, "verified-v41-rotation-")
 const anchor = JSON.parse(readFileSync(prefix + "anchor.json"))
 const history = gunzipSync(readFileSync(prefix + "history.ndjson.gz")).toString().trim().split("\n").map(JSON.parse)
 const moduleUrl = pathToFileURL(join(extension, "src/ui/domains/Silt/chain/scp-finality.js")).href

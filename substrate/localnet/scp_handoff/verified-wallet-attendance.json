@@ -1,0 +1,35 @@
+{
+  "scope": "ML-DSA attendance receipt in the certified v39 SDK block; native bond, escrow and free balance proved against both state roots",
+  "genesis": "0x2f372c9f6f05de147a713f76be9e3806f8b8abd18babdfc8df5775ad697b2aa4",
+  "terminal": "0xe9c004a02ef9e6a412c28f1f04fc1b976009f2c18e5e0789e6bc01abd115a6a3",
+  "wasmVersion": 39,
+  "firstScp": {
+    "block": "0x46bd9c350c1ff8dc32e1f90b8aef6d5b07a9a99aaa2a31734091a0f2920f311d",
+    "height": 400001,
+    "stateRoot": "0x9ade372583eca6f2ad213bb3e9e098931ddf609b5e21ec1ddd365cefd6c853a3"
+  },
+  "payout": {
+    "account": "6afea17f2a970190e903dfdb59d8214da1f5035bab41059994644d3685f905e7",
+    "after": 99990250000000,
+    "before": 99990000000000,
+    "block": "0x39290f9e33e3bf772f48105e767613a3d7452a37045dbd995182bc01b54677df",
+    "bondedAt": 400000,
+    "credited": 250000000,
+    "height": 400002,
+    "nextEscrow": 250000000,
+    "paidHeight": 400001,
+    "parent": "0x46bd9c350c1ff8dc32e1f90b8aef6d5b07a9a99aaa2a31734091a0f2920f311d",
+    "parentEscrow": 250000000,
+    "signers": 1
+  },
+  "refused": {
+    "wrongWallet": "wallet did not attend this block",
+    "modifiedAttendanceExtrinsic": "extrinsics do not match the certified header",
+    "absentExtrinsics": "extrinsics do not match the certified header",
+    "oldAttendanceBody": "extrinsics do not match the certified header",
+    "absentParentBondAndEscrowProof": "invalid state trie proof: Invalid execution proof",
+    "parentStateAsPaidBalance": "read proof block or size is invalid",
+    "payoutForWrongHeight": "unexpected SCP target height or ancestry length"
+  },
+  "passed": true
+}

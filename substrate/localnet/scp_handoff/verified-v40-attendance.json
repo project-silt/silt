@@ -1,0 +1,46 @@
+{
+  "alreadyBonded": {
+    "genesis": "0xa745531ed5bfec1ef52ec7546d0f84f804f0ec04affecd9eee39e809a05ed6dc",
+    "terminal": "0x9414a725ef68845b1d323054e3b83574affc06017e6349fb311431a96f70fbde",
+    "runtimeWasmSha256": "1e4b5b86df11be6663a08e5bdfb9d59e779f683ff5b84f86501e598fb7a2254a",
+    "nodeSha256": "c3bb20fb9942419efdd69b36999f66920aa82c5b5857d34efc7e834e08e3560d",
+    "unassignedGrains": {
+      "400001": 0,
+      "400002": 0,
+      "400003": 250100000,
+      "400004": 250100000
+    },
+    "freeBalanceGrains": {
+      "400001": 99990000000000,
+      "400002": 99990248900000,
+      "400003": 99990248900000,
+      "400004": 99990498900000
+    },
+    "finalized": "0x2afdc8d6e279d59433e37165fa567c5398873ad387be1083162ea082d323f4e8",
+    "includedFeeGrains": 100000,
+    "resumedCreditGrains": 250000000,
+    "missedParent": 400002,
+    "resumedParent": 400003,
+    "headersVerifiedByNativeWallet": 4,
+    "sdkDatabases": 3
+  },
+  "firstEnrollment": {
+    "genesis": "0xccd24a1ad621784d0ede0120a71af5b5b710f4abd27d41a1133990afe8ece72e",
+    "terminal": "0xc430e8d746d99d9a55894f54bf511208a432aa7420599d74b255f9accfa36a12",
+    "runtimeWasmSha256": "1e4b5b86df11be6663a08e5bdfb9d59e779f683ff5b84f86501e598fb7a2254a",
+    "nodeSha256": "c3bb20fb9942419efdd69b36999f66920aa82c5b5857d34efc7e834e08e3560d",
+    "unassignedGrains": {
+      "400001": 0,
+      "400002": 250000000,
+      "400003": 250000000
+    },
+    "freeBalanceGrains": {
+      "400001": 100000000000000,
+      "400002": 99989999900000,
+      "400003": 99990250000000
+    },
+    "finalized": "0x311f084349a11ff8ccdb3e22e58b7876b0f6026928b3be4825e8b643ab2395d5",
+    "bondIncludedAt": 400002,
+    "headersVerifiedByNativeWallet": 3
+  }
+}

@@ -12,6 +12,40 @@ use sp_blockchain::HeaderBackend;
 use sp_runtime::{generic::DigestItem, traits::Header as _};
 use std::sync::Arc;
 
+pub(crate) fn mainnet_runtime(spec: &str, version: u32) -> bool {
+    cfg!(feature = "mainnet-scp-v45")
+        && spec == "silt-pq" && version == 45
+}
+
+#[cfg(feature = "mainnet-scp-v45")]
+pub(crate) fn mainnet_anchor(client: &Client, roster: &[u8]) -> Result<Vec<u8>, String> {
+    let roster: serde_json::Value = serde_json::from_slice(roster).map_err(|e| e.to_string())?;
+    let founder = roster.as_object().ok_or("expected a founding roster object")?;
+    let keys = roster["publicKeys"].as_object().ok_or("expected founding public keys")?;
+    if founder.len() != 2 || roster["threshold"].as_u64() != Some(1)
+        || keys.len() != 1 || !keys.get("founder").is_some_and(|key| key.is_string())
+    {
+        return Err("expected the authorized singleton founding roster".into());
+    }
+    const GENESIS: &str = "3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b";
+    if format!("{:x}", client.info().genesis_hash) != GENESIS {
+        return Err("wrong production genesis".into());
+    }
+    let terminal = client.hash(TERMINAL_HEIGHT).map_err(|e| e.to_string())?.ok_or("sync to the last PoW block before activating SCP")?;
+    use sp_api::{Core, ProvideRuntimeApi};
+    let version = client.runtime_api().version(terminal).map_err(|e| e.to_string())?;
+    if !mainnet_runtime(version.spec_name.as_ref(), version.spec_version) {
+        return Err("terminal block does not have the production SCP runtime".into());
+    }
+    let encoded = serde_json::to_vec(&serde_json::json!({
+        "genesis": GENESIS, "terminal": format!("{terminal:x}"),
+        "threshold": 1, "publicKeys": keys,
+    })).map_err(|e| e.to_string())?;
+    let anchor = Anchor::from_json(&encoded)?;
+    check_roster(client, terminal, &anchor, true)?;
+    Ok(encoded)
+}
+
 pub(crate) fn load(
     client: &Client,
     stored: Option<&[u8]>,
@@ -60,15 +94,16 @@ fn check_roster(
         .map_err(|e| e.to_string())?;
     let roster_key =
         sp_core::storage::StorageKey(silt_runtime::sdk::scp::roster_storage_key().to_vec());
-    if version.spec_name.as_ref() == "silt-scp-lab" && (matches!(version.spec_version, 39..=41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42)) {
-        if let Some(stored) = client.storage(client.info().genesis_hash, &roster_key).map_err(|e| e.to_string())? {
+    if (mainnet_runtime(version.spec_name.as_ref(), version.spec_version) || version.spec_name.as_ref() == "silt-scp-lab") && (matches!(version.spec_version, 39..=41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42) || bonded_version(version.spec_version)) {
+        let live = mainnet_runtime(version.spec_name.as_ref(), version.spec_version);
+        if !live { if let Some(stored) = client.storage(client.info().genesis_hash, &roster_key).map_err(|e| e.to_string())? {
             if stored.0.as_slice() == anchor.roster_commitment().as_slice() {
                 return Ok(());
             }
             return Err("private roster does not match chain state".into());
-        }
+        }}
         #[cfg(feature = "private-scp-v40")]
-        if (matches!(version.spec_version, 40 | 41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42)) {
+        if (matches!(version.spec_version, 40 | 41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42) || bonded_version(version.spec_version)) {
             use codec::DecodeAll;
             use silt_runtime::sdk::pow_bridge::{Transition, MIGRATION};
             let record = client
@@ -78,7 +113,12 @@ fn check_roster(
             let plan = Transition::decode_all(&mut &record.0[..]).map_err(|e| e.to_string())?;
             if plan.genesis == anchor.genesis()
                 && plan.roster == anchor.roster_commitment()
-                && plan.parent_height < TERMINAL_HEIGHT
+                && if live {
+                    plan.parent_height > 0 && plan.parent_height < 371_199
+                        && format!("{:x}", sp_core::H256(plan.predecessor_code)) == "80f62e066ccf3bf2b46de079f4d5c158e2a2d975fa6bfb80dc2339087e674dbc"
+                        && client.storage(at, &roster_key).map_err(|e| e.to_string())?
+                            .is_some_and(|stored| stored.0.as_slice() == anchor.roster_commitment().as_slice())
+                } else { plan.parent_height < TERMINAL_HEIGHT }
                 && client
                     .hash(plan.parent_height)
                     .map_err(|e| e.to_string())?
@@ -106,7 +146,11 @@ fn timed_scp(client: &Client, parent: sp_core::H256) -> Result<bool, String> {
         .runtime_api()
         .version(parent)
         .map_err(|e| e.to_string())?;
-    Ok(version.spec_name.as_ref() == "silt-scp-lab" && (matches!(version.spec_version, 40 | 41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42)))
+    Ok((mainnet_runtime(version.spec_name.as_ref(), version.spec_version) || version.spec_name.as_ref() == "silt-scp-lab") && (matches!(version.spec_version, 40 | 41) || (cfg!(feature = "private-scp-v42") && version.spec_version == 42) || bonded_version(version.spec_version)))
+}
+
+fn bonded_version(version: u32) -> bool {
+    (version == 43 && cfg!(feature="private-scp-v43")) || (version == 44 && cfg!(feature="private-scp-v44")) || (version == 45 && cfg!(feature="private-scp-v45"))
 }
 
 fn clock_slot(data: &[u8]) -> Result<u64, String> {
@@ -149,6 +193,25 @@ impl ImportVerifier {
         Ok(())
     }
 
+    pub(crate) fn verify_scp_certificate(&self, anchor:&Anchor, header:&Header, proof:&[u8])->Result<(),String>{
+        #[cfg(feature="private-scp-v43")]
+        {
+            use codec::DecodeAll;
+            use sp_api::{Core,ProvideRuntimeApi};
+            use silt_runtime::sdk::scp::bonded::{Certificate,Roster,roster_storage_key};
+            let parent=*header.parent_hash();
+            let version=self.client.runtime_api().version(parent).map_err(|e|e.to_string())?;
+            if (mainnet_runtime(version.spec_name.as_ref(), version.spec_version) || version.spec_name.as_ref()=="silt-scp-lab") && bonded_version(version.spec_version) && *header.number()>TERMINAL_HEIGHT+1 {
+                let stored=self.client.storage(parent,&sp_core::storage::StorageKey(roster_storage_key().to_vec())).map_err(|e|e.to_string())?.ok_or("missing finalized voting roster")?;
+                let roster=Roster::decode_all(&mut &stored.0[..]).map_err(|e|e.to_string())?;
+                let cert=Certificate::decode_all(&mut &proof[..]).map_err(|e|e.to_string())?;
+                roster.verify(&anchor.genesis(),&parent.0,*header.number(),&header.hash().0,&cert)?;
+                return Ok(())
+            }
+        }
+        anchor.verify(*header.number(), &header.hash().0, proof)
+    }
+
     pub(crate) fn check_scp_import(
         &self,
         block: &mut BlockImportParams<Block>,
@@ -165,7 +228,7 @@ impl ImportVerifier {
         let proof = justifications
             .get(ENGINE)
             .ok_or("private chain requires an SCP certificate")?;
-        anchor.verify(*block.header.number(), &block.header.hash().0, proof)?;
+        self.verify_scp_certificate(anchor,&block.header,proof)?;
         block.finalized = true;
         block.fork_choice = Some(ForkChoiceStrategy::Custom(true));
         Ok(())
@@ -188,57 +251,84 @@ pub(crate) fn register_rpc(
     let error = |s: String| ErrorObjectOwned::owned(-32000, s, None::<()>);
     let registration =
         |e: jsonrpsee::core::RegisterMethodError| sc_service::Error::Other(e.to_string());
-    let check = verifier.clone();
-    module
-        .register_method(
-            "silt_privateScpValidateCandidate",
-            move |params, _, _| -> Result<sp_core::H256, ErrorObjectOwned> {
-                use sp_api::{Core, ProvideRuntimeApi};
-                let (bytes,): (Bytes,) = params.parse()?;
-                if bytes.len() > 16 * 1024 * 1024 {
-                    return Err(error("oversized private candidate".into()));
-                }
-                let block = Block::decode_all(&mut &bytes[..]).map_err(|e| error(e.to_string()))?;
-                let anchor = check
-                    .scp
-                    .as_ref()
-                    .ok_or_else(|| error("missing private anchor".into()))?;
-                let hash = block.header.hash();
-                let parent = *block.header.parent_hash();
-                if *block.header.number() <= TERMINAL_HEIGHT
-                    || (*block.header.number() == TERMINAL_HEIGHT + 1
-                        && check.client.info().finalized_number >= TERMINAL_HEIGHT + 1)
-                {
-                    return Err(error(
-                        "candidate does not extend the current SCP tip".into(),
-                    ));
-                }
-                check
-                    .check_scp_parent(&block.header, anchor)
-                    .map_err(error)?;
-                if timed_scp(&check.client, parent).map_err(error)? {
-                    let [DigestItem::PreRuntime(ENGINE, data)] =
-                        block.header.digest().logs.as_slice()
-                    else {
-                        return Err(error("missing SCP slot".into()));
+    // A signer asks to persist its selected block before emitting a vote. Ordinary
+    // proposal inspection never creates a vote lock. Recovery re-executes the body.
+    let vote_gate = Arc::new(std::sync::Mutex::new(()));
+    for (method, for_vote) in [
+        ("silt_privateScpValidateCandidate", false),
+        ("silt_privateScpValidateForVote", true),
+    ] {
+        let check = verifier.clone();
+        let gate = vote_gate.clone();
+        module
+            .register_method(
+                method,
+                move |params, _, _| -> Result<sp_core::H256, ErrorObjectOwned> {
+                    use sp_api::{Core, ProvideRuntimeApi};
+                    const DECISION: &[u8] = b"silt/private-scp/pending-vote/v1";
+                    let _guard = if for_vote {
+                        Some(gate.lock().map_err(|_| error("private vote lock failed".into()))?)
+                    } else {
+                        None
                     };
-                    let slot = clock_slot(data).map_err(error)?;
-                    let now = silt_runtime::sdk::slots::slot_at(
-                        crate::consensus::now_millis().map_err(error)?,
-                    );
-                    if now.saturating_sub(slot) > 1 {
-                        return Err(error("new proposal has an expired SCP slot".into()));
+                    let (bytes,): (Bytes,) = params.parse()?;
+                    if bytes.len() > 16 * 1024 * 1024 {
+                        return Err(error("oversized private candidate".into()));
                     }
-                }
-                check
-                    .client
-                    .runtime_api()
-                    .execute_block(parent, block.into())
-                    .map_err(|e| error(e.to_string()))?;
-                Ok(hash)
-            },
-        )
-        .map_err(registration)?;
+                    let block = Block::decode_all(&mut &bytes[..]).map_err(|e| error(e.to_string()))?;
+                    let anchor = check
+                        .scp
+                        .as_ref()
+                        .ok_or_else(|| error("missing private anchor".into()))?;
+                    let hash = block.header.hash();
+                    let parent = *block.header.parent_hash();
+                    if *block.header.number() <= TERMINAL_HEIGHT
+                        || (*block.header.number() == TERMINAL_HEIGHT + 1
+                            && check.client.info().finalized_number >= TERMINAL_HEIGHT + 1)
+                    {
+                        return Err(error(
+                            "candidate does not extend the current SCP tip".into(),
+                        ));
+                    }
+                    check
+                        .check_scp_parent(&block.header, anchor)
+                        .map_err(error)?;
+                    let decision = (*block.header.number(), parent, hash);
+                    let previous = check.client.get_aux(DECISION).map_err(|e| error(e.to_string()))?
+                        .map(|bytes| <(u32, sp_core::H256, sp_core::H256)>::decode_all(&mut &bytes[..]))
+                        .transpose().map_err(|e| error(e.to_string()))?;
+                    let resumed = previous == Some(decision);
+                    if for_vote && !resumed && previous.is_some_and(|(height, _, _)| height >= decision.0) {
+                        return Err(error("voting decision already saved for this height".into()));
+                    }
+                    if timed_scp(&check.client, parent).map_err(error)? {
+                        let [DigestItem::PreRuntime(ENGINE, data)] =
+                            block.header.digest().logs.as_slice()
+                        else {
+                            return Err(error("missing SCP slot".into()));
+                        };
+                        let slot = clock_slot(data).map_err(error)?;
+                        let now = silt_runtime::sdk::slots::slot_at(
+                            crate::consensus::now_millis().map_err(error)?,
+                        );
+                        if now.saturating_sub(slot) > 1 && !resumed {
+                            return Err(error("new proposal has an expired SCP slot".into()));
+                        }
+                    }
+                    check
+                        .client
+                        .runtime_api()
+                        .execute_block(parent, block.into())
+                        .map_err(|e| error(e.to_string()))?;
+                    if for_vote && !resumed {
+                        check.client.insert_aux(&[(DECISION, decision.encode().as_slice())], &[])
+                            .map_err(|e| error(e.to_string()))?;
+                    }
+                    Ok(hash)
+                },
+            )
+            .map_err(registration)?;
+    }
     let v = verifier.clone();
     module.register_method("silt_privateScpCandidate",move |params,_,_| -> Result<serde_json::Value,ErrorObjectOwned> {
         let (parent,inherent):(sp_core::H256,Bytes)=params.parse()?;
@@ -297,9 +387,8 @@ pub(crate) fn register_rpc(
                     {
                         return Err("candidate differs from existing finalized history".into());
                     }
-                    v.scp.as_ref().ok_or("missing SCP trust")?.verify(
-                        height,
-                        &hash.0,
+                    v.verify_scp_certificate(v.scp.as_ref().ok_or("missing SCP trust")?,
+                        &block.header,
                         &certificate.0,
                     )?;
                     Ok(true)

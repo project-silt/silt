@@ -10,6 +10,8 @@ use sp_crypto_hashing::{blake2_128, twox_128};
 use sp_state_machine::read_proof_check;
 use sp_trie::StorageProof;
 use std::{collections::HashMap, fs::File, io::Read};
+#[cfg(feature = "private-scp-bonded")]
+pub(crate) mod bonded_history;
 mod history;
 #[cfg(feature = "private-scp-native")]
 pub(crate) mod participation;

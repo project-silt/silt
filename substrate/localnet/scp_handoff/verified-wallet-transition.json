@@ -1,0 +1,21 @@
+{
+  "scope": "v38 FRAME native runtime dispatch with initialized private state and fixture headers",
+  "founder": {
+    "block": "0xb62839c3064d0acc7747a6d6467fca0a32fd39101638adefe40f8ceee09173ba",
+    "height": 400001,
+    "stateRoot": "0x567e5da8b044c2f1211690db239646ce8d21152b3dd048f16e781ae04ead9e81"
+  },
+  "successor": {
+    "block": "0x78904b96d4445455658fb2c88b5df55688ac5258753d34b116d2d5e705cd2442",
+    "height": 400002,
+    "stateRoot": "0xa3f193283248252b0c60149f09f343e85551aa492259d336a1c03cb86f97e750"
+  },
+  "refused": {
+    "missingFoundingProof": "missing previous quorum certificate at transition",
+    "successorProofForFounder": "SCP certificate does not cover the required block or quorum",
+    "oldAuthorityForNewHeight": "SCP certificate does not cover the required block or quorum",
+    "replacementFoundingHeader": "SCP candidate does not extend its authenticated parent",
+    "prematureSwitch": "unexpected quorum transition certificate"
+  },
+  "passed": true
+}

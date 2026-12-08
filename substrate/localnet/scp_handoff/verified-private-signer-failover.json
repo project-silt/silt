@@ -1,0 +1,11 @@
+{
+  "scope": "two local Linux container hosts, network disabled, one exclusive surviving witness",
+  "linuxSignerSha256": "239daaf1cb82c83d653368c40e040a507e6ab4b1f8b927f7da13e3e1c8fc3e3c",
+  "restoredHeight": 400000,
+  "pendingHeight": 400001,
+  "restoredPending": "3333333333333333333333333333333333333333333333333333333333333333",
+  "concurrentOwnerRejected": true,
+  "missingWitnessRejected": true,
+  "conflictingRestartRejected": true,
+  "resumedOriginalVote": true
+}

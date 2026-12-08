@@ -8,8 +8,6 @@ import secrets
 import subprocess
 import time
 
-from roster_commitment import opening
-
 
 def run(rpc, fixture, certify, anchor, genesis, parent, work, wallet, browser=None, stocktensor=None):
     roles = ("owner", "miner", "validator")
@@ -47,22 +45,12 @@ def run(rpc, fixture, certify, anchor, genesis, parent, work, wallet, browser=No
     def account(actor):
         return query({"Account": {"account": raw(actor)}})
 
-    version = rpc("state_getRuntimeVersion", parent)["specVersion"]
-    roster = json.loads(Path(anchor).read_text())
-
     def step():
         nonlocal parent
         h = int(rpc("chain_getHeader", parent)["number"], 16) + 1
-        if version >= 42:
-            command = Path(__file__).with_name("scheduled_attendance.mjs")
-            inherent = subprocess.check_output([
-                "node", command, work, genesis, str(h - 1), parent, "yes",
-                json.dumps(opening(roster, h - 1)),
-            ], text=True).strip()
-        else:
-            inherent = fixture(
-                "sign", "attendance", "/lab/wallet.seed", genesis, str(h - 1), parent
-            )["extrinsic"]
+        inherent = fixture(
+            "sign", "attendance", "/lab/wallet.seed", genesis, str(h - 1), parent
+        )["extrinsic"]
         candidate = rpc("silt_privateScpCandidate", parent, inherent)
         verdict = rpc("silt_privateScpValidateCandidate", candidate["block"])
         if verdict != candidate["hash"]:

@@ -1,0 +1,99 @@
+{
+  "scope": "private v45 SDK, four databases on one machine",
+  "genesis": "0xe444fd0772321392c51d476f21214cb7dcf7b47bd5737cf3e54637e2601794f1",
+  "bondedAccount": "9bb6c7775becefb601065506f48fb4a64f317bea90a0d1492694e0c2bbe202f2",
+  "replacementVotingAccount": "fa55d73653473004020fb5d85f80ad4abc8bf1bb5456fa1e85880d9077cef5ae",
+  "activationHeight": 400009,
+  "wrongOwnerPossessionRejected": true,
+  "blocks": [
+    {
+      "height": 400006,
+      "hash": "0x8a4d06132d36974202fa42fcdd8b24f6724373ecadc8d34768d5131cf9fb3b63",
+      "ownerVoting": true,
+      "replacementVoting": false,
+      "seats": 3,
+      "payoutVoteHeight": 400003,
+      "ownerPaidGrains": 125000000,
+      "wrongRosterRejected": false
+    },
+    {
+      "height": 400007,
+      "hash": "0x30cb714d4bacf42ff1f603b7abf5eb37d4caaef8f9bb011b628b082716bb684a",
+      "ownerVoting": true,
+      "replacementVoting": false,
+      "seats": 3,
+      "payoutVoteHeight": 400004,
+      "ownerPaidGrains": 83333334,
+      "wrongRosterRejected": false
+    },
+    {
+      "height": 400008,
+      "hash": "0xc82c98fc92f972e36c63cdd5b95d70129a806e9185203dcf13257b89817dfb55",
+      "ownerVoting": true,
+      "replacementVoting": false,
+      "seats": 3,
+      "payoutVoteHeight": 400005,
+      "ownerPaidGrains": 83333333,
+      "wrongRosterRejected": true
+    },
+    {
+      "height": 400009,
+      "hash": "0x4a285eff9254fc2051c46f6cae2a8481882ba0437b6b4a011c26c0a46a3de680",
+      "ownerVoting": false,
+      "replacementVoting": true,
+      "seats": 3,
+      "payoutVoteHeight": 400006,
+      "ownerPaidGrains": 83366667,
+      "wrongRosterRejected": true
+    },
+    {
+      "height": 400010,
+      "hash": "0x0b8d64d6716a95b38bebccfa6e25d3f4f179f8685b7c3f7637ae8186e3be616f",
+      "ownerVoting": false,
+      "replacementVoting": true,
+      "seats": 3,
+      "payoutVoteHeight": 400007,
+      "ownerPaidGrains": 83366667,
+      "wrongRosterRejected": false
+    },
+    {
+      "height": 400011,
+      "hash": "0x0615e7d9d6f089fa72cc773421ec0a53dac34991127211a5c9f2e62facfb495c",
+      "ownerVoting": false,
+      "replacementVoting": true,
+      "seats": 3,
+      "payoutVoteHeight": 400008,
+      "ownerPaidGrains": 83333333,
+      "wrongRosterRejected": false
+    },
+    {
+      "height": 400012,
+      "hash": "0xb591dbecebee6568fddb346e8cf809d1054f2e8951df46dd3cfa84070532a62b",
+      "ownerVoting": false,
+      "replacementVoting": true,
+      "seats": 3,
+      "payoutVoteHeight": 400009,
+      "ownerPaidGrains": 83333333,
+      "wrongRosterRejected": false
+    }
+  ],
+  "nativeWalletProof": {
+    "finality": {
+      "block": "0xb591dbecebee6568fddb346e8cf809d1054f2e8951df46dd3cfa84070532a62b",
+      "certificatesChecked": 12,
+      "genesis": "e444fd0772321392c51d476f21214cb7dcf7b47bd5737cf3e54637e2601794f1",
+      "height": 400012,
+      "stateRoot": "0x75b7ca5c1dfca70b9b046427337049ea10ad96b3d4a88e1765bae64f68474fc4"
+    },
+    "accounts": {
+      "bondedAccount": {
+        "bondedAt": 400000,
+        "freeGrains": 98991025066667
+      },
+      "replacementVotingAccount": {
+        "bondedAt": null,
+        "freeGrains": 10001000000
+      }
+    }
+  }
+}

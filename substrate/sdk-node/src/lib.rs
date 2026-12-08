@@ -10,6 +10,8 @@ mod mining;
 mod release_pool;
 mod retained;
 mod saved_commits;
+#[cfg(feature = "private-scp-v43")]
+mod private_ballots;
 #[cfg(feature = "private-scp")]
 mod private_scp;
 pub mod service;

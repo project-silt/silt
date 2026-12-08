@@ -28,6 +28,10 @@ struct Cli {
     #[cfg(feature = "private-scp")]
     #[arg(long, conflicts_with_all = ["election_anchor","validator_key"])]
     private_scp_anchor: Option<PathBuf>,
+    /// Resume the production handoff on the node's canonical terminal PoW block.
+    #[cfg(feature = "mainnet-scp-v45")]
+    #[arg(long, conflicts_with_all = ["private_scp_anchor", "election_anchor", "validator_key"])]
+    mainnet_scp_roster: Option<PathBuf>,
 }
 
 #[derive(Subcommand)]
@@ -101,8 +105,8 @@ fn configure_listeners(network: &mut NetworkParams) -> sc_cli::Result<()> {
         // Upstream can implicitly open UDP/WebRTC listeners on observer nodes.
         let port = network.port.unwrap_or_else(<()>::p2p_listen_port);
         network.listen_addr = [
-            Protocol::Ip4(std::net::Ipv4Addr::LOCALHOST),
-            Protocol::Ip6(std::net::Ipv6Addr::LOCALHOST),
+            Protocol::Ip4(std::net::Ipv4Addr::UNSPECIFIED),
+            Protocol::Ip6(std::net::Ipv6Addr::UNSPECIFIED),
         ]
         .into_iter()
         .map(|ip| Multiaddr::empty().with(ip).with(Protocol::Tcp(port)))
@@ -151,6 +155,8 @@ fn main() -> sc_cli::Result<()> {
             cli.validator_key.as_deref(),
             #[cfg(feature = "private-scp")]
             cli.private_scp_anchor.as_deref(),
+            #[cfg(feature = "mainnet-scp-v45")]
+            cli.mainnet_scp_roster.as_deref(),
         )
     })?)
 }

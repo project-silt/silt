@@ -54,6 +54,22 @@ def supports_runtime(runtime, minimum=10):
     return runtime.get("specName") == (PQ_SPEC_NAME if version >= 32 else "silt-sdk")
 
 
+def supports_bonded_reads(version):
+    return (isinstance(version, dict) and version.get("specName") == "silt-scp-lab"
+            and version.get("specVersion") in (43, 44, 45) and version.get("transactionVersion") == 1)
+
+
+def supports_bonded_payment(version, action):
+    if not supports_bonded_reads(version) or version["specVersion"] != 45:
+        return False
+    if set(action) == {"Transfer"}:
+        return True
+    paid = action.get("Paid", {})
+    return (set(action) == {"Paid"} and paid.get("fee") == "Native"
+            and isinstance(paid.get("call"), dict) and set(paid["call"]) == {"Market"}
+            and set(paid["call"]["Market"]) == {"Place"})
+
+
 def scp_wallet_state(chain, version, block, account):
     """Identify the activated rules and the account's choices at the same immutable block."""
     if version.get("specName") != "silt-scp-lab":
@@ -383,7 +399,7 @@ class Chain:
         height, block = self.head(finalized) if snapshot is None else snapshot
         version = self.call("state_getRuntimeVersion", block)
         require(
-            supports_runtime(version)
+            (supports_runtime(version) or supports_bonded_payment(version, action))
             and type(version.get("transactionVersion")) is int and version["transactionVersion"] == 1,
             "unsupported Silt runtime or transaction version for signing",
         )

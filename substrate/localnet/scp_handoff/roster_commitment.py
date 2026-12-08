@@ -46,6 +46,12 @@ def commitment(config):
     return digest.hex()
 
 
+def bonded_founder(config):
+    if set(config) != {"threshold", "publicKeys"} or config["threshold"] != 1 or set(config["publicKeys"]) != {"founder"}:
+        raise ValueError("bonded bootstrap requires one founder and a threshold of one")
+    return commitment(config)
+
+
 def opening(config, height):
     before = []
     current = config

@@ -1,7 +1,6 @@
 """Read one page of funded orders at a finalized Silt block."""
-import re
 from silt_subnet import SUBNET_HELP
-from sdk_wallet import is_subnet_symbol, normalize_hash, require, supports_runtime
+from sdk_wallet import is_subnet_symbol, normalize_hash, require, supports_bonded_reads, supports_runtime
 
 U64_MAX = (1 << 64) - 1
 
@@ -53,9 +52,14 @@ def stake_trade_quote(chain, asset, block, owner, requested, buying, limit=None,
     raise ValueError("insufficient funded orders within the price limit for this amount")
 
 
-def arguments(commands):
+def arguments(commands, amount_grains):
     market = commands.add_parser("market", help="read a finalized alpha/SILT order book", description=SUBNET_HELP)
     pages = market.add_subparsers(dest="market_view", title="market views", metavar="VIEW")
+    bid = pages.add_parser("bid", help="fund a limit bid for subnet alpha using SILT")
+    bid.add_argument("ticker", help="subnet alpha ticker")
+    bid.add_argument("--quantity", required=True, type=amount_grains, help="quantity of alpha tokens")
+    bid.add_argument("--price-per-lot", required=True, type=amount_grains, help="maximum SILT per subnet trading lot")
+    bid.add_argument("--dry-run", action="store_true", help="preview the maximum debit and fee")
     book = pages.add_parser("book", help="page through the best bids or asks for one pair")
     book.add_argument("--side", choices=("bid", "ask"), required=True)
     book.add_argument("--after", nargs=2, type=int, metavar=("PRICE", "ID"), help="exclusive raw price per lot and order ID")
@@ -89,7 +93,7 @@ def read_page(chain, args, owner=None):
     owned = args.market_view == "orders"
     side = None if owned else ("Buy" if args.side == "bid" else "Sell")
     version = chain.call("state_getRuntimeVersion", block)
-    require(supports_runtime(version),
+    require(supports_runtime(version) or supports_bonded_reads(version),
             "unsupported Silt runtime for order paging")
     if version["specVersion"] >= 22:
         query = {"asset": asset, "after": args.after, "limit": args.limit}
@@ -155,3 +159,36 @@ def format_page(result):
         fields = cursor if isinstance(cursor, list) else [cursor]
         rows.append(f"Next page: --at {result['block']} --after " + " ".join(map(str, fields)))
     return "\n".join(rows)
+
+
+def alpha_portfolio(chain, account, block):
+    assets = None
+    while True:
+        page = chain.query({"Subnets": dict(after=assets, limit=8)}, block)
+        for asset in page["ids"]:
+            available = chain.query({"Holding": dict(asset=asset, account=account)}, block)["balance"]
+            reserved = staked = 0
+            cursor = None
+            while True:
+                orders = chain.query({"OwnOrdersPage": dict(asset=asset, account=account, after=cursor, limit=32)}, block)
+                reserved += sum(order["remaining"] for side, order in orders["orders"] if side == "Sell")
+                if orders["next"] is None:
+                    break
+                require(orders["next"] > (cursor or 0), "order cursor did not advance")
+                cursor = orders["next"]
+            validator = None
+            while True:
+                pool = chain.query({"SubnetValidators": dict(asset=asset, after=validator, limit=16)}, block)
+                for key, _ in pool["entries"]:
+                    staked += chain.query({"SubnetPosition": dict(asset=asset, holder=account, validator=key)}, block)["stake"]
+                if pool["next_after"] is None:
+                    break
+                require(pool["next_after"] != validator, "validator cursor did not advance")
+                validator = pool["next_after"]
+            if available or reserved or staked:
+                yield dict(symbol=bytes(asset).decode("ascii"), availableGrains=str(available),
+                           stakedGrains=str(staked), inSellOrdersGrains=str(reserved))
+        if page["next_after"] is None:
+            break
+        require(page["next_after"] != assets, "subnet cursor did not advance")
+        assets = page["next_after"]

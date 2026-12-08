@@ -80,6 +80,9 @@ pub enum EconomicCall {
     #[cfg(any(feature = "private-scp-v39", feature = "scp-rewards-wire"))]
     #[codec(index = 11)]
     BondScpParticipation,
+    #[cfg(feature = "private-scp-v45")]
+    #[codec(index = 12)]
+    ScheduleScpVotingKey { activate_at: u32, possession: silt_consensus::Vote },
 }
 
 impl EconomicCall {
@@ -207,6 +210,9 @@ fn dispatch(
         EconomicCall::BondScpParticipation => crate::sdk::scp::bond(actor, height),
         #[cfg(all(feature = "scp-rewards-wire", not(feature = "private-scp-v39")))]
         EconomicCall::BondScpParticipation => Err("SCP participation requires an active SCP chain".into()),
+        #[cfg(feature = "private-scp-v45")]
+        EconomicCall::ScheduleScpVotingKey { activate_at, possession } =>
+            crate::sdk::scp::bonded::rotation::schedule(actor, height, *activate_at, possession),
         EconomicCall::Delegation(c) => crate::delegation::dispatch(actor, height, c),
         EconomicCall::Epoch(c) => crate::epochs::dispatch(actor, height, c),
         EconomicCall::RewardBuy(c) => crate::reward_buy::dispatch(actor, height, c),

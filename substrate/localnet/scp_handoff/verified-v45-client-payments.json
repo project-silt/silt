@@ -1,0 +1,77 @@
+{
+  "scope": "private v45 SDK, disposable wallets, installed CLI and full unpacked Chromium wallet; wheel and browser build unpublished",
+  "genesis": "0xe19b227336aa97bb12454a91ff0d359e331aab9030a1944bc258817310af23b3",
+  "wheelSha256": "16315462064dd585cd0a8231e09a1cec9a0e7deefa156586eed4cf95b941a949",
+  "browserManifestSha256": "a03d2d43c8ef8728686987ac60461eb99c32c666749c455a136af6cba1e661db",
+  "cli": {
+    "transfer": {
+      "height": 400012,
+      "block": "0xb8f18bed72223b518f018ed038a19ad850971aa924e547f05f94af8af53c4c00",
+      "extrinsic_hash": "0x61e3b420abd05ccd909082df2feea89cac82319965ad578f7239fc0401fb56f3",
+      "fee_grains": 100000,
+      "state": "finalized"
+    },
+    "bid": {
+      "height": 400013,
+      "block": "0x36eb1117a0c6f391c6ce27a62b4ceb91c033b8c375a254d09b37a9c4a1a0d0a8",
+      "extrinsic_hash": "0x947880639878ccfa3600ed1724c02545fb296045b0309abde71a42813f061d35",
+      "fee_grains": 100000,
+      "state": "finalized"
+    }
+  },
+  "browser": {
+    "receipts": [
+      {
+        "kind": "transfer",
+        "hash": "0x69305dd50a1a33c818d74acd3f42c6eb6fbf8e96ef9d739ee83cafbfbef1503f",
+        "block": "0xec05e994260067f14fea257634f6d5b65e3b1f8a5f1fd99a565d89f1e3a378b6",
+        "height": 400035,
+        "fee": "100000",
+        "error": null
+      },
+      {
+        "kind": "trade",
+        "hash": "0x233ebcf0a75eaebd255a156bea3ca0bda1b5ed6bde8497d78a09848c48a5cb7a",
+        "block": "0xaa400a893086a2732fbc17641b7960a0eb5c52f7f09074ef420dfa40083a08db",
+        "height": 400037,
+        "fee": "100000",
+        "error": null
+      }
+    ],
+    "extrinsicsFoundInCanonicalBlocks": true,
+    "order": {
+      "ticker": "UXQA",
+      "side": "Buy",
+      "quantityRemainingGrains": 100,
+      "priceSiltGrainsPerLot": 2,
+      "lotAlphaGrains": 1
+    }
+  },
+  "regressionTests": {
+    "extensionAndSiltapp": 105,
+    "pythonFocused": 60
+  },
+  "repeatFromCopiedArchive": {
+    "cliTransfer": "0xce8d15fe5b2aff6fdaf28cfc8725dae3c76daf236e244cbdfd3beb7bdc94f62c",
+    "cliBid": "0xa8a00eeecf2d31e62f70cffeb92760e3c5e5d759800a23db49a90434c95c38d5",
+    "browser": [
+      {
+        "kind": "transfer",
+        "hash": "0xeea1613f16bfe805ee0d656ae1ff354a86ff47028d0c13eac7b18fe2707da31d",
+        "block": "0x347a12d4a73841d0bb901fb925e109d1bf1c17ff9ed10522e49fa35d6f14e9a7",
+        "height": 400047,
+        "fee": "100000",
+        "error": null
+      },
+      {
+        "kind": "trade",
+        "hash": "0x23bd848f6b6c908a8aa1cbcd799883ed8db3a554be812ce08f4811df08c1ddbc",
+        "block": "0xcbc3c2940ad483d07b958d32a6342582406cafa5cadb0ee65cb9d53943dfb50d",
+        "height": 400049,
+        "fee": "100000",
+        "error": null
+      }
+    ],
+    "bothFundedOrdersFound": true
+  }
+}

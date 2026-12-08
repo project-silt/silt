@@ -1,0 +1,14 @@
+{
+  "scope": "installed private Chromium verifier harness, archived SDK responses",
+  "height": 400012,
+  "hash": "0xb591dbecebee6568fddb346e8cf809d1054f2e8951df46dd3cfa84070532a62b",
+  "payout": {
+    "paidAt": 400012,
+    "voteHeight": 400009,
+    "grains": "83333333"
+  },
+  "certificates": 12,
+  "missingCertificateRejected": true,
+  "wrongRosterProofRejected": true,
+  "rollbackRejectedAfterReload": true
+}

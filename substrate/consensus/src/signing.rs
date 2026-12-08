@@ -16,6 +16,9 @@ impl Signer {
             private_key,
         }
     }
+    pub fn public_key(&self) -> &[u8] {
+        &self.public_key
+    }
     pub fn account(&self) -> Account {
         account_id(&self.public_key)
     }
@@ -30,6 +33,9 @@ impl Signer {
             public_key: self.public_key.clone(),
             signature: sig.to_vec(),
         }
+    }
+    pub fn sign_scp_externalize(&self, statement: &[u8]) -> Vote {
+        self.sign(b"silt-scp-prototype/consensus-envelope/v1", statement)
     }
     pub fn sign_scp_attendance(&self, genesis: &Hash, height: u32, hash: &Hash) -> Vote {
         self.sign(b"silt-scp/parent-attendance/v1", &(genesis, height, hash).encode())

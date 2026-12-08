@@ -7,12 +7,12 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from roster_commitment import commitment
+from roster_commitment import bonded_founder, commitment
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCKERFILE = """FROM silt-sdk-toolchain:snapshot-20261123 AS builder
 WORKDIR /src
-ENV CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 OPENSSL_NO_VENDOR=1 OPENSSL_STATIC=0 CARGO_BUILD_JOBS=4
+ENV CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=/target SOURCE_DATE_EPOCH=0 OPENSSL_NO_VENDOR=0 OPENSSL_STATIC=1 CARGO_BUILD_JOBS=4
 COPY substrate ./substrate
 COPY wasm.sh /src/wasm.sh
 COPY fork.scale /src/fork.scale
@@ -47,12 +47,13 @@ def main():
     parser.add_argument("--parent-height", type=int, required=True)
     for name in ("predecessor-wasm", "roster", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
-    parser.add_argument("--successor-version", type=int, choices=(40,41,42), default=40)
+    parser.add_argument("--successor-version", type=int, choices=(40,41,42,44,45), default=40)
     args = parser.parse_args()
     if not 0 < args.parent_height < 400000 or args.output.exists():
         parser.error("supply a mined PoW parent and a new output directory")
     code_hash = hashlib.sha256(args.predecessor_wasm.read_bytes()).digest()
-    roster = bytes.fromhex(commitment(json.loads(args.roster.read_text())))
+    charter = bonded_founder if args.successor_version in (44,45) else commitment
+    roster = bytes.fromhex(charter(json.loads(args.roster.read_text())))
     record = (
         args.genesis
         + args.parent_height.to_bytes(4, "little")

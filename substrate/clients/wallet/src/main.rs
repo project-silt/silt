@@ -1,6 +1,8 @@
 //! Offline holder commands. JSON enters on stdin; no command connects to a node.
 mod keys;
 #[cfg(feature = "private-scp")]
+mod validator_signer;
+#[cfg(feature = "private-scp")]
 mod scp;
 mod stewards;
 mod work;
@@ -203,10 +205,16 @@ fn envelope(account: Account, genesis: [u8; 32], tx: SignedTx) -> Value {
 }
 fn run(args: Vec<String>) -> Result<Value> {
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        #[cfg(feature = "private-scp")]
+        ["scp-sign-encrypted", path, journal] => validator_signer::sign(path, Path::new(journal), input()?),
         ["keygen", path] | ["keygen-session", path] => keygen(Path::new(path)),
         ["keygen-encrypted", path] => {
             let req: PasswordInput = limited_input(32768)?;
             keys::create_encrypted(Path::new(path), &zeroize::Zeroizing::new(req.password))
+        }
+        ["export-ml-public", path] => {
+            let req: PasswordInput = limited_input(32768)?;
+            keys::export_public(path, &zeroize::Zeroizing::new(req.password))
         }
         ["protect-legacy", source, destination] => {
             let req: PasswordInput = input()?;
@@ -218,6 +226,18 @@ fn run(args: Vec<String>) -> Result<Value> {
         }
         #[cfg(feature = "private-scp-native")]
         ["verify-scp-transition", trust] => scp::verify_transition(trust, limited_input(2 * 1024 * 1024)?),
+        #[cfg(feature = "private-scp-bonded")]
+        ["verify-scp-bonded-history", trust, height] => scp::bonded_history::verify(trust, height.parse()?, std::io::stdin().lock()),
+        #[cfg(feature = "private-scp-bonded")]
+        ["scp-bonded-account-keys", account] => Ok(scp::bonded_history::keys(public_account(account)?, false)),
+        #[cfg(feature = "private-scp-bonded")]
+        ["verify-scp-bonded-account-state", block, account] => scp::bonded_history::account_rows(block, public_account(account)?, limited_input(4 * 1024 * 1024)?, false),
+        #[cfg(feature = "private-scp-rotation")]
+        ["scp-rotation-account-keys", account] => Ok(scp::bonded_history::keys(public_account(account)?, true)),
+        #[cfg(feature = "private-scp-rotation")]
+        ["verify-scp-rotation-account-state", block, account] => scp::bonded_history::account_rows(block, public_account(account)?, limited_input(4 * 1024 * 1024)?, true),
+        #[cfg(feature = "private-scp-bonded")]
+        ["scp-bonded-roster-key"] => Ok(json!(format!("0x{}", hex::encode(silt_runtime::sdk::scp::bonded::roster_storage_key())))),
         #[cfg(feature = "private-scp")]
         ["verify-scp-history", trust, height] => scp::verify_history(trust, height.parse()?, std::io::stdin().lock()),
         #[cfg(feature = "private-scp-native")]

@@ -1,0 +1,29 @@
+{
+  "scope": "private synthetic v45 archive with disposable encrypted validator key",
+  "encryptedSignerIntegration": {
+    "startingHeight": 400039,
+    "finalHeight": 400041,
+    "result": "passed"
+  },
+  "nodeCrashRecovery": {
+    "result": "restart command and child cleanup verified with controlled process harness",
+    "productionNodeRestartEndToEnd": false
+  },
+  "productionArchiveBridge": {
+    "sourceThrough": 61233,
+    "bridgeBlock": 61234,
+    "verifiedThrough": 61235,
+    "runtime": "silt-pq",
+    "specVersion": 45,
+    "result": "passed"
+  },
+  "productionTerminalBoundary": {
+    "result": "not run",
+    "reason": "the available mainnet archive ends at 61233; advancing the isolated copy to 400000 by real PoW ran at under one block per second and would take multiple days",
+    "attemptedFromHeight": 61235,
+    "stoppedAtHeight": 61290,
+    "observedRateBlocksPerSecond": 0.55,
+    "estimatedRemainingTimeAtObservedRate": "about 7 days"
+  },
+  "liveMainnetChanged": false
+}

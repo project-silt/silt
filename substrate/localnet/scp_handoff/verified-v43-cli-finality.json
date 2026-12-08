@@ -1,0 +1,154 @@
+{
+  "verifiedFinality": {
+    "block": "0xd7a15eb891fd8750b9e915ec3c9e20916512793f099c3fc42474c748e7fcd506",
+    "certificatesChecked": 9,
+    "genesis": "0ef6790bcb539b861cfe7246a04753950755e770df43ee9c6eb4be6e9cd5d680",
+    "height": 400009,
+    "stateRoot": "0xd3e7f7cd2d492b6092df9eba38d275841d7f566c4b214c713ae00cce2aa5fac5",
+    "account": {
+      "id": "3946c437dd0dff48d10da8ccaa3b916f59ddf3e9d4b23bd4382e4ed92fcc109f",
+      "freeGrains": 5900000,
+      "bondedAt": 400002,
+      "nextHeight": 400010,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400009,
+      "voteHeight": 400008,
+      "grossVoteRewardGrains": 2500000
+    }
+  },
+  "lastAccountStatus": {
+    "nextHeight": 400010,
+    "eligibleAccounts": 100,
+    "requiredVotes": 67,
+    "accountEligible": true,
+    "paidAt": 400009,
+    "voteHeight": 400008,
+    "grossVoteRewardGrains": 2500000
+  },
+  "archivedAccountSnapshots": [
+    {
+      "height": 400001,
+      "phase": "enroll",
+      "verifiedBondHeight": null,
+      "verifiedFreeGrains": 10001000000,
+      "nextHeight": 400002,
+      "eligibleAccounts": 1,
+      "requiredVotes": 1,
+      "accountEligible": false
+    },
+    {
+      "height": 400002,
+      "phase": "enroll",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 900000,
+      "nextHeight": 400003,
+      "eligibleAccounts": 1,
+      "requiredVotes": 1,
+      "accountEligible": false,
+      "paidAt": 400002,
+      "voteHeight": 400001,
+      "grossVoteRewardGrains": 0
+    },
+    {
+      "height": 400003,
+      "phase": "qualify",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 900000,
+      "nextHeight": 400004,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400003,
+      "voteHeight": 400002,
+      "grossVoteRewardGrains": 0
+    },
+    {
+      "height": 400004,
+      "phase": "vote",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 900000,
+      "nextHeight": 400005,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400004,
+      "voteHeight": 400003,
+      "grossVoteRewardGrains": 0
+    },
+    {
+      "height": 400005,
+      "phase": "offline",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 3400000,
+      "nextHeight": 400006,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400005,
+      "voteHeight": 400004,
+      "grossVoteRewardGrains": 2500000
+    },
+    {
+      "height": 400006,
+      "phase": "age-out",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 3400000,
+      "nextHeight": 400007,
+      "eligibleAccounts": 99,
+      "requiredVotes": 67,
+      "accountEligible": false,
+      "paidAt": 400006,
+      "voteHeight": 400005,
+      "grossVoteRewardGrains": 0
+    },
+    {
+      "height": 400007,
+      "phase": "check-in",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 3400000,
+      "nextHeight": 400008,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400007,
+      "voteHeight": 400006,
+      "grossVoteRewardGrains": 0
+    },
+    {
+      "height": 400008,
+      "phase": "rejoined",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 3400000,
+      "nextHeight": 400009,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400008,
+      "voteHeight": 400007,
+      "grossVoteRewardGrains": 0
+    },
+    {
+      "height": 400009,
+      "phase": "settle",
+      "verifiedBondHeight": 400002,
+      "verifiedFreeGrains": 5900000,
+      "nextHeight": 400010,
+      "eligibleAccounts": 100,
+      "requiredVotes": 67,
+      "accountEligible": true,
+      "paidAt": 400009,
+      "voteHeight": 400008,
+      "grossVoteRewardGrains": 2500000
+    }
+  ],
+  "scope": "Private v43 archive replay of nine existing blocks. Each account snapshot was checked against its certified state root through the checkout CLI and compared with the prior two-host test. No new transactions were submitted.",
+  "rejected": {
+    "wrongParent": "broken bonded SCP ancestry",
+    "substitutedRosterWitness": "read proof block or size is invalid",
+    "emptyTrieProof": "invalid state trie proof: Invalid execution proof",
+    "underThreshold": "insufficient final votes",
+    "certificateFromDifferentHeight": "invalid ML-DSA-65 signature"
+  }
+}

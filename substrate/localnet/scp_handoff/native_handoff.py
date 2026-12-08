@@ -131,6 +131,8 @@ def private_run(args, work):
     signer_pk = json.loads(call([args.signer, "-handoff-new-seed", signer_seed]))[
         "publicKey"
     ]
+    if args.bonded_sdk_host or args.unattended_founder_engine:
+        private_seed.write_bytes(bytes.fromhex(signer_seed.read_text().strip()))
     authority = {"threshold": 1, "publicKeys": {"founder": signer_pk}}
     rosters = {}
     if args.mesh_binary:
@@ -285,11 +287,13 @@ def private_run(args, work):
         (work / "raw.json").write_text(spec)
         if args.paged_attendance:
             call(["node", Path(__file__).with_name("paged_fixture.mjs"), "setup", work / "page-accounts"])
+        if args.bonded_sdk_host:
+            call(["node", Path(__file__).with_name("bonded_keys.mjs"), "setup", work])
         seeded = fixture(
             "/lab/raw.json",
             "/lab/node/chains/silt-sdk-testnet/paritydb/full",
             identity["account"],
-            *(["/lab/page-accounts/accounts.json"] if args.paged_attendance else []),
+            *(["/lab/page-accounts/accounts.json"] if args.paged_attendance or args.bonded_sdk_host else []),
         )
         genesis = seeded["genesis"]
         save(out / "checkpoint.json", seeded)
@@ -312,10 +316,17 @@ def private_run(args, work):
         assert rpc("chain_getBlockHash", 400001) is None
         waited = time.monotonic() - started
         rpc_version = rpc("state_getRuntimeVersion", terminal)["specVersion"]
-        stop()
         anchor = {"genesis": genesis[2:], "terminal": terminal[2:], **authority}
         save(out / "anchor.json", anchor)
-        save(work / "anchor.json", anchor)
+        if args.unattended_founder_engine:
+            from terminal_checkpoint import resolve
+            assert resolve(rpc, genesis, authority, work / "anchor.json") == anchor
+        else:
+            save(work / "anchor.json", anchor)
+        stop()
+        if args.bonded_replica:
+            from bonded_sdk import prepare_replica
+            prepare_replica(args,work,cleanup)
         if args.independent_clients:
             from native_observers import PrivateObservers
 
@@ -332,6 +343,18 @@ def private_run(args, work):
         start(
             "--private-scp-anchor", "/lab/anchor.json", "--mine-to", identity["address"]
         )
+        if args.unattended_founder_engine:
+            from founder_rehearsal import exercise
+            exercise(args, node, work, out, rpc, start, stop)
+            return
+        if args.bonded_cutoff:
+            from bonded_cutoff_sdk import run
+            run(args, work, out, genesis, terminal, rpc, inside, authority, observers)
+            return
+        if args.bonded_sdk_host:
+            from bonded_sdk import run_bonded_sdk
+            run_bonded_sdk(args,work,out,genesis,terminal,rpc,inside,authority,identity)
+            return
         if args.paged_attendance:
             from paged_rehearsal import run_paged
             run_paged(args, out, work, rosters[400002][0], genesis, terminal, start, stop, inside, rpc, observers)
@@ -684,6 +707,13 @@ if __name__ == "__main__":
     )
     for flag in ("bin", "wasm", "signer", "output"):
         p.add_argument("--" + flag, type=Path, required=True)
+    p.add_argument("--bonded-sdk-host",type=Path,help="disposable v43 SCP signer for this host")
+    p.add_argument("--unattended-founder-engine",type=Path,help="run a separately supervised private singleton validator")
+    p.add_argument("--rotation-wallet",type=Path,help="v45 wallet for a private founding key replacement")
+    p.add_argument("--founder-recovery-signer", type=Path, help="Linux signer for a mid-slot founding recovery on private v44")
+    p.add_argument("--bonded-cutoff", nargs="?", const="wide", choices=("wide", "founding"), help="exercise private v44 reward and roster rules")
+    p.add_argument("--bonded-replica",action="store_true",help="run the private SDK replica next to the remote signer")
+    p.add_argument("--bonded-peer",help="optional remote SSH alias and private signer path (alias:/absolute/path)")
     p.add_argument("--paged-attendance", action="store_true", help="exercise the private v42 65-wallet attendance protocol")
     p.add_argument("--autonomous", action="store_true", help="exercise four autonomous private operators and a local outage")
     p.add_argument("--repeat-rotations", action="store_true", help="change quorums and replace all signing keys across three consecutive heights")
@@ -699,6 +729,12 @@ if __name__ == "__main__":
     p.add_argument("--capture-metadata", action="store_true", help="capture SCALE v15 metadata at the certified tip")
     p.add_argument("--image", default="silt-sdk:private-pq-v37")
     args = p.parse_args()
+    if args.founder_recovery_signer and args.bonded_cutoff != "founding":
+        p.error("--founder-recovery-signer requires --bonded-cutoff founding")
+    if args.bonded_cutoff and (not args.bonded_sdk_host or not args.independent_clients or args.bonded_peer or args.mesh_binary):
+        p.error("the cutoff fixture uses a local bonded signer and independent SDK clients")
+    if args.bonded_replica and not (args.bonded_peer and args.bonded_sdk_host):
+        p.error("a distributed SDK rehearsal requires both signer paths")
     if args.attendance_load and (not args.paged_attendance or args.autonomous):
         p.error("--attendance-load requires the controlled --paged-attendance fixture")
     if (args.autonomous or args.paged_attendance) and (not args.independent_clients or not args.mesh_binary or args.distributed_production or args.subnet_wallet or args.repeat_rotations):

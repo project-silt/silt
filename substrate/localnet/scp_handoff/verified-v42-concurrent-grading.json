@@ -1,0 +1,296 @@
+{
+  "scope": "Five private Silt fixtures on one physical host, using fresh private genesis blocks. The independent stock Bittensor jobs were excluded to keep the workload PQ.",
+  "runtime": 42,
+  "genesis": "0x6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+  "quorum": "3/4",
+  "wasmSha256": "4f44694296804653b5e698c6ec9ffe5ba89f250649a42dc4577d265d0ef35f93",
+  "signerSha256": "239daaf1cb82c83d653368c40e040a507e6ab4b1f8b927f7da13e3e1c8fc3e3c",
+  "sdkNodeSha256": "468032b774dbcf5b310ccb3e76279610100957d0edd1d274149a0481dcf96cf4",
+  "cliSha256": "2d72dfae5398c930f6ed9fb741bc09d96cde5614a72c183a95c309f28faceb63",
+  "rpcCertificateSha256": "4ab53de7aa03c14577afab34ca6d82eac41541375292f044419757a9677bda5e",
+  "transport": "TLSv1.3 / ML-DSA-65 / X25519MLKEM768",
+  "directListenerChecks": [
+    {
+      "source": "v3",
+      "remote": "v0",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v3",
+      "remote": "v0",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v0",
+      "remote": "v1",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v0",
+      "remote": "v1",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v1",
+      "remote": "v2",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v1",
+      "remote": "v2",
+      "port": 30333,
+      "errno": 111
+    },
+    {
+      "source": "v2",
+      "remote": "v3",
+      "port": 30332,
+      "errno": 111
+    },
+    {
+      "source": "v2",
+      "remote": "v3",
+      "port": 30333,
+      "errno": 111
+    }
+  ],
+  "fixtures": {
+    "grading": {
+      "flags": [
+        "--cli-aliases",
+        "--cli-partials",
+        "all"
+      ],
+      "plannedOffsetSeconds": 0,
+      "actualOffsetSeconds": 0.0,
+      "exit": 0,
+      "certifiedBlocksDuringGrading": 33,
+      "sdkNodes": 4,
+      "sdkLogs": 4,
+      "meshLogs": 20
+    },
+    "settings": {
+      "flags": [
+        "--cli-aliases"
+      ],
+      "plannedOffsetSeconds": 0,
+      "actualOffsetSeconds": 0.002,
+      "exit": 0,
+      "certifiedBlocksDuringGrading": 31,
+      "sdkNodes": 4,
+      "sdkLogs": 4,
+      "meshLogs": 20
+    },
+    "market": {
+      "flags": [
+        "--cli-partials",
+        "market-routes"
+      ],
+      "plannedOffsetSeconds": 103,
+      "actualOffsetSeconds": 103.105,
+      "exit": 0,
+      "certifiedBlocksDuringGrading": 32,
+      "sdkNodes": 4,
+      "sdkLogs": 4,
+      "meshLogs": 20
+    },
+    "operator": {
+      "flags": [
+        "--cli-partials",
+        "operator-routes"
+      ],
+      "plannedOffsetSeconds": 151,
+      "actualOffsetSeconds": 151.086,
+      "exit": 0,
+      "certifiedBlocksDuringGrading": 25,
+      "sdkNodes": 4,
+      "sdkLogs": 4,
+      "meshLogs": 20
+    },
+    "child": {
+      "flags": [
+        "--cli-aliases",
+        "--cli-partials",
+        "child-controls"
+      ],
+      "plannedOffsetSeconds": 337,
+      "actualOffsetSeconds": 337.254,
+      "exit": 0,
+      "certifiedBlocksDuringGrading": 0,
+      "sdkNodes": 4,
+      "sdkLogs": 4,
+      "meshLogs": 20
+    }
+  },
+  "validators": {
+    "v0": {
+      "lastJournalHeight": 400165,
+      "signerBoots": 1,
+      "externallyVotedAt400066": true,
+      "secondsToAdvancePast400066": 2.87,
+      "slotsWithExternalizeVoteWhileGrading": 33,
+      "healthSamplesDuringGrading": 19,
+      "healthSamples": 101,
+      "longestGapWhileGradingSeconds": 3.55,
+      "gapEndedAtHeight": 400071
+    },
+    "v1": {
+      "lastJournalHeight": 400165,
+      "signerBoots": 1,
+      "externallyVotedAt400066": true,
+      "secondsToAdvancePast400066": 2.86,
+      "slotsWithExternalizeVoteWhileGrading": 33,
+      "healthSamplesDuringGrading": 19,
+      "healthSamples": 101,
+      "longestGapWhileGradingSeconds": 3.54,
+      "gapEndedAtHeight": 400071
+    },
+    "v2": {
+      "lastJournalHeight": 400165,
+      "signerBoots": 1,
+      "externallyVotedAt400066": true,
+      "secondsToAdvancePast400066": 2.87,
+      "slotsWithExternalizeVoteWhileGrading": 33,
+      "healthSamplesDuringGrading": 19,
+      "healthSamples": 100,
+      "longestGapWhileGradingSeconds": 3.55,
+      "gapEndedAtHeight": 400071
+    },
+    "v3": {
+      "lastJournalHeight": 400165,
+      "signerBoots": 1,
+      "externallyVotedAt400066": true,
+      "secondsToAdvancePast400066": 2.87,
+      "slotsWithExternalizeVoteWhileGrading": 33,
+      "healthSamplesDuringGrading": 20,
+      "healthSamples": 100,
+      "longestGapWhileGradingSeconds": 3.57,
+      "gapEndedAtHeight": 400071
+    }
+  },
+  "incidentCheckpointQueues": [
+    {
+      "height": 400066,
+      "hash": "0xfffc94d2a2e2a254707267448832b8275d95cbc47bbd4f6d704f803dbe9f263e",
+      "parent": "0xd6b4a8212fdfb264c652c30715e6757d08386828ed67cae29d5ecb85c7821388",
+      "pending": [
+        "68d48f1a2487647bcd80d2bd27ded564a716e791d1d4f96a29d5ee9fc8da7dc0",
+        "59103887917ea8909feaf55cb6c77b64cfe0db42e82ec37625c728d59c0a4ab0"
+      ]
+    },
+    {
+      "height": 400067,
+      "hash": "0xa480238094f3d6273dc34edafd750c48363b645399cc84ca24a634c6a89fec3c",
+      "parent": "0xfffc94d2a2e2a254707267448832b8275d95cbc47bbd4f6d704f803dbe9f263e",
+      "pending": [
+        "68d48f1a2487647bcd80d2bd27ded564a716e791d1d4f96a29d5ee9fc8da7dc0",
+        "59103887917ea8909feaf55cb6c77b64cfe0db42e82ec37625c728d59c0a4ab0"
+      ]
+    }
+  ],
+  "gradeTransactions": {
+    "commit-first": {
+      "height": 400057,
+      "hash": "0x7bbad553003f72626135c80e80b902084a14ffc86f257904511f4cd75dfce44d",
+      "txId": "3886173a179b040cbc8b2e079e4fb9785d00e4e2b8e36ba0d4db5600e6025bdd",
+      "feeGrains": 100000
+    },
+    "commit-after-failure": {
+      "height": 400061,
+      "hash": "0x9458bb942e9f2ef7c143fe177770b052adf111bcf070515a2cf26daaa302d4e0",
+      "txId": "6d29ffa91bff80d64726a1e4f2a72c2306ac87eeb617527b815b3eb5dea19cdf",
+      "feeGrains": 100000
+    },
+    "reveal-first": {
+      "height": 400085,
+      "hash": "0x9b5428a0d6f1330ff2fbc7a5a8b0366f990698c8ed04304fca3f32e569bb09fd",
+      "txId": "22b1c053516db5efb718c0965bb3962a4b029b7d60d991ce06fbb31f032b6094",
+      "feeGrains": 100000
+    },
+    "reveal-corrected": {
+      "height": 400089,
+      "hash": "0xa75f8d52596eb714b0bd7eea014b1b426714db2077cb1ceb9ce0769619ba7777",
+      "txId": "f9b2780d35a78919cfc532f5ef2a0eb7f451dee8d75261af70efdd833ab07e79",
+      "feeGrains": 100000
+    }
+  },
+  "pendingCommitments": [
+    "68d48f1a2487647bcd80d2bd27ded564a716e791d1d4f96a29d5ee9fc8da7dc0",
+    "59103887917ea8909feaf55cb6c77b64cfe0db42e82ec37625c728d59c0a4ab0"
+  ],
+  "queueLengths": [
+    1,
+    2,
+    1,
+    0
+  ],
+  "badReveal": {
+    "reason": "siltcli: no finalized commitment matches this wallet and reveal file",
+    "nonceDelta": 0,
+    "feeGrains": 0
+  },
+  "verifiedBySdkNodes": 4,
+  "offlineWalletChecks": [
+    {
+      "block": "0x7bbad553003f72626135c80e80b902084a14ffc86f257904511f4cd75dfce44d",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 57,
+      "height": 400057,
+      "stateRoot": "0xb360b6cc5a41b1e51bbf85ffd8bd5b588af38573c70ad8485ac3cc2310b6422f",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    },
+    {
+      "block": "0x9458bb942e9f2ef7c143fe177770b052adf111bcf070515a2cf26daaa302d4e0",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 61,
+      "height": 400061,
+      "stateRoot": "0xe1b369cbe70c037355ecf467a83eb35a2d17a88589ffe363eeb4812be9fe7069",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    },
+    {
+      "block": "0xfffc94d2a2e2a254707267448832b8275d95cbc47bbd4f6d704f803dbe9f263e",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 66,
+      "height": 400066,
+      "stateRoot": "0xf961512b996fcfdd17f62ebfb77655cd4c4cc1a57f1d68e5df0e45d61cd52926",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    },
+    {
+      "block": "0xa480238094f3d6273dc34edafd750c48363b645399cc84ca24a634c6a89fec3c",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 67,
+      "height": 400067,
+      "stateRoot": "0x5e2c37b1e771fff131a26be0544520937bf79866ca0d753cc275b3fec5087a6d",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    },
+    {
+      "block": "0x9b5428a0d6f1330ff2fbc7a5a8b0366f990698c8ed04304fca3f32e569bb09fd",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 85,
+      "height": 400085,
+      "stateRoot": "0x6de23e31a10a3f953730b0c2210afa16133312c4c479ca58ecf6272a61560d2c",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    },
+    {
+      "block": "0xa75f8d52596eb714b0bd7eea014b1b426714db2077cb1ceb9ce0769619ba7777",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 89,
+      "height": 400089,
+      "stateRoot": "0x0c3af9786204e184c6253eaa137f52a44495634c6becf2dca6db58f630f09931",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    },
+    {
+      "block": "0x9e952fe37d05e2efb0528097d9fc024b50561e4db9216f26b514265a33d12846",
+      "genesis": "6e151e71ef34e1fbaaad789733b9a8ac149869a48331d6193ea5061908c2cd4a",
+      "headersChecked": 161,
+      "height": 400161,
+      "stateRoot": "0x87bb75ceff630d4a0adfa3e109c13173582200e16e0fecd6969fcd921290b729",
+      "terminal": "ebae0313ecb224cdb652301257e9991273c57d2f0153f144f821f856e889dce1"
+    }
+  ]
+}

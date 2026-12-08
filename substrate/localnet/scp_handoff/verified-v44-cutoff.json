@@ -1,0 +1,201 @@
+{
+  "runtime": 44,
+  "genesis": "0xee6132d009589aceba4c88a365d86c86f1d57231ec54c45632e56d7c9c3d1978",
+  "disagreementHeight": 400004,
+  "sdkDatabases": 4,
+  "physicalHosts": 1,
+  "blocks": [
+    {
+      "height": 400001,
+      "hash": "0x8ea3574ce198bec5d9f61985bf1d5f5917b0e1d7cba730cf7df02435149c34cf",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 0,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400002,
+      "hash": "0x7dc8a416d51d9408273db0c5382dcd206b13c9450d6f04f8715a0bcc20d6c364",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400003,
+      "hash": "0x2589ed2a70b2599325aba1d5091c997f533596c3c11376d9e4c9bd26792b19ad",
+      "eligible": 1,
+      "signers": 1,
+      "threshold": 1,
+      "observedFinalVotes": [
+        1,
+        0
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": null,
+      "grossGrains": null
+    },
+    {
+      "height": 400004,
+      "hash": "0xb0e826f26742cf24ffaa7087c409fbc28d24426d36add4ff530c099b5535b525",
+      "eligible": 100,
+      "signers": 100,
+      "threshold": 67,
+      "observedFinalVotes": [
+        100,
+        99
+      ],
+      "priorVotesInBody": 1,
+      "olderProofsInBody": 0,
+      "paidHeight": 400001,
+      "grossGrains": 256400000
+    },
+    {
+      "height": 400005,
+      "hash": "0x956ed070e9eae43983b972bef46ac8c20e0b975bc3db1c2dbe8e281e4c9a8fd2",
+      "eligible": 100,
+      "signers": 67,
+      "threshold": 67,
+      "observedFinalVotes": [
+        67,
+        67
+      ],
+      "priorVotesInBody": 99,
+      "olderProofsInBody": 0,
+      "paidHeight": 400002,
+      "grossGrains": 253500000
+    },
+    {
+      "height": 400006,
+      "hash": "0xb8da1562cf6437603caf0545bbbacd45e21bc6ac8dda329f046197e47b5889c4",
+      "eligible": 100,
+      "signers": 67,
+      "threshold": 67,
+      "observedFinalVotes": [
+        67,
+        67
+      ],
+      "priorVotesInBody": 67,
+      "olderProofsInBody": 1,
+      "paidHeight": 400003,
+      "grossGrains": 250000000
+    },
+    {
+      "height": 400007,
+      "hash": "0x18cef3ef830c463f4a1593c4d07fefb49f17cdcf9df15cd07e947c7335155ec6",
+      "eligible": 100,
+      "signers": 67,
+      "threshold": 67,
+      "observedFinalVotes": [
+        67,
+        67
+      ],
+      "priorVotesInBody": 67,
+      "olderProofsInBody": 0,
+      "paidHeight": 400004,
+      "grossGrains": 250000000
+    },
+    {
+      "height": 400008,
+      "hash": "0x658a7597b01db6fcc52d329fc4830c765f1a217603de5b2eb532844660b99819",
+      "eligible": 67,
+      "signers": 67,
+      "threshold": 45,
+      "observedFinalVotes": [
+        67,
+        67
+      ],
+      "priorVotesInBody": 67,
+      "olderProofsInBody": 0,
+      "paidHeight": 400005,
+      "grossGrains": 250000000
+    }
+  ],
+  "refusals": {
+    "alreadyIncluded": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "duplicateSupplement": "Extrinsic is not valid: Invalid(BadMandatory)",
+    "wrongHeight": "Extrinsic is not valid: Invalid(BadMandatory)"
+  },
+  "scope": "Fresh private v44 network. One physical host; separate SDK databases and two signer processes, with test-coordinated message delivery. The original v43 archive remains separate.",
+  "binariesSha256": {
+    "successor.wasm": "6b18508a79ccc87e79dce080c775a7ac42c7020d9637d2040f91ebf7d40a2c66",
+    "silt-sdk-node": "639f96788dafd53fe7daf1269150934b55ed4bd1778f8d61614a970d11a80e47",
+    "host-signer": "0d94681bb3103dcf62d1abbb099b5d5a6c1a406ba1deb1e802df2f9c2db0c76e"
+  },
+  "audit": {
+    "heights": [
+      {
+        "height": 400001,
+        "supplyGrains": 100000250000000,
+        "currentEscrowGrains": 256400000,
+        "delayedEscrowGrains": 0
+      },
+      {
+        "height": 400002,
+        "supplyGrains": 100000500000000,
+        "currentEscrowGrains": 253500000,
+        "delayedEscrowGrains": 256400000
+      },
+      {
+        "height": 400003,
+        "supplyGrains": 100000750000000,
+        "currentEscrowGrains": 250000000,
+        "delayedEscrowGrains": 509900000
+      },
+      {
+        "height": 400004,
+        "supplyGrains": 100001000000000,
+        "currentEscrowGrains": 250000000,
+        "delayedEscrowGrains": 503500000
+      },
+      {
+        "height": 400005,
+        "supplyGrains": 100001250000000,
+        "currentEscrowGrains": 250000000,
+        "delayedEscrowGrains": 500000000
+      },
+      {
+        "height": 400006,
+        "supplyGrains": 100001500000000,
+        "currentEscrowGrains": 250000000,
+        "delayedEscrowGrains": 500000000
+      },
+      {
+        "height": 400007,
+        "supplyGrains": 100001750000000,
+        "currentEscrowGrains": 250000000,
+        "delayedEscrowGrains": 500000000,
+        "balancesChecked": 100,
+        "recipients": 100,
+        "rewardGrains": 250000000,
+        "supplementalVoterRewardGrains": 2500000
+      },
+      {
+        "height": 400008,
+        "supplyGrains": 100002000000000,
+        "currentEscrowGrains": 250000000,
+        "delayedEscrowGrains": 500000000,
+        "balancesChecked": 100,
+        "recipients": 67,
+        "rewardGrains": 250000000,
+        "supplementalVoterRewardGrains": 3731343
+      }
+    ],
+    "expiredProofRejectedAtHPlus3": true
+  }
+}

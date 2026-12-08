@@ -136,9 +136,22 @@ pub fn create_encrypted(path: &Path, password: &str) -> Result<Value> {
     SystemRandom::new()
         .fill(&mut seed)
         .map_err(|_| "secure randomness unavailable")?;
-    let account = Signer::from_seed(seed.as_slice().try_into()?).account();
-    seal(path, ML_MAGIC, &account, seed, password)?;
-    Ok(identity(account))
+    let signer = Signer::from_seed(seed.as_slice().try_into()?);
+    seal(path, ML_MAGIC, &signer.account(), seed, password)?;
+    Ok(public_identity(&signer))
+}
+
+fn public_identity(signer: &Signer) -> Value {
+    let mut result = identity(signer.account());
+    result["public_key"] = hex::encode(signer.public_key()).into();
+    result
+}
+
+pub fn export_public(path: &str, password: &str) -> Result<Value> {
+    with_work_seed(path, password, |seed| {
+        let signer = Signer::from_seed(seed);
+        Ok((signer.account(), public_identity(&signer)))
+    })
 }
 
 /// Rewrap a historical bearer seed without overwriting the source or an existing destination.

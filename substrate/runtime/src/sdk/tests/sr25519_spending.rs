@@ -183,7 +183,8 @@ fn quantum_genesis_rejects_valid_classical_spending_without_debiting_the_owner()
     let ledger = sr25519_account(&raw);
     ext.execute_with(|| {
         assert_eq!(&*VERSION.spec_name, if cfg!(feature = "private-scp-v39") { "silt-scp-lab" } else { "silt-pq" });
-        let expected = if cfg!(feature = "private-scp-v42") { 42 }
+        let expected = if cfg!(feature = "private-scp-v45") { 45 } else if cfg!(feature = "private-scp-v44") { 44 } else if cfg!(feature = "private-scp-v43") { 43 }
+            else if cfg!(feature = "private-scp-v42") { 42 }
             else if cfg!(feature = "private-scp-v41") { 41 }
             else if cfg!(feature = "private-scp-v40") { 40 }
             else if cfg!(feature = "private-scp-v39") { 39 }
