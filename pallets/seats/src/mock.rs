@@ -137,6 +137,8 @@ pub struct ExtBuilder {
     pub recent: u64,
     pub extra_accounts: u64,
     pub emergency: bool,
+    /// Founding seats: (owner, has a key). The key seed is `seat_seed(owner)`.
+    pub founding: Vec<(AccountId, bool)>,
 }
 
 impl Default for ExtBuilder {
@@ -152,6 +154,7 @@ impl Default for ExtBuilder {
             recent: 20,
             extra_accounts: 200,
             emergency: true,
+            founding: Vec::new(),
         }
     }
 }
@@ -191,11 +194,20 @@ impl ExtBuilder {
                 Vec::new()
             },
             initial_seats,
+            founding_seats: self
+                .founding
+                .iter()
+                .map(|(owner, keyed)| pallet_silt_seats::FoundingSeat {
+                    owner: *owner,
+                    key: if *keyed { signer_of_owner(*owner).public().public.into_inner() } else { Vec::new() },
+                })
+                .collect(),
         }
         .assimilate_storage(&mut t)
         .unwrap();
         let mut ext = sp_io::TestExternalities::new(t);
         let seats = self.seats;
+        let founding = self.founding.clone();
         ext.execute_with(|| {
             BURNED.with(|b| *b.borrow_mut() = 0);
             PARENT.with(|p| *p.borrow_mut() = H256::zero());
@@ -203,6 +215,11 @@ impl ExtBuilder {
             SEEDS.with(|s| s.borrow_mut().clear());
             for i in 1..=seats {
                 remember_seed((i - 1) as u32, 0, seat_seed(i));
+            }
+            for (j, (owner, keyed)) in founding.iter().enumerate() {
+                if *keyed {
+                    remember_seed((seats as usize + j) as u32, 0, seat_seed(*owner));
+                }
             }
             System::set_block_number(0);
         });

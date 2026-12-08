@@ -1426,10 +1426,122 @@ fn unconfigured_genesis_builds_no_seats() {
 }
 
 #[test]
-#[should_panic(expected = "genesis needs at least one initial seat")]
+#[should_panic(expected = "genesis needs at least one initial or founding seat")]
 fn configured_genesis_without_seats_fails() {
     use sp_runtime::BuildStorage;
     let cfg = crate::GenesisConfig::<Test> { epoch_length: 1_200, ..Default::default() };
     assert!(!cfg.is_unconfigured());
     let _ = cfg.build_storage();
+}
+
+// ------------------------------------------------------------------ founding seats
+
+fn bond_held(who: AccountId) -> u64 {
+    Balances::balance_on_hold(&HoldReason::SeatBond.into(), &who)
+}
+
+#[test]
+fn founding_seats_skip_probation_and_cap() {
+    let founders: Vec<(AccountId, bool)> = (101..=120).map(|o| (o, true)).collect();
+    ExtBuilder { seats: 4, founding: founders, ..Default::default() }.build().execute_with(|| {
+        // Genesis: all 24 seats eligible at once, none admitted through the queue.
+        assert_eq!(EligibleCount::<Test>::get(), 24);
+        for o in 101..=120u64 {
+            let seat = SeatOf::<Test>::get(o).unwrap();
+            assert!(status(seat).is_active());
+            assert_eq!(bond_held(o), BOND);
+        }
+        start();
+        run_to_epoch(1);
+        let cap = AdmissionCap::<Test>::get();
+        let admitted_before = AdmittedThisEpoch::<Test>::get();
+        // Mid-epoch import (the v2 migration path): Active at once, cap untouched.
+        for o in 150..160u64 {
+            let seat = SiltSeats::import_founding_seat(o, Some(signer_of_owner(o).public()), 7).unwrap();
+            assert!(status(seat).is_active());
+            assert_eq!(Seats::<Test>::get(seat).unwrap().bonded_at, 7);
+            assert_eq!(bond_held(o), BOND);
+        }
+        assert_eq!(EligibleCount::<Test>::get(), 34);
+        assert_eq!(AdmittedThisEpoch::<Test>::get(), admitted_before);
+        assert_eq!(AdmissionCap::<Test>::get(), cap);
+        // One seat per account still holds, both ways.
+        assert_err!(SiltSeats::import_founding_seat(150, None, 7), Error::<Test>::AlreadyHasSeat);
+        let s = mk_signer("founder-again");
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(101), s.public(), pop(&s, 101)),
+            Error::<Test>::AlreadyHasSeat
+        );
+        // A key already in use cannot be imported twice.
+        assert_err!(
+            SiltSeats::import_founding_seat(170, Some(signer_of_owner(150).public()), 7),
+            Error::<Test>::KeyInUse
+        );
+        assert_eq!(bond_held(170), 0);
+        // The new seats are drawn from the next epoch on.
+        run_to_epoch(3);
+        assert!(EligibleCount::<Test>::get() >= 34);
+    });
+}
+
+#[test]
+fn keyless_founding_seat_is_skipped_until_it_registers_a_key() {
+    ExtBuilder { seats: 4, founding: vec![(101, false)], ..Default::default() }.build().execute_with(|| {
+        let seat = SeatOf::<Test>::get(101).unwrap();
+        assert!(matches!(status(seat), SeatStatus::Inactive { .. }));
+        assert_eq!(EligibleCount::<Test>::get(), 4);
+        assert_eq!(bond_held(101), BOND);
+        assert!(SeatKeys::<Test>::get(seat, 0).is_none());
+        start();
+        // Never a leader, never drawn.
+        for slot in S0 + 1..S0 + 200 {
+            assert_ne!(SiltSeats::slot_leader(slot).unwrap().0, seat);
+        }
+        run_to_epoch(2);
+        for set in 0..=CurrentSetId::<Test>::get() {
+            if let Some(c) = Committee::<Test>::get(set) {
+                assert!(c.iter().all(|(s, _)| *s != seat));
+            }
+        }
+        // It cannot check in without a key.
+        assert_err!(
+            SiltSeats::check_in(RuntimeOrigin::none(), seat, now_window(), 0, Box::new(signer_of_owner(101).sign(context::CHECK_IN, b"x"))),
+            Error::<Test>::StaleKey
+        );
+        // Register a key (proof of possession required), effective at once as generation 0.
+        let key = signer_of_owner(101);
+        let bad = mk_signer("not-101");
+        assert_err!(
+            SiltSeats::rotate_seat_key(RuntimeOrigin::signed(101), key.public(), pop(&bad, 101)),
+            Error::<Test>::BadProofOfPossession
+        );
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(101), key.public(), pop(&key, 101)));
+        assert!(events().iter().any(|e| matches!(e, Event::SeatKeyRegistered { seat: s, .. } if *s == seat)));
+        let st = Seats::<Test>::get(seat).unwrap();
+        assert_eq!((st.key_gen, st.pending_key_gen), (0, None));
+        remember_seed(seat, 0, seat_seed(101));
+        // Normal inactive rules from here: check in, queue under the cap, admitted.
+        assert_ok!(do_check_in(seat, now_window()));
+        assert!(matches!(status(seat), SeatStatus::Ready { .. }));
+        run_to_epoch_checking(3, &[seat]);
+        assert!(status(seat).is_active());
+        assert_eq!(bond_held(101), BOND);
+    });
+}
+
+#[test]
+fn many_founding_seats_draw_a_full_committee_in_epoch_0() {
+    let founders: Vec<(AccountId, bool)> = (2..=181).map(|o| (o, true)).collect();
+    ExtBuilder { seats: 1, committee: 150, founding: founders, ..Default::default() }.build().execute_with(|| {
+        assert_eq!(EligibleCount::<Test>::get(), 181);
+        assert_eq!(Committee::<Test>::get(0).unwrap().len(), 150);
+        start();
+        assert_eq!(AdmittedThisEpoch::<Test>::get(), 0);
+    });
+}
+
+#[test]
+#[should_panic(expected = "at least one initial or founding seat with a key")]
+fn genesis_with_only_keyless_founders_panics() {
+    ExtBuilder { seats: 0, founding: vec![(5, false)], ..Default::default() }.build();
 }

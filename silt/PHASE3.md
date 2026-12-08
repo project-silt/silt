@@ -323,6 +323,37 @@ At the first block of each epoch `e` (the first block whose slot is in `e`):
 - Committees store `(SeatId, key_gen)`, so a set in flight keeps using the key it was drawn
   with.
 
+### 3.8 Founding seats (DESIGN.md, "Founding seats", Lee, Dec 8; added during the build)
+
+- `pallet_silt_seats::Pallet::import_founding_seat(owner, key: Option<ConsensusKey>,
+  bonded_at) -> Result<SeatId, DispatchError>`. This is the one path for genesis and for the
+  later v2 migration. It holds `SeatBond` under `HoldReason::SeatBond`; the migration must
+  release the v46 hold first. It rejects a second live seat for the account
+  (`AlreadyHasSeat`), and a key that is in use, banned or malformed.
+- **With a key:** `Active` at once and appended to `Eligible`. No probation. Not counted in
+  `AdmittedThisEpoch`, and `AdmissionCap` is untouched. The key becomes generation 0. There is
+  no proof of possession: genesis keys are chosen by the chain's creator, and imported v46
+  keys were proven on the old chain.
+- **Without a key:** `Inactive { since_epoch: current }`, no `SeatKeys` entry. It can never
+  lead or be drawn (only `Active` seats are in `Eligible`), and it cannot check in
+  (`StaleKey`). `rotate_seat_key` on a keyless seat registers its first key at once, as
+  generation 0, with a proof of possession (event `SeatKeyRegistered`). After that the normal
+  inactive rules apply: check in, queue, and be admitted under the cap. The bond stays
+  throughout.
+- Genesis: `founding_seats: [{ owner, key }]` (`key` is hex, or empty / omitted for no key),
+  next to `initialSeats`. Genesis needs at least one initial or founding seat with a key. The
+  epoch-0 committee is drawn after all of them, so many founding seats give a full committee
+  from block 1.
+- Event `FoundingSeatImported { seat, owner, key_hash: Option<KeyHash> }`.
+- **Deferred to the migration phase:** the actual v46 → v2 import. That means reading
+  `ScpBondedAt` and `BondScpParticipation` (and each account's scheduled v46 ML-DSA-65 voting
+  key) from old mainnet state, releasing the v46 hold, and calling `import_founding_seat` for
+  each bond. Phase 3 provides only the pallet path and its tests.
+- The built-in local chains keep `initialSeats` (already Active from genesis), so they did not
+  need changing.
+- Why: see `pallets/seats/README.md` ("Founding seats"). A small starting set would make a tiny,
+  cheap-to-capture committee, and the growth cap would take about a day to reach 150 seats.
+
 ## 4. Block production (Silt slots)
 
 ### 4.1 Leader selection
