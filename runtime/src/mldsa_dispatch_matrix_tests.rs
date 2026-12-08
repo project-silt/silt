@@ -380,7 +380,8 @@ fn every_metadata_call_has_explicit_envelope_and_dispatch_coverage() {
         unresolved.is_empty(),
         "unresolved call fixtures: {unresolved:?}"
     );
-    assert!(covered > 300, "unexpectedly incomplete runtime metadata");
+    // Silt phase 2 removed the pool-priced staking, dissolution and swap calls (296 left).
+    assert!(covered > 290, "unexpectedly incomplete runtime metadata");
     assert!(registration_deposit_setter_covered);
     assert!(registration_deposit_guard_covered);
 }

@@ -43,7 +43,6 @@ where
             > as BlockT>::Hash,
         > + 'static,
 {
-    use pallet_subtensor_swap_rpc::{Swap, SwapRpcApiServer};
     use pallet_transaction_payment_rpc::{TransactionPayment, TransactionPaymentApiServer};
     use sc_consensus_manual_seal::rpc::{ManualSeal, ManualSealApiServer};
     use substrate_frame_rpc_system::{System, SystemApiServer};
@@ -59,8 +58,7 @@ where
     // Custom RPC methods for Paratensor
     module.merge(SubtensorCustom::new(client.clone()).into_rpc())?;
 
-    // Swap RPC
-    module.merge(Swap::new(client.clone()).into_rpc())?;
+    // Silt: phase-2 swap RPC removed with the swap pallet.
 
     module.merge(System::new(client.clone(), pool.clone()).into_rpc())?;
     module.merge(TransactionPayment::new(client.clone()).into_rpc())?;

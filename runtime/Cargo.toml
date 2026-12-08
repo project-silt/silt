@@ -31,10 +31,8 @@ pallet-aura = { workspace = true }
 pallet-alpha-assets = { workspace = true }
 pallet-balances = { workspace = true }
 pallet-subtensor = { workspace = true }
-pallet-subtensor-swap = { workspace = true }
-pallet-subtensor-swap-runtime-api = { workspace = true }
 substrate-fixed = { workspace = true }
-subtensor-swap-interface = { workspace = true }
+silt-market-interface = { workspace = true }
 subtensor-transaction-fee = { workspace = true }
 frame-support = { workspace = true }
 pallet-grandpa = { workspace = true }
@@ -240,9 +238,7 @@ std = [
 	"sp-consensus-grandpa/std",
 	"sp-consensus-slots/std",
 	"substrate-fixed/std",
-	"pallet-subtensor-swap/std",
-	"pallet-subtensor-swap-runtime-api/std",
-	"subtensor-swap-interface/std",
+	"silt-market-interface/std",
 	"pallet-contracts/std",
 	"subtensor-chain-extensions/std",
 	"pallet-shield/std",
@@ -283,7 +279,6 @@ runtime-benchmarks = [
 
 	"pallet-drand/runtime-benchmarks",
 	"pallet-transaction-payment/runtime-benchmarks",
-	"pallet-subtensor-swap/runtime-benchmarks",
 
 	# Smart Tx fees pallet
 	"subtensor-transaction-fee/runtime-benchmarks",
@@ -291,7 +286,7 @@ runtime-benchmarks = [
 
 	"subtensor-runtime-common/runtime-benchmarks",
 	"subtensor-chain-extensions/runtime-benchmarks",
-	"subtensor-swap-interface/runtime-benchmarks",
+	"silt-market-interface/runtime-benchmarks",
 ]
 try-runtime = [
 	"pallet-hashed-accounts/try-runtime",

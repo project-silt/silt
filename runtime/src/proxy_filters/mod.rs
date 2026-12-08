@@ -77,7 +77,6 @@ type NonTransferAllowed = (
     BurnedRegistrationCalls,
     FaucetCalls,
     HotkeySwapCalls,
-    CriticalNetworkCalls,
     ChildKeyCalls,
     SubnetIdentityCalls,
     SubnetActivationCalls,
@@ -96,7 +95,6 @@ type NonFungibleAllowed = (
     AdminAll,
     PowRegistrationCalls,
     FaucetCalls,
-    CriticalNetworkCalls,
     ChildKeyCalls,
     SubnetIdentityCalls,
     SubnetActivationCalls,
@@ -106,7 +104,7 @@ type NonFungibleAllowed = (
 );
 
 /// `NonCritical`: day-to-day operations including value movement, but no sudo,
-/// network dissolution, burned registration, coldkey swaps,
+/// burned registration, coldkey swaps,
 /// Multisig wrappers, `store_encrypted`, owner-key rotation,
 /// protected-account creation, or gamma spending (only `Any`).
 type NonCriticalAllowed = (
@@ -459,11 +457,10 @@ mod tests {
         let hotkey = AccountId::new([7; 32]);
         let netuid = NetUid::from(1);
         let value_calls = [
-            RuntimeCall::SubtensorModule(pallet_subtensor::Call::add_stake_burn {
+            RuntimeCall::SubtensorModule(pallet_subtensor::Call::stake_alpha {
                 hotkey: hotkey.clone(),
                 netuid,
-                amount: TaoBalance::from(1),
-                limit: None,
+                amount: AlphaBalance::from(1),
             }),
             RuntimeCall::SubtensorModule(pallet_subtensor::Call::lock_stake {
                 hotkey: hotkey.clone(),
@@ -707,8 +704,7 @@ mod tests {
 
     #[test]
     fn non_critical_is_everything_but_sudo_and_critical_ops() {
-        let denied = &(&(&group_calls::<SudoCalls>() | &group_calls::<BurnedRegistrationCalls>())
-            | &group_calls::<CriticalNetworkCalls>())
+        let denied = &(&group_calls::<SudoCalls>() | &group_calls::<BurnedRegistrationCalls>())
             | &group_calls::<ColdkeySwapCalls>();
         let denied = &denied | &group_calls::<MultisigCalls>();
         let denied = &denied | &group_calls::<GammaSpendCalls>();
@@ -925,6 +921,7 @@ mod tests {
                 "SubtensorModule::transfer_stake",
                 "SubtensorModule::transfer_stake_and_hotkey",
                 "SubtensorModule::transfer_gamma",
+                "SubtensorModule::transfer_alpha",
             ])
         );
         assert_eq!(
@@ -934,23 +931,17 @@ mod tests {
                 "Balances::transfer_allow_death",
                 "SubtensorModule::transfer_stake",
                 "SubtensorModule::transfer_stake_and_hotkey",
+                "SubtensorModule::transfer_alpha",
             ])
         );
         assert_eq!(
             allowed_calls(ProxyType::Staking),
             expected(&[
                 "SubtensorModule::add_collateral",
-                "SubtensorModule::add_stake",
-                "SubtensorModule::add_stake_limit",
-                "SubtensorModule::remove_stake",
-                "SubtensorModule::remove_stake_limit",
-                "SubtensorModule::remove_stake_full_limit",
-                "SubtensorModule::unstake_all",
+                "SubtensorModule::stake_alpha",
+                "SubtensorModule::unstake_alpha",
                 "SubtensorModule::move_stake",
-                "SubtensorModule::move_stake_limit",
                 "SubtensorModule::set_min_collateral",
-                "SubtensorModule::swap_stake",
-                "SubtensorModule::swap_stake_limit",
             ])
         );
         assert_eq!(
@@ -1054,7 +1045,6 @@ mod tests {
             FaucetCalls,
             HotkeySwapCalls,
             ColdkeySwapCalls,
-            CriticalNetworkCalls,
             ChildKeyCalls,
             GammaSpendCalls,
             GammaCreditCalls,
@@ -1076,7 +1066,6 @@ mod tests {
                 ProxyCalls,
                 SchedulerCalls,
                 PreimageCalls,
-                SwapCalls,
                 SubnetManagementCalls,
                 RootConfigCalls,
             )>();
@@ -1144,18 +1133,20 @@ mod tests {
                 dest: other.clone().into(),
                 keep_alive: false,
             }),
-            RuntimeCall::SubtensorModule(SubtensorCall::add_stake {
+            RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha {
                 hotkey: hotkey.clone(),
                 netuid,
-                amount_staked: TaoBalance::from(1),
+                amount: AlphaBalance::from(1),
             }),
-            RuntimeCall::SubtensorModule(SubtensorCall::remove_stake {
+            RuntimeCall::SubtensorModule(SubtensorCall::unstake_alpha {
                 hotkey: hotkey.clone(),
                 netuid,
-                amount_unstaked: AlphaBalance::from(1),
+                amount: AlphaBalance::from(1),
             }),
-            RuntimeCall::SubtensorModule(SubtensorCall::unstake_all {
-                hotkey: hotkey.clone(),
+            RuntimeCall::SubtensorModule(SubtensorCall::transfer_alpha {
+                dest_coldkey: other.clone(),
+                netuid,
+                amount: AlphaBalance::from(1),
             }),
             RuntimeCall::SubtensorModule(SubtensorCall::transfer_stake {
                 destination_coldkey: other.clone(),
@@ -1347,11 +1338,6 @@ mod tests {
             assert!(!allowed.contains("Proxy::announce"));
             assert!(!allowed.contains("AdminUtils::sudo_set_sn_owner_hotkey"));
         }
-        // `root_dissolve_network` leaked into NonCritical specifically.
-        assert!(
-            !allowed_calls(ProxyType::NonCritical)
-                .contains("SubtensorModule::root_dissolve_network")
-        );
     }
 
     // The SmallTransfer / SudoUncheckedSetCode metadata must carry their

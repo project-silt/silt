@@ -1,16 +1,12 @@
 //! A coldkey whose only holding is alpha stake (e.g. received via
-//! `transfer_stake`, never funded with TAO) has no provider or sufficient
-//! reference on its system account. The custom `CheckNonce` extension used to
-//! reject every fee-paying extrinsic from such a signer with
-//! `InvalidTransaction::Payment` ("Inability to pay some fees") before the
-//! transaction-fee pallet's pay-in-alpha fallback was ever consulted — locking
-//! the stake: even the `remove_stake` that would give the account TAO was
-//! rejected.
+//! `transfer_stake`, never funded with SILT) has no provider or sufficient
+//! reference on its system account.
 //!
-//! These tests reproduce that scenario end to end through the real
-//! `transfer_stake` extrinsic and assert that `CheckNonce` now admits the
-//! signer while fee validation (`ChargeTransactionPaymentWrapper`) accepts the
-//! alpha-paid fee, and that accounts with no alpha at all are still rejected.
+//! Silt phase 2: fees are paid in SILT only (there are no pools to sell alpha
+//! into), so such a coldkey cannot pay a fee until it receives SILT. `CheckNonce`
+//! still admits it (it holds on-chain value) and still keeps its nonce, so a
+//! signed extrinsic it gets included (for example a fee-less one) cannot be
+//! replayed.
 
 #![allow(
     clippy::unwrap_used,
@@ -33,7 +29,6 @@ use sp_runtime::transaction_validity::{
     InvalidTransaction, TransactionSource, TransactionValidityError,
 };
 use subtensor_runtime_common::{AccountId, AlphaBalance, NetUid, TaoBalance, Token};
-use subtensor_swap_interface::SwapHandler;
 
 fn netuid() -> NetUid {
     NetUid::from(1)
@@ -117,11 +112,11 @@ fn setup_alpha_only_coldkey() -> AlphaBalance {
     received
 }
 
-fn remove_stake_call(amount: AlphaBalance) -> RuntimeCall {
-    RuntimeCall::SubtensorModule(pallet_subtensor::Call::remove_stake {
+fn unstake_alpha_call(amount: AlphaBalance) -> RuntimeCall {
+    RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_alpha {
         hotkey: hotkey(),
         netuid: netuid(),
-        amount_unstaked: amount,
+        amount,
     })
 }
 
@@ -149,25 +144,24 @@ fn validate_check_nonce(
 }
 
 #[test]
-fn alpha_only_coldkey_can_submit_remove_stake() {
+fn alpha_only_coldkey_cannot_pay_fees_in_alpha() {
     new_test_ext().execute_with(|| {
         let received = setup_alpha_only_coldkey();
 
-        // The destination coldkey never held TAO: no system account references.
+        // The destination coldkey never held SILT: no system account references.
         let account = frame_system::Account::<Runtime>::get(alpha_only_coldkey());
         assert_eq!(account.providers, 0);
         assert_eq!(account.sufficients, 0);
 
-        let call = remove_stake_call(received);
+        let call = unstake_alpha_call(received);
 
-        // CheckNonce must admit the alpha-holding signer...
+        // CheckNonce admits the alpha-holding signer...
         assert_ok!(validate_check_nonce(alpha_only_coldkey(), &call));
 
-        // ...and fee validation accepts the transaction because the fee is
-        // payable in alpha, so the extrinsic is valid end to end.
+        // ...but the fee is SILT only, so fee validation rejects the transaction.
         let payment = ChargeTransactionPaymentWrapper::<Runtime>::new(TaoBalance::new(0));
         let info = call.get_dispatch_info();
-        assert_ok!(
+        assert_eq!(
             payment
                 .validate(
                     RuntimeOrigin::signed(alpha_only_coldkey()),
@@ -178,76 +172,18 @@ fn alpha_only_coldkey_can_submit_remove_stake() {
                     &TxBaseImplication(()),
                     TransactionSource::External,
                 )
-                .map(|_| ())
+                .map(|_| ()),
+            Err(TransactionValidityError::Invalid(
+                InvalidTransaction::Payment
+            ))
         );
-    });
-}
-
-#[test]
-fn alpha_paid_scan_fee_is_discounted_before_withdrawal() {
-    new_test_ext().execute_with(|| {
-        let received = setup_alpha_only_coldkey();
-        let call = remove_stake_call(received);
-        let info = call.get_dispatch_info();
-        let expected_fee =
-            node_subtensor_runtime::staking_fee::query_info(&call, &info, 100, false).partial_fee;
-        let full_fee = pallet_transaction_payment::Pallet::<Runtime>::compute_fee(
-            100,
-            &info,
-            TaoBalance::ZERO,
-        );
-        assert!(expected_fee < full_fee);
-        // Alpha payers are billed on the same capped fee weight as TAO payers: never
-        // more than the call's spec 459 declaration.
-        let cap = node_subtensor_runtime::staking_fee::fee_weight_cap_459(&call)
-            .expect("remove_stake is capped at its 459 weight");
-        let capped_info = frame_support::dispatch::DispatchInfo {
-            call_weight: info.call_weight.min(cap),
-            ..info
-        };
-        assert!(
-            expected_fee
-                <= pallet_transaction_payment::Pallet::<Runtime>::compute_fee(
-                    100,
-                    &capped_info,
-                    TaoBalance::ZERO,
-                )
-        );
-        let expected_alpha = pallet_subtensor_swap::Pallet::<Runtime>::get_alpha_amount_for_tao(
-            netuid(),
-            expected_fee.into(),
-        );
-
-        // Exercise charging and settlement without a stake withdrawal in the call
-        // body, so the stake delta measures only the non-refundable alpha fee.
-        let payment = ChargeTransactionPaymentWrapper::<Runtime>::new(TaoBalance::ZERO);
-        assert_ok!(payment.test_run(
-            RuntimeOrigin::signed(alpha_only_coldkey()),
-            &call,
-            &info,
-            100,
-            0,
-            |_| Ok(Default::default()),
-        ));
-        let remaining = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey(),
-            &alpha_only_coldkey(),
-            netuid(),
-        );
-        assert_eq!(received.saturating_sub(remaining), expected_alpha);
         assert_eq!(
-            Balances::free_balance(alpha_only_coldkey()),
-            TaoBalance::ZERO
-        );
-        assert!(
-            frame_system::Pallet::<Runtime>::events()
-                .iter()
-                .any(|record| matches!(
-                    &record.event,
-                    node_subtensor_runtime::RuntimeEvent::SubtensorModule(
-                        pallet_subtensor::Event::TransactionFeePaidWithAlpha { who, alpha_fee, .. }
-                    ) if who == &alpha_only_coldkey() && alpha_fee == &expected_alpha
-                ))
+            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
+                &hotkey(),
+                &alpha_only_coldkey(),
+                netuid(),
+            ),
+            received
         );
     });
 }
@@ -257,7 +193,7 @@ fn coldkey_without_tao_or_alpha_is_still_rejected() {
     new_test_ext().execute_with(|| {
         setup_alpha_only_coldkey();
 
-        let call = remove_stake_call(AlphaBalance::from(1_000_000u64));
+        let call = unstake_alpha_call(AlphaBalance::from(1_000_000u64));
         assert_eq!(
             validate_check_nonce(empty_coldkey(), &call),
             Err(TransactionValidityError::Invalid(
@@ -266,10 +202,6 @@ fn coldkey_without_tao_or_alpha_is_still_rejected() {
             "the storage-bloat guard must still reject signers with no on-chain value"
         );
     });
-}
-
-fn second_netuid() -> NetUid {
-    NetUid::from(2)
 }
 
 fn destination_coldkey() -> AccountId {
@@ -298,18 +230,16 @@ fn validate_and_prepare_nonce(
         .map(|_| ())
 }
 
-/// An alpha-only coldkey signs one cross-subnet `transfer_stake` to another coldkey. The
-/// signer's system account and nonce must survive the dispatch, so the identical signed
-/// extrinsic is rejected as stale instead of being applied again.
+/// An alpha-only coldkey signs one `transfer_stake` to another coldkey. The signer's system
+/// account and nonce must survive the dispatch, so the identical signed extrinsic is rejected
+/// as stale instead of being applied again. (Silt phase 2: stake transfers stay inside one
+/// subnet, so the transfer is no longer cross-subnet.)
 // PROTECTED_REGRESSION: alpha only coldkey cross subnet transfer is not replayable; changes require explicit human approval.
 #[test]
 fn alpha_only_coldkey_cross_subnet_transfer_is_not_replayable() {
     new_test_ext().execute_with(|| {
         let received = setup_alpha_only_coldkey();
 
-        SubtensorModule::init_new_network(second_netuid(), 0);
-        pallet_subtensor::SubnetMechanism::<Runtime>::insert(second_netuid(), 0u16);
-        pallet_subtensor::SubtokenEnabled::<Runtime>::insert(second_netuid(), true);
         let _ = SubtensorModule::create_account_if_non_existent(&destination_coldkey(), &hotkey());
         assert_eq!(account_state(&alpha_only_coldkey()), (false, 0, 0, 0));
 
@@ -318,7 +248,7 @@ fn alpha_only_coldkey_cross_subnet_transfer_is_not_replayable() {
             destination_coldkey: destination_coldkey(),
             hotkey: hotkey(),
             origin_netuid: netuid(),
-            destination_netuid: second_netuid(),
+            destination_netuid: netuid(),
             alpha_amount: chunk,
         });
 
@@ -338,7 +268,7 @@ fn alpha_only_coldkey_cross_subnet_transfer_is_not_replayable() {
             !SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
                 &hotkey(),
                 &destination_coldkey(),
-                second_netuid(),
+                netuid(),
             )
             .is_zero()
         );

@@ -21,7 +21,6 @@ use pallet_scheduler::Call as SchedulerCall;
 use pallet_shield::Call as MevShieldCall;
 use pallet_subtensor::Call as SubtensorCall;
 use pallet_subtensor_proxy::Call as ProxyCall;
-use pallet_subtensor_swap::Call as SwapCall;
 use pallet_subtensor_utility::Call as UtilityCall;
 use pallet_sudo::Call as SudoCall;
 use pallet_timestamp::Call as TimestampCall;
@@ -114,7 +113,7 @@ call_filter_group!(
     ]
 );
 
-call_filter_group!(SwapCalls, [RuntimeCall::Swap(SwapCall::set_fee_rate),]);
+// Silt: phase-2 `SwapCalls` (Swap::set_fee_rate) removed with the swap pallet.
 
 call_filter_group!(
     ContractsCalls,
@@ -302,20 +301,14 @@ call_filter_group!(
     ]
 );
 
-// Managing your own stake: add, remove, and move between hotkeys/subnets.
+// Managing your own stake: stake and unstake free alpha, and move stake between hotkeys
+// within one subnet. (Silt: the pool-priced stake calls are removed.)
 call_filter_group!(
     StakeManagementCalls,
     [
-        RuntimeCall::SubtensorModule(SubtensorCall::add_stake),
-        RuntimeCall::SubtensorModule(SubtensorCall::add_stake_limit),
-        RuntimeCall::SubtensorModule(SubtensorCall::remove_stake),
-        RuntimeCall::SubtensorModule(SubtensorCall::remove_stake_limit),
-        RuntimeCall::SubtensorModule(SubtensorCall::remove_stake_full_limit),
-        RuntimeCall::SubtensorModule(SubtensorCall::unstake_all),
+        RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha),
+        RuntimeCall::SubtensorModule(SubtensorCall::unstake_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::move_stake),
-        RuntimeCall::SubtensorModule(SubtensorCall::move_stake_limit),
-        RuntimeCall::SubtensorModule(SubtensorCall::swap_stake),
-        RuntimeCall::SubtensorModule(SubtensorCall::swap_stake_limit),
         RuntimeCall::SubtensorModule(SubtensorCall::add_collateral),
         RuntimeCall::SubtensorModule(SubtensorCall::set_min_collateral),
     ]
@@ -327,6 +320,7 @@ call_filter_group!(
     [
         RuntimeCall::SubtensorModule(SubtensorCall::transfer_stake),
         RuntimeCall::SubtensorModule(SubtensorCall::transfer_stake_and_hotkey),
+        RuntimeCall::SubtensorModule(SubtensorCall::transfer_alpha),
     ]
 );
 
@@ -402,14 +396,8 @@ call_filter_group!(
     ]
 );
 
-// Dissolving a subnet — irreversible network destruction.
-call_filter_group!(
-    CriticalNetworkCalls,
-    [
-        RuntimeCall::SubtensorModule(SubtensorCall::dissolve_network),
-        RuntimeCall::SubtensorModule(SubtensorCall::root_dissolve_network),
-    ]
-);
+// Silt: `CriticalNetworkCalls` (dissolve_network, root_dissolve_network) removed: subnets
+// are permanent.
 
 // Delegating a hotkey's work to child keys.
 call_filter_group!(
@@ -431,7 +419,6 @@ call_filter_group!(
 call_filter_group!(
     GammaCreditCalls,
     [
-        RuntimeCall::SubtensorModule(SubtensorCall::mint_gamma),
         RuntimeCall::SubtensorModule(SubtensorCall::mint_gamma_with_stake),
         RuntimeCall::SubtensorModule(SubtensorCall::move_gamma),
         RuntimeCall::SubtensorModule(SubtensorCall::deposit_gamma),
@@ -487,14 +474,12 @@ call_filter_group!(
 );
 
 // pallet-subtensor calls that spend or destroy the signer's TAO or alpha
-// without being a transfer or a stake-position change: burning stake in,
-// recycling/burning alpha, paying a network lock cost, and closing gamma
-// deposits.
+// without being a transfer or a stake-position change: recycling/burning
+// alpha, burning SILT to register a subnet, and closing gamma deposits.
 // Granted to the broad value-capable proxies, never to `NonFungible`.
 call_filter_group!(
     SubtensorValueCalls,
     [
-        RuntimeCall::SubtensorModule(SubtensorCall::add_stake_burn),
         RuntimeCall::SubtensorModule(SubtensorCall::recycle_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::burn_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::register_network),
@@ -661,18 +646,13 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_max_allowed_validators),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_max_registrations_per_block),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_owner_cut),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_network_rate_limit),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_total_issuance),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_network_immunity_period),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_network_min_lock_cost),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_limit),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_lock_reduction_interval),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_rao_recycled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_stake_threshold),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_nominator_min_required_stake),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_tx_delegate_take_rate_limit),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_min_delegate_take),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_dissolve_network_schedule_duration),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_moving_alpha),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_ema_price_halving_period),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subtoken_enabled),
@@ -742,6 +722,8 @@ call_filter_group!(SmallTransferCalls, [
         where alpha_amount < SMALL_ALPHA_TRANSFER_LIMIT,
     RuntimeCall::SubtensorModule(SubtensorCall::transfer_stake_and_hotkey)
         where alpha_amount < SMALL_ALPHA_TRANSFER_LIMIT,
+    RuntimeCall::SubtensorModule(SubtensorCall::transfer_alpha)
+        where amount < SMALL_ALPHA_TRANSFER_LIMIT,
 ]);
 
 // `SudoUncheckedSetCode`: a single sudo call, only when it wraps
@@ -776,7 +758,6 @@ pub(super) type InfraCommonCalls = (
     CommitmentsAdminCalls,
     SafeModeCalls,
     DrandCalls,
-    SwapCalls,
     MevShieldCalls,
 );
 
@@ -813,7 +794,6 @@ type SubtensorSplitCalls = (
     FaucetCalls,
     HotkeySwapCalls,
     ColdkeySwapCalls,
-    CriticalNetworkCalls,
     ChildKeyCalls,
     GammaSpendCalls,
     GammaCreditCalls,

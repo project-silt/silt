@@ -89,5 +89,9 @@ fn devnet_genesis(
         "sudo": {
             "key": Some(root_key),
         },
+        // Silt: subnet registration is open from genesis on dev chains.
+        "subtensorModule": {
+            "subnetRegistrationStartBlock": 0,
+        },
     })
 }
