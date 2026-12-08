@@ -77,33 +77,6 @@ pub(super) fn seed_gamma_deposits<T: Config>(
         .collect()
 }
 
-/// Seed a standing collateral row and keep the coldkey index in sync.
-pub(super) fn seed_miner_collateral_position<T: Config>(
-    netuid: NetUid,
-    hotkey: &T::AccountId,
-    coldkey: &T::AccountId,
-    locked: AlphaBalance,
-) {
-    MinerCollateral::<T>::insert(
-        (netuid, hotkey, coldkey),
-        MinerCollateralState {
-            locked,
-            drain_ratio: U64F64::saturating_from_num(1),
-            min_locked: AlphaBalance::ZERO,
-            earned: AlphaBalance::ZERO,
-        },
-    );
-    let aggregate = ColdkeyMinerCollateral::<T>::get(netuid, coldkey).saturating_add(locked);
-    ColdkeyMinerCollateral::<T>::insert(netuid, coldkey, aggregate);
-    ColdkeyCollateralHotkeys::<T>::mutate(netuid, coldkey, |hotkeys| {
-        if !hotkeys.contains(hotkey) {
-            hotkeys
-                .try_push(hotkey.clone())
-                .expect("benchmark collateral index within MAX_COLDKEY_COLLATERAL_HOTKEYS");
-        }
-    });
-}
-
 /// This helper funds an account with:
 /// - 2x burn fee
 /// - 100x DefaultMinStake
@@ -283,12 +256,12 @@ pub(super) fn setup_pow_registration_benchmark<T: Config>()
 /// Only the runtime-capped number of subnet epochs are made due in the measured
 /// block. Measure full-size Null epochs separately from legacy Yuma epochs;
 /// ambient subnets remain at the legacy size. `MaxEpochsPerBlock` bounds both
-/// modes. Include collateral settlement for every epoch-due miner.
+/// modes.
 pub(super) fn setup_block_step_benchmark<T: Config>(null_epochs: bool) {
     setup_block_step_benchmark_impl::<T>(null_epochs, true);
 }
 
-/// Diagnostic common case; the hook is charged using the shared/collateral case.
+/// Diagnostic common case; the hook is charged using the shared case.
 pub(super) fn setup_block_step_null_sole_owner_benchmark<T: Config>() {
     setup_block_step_benchmark_impl::<T>(true, false);
 }
@@ -463,40 +436,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
                     netuid,
                     AlphaBalance::from(VALIDATOR_ALPHA_STAKE),
                 );
-            }
-
-            // Worst case for coinbase: every incentivized miner has standing
-            // collateral that must be settled. Alternate below-floor capture
-            // (stake write into the lock) and above-floor drain (release back
-            // to free stake) so both settle branches are measured. Only seed
-            // epoch-due subnets so ambient live state stays cheap.
-            if epoch_is_due_this_block && (!null_epochs || expensive_pools) {
-                let (locked, min_locked) = if uid % 2 == 0 {
-                    (
-                        AlphaBalance::from(VALIDATOR_ALPHA_STAKE / 4),
-                        AlphaBalance::from(VALIDATOR_ALPHA_STAKE),
-                    )
-                } else {
-                    (
-                        AlphaBalance::from(VALIDATOR_ALPHA_STAKE),
-                        AlphaBalance::from(VALIDATOR_ALPHA_STAKE / 4),
-                    )
-                };
-                MinerCollateral::<T>::insert(
-                    (netuid, &hotkey, &coldkey),
-                    MinerCollateralState {
-                        locked,
-                        drain_ratio: U64F64::saturating_from_num(1),
-                        min_locked,
-                        earned: AlphaBalance::ZERO,
-                    },
-                );
-                ColdkeyMinerCollateral::<T>::insert(netuid, &coldkey, locked);
-                ColdkeyCollateralHotkeys::<T>::mutate(netuid, &coldkey, |hotkeys| {
-                    if !hotkeys.contains(&hotkey) {
-                        let _ = hotkeys.try_push(hotkey.clone());
-                    }
-                });
             }
 
             if uid < MAINNET_VALIDATORS_PER_SUBNET {

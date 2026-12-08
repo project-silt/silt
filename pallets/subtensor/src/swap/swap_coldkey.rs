@@ -932,7 +932,7 @@ impl<T: Config> Pallet<T> {
                 }
 
                 // Move stake by the coldkey's actual positions (not every subnet × every
-                // hotkey), then the per-subnet ownership, auto-stake, collateral and gamma
+                // hotkey), then the per-subnet ownership, auto-stake and gamma
                 // state.
                 Self::transfer_coldkey_positions(old_coldkey, new_coldkey)?;
                 for netuid in Self::get_all_subnet_netuids() {
@@ -943,8 +943,6 @@ impl<T: Config> Pallet<T> {
                         new_coldkey,
                         import_source_preferences,
                     );
-                    // Stake has moved; migrate the bond so unstake guards stay attached.
-                    Self::transfer_coldkey_miner_collateral(netuid, old_coldkey, new_coldkey)?;
                     Self::transfer_coldkey_gamma_deposits(netuid, old_coldkey, new_coldkey)?;
                     Self::transfer_last_hotkey_swap_on_netuid(netuid, old_coldkey, new_coldkey);
                     // Silt: free alpha follows the coldkey.

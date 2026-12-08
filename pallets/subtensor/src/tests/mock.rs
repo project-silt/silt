@@ -1246,7 +1246,7 @@ pub fn unstake_and_sell(
 }
 
 /// Replaces the removed `unstake_all`: unstake every position of the signer on `hotkey` and
-/// sell it at price 1. Positions that cannot be unstaked (locks, collateral) stay.
+/// sell it at price 1. Positions that cannot be unstaked (locks) stay.
 #[allow(dead_code)]
 pub fn unstake_all_for_test(origin: RuntimeOrigin, hotkey: U256) -> DispatchResult {
     let coldkey = frame_system::ensure_signed(origin)?;
@@ -1286,8 +1286,8 @@ pub fn stake_into_subnet_for_test(
     })
 }
 
-/// Replaces the removed internal `unstake_from_subnet`: unstake (with the lock and
-/// collateral checks) and sell at price 1. Returns the SILT received.
+/// Replaces the removed internal `unstake_from_subnet`: unstake (with the lock
+/// checks) and sell at price 1. Returns the SILT received.
 #[allow(dead_code)]
 pub fn unstake_from_subnet_for_test(
     hotkey: &U256,

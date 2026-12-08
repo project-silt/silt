@@ -41,8 +41,8 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Weight a single-subnet swap refused by [`Self::check_swap_hotkey`] is charged: the
-    /// pre-checks read the subnet, the owners (twice each), the new hotkey's account, one
-    /// collateral row and one membership row (eight reads at most), and for root the
+    /// pre-checks read the subnet, the owners (twice each), the new hotkey's account and
+    /// one membership row (seven reads at most), and for root the
     /// root stake — a fixed set of single reads priced at twenty. Nothing is written
     /// before they pass, so a refused
     /// swap does not pay the benchmarked stake-moving envelope. All-subnet refusals are
@@ -130,27 +130,27 @@ impl<T: Config> Pallet<T> {
         // the subnet list and the new hotkey's membership prefix, neither bounded by a
         // stored count, so their meter is not provably complete: that refusal keeps the
         // declaration.
-        let weight = Self::check_swap_hotkey(&coldkey, old_hotkey, new_hotkey, netuid, keep_stake)
-            .map_err(|error| match netuid {
-                Some(_) => Self::fail_with_weight(
-                    error,
-                    Self::swap_hotkey_precheck_weight(old_hotkey, &netuid),
-                ),
-                None => error.into(),
+        let weight =
+            Self::check_swap_hotkey(&coldkey, old_hotkey, new_hotkey, netuid).map_err(|error| {
+                match netuid {
+                    Some(_) => Self::fail_with_weight(
+                        error,
+                        Self::swap_hotkey_precheck_weight(old_hotkey, &netuid),
+                    ),
+                    None => error.into(),
+                }
             })?;
 
         Self::execute_swap_hotkey(&coldkey, old_hotkey, new_hotkey, netuid, keep_stake, weight)
     }
 
     /// The read-only preconditions of a hotkey swap: subnet existence, ownership of both
-    /// keys, distinct keys, the `keep_stake` collateral rule, the new hotkey's registration
-    /// and (on a root-touching swap) its clean root state. Returns the reads accrued so far.
+    /// keys, distinct keys, the new hotkey's registration and (on a root-touching swap) its clean root state. Returns the reads accrued so far.
     fn check_swap_hotkey(
         coldkey: &T::AccountId,
         old_hotkey: &T::AccountId,
         new_hotkey: &T::AccountId,
         netuid: Option<NetUid>,
-        keep_stake: bool,
     ) -> Result<Weight, DispatchError> {
         let coldkey = coldkey.clone();
         Self::ensure_hotkey_owner_policy(&coldkey, new_hotkey)?;
@@ -189,21 +189,6 @@ impl<T: Config> Pallet<T> {
 
         // 5. Ensure the new hotkey is different from the old one
         ensure!(old_hotkey != new_hotkey, Error::<T>::NewHotKeyIsSameWithOld);
-
-        // 5.1 Bonded actors may rename (`keep_stake=false` migrates collateral
-        // with the UID; lineage maps track the alias). `keep_stake` would leave
-        // the lock on the old hotkey while the UID moves — reject that split.
-        if keep_stake {
-            ensure!(
-                !Self::has_miner_collateral(old_hotkey, &coldkey, netuid),
-                Error::<T>::KeepStakeBlockedByCollateral
-            );
-            weight.saturating_accrue(match netuid {
-                Some(_) => T::DbWeight::get().reads(1),
-                None => T::DbWeight::get()
-                    .reads(Self::get_all_subnet_netuids().len().saturating_mul(1) as u64),
-            });
-        }
 
         match netuid {
             // 8. Ensure the hotkey is not registered on the network before, if netuid is provided
@@ -275,31 +260,6 @@ impl<T: Config> Pallet<T> {
             }
         }
 
-        // Preflight collateral-index capacity before charging or writing so a
-        // full-cap / unindexed legacy row cannot fail mid-swap. The mutation
-        // body below is also transactional for any other fallible path.
-        if !keep_stake {
-            weight.saturating_accrue(match netuid {
-                Some(_) => T::DbWeight::get().reads(2),
-                None => T::DbWeight::get()
-                    .reads(Self::get_all_subnet_netuids().len().saturating_mul(2) as u64),
-            });
-            // A single-subnet refusal here is charged additively: the pre-check figure
-            // (which covers the reads the pre-checks do not meter) plus everything accrued
-            // since — the position scan and the collateral reads. An all-subnet refusal
-            // keeps the declaration
-            // (see `do_swap_hotkey`).
-            Self::ensure_hotkey_collateral_swappable(old_hotkey, new_hotkey, &coldkey, netuid)
-                .map_err(|error| match netuid {
-                    Some(_) => Self::fail_with_weight(
-                        error,
-                        weight
-                            .saturating_add(Self::swap_hotkey_precheck_weight(old_hotkey, &netuid)),
-                    ),
-                    None => error.into(),
-                })?;
-        }
-
         // Only the signing validator's own split can refuse a swap. Delegators
         // that cannot admit a new list entry are handled independently below.
         if let Some(netuid) = netuid
@@ -319,7 +279,7 @@ impl<T: Config> Pallet<T> {
         }
 
         // All fee charges and storage mutations run in one storage transaction
-        // so a late failure (including collateral index) rolls back ownership,
+        // so a late failure rolls back ownership,
         // membership, UID, fee, and other writes together.
         //
         // A failure inside the transaction keeps the declared weight on every path: the
@@ -358,9 +318,6 @@ impl<T: Config> Pallet<T> {
                 // `LastHotkeySwapOnNetuid` for each of those subnets.
                 //
                 // "Participates in" is membership OR being a parent (has childkeys).
-                // Residual collateral is NOT cooldown-gated — it only needs a
-                // lineage record after the swap.
-                //
                 // We deliberately do NOT gate on the *child* side (`ParentKeys`):
                 // being someone's child is set by the parent via `do_set_children`
                 // WITHOUT the child's consent, so a third party could otherwise add
@@ -376,17 +333,11 @@ impl<T: Config> Pallet<T> {
                     ),
                 );
                 let mut cooldown_netuids: Vec<NetUid> = Vec::new();
-                let mut residual_collateral_netuids: Vec<NetUid> = Vec::new();
                 for netuid in all_netuids {
                     let in_cooldown = IsNetworkMember::<T>::get(old_hotkey, netuid)
                         || !ChildKeys::<T>::get(old_hotkey, netuid).is_empty();
                     if in_cooldown {
                         cooldown_netuids.push(netuid);
-                    } else {
-                        weight.saturating_accrue(T::DbWeight::get().reads(1));
-                        if MinerCollateral::<T>::contains_key((netuid, old_hotkey, &coldkey)) {
-                            residual_collateral_netuids.push(netuid);
-                        }
                     }
                 }
                 for netuid in cooldown_netuids.iter() {
@@ -444,10 +395,6 @@ impl<T: Config> Pallet<T> {
                         block,
                         &mut weight,
                     );
-                }
-                for netuid in residual_collateral_netuids.iter() {
-                    Self::record_hotkey_swap_lineage(*netuid, old_hotkey, new_hotkey);
-                    weight.saturating_accrue(T::DbWeight::get().reads_writes(1, 3));
                 }
 
                 // Child relations followed the hotkey; a `keep_stake` swap leaves the new
@@ -974,16 +921,7 @@ impl<T: Config> Pallet<T> {
             weight.saturating_accrue(T::DbWeight::get().reads_writes(1, 2));
         }
 
-        // 3.9. Swap miner registration collateral (no-op when none).
-        // `keep_stake` with standing collateral is rejected earlier; when
-        // `keep_stake` is false, the bond follows the UID. Ownership may
-        // already have moved off `old_hotkey`, so read the coldkey from the
-        // new hotkey.
-        if !keep_stake {
-            let owner = Owner::<T>::get(new_hotkey);
-            Self::swap_miner_collateral(old_hotkey, new_hotkey, &owner, netuid)?;
-            weight.saturating_accrue(T::DbWeight::get().reads_writes(5, 4));
-        }
+        // Silt: 3.9 (miner registration collateral swap) removed.
 
         // 3.10. Swap the service.
         // Services( netuid, hotkey ) -> service info -- where the hotkey describes its services.

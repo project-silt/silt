@@ -708,17 +708,6 @@ fn test_disassociate_hotkey_refuses_while_in_use() {
                 },
             )
         },
-        |hot, cold, netuid| {
-            MinerCollateral::<Test>::insert(
-                (netuid, hot, cold),
-                MinerCollateralState {
-                    locked: AlphaBalance::from(1),
-                    drain_ratio: Default::default(),
-                    min_locked: AlphaBalance::ZERO,
-                    earned: AlphaBalance::ZERO,
-                },
-            )
-        },
     ];
     for &use_hotkey in uses {
         new_test_ext(1).execute_with(|| {

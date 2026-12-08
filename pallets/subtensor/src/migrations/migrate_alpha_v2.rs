@@ -146,16 +146,14 @@ fn convert_row<T: Config>(hotkey: &T::AccountId, coldkey: &T::AccountId, netuid:
 }
 
 /// Whether the complete position can leave staking without violating a
-/// conviction lock or registration collateral. Protected positions still
-/// complete format conversion, but are retained in V2 instead of settled.
+/// conviction lock. Protected positions still complete format conversion, but
+/// are retained in V2 instead of settled.
 fn can_settle_position<T: Config>(
-    hotkey: &T::AccountId,
     coldkey: &T::AccountId,
     netuid: NetUid,
     alpha: AlphaBalance,
 ) -> bool {
     Pallet::<T>::ensure_available_to_unstake(coldkey, netuid, alpha).is_ok()
-        && Pallet::<T>::ensure_hotkey_covers_collateral(coldkey, hotkey, netuid, alpha).is_ok()
 }
 
 /// Process only work which fits the remaining block weight. Protected positions
@@ -252,8 +250,7 @@ pub fn continue_migration<T: Config>(limit: Weight) -> Weight {
             && executable_value
                 .is_some_and(|value| (MIN_PAYOUT_TAO..=MAX_DUST_TAO).contains(&value));
         let settlement_candidate = below_minimum || within_payout_limit;
-        let can_settle =
-            !settlement_candidate || can_settle_position::<T>(&hotkey, &coldkey, netuid, alpha);
+        let can_settle = !settlement_candidate || can_settle_position::<T>(&coldkey, netuid, alpha);
         let dust = below_minimum && can_settle;
         let payout = within_payout_limit && can_settle;
         let mut cost = Weight::zero();
@@ -477,35 +474,13 @@ mod tests {
     }
 
     #[test]
-    fn locked_and_collateral_backed_sub_1000_rao_positions_are_preserved() {
+    fn locked_sub_1000_rao_positions_are_preserved() {
         new_test_ext(1).execute_with(|| {
             let netuid = network();
             SubnetMechanism::<Test>::insert(netuid, 0);
-            let collateral_hot = U256::from(2);
-            let collateral_cold = U256::from(3);
             let locked_hot = U256::from(4);
             let locked_cold = U256::from(5);
             let protected_alpha = AlphaBalance::from(999u64);
-
-            // Seed an existing V2 row so protection is exercised during the V2 sweep.
-            legacy_position(collateral_hot, collateral_cold, netuid, 999);
-            convert_row::<Test>(&collateral_hot, &collateral_cold, netuid);
-            let collateral = MinerCollateralState {
-                locked: protected_alpha,
-                drain_ratio: U64F64::from_num(1),
-                min_locked: AlphaBalance::ZERO,
-                earned: AlphaBalance::ZERO,
-            };
-            MinerCollateral::<Test>::insert(
-                (netuid, collateral_hot, collateral_cold),
-                collateral.clone(),
-            );
-            ColdkeyMinerCollateral::<Test>::insert(netuid, collateral_cold, protected_alpha);
-            ColdkeyCollateralHotkeys::<Test>::mutate(netuid, collateral_cold, |hotkeys| {
-                hotkeys
-                    .try_push(collateral_hot)
-                    .expect("test collateral index within bound");
-            });
 
             // Seed legacy dust protected by a conviction lock.
             legacy_position(locked_hot, locked_cold, netuid, 999);
@@ -525,11 +500,6 @@ mod tests {
                 locked_cold,
                 netuid
             )));
-            assert!(AlphaV2::<Test>::contains_key((
-                collateral_hot,
-                collateral_cold,
-                netuid
-            )));
             assert_eq!(
                 SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
                     &locked_hot,
@@ -542,14 +512,6 @@ mod tests {
                 SubtensorModule::get_coldkey_lock(&locked_cold, netuid)
                     .map(|state| state.locked_mass),
                 Some(protected_alpha),
-            );
-            assert_eq!(
-                MinerCollateral::<Test>::get((netuid, collateral_hot, collateral_cold)),
-                Some(collateral),
-            );
-            assert_eq!(
-                ColdkeyMinerCollateral::<Test>::get(netuid, collateral_cold),
-                protected_alpha,
             );
         });
     }

@@ -357,7 +357,7 @@ impl<T: Config> Pallet<T> {
                 .entry(hotkey.clone())
                 .and_modify(|e| *e = e.saturating_add(incentive))
                 .or_insert(incentive);
-            // Null gives most UIDs no dividend. Avoid parent/take/collateral
+            // Null gives most UIDs no dividend. Avoid parent/take
             // work and stake-snapshot writes for these zero-value recipients.
             if skip_zero_dividends && dividend.is_zero() {
                 continue;
@@ -490,15 +490,8 @@ impl<T: Config> Pallet<T> {
 
             let owner: T::AccountId = Owner::<T>::get(&hotkey);
 
-            // Settle collateral first: below a miner-set floor, part of the
-            // emission is captured into the lock (staked to the registered
-            // hotkey itself, never the auto-stake destination, so it lands on
-            // the guarded position); above the floor, earned emission
-            // releases locked collateral. Miner incentive is fully
-            // capturable. Only the uncaptured remainder is credited below.
-            let captured =
-                Self::settle_miner_collateral(netuid, &hotkey, &owner, incentive, incentive);
-            let liquid = incentive.saturating_sub(captured);
+            // Silt: no miner collateral; the whole incentive goes straight to stake.
+            let liquid = incentive;
             if liquid.is_zero() {
                 continue;
             }
@@ -522,20 +515,15 @@ impl<T: Config> Pallet<T> {
             Self::credit_epoch_owner_emission(&destination, &owner, netuid, liquid);
         }
 
-        // Distribute alpha divs. Split take vs nominators first so nominator
-        // shares can never be floor-captured into owner collateral. Full
-        // dividend emission still drives release rate / earned; only the
-        // validator take is capturable.
+        // Distribute alpha divs: the validator take to the owner, the rest to nominators.
         let _ = AlphaDividendsPerSubnet::<T>::clear_prefix(netuid, u32::MAX, None);
         for (hotkey, alpha_divs) in alpha_dividends {
             let owner: T::AccountId = Owner::<T>::get(&hotkey);
-            let total: AlphaBalance = tou64!(alpha_divs).into();
             let alpha_take: U96F32 =
                 Self::get_hotkey_take_float(&hotkey).saturating_mul(alpha_divs);
             let nominator_divs: U96F32 = alpha_divs.saturating_sub(alpha_take);
             let take: AlphaBalance = tou64!(alpha_take).into();
-            let captured = Self::settle_miner_collateral(netuid, &hotkey, &owner, total, take);
-            let liquid_take = take.saturating_sub(captured);
+            let liquid_take = take;
             if !liquid_take.is_zero() {
                 log::debug!("hotkey: {hotkey:?} alpha_take: {liquid_take:?}");
                 Self::credit_epoch_owner_emission(&hotkey, &owner, netuid, liquid_take);

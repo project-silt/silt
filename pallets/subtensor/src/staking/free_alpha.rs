@@ -127,8 +127,8 @@ impl<T: Config> Pallet<T> {
         Ok(())
     }
 
-    /// Move `amount` of `coldkey`'s stake on `hotkey` to free alpha. Subject to the locks,
-    /// collateral and minimum-stake rules of [`Self::validate_unstake_alpha`].
+    /// Move `amount` of `coldkey`'s stake on `hotkey` to free alpha. Subject to the locks
+    /// and minimum-stake rules of [`Self::validate_unstake_alpha`].
     pub fn do_unstake_alpha(
         coldkey: &T::AccountId,
         hotkey: &T::AccountId,

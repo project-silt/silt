@@ -694,19 +694,14 @@ impl<T: Config> Pallet<T> {
     /// (total_stake, locked_mass, available_to_unstake) for a coldkey on one subnet.
     ///
     /// The conviction lock is subnet-wide: it blocks unstaking from any hotkey on
-    /// that subnet, not from a single hotkey position. Miner registration
-    /// collateral is also subtracted here as a coldkey-wide residual; call sites
-    /// that know the origin hotkey must additionally call
-    /// `ensure_hotkey_covers_collateral` so the bond cannot be covered by free
-    /// stake on a sibling hotkey.
+    /// that subnet, not from a single hotkey position. `available` = total - locks.
     pub fn stake_availability(
         coldkey: &T::AccountId,
         netuid: NetUid,
     ) -> (AlphaBalance, AlphaBalance, AlphaBalance) {
         let total = Self::total_coldkey_alpha_on_subnet(coldkey, netuid);
         let locked = Self::get_current_locked(coldkey, netuid);
-        let collateral = Self::total_miner_collateral_for_coldkey(coldkey, netuid);
-        let available = total.saturating_sub(locked).saturating_sub(collateral);
+        let available = total.saturating_sub(locked);
         (total, locked, available)
     }
 

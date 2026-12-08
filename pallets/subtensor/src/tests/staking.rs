@@ -2977,7 +2977,7 @@ fn test_stake_overflow() {
     });
 }
 
-// Every unstake-side call walks the signer's `StakingHotkeys` (lock and collateral
+// Every unstake-side call walks the signer's `StakingHotkeys` (lock
 // availability). The list is capped, the declared weight covers a list at the cap, and the
 // post-dispatch weight is refunded to the signer's real list length.
 // SKIP_WASM_BUILD=1 cargo test --package pallet-subtensor --lib -- tests::staking::test_staking_hotkeys_cap_and_unstake_alpha_weight --exact
@@ -3734,74 +3734,6 @@ fn null_miner_credit_shared_pool_does_not_pay_nominators() {
 }
 
 #[test]
-fn null_miner_credit_preserves_collateral_capture_and_release() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, u16::MAX - 1, 0);
-        SubtensorModule::set_epoch_consensus(netuid, EpochConsensus::Null);
-        let hotkey = U256::from(82_001);
-        let owner = U256::from(82_002);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &owner,
-            netuid,
-            1_000_000u64.into(),
-        );
-        let denominator = TotalHotkeySharesV2::<Test>::get(hotkey, netuid);
-        MinerCollateral::<Test>::insert(
-            (netuid, hotkey, owner),
-            MinerCollateralState {
-                locked: 100u64.into(),
-                min_locked: 200u64.into(),
-                drain_ratio: U64F64::from_num(1),
-                earned: 0u64.into(),
-            },
-        );
-        ColdkeyMinerCollateral::<Test>::insert(netuid, owner, AlphaBalance::from(100u64));
-        let captured = SubtensorModule::settle_miner_collateral(
-            netuid,
-            &hotkey,
-            &owner,
-            50u64.into(),
-            50u64.into(),
-        );
-        assert_eq!(captured, 50u64.into());
-        assert_eq!(
-            TotalHotkeySharesV2::<Test>::get(hotkey, netuid),
-            denominator
-        );
-        let state = MinerCollateral::<Test>::get((netuid, hotkey, owner)).unwrap();
-        assert_eq!(state.locked, 150u64.into());
-        assert_eq!(state.earned, 50u64.into());
-        assert_eq!(
-            ColdkeyMinerCollateral::<Test>::get(netuid, owner),
-            150u64.into()
-        );
-        assert!(ColdkeyCollateralHotkeys::<Test>::get(netuid, owner).contains(&hotkey));
-        MinerCollateral::<Test>::mutate((netuid, hotkey, owner), |state| {
-            state.as_mut().unwrap().min_locked = 100u64.into()
-        });
-        assert_eq!(
-            SubtensorModule::settle_miner_collateral(
-                netuid,
-                &hotkey,
-                &owner,
-                17u64.into(),
-                17u64.into()
-            ),
-            0u64.into()
-        );
-        let state = MinerCollateral::<Test>::get((netuid, hotkey, owner)).unwrap();
-        assert_eq!(state.locked, 133u64.into());
-        assert_eq!(state.earned, 67u64.into());
-        assert_eq!(
-            ColdkeyMinerCollateral::<Test>::get(netuid, owner),
-            133u64.into()
-        );
-    });
-}
-
-#[test]
 fn null_miner_credit_legacy_positions_still_migrate_on_deposit() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
@@ -3880,55 +3812,5 @@ fn null_miner_credit_with_dividends_retains_shares_and_full_budget() {
             TotalHotkeyAlphaLastEpoch::<Test>::get(hotkey, netuid),
             1_000_238u64.into()
         );
-    });
-}
-
-#[test]
-fn null_miner_credit_without_collateral_repairs_only_stale_index_membership() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, u16::MAX - 1, 0);
-        SubtensorModule::set_epoch_consensus(netuid, EpochConsensus::Null);
-        let hotkey = U256::from(85_001);
-        let other_hotkey = U256::from(85_003);
-        let owner = U256::from(85_002);
-        ColdkeyCollateralHotkeys::<Test>::mutate(netuid, owner, |hotkeys| {
-            hotkeys.try_push(hotkey).unwrap();
-            hotkeys.try_push(other_hotkey).unwrap();
-        });
-        assert_eq!(
-            SubtensorModule::settle_miner_collateral(
-                netuid,
-                &hotkey,
-                &owner,
-                17u64.into(),
-                17u64.into()
-            ),
-            0u64.into()
-        );
-        assert!(!MinerCollateral::<Test>::contains_key((
-            netuid, hotkey, owner
-        )));
-        assert_eq!(
-            ColdkeyCollateralHotkeys::<Test>::get(netuid, owner).as_slice(),
-            &[other_hotkey]
-        );
-        assert_eq!(
-            ColdkeyMinerCollateral::<Test>::get(netuid, owner),
-            0u64.into()
-        );
-        assert_eq!(
-            SubtensorModule::settle_miner_collateral(
-                netuid,
-                &other_hotkey,
-                &owner,
-                17u64.into(),
-                17u64.into()
-            ),
-            0u64.into()
-        );
-        assert!(!ColdkeyCollateralHotkeys::<Test>::contains_key(
-            netuid, owner
-        ));
     });
 }

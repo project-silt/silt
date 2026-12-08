@@ -47,18 +47,14 @@ impl<T: Config> pallet_commitments::CommitBurnInterface<T::AccountId> for Pallet
     }
 
     fn pay(
-        netuid: NetUid,
+        _netuid: NetUid,
         coldkey: &T::AccountId,
-        hotkey: &T::AccountId,
+        _hotkey: &T::AccountId,
         amount: TaoBalance,
     ) -> Result<AlphaBalance, Self::Error> {
-        // Registration clips to keep-alive; reject that short fill before swapping.
-        ensure!(
-            Self::get_keep_alive_balance(coldkey) >= amount,
-            Error::<T>::NotEnoughBalanceToStake
-        );
-        Self::pay_registration_with_result(netuid, hotkey, coldkey, amount, TaoBalance::ZERO, false)
-            .map(|payment| payment.alpha_recycled)
+        // Silt: a commit burn is a plain SILT burn; no alpha is recycled.
+        Self::burn_registration_price(coldkey, amount)?;
+        Ok(AlphaBalance::ZERO)
     }
 
     fn bump(netuid: NetUid, mecid: MechId, channel: u8) {
@@ -263,7 +259,7 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Reads and account writes the registration pre-checks perform at most: the subnet,
-    /// its registration flag, the uid map, the burn and collateral parameters, the
+    /// its registration flag, the uid map, the burn parameters, the
     /// caller's balance, the hotkey account (created if missing), the coldkey's
     /// `StakingHotkeys`, and the subnet's capacity and prune candidate.
     pub fn registration_precheck_weight() -> Weight {
@@ -285,27 +281,28 @@ impl<T: Config> Pallet<T> {
         let coldkey = ensure_signed(origin)?;
         log::debug!("do_register( coldkey:{coldkey:?} netuid:{netuid:?} hotkey:{hotkey:?} )");
 
-        let (burned_share, collateral_topup) = Self::check_registration(&coldkey, netuid, &hotkey)
-            .map_err(|refusal| match refusal {
+        let registration_cost = Self::check_registration(&coldkey, netuid, &hotkey).map_err(
+            |refusal| match refusal {
                 RegistrationRefusal::BeforePruneSearch(error) => {
                     Self::fail_with_weight(error, Self::registration_precheck_weight())
                 }
                 // The prune search walks the owner's hotkeys and every uid; it is the
                 // benchmarked registration's own scan, so its refusal keeps the declaration.
                 RegistrationRefusal::AfterPruneSearch(error) => error.into(),
-            })?;
+            },
+        )?;
 
-        Self::execute_registration(&coldkey, netuid, &hotkey, burned_share, collateral_topup)?;
+        Self::execute_registration(&coldkey, netuid, &hotkey, registration_cost)?;
         Ok(().into())
     }
 
     /// Steps 2-7 of a registration: every check before the payment, none of which can
-    /// fail after a swap ran. Returns the burned share and collateral top-up to charge.
+    /// fail after a swap ran. Returns the registration price to burn.
     fn check_registration(
         coldkey: &T::AccountId,
         netuid: NetUid,
         hotkey: &T::AccountId,
-    ) -> Result<(TaoBalance, TaoBalance), RegistrationRefusal> {
+    ) -> Result<TaoBalance, RegistrationRefusal> {
         let charges = Self::check_registration_inner(coldkey, netuid, hotkey)
             .map_err(RegistrationRefusal::BeforePruneSearch)?;
         // 7) capacity check + prune candidate if full
@@ -329,7 +326,7 @@ impl<T: Config> Pallet<T> {
         coldkey: &T::AccountId,
         netuid: NetUid,
         hotkey: &T::AccountId,
-    ) -> Result<(TaoBalance, TaoBalance), DispatchError> {
+    ) -> Result<TaoBalance, DispatchError> {
         // 2) network validity
         ensure!(
             !netuid.is_root(),
@@ -353,21 +350,11 @@ impl<T: Config> Pallet<T> {
         // This has already been decayed in `on_initialize` for this block, and
         // successful registrations in the same block bump it immediately.
         //
-        // The price is split by the subnet's collateral lock share (p): the
-        // `(1 - p)` share is burned, and the `p` share is locked to the hotkey
-        // as miner collateral. Standing collateral from a previous
-        // registration of this hotkey is credited against the requirement, so
-        // a returning miner only tops up the shortfall.
+        // Silt: registration is a pure SILT burn of the full price; there is no
+        // miner collateral (DESIGN.md, "Miner registration collateral").
         let registration_cost: TaoBalance = Self::get_burn(netuid);
-        let collateral_requirement: TaoBalance =
-            Self::get_collateral_requirement_tao(netuid, registration_cost);
-        let burned_share: TaoBalance = registration_cost.saturating_sub(collateral_requirement);
-        let collateral_topup: TaoBalance =
-            Self::get_collateral_topup_tao(netuid, hotkey, coldkey, registration_cost);
-
-        // Silt: only the burned share is paid in SILT; collateral is locked from stake.
         ensure!(
-            Self::get_keep_alive_balance(coldkey) >= burned_share.into(),
+            Self::get_keep_alive_balance(coldkey) >= registration_cost,
             Error::<T>::NotEnoughBalanceToStake
         );
 
@@ -377,33 +364,39 @@ impl<T: Config> Pallet<T> {
             Self::coldkey_owns_hotkey(coldkey, hotkey),
             Error::<T>::NonAssociatedColdKey
         );
-        // A collateral top-up stakes to the hotkey and so appends it to the coldkey's
-        // `StakingHotkeys`; refuse before charging when that list is at its cap.
-        if !collateral_topup.is_zero() {
-            Self::ensure_staking_hotkeys_can_grow(coldkey, hotkey)?;
-        }
 
-        Ok((burned_share, collateral_topup))
+        Ok(registration_cost)
     }
 
-    /// Steps 8-12 of a registration: one atomic payment (burn + collateral) then the
-    /// register. A failure after the swap must not leave a partial charge.
+    /// Burn `amount` SILT from `coldkey` as a registration charge.
+    pub fn burn_registration_price(coldkey: &T::AccountId, amount: TaoBalance) -> DispatchResult {
+        if !amount.is_zero() {
+            ensure!(
+                Self::get_keep_alive_balance(coldkey) >= amount,
+                Error::<T>::NotEnoughBalanceToStake
+            );
+            Self::burn_tao(coldkey, amount)?;
+        }
+        Ok(())
+    }
+
+    /// Steps 8-12 of a registration: one atomic burn then the register. A failure
+    /// after the burn must not leave a partial charge.
     fn execute_registration(
         coldkey: &T::AccountId,
         netuid: NetUid,
         hotkey: &T::AccountId,
-        burned_share: TaoBalance,
-        collateral_topup: TaoBalance,
+        registration_cost: TaoBalance,
     ) -> DispatchResult {
         with_transaction(|| {
             let result = (|| -> Result<u16, DispatchError> {
-                Self::pay_registration(netuid, hotkey, coldkey, burned_share, collateral_topup)?;
+                Self::burn_registration_price(coldkey, registration_cost)?;
 
                 let neuron_uid = Self::register_neuron(netuid, hotkey)?;
 
                 Self::bump_registration_price_after_registration(netuid);
                 RegistrationsThisBlock::<T>::mutate(netuid, |val| val.saturating_inc());
-                Self::increase_rao_recycled(netuid, burned_share.into());
+                Self::increase_rao_recycled(netuid, registration_cost.into());
 
                 log::debug!(
                     "NeuronRegistered( netuid:{netuid:?} uid:{neuron_uid:?} hotkey:{hotkey:?} )"

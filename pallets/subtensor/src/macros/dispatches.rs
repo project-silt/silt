@@ -776,8 +776,7 @@ mod dispatches {
             Self::do_register_with_post_info(origin, netuid, hotkey)
         }
 
-        /// Register by owner-enabled PoW, without TAO burn, collateral purchase,
-        /// or transaction fee. The signing coldkey is bound into the proof.
+        /// Register by owner-enabled PoW, without TAO burn or transaction fee. The signing coldkey is bound into the proof.
         /// Transaction validation verifies the proof before pool admission.
         #[pallet::call_index(152)]
         #[pallet::weight((<T as crate::pallet::Config>::WeightInfo::pow_register().saturating_add(Pallet::<T>::hotkey_owner_policy_weight()), Pays::No))]
@@ -2186,87 +2185,9 @@ mod dispatches {
             )
         }
 
-        /// Locks additional miner collateral (in alpha) on the signer's own
-        /// hotkey.
-        ///
-        /// Prefers free alpha already staked on that `(hotkey, coldkey)`
-        /// position and only buys the shortfall with TAO. Used to top up
-        /// registration collateral voluntarily — for example to meet a
-        /// validator-published per-machine requirement on resource subnets.
-        /// The lock is released back through earned emission exactly like
-        /// registration collateral (it is the same lock), keeps the existing
-        /// drain-ratio snapshot, and is credited against the collateral
-        /// requirement on re-registration.
-        ///
-        /// # Arguments
-        /// * `origin`: Signed by the coldkey that owns `hotkey`.
-        /// * `netuid`: The subnet to lock collateral on.
-        /// * `hotkey`: The miner hotkey the collateral attaches to.
-        /// * `alpha`: Alpha of collateral to add. Fully covered by free
-        ///   stake when possible; otherwise the unpaid remainder is bought
-        ///   with TAO (that remainder must meet the staking minimum).
-        /// * `limit_price`: Worst alpha price (RAO per alpha) accepted for any
-        ///   TAO→alpha buy of the shortfall. Fill-or-kill: the buy fails with
-        ///   `SlippageTooHigh` instead of executing above this price. Pass the
-        ///   current spot (or spot × (1 + tolerance)) — never the swap max.
-        ///
-        /// # Errors
-        /// * `RegistrationNotPermittedOnRootSubnet`: `netuid` is the root network.
-        /// * `SubnetNotExists`: The subnet does not exist.
-        /// * `HotKeyAccountNotExists`: The hotkey account does not exist.
-        /// * `NonAssociatedColdKey`: The signer does not own `hotkey`.
-        /// * `AmountTooLow`: `alpha` is zero, or the buy remainder is below
-        ///   the minimum stake.
-        /// * `NotEnoughBalanceToStake`: The coldkey cannot cover the buy remainder.
-        /// * `SlippageTooHigh`: The shortfall buy would clear above `limit_price`.
-        ///
-        /// # Events
-        /// Emits `CollateralLocked` on success.
-        #[pallet::call_index(144)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::add_collateral())]
-        pub fn add_collateral(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            hotkey: T::AccountId,
-            alpha: AlphaBalance,
-            limit_price: TaoBalance,
-        ) -> DispatchResult {
-            Self::do_add_collateral(origin, netuid, hotkey, alpha, limit_price)
-        }
+        // Silt: call_index 144 (add_collateral) removed
 
-        /// Sets the self-maintaining collateral floor for the signer's hotkey
-        /// on a subnet.
-        ///
-        /// The drain never releases the lock below the floor, and while the
-        /// lock is under it, earned emission is captured into the lock until
-        /// the floor is met — so a miner tracking a validator-published
-        /// collateral requirement does not need to keep re-locking drained
-        /// funds. Zero clears the floor and restores pure drain behavior.
-        ///
-        /// # Arguments
-        /// * `origin`: Signed by the coldkey that owns `hotkey`.
-        /// * `netuid`: The subnet the floor applies to.
-        /// * `hotkey`: The miner hotkey the floor applies to.
-        /// * `min_locked`: The floor, in alpha; zero clears it.
-        ///
-        /// # Errors
-        /// * `RegistrationNotPermittedOnRootSubnet`: `netuid` is the root network.
-        /// * `SubnetNotExists`: The subnet does not exist.
-        /// * `HotKeyAccountNotExists`: The hotkey account does not exist.
-        /// * `NonAssociatedColdKey`: The signer does not own `hotkey`.
-        ///
-        /// # Events
-        /// Emits `MinCollateralSet` on success.
-        #[pallet::call_index(145)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::set_min_collateral())]
-        pub fn set_min_collateral(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            hotkey: T::AccountId,
-            min_locked: AlphaBalance,
-        ) -> DispatchResult {
-            Self::do_set_min_collateral(origin, netuid, hotkey, min_locked)
-        }
+        // Silt: call_index 145 (set_min_collateral) removed
 
         /// Feeds the TAO/USD price in gamma units (10^9 per US dollar) per TAO, at most once per
         /// block. Signed by the oracle, which pays no fee when the feed succeeds.
@@ -2539,7 +2460,7 @@ mod dispatches {
         /// Releases a hotkey the signer owns so any coldkey can associate it. The reverse of
         /// `try_associate_hotkey`, refused while anything still refers to the hotkey: stake, a
         /// registration, children, take, a root fund or claim, an auto-stake route, swap lineage,
-        /// voting power, a lease payout, a gamma deposit, a service, collateral or a lock.
+        /// voting power, a lease payout, a gamma deposit, a service or a lock.
         #[pallet::call_index(178)]
         #[pallet::weight((Pallet::<T>::disassociate_hotkey_weight(), DispatchClass::Normal, Pays::Yes))]
         pub fn disassociate_hotkey(origin: OriginFor<T>, hotkey: T::AccountId) -> DispatchResult {
@@ -2570,13 +2491,13 @@ mod dispatches {
         }
 
         /// Silt: moves `amount` of the signer's stake on `hotkey` on `netuid` to its free alpha.
-        /// Subject to the same locks, collateral and minimum-stake rules as `remove_stake` was.
+        /// Subject to the same locks and minimum-stake rules as `remove_stake` was.
         ///
         /// # Errors
         /// * `SubnetNotExists`, `SubtokenDisabled`: the subnet cannot be unstaked from.
         /// * `AmountTooLow`: `amount` is zero, or leaves a remainder and is below the minimum.
         /// * `NotEnoughStakeToWithdraw`: the position holds less than `amount`.
-        /// * `StakeUnavailable`: locks or collateral keep the alpha staked.
+        /// * `StakeUnavailable`: locks keep the alpha staked.
         ///
         /// # Events
         /// Emits `AlphaUnstaked`.

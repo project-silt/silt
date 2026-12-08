@@ -216,8 +216,8 @@ pub enum Hyperparameter {
     MinChildkeyTake = 29,
     ActivityCutoffFactorMilli = 30,
     TriggerEpoch = 31,
-    CollateralLockShare = 32,
-    CollateralDrainRatio = 33,
+    // Silt: 32 (CollateralLockShare) and 33 (CollateralDrainRatio) are retired with miner
+    // registration collateral; never reuse them.
     LiquidAlphaConsensusMode = 34,
     EpochConsensus = 35,
     BurnRegistrationAllowed = 36,

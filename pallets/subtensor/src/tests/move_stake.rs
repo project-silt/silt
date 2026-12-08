@@ -7,7 +7,7 @@ use frame_system::{CheckNonce, RawOrigin};
 use sp_core::{Get, U256};
 use sp_runtime::traits::{DispatchTransaction, Dispatchable};
 use sp_runtime::transaction_validity::InvalidTransaction;
-use substrate_fixed::types::{U64F64, U96F32};
+use substrate_fixed::types::U96F32;
 use subtensor_runtime_common::TaoBalance;
 
 use super::mock;
@@ -1417,77 +1417,6 @@ fn test_do_transfer_stake_and_hotkey_success() {
                 && *oh == origin_hotkey
                 && *dh == destination_hotkey
         )));
-    });
-}
-
-// Regression: locked miner collateral must not be liberated by a same-subnet,
-// ownership-changing transfer to a second coldkey. The collateral lock does not
-// follow the stake on this path (unlike conviction), so the origin coldkey must
-// be blocked from transferring away alpha it needs to cover its collateral.
-// PROTECTED_REGRESSION: do transfer stake and hotkey same subnet respects collateral; changes require explicit human approval.
-#[test]
-fn test_do_transfer_stake_and_hotkey_same_subnet_respects_collateral() {
-    new_test_ext(1).execute_with(|| {
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-        let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
-
-        let origin_coldkey = U256::from(1);
-        let destination_coldkey = U256::from(2);
-        let origin_hotkey = U256::from(3);
-        let destination_hotkey = U256::from(4);
-        let stake_amount = DefaultMinStake::<Test>::get().to_u64() * 10;
-
-        let _ = SubtensorModule::create_account_if_non_existent(&origin_coldkey, &origin_hotkey);
-        let _ = SubtensorModule::create_account_if_non_existent(
-            &destination_coldkey,
-            &destination_hotkey,
-        );
-        add_balance_to_coldkey_account(&origin_coldkey, stake_amount.into());
-        stake_into_subnet_for_test(&origin_hotkey, &origin_coldkey, netuid, stake_amount.into())
-            .unwrap();
-        let alpha = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &origin_hotkey,
-            &origin_coldkey,
-            netuid,
-        );
-
-        // Flag the origin (hotkey, coldkey) position as registration collateral.
-        MinerCollateral::<Test>::insert(
-            (netuid, origin_hotkey, origin_coldkey),
-            MinerCollateralState {
-                locked: alpha,
-                drain_ratio: U64F64::from_num(1),
-                min_locked: AlphaBalance::ZERO,
-                earned: AlphaBalance::ZERO,
-            },
-        );
-        ColdkeyMinerCollateral::<Test>::insert(netuid, origin_coldkey, alpha);
-
-        // Same-subnet transfer to a second coldkey must be rejected: it would
-        // liberate the locked collateral.
-        assert_err!(
-            SubtensorModule::do_transfer_stake_and_hotkey(
-                RuntimeOrigin::signed(origin_coldkey),
-                destination_coldkey,
-                origin_hotkey,
-                destination_hotkey,
-                netuid,
-                netuid,
-                alpha
-            ),
-            Error::<Test>::StakeUnavailable
-        );
-
-        // Collateral remains locked on the origin position.
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &origin_hotkey,
-                &origin_coldkey,
-                netuid
-            ),
-            alpha
-        );
     });
 }
 

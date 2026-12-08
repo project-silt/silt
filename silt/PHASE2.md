@@ -681,7 +681,6 @@ Remaining price readers (all read the TWAP):
 | `alpha_value_in_tao`, `get_total_stake_for_coldkey` | yes, through the callers above |
 | `clear_small_nomination_if_required` (nominator minimum) | yes |
 | Gamma: `update_gamma_price`, `get_median_subnet_alpha_price` (at registration), gamma mint price minimum | yes |
-| Registration collateral (`collateral.rs`, 2 places) | yes |
 | `transfer_stake` / `move_stake` `tao_equivalent` | no: event value only |
 | Fee-sale floor (C3, `fee_price_floor`) | yes: fee payment |
 | RPC `dynamic_info` / `metagraph` `moving_price` | no |

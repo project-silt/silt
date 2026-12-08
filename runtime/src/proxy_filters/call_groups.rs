@@ -310,8 +310,6 @@ call_filter_group!(
         RuntimeCall::SubtensorModule(SubtensorCall::stake_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::unstake_alpha),
         RuntimeCall::SubtensorModule(SubtensorCall::move_stake),
-        RuntimeCall::SubtensorModule(SubtensorCall::add_collateral),
-        RuntimeCall::SubtensorModule(SubtensorCall::set_min_collateral),
     ]
 );
 
@@ -632,8 +630,6 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_burn_increase_mult),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_owner_cut_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_owner_cut_auto_lock_enabled),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_collateral_lock_share),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_collateral_drain_ratio),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_gamma_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_commit_burn_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_commit_burn_min),

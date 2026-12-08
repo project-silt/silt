@@ -740,7 +740,7 @@ impl<T: Config> Pallet<T> {
 
     /// Refuse to add `hotkey` to `coldkey`'s `StakingHotkeys` when the list is already at
     /// [`crate::MAX_STAKING_HOTKEYS`]. Staking to a hotkey already on the list is always
-    /// allowed. Protocol credits (dividends, collateral capture) never call this: they only
+    /// allowed. Protocol credits (dividends) never call this: they only
     /// touch hotkeys the coldkey already stakes to.
     pub fn ensure_staking_hotkeys_can_grow(
         coldkey: &T::AccountId,
@@ -823,7 +823,7 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Pre-dispatch allowance for the `StakingHotkeys` walk every unstake-side call performs
-    /// (lock and collateral availability): the longest list the cap admits. Refunded to
+    /// (lock availability): the longest list the cap admits. Refunded to
     /// [`Self::staking_hotkeys_walk_actual`] post-dispatch.
     pub fn staking_hotkeys_walk_bound() -> Weight {
         Self::staking_hotkeys_walk_weight(u64::from(crate::MAX_STAKING_HOTKEYS))
@@ -962,9 +962,6 @@ impl<T: Config> Pallet<T> {
 
         // Ensure that unstaked amount is not greater than available to unstake (due to locks)
         Self::ensure_available_to_unstake(coldkey, netuid, alpha_unstaked)?;
-        // Collateral is per-hotkey: free stake on a sibling hotkey must not cover
-        // stripping the bonded position.
-        Self::ensure_hotkey_covers_collateral(coldkey, hotkey, netuid, alpha_unstaked)?;
 
         Ok(())
     }
@@ -1041,18 +1038,9 @@ impl<T: Config> Pallet<T> {
                 destination_coldkey,
                 destination_hotkey,
             )?;
-            // Same-subnet, ownership-changing transfer. Conviction locks follow the
-            // stake to the destination coldkey via `transfer_lock`, but miner
-            // registration collateral has no transfer exit and does not follow — its
-            // `MinerCollateral(netuid, hotkey, coldkey)` stays on the origin. Require the
-            // origin coldkey to retain enough alpha on the subnet to still cover it.
-            Self::ensure_transfer_respects_collateral(origin_coldkey, netuid, alpha_amount)?;
         } else {
             Self::ensure_staking_hotkeys_can_grow(destination_coldkey, destination_hotkey)?;
         }
-        // Always keep bonded alpha on the origin hotkey itself (same-subnet moves
-        // to a sibling hotkey would otherwise leave a ghost metagraph bond).
-        Self::ensure_hotkey_covers_collateral(origin_coldkey, origin_hotkey, netuid, alpha_amount)?;
 
         Ok(())
     }

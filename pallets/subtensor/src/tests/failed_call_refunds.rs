@@ -154,7 +154,7 @@ fn every_stake_exit_reports_actual_weight_on_failure() {
 // ---------------------------------------------------------- swap_hotkey* ---
 
 /// A single-subnet swap refused by its pre-checks pays the fixed pre-check reads: those
-/// checks read one row each (subnet, owners, account, collateral, membership).
+/// checks read one row each (subnet, owners, account, membership).
 #[test]
 fn refused_single_subnet_swap_hotkey_pays_its_prechecks() {
     new_test_ext(1).execute_with(|| {
@@ -201,7 +201,7 @@ fn refused_single_subnet_swap_hotkey_pays_its_prechecks() {
     });
 }
 
-/// An all-subnet swap's pre-checks walk the subnet list (collateral rule, twice) and the
+/// An all-subnet swap's pre-checks walk the subnet list and the
 /// new hotkey's membership prefix; neither is bounded by a stored count, so a refusal there
 /// keeps the declared weight rather than a refund that could under-bill (skeptic 533f63c3).
 #[test]
@@ -214,7 +214,7 @@ fn refused_all_subnet_swap_hotkey_keeps_the_declaration() {
             add_network(NetUid::from(raw), 1, 0);
             register_ok_neuron(NetUid::from(raw), old_hotkey, coldkey, 0);
         }
-        // The new hotkey is already registered somewhere: refused after the collateral walk.
+        // The new hotkey is already registered somewhere: refused after the subnet walk.
         register_ok_neuron(NetUid::from(1), new_hotkey, coldkey, 0);
         add_balance_to_coldkey_account(&coldkey, TaoBalance::from(10_000_000_000_u64));
         for keep_stake in [true, false] {
@@ -252,7 +252,7 @@ fn swap_hotkey_failing_inside_the_transaction_keeps_the_declaration() {
             add_network(NetUid::from(raw), 1, 0);
         }
         // No balance for the swap cost: the failure is inside the transaction, after the
-        // per-subnet cooldown and collateral walks.
+        // per-subnet cooldown walk.
         for keep_stake in [true, false] {
             let err = SubtensorModule::swap_hotkey_v2(
                 RuntimeOrigin::signed(coldkey),
