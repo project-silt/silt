@@ -70,6 +70,11 @@ private-pow-bridge-v42 = ["private-pow-bridge-v33"]
 private-pow-bridge-v45 = ["private-pow-bridge-v44"]
 mainnet-scp-v45 = ["private-scp-v45"]
 mainnet-pow-bridge-v45 = ["private-pow-bridge-v45"]
+# Mainnet v47: the block-300,000 bridge installs spec 47, whose founder-only
+# finality bridge after block 400,000 mints no block subsidy.
+mainnet-scp-v47 = ["mainnet-scp-v45", "no-bridge-subsidy"]
+mainnet-pow-bridge-v47 = ["mainnet-pow-bridge-v45"]
+no-bridge-subsidy = []
 private-pow-bridge-v44 = ["private-pow-bridge-v33"]
 # Use a shorter genesis notice only in the disposable build.
 localnet-steward-notice = ["release-stewards-v26"]

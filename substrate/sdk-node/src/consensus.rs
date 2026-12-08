@@ -686,6 +686,18 @@ impl Verifier<Block> for ImportVerifier {
             height,
             &format!("{:x}", hash),
         )?;
+        // Refuse a branch that forks too far below our best block. Its fork
+        // point must be at or above the floor, so the floor's canonical block
+        // must be an ancestor of the new block.
+        if let Some(floor) = crate::checkpoints::fork_floor(info.best_number) {
+            let canonical = self.client.hash(floor).map_err(|e| e.to_string())?;
+            if height <= floor || Some(self.ancestor(parent, floor)?) != canonical {
+                return Err(format!(
+                    "refusing a reorg deeper than {} blocks: block {height} does not extend block {floor} of the best chain",
+                    crate::checkpoints::MAX_REORG_DEPTH
+                ));
+            }
+        }
         #[cfg(feature = "private-scp")]
         if let Some(anchor) = &self.scp {
             let terminal = silt_consensus::scp::TERMINAL_HEIGHT;

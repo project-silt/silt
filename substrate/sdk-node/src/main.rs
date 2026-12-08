@@ -36,6 +36,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Remove unfinalized blocks from the tip. A stopped node left on a minority
+    /// branch by a long partition reverts past the fork point, then resyncs.
+    Revert(sc_cli::RevertCmd),
     /// Print one unsigned SCALE extrinsic carrying a genesis-authorized runtime.
     EncodeUpgrade {
         #[arg(long)]
@@ -143,6 +146,13 @@ fn main() -> sc_cli::Result<()> {
         };
         println!("{}", chain.as_json(true)?);
         return Ok(());
+    }
+    if let Some(Command::Revert(cmd)) = &cli.command {
+        let runner = cli.create_runner(cmd)?;
+        return runner.async_run(|config| {
+            let (client, backend, tasks) = service::open(&config)?;
+            Ok::<_, sc_cli::Error>((cmd.run(client, backend, None), tasks))
+        });
     }
     configure_listeners(&mut cli.run.network_params)?;
     let runner = cli.create_runner(&cli.run)?;

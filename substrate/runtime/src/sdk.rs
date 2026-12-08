@@ -170,8 +170,11 @@ sdk_version!(42, "silt-scp-lab");
 #[cfg(all(feature = "private-scp-v45", not(feature = "mainnet-scp-v45")))]
 sdk_version!(45, "silt-scp-lab");
 // Mainnet launch release: v45 consensus with closed SCP admission and checkpoints.
-#[cfg(feature = "mainnet-scp-v45")]
+#[cfg(all(feature = "mainnet-scp-v45", not(feature = "mainnet-scp-v47")))]
 sdk_version!(46, "silt-pq");
+// Mainnet v47: v46 plus no SILT subsidy after the last mined block.
+#[cfg(feature = "mainnet-scp-v47")]
+sdk_version!(47, "silt-pq");
 #[cfg(all(feature = "private-scp-v44", not(feature = "private-scp-v45")))]
 sdk_version!(44, "silt-scp-lab");
 #[cfg(all(feature = "private-scp-v43", not(feature = "private-scp-v44")))]

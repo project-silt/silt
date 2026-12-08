@@ -61,7 +61,9 @@ pub(super) fn enact() -> Result<(), &'static str> {
     let next = sp_io::misc::runtime_version(code)
         .and_then(|bytes| sp_version::RuntimeVersion::decode_all(&mut &bytes[..]).ok())
         .ok_or("invalid private successor Wasm")?;
-    let expected_version = if mainnet {
+    let expected_version = if mainnet && cfg!(feature = "mainnet-pow-bridge-v47") {
+        47
+    } else if mainnet {
         46
     } else if cfg!(feature = "private-pow-bridge-v45") {
         45
