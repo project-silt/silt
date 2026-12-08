@@ -10,11 +10,9 @@ use crate::migrations::migrate_seed_subnet_emission_weights::{
     MIGRATION_NAME, migrate_seed_subnet_emission_weights,
 };
 use crate::*;
-use alloc::collections::BTreeMap;
 use approx::assert_abs_diff_eq;
 use frame_support::{assert_noop, assert_ok};
 use sp_core::U256;
-use substrate_fixed::types::U96F32;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
 
 const ONE: u64 = EMISSION_WEIGHT_ONE;
@@ -586,15 +584,9 @@ fn emit_once(validator_share: Option<u64>) -> (u64, u64, u64, u64, u64) {
             netuid, uids, values
         ));
     }
-
-    let tao_emission = U96F32::from_num(12_345_678);
-    let subnet_emissions = BTreeMap::from([(netuid, tao_emission)]);
-    let alpha_emission = SubtensorModule::get_block_emission_for_issuance(
-        SubtensorModule::get_alpha_issuance(netuid).into(),
-    )
-    .unwrap_or(0);
+    let alpha_emission = SubtensorModule::alpha_block_subsidy(netuid);
     let credit = SubtensorModule::mint_tao(12_345_678.into());
-    SubtensorModule::emit_to_subnets(&[netuid], &subnet_emissions, credit);
+    SubtensorModule::emit_to_subnets(&[netuid], credit);
     (
         alpha_emission,
         PendingOwnerCut::<Test>::get(netuid).to_u64(),
@@ -644,19 +636,13 @@ fn emit_once_with_burn_recycle(
     assert_ok!(SubtensorModule::do_set_subnet_emission_weights(
         netuid, uids, values
     ));
-
-    let tao_emission = U96F32::from_num(12_345_678);
-    let subnet_emissions = BTreeMap::from([(netuid, tao_emission)]);
-    let alpha_emission = SubtensorModule::get_block_emission_for_issuance(
-        SubtensorModule::get_alpha_issuance(netuid).into(),
-    )
-    .unwrap_or(0);
+    let alpha_emission = SubtensorModule::alpha_block_subsidy(netuid);
     let burned_before = pallet_alpha_assets::AlphaBurned::<Test>::get(netuid).to_u64();
     let recycled_before = pallet_alpha_assets::AlphaRecycled::<Test>::get(netuid).to_u64();
     let alpha_out_before = SubnetAlphaOut::<Test>::get(netuid).to_u64();
     let issuance_before = pallet_alpha_assets::TotalAlphaIssuance::<Test>::get(netuid).to_u64();
     let credit = SubtensorModule::mint_tao(12_345_678.into());
-    SubtensorModule::emit_to_subnets(&[netuid], &subnet_emissions, credit);
+    SubtensorModule::emit_to_subnets(&[netuid], credit);
     (
         alpha_emission,
         PendingOwnerCut::<Test>::get(netuid).to_u64(),

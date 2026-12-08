@@ -136,8 +136,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_kappa_map_to_default::migrate_kappa_map_to_default::<T>())
                 // Remove obsolete map entries
                 .saturating_add(migrations::migrate_remove_tao_dividends::migrate_remove_tao_dividends::<T>())
-                // Re-init tao flows
-                .saturating_add(migrations::migrate_init_tao_flow::migrate_init_tao_flow::<T>())
                 // Migrate pending emissions
                 .saturating_add(migrations::migrate_pending_emissions::migrate_pending_emissions::<T>())
                 // Remove old identity map entries(Identities, SubnetIdentities, SubnetIdentitiesV2)
@@ -170,10 +168,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_total_voting_power::migrate_total_voting_power::<T>())
                 // Backfill the per-subnet aggregate of all hotkey alpha stake.
                 .saturating_add(migrations::migrate_total_alpha_staked::migrate_total_alpha_staked::<T>())
-                // Kill the stale quantile-derived emission gate bar so the
-                // rank-32 bar (DefaultEmissionBarRank) applies from the first
-                // recompute after the upgrade instead of the next cadence boundary.
-                .saturating_add(migrations::migrate_reset_emission_gate_bar::migrate_reset_emission_gate_bar::<T>())
                 // Repair stabilized SubnetAlphaOut undercounts caused by duplicated RAO-launch
                 // local dividends and legacy root dividends omitted from the root counter.
                 .saturating_add(migrations::migrate_fix_rao_alpha_out_accounting::migrate_fix_rao_alpha_out_accounting::<T>())

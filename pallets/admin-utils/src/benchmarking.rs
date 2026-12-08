@@ -1061,48 +1061,6 @@ mod benchmarks {
     }
 
     #[benchmark]
-    fn sudo_set_tao_flow_cutoff() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, I64F64::from_num(i64::MAX));
-    }
-
-    #[benchmark]
-    fn sudo_set_tao_flow_normalization_exponent() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, U64F64::from_num(2));
-    }
-
-    #[benchmark]
-    fn sudo_set_emission_bar_quantile() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, U64F64::from_num(0.61));
-    }
-
-    #[benchmark]
-    fn sudo_set_emission_bar_rank() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 64u16);
-    }
-
-    #[benchmark]
-    fn sudo_set_emission_gate_exponent() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, U64F64::from_num(3));
-    }
-
-    #[benchmark]
-    fn sudo_set_tao_flow_smoothing_factor() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, u64::MAX);
-    }
-
-    #[benchmark]
-    fn sudo_set_net_tao_flow_enabled() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, true);
-    }
-
-    #[benchmark]
     fn sudo_set_max_mechanism_count() {
         #[extrinsic_call]
         _(RawOrigin::Root, 16u8.into());

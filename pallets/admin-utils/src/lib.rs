@@ -41,7 +41,7 @@ pub mod pallet {
         utils::rate_limiting::{Hyperparameter, TransactionType},
     };
     use sp_runtime::{BoundedVec, PerU16};
-    use substrate_fixed::types::{I64F64, I96F32, U64F64};
+    use substrate_fixed::types::U64F64;
     use subtensor_runtime_common::{MechId, NetUid, TaoBalance, Token};
 
     /// The main data structure of the module.
@@ -1999,127 +1999,19 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets TAO flow cutoff value (A)
-        #[pallet::call_index(81)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_tao_flow_cutoff())]
-        pub fn sudo_set_tao_flow_cutoff(
-            origin: OriginFor<T>,
-            flow_cutoff: I64F64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_tao_flow_cutoff(flow_cutoff);
-            log::debug!("set_tao_flow_cutoff( {flow_cutoff:?} ) ");
-            Ok(())
-        }
+        // Silt: call_index 81 (sudo_set_tao_flow_cutoff) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
-        /// Sets TAO flow normalization exponent (p)
-        #[pallet::call_index(82)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_tao_flow_normalization_exponent())]
-        pub fn sudo_set_tao_flow_normalization_exponent(
-            origin: OriginFor<T>,
-            exponent: U64F64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
+        // Silt: call_index 82 (sudo_set_tao_flow_normalization_exponent) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
-            let one = U64F64::saturating_from_num(1);
-            let two = U64F64::saturating_from_num(2);
-            ensure!(
-                (one <= exponent) && (exponent <= two),
-                Error::<T>::InvalidValue
-            );
+        // Silt: call_index 100 (sudo_set_emission_bar_quantile) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
-            pallet_subtensor::Pallet::<T>::set_tao_flow_normalization_exponent(exponent);
-            log::debug!("set_tao_flow_normalization_exponent( {exponent:?} ) ");
-            Ok(())
-        }
+        // Silt: call_index 102 (sudo_set_emission_bar_rank) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
-        /// Sets the emission bar quantile (q): the fraction of demand carried by
-        /// subnets above the emission gate bar. Also forces a bar recompute on the
-        /// next block so the new quantile takes effect immediately.
-        #[pallet::call_index(100)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_emission_bar_quantile())]
-        pub fn sudo_set_emission_bar_quantile(
-            origin: OriginFor<T>,
-            quantile: U64F64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
+        // Silt: call_index 101 (sudo_set_emission_gate_exponent) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
-            let zero = U64F64::saturating_from_num(0);
-            let one = U64F64::saturating_from_num(1);
-            ensure!(
-                (zero < quantile) && (quantile < one),
-                Error::<T>::InvalidValue
-            );
+        // Silt: call_index 83 (sudo_set_tao_flow_smoothing_factor) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
-            pallet_subtensor::Pallet::<T>::set_emission_bar_quantile(quantile);
-            log::debug!("set_emission_bar_quantile( {quantile:?} ) ");
-            Ok(())
-        }
-
-        /// Sets the emission bar rank (N): when non-zero, the emission gate bar
-        /// (theta) is pinned to the Nth-largest demand share instead of the
-        /// q-mass quantile, so the eligible set tracks rank N as the demand
-        /// distribution shifts. Setting 0 restores quantile mode. Also forces a
-        /// bar recompute on the next block so the change takes effect
-        /// immediately.
-        #[pallet::call_index(102)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_emission_bar_rank())]
-        pub fn sudo_set_emission_bar_rank(origin: OriginFor<T>, rank: u16) -> DispatchResult {
-            ensure_root(origin)?;
-
-            pallet_subtensor::Pallet::<T>::set_emission_bar_rank(rank);
-            log::debug!("set_emission_bar_rank( {rank:?} ) ");
-            Ok(())
-        }
-
-        /// Sets the emission gate Hill exponent (h): cliff sharpness at the bar.
-        #[pallet::call_index(101)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_emission_gate_exponent())]
-        pub fn sudo_set_emission_gate_exponent(
-            origin: OriginFor<T>,
-            exponent: U64F64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-
-            let one = U64F64::saturating_from_num(1);
-            let eight = U64F64::saturating_from_num(8);
-            ensure!(
-                (one <= exponent) && (exponent <= eight),
-                Error::<T>::InvalidValue
-            );
-
-            pallet_subtensor::Pallet::<T>::set_emission_gate_exponent(exponent);
-            log::debug!("set_emission_gate_exponent( {exponent:?} ) ");
-            Ok(())
-        }
-
-        /// Sets TAO flow smoothing factor (alpha)
-        #[pallet::call_index(83)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_tao_flow_smoothing_factor())]
-        pub fn sudo_set_tao_flow_smoothing_factor(
-            origin: OriginFor<T>,
-            smoothing_factor: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_tao_flow_smoothing_factor(smoothing_factor);
-            log::debug!("set_tao_flow_smoothing_factor( {smoothing_factor:?} ) ");
-            Ok(())
-        }
-
-        /// Enables or disables net TAO flow (protocol cost deduction from emission shares).
-        /// When enabled, emission shares use net flow = user flow - protocol cost.
-        /// When disabled, emission shares use gross user flow only (current behavior).
-        #[pallet::call_index(91)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_net_tao_flow_enabled())]
-        pub fn sudo_set_net_tao_flow_enabled(
-            origin: OriginFor<T>,
-            enabled: bool,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_net_tao_flow_enabled(enabled);
-            log::debug!("set_net_tao_flow_enabled( {enabled:?} ) ");
-            Ok(())
-        }
+        // Silt: call_index 91 (sudo_set_net_tao_flow_enabled) removed (phase 2C: SILT never goes to subnets, so there are no SILT emission shares).
 
         /// Sets the global maximum number of mechanisms in a subnet
         #[pallet::call_index(88)]
@@ -2306,12 +2198,12 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Enables or disables subnet pool-side emission for a subnet.
+        /// Sets a subnet's `SubnetEmissionEnabled` flag.
         ///
-        /// This does not remove the subnet from emission share calculation and does not
-        /// change `alpha_out`, owner cut, root proportion, pending server emission, or
-        /// pending validator emission. It only zeros the pool-side `alpha_in`, `tao_in`,
-        /// and `excess_tao` chain-buy paths.
+        /// Silt (phase 2C): the flag only ever gated the subnet's SILT-side (pool) emission.
+        /// SILT never goes to subnets now, so it has no effect on emission: the subnet's
+        /// alpha (`alpha_out`, owner cut, pending server and validator emission) follows
+        /// its block-height schedule either way. Kept for wire compatibility.
         #[pallet::call_index(94)]
         #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_subnet_emission_enabled())]
         pub fn sudo_set_subnet_emission_enabled(

@@ -130,13 +130,6 @@ pub trait WeightInfo {
 	fn sudo_set_ck_burn() -> Weight;
 	fn sudo_set_mechanism_count() -> Weight;
 	fn sudo_set_mechanism_emission_split() -> Weight;
-	fn sudo_set_tao_flow_cutoff() -> Weight;
-	fn sudo_set_tao_flow_normalization_exponent() -> Weight;
-	fn sudo_set_emission_bar_quantile() -> Weight;
-	fn sudo_set_emission_bar_rank() -> Weight;
-	fn sudo_set_emission_gate_exponent() -> Weight;
-	fn sudo_set_tao_flow_smoothing_factor() -> Weight;
-	fn sudo_set_net_tao_flow_enabled() -> Weight;
 	fn sudo_set_max_mechanism_count() -> Weight;
 	fn sudo_set_start_call_delay() -> Weight;
 	fn sudo_set_burn_half_life() -> Weight;
@@ -1286,80 +1279,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 	fn sudo_set_subnet_emission_weights() -> Weight {
 		Self::sudo_set_mechanism_emission_split()
 			.saturating_add(T::DbWeight::get().reads(6_u64))
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::TaoFlowCutoff` (r:0 w:1)
-	/// Proof: `SubtensorModule::TaoFlowCutoff` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_tao_flow_cutoff() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_993_000 picoseconds.
-		Weight::from_parts(2_173_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::FlowNormExponent` (r:0 w:1)
-	/// Proof: `SubtensorModule::FlowNormExponent` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_tao_flow_normalization_exponent() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 2_083_000 picoseconds.
-		Weight::from_parts(2_204_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::EmissionGateBar` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionGateBar` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::EmissionBarQuantile` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionBarQuantile` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_emission_bar_quantile() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_000_000 picoseconds.
-		Weight::from_parts(2_000_000, 0)
-			.saturating_add(T::DbWeight::get().writes(2_u64))
-	}
-	/// Storage: `SubtensorModule::EmissionGateBar` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionGateBar` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::EmissionBarRank` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionBarRank` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_emission_bar_rank() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_000_000 picoseconds.
-		Weight::from_parts(2_000_000, 0)
-			.saturating_add(T::DbWeight::get().writes(2_u64))
-	}
-	/// Storage: `SubtensorModule::EmissionGateExponent` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionGateExponent` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_emission_gate_exponent() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_000_000 picoseconds.
-		Weight::from_parts(2_000_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::FlowEmaSmoothingFactor` (r:0 w:1)
-	/// Proof: `SubtensorModule::FlowEmaSmoothingFactor` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_tao_flow_smoothing_factor() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_943_000 picoseconds.
-		Weight::from_parts(2_093_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetTaoFlowEnabled` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetTaoFlowEnabled` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_net_tao_flow_enabled() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_952_000 picoseconds.
-		Weight::from_parts(2_073_000, 0)
 			.saturating_add(T::DbWeight::get().writes(1_u64))
 	}
 	/// Storage: `SubtensorModule::MaxMechanismCount` (r:0 w:1)
@@ -2622,80 +2541,6 @@ impl WeightInfo for () {
 	fn sudo_set_subnet_emission_weights() -> Weight {
 		<() as WeightInfo>::sudo_set_mechanism_emission_split()
 			.saturating_add(RocksDbWeight::get().reads(6_u64))
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::TaoFlowCutoff` (r:0 w:1)
-	/// Proof: `SubtensorModule::TaoFlowCutoff` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_tao_flow_cutoff() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_993_000 picoseconds.
-		Weight::from_parts(2_173_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::FlowNormExponent` (r:0 w:1)
-	/// Proof: `SubtensorModule::FlowNormExponent` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_tao_flow_normalization_exponent() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 2_083_000 picoseconds.
-		Weight::from_parts(2_204_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::EmissionGateBar` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionGateBar` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::EmissionBarQuantile` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionBarQuantile` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_emission_bar_quantile() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_000_000 picoseconds.
-		Weight::from_parts(2_000_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(2_u64))
-	}
-	/// Storage: `SubtensorModule::EmissionGateBar` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionGateBar` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::EmissionBarRank` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionBarRank` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_emission_bar_rank() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_000_000 picoseconds.
-		Weight::from_parts(2_000_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(2_u64))
-	}
-	/// Storage: `SubtensorModule::EmissionGateExponent` (r:0 w:1)
-	/// Proof: `SubtensorModule::EmissionGateExponent` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_emission_gate_exponent() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_000_000 picoseconds.
-		Weight::from_parts(2_000_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::FlowEmaSmoothingFactor` (r:0 w:1)
-	/// Proof: `SubtensorModule::FlowEmaSmoothingFactor` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_tao_flow_smoothing_factor() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_943_000 picoseconds.
-		Weight::from_parts(2_093_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::NetTaoFlowEnabled` (r:0 w:1)
-	/// Proof: `SubtensorModule::NetTaoFlowEnabled` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_net_tao_flow_enabled() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 1_952_000 picoseconds.
-		Weight::from_parts(2_073_000, 0)
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
 	}
 	/// Storage: `SubtensorModule::MaxMechanismCount` (r:0 w:1)

@@ -885,7 +885,9 @@ parameter_types! {
     pub const SubtensorInitialMinAllowedUids: u16 = 64;
     pub const SubtensorInitialSubnetOwnerCut: u16 = 11_796; // 18 percent
     // Silt: blocks over which the subnet registration burn decays back to 1 SILT.
-    pub const SubtensorInitialNetworkBurnDecayInterval: u64 = 14 * 7200;
+    /// Silt's `DECAY_BLOCKS`: the subnet registration price falls from twice the last price
+    /// paid by the last price paid every 9_600 blocks, down to 1 SILT.
+    pub const SubtensorInitialNetworkBurnDecayInterval: u64 = pallet_subtensor::coinbase::halving::DECAY_BLOCKS;
     pub const SubtensorInitialKeySwapCost: TaoBalance = TaoBalance::new(100_000_000); // 0.1 TAO
     pub const InitialAlphaHigh: u16 = 58982; // Represents 0.9 as per the production default
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
@@ -972,7 +974,7 @@ impl pallet_subtensor::Config for Runtime {
     type PriceOracle = OrderBook;
     // Silt: SILT emission never goes to subnets. `()` drops the credit, so it is not minted;
     // the emission phase points this at block producers and the finality committee.
-    type SiltEmissionSink = ();
+    type SiltEmissionSink = SiltEmissionToBlockAuthor;
     type KeySwapOnSubnetCost = SubtensorInitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = Proxier;
@@ -1005,6 +1007,23 @@ parameter_types! {
     pub const OrderBookTwapCheckpointInterval: u64 = 300;
     /// 24 checkpoints: the TWAP window is up to 7,200 blocks (about 24 hours).
     pub const OrderBookTwapCheckpointCount: u32 = 24;
+}
+
+/// Silt (interim, phase 2C): each block's SILT emission pays the block author (Aura). SILT
+/// pays only for chain security (DESIGN.md); the consensus phase will split it with the
+/// finality committee. With no author (or a payout below the existential deposit) the
+/// credit is dropped and pallet-subtensor lowers its issuance to match.
+pub struct SiltEmissionToBlockAuthor;
+impl frame_support::traits::OnUnbalanced<pallet_subtensor::coinbase::tao::CreditOf<Runtime>>
+    for SiltEmissionToBlockAuthor
+{
+    fn on_nonzero_unbalanced(credit: pallet_subtensor::coinbase::tao::CreditOf<Runtime>) {
+        if let Some(author) = <Runtime as AuthorshipInfo<AccountId32>>::author() {
+            let _ = <Balances as frame_support::traits::fungible::Balanced<AccountId>>::resolve(
+                &author, credit,
+            );
+        }
+    }
 }
 
 impl pallet_silt_orderbook::Config for Runtime {
@@ -1370,7 +1389,8 @@ fn generate_genesis_json() -> Vec<u8> {
       "subtensorModule": {
         "balancesIssuance": 0,
         "stakes": [],
-        "subnetRegistrationStartBlock": 0
+        "subnetRegistrationStartBlock": 0,
+        "siltHeightOffset": 0
       }
     }"#;
 

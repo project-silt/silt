@@ -101,7 +101,7 @@ fn test_dividend_distribution_does_not_store_zero_last_epoch_alpha() {
 // }
 
 #[test]
-fn test_coinbase_disabled_subnet_emission_redistributes_tao_to_enabled_subnets() {
+fn test_coinbase_disabled_subnet_still_emits_alpha_and_silt_goes_to_the_sink() {
     new_test_ext(1).execute_with(|| {
         let netuid1 = NetUid::from(1);
         let netuid2 = NetUid::from(2);
@@ -113,31 +113,6 @@ fn test_coinbase_disabled_subnet_emission_redistributes_tao_to_enabled_subnets()
         add_network(netuid3, 1, 0);
 
         SubnetEmissionEnabled::<Test>::insert(netuid2, false);
-
-        SubnetTaoFlow::<Test>::insert(netuid1, 100_000_000_i64);
-        SubnetTaoFlow::<Test>::insert(netuid2, 100_000_000_i64);
-        SubnetTaoFlow::<Test>::insert(netuid3, 100_000_000_i64);
-
-        let subnet_emissions = SubtensorModule::get_subnet_block_emissions(
-            &[netuid1, netuid2, netuid3],
-            U96F32::saturating_from_num(emission.to_u64()),
-        );
-
-        assert_abs_diff_eq!(
-            subnet_emissions[&netuid1].to_num::<f64>(),
-            (emission.to_u64() / 2) as f64,
-            epsilon = 2.0,
-        );
-        assert_abs_diff_eq!(
-            subnet_emissions[&netuid2].to_num::<f64>(),
-            0.0,
-            epsilon = 1.0
-        );
-        assert_abs_diff_eq!(
-            subnet_emissions[&netuid3].to_num::<f64>(),
-            (emission.to_u64() / 2) as f64,
-            epsilon = 2.0,
-        );
 
         // Silt: SILT never enters a subnet; the disabled subnet still emits alpha.
         let total_issuance_before = TotalIssuance::<Test>::get();
@@ -237,7 +212,10 @@ fn test_owner_cut_base() {
         assert_eq!(PendingOwnerCut::<Test>::get(netuid), 0.into()); // No cut
         set_subnet_owner_cut_for_test(netuid, u16::MAX);
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
-        assert_eq!(PendingOwnerCut::<Test>::get(netuid), 1_000_000_000.into()); // Full cut.
+        assert_eq!(
+            PendingOwnerCut::<Test>::get(netuid),
+            crate::coinbase::halving::INITIAL_SUBSIDY.into()
+        ); // Full cut of one block's alpha (0.25 alpha in the first era).
     });
 }
 
@@ -259,21 +237,21 @@ fn test_pending_emission() {
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
         SubtensorModule::set_tempo_unchecked(netuid, 10000); // Large number (dont drain)
 
-        // Set moving price > 1.0
+        // A price above 1 changes nothing: emission is by block height.
         set_mock_alpha_price(netuid, U64F64::from_num(2));
 
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
 
         assert_abs_diff_eq!(
             u64::from(PendingServerEmission::<Test>::get(netuid)),
-            500_000_000,
+            crate::coinbase::halving::INITIAL_SUBSIDY / 2,
             epsilon = 1
         ); // 1 / 2.
 
         // Silt: no root carve-out; validators get the whole other half.
         assert_abs_diff_eq!(
             u64::from(PendingValidatorEmission::<Test>::get(netuid)),
-            500_000_000,
+            crate::coinbase::halving::INITIAL_SUBSIDY / 2,
             epsilon = 1
         ); // 1 / 2.
     });
@@ -1682,18 +1660,11 @@ fn test_coinbase_emit_to_subnets_splits_pending_emission() {
         // Set owner cut to ~10%
         set_subnet_owner_cut_for_test(netuid0, u16::MAX / 10);
 
-        let tao_emission = U96F32::saturating_from_num(12345678);
-        let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
-
-        let alpha_emission = U96F32::saturating_from_num(
-            SubtensorModule::get_block_emission_for_issuance(
-                SubtensorModule::get_alpha_issuance(netuid0).into(),
-            )
-            .unwrap_or(0),
-        );
+        let alpha_emission =
+            U96F32::saturating_from_num(SubtensorModule::alpha_block_subsidy(netuid0));
         // ==== Run the emit to subnets =====
         let credit = SubtensorModule::mint_tao(12345678.into());
-        SubtensorModule::emit_to_subnets(&[netuid0], &subnet_emissions, credit);
+        SubtensorModule::emit_to_subnets(&[netuid0], credit);
 
         // Find the owner cut expected
         let owner_cut: U96F32 = SubtensorModule::get_float_subnet_owner_emission_cut(netuid0);

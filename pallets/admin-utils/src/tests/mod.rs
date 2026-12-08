@@ -17,7 +17,6 @@ use pallet_subtensor::{
 use sp_consensus_grandpa::AuthorityId as GrandpaId;
 use sp_core::{Get, Pair, U256, ed25519};
 use sp_runtime::PerU16;
-use substrate_fixed::types::I96F32;
 use subtensor_runtime_common::{MechId, NetUid, TaoBalance, Token};
 mod commit_burn;
 pub mod mock;

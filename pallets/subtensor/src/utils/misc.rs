@@ -5,7 +5,7 @@ use safe_math::*;
 use sp_core::Get;
 use sp_core::U256;
 use sp_runtime::{PerU16, Saturating};
-use substrate_fixed::types::{I32F32, I64F64, U64F64};
+use substrate_fixed::types::I32F32;
 use subtensor_runtime_common::{AlphaBalance, NetUid, NetUidStorageIndex, TaoBalance};
 
 impl<T: Config> Pallet<T> {
@@ -976,44 +976,8 @@ impl<T: Config> Pallet<T> {
 
     // Silt: `get_max_subnets` / `set_max_subnets` removed. Subnets are unlimited.
 
-    /// Sets TAO flow cutoff value (A)
-    pub fn set_tao_flow_cutoff(flow_cutoff: I64F64) {
-        TaoFlowCutoff::<T>::set(flow_cutoff);
-    }
-
-    /// Sets TAO flow normalization exponent (p)
-    pub fn set_tao_flow_normalization_exponent(exponent: U64F64) {
-        FlowNormExponent::<T>::set(exponent);
-    }
-
-    /// Sets the emission bar quantile (q)
-    pub fn set_emission_bar_quantile(quantile: U64F64) {
-        EmissionBarQuantile::<T>::set(quantile);
-        // Force a bar recompute with the new quantile on the next block.
-        EmissionGateBar::<T>::kill();
-    }
-
-    /// Sets the emission bar rank (N). 0 restores q-mass (quantile) mode.
-    pub fn set_emission_bar_rank(rank: u16) {
-        EmissionBarRank::<T>::set(rank);
-        // Force a bar recompute with the new rank on the next block.
-        EmissionGateBar::<T>::kill();
-    }
-
-    /// Sets the emission gate Hill exponent (h)
-    pub fn set_emission_gate_exponent(exponent: U64F64) {
-        EmissionGateExponent::<T>::set(exponent);
-    }
-
-    /// Sets TAO flow smoothing factor (alpha)
-    pub fn set_tao_flow_smoothing_factor(smoothing_factor: u64) {
-        FlowEmaSmoothingFactor::<T>::set(smoothing_factor);
-    }
-
-    /// Enables or disables net TAO flow (protocol cost deduction from emission shares).
-    pub fn set_net_tao_flow_enabled(enabled: bool) {
-        NetTaoFlowEnabled::<T>::set(enabled);
-    }
+    // Silt: phase-2C the SILT-flow and emission-gate setters are removed with the
+    // SILT emission shares.
 
     /// Multiply an integer `value` by a Q32 fixed-point factor.
     ///

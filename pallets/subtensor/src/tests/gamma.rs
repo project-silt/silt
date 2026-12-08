@@ -5,7 +5,7 @@ use frame_support::{BoundedVec, assert_noop, assert_ok};
 use sp_core::U256;
 use sp_runtime::DispatchResult;
 use sp_std::collections::btree_map::BTreeMap;
-use substrate_fixed::types::{U64F64, U96F32};
+use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, GammaBalance, NetUid, TaoBalance};
 
 use super::mock::*;
@@ -2848,11 +2848,7 @@ fn gamma_emission_accrues_each_block_and_mints_at_the_epoch() {
         ));
 
         let credit = SubtensorModule::mint_tao(12_345_678.into());
-        SubtensorModule::emit_to_subnets(
-            &[source],
-            &BTreeMap::from([(source, U96F32::from_num(12_345_678))]),
-            credit,
-        );
+        SubtensorModule::emit_to_subnets(&[source], credit);
         let alpha_out = SubnetAlphaOutEmission::<Test>::get(source).to_u64();
         let pending = PendingGammaEmission::<Test>::get(source).to_u64();
         assert!(alpha_out > 0);
@@ -2895,15 +2891,6 @@ fn convert_gamma_emission(source: NetUid, alpha: u64) -> GammaBalance {
     let (alpha_sold, gamma) = gamma_emission_minted().unwrap();
     assert_eq!(alpha_sold, AlphaBalance::from(alpha));
     gamma
-}
-
-/// The one target of the gamma shares of `source`.
-fn gamma_emission_target(source: NetUid) -> NetUid {
-    let shares = SubnetGammaEmission::<Test>::get(source);
-    let &[(target, _)] = shares.as_slice() else {
-        panic!("one gamma share");
-    };
-    target
 }
 
 /// What the hotkey of the source owner can spend on `target` now.

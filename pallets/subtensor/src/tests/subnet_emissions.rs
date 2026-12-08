@@ -1,899 +1,283 @@
-#![allow(unused, clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
+#![allow(clippy::arithmetic_side_effects, clippy::unwrap_used)]
+//! Silt (phase 2C, C2 and C5): no price in emissions; block-height halvings for SILT and
+//! for each subnet's alpha, with monotonic minted counters.
 use super::mock::*;
+use crate::coinbase::halving::*;
 use crate::*;
-use alloc::{collections::BTreeMap, vec::Vec};
-use approx::assert_abs_diff_eq;
+use frame_support::traits::Imbalance;
 use sp_core::U256;
-use substrate_fixed::types::{I64F64, I96F32, U64F64, U96F32};
+use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
 
-fn u64f64(x: f64) -> U64F64 {
-    U64F64::from_num(x)
+const I: u64 = INITIAL_SUBSIDY;
+
+/// One block of alpha emission for `netuids`; returns each subnet's `alpha_out`.
+fn emit(netuids: &[NetUid]) -> Vec<u64> {
+    SubtensorModule::emit_to_subnets(netuids, SubtensorModule::mint_tao(0.into()));
+    netuids
+        .iter()
+        .map(|n| SubnetAlphaOutEmission::<Test>::get(*n).to_u64())
+        .collect()
 }
 
-fn i64f64(x: f64) -> I64F64 {
-    I64F64::from_num(x)
+fn subnet_registered_at(netuid: NetUid, block: u64) {
+    add_network(netuid, 1, 0);
+    NetworkRegisteredAt::<Test>::insert(netuid, block);
 }
 
-fn i96f32(x: f64) -> I96F32 {
-    I96F32::from_num(x)
+// ----- the schedule (ported from the Silt runtime) -----
+
+#[test]
+fn subsidy_is_height_based_and_clipped_at_integer_grain() {
+    // Silt runtime `subsidy_is_height_based_and_clipped_at_integer_grain`, verbatim.
+    assert_eq!(issued_through(1), INITIAL_SUBSIDY);
+    assert_eq!(
+        issued_through(ERA + 1),
+        INITIAL_SUBSIDY * ERA + INITIAL_SUBSIDY / 2
+    );
+    assert_eq!(issued_through(u64::from(u32::MAX)), 20_999_999_454_000_000);
 }
 
 #[test]
-fn inplace_pow_normalize_all_zero_inputs_no_panic_and_unchanged() {
-    let mut m: BTreeMap<NetUid, U64F64> = BTreeMap::new();
-    m.insert(NetUid::from(1), u64f64(0.0));
-    m.insert(NetUid::from(2), u64f64(0.0));
-    m.insert(NetUid::from(3), u64f64(0.0));
-
-    let before = m.clone();
-    // p = 1.0 (doesn't matter here)
-    SubtensorModule::inplace_pow_normalize(&mut m, u64f64(1.0));
-
-    // Expect unchanged (sum becomes 0 → safe_div handles, or branch skips)
-    for (k, v_before) in before {
-        let v_after = m.get(&k).copied().unwrap();
-        assert_abs_diff_eq!(
-            v_after.to_num::<f64>(),
-            v_before.to_num::<f64>(),
-            epsilon = 1e-18
-        );
-    }
+fn constants_are_silts() {
+    assert_eq!(GRAIN_UNIT, 1_000_000_000);
+    assert_eq!(INITIAL_SUBSIDY, 250_000_000);
+    assert_eq!(ERA, 42_000_000);
+    assert_eq!(MAX_ISSUED_GRAINS, 21_000_000 * GRAIN_UNIT);
+    assert_eq!(DECAY_BLOCKS, 9_600);
 }
 
 #[test]
-fn inplace_pow_normalize_tiny_values_no_panic() {
-    use alloc::collections::BTreeMap;
-
-    // Very small inputs so that scaling branch is skipped in inplace_pow_normalize
-    let mut m: BTreeMap<NetUid, U64F64> = BTreeMap::new();
-    m.insert(NetUid::from(10), u64f64(1e-9));
-    m.insert(NetUid::from(11), u64f64(2e-9));
-    m.insert(NetUid::from(12), u64f64(3e-9));
-
-    let before = m.clone();
-    SubtensorModule::inplace_pow_normalize(&mut m, u64f64(2.0)); // p = 2
-
-    let sum = (1 + 4 + 9) as f64;
-    for (k, v_before) in before {
-        let v_after = m.get(&k).copied().unwrap();
-        let mut expected = v_before.to_num::<f64>();
-        expected *= 1e18 * expected / sum;
-        assert_abs_diff_eq!(
-            v_after.to_num::<f64>(),
-            expected,
-            epsilon = expected / 100.0
-        );
-    }
+fn halving_boundary_is_exact() {
+    assert_eq!(subsidy(0), 0);
+    assert_eq!(subsidy(1), I);
+    assert_eq!(subsidy(ERA), I);
+    assert_eq!(subsidy(ERA + 1), I / 2);
+    assert_eq!(subsidy(2 * ERA), I / 2);
+    assert_eq!(subsidy(2 * ERA + 1), I / 4);
+    assert_eq!(issued_through(0), 0);
+    assert_eq!(issued_through(ERA), I * ERA);
+    assert_eq!(issued_through(ERA + 1) - issued_through(ERA), I / 2);
+    // The shift runs out: no reward after 28 halvings (250_000_000 >> 28 == 0).
+    assert_eq!(subsidy(28 * ERA + 1), 0);
+    assert_eq!(subsidy(u64::MAX), 0);
 }
 
 #[test]
-fn inplace_pow_normalize_large_values_no_overflow_and_sum_to_one() {
-    use alloc::collections::BTreeMap;
-
-    let mut m: BTreeMap<NetUid, U64F64> = BTreeMap::new();
-    m.insert(NetUid::from(1), u64f64(1e9));
-    m.insert(NetUid::from(2), u64f64(5e9));
-    m.insert(NetUid::from(3), u64f64(1e10));
-
-    SubtensorModule::inplace_pow_normalize(&mut m, u64f64(2.0)); // p = 2
-
-    // Sum ≈ 1
-    let sum: f64 = m.values().map(|v| v.to_num::<f64>()).sum();
-    assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-9);
-
-    // Each value is finite and within [0, 1]
-    for (k, v) in &m {
-        let f = v.to_num::<f64>();
-        assert!(f.is_finite(), "value for {k:?} not finite");
-        assert!(
-            (0.0..=1.0).contains(&f),
-            "value for {k:?} out of [0,1]: {f}"
-        );
-    }
+fn total_issuance_never_reaches_the_cap() {
+    let all = issued_through(u64::MAX);
+    assert!(all < MAX_ISSUED_GRAINS);
+    assert_eq!(all, issued_through(28 * ERA));
 }
 
 #[test]
-fn inplace_pow_normalize_regular_case_relative_proportions_preserved() {
-    use alloc::collections::BTreeMap;
-
-    // With p = 1, normalization should yield roughly same proportions
-    let mut m: BTreeMap<NetUid, U64F64> = BTreeMap::new();
-    m.insert(NetUid::from(7), u64f64(2.0));
-    m.insert(NetUid::from(8), u64f64(3.0));
-    m.insert(NetUid::from(9), u64f64(5.0));
-
-    SubtensorModule::inplace_pow_normalize(&mut m, u64f64(1.0)); // p = 1
-
-    let a = m.get(&NetUid::from(7)).copied().unwrap().to_num::<f64>();
-    let b = m.get(&NetUid::from(8)).copied().unwrap().to_num::<f64>();
-    let c = m.get(&NetUid::from(9)).copied().unwrap().to_num::<f64>();
-
-    assert_abs_diff_eq!(a, 0.2_f64, epsilon = 0.001);
-    assert_abs_diff_eq!(b, 0.3_f64, epsilon = 0.001);
-    assert_abs_diff_eq!(c, 0.5_f64, epsilon = 0.001);
-
-    // The sum of shares is 1.0 with good precision
-    let sum = a + b + c;
-    assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-12);
+fn mintable_clips_to_issued_through_and_the_cap() {
+    assert_eq!(mintable(5, 0), I);
+    assert_eq!(mintable(5, issued_through(5) - 7), 7);
+    assert_eq!(mintable(5, issued_through(5)), 0);
+    assert_eq!(mintable(ERA + 1, MAX_ISSUED_GRAINS), 0);
 }
 
+// ----- alpha, per subnet, by age since registration -----
+
 #[test]
-fn inplace_pow_normalize_fractional_exponent() {
-    use alloc::collections::BTreeMap;
-
-    [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0]
-        .into_iter()
-        .for_each(|p| {
-            let mut m: BTreeMap<NetUid, U64F64> = BTreeMap::new();
-            m.insert(NetUid::from(7), u64f64(2.0));
-            m.insert(NetUid::from(8), u64f64(3.0));
-            m.insert(NetUid::from(9), u64f64(5.0));
-
-            SubtensorModule::inplace_pow_normalize(&mut m, u64f64(p));
-
-            let a = m.get(&NetUid::from(7)).copied().unwrap().to_num::<f64>();
-            let b = m.get(&NetUid::from(8)).copied().unwrap().to_num::<f64>();
-            let c = m.get(&NetUid::from(9)).copied().unwrap().to_num::<f64>();
-
-            let sum = (2.0_f64).powf(p) + (3.0_f64).powf(p) + (5.0_f64).powf(p);
-            let expected_a = (2.0_f64).powf(p) / sum;
-            let expected_b = (3.0_f64).powf(p) / sum;
-            let expected_c = (5.0_f64).powf(p) / sum;
-
-            assert_abs_diff_eq!(a, expected_a, epsilon = expected_a / 100.0);
-            assert_abs_diff_eq!(b, expected_b, epsilon = expected_b / 100.0);
-            assert_abs_diff_eq!(c, expected_c, epsilon = expected_c / 100.0);
-
-            // The sum of shares is 1.0 with good precision
-            let sum = a + b + c;
-            assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-12);
-        })
-}
-
-/// Miner-burn scaling is applied before the emission gate. Equal EMA prices
-/// with burns 0.25 : 0.75 produce pre-gate shares 0.75 : 0.25. With the
-/// default h=3 gate and theta=0.25, the final shares are 81/95 : 14/95.
-#[test]
-fn get_shares_scales_by_miner_burn_before_gate() {
+fn alpha_emission_is_the_subsidy_by_subnet_age() {
     new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(90);
-        let owner_coldkey = U256::from(91);
-        let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-        MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(0.25));
-        MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(0.75));
-
-        let shares = SubtensorModule::get_shares(&[n1, n2]);
-        let s1 = shares.get(&n1).copied().unwrap().to_num::<f64>();
-        let s2 = shares.get(&n2).copied().unwrap().to_num::<f64>();
-
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            0.25,
-            epsilon = 1e-9
-        );
-        assert_abs_diff_eq!(s1, 81.0 / 95.0, epsilon = 1e-6);
-        assert_abs_diff_eq!(s2, 14.0 / 95.0, epsilon = 1e-6);
-        assert_abs_diff_eq!(s1 + s2, 1.0, epsilon = 1e-9);
+        let netuid = NetUid::from(1);
+        subnet_registered_at(netuid, 100);
+        // Age 1 at the registration block.
+        System::set_block_number(100);
+        assert_eq!(SubtensorModule::subnet_age(netuid), 1);
+        assert_eq!(emit(&[netuid]), vec![I]);
+        assert_eq!(AlphaMinted::<Test>::get(netuid), I);
+        // The last block of the first era.
+        System::set_block_number(100 + ERA - 1);
+        assert_eq!(SubtensorModule::subnet_age(netuid), ERA);
+        assert_eq!(emit(&[netuid]), vec![I]);
+        // The first block of the second era: exactly half.
+        System::set_block_number(100 + ERA);
+        assert_eq!(emit(&[netuid]), vec![I / 2]);
+        assert_eq!(AlphaMinted::<Test>::get(netuid), 2 * I + I / 2);
     });
 }
 
 #[test]
-fn get_shares_full_miner_burn_gets_zero() {
+fn subnets_registered_at_different_heights_halve_at_different_times() {
     new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(92);
-        let owner_coldkey = U256::from(93);
-        let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-        MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(1.0));
-        MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(0.0));
-
-        let shares = SubtensorModule::get_shares(&[n1, n2]);
-        assert_abs_diff_eq!(shares[&n1].to_num::<f64>(), 0.0, epsilon = 1e-9);
-        assert_abs_diff_eq!(shares[&n2].to_num::<f64>(), 1.0, epsilon = 1e-9);
+        let (a, b) = (NetUid::from(1), NetUid::from(2));
+        subnet_registered_at(a, 100);
+        subnet_registered_at(b, 1_000);
+        System::set_block_number(100 + ERA);
+        assert_eq!(emit(&[a, b]), vec![I / 2, I]);
+        System::set_block_number(1_000 + ERA - 1);
+        assert_eq!(emit(&[a, b]), vec![I / 2, I]);
+        System::set_block_number(1_000 + ERA);
+        assert_eq!(emit(&[a, b]), vec![I / 2, I / 2]);
     });
 }
 
 #[test]
-fn get_shares_all_full_miner_burn_falls_back_to_price_shares() {
+fn burns_and_recycles_never_lower_minted_or_change_the_next_emission() {
     new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(94);
-        let owner_coldkey = U256::from(95);
-        let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-        MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(1.0));
-        MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(1.0));
-
-        let shares = SubtensorModule::get_shares(&[n1, n2]);
-        assert_abs_diff_eq!(shares[&n1].to_num::<f64>(), 0.5, epsilon = 1e-9);
-        assert_abs_diff_eq!(shares[&n2].to_num::<f64>(), 0.5, epsilon = 1e-9);
+        let netuid = NetUid::from(1);
+        subnet_registered_at(netuid, 1);
+        System::set_block_number(10);
+        assert_eq!(emit(&[netuid]), vec![I]);
+        let minted = AlphaMinted::<Test>::get(netuid);
+        SubtensorModule::burn_subnet_alpha(netuid, AlphaBalance::from(I / 2));
+        SubtensorModule::recycle_subnet_alpha(netuid, AlphaBalance::from(I / 4));
+        assert_eq!(AlphaMinted::<Test>::get(netuid), minted);
+        System::set_block_number(11);
+        assert_eq!(emit(&[netuid]), vec![I]);
+        assert_eq!(AlphaMinted::<Test>::get(netuid), minted + I);
     });
 }
 
-/// Empty candidate set: no panic, empty map, bar stays unset.
 #[test]
-fn emission_gate_empty_set_no_panic() {
+fn alpha_emission_is_clipped_at_the_cap() {
     new_test_ext(1).execute_with(|| {
-        System::set_block_number(0);
-        assert_eq!(EmissionGateBar::<Test>::get().to_num::<f64>(), 0.0);
+        let netuid = NetUid::from(1);
+        subnet_registered_at(netuid, 1);
+        System::set_block_number(ERA * 20);
+        // Almost everything is minted already (a burn would not free any room).
+        AlphaMinted::<Test>::insert(netuid, issued_through(ERA * 20) - 10);
+        assert_eq!(emit(&[netuid]), vec![10]);
+        assert_eq!(AlphaMinted::<Test>::get(netuid), issued_through(ERA * 20));
+        System::set_block_number(ERA * 20 + 1);
+        AlphaMinted::<Test>::insert(netuid, MAX_ISSUED_GRAINS);
+        assert_eq!(emit(&[netuid]), vec![0]);
+        assert_eq!(AlphaMinted::<Test>::get(netuid), MAX_ISSUED_GRAINS);
+    });
+}
 
-        let shares = SubtensorModule::get_shares(&[]);
-        assert!(shares.is_empty());
+#[test]
+fn price_changes_do_not_change_any_emission() {
+    new_test_ext(1).execute_with(|| {
+        let (a, b) = (NetUid::from(1), NetUid::from(2));
+        subnet_registered_at(a, 1);
+        subnet_registered_at(b, 1);
+        System::set_block_number(5);
+        set_mock_alpha_price(a, U64F64::from_num(0.001));
+        set_mock_alpha_price(b, U64F64::from_num(1_000));
+        let silt = SubtensorModule::calculate_block_emission().unwrap();
+        assert_eq!(emit(&[a, b]), vec![I, I]);
+        System::set_block_number(6);
+        set_mock_alpha_price(a, U64F64::from_num(1_000));
+        set_mock_alpha_price(b, U64F64::from_num(0));
+        assert_eq!(SubtensorModule::calculate_block_emission().unwrap(), silt);
+        assert_eq!(emit(&[a, b]), vec![I, I]);
+    });
+}
+
+// ----- SILT, by mainnet height -----
+
+#[test]
+fn silt_follows_mainnet_height_through_the_offset() {
+    new_test_ext(1).execute_with(|| {
+        SiltHeightOffset::<Test>::put(ERA - 2);
+        System::set_block_number(1);
+        assert_eq!(SubtensorModule::silt_height(), ERA - 1);
         assert_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            0.0,
-            "empty set must not write a bar"
+            SubtensorModule::calculate_block_emission().unwrap(),
+            TaoBalance::from(I)
+        );
+        System::set_block_number(2);
+        assert_eq!(
+            SubtensorModule::calculate_block_emission().unwrap(),
+            TaoBalance::from(I)
+        );
+        System::set_block_number(3);
+        assert_eq!(SubtensorModule::silt_height(), ERA + 1);
+        assert_eq!(
+            SubtensorModule::calculate_block_emission().unwrap(),
+            TaoBalance::from(I / 2)
         );
     });
 }
 
-/// Single subnet: gets the whole share; bar equals that share (q-mass of one).
 #[test]
-fn emission_gate_one_subnet_full_share() {
+fn silt_minted_is_monotonic_and_clips_emission() {
     new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(80);
-        let owner_coldkey = U256::from(81);
-        let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        System::set_block_number(0);
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-        MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(0.0));
-
-        let shares = SubtensorModule::get_shares(&[n1]);
-        let s1 = shares.get(&n1).copied().unwrap().to_num::<f64>();
-        assert_abs_diff_eq!(s1, 1.0_f64, epsilon = 1e-9);
-
-        // q-mass of a single share-1 distribution lands at theta = 1.
-        // gate(1) = 1/2, but after renormalizing a singleton the share is still 1.
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            1.0_f64,
-            epsilon = 1e-9
+        System::set_block_number(10);
+        let before = SiltMinted::<Test>::get();
+        let credit = SubtensorModule::get_block_emission();
+        assert_eq!(credit.peek(), TaoBalance::from(I));
+        drop(credit); // burned: SiltMinted does not go back
+        assert_eq!(SiltMinted::<Test>::get(), before + I);
+        // Already minted up to issued_through(height): nothing more this block.
+        SiltMinted::<Test>::put(issued_through(10));
+        assert_eq!(
+            SubtensorModule::calculate_block_emission().unwrap(),
+            TaoBalance::ZERO
+        );
+        SiltMinted::<Test>::put(MAX_ISSUED_GRAINS);
+        System::set_block_number(ERA * 30);
+        assert_eq!(
+            SubtensorModule::calculate_block_emission().unwrap(),
+            TaoBalance::ZERO
         );
     });
 }
 
-/// Two-subnet 1:2 prices through the default gate (q = 0.61, h = 3) → 1/10 : 9/10.
 #[test]
-fn emission_gate_concentrates_1_to_2_price_split() {
+fn silt_emission_never_reaches_subnets() {
     new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(82);
-        let owner_coldkey = U256::from(83);
-        let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        // Pin to q-mass (quantile) mode; this test asserts quantile bar selection.
-        EmissionBarRank::<Test>::set(0);
-
-        System::set_block_number(0);
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-        set_mock_alpha_price(n2, U64F64::saturating_from_num(2.0));
-        MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(0.0));
-        MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(0.0));
-
-        let shares = SubtensorModule::get_shares(&[n1, n2]);
-        let s1 = shares.get(&n1).copied().unwrap().to_num::<f64>();
-        let s2 = shares.get(&n2).copied().unwrap().to_num::<f64>();
-
-        // Linear 1/3 : 2/3; q-mass bar lands on 2/3; gated weights normalize to 1/10 : 9/10.
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            2.0 / 3.0,
-            epsilon = 1e-9
+        let netuid = add_dynamic_network(&U256::from(1002), &U256::from(1001));
+        System::set_block_number(10);
+        let subnet_account = SubtensorModule::get_subnet_account_id(netuid).unwrap();
+        let owner_before = SubtensorModule::get_coldkey_balance(&U256::from(1001));
+        let subnet_before = SubtensorModule::get_coldkey_balance(&subnet_account);
+        let sink_before = SubtensorModule::get_coldkey_balance(&mock_silt_sink_account());
+        let credit = SubtensorModule::get_block_emission();
+        let silt = credit.peek();
+        assert_eq!(silt, TaoBalance::from(I));
+        SubtensorModule::run_coinbase(credit);
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&mock_silt_sink_account()),
+            sink_before + silt
         );
-        assert_abs_diff_eq!(s1, 0.1_f64, epsilon = 1e-6);
-        assert_abs_diff_eq!(s2, 0.9_f64, epsilon = 1e-6);
-        assert_abs_diff_eq!(s1 + s2, 1.0_f64, epsilon = 1e-9);
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&subnet_account),
+            subnet_before
+        );
+        assert_eq!(
+            SubtensorModule::get_coldkey_balance(&U256::from(1001)),
+            owner_before
+        );
     });
 }
 
-/// Stale theta ≫ equal shares with max h can underflow every gated product to
-/// zero; the gate must restore the ungated distribution instead of stranding
-/// the block's emission.
+// ----- subnet registration price (Silt's `registration_price`) -----
+
 #[test]
-fn emission_gate_underflow_restores_ungated_shares() {
+fn registration_price_doubles_decays_and_floors_exactly() {
     new_test_ext(1).execute_with(|| {
-        // theta = 1, 256 equal shares (1/256), h = 8 → ratio = 256; safe_pow
-        // saturates near 2^64, gate rounds to the smallest U64F64, and
-        // share * gate underflows every entry to zero.
-        EmissionGateBar::<Test>::put(u64f64(1.0));
-        EmissionGateExponent::<Test>::set(u64f64(8.0));
-
-        let equal = u64f64(1.0 / 256.0);
-        let mut shares: BTreeMap<NetUid, U64F64> =
-            (1u16..=256).map(|i| (NetUid::from(i), equal)).collect();
-
-        SubtensorModule::apply_emission_gate(&mut shares);
-
-        let sum: f64 = shares.values().map(|v| v.to_num::<f64>()).sum();
-        assert!(
-            sum > 0.0,
-            "gated underflow must not strand emission (sum was {sum})"
+        let silt = GRAIN_UNIT;
+        NetworkBurnDecayInterval::<Test>::put(DECAY_BLOCKS);
+        // Before any registration: the 1 SILT floor.
+        assert_eq!(
+            SubtensorModule::get_network_burn_cost(),
+            TaoBalance::from(silt)
         );
-        assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-9);
-        for v in shares.values() {
-            assert_abs_diff_eq!(v.to_num::<f64>(), 1.0 / 256.0, epsilon = 1e-9);
-        }
+        // The last registration paid 4 SILT at block 1_000.
+        SubtensorModule::set_network_last_burn(TaoBalance::from(4 * silt));
+        SubtensorModule::set_network_last_registered_block(1_000);
+        let at = |block: u64| {
+            System::set_block_number(block);
+            SubtensorModule::get_network_burn_cost().to_u64()
+        };
+        // Doubling.
+        assert_eq!(at(1_000), 8 * silt);
+        // max(2 * paid - paid * elapsed / DECAY_BLOCKS, 1 SILT), floor division.
+        assert_eq!(at(1_003), 8 * silt - 4 * silt * 3 / DECAY_BLOCKS);
+        assert_eq!(at(1_000 + DECAY_BLOCKS / 2), 6 * silt);
+        assert_eq!(at(1_000 + DECAY_BLOCKS), 4 * silt);
+        assert_eq!(at(1_000 + 7 * DECAY_BLOCKS / 4), silt);
+        assert_eq!(at(1_000 + 2 * DECAY_BLOCKS), silt);
+        assert_eq!(at(1_000 + 10 * DECAY_BLOCKS), silt);
+        // A 1 SILT registration doubles to 2 SILT.
+        SubtensorModule::set_network_last_burn(TaoBalance::from(silt));
+        SubtensorModule::set_network_last_registered_block(50_000);
+        assert_eq!(at(50_000), 2 * silt);
     });
 }
-
-/// Bar is sticky mid-interval and recomputes on the cadence boundary when the
-/// demand distribution has changed.
-#[test]
-fn emission_gate_bar_update_cadence() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(84);
-        let owner_coldkey = U256::from(85);
-        let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        let n3 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        // Pin to q-mass (quantile) mode; this test asserts quantile bar selection.
-        EmissionBarRank::<Test>::set(0);
-
-        System::set_block_number(0);
-        // Shares 0.7, 0.2, 0.1. q = 0.61 crosses on the first → theta = 0.7.
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(7.0));
-        set_mock_alpha_price(n2, U64F64::saturating_from_num(2.0));
-        set_mock_alpha_price(n3, U64F64::saturating_from_num(1.0));
-        for n in [n1, n2, n3] {
-            MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
-        }
-
-        let _ = SubtensorModule::get_shares(&[n1, n2, n3]);
-        let bar_head = EmissionGateBar::<Test>::get().to_num::<f64>();
-        assert_abs_diff_eq!(bar_head, 0.7_f64, epsilon = 1e-9);
-
-        // Flatten to equal thirds. Mid-interval: bar sticky at 0.6.
-        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-        set_mock_alpha_price(n3, U64F64::saturating_from_num(1.0));
-        System::set_block_number(179);
-        let _ = SubtensorModule::get_shares(&[n1, n2, n3]);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            bar_head,
-            epsilon = 1e-9
-        );
-
-        // At the cadence boundary: q = 0.61 over equal thirds crosses on the
-        // second share → theta = 1/3.
-        System::set_block_number(SubtensorModule::EMISSION_BAR_UPDATE_INTERVAL);
-        let _ = SubtensorModule::get_shares(&[n1, n2, n3]);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            1.0 / 3.0,
-            epsilon = 1e-9
-        );
-    });
-}
-
-/// The upgrade-active default: rank mode at N = 32.
-#[test]
-fn emission_bar_rank_default_is_32() {
-    new_test_ext(1).execute_with(|| {
-        assert_eq!(EmissionBarRank::<Test>::get(), 32);
-    });
-}
-
-/// Rank mode pins theta to the Nth-largest share: five subnets with distinct
-/// prices 5:4:3:2:1 and rank 3 → theta is the 3rd-largest share (3/15).
-#[test]
-fn emission_bar_rank_selects_nth_largest_share() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(86);
-        let owner_coldkey = U256::from(87);
-        let nets: Vec<NetUid> = (0..5)
-            .map(|_| add_dynamic_network(&owner_hotkey, &owner_coldkey))
-            .collect();
-
-        EmissionBarRank::<Test>::set(3);
-
-        System::set_block_number(0);
-        for (i, n) in nets.iter().enumerate() {
-            set_mock_alpha_price(*n, U64F64::saturating_from_num((5 - i) as f64));
-            MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
-        }
-
-        let _ = SubtensorModule::get_shares(&nets);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            3.0 / 15.0,
-            epsilon = 1e-9
-        );
-    });
-}
-
-/// Zero-demand subnets are excluded from rank selection: prices 3:2:0:1 with
-/// rank 3 → theta is the 3rd-largest positive share (1/6), not the zero.
-#[test]
-fn emission_bar_rank_ignores_zero_shares() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(88);
-        let owner_coldkey = U256::from(89);
-        let nets: Vec<NetUid> = (0..4)
-            .map(|_| add_dynamic_network(&owner_hotkey, &owner_coldkey))
-            .collect();
-
-        EmissionBarRank::<Test>::set(3);
-
-        System::set_block_number(0);
-        for (n, price) in nets.iter().zip([3.0, 2.0, 0.0, 1.0]) {
-            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
-            MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
-        }
-
-        let _ = SubtensorModule::get_shares(&nets);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            1.0 / 6.0,
-            epsilon = 1e-9
-        );
-    });
-}
-
-/// Ties at the bar: prices 3:2:2:1 with rank 3 → theta = 2/8; both tied
-/// subnets sit exactly at the gate midpoint.
-#[test]
-fn emission_bar_rank_ties_at_bar() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(90);
-        let owner_coldkey = U256::from(91);
-        let nets: Vec<NetUid> = (0..4)
-            .map(|_| add_dynamic_network(&owner_hotkey, &owner_coldkey))
-            .collect();
-
-        EmissionBarRank::<Test>::set(3);
-
-        System::set_block_number(0);
-        for (n, price) in nets.iter().zip([3.0, 2.0, 2.0, 1.0]) {
-            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
-            MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
-        }
-
-        let _ = SubtensorModule::get_shares(&nets);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            2.0 / 8.0,
-            epsilon = 1e-9
-        );
-    });
-}
-
-/// The mainnet-default path: rank 32 with fewer than 32 subnets falls back to
-/// the smallest positive share, so every subnet passes at or above the gate
-/// midpoint and no emission is stranded.
-#[test]
-fn emission_bar_rank_fewer_subnets_than_rank_falls_back_to_smallest() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(92);
-        let owner_coldkey = U256::from(93);
-        let nets: Vec<NetUid> = (0..3)
-            .map(|_| add_dynamic_network(&owner_hotkey, &owner_coldkey))
-            .collect();
-
-        // Deliberately no EmissionBarRank override: exercise the default (32).
-        assert_eq!(EmissionBarRank::<Test>::get(), 32);
-
-        System::set_block_number(0);
-        for (n, price) in nets.iter().zip([5.0, 3.0, 2.0]) {
-            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
-            MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
-        }
-
-        let shares = SubtensorModule::get_shares(&nets);
-
-        // theta = smallest positive share (2/10).
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            2.0 / 10.0,
-            epsilon = 1e-9
-        );
-
-        // Everyone passes: each post-gate share is at least half its pre-gate
-        // linear share (gate ≥ 1/2 for s ≥ theta), and mass is fully allocated.
-        let sum: f64 = shares.values().map(|v| v.to_num::<f64>()).sum();
-        assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-9);
-        for (n, linear) in nets.iter().zip([0.5, 0.3, 0.2]) {
-            let gated = shares.get(n).copied().unwrap().to_num::<f64>();
-            assert!(
-                gated >= linear * 0.5 / (0.5 + 0.3 + 0.2),
-                "subnet {n:?} gated share {gated} fell below the everyone-passes floor"
-            );
-        }
-    });
-}
-
-/// The setter stores the new rank and kills the bar, forcing a recompute on
-/// the next shares evaluation even mid-cadence-interval.
-#[test]
-fn set_emission_bar_rank_updates_and_forces_recompute() {
-    new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(94);
-        let owner_coldkey = U256::from(95);
-        let nets: Vec<NetUid> = (0..3)
-            .map(|_| add_dynamic_network(&owner_hotkey, &owner_coldkey))
-            .collect();
-
-        System::set_block_number(0);
-        for (n, price) in nets.iter().zip([5.0, 3.0, 2.0]) {
-            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
-            MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
-        }
-
-        // Establish a bar under the default rank (32 → smallest share, 0.2).
-        let _ = SubtensorModule::get_shares(&nets);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            0.2_f64,
-            epsilon = 1e-9
-        );
-
-        // Change the rank mid-interval: the bar is killed immediately...
-        SubtensorModule::set_emission_bar_rank(1);
-        assert_eq!(EmissionBarRank::<Test>::get(), 1);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            0.0_f64,
-            epsilon = 1e-18
-        );
-
-        // ...and the next evaluation recomputes with the new rank even though
-        // block 179 is not a cadence boundary (rank 1 → largest share, 0.5).
-        System::set_block_number(179);
-        let _ = SubtensorModule::get_shares(&nets);
-        assert_abs_diff_eq!(
-            EmissionGateBar::<Test>::get().to_num::<f64>(),
-            0.5_f64,
-            epsilon = 1e-9
-        );
-    });
-}
-
-// /// Normal (moderate, non-zero) EMA flows across 3 subnets.
-// /// Expect: shares sum to ~1 and are monotonic with flows.
-// #[test]
-// fn get_shares_normal_flows_three_subnets() {
-//     new_test_ext(1).execute_with(|| {
-//         let owner_hotkey = U256::from(10);
-//         let owner_coldkey = U256::from(20);
-
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n3 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         let block_num = FlowHalfLife::<Test>::get();
-//         System::set_block_number(block_num);
-
-//         // Set (block_number, flow) with reasonable positive flows
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (block_num, i64f64(1_000.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (block_num, i64f64(3_000.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n3, (block_num, i64f64(6_000.0)));
-
-//         let subnets = vec![n1, n2, n3];
-//         let shares = SubtensorModule::get_shares(&subnets);
-
-//         // Sum ≈ 1
-//         let sum: f64 = shares.values().map(|v| v.to_num::<f64>()).sum();
-//         assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-9);
-
-//         // Each share in [0,1] and finite
-//         for (k, v) in &shares {
-//             let f = v.to_num::<f64>();
-//             assert!(f.is_finite(), "share for {k:?} not finite");
-//             assert!(
-//                 (0.0..=1.0).contains(&f),
-//                 "share for {k:?} out of [0,1]: {f}"
-//             );
-//         }
-
-//         // Monotonicity with the flows: share(n3) > share(n2) > share(n1)
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-//         let s3 = shares.get(&n3).unwrap().to_num::<f64>();
-//         assert!(
-//             s3 > s2 && s2 > s1,
-//             "expected s3 > s2 > s1; got {s1}, {s2}, {s3}"
-//         );
-//     });
-// }
-
-// /// Very low (but non-zero) EMA flows across 2 subnets.
-// /// Expect: shares sum to ~1 and higher-flow subnet gets higher share.
-// #[test]
-// fn get_shares_low_flows_sum_one_and_ordering() {
-//     new_test_ext(1).execute_with(|| {
-//         let owner_hotkey = U256::from(11);
-//         let owner_coldkey = U256::from(21);
-
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         let block_num = FlowHalfLife::<Test>::get();
-//         System::set_block_number(block_num);
-
-//         // Tiny flows to exercise precision/scaling path
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (block_num, i64f64(1e-9)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (block_num, i64f64(2e-9)));
-
-//         let subnets = vec![n1, n2];
-//         let shares = SubtensorModule::get_shares(&subnets);
-
-//         let sum: f64 = shares.values().map(|v| v.to_num::<f64>()).sum();
-//         assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-8);
-
-//         for (k, v) in &shares {
-//             let f = v.to_num::<f64>();
-//             assert!(f.is_finite(), "share for {k:?} not finite");
-//             assert!(
-//                 (0.0..=1.0).contains(&f),
-//                 "share for {k:?} out of [0,1]: {f}"
-//             );
-//         }
-
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-//         assert!(
-//             s2 > s1,
-//             "expected s2 > s1 with higher flow; got s1={s1}, s2={s2}"
-//         );
-//     });
-// }
-
-// /// High EMA flows across 2 subnets.
-// /// Expect: no overflow, shares sum to ~1, and ordering follows flows.
-// #[test]
-// fn get_shares_high_flows_sum_one_and_ordering() {
-//     new_test_ext(1).execute_with(|| {
-//         let owner_hotkey = U256::from(12);
-//         let owner_coldkey = U256::from(22);
-
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         let block_num = FlowHalfLife::<Test>::get();
-//         System::set_block_number(block_num);
-
-//         // Large but safe flows for I64F64
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (block_num, i64f64(9.0e11)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (block_num, i64f64(1.8e12)));
-
-//         let subnets = vec![n1, n2];
-//         let shares = SubtensorModule::get_shares(&subnets);
-
-//         let sum: f64 = shares.values().map(|v| v.to_num::<f64>()).sum();
-//         assert_abs_diff_eq!(sum, 1.0_f64, epsilon = 1e-9);
-
-//         for (k, v) in &shares {
-//             let f = v.to_num::<f64>();
-//             assert!(f.is_finite(), "share for {k:?} not finite");
-//             assert!(
-//                 (0.0..=1.0).contains(&f),
-//                 "share for {k:?} out of [0,1]: {f}"
-//             );
-//         }
-
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-//         assert!(
-//             s2 > s1,
-//             "expected s2 > s1 with higher flow; got s1={s1}, s2={s2}"
-//         );
-//     });
-// }
-
-/// Helper to (re)seed EMA price & flow at the *current* block.
-fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: f64, flow2: f64) {
-    let now = frame_system::Pallet::<Test>::block_number();
-    set_mock_alpha_price(n1, U64F64::saturating_from_num(price1));
-    set_mock_alpha_price(n2, U64F64::saturating_from_num(price2));
-    SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(flow1)));
-    SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(flow2)));
-}
-
-// /// If one subnet has a negative EMA flow and the other positive,
-// /// the negative one should contribute no weight (treated as zero),
-// /// so the positive-flow subnet gets the full share.
-// #[test]
-// fn get_shares_negative_vs_positive_flow() {
-//     new_test_ext(1).execute_with(|| {
-//         // 2 subnets
-//         let owner_hotkey = U256::from(60);
-//         let owner_coldkey = U256::from(61);
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         // Configure blending window and current block
-//         let half_life: u64 = FlowHalfLife::<Test>::get();
-//         FlowNormExponent::<Test>::set(u64f64(1.0));
-//         frame_system::Pallet::<Test>::set_block_number(half_life);
-//         TaoFlowCutoff::<Test>::set(I64F64::from_num(0));
-
-//         // Equal EMA prices so price side doesn't bias
-//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-
-//         // Set flows: n1 negative, n2 positive
-//         let now = frame_system::Pallet::<Test>::block_number();
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(-100.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(500.0)));
-
-//         let shares = SubtensorModule::get_shares(&[n1, n2]);
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-
-//         // Sum ~ 1
-//         assert_abs_diff_eq!(s1 + s2, 1.0_f64, epsilon = 1e-9);
-//         // Negative flow subnet should not get weight from flow; with equal prices mid-window,
-//         // positive-flow subnet should dominate and get all the allocation.
-//         assert!(
-//             s2 > 0.999_999 && s1 < 1e-6,
-//             "expected s2≈1, s1≈0; got s1={s1}, s2={s2}"
-//         );
-//     });
-// }
-
-// /// If both subnets have negative EMA flows, flows should contribute zero weight
-// #[test]
-// fn get_shares_both_negative_flows_zero_emission() {
-//     new_test_ext(1).execute_with(|| {
-//         // 2 subnets
-//         let owner_hotkey = U256::from(60);
-//         let owner_coldkey = U256::from(61);
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         // Configure blending window and current block
-//         let half_life: u64 = FlowHalfLife::<Test>::get();
-//         FlowNormExponent::<Test>::set(u64f64(1.0));
-//         frame_system::Pallet::<Test>::set_block_number(half_life);
-//         TaoFlowCutoff::<Test>::set(I64F64::from_num(0));
-
-//         // Equal EMA prices so price side doesn't bias
-//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-
-//         // Set flows
-//         let now = frame_system::Pallet::<Test>::block_number();
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(-100.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(-200.0)));
-
-//         let shares = SubtensorModule::get_shares(&[n1, n2]);
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-
-//         assert!(
-//             s1 < 1e-20 && s2 < 1e-20,
-//             "expected s2≈0, s1≈0; got s1={s1}, s2={s2}"
-//         );
-//     });
-// }
-
-// /// If both subnets have positive EMA flows lower than or equal to cutoff, flows should contribute zero weight
-// #[test]
-// fn get_shares_both_below_cutoff_zero_emission() {
-//     new_test_ext(1).execute_with(|| {
-//         // 2 subnets
-//         let owner_hotkey = U256::from(60);
-//         let owner_coldkey = U256::from(61);
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         // Configure blending window and current block
-//         let half_life: u64 = FlowHalfLife::<Test>::get();
-//         FlowNormExponent::<Test>::set(u64f64(1.0));
-//         frame_system::Pallet::<Test>::set_block_number(half_life);
-//         TaoFlowCutoff::<Test>::set(I64F64::from_num(2_000));
-
-//         // Equal EMA prices so price side doesn't bias
-//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-
-//         // Set flows
-//         let now = frame_system::Pallet::<Test>::block_number();
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(1000.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(2000.0)));
-
-//         let shares = SubtensorModule::get_shares(&[n1, n2]);
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-
-//         assert!(
-//             s1 < 1e-20 && s2 < 1e-20,
-//             "expected s2≈0, s1≈0; got s1={s1}, s2={s2}"
-//         );
-//     });
-// }
-
-// /// If one subnet has positive EMA flow lower than cutoff, the other gets full emission
-// #[test]
-// fn get_shares_one_below_cutoff_other_full_emission() {
-//     new_test_ext(1).execute_with(|| {
-//         [(1000.0, 2000.00001), (1000.0, 2000.001), (1000.0, 5000.0)]
-//             .into_iter()
-//             .for_each(|(flow1, flow2)| {
-//                 // 2 subnets
-//                 let owner_hotkey = U256::from(60);
-//                 let owner_coldkey = U256::from(61);
-//                 let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//                 let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//                 // Configure blending window and current block
-//                 let half_life: u64 = FlowHalfLife::<Test>::get();
-//                 FlowNormExponent::<Test>::set(u64f64(1.0));
-//                 frame_system::Pallet::<Test>::set_block_number(half_life);
-//                 TaoFlowCutoff::<Test>::set(I64F64::from_num(2_000));
-
-//                 // Equal EMA prices (price side doesn't bias)
-//                 set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-//                 set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-
-//                 // Set flows
-//                 let now = frame_system::Pallet::<Test>::block_number();
-//                 SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(flow1)));
-//                 SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(flow2)));
-
-//                 let shares = SubtensorModule::get_shares(&[n1, n2]);
-//                 let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//                 let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-
-//                 // Sum ~ 1
-//                 assert_abs_diff_eq!(s1 + s2, 1.0_f64, epsilon = 1e-9);
-//                 assert!(
-//                     s2 > 0.999_999 && s1 < 1e-6,
-//                     "expected s2≈1, s1≈0; got s1={s1}, s2={s2}"
-//                 );
-//             });
-//     });
-// }
-
-// /// If subnets have negative EMA flows, but they are above the cut-off, emissions are proportional
-// /// for all except the bottom one, which gets nothing
-// #[test]
-// fn get_shares_both_negative_above_cutoff() {
-//     new_test_ext(1).execute_with(|| {
-//         // 2 subnets
-//         let owner_hotkey = U256::from(60);
-//         let owner_coldkey = U256::from(61);
-//         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-//         let n3 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-//         // Configure blending window and current block
-//         let half_life: u64 = FlowHalfLife::<Test>::get();
-//         FlowNormExponent::<Test>::set(u64f64(1.0));
-//         frame_system::Pallet::<Test>::set_block_number(half_life);
-//         TaoFlowCutoff::<Test>::set(I64F64::from_num(-1000.0));
-
-//         // Equal EMA prices so price side doesn't bias
-//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
-//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
-//         set_mock_alpha_price(n3, U64F64::saturating_from_num(1.0));
-
-//         // Set flows
-//         let now = frame_system::Pallet::<Test>::block_number();
-//         SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(-100.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(-300.0)));
-//         SubnetEmaTaoFlow::<Test>::insert(n3, (now, i64f64(-400.0)));
-
-//         let shares = SubtensorModule::get_shares(&[n1, n2, n3]);
-//         let s1 = shares.get(&n1).unwrap().to_num::<f64>();
-//         let s2 = shares.get(&n2).unwrap().to_num::<f64>();
-//         let s3 = shares.get(&n3).unwrap().to_num::<f64>();
-
-//         assert_abs_diff_eq!(s1, 0.75, epsilon = s1 / 100.0);
-//         assert_abs_diff_eq!(s2, 0.25, epsilon = s2 / 100.0);
-//         assert_abs_diff_eq!(s3, 0.0, epsilon = 1e-9);
-//         assert_abs_diff_eq!(s1 + s2 + s3, 1.0, epsilon = 1e-9);
-//     });
-// }

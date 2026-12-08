@@ -462,7 +462,7 @@ fn subnet_registration_cost_doubles_per_registration() {
 }
 
 #[test]
-fn subnet_registration_cost_decays_linearly_to_the_floor() {
+fn subnet_registration_cost_decays_to_the_floor_like_silt() {
     new_test_ext(1).execute_with(|| {
         NetworkBurnDecayInterval::<Test>::put(100);
         let cold = U256::from(1);
@@ -482,20 +482,27 @@ fn subnet_registration_cost_decays_linearly_to_the_floor() {
             TaoBalance::from(4 * ONE_SILT)
         );
 
-        // A quarter of the way: 4 - 3 / 4 = 3.25 SILT.
+        // Silt's registration_price: 2 * paid - paid * elapsed / interval.
+        // A quarter of the interval: 4 - 2 / 4 = 3.5 SILT.
         System::set_block_number(start + 25);
         assert_eq!(
             SubtensorModule::get_network_burn_cost(),
-            TaoBalance::from(3_250_000_000_u64)
+            TaoBalance::from(3_500_000_000_u64)
         );
-        // Halfway: 4 - 3 / 2 = 2.5 SILT.
+        // Half: 4 - 1 = 3 SILT.
         System::set_block_number(start + 50);
         assert_eq!(
             SubtensorModule::get_network_burn_cost(),
-            TaoBalance::from(2_500_000_000_u64)
+            TaoBalance::from(3_000_000_000_u64)
         );
-        // The interval has passed: back at the 1 SILT floor, and never below it.
+        // One interval: back to the last price paid.
         System::set_block_number(start + 100);
+        assert_eq!(
+            SubtensorModule::get_network_burn_cost(),
+            TaoBalance::from(2 * ONE_SILT)
+        );
+        // 1.5 intervals: at the 1 SILT floor, and never below it.
+        System::set_block_number(start + 150);
         assert_eq!(
             SubtensorModule::get_network_burn_cost(),
             TaoBalance::from(ONE_SILT)

@@ -92,6 +92,7 @@ fn devnet_genesis(
         // Silt: subnet registration is open from genesis on dev chains.
         "subtensorModule": {
             "subnetRegistrationStartBlock": 0,
+            "siltHeightOffset": 0,
         },
     })
 }
