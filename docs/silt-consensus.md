@@ -10,7 +10,7 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 | --- | --- |
 | Seat bond | 10 SILT, permanent. One seat per account. |
 | Number of seats | No limit |
-| Probation for a new seat | About 1 hour of check-ins before it can produce blocks or be drawn. Founding seats (bonded under v46) start eligible. |
+| Probation for a new seat | About 1 hour of check-ins before it can produce blocks or be drawn. Founding seats (bonded from block 300,000) start eligible. |
 | Growth limit | Eligible seats grow by at most 10% per hour (at least 4 per hour) |
 | Block time | 3 seconds, one leader per slot |
 | Finality committee | 150 seats, drawn at random every epoch (about 1 hour) |
@@ -34,7 +34,7 @@ The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are
 
 ## Founding seats
 
-Accounts that bonded 10 SILT under v46, from block 300,000, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000)
+Accounts that bonded 10 SILT from block 300,000, before Silt v2, start Silt v2 as eligible seats. They skip probation and the growth limit, so v2 starts with many independent seats instead of a handful. A small committee is cheap to take over. [Why founding seats matter](roadmap.md#founding-seats-from-block-300000)
 
 ## Joining: probation and the growth limit
 

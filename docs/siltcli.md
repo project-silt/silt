@@ -95,13 +95,13 @@ During mining, the best height increases while the finalized height stays at zer
 
 ## Mine and check rewards
 
-To mine on mainnet, use the v46 launcher. It is the tested path, and it runs on Linux x86-64 and ARM64 or under Docker. [Mine SILT step by step](join.md)
+To mine on mainnet, use the v47 launcher. It is the tested path, and it runs on Linux x86-64 and ARM64 or under Docker. [Mine SILT step by step](join.md)
 
 The CLI can show what you have earned. Run `siltcli status --address YOUR_PUBLIC_ADDRESS` to see your free balance, your total pending mining rewards, and the amount and block of your next unlock. Add `--json` to list every pending reward and its unlock height. Each reward moves into your free balance automatically 100 blocks after the block that earned it.
 
 ## Chain validators and staking SILT
 
-Mainnet doesn't accept new chain validators or SILT nominations. In v46, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 replaces validator elections and nominations with **seats**: anyone can bond 10 SILT for one seat, and active seats share block rewards equally. The CLI will get seat commands with the Silt v2 release. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
+Mainnet doesn't accept new chain validators or SILT nominations. In v47, joining the validator set is closed at the handoff, and bonding doesn't add a vote. Silt v2 replaces validator elections and nominations with **seats**: anyone can bond 10 SILT for one seat, and active seats share block rewards equally. The CLI will get seat commands with the Silt v2 release. [Silt v2 consensus](silt-consensus.md) · [The plan](roadmap.md)
 
 The CLI's `bond`, `election`, `nominate`, `validators` and `unstake` commands, and `stake add --validator`, belong to the founding software's elections. They work only on local practice networks running that software.
 
