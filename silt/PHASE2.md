@@ -2,6 +2,9 @@
 
 Status: design spec. The implementation sections are filled in as the work lands.
 
+`silt/DESIGN.md` is binding and overrides both this spec and Subtensor's behaviour. If they
+conflict, DESIGN.md wins. This spec was revised on 2026-12-08 to follow it.
+
 ## Goal
 
 Alpha exists only as balances that users hold: **free** or **staked**, and staked by default.
@@ -31,8 +34,9 @@ https://developers.stellar.org/docs/learn/encyclopedia/sdex.
   existing share-pool storage per (hotkey, coldkey, netuid).
 - New calls:
   - `stake_alpha(hotkey, netuid, amount)` moves free alpha to stake.
-  - `unstake_alpha(hotkey, netuid, amount)` moves stake to free alpha. It is subject to the
-    existing locks, rate limits and minimum-stake rules that `remove_stake` enforced.
+  - `unstake_alpha(hotkey, netuid, amount)` moves stake to free alpha **instantly**. There is no
+    cooldown and no staking rate limit. Locks the user set explicitly (`lock_stake`) and the
+    minimum-stake rule still apply.
   - `transfer_alpha(dest_coldkey, netuid, amount)` transfers free alpha.
   - Each new call gets a fresh call index. Removed calls keep `// Silt: call_index N (...) removed`
     markers.
@@ -65,28 +69,41 @@ https://developers.stellar.org/docs/learn/encyclopedia/sdex.
   excess-TAO buyback, `SubnetProtocolAlpha` and the reservoirs are removed.
 - The SILT block-emission credit is no longer injected into pools. It goes to a single new hook,
   `Config::SiltEmissionSink: OnUnbalanced<CreditOf<T>>`. The runtime sets it to `()`, which
-  drops the credit, so that SILT is not minted. Silt's emission and halving phase will point
-  this hook at the block producers and the finality committee.
+  drops the credit, so that SILT is not minted. SILT emission never goes to subnets
+  (DESIGN.md). Silt's emission and halving phase will point this hook at the block producers
+  and the finality committee.
 - Subnet emission shares and the price EMAs (`SubnetMovingPrice` and the fast one) are still
   computed. They now take their price from the order book's price oracle (section 4) and feed
-  gamma, collateral, RPC and the future emission sink. A subnet with no trades has price 0.
+  collateral and the RPC. A subnet with no trades has price 0. Gamma is not extended: DESIGN.md
+  says there are no gamma credits, so gamma only gets the minimum change needed to keep it
+  compiling, and it is removed in a later phase.
 - `TotalStake` (SILT in pools) and the per-block pool-emission counters
   (`SubnetTaoInEmission`, `SubnetAlphaInEmission`, `SubnetExcessTao`) are removed.
 
-## 3. Subnet lifecycle
+## 3. Subnet lifecycle: subnets are permanent
 
-- `register_network`:
-  - The lock cost is taken in SILT and held in the subnet account (`SubnetLocked`). It no
-    longer seeds a pool, and it is refunded to the owner on dissolution.
-  - Subnet alpha starts at zero.
-- Neuron registration burn (`burned_register` and others) burns SILT directly. Nothing is
-  swapped or recycled through the pool.
-- Dissolution:
-  - Open offers on the subnet's market are cancelled. SILT escrow and deposits are refunded;
-    alpha escrow dies with the subnet's alpha.
-  - There is no pool to distribute, so alpha holders get no SILT payout. This is a deliberate
-    consequence of having no pools.
-
+- **No dissolution and no pruning.** The following are removed and nothing is kept for later:
+  - `root_dissolve_network` (120) and `dissolve_network` (61), plus any other owner or sudo
+    removal path.
+  - Subnet pruning on registration, subnet limits and slot recycling.
+  - The dissolution queue, its idle-block cleanup and the subnet lifecycle states that exist
+    only for dissolution.
+  - `MarketHooks::on_subnet_dissolved` (it has no caller now).
+- **Unlimited subnets and no registration cooldown.** `SubnetLimit`, the network rate limit and
+  the immunity period used for pruning are removed.
+- **Registration burns SILT.** Nothing is locked or refunded: `SubnetLocked`, lock storage and
+  refunds are removed.
+  - The cost starts at 1 SILT and doubles with each registration.
+  - It decays back toward 1 SILT over time: a linear decay to the floor over
+    `NetworkBurnDecayInterval` blocks since the last registration, reusing the existing
+    lock-cost decay shape with the floor set to 1 SILT.
+  - The burned SILT is removed from issuance; it is not recycled to anyone.
+- **Registration opens at a set block.** `SubnetRegistrationStartBlock` (genesis-configurable,
+  0 on dev chains) is the consensus-switch height. Registering before it fails with
+  `SubnetRegistrationNotOpen`.
+- Subnet alpha starts at zero.
+- The neuron registration burn (`burned_register` and others) burns SILT directly. Nothing is
+  swapped or recycled through a pool.
 ## 4. Order book (`pallets/orderbook`, `pallet-silt-orderbook`)
 
 - **Markets:** one per netuid, alpha(netuid) against SILT.
@@ -95,7 +112,7 @@ https://developers.stellar.org/docs/learn/encyclopedia/sdex.
   - Sell offers escrow alpha. `amount` is the alpha left to sell.
   - Buy offers escrow SILT. `amount` is the SILT left to spend.
 - **Calls:**
-  - `place_offer(netuid, side, amount, price, stake_to: Option<hotkey>, from_hotkey: Option<hotkey>)`.
+  - `place_offer(netuid, side, amount, price, stake_to: Option<hotkey>, from_hotkey: Option<hotkey>, on_limit: Rest | Cancel)`.
     For a sell, `from_hotkey` means "unstake this much from that hotkey into the offer". Without
     it, the alpha comes from free alpha.
   - `update_offer(offer_id, new_amount, new_price)`. This is Stellar's manage-offer: if the new
@@ -105,8 +122,15 @@ https://developers.stellar.org/docs/learn/encyclopedia/sdex.
   - Incoming offers take from the best opposite offers while prices cross, executing at the
     maker's price, in price-time priority.
   - Whatever remains rests on the book.
-  - A call crosses at most `MaxCrossingsPerCall` makers. If more crossing is needed, the call
-    fails with `ExceededWorkLimit` and is rolled back (Stellar's opEXCEEDED_WORK_LIMIT).
+  - **Partial fills.** A call crosses at most `MaxCrossingsPerCall` makers. When that limit is
+    reached, the fills made so far stand. What happens to the rest depends on the order's
+    `on_limit` choice:
+    - `Rest`, the default: the remainder is placed on the book only if it no longer crosses.
+      If it still crosses, it is refunded instead.
+    - `Cancel`: the remainder is refunded.
+    - The `OfferPartiallyFilled` event reports both the filled amount and the remainder.
+  - This deliberately departs from Stellar, which fails such an operation with
+    `opEXCEEDED_WORK_LIMIT`. DESIGN.md requires partial fills.
 - **Rounding:**
   - Integer u128 math. The taker receives the floor of what it buys, and the maker gets the
     benefit of rounding.
@@ -131,8 +155,7 @@ https://developers.stellar.org/docs/learn/encyclopedia/sdex.
 - **Price oracle:** the `AlphaPriceOracle` trait (`alpha_price(netuid) -> U64F64`) returns the
   last trade price. If there has been no trade, it returns the mid of the best bid and ask. If
   there are no offers either, it returns 0.
-- **Subnet hooks:** the `MarketHooks` trait (`on_subnet_dissolved`) is implemented by the
-  order book and called by pallet-subtensor.
+- **No subnet hooks.** Subnets are permanent, so markets are never closed.
 - **Runtime API and RPC:** `OrderBookRuntimeApi` provides `book(netuid, depth)` (price levels
   with summed amounts, for both sides), `offer(id)`, `offers_of(account)` and `last_price(netuid)`.
 - **Weights:** hand-estimated, with a `// Silt: benchmark` marker. The worst case is charged per
@@ -141,7 +164,7 @@ https://developers.stellar.org/docs/learn/encyclopedia/sdex.
 ## 5. Interface crate
 
 `primitives/swap-interface` becomes `primitives/market-interface` (`silt-market-interface`) and
-holds `AlphaLedger`, `AlphaPriceOracle`, `MarketHooks` and the shared `Price` and `Side` types.
+holds `AlphaLedger`, `AlphaPriceOracle` and the shared `Price` and `Side` types.
 The order and swap traits (`SwapHandler`, `SwapEngine`, `Order`, `SwapResult`) are deleted.
 
 ## 6. Removed elsewhere
@@ -155,6 +178,15 @@ The order and swap traits (`SwapHandler`, `SwapEngine`, `Order`, `SwapResult`) a
 - Upstream historical migrations that touch removed pool storage.
 
 ## 7. Not in phase 2
+
+These DESIGN.md items are tracked for later phases:
+- Removing gamma.
+- Paying fees by selling alpha into funded bids.
+- Owner splits (41/41/18 default), task payouts and UIDs beyond 256.
+- The SILT and alpha caps and halvings.
+- Post-quantum-only accounts.
+
+These are also out of scope for phase 2:
 
 - Cross-subnet path payments (alpha A → SILT → alpha B in one call, Stellar's path payments).
 - Passive offers.
