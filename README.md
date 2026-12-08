@@ -2,6 +2,8 @@
 
 Silt is a universal incentive layer for any kind of task. A subnet defines the work, chooses how to grade it and pays contributors in its own token, called **alpha**. The shared blockchain secures accounts, verifies payouts and settles trades. **SILT** pays the people who secure the chain and is the quote currency for every alpha trading pair. [Read the litepaper](OVERVIEW.md)
 
+> **Upgrade notice: node operators must install v46 before block 300,000** (around December 15, 2026). At block 300,000 the chain installs the v46 runtime, and older nodes stop following the chain. [Download the signed v46 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux)
+
 **Public mainnet is in its mining phase.** You can sync a node, mine SILT, look up balances and transfer spendable SILT with siltcli. The explorer shows the latest mined block and finalized height. Subnet registration hasn’t launched on mainnet yet. [Join mainnet](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
 
 **Try subnet payouts and trading on localnet.** The Stocktensor payout walkthrough and the VEC/SCI order books come from two separate test runs. The hosted demos replay those results with test tokens. [Stocktensor replay](https://localnet.siltapp.io/#subnets/recorded/SN1) · [Trading simulation](https://localnet.siltapp.io/#trade)
