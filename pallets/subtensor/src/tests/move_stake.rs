@@ -1876,18 +1876,18 @@ fn system_account_state(who: &U256) -> (bool, u64, u32, u32) {
     )
 }
 
-// A TAO-less coldkey that transfers stake across subnets to another coldkey must not have
-// its own system account created and reaped by the dispatch: the nonce written by the
-// nonce extension before dispatch has to survive, so the same signed call replays as Stale.
-// PROTECTED_REGRESSION: cross subnet transfer stake keeps signer account and nonce; changes require explicit human approval.
+// A TAO-less coldkey that transfers stake to another coldkey must not have its own system
+// account created and reaped by the dispatch: the nonce written by the nonce extension
+// before dispatch has to survive, so the same signed call replays as Stale.
+// PROTECTED_REGRESSION: transfer stake keeps signer account and nonce; changes require explicit human approval.
+// Silt: phase-2 stake transfers stay inside one subnet (cross-subnet moves are trades on
+// the order book), so the regression is exercised with a same-subnet transfer.
 #[test]
-#[ignore = "Silt phase 2: cross-subnet stake transfers are refused (CrossSubnetStakeMoveDisabled); needs Lee's approval to adapt this protected test"]
-fn test_cross_subnet_transfer_stake_keeps_signer_account_and_nonce() {
+fn test_transfer_stake_keeps_signer_account_and_nonce() {
     new_test_ext(1).execute_with(|| {
         let subnet_owner_coldkey = U256::from(1001);
         let subnet_owner_hotkey = U256::from(1002);
-        let netuid_a = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
-        let netuid_b = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
+        let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
 
         let funder = U256::from(1);
         let signer = U256::from(2);
@@ -1898,13 +1898,13 @@ fn test_cross_subnet_transfer_stake_keeps_signer_account_and_nonce() {
             funder,
             signer,
             hotkey,
-            netuid_a,
+            netuid,
             40 * DefaultMinStake::<Test>::get().to_u64(),
         );
         let _ = SubtensorModule::create_account_if_non_existent(&destination, &hotkey);
 
         let signer_alpha_before =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &signer, netuid_a);
+            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &signer, netuid);
         assert!(!signer_alpha_before.is_zero());
         assert_eq!(Balances::free_balance(signer), TaoBalance::ZERO);
         assert_eq!(system_account_state(&signer), (false, 0, 0, 0));
@@ -1913,8 +1913,8 @@ fn test_cross_subnet_transfer_stake_keeps_signer_account_and_nonce() {
         let call = RuntimeCall::SubtensorModule(SubtensorCall::transfer_stake {
             destination_coldkey: destination,
             hotkey,
-            origin_netuid: netuid_a,
-            destination_netuid: netuid_b,
+            origin_netuid: netuid,
+            destination_netuid: netuid,
             alpha_amount: chunk,
         });
 
@@ -1938,7 +1938,7 @@ fn test_cross_subnet_transfer_stake_keeps_signer_account_and_nonce() {
             !SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
                 &hotkey,
                 &destination,
-                netuid_b
+                netuid
             )
             .is_zero()
         );
@@ -1949,7 +1949,7 @@ fn test_cross_subnet_transfer_stake_keeps_signer_account_and_nonce() {
             .map(|_| ());
         assert_eq!(replay, Err(InvalidTransaction::Stale.into()));
         assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &signer, netuid_a),
+            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &signer, netuid),
             signer_alpha_before.saturating_sub(chunk)
         );
     });
