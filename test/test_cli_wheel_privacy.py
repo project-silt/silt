@@ -62,5 +62,24 @@ class CliWheelPrivacy(unittest.TestCase):
                         self.assertFalse((root / archive.name).exists())
 
 
+
+
+class LinuxWheelCheckTests(unittest.TestCase):
+    def test_linux_helpers_must_match_the_named_machine(self):
+        import tempfile
+        from build_macos_wheel import linux_check
+        def elf(machine):
+            return b"\x7fELF" + bytes([2, 1, 1]) + bytes(9) + (3).to_bytes(2, "little") + machine.to_bytes(2, "little")
+        with tempfile.TemporaryDirectory() as tmp:
+            helper = Path(tmp) / "silt-wallet"
+            helper.write_bytes(elf(62) + bytes(64))
+            linux_check(helper, "linux-amd64")
+            with self.assertRaisesRegex(ValueError, "not a linux-arm64 executable"):
+                linux_check(helper, "linux-arm64")
+            helper.write_bytes(b"\xcf\xfa\xed\xfe" + bytes(64))  # Mach-O
+            with self.assertRaisesRegex(ValueError, "not a 64-bit little-endian ELF"):
+                linux_check(helper, "linux-amd64")
+
+
 if __name__ == "__main__":
     unittest.main()
