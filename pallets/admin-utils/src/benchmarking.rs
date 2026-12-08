@@ -20,7 +20,7 @@ use subtensor_runtime_common::NetUid;
 use super::*;
 
 /// Seed the complete shared Null capacity, including historical dense rows,
-/// frozen Yuma bonds, EVM associations and the bounded commit-cleanup budget.
+/// frozen Yuma bonds and the bounded commit-cleanup budget.
 fn setup_null_pruning_benchmark<T: Config>(count: u8) -> NetUid {
     use alloc::collections::VecDeque;
     use pallet_subtensor::*;
@@ -84,15 +84,6 @@ fn setup_null_pruning_benchmark<T: Config>(count: u8) -> NetUid {
                 1_000_000_000u64
             }),
         );
-        let mut evm_address = [0u8; 20];
-        for (destination, source) in evm_address
-            .iter_mut()
-            .skip(12)
-            .zip((u64::from(uid) + 1).to_be_bytes())
-        {
-            *destination = source;
-        }
-        Pallet::<T>::set_associated_evm_address(netuid, uid, evm_address.into(), 0);
         let children = (1..=5u16)
             .map(|offset| {
                 let child: T::AccountId =
@@ -727,12 +718,6 @@ mod benchmarks {
     }
 
     #[benchmark]
-    fn sudo_toggle_evm_precompile() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, PrecompileEnum::Staking, true);
-    }
-
-    #[benchmark]
     fn sudo_set_subnet_moving_alpha() {
         #[extrinsic_call]
         _(RawOrigin::Root, 100u64.into());
@@ -1047,12 +1032,6 @@ mod benchmarks {
     }
 
     #[benchmark]
-    fn sudo_set_evm_chain_id() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, u64::MAX);
-    }
-
-    #[benchmark]
     fn sudo_set_recycle_or_burn() {
         let netuid = NetUid::from(1);
         let owner = setup_worst_case_admin_subnet::<T>(netuid);
@@ -1262,12 +1241,6 @@ mod benchmarks {
     }
 
     #[benchmark]
-    fn sudo_set_basket_concentration_cap() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 4096u16);
-    }
-
-    #[benchmark]
     fn sudo_set_hashed_accounts_enabled() {
         HashedAccountsEnabled::<T>::put(false);
         #[extrinsic_call]
@@ -1281,74 +1254,6 @@ mod benchmarks {
         #[extrinsic_call]
         _(RawOrigin::Root, value);
         assert_eq!(T::RegistrationDeposit::get(), value);
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_trading_enabled() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, true);
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_trading_frozen() {
-        let hotkey: T::AccountId = account("basket_frozen_hot", 0, 1);
-
-        #[extrinsic_call]
-        _(RawOrigin::Root, hotkey.clone(), true);
-
-        assert!(pallet_subtensor::BasketTradingFrozen::<T>::contains_key(
-            &hotkey
-        ));
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_daily_turnover_cap() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 6553u16);
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_liquidity_cap() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 6553u16);
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_trade_max_slippage_bps() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 500u16);
-
-        assert_eq!(pallet_subtensor::BasketTradeMaxSlippageBps::<T>::get(), 500);
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_trade_refill_blocks() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 7200u64);
-
-        assert_eq!(pallet_subtensor::BasketTradeRefillBlocks::<T>::get(), 7200);
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_trade_price_reference() {
-        #[extrinsic_call]
-        _(
-            RawOrigin::Root,
-            pallet_subtensor::BasketTradePriceReference::SpotOnly,
-        );
-
-        assert_eq!(
-            pallet_subtensor::BasketTradePriceReferenceMode::<T>::get(),
-            pallet_subtensor::BasketTradePriceReference::SpotOnly
-        );
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_min_trade_tao() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 100_000_000u64);
-
-        assert_eq!(pallet_subtensor::BasketMinTradeTao::<T>::get(), 100_000_000);
     }
 
     #[benchmark]
@@ -1379,18 +1284,6 @@ mod benchmarks {
         assert_eq!(
             pallet_subtensor::Pallet::<T>::get_subnet_emission_weights(netuid),
             [0, 0, owner_share, validator, miner]
-        );
-    }
-
-    #[benchmark]
-    fn sudo_set_basket_claim_dust() {
-        #[extrinsic_call]
-        _(
-            RawOrigin::Root,
-            1_000_000_000u64,
-            10u16,
-            100_000u64,
-            10_000_000u64,
         );
     }
 

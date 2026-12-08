@@ -11,7 +11,7 @@ use subtensor_runtime_common::{AlphaBalance, NetUidStorageIndex, TaoBalance, Tok
 use super::mock::*;
 use crate::*;
 use share_pool::SafeFloat;
-use sp_core::{Get, H160, H256, U256};
+use sp_core::{Get, H256, U256};
 use sp_runtime::{PerU16, SaturatedConversion};
 use std::collections::BTreeSet;
 use substrate_fixed::types::{I96F32, U64F64};

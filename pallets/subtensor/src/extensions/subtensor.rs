@@ -1,7 +1,7 @@
 use crate::weights::WeightInfo as _;
 use crate::{
-    Call, CheckColdkeySwap, CheckDelegateTake, CheckEvmKeyAssociation, CheckRateLimits,
-    CheckServingEndpoints, CheckWeights, Config, Error, Pallet, guards::applicable_call,
+    Call, CheckColdkeySwap, CheckDelegateTake, CheckRateLimits, CheckServingEndpoints,
+    CheckWeights, Config, Error, Pallet, guards::applicable_call,
 };
 use codec::{Decode, DecodeWithMemTracking, Encode};
 use frame_support::{
@@ -60,7 +60,6 @@ impl<T: Config> From<Error<T>> for CustomTransactionError {
             | Error::<T>::SettingWeightsTooFast
             | Error::<T>::NetworkTxRateLimitExceeded => Self::RateLimitExceeded,
             Error::<T>::HotKeyNotRegisteredInSubNet => Self::UidNotFound,
-            Error::<T>::EvmKeyAssociateRateLimitExceeded => Self::EvmKeyAssociateRateLimitExceeded,
             Error::<T>::ColdkeySwapAnnounced => Self::ColdkeyInSwapSchedule,
             Error::<T>::ColdkeySwapDisputed => Self::ColdkeySwapDisputed,
             _ => Self::BadRequest,
@@ -151,9 +150,6 @@ impl<T: Config + Send + Sync + TypeInfo> SubtensorTransactionExtension<T> {
         }
         if let Some(call) = applicable_call(call, CheckServingEndpoints::<T>::applies_to) {
             CheckServingEndpoints::<T>::check(who, call)?;
-        }
-        if let Some(call) = applicable_call(call, CheckEvmKeyAssociation::<T>::applies_to) {
-            CheckEvmKeyAssociation::<T>::check(who, call)?;
         }
 
         Ok(())
@@ -375,7 +371,6 @@ impl<T: Config + Send + Sync + TypeInfo> SubtensorTransactionExtension<T> {
             .saturating_add(<CheckRateLimits<T> as DE<CallOf<T>>>::weight(call))
             .saturating_add(<CheckDelegateTake<T> as DE<CallOf<T>>>::weight(call))
             .saturating_add(<CheckServingEndpoints<T> as DE<CallOf<T>>>::weight(call))
-            .saturating_add(<CheckEvmKeyAssociation<T> as DE<CallOf<T>>>::weight(call))
             .saturating_add(Self::commitment_weight(call))
             .saturating_add(pow_weight)
             .saturating_add(spend_weight)
@@ -518,9 +513,8 @@ mod tests {
     use super::SubtensorTransactionExtension;
     use crate::weights::WeightInfo as _;
     use crate::{
-        CheckColdkeySwap, CheckDelegateTake, CheckEvmKeyAssociation, CheckRateLimits,
-        CheckServingEndpoints, CheckWeights, ColdkeySwapAnnouncements, ColdkeySwapDisputes,
-        tests::mock::*,
+        CheckColdkeySwap, CheckDelegateTake, CheckRateLimits, CheckServingEndpoints, CheckWeights,
+        ColdkeySwapAnnouncements, ColdkeySwapDisputes, tests::mock::*,
     };
     use frame_support::{
         assert_ok,
@@ -563,9 +557,6 @@ mod tests {
             .saturating_add(<CheckRateLimits<Test> as DE<RuntimeCall>>::weight(call))
             .saturating_add(<CheckDelegateTake<Test> as DE<RuntimeCall>>::weight(call))
             .saturating_add(<CheckServingEndpoints<Test> as DE<RuntimeCall>>::weight(
-                call,
-            ))
-            .saturating_add(<CheckEvmKeyAssociation<Test> as DE<RuntimeCall>>::weight(
                 call,
             ))
             .saturating_add(SubtensorTransactionExtension::<Test>::commitment_weight(

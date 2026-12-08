@@ -345,12 +345,6 @@ fn dissolve_defers_cleanup_until_on_idle() {
         let owner_hot = U256::from(12);
         let net = add_dynamic_network(&owner_hot, &owner_cold);
 
-        // Set up EVM association data to verify it gets cleaned up too.
-        let evm_key = sp_core::H160::from_low_u64_be(42);
-        SubtensorModule::set_associated_evm_address(net, 0u16, evm_key, 1u64);
-        assert!(AssociatedEvmAddress::<Test>::contains_key(net, 0u16));
-        assert!(!AssociatedUidsByEvmAddress::<Test>::get(net, evm_key).is_empty());
-
         assert!(SubnetOwner::<Test>::contains_key(net));
         assert!(SubnetOwnerHotkey::<Test>::contains_key(net));
         assert!(NetworkRegisteredAt::<Test>::contains_key(net));
@@ -363,18 +357,12 @@ fn dissolve_defers_cleanup_until_on_idle() {
         assert!(DissolveCleanupQueue::<Test>::get().contains(&net));
         assert!(SubnetOwner::<Test>::contains_key(net));
         assert!(NetworkRegisteredAt::<Test>::contains_key(net));
-        // EVM data still present before on_idle cleanup.
-        assert!(AssociatedEvmAddress::<Test>::contains_key(net, 0u16));
-        assert!(!AssociatedUidsByEvmAddress::<Test>::get(net, evm_key).is_empty());
 
         // Cleanup happens in on_idle.
         run_block_idle();
         assert!(!NetworkRegisteredAt::<Test>::contains_key(net));
         assert!(!SubnetOwner::<Test>::contains_key(net));
         assert!(!DissolveCleanupQueue::<Test>::get().contains(&net));
-        // EVM data cleaned up as part of NetworkMapParameters phase.
-        assert!(!AssociatedEvmAddress::<Test>::contains_key(net, 0u16));
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(net, evm_key).is_empty());
     });
 }
 
@@ -779,9 +767,6 @@ fn dissolve_clears_all_per_subnet_storages() {
         // Axon/prometheus tx key timing (NMap) — ***correct key-tuple insertion***
         TransactionKeyLastBlock::<Test>::insert((owner_hot, net, 1u16), 1u64);
 
-        // EVM association indexed by (netuid, uid)
-        SubtensorModule::set_associated_evm_address(net, 0u16, sp_core::H160::zero(), 1u64);
-
         // Gamma and service urls
         SubnetGammaEnabled::<Test>::insert(net, true);
         SubnetGammaPrice::<Test>::insert(net, U64F64::from_num(1));
@@ -972,10 +957,6 @@ fn dissolve_clears_all_per_subnet_storages() {
             TransactionKeyLastBlock::<Test>::get((owner_hot, net, 1u16)),
             0u64
         );
-
-        // EVM association
-        assert!(AssociatedEvmAddress::<Test>::get(net, 0u16).is_none());
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(net, sp_core::H160::zero()).is_empty());
 
         // Gamma and service urls
         assert!(!SubnetGammaEnabled::<Test>::contains_key(net));

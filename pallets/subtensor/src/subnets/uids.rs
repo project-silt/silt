@@ -96,7 +96,6 @@ impl<T: Config> Pallet<T> {
 
         // 2. Remove previous set memberships.
         Uids::<T>::remove(netuid, old_hotkey.clone());
-        Self::remove_associated_evm_address(netuid, uid_to_replace);
         IsNetworkMember::<T>::remove(old_hotkey.clone(), netuid);
         #[allow(unknown_lints)]
         Keys::<T>::remove(netuid, uid_to_replace);
@@ -374,7 +373,6 @@ impl<T: Config> Pallet<T> {
                     #[allow(unknown_lints)]
                     Keys::<T>::remove(netuid, neuron_uid);
                     BlockAtRegistration::<T>::remove(netuid, neuron_uid);
-                    Self::remove_associated_evm_address(netuid, neuron_uid);
                     for mecid in 0..mechanisms_count {
                         let netuid_index = Self::get_mechanism_storage_index(netuid, mecid.into());
                         Weights::<T>::remove(netuid_index, neuron_uid);
@@ -513,12 +511,6 @@ impl<T: Config> Pallet<T> {
                 if is_null {
                     if old_neuron_uid != new_neuron_uid {
                         Keys::<T>::swap(netuid, old_neuron_uid, netuid, new_neuron_uid);
-                        AssociatedEvmAddress::<T>::swap(
-                            netuid,
-                            old_neuron_uid,
-                            netuid,
-                            new_neuron_uid,
-                        );
                         BlockAtRegistration::<T>::swap(
                             netuid,
                             old_neuron_uid,
@@ -533,7 +525,6 @@ impl<T: Config> Pallet<T> {
 
                 // Swap uid specific storage items to new compressed positions
                 Keys::<T>::swap(netuid, old_neuron_uid, netuid, new_neuron_uid);
-                AssociatedEvmAddress::<T>::swap(netuid, old_neuron_uid, netuid, new_neuron_uid);
                 BlockAtRegistration::<T>::swap(netuid, old_neuron_uid, netuid, new_neuron_uid);
 
                 for mecid in 0..mechanisms_count {
@@ -570,8 +561,6 @@ impl<T: Config> Pallet<T> {
                     });
                 }
             }
-
-            Self::remap_associated_evm_address_index(netuid, &old_to_new_uid);
 
             if is_null {
                 Self::remap_null_pruning_rows(netuid, current_n, &old_to_new_uid, &vpermit)?;

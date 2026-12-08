@@ -70,9 +70,6 @@ mod config {
         /// Interface to mint, burn, and recycle subnet alpha.
         type AlphaAssets: AlphaAssetsInterface;
 
-        /// Rate limit for associating an EVM key.
-        type EvmKeyAssociateRateLimit: Get<u64>;
-
         /// Provider of current block author
         type AuthorshipProvider: AuthorshipInfo<Self::AccountId>;
 

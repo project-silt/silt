@@ -148,14 +148,12 @@ pub trait WeightInfo {
 	fn set_pending_childkey_cooldown() -> Weight;
 	fn lock_stake() -> Weight;
 	fn move_lock() -> Weight;
-	fn associate_evm_key() -> Weight;
 	fn trigger_epoch() -> Weight;
 	fn check_coldkey_swap_extension() -> Weight;
 	fn check_weights_extension() -> Weight;
 	fn check_rate_limits_extension() -> Weight;
 	fn check_delegate_take_extension() -> Weight;
 	fn check_serving_endpoints_extension() -> Weight;
-	fn check_evm_key_association_extension() -> Weight;
 	fn set_mechanism_weights(n: u32, ) -> Weight;
 	/// Replaced by the matching reference measurement before release.
 	fn set_mechanism_weights_null(n: u32) -> Weight { Self::set_mechanism_weights(n) }
@@ -3020,25 +3018,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 			.saturating_add(T::DbWeight::get().reads(15_u64))
 			.saturating_add(T::DbWeight::get().writes(6_u64))
 	}
-	/// Storage: `SubtensorModule::NetworksAdded` (r:1 w:0)
-	/// Proof: `SubtensorModule::NetworksAdded` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::Owner` (r:1 w:0)
-	/// Proof: `SubtensorModule::Owner` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::Uids` (r:1 w:0)
-	/// Proof: `SubtensorModule::Uids` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::AssociatedEvmAddress` (r:1 w:1)
-	/// Proof: `SubtensorModule::AssociatedEvmAddress` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::AssociatedUidsByEvmAddress` (r:1 w:1)
-	/// Proof: `SubtensorModule::AssociatedUidsByEvmAddress` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn associate_evm_key() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `1157`
-		//  Estimated: `4622`
-		// Minimum execution time: 378_000_000 picoseconds.
-		Weight::from_parts(395_000_000, 4622)
-			.saturating_add(T::DbWeight::get().reads(5_u64))
-			.saturating_add(T::DbWeight::get().writes(2_u64))
-	}
 	/// Storage: `SubtensorModule::SubnetOwner` (r:1 w:0)
 	/// Proof: `SubtensorModule::SubnetOwner` (`max_values`: None, `max_size`: None, mode: `Measured`)
 	/// Storage: `SubtensorModule::CommitRevealWeightsEnabled` (r:1 w:0)
@@ -3155,18 +3134,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		// Minimum execution time: 10_000_000 picoseconds.
 		Weight::from_parts(11_000_000, 4112)
 			.saturating_add(T::DbWeight::get().reads(3_u64))
-	}
-	/// Storage: `SubtensorModule::Uids` (r:1 w:0)
-	/// Proof: `SubtensorModule::Uids` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::AssociatedEvmAddress` (r:1 w:0)
-	/// Proof: `SubtensorModule::AssociatedEvmAddress` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn check_evm_key_association_extension() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `652`
-		//  Estimated: `4117`
-		// Minimum execution time: 8_000_000 picoseconds.
-		Weight::from_parts(9_000_000, 4117)
-			.saturating_add(T::DbWeight::get().reads(2_u64))
 	}
 	/// Storage: `SubtensorModule::CommitRevealWeightsEnabled` (r:1 w:0)
 	/// Proof: `SubtensorModule::CommitRevealWeightsEnabled` (`max_values`: None, `max_size`: None, mode: `Measured`)
@@ -6931,25 +6898,6 @@ impl WeightInfo for () {
 			.saturating_add(RocksDbWeight::get().reads(15_u64))
 			.saturating_add(RocksDbWeight::get().writes(6_u64))
 	}
-	/// Storage: `SubtensorModule::NetworksAdded` (r:1 w:0)
-	/// Proof: `SubtensorModule::NetworksAdded` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::Owner` (r:1 w:0)
-	/// Proof: `SubtensorModule::Owner` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::Uids` (r:1 w:0)
-	/// Proof: `SubtensorModule::Uids` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::AssociatedEvmAddress` (r:1 w:1)
-	/// Proof: `SubtensorModule::AssociatedEvmAddress` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::AssociatedUidsByEvmAddress` (r:1 w:1)
-	/// Proof: `SubtensorModule::AssociatedUidsByEvmAddress` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn associate_evm_key() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `1157`
-		//  Estimated: `4622`
-		// Minimum execution time: 378_000_000 picoseconds.
-		Weight::from_parts(395_000_000, 4622)
-			.saturating_add(RocksDbWeight::get().reads(5_u64))
-			.saturating_add(RocksDbWeight::get().writes(2_u64))
-	}
 	/// Storage: `SubtensorModule::SubnetOwner` (r:1 w:0)
 	/// Proof: `SubtensorModule::SubnetOwner` (`max_values`: None, `max_size`: None, mode: `Measured`)
 	/// Storage: `SubtensorModule::CommitRevealWeightsEnabled` (r:1 w:0)
@@ -7066,18 +7014,6 @@ impl WeightInfo for () {
 		// Minimum execution time: 10_000_000 picoseconds.
 		Weight::from_parts(11_000_000, 4112)
 			.saturating_add(RocksDbWeight::get().reads(3_u64))
-	}
-	/// Storage: `SubtensorModule::Uids` (r:1 w:0)
-	/// Proof: `SubtensorModule::Uids` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	/// Storage: `SubtensorModule::AssociatedEvmAddress` (r:1 w:0)
-	/// Proof: `SubtensorModule::AssociatedEvmAddress` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn check_evm_key_association_extension() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `652`
-		//  Estimated: `4117`
-		// Minimum execution time: 8_000_000 picoseconds.
-		Weight::from_parts(9_000_000, 4117)
-			.saturating_add(RocksDbWeight::get().reads(2_u64))
 	}
 	/// Storage: `SubtensorModule::CommitRevealWeightsEnabled` (r:1 w:0)
 	/// Proof: `SubtensorModule::CommitRevealWeightsEnabled` (`max_values`: None, `max_size`: None, mode: `Measured`)

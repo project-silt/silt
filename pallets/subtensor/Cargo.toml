@@ -29,7 +29,6 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 sp-runtime.workspace = true
 sp-std.workspace = true
-libsecp256k1.workspace = true
 log.workspace = true
 substrate-fixed.workspace = true
 pallet-transaction-payment.workspace = true
@@ -127,7 +126,6 @@ std = [
 	"share-pool/std",
 	"ark-serialize/std",
 	"hex/std",
-	"libsecp256k1/std",
 	"log/std",
 	"ndarray/std",
 	"num-traits/std",
@@ -157,8 +155,6 @@ runtime-benchmarks = [
 	"pallet-shield/runtime-benchmarks",
 	"subtensor-runtime-common/runtime-benchmarks",
 	"subtensor-swap-interface/runtime-benchmarks",
-	"libsecp256k1/hmac",
-	"libsecp256k1/static-context",
 ]
 pow-faucet = []
 fast-runtime = ["subtensor-runtime-common/fast-runtime"]

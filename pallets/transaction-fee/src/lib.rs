@@ -14,9 +14,6 @@ use frame_support::{
     },
     weights::{WeightToFeeCoefficient, WeightToFeeCoefficients, WeightToFeePolynomial},
 };
-use pallet_evm::{
-    AddressMapping, BalanceConverter, Config as EvmConfig, EvmBalance, OnChargeEVMTransaction,
-};
 
 // Runtime
 use sp_runtime::{
@@ -34,7 +31,6 @@ use subtensor_swap_interface::SwapHandler;
 // Misc
 use core::marker::PhantomData;
 use smallvec::smallvec;
-use sp_core::H160;
 use sp_runtime::traits::SaturatedConversion;
 use sp_std::vec::Vec;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
@@ -141,18 +137,15 @@ where
     T: frame_system::Config + pallet_subtensor::Config,
 {
     /// The fee sale is an exit like any other: it may not sell a subnet's alpha while its
-    /// token is disabled, nor root stake still inside `RootStakeUnlockInterval`. Since
-    /// spec 469 the unused part of the fee comes back to the payer as TAO, so without
-    /// these gates the fee path would be a fee-free, hold-exempt exit.
+    /// token is disabled. Since spec 469 the unused part of the fee comes back to the payer
+    /// as TAO, so without this gate the fee path would be a fee-free exit.
+    /// Silt: the root-stake hold check was removed with the root network.
     fn alpha_fee_source_may_leave(
-        coldkey: &AccountIdOf<T>,
-        hotkey: &AccountIdOf<T>,
+        _coldkey: &AccountIdOf<T>,
+        _hotkey: &AccountIdOf<T>,
         netuid: NetUid,
     ) -> bool {
         pallet_subtensor::SubtokenEnabled::<T>::get(netuid)
-            && (!netuid.is_root()
-                || pallet_subtensor::Pallet::<T>::ensure_root_stake_unlocked(coldkey, hotkey)
-                    .is_ok())
     }
 }
 
@@ -248,7 +241,6 @@ where
                         alpha_fee,
                         0.into(),
                         true,
-                        true,
                     ) {
                         Ok(tao_amount) => {
                             match pallet_subtensor::Pallet::<T>::recycle_tao(
@@ -329,8 +321,6 @@ pub enum WithdrawnFee<T: frame_system::Config, F: Balanced<AccountIdOf<T>>> {
 ///
 pub struct SubtensorTxFeeHandler<F, OU>(PhantomData<(F, OU)>);
 
-pub struct SubtensorEvmFeeHandler<F, OU>(PhantomData<(F, OU)>);
-
 enum AlphaFeeTarget<'a, AccountId> {
     Single(&'a AccountId, NetUid),
     AllForHotkey(&'a AccountId),
@@ -352,8 +342,7 @@ impl<F, OU> SubtensorTxFeeHandler<F, OU> {
             | Some(SubtensorCall::burn_alpha { hotkey, netuid, .. }) => {
                 Some(AlphaFeeTarget::Single(hotkey, *netuid))
             }
-            Some(SubtensorCall::unstake_all { hotkey, .. })
-            | Some(SubtensorCall::unstake_all_alpha { hotkey, .. }) => {
+            Some(SubtensorCall::unstake_all { hotkey, .. }) => {
                 Some(AlphaFeeTarget::AllForHotkey(hotkey))
             }
             Some(SubtensorCall::move_stake {
@@ -553,77 +542,5 @@ where
     #[cfg(feature = "runtime-benchmarks")]
     fn minimum_balance() -> Self::Balance {
         F::minimum_balance()
-    }
-}
-
-impl<T, F, OU> OnChargeEVMTransaction<T> for SubtensorEvmFeeHandler<F, OU>
-where
-    T: EvmConfig + pallet_subtensor::Config,
-    F: Balanced<T::AccountId>,
-    OU: OnUnbalanced<Credit<T::AccountId, F>>,
-    T::AddressMapping: AddressMapping<T::AccountId>,
-    <F as Inspect<T::AccountId>>::Balance: From<TaoBalance> + Into<TaoBalance>,
-{
-    type LiquidityInfo = Option<Credit<T::AccountId, F>>;
-
-    fn withdraw_fee(
-        who: &H160,
-        fee: EvmBalance,
-    ) -> Result<Self::LiquidityInfo, pallet_evm::Error<T>> {
-        if fee.into_u256().is_zero() {
-            return Ok(None);
-        }
-
-        let account_id = <T::AddressMapping as AddressMapping<T::AccountId>>::into_account_id(*who);
-        let fee_sub = T::BalanceConverter::into_substrate_balance(fee)
-            .ok_or(pallet_evm::Error::<T>::FeeOverflow)?;
-
-        let imbalance = F::withdraw(
-            &account_id,
-            TaoBalance::from(fee_sub.into_u64_saturating()).into(),
-            Precision::Exact,
-            frame_support::traits::tokens::Preservation::Preserve,
-            frame_support::traits::tokens::Fortitude::Polite,
-        )
-        .map_err(|_| pallet_evm::Error::<T>::BalanceLow)?;
-
-        Ok(Some(imbalance))
-    }
-
-    fn correct_and_deposit_fee(
-        who: &H160,
-        corrected_fee: EvmBalance,
-        base_fee: EvmBalance,
-        already_withdrawn: Self::LiquidityInfo,
-    ) -> Self::LiquidityInfo {
-        if let Some(paid) = already_withdrawn {
-            let account_id =
-                <T::AddressMapping as AddressMapping<T::AccountId>>::into_account_id(*who);
-            let corrected_fee_sub = T::BalanceConverter::into_substrate_balance(corrected_fee)
-                .unwrap_or_else(|| 0u64.into());
-            let refund_amount = paid
-                .peek()
-                .saturating_sub(TaoBalance::from(corrected_fee_sub.into_u64_saturating()).into());
-            let refund_imbalance = F::deposit(&account_id, refund_amount, Precision::BestEffort)
-                .unwrap_or_else(|_| Debt::<T::AccountId, F>::zero());
-            let adjusted_paid = paid
-                .offset(refund_imbalance)
-                .same()
-                .unwrap_or_else(|_| Credit::<T::AccountId, F>::zero());
-            let base_fee_sub = T::BalanceConverter::into_substrate_balance(base_fee)
-                .unwrap_or_else(|| 0u64.into());
-            let (base_fee_credit, tip) =
-                adjusted_paid.split(TaoBalance::from(base_fee_sub.into_u64_saturating()).into());
-            OU::on_unbalanced(base_fee_credit);
-            return Some(tip);
-        }
-
-        None
-    }
-
-    fn pay_priority_fee(tip: Self::LiquidityInfo) {
-        if let Some(tip) = tip {
-            OU::on_unbalanced(tip);
-        }
     }
 }

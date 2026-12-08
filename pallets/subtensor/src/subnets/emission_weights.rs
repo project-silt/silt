@@ -302,7 +302,7 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Every storage item behind the emission weight view, each read exactly
-    /// once. Views that meter storage (the EVM precompile) charge
+    /// once. Views that meter storage charge
     /// [`EMISSION_WEIGHTS_VIEW_READS`] reads and derive the rest from this.
     pub fn read_subnet_emission_weights_view(netuid: NetUid) -> EmissionWeightsView {
         EmissionWeightsView {

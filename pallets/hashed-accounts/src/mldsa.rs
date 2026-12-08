@@ -178,20 +178,14 @@ impl<T: Config> Pallet<T> {
             !Self::is_protected(account),
             Error::<T>::AuthenticationKindConflict
         );
-        let alias = Self::evm_alias(account);
-        ensure!(
-            EvmAliases::<T>::get(alias).is_none_or(|existing| &existing == account),
-            Error::<T>::AliasCollision
-        );
         Ok(())
     }
 
-    fn retain_account_and_alias(account: &AccountId32) {
+    fn retain_account(account: &AccountId32) {
         frame_system::Pallet::<T>::inc_providers(account);
         if frame_system::Pallet::<T>::account_nonce(account) == Default::default() {
             frame_system::Pallet::<T>::inc_account_nonce(account);
         }
-        EvmAliases::<T>::insert(Self::evm_alias(account), account);
     }
 
     pub(crate) fn do_register_mldsa(
@@ -215,7 +209,7 @@ impl<T: Config> Pallet<T> {
         T::OnRegister::on_register_mldsa(&account, sponsor, &descriptor)?;
         let deposit = HashedAccountRegistrationDeposit::<T>::get();
         T::Currency::reserve(sponsor, deposit)?;
-        Self::retain_account_and_alias(&account);
+        Self::retain_account(&account);
         MlDsaAccounts::<T>::insert(
             &account,
             MlDsaAccountRecord {
@@ -388,7 +382,7 @@ impl<T: Config> Pallet<T> {
         T::OnRegister::on_register_derived(&account, owner, &descriptor)?;
         let deposit = HashedAccountRegistrationDeposit::<T>::get();
         T::Currency::reserve(deposit_payer, deposit)?;
-        Self::retain_account_and_alias(&account);
+        Self::retain_account(&account);
         DerivedAuthorities::<T>::insert(
             &account,
             DerivedAuthorityRecord {

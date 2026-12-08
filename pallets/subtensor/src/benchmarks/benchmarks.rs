@@ -23,7 +23,7 @@ use frame_support::{
 };
 use frame_system::{RawOrigin, pallet_prelude::BlockNumberFor};
 pub use pallet::*;
-use sp_core::{H160, H256, ecdsa};
+use sp_core::H256;
 use sp_runtime::{
     BoundedVec, PerU16,
     traits::{BlakeTwo256, Dispatchable, Hash},
@@ -2380,73 +2380,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn associate_evm_key() {
-        let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-
-        let coldkey: T::AccountId = account("Test", 0, 1);
-        let hotkey: T::AccountId = account("Alice", 0, 1);
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        SubtokenEnabled::<T>::insert(netuid, true);
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-
-        seed_swap_reserves::<T>(netuid);
-        fund_for_registration::<T>(netuid, &coldkey);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        let uid = match Subtensor::<T>::get_uid_for_net_and_hotkey(netuid, &hotkey) {
-            Ok(uid) => uid,
-            Err(_) => panic!("registered benchmark hotkey must have a uid"),
-        };
-
-        // No existing association means `block_associated` is treated as 0.
-        // Move the block forward enough to satisfy:
-        // now - 0 >= T::EvmKeyAssociateRateLimit::get()
-        let benchmark_block_number = T::EvmKeyAssociateRateLimit::get().saturating_add(1);
-
-        let benchmark_block: BlockNumberFor<T> = match benchmark_block_number.try_into() {
-            Ok(benchmark_block) => benchmark_block,
-            Err(_) => panic!("benchmark block number must fit into BlockNumberFor<T>"),
-        };
-
-        frame_system::Pallet::<T>::set_block_number(benchmark_block);
-
-        let block_number = Subtensor::<T>::get_current_block_as_u64();
-
-        let evm_secret_key = benchmark_evm_secret_key();
-        let evm_key = evm_key_from_secret_key(&evm_secret_key);
-
-        let signature =
-            signature_for_associate_evm_key::<T>(&hotkey, block_number, &evm_secret_key);
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(hotkey.clone()),
-            netuid,
-            evm_key,
-            block_number,
-            signature,
-        );
-
-        assert_eq!(
-            AssociatedEvmAddress::<T>::get(netuid, uid),
-            Some((evm_key, block_number))
-        );
-        assert_eq!(
-            AssociatedUidsByEvmAddress::<T>::get(netuid, evm_key).into_inner(),
-            vec![(uid, block_number)]
-        );
-    }
-
-    #[benchmark]
     fn trigger_epoch() {
         let netuid = NetUid::from(1);
         let coldkey: T::AccountId = account("Owner", 0, 1);
@@ -2588,27 +2521,6 @@ mod pallet_benchmarks {
         #[block]
         {
             assert_ok!(CheckServingEndpoints::<T>::check(&hotkey, &call));
-        }
-    }
-
-    #[benchmark]
-    fn check_evm_key_association_extension() {
-        let netuid = NetUid::from(1);
-        let hotkey: T::AccountId = account("hotkey", 0, 1);
-        let block_number = T::EvmKeyAssociateRateLimit::get().saturating_add(1);
-        let call = Call::<T>::associate_evm_key {
-            netuid,
-            evm_key: H160::zero(),
-            block_number,
-            signature: ecdsa::Signature::from_raw([0_u8; 65]),
-        };
-
-        setup_extension_neuron::<T>(netuid, &hotkey);
-        set_benchmark_block_number::<T>(block_number);
-
-        #[block]
-        {
-            assert_ok!(CheckEvmKeyAssociation::<T>::check(&hotkey, &call));
         }
     }
 

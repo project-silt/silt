@@ -8,7 +8,6 @@ mod dispatches {
     use frame_support::pallet_prelude::DispatchResultWithPostInfo;
     use frame_support::traits::{Get, schedule::v3::Anon as ScheduleAnon};
     use frame_system::pallet_prelude::BlockNumberFor;
-    use sp_core::ecdsa::Signature;
     use sp_runtime::{Percent, Saturating, traits::Hash};
 
     use crate::MAX_CRV3_COMMIT_SIZE_BYTES;
@@ -1666,50 +1665,7 @@ mod dispatches {
             Ok(())
         }
 
-        /// Attempts to associate a hotkey with an EVM key.
-        ///
-        /// The signature will be checked to see if the recovered public key matches the `evm_key` provided.
-        ///
-        /// The EVM key is expected to sign the message according to this formula to produce the signature:
-        /// ```text
-        /// keccak_256(hotkey ++ keccak_256(block_number))
-        /// ```
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the transaction, which must be signed by the `hotkey`.
-        /// * `netuid`: The netuid that the `hotkey` belongs to.
-        /// * `evm_key`: The EVM key to associate with the `hotkey`.
-        /// * `block_number`: The block number used in the `signature`.
-        /// * `signature`: A signed message by the `evm_key` containing the `hotkey` and the hashed `block_number`.
-        ///
-        /// # Errors
-        /// * `BadOrigin`: The transaction is not signed.
-        /// * `SubnetNotExists`: The subnet identified by `netuid` does not exist.
-        /// * `NonAssociatedColdKey`: The hotkey is not associated with a coldkey.
-        /// * `HotKeyNotRegisteredInSubNet`: The hotkey is not registered on the subnet identified by `netuid`.
-        /// * `EvmKeyAssociateRateLimitExceeded`: The association rate limit has not elapsed since the last association.
-        /// * `InvalidIdentity`: The public key cannot be recovered from the signature.
-        /// * `UnableToRecoverPublicKey`: The recovered public key cannot be parsed.
-        /// * `InvalidRecoveredPublicKey`: The EVM key recovered from the signature does not match the given `evm_key`.
-        /// * `EvmKeyAssociationLimitExceeded`: The EVM key is already associated with the maximum number of UIDs.
-        ///
-        /// # Events
-        /// May emit a `EvmKeyAssociated` event on success
-        #[pallet::call_index(93)]
-        #[pallet::weight((
-            <T as crate::pallet::Config>::WeightInfo::associate_evm_key(),
-            DispatchClass::Normal,
-            Pays::No
-        ))]
-        pub fn associate_evm_key(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            evm_key: H160,
-            block_number: u64,
-            signature: Signature,
-        ) -> DispatchResult {
-            Self::do_associate_evm_key(origin, netuid, evm_key, block_number, signature)
-        }
+        // Silt: call_index 93 (associate_evm_key) removed with EVM support.
 
         /// Recycles alpha from a cold/hot key pair, reducing AlphaOut on a subnet
         ///

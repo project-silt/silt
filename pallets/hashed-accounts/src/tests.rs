@@ -291,10 +291,6 @@ fn registration_is_idempotent_and_sponsor_never_becomes_authority() {
         assert_eq!(Balances::reserved_balance(sponsor()), 10);
         assert_eq!(System::account_nonce(&account), 1);
         assert_eq!(System::providers(&account), 1);
-        assert_eq!(
-            EvmAliases::<Test>::get(HashedAccounts::evm_alias(&account)),
-            Some(account.clone())
-        );
         let valid = proof(&pair, &account, 0, [9; 32]);
         let ticket = check_proof(&account, &valid, b"implication").unwrap();
         let events = System::events();
@@ -417,9 +413,6 @@ fn failed_registration_leaves_no_policy_deposit_or_alias() {
         let poor = AccountId32::new([3; 32]);
         assert!(HashedAccounts::register(RuntimeOrigin::signed(poor), descriptor.into()).is_err());
         assert!(!HashedAccounts::is_registered(&account));
-        assert!(!EvmAliases::<Test>::contains_key(
-            HashedAccounts::evm_alias(&account)
-        ));
     });
 }
 
@@ -439,15 +432,6 @@ fn disabled_unsupported_and_conflicting_registrations_fail_closed() {
             Error::<Test>::UnsupportedDescriptor
         );
         descriptor.version = 1;
-        EvmAliases::<Test>::insert(
-            HashedAccounts::evm_alias(&account),
-            AccountId32::new([3; 32]),
-        );
-        assert_noop!(
-            HashedAccounts::register(RuntimeOrigin::signed(sponsor()), descriptor.into()),
-            Error::<Test>::AliasCollision
-        );
-        EvmAliases::<Test>::remove(HashedAccounts::evm_alias(&account));
         assert_ok!(HashedAccounts::register(
             RuntimeOrigin::signed(sponsor()),
             descriptor.into()

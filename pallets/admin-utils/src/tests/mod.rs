@@ -1,4 +1,4 @@
-use crate::{Error, pallet::PrecompileEnable};
+use crate::Error;
 use codec::Encode;
 use frame_support::{
     assert_err, assert_noop, assert_ok,
@@ -22,7 +22,6 @@ use subtensor_runtime_common::{MechId, NetUid, TaoBalance, Token};
 mod commit_burn;
 pub mod mock;
 mod pow_difficulty;
-mod swap_basket_liquidity_cap;
 use mock::*;
 
 #[test]
@@ -1672,11 +1671,7 @@ fn test_sudo_get_set_alpha() {
 
         // Enable Liquid Alpha and setup
         SubtensorModule::set_liquid_alpha_enabled(netuid, true);
-        pallet_subtensor::migrations::migrate_create_root_network::migrate_create_root_network::<
-            Test,
-        >();
         add_balance_to_coldkey_account(&coldkey, 1_000_000_000_000_000_u64.into());
-        assert_ok!(SubtensorModule::root_register(signer.clone(), hotkey,));
 
         // Should fail as signer does not own the subnet
         assert_err!(
@@ -2012,39 +2007,6 @@ fn sudo_set_commit_reveal_weights_interval() {
 }
 
 #[test]
-fn test_sudo_root_sets_evm_chain_id() {
-    new_test_ext().execute_with(|| {
-        let chain_id: u64 = 945;
-        assert_eq!(pallet_evm_chain_id::ChainId::<Test>::get(), 0);
-
-        assert_ok!(AdminUtils::sudo_set_evm_chain_id(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            chain_id
-        ));
-
-        assert_eq!(pallet_evm_chain_id::ChainId::<Test>::get(), chain_id);
-    });
-}
-
-#[test]
-fn test_sudo_non_root_cannot_set_evm_chain_id() {
-    new_test_ext().execute_with(|| {
-        let chain_id: u64 = 945;
-        assert_eq!(pallet_evm_chain_id::ChainId::<Test>::get(), 0);
-
-        assert_eq!(
-            AdminUtils::sudo_set_evm_chain_id(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(0)),
-                chain_id
-            ),
-            Err(DispatchError::BadOrigin)
-        );
-
-        assert_eq!(pallet_evm_chain_id::ChainId::<Test>::get(), 0);
-    });
-}
-
-#[test]
 fn test_schedule_grandpa_change() {
     new_test_ext().execute_with(|| {
         assert_eq!(Grandpa::grandpa_authorities(), vec![]);
@@ -2102,77 +2064,6 @@ fn grandpa_set_id_overflow_does_not_schedule_change() {
         );
         assert!(!pallet_grandpa::PendingChange::<Test>::exists());
         assert_eq!(Grandpa::current_set_id(), u64::MAX);
-    });
-}
-
-#[test]
-fn test_sudo_toggle_evm_precompile() {
-    new_test_ext().execute_with(|| {
-        let precompile_id = crate::PrecompileEnum::BalanceTransfer;
-        let initial_enabled = PrecompileEnable::<Test>::get(precompile_id);
-        assert!(initial_enabled); // Assuming the default is true
-
-        run_to_block(1);
-
-        assert_eq!(
-            AdminUtils::sudo_toggle_evm_precompile(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(0)),
-                precompile_id,
-                false
-            ),
-            Err(DispatchError::BadOrigin)
-        );
-
-        assert_ok!(AdminUtils::sudo_toggle_evm_precompile(
-            RuntimeOrigin::root(),
-            precompile_id,
-            false
-        ));
-
-        assert_eq!(
-            System::events()
-                .iter()
-                .filter(|r| r.event
-                    == RuntimeEvent::AdminUtils(crate::Event::PrecompileUpdated {
-                        precompile_id,
-                        enabled: false
-                    }))
-                .count(),
-            1
-        );
-
-        let updated_enabled = PrecompileEnable::<Test>::get(precompile_id);
-        assert!(!updated_enabled);
-
-        run_to_block(2);
-
-        assert_ok!(AdminUtils::sudo_toggle_evm_precompile(
-            RuntimeOrigin::root(),
-            precompile_id,
-            false
-        ));
-
-        // no event without status change
-        assert_eq!(
-            System::events()
-                .iter()
-                .filter(|r| r.event
-                    == RuntimeEvent::AdminUtils(crate::Event::PrecompileUpdated {
-                        precompile_id,
-                        enabled: false
-                    }))
-                .count(),
-            0
-        );
-
-        assert_ok!(AdminUtils::sudo_toggle_evm_precompile(
-            RuntimeOrigin::root(),
-            precompile_id,
-            true
-        ));
-
-        let final_enabled = PrecompileEnable::<Test>::get(precompile_id);
-        assert!(final_enabled);
     });
 }
 
@@ -3134,18 +3025,6 @@ fn test_trim_to_max_allowed_uids() {
         let now = frame_system::Pallet::<Test>::block_number();
         BlockAtRegistration::<Test>::set(netuid, 6, now);
 
-        // Set some evm addresses (include both kept + trimmed uids). Go through the normal
-        // setter so both the forward map and the reverse index are populated, exactly as the
-        // association extrinsic does in production.
-        let evm_addr_uid6 = sp_core::H160::from_slice(b"12345678901234567891");
-        let evm_addr_uid10 = sp_core::H160::from_slice(b"12345678901234567892");
-        let evm_addr_uid12 = sp_core::H160::from_slice(b"12345678901234567893");
-        let evm_addr_uid14 = sp_core::H160::from_slice(b"12345678901234567894");
-        SubtensorModule::set_associated_evm_address(netuid, 6, evm_addr_uid6, now);
-        SubtensorModule::set_associated_evm_address(netuid, 10, evm_addr_uid10, now);
-        SubtensorModule::set_associated_evm_address(netuid, 12, evm_addr_uid12, now);
-        SubtensorModule::set_associated_evm_address(netuid, 14, evm_addr_uid14, now);
-
         // Populate Weights and Bonds storage items to test trimming
         for uid in 0..max_n {
             let mut weights = Vec::new();
@@ -3222,7 +3101,6 @@ fn test_trim_to_max_allowed_uids() {
         for uid in new_max_n..max_n {
             assert!(!Keys::<Test>::contains_key(netuid, uid));
             assert!(!BlockAtRegistration::<Test>::contains_key(netuid, uid));
-            assert!(!AssociatedEvmAddress::<Test>::contains_key(netuid, uid));
             for mecid in 0..mechanism_count.into() {
                 let netuid_index =
                     SubtensorModule::get_mechanism_storage_index(netuid, MechId::from(mecid));
@@ -3285,35 +3163,6 @@ fn test_trim_to_max_allowed_uids() {
             let uid = Uids::<Test>::get(netuid, hotkey);
             assert_eq!(uid, Some(i));
         }
-
-        // EVM association have been remapped correctly (uids: 6 -> 2, 14 -> 7)
-        assert_eq!(
-            AssociatedEvmAddress::<Test>::get(netuid, 2),
-            Some((evm_addr_uid6, now))
-        );
-        assert_eq!(
-            AssociatedEvmAddress::<Test>::get(netuid, 7),
-            Some((evm_addr_uid14, now))
-        );
-
-        // The reverse index has been remapped in place to the new UIDs (6 -> 2, 14 -> 7),
-        // without rebuilding it from scratch.
-        assert_eq!(
-            AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_addr_uid6).into_inner(),
-            vec![(2u16, now)]
-        );
-        assert_eq!(
-            AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_addr_uid14).into_inner(),
-            vec![(7u16, now)]
-        );
-        // Trimmed UIDs (10, 12) were dropped from the reverse index entirely.
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_addr_uid10).is_empty());
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_addr_uid12).is_empty());
-        // uid_lookup resolves the remapped UID.
-        assert_eq!(
-            SubtensorModule::uid_lookup(netuid, evm_addr_uid6, u16::MAX),
-            vec![(2u16, now)]
-        );
 
         // Non existent subnet
         assert_err!(
@@ -3656,289 +3505,6 @@ fn test_sudo_set_start_call_delay_permissions_and_zero_delay() {
             ),
             pallet_subtensor::Error::<Test>::FirstEmissionBlockNumberAlreadySet
         );
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_concentration_cap() {
-    new_test_ext().execute_with(|| {
-        // Launch default: 1/16 of fund NAV per holding.
-        assert_eq!(
-            pallet_subtensor::BasketConcentrationCap::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_CONCENTRATION_CAP
-        );
-
-        // Only root may set the cap.
-        assert_noop!(
-            AdminUtils::sudo_set_basket_concentration_cap(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                21846
-            ),
-            DispatchError::BadOrigin
-        );
-
-        // Zero would make every buy unsatisfiable once enforced.
-        assert_noop!(
-            AdminUtils::sudo_set_basket_concentration_cap(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                0
-            ),
-            Error::<Test>::ValueNotInBounds
-        );
-
-        // Root sets a looser cap (~1/3) and the storage + event reflect it.
-        assert_ok!(AdminUtils::sudo_set_basket_concentration_cap(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            21846
-        ));
-        assert_eq!(
-            pallet_subtensor::BasketConcentrationCap::<Test>::get(),
-            21846
-        );
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketConcentrationCapSet { cap: 21846 },
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_trading_enabled() {
-    new_test_ext().execute_with(|| {
-        // Launch default: trading is off.
-        assert!(!pallet_subtensor::BasketTradingEnabled::<Test>::get());
-
-        // Only root may flip the switch.
-        assert_noop!(
-            AdminUtils::sudo_set_basket_trading_enabled(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                true
-            ),
-            DispatchError::BadOrigin
-        );
-        assert!(!pallet_subtensor::BasketTradingEnabled::<Test>::get());
-
-        assert_ok!(AdminUtils::sudo_set_basket_trading_enabled(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            true
-        ));
-        assert!(pallet_subtensor::BasketTradingEnabled::<Test>::get());
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradingToggled { enabled: true },
-        ));
-
-        assert_ok!(AdminUtils::sudo_set_basket_trading_enabled(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            false
-        ));
-        assert!(!pallet_subtensor::BasketTradingEnabled::<Test>::get());
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradingToggled { enabled: false },
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_trading_frozen() {
-    new_test_ext().execute_with(|| {
-        let hotkey = U256::from(42);
-        let other = U256::from(43);
-        assert!(!pallet_subtensor::BasketTradingFrozen::<Test>::contains_key(hotkey));
-
-        // Only root may freeze.
-        assert_noop!(
-            AdminUtils::sudo_set_basket_trading_frozen(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                hotkey,
-                true
-            ),
-            DispatchError::BadOrigin
-        );
-
-        // Freeze one hotkey: only that hotkey is marked.
-        assert_ok!(AdminUtils::sudo_set_basket_trading_frozen(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            hotkey,
-            true
-        ));
-        assert!(pallet_subtensor::BasketTradingFrozen::<Test>::contains_key(
-            hotkey
-        ));
-        assert!(!pallet_subtensor::BasketTradingFrozen::<Test>::contains_key(other));
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradingFrozenSet {
-                hotkey,
-                frozen: true,
-            },
-        ));
-
-        // Freezing twice is idempotent; unfreezing removes the row and emits.
-        assert_ok!(AdminUtils::sudo_set_basket_trading_frozen(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            hotkey,
-            true
-        ));
-        assert_ok!(AdminUtils::sudo_set_basket_trading_frozen(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            hotkey,
-            false
-        ));
-        assert!(!pallet_subtensor::BasketTradingFrozen::<Test>::contains_key(hotkey));
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradingFrozenSet {
-                hotkey,
-                frozen: false,
-            },
-        ));
-        // Unfreezing a never-frozen hotkey is a harmless no-op.
-        assert_ok!(AdminUtils::sudo_set_basket_trading_frozen(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            other,
-            false
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_daily_turnover_cap() {
-    new_test_ext().execute_with(|| {
-        // Launch default: 10% of fund NAV per window.
-        assert_eq!(
-            pallet_subtensor::BasketDailyTurnoverCap::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_DAILY_TURNOVER_CAP
-        );
-
-        // Only root may set the cap.
-        assert_noop!(
-            AdminUtils::sudo_set_basket_daily_turnover_cap(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                1000
-            ),
-            DispatchError::BadOrigin
-        );
-
-        // Zero would refuse every trade; rejected.
-        assert_noop!(
-            AdminUtils::sudo_set_basket_daily_turnover_cap(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                0
-            ),
-            Error::<Test>::ValueNotInBounds
-        );
-        assert_eq!(
-            pallet_subtensor::BasketDailyTurnoverCap::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_DAILY_TURNOVER_CAP
-        );
-
-        // Root sets a new cap (100%) and the storage + event reflect it.
-        assert_ok!(AdminUtils::sudo_set_basket_daily_turnover_cap(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            u16::MAX
-        ));
-        assert_eq!(
-            pallet_subtensor::BasketDailyTurnoverCap::<Test>::get(),
-            u16::MAX
-        );
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketDailyTurnoverCapSet { cap: u16::MAX },
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_claim_dust() {
-    new_test_ext().execute_with(|| {
-        assert_eq!(
-            pallet_subtensor::BasketClaimRowDustCapTao::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_ROW_DUST_CAP_TAO
-        );
-        assert_eq!(
-            pallet_subtensor::BasketClaimRowDustBps::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_ROW_DUST_BPS
-        );
-        assert_eq!(
-            pallet_subtensor::BasketClaimSliceDustTao::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_SLICE_DUST_TAO
-        );
-        assert_eq!(
-            pallet_subtensor::BasketClaimForfeitCapTao::<Test>::get(),
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_FORFEIT_CAP_TAO
-        );
-        assert_eq!(
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_ROW_DUST_CAP_TAO,
-            1_000_000_000
-        );
-        assert_eq!(pallet_subtensor::DEFAULT_BASKET_CLAIM_ROW_DUST_BPS, 10);
-        assert_eq!(
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_SLICE_DUST_TAO,
-            100_000
-        );
-        assert_eq!(
-            pallet_subtensor::DEFAULT_BASKET_CLAIM_FORFEIT_CAP_TAO,
-            10_000_000
-        );
-
-        assert_noop!(
-            AdminUtils::sudo_set_basket_claim_dust(
-                <<Test as Config>::RuntimeOrigin>::signed(U256::from(1)),
-                5_000_000_000,
-                20,
-                1_000_000,
-                20_000_000
-            ),
-            DispatchError::BadOrigin
-        );
-        assert_noop!(
-            AdminUtils::sudo_set_basket_claim_dust(
-                <<Test as Config>::RuntimeOrigin>::root(),
-                5_000_000_000,
-                10_001,
-                1_000_000,
-                20_000_000
-            ),
-            Error::<Test>::ValueNotInBounds
-        );
-
-        assert_ok!(AdminUtils::sudo_set_basket_claim_dust(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            5_000_000_000,
-            20,
-            1_000_000,
-            20_000_000
-        ));
-        assert_eq!(
-            pallet_subtensor::BasketClaimRowDustCapTao::<Test>::get(),
-            5_000_000_000
-        );
-        assert_eq!(pallet_subtensor::BasketClaimRowDustBps::<Test>::get(), 20);
-        assert_eq!(
-            pallet_subtensor::BasketClaimSliceDustTao::<Test>::get(),
-            1_000_000
-        );
-        assert_eq!(
-            pallet_subtensor::BasketClaimForfeitCapTao::<Test>::get(),
-            20_000_000
-        );
-        frame_system::Pallet::<Test>::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketClaimDustSet {
-                row_cap_rao: 5_000_000_000,
-                row_bps: 20,
-                slice_rao: 1_000_000,
-                forfeit_cap_rao: 20_000_000,
-            },
-        ));
-
-        // Zeros are allowed: they turn the skips off (every priced row is redeemed).
-        assert_ok!(AdminUtils::sudo_set_basket_claim_dust(
-            <<Test as Config>::RuntimeOrigin>::root(),
-            0,
-            0,
-            0,
-            0
-        ));
-        assert_eq!(pallet_subtensor::BasketClaimRowDustCapTao::<Test>::get(), 0);
-        assert_eq!(pallet_subtensor::BasketClaimRowDustBps::<Test>::get(), 0);
-        assert_eq!(pallet_subtensor::BasketClaimSliceDustTao::<Test>::get(), 0);
-        assert_eq!(pallet_subtensor::BasketClaimForfeitCapTao::<Test>::get(), 0);
     });
 }
 
@@ -4402,126 +3968,6 @@ fn burn_toggle_obeys_owner_cooldown_and_freeze() {
             AdminUtils::sudo_set_network_registration_allowed(RuntimeOrigin::root(), netuid, true),
             SubtensorError::<Test>::AdminActionProhibitedDuringWeightsWindow
         );
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_trade_max_slippage_bps() {
-    new_test_ext().execute_with(|| {
-        assert_eq!(
-            BasketTradeMaxSlippageBps::<Test>::get(),
-            DEFAULT_BASKET_TRADE_MAX_SLIPPAGE_BPS
-        );
-        assert_eq!(DEFAULT_BASKET_TRADE_MAX_SLIPPAGE_BPS, 200);
-
-        assert_noop!(
-            AdminUtils::sudo_set_basket_trade_max_slippage_bps(
-                RuntimeOrigin::signed(U256::from(1)),
-                500
-            ),
-            DispatchError::BadOrigin
-        );
-        for bps in [0, 10_001] {
-            assert_noop!(
-                AdminUtils::sudo_set_basket_trade_max_slippage_bps(RuntimeOrigin::root(), bps),
-                Error::<Test>::ValueNotInBounds
-            );
-        }
-        assert_eq!(BasketTradeMaxSlippageBps::<Test>::get(), 200);
-
-        assert_ok!(AdminUtils::sudo_set_basket_trade_max_slippage_bps(
-            RuntimeOrigin::root(),
-            500
-        ));
-        assert_eq!(BasketTradeMaxSlippageBps::<Test>::get(), 500);
-        System::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradeMaxSlippageBpsSet { bps: 500 },
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_trade_refill_blocks() {
-    new_test_ext().execute_with(|| {
-        assert_eq!(
-            BasketTradeRefillBlocks::<Test>::get(),
-            DEFAULT_BASKET_TRADE_REFILL_BLOCKS
-        );
-        assert_eq!(DEFAULT_BASKET_TRADE_REFILL_BLOCKS, 7200);
-
-        assert_noop!(
-            AdminUtils::sudo_set_basket_trade_refill_blocks(
-                RuntimeOrigin::signed(U256::from(1)),
-                14_400
-            ),
-            DispatchError::BadOrigin
-        );
-        assert_noop!(
-            AdminUtils::sudo_set_basket_trade_refill_blocks(RuntimeOrigin::root(), 0),
-            Error::<Test>::ValueNotInBounds
-        );
-        assert_eq!(BasketTradeRefillBlocks::<Test>::get(), 7200);
-
-        assert_ok!(AdminUtils::sudo_set_basket_trade_refill_blocks(
-            RuntimeOrigin::root(),
-            14_400
-        ));
-        assert_eq!(BasketTradeRefillBlocks::<Test>::get(), 14_400);
-        System::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradeRefillBlocksSet { blocks: 14_400 },
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_trade_price_reference() {
-    new_test_ext().execute_with(|| {
-        assert_eq!(
-            BasketTradePriceReferenceMode::<Test>::get(),
-            BasketTradePriceReference::StrictestEmaAndSpot
-        );
-        assert_noop!(
-            AdminUtils::sudo_set_basket_trade_price_reference(
-                RuntimeOrigin::signed(U256::from(1)),
-                BasketTradePriceReference::SpotOnly
-            ),
-            DispatchError::BadOrigin
-        );
-
-        assert_ok!(AdminUtils::sudo_set_basket_trade_price_reference(
-            RuntimeOrigin::root(),
-            BasketTradePriceReference::SpotOnly
-        ));
-        assert_eq!(
-            BasketTradePriceReferenceMode::<Test>::get(),
-            BasketTradePriceReference::SpotOnly
-        );
-        System::assert_last_event(RuntimeEvent::AdminUtils(
-            crate::Event::BasketTradePriceReferenceSet {
-                reference: BasketTradePriceReference::SpotOnly,
-            },
-        ));
-    });
-}
-
-#[test]
-fn test_sudo_set_basket_min_trade_tao() {
-    new_test_ext().execute_with(|| {
-        assert_eq!(BasketMinTradeTao::<Test>::get(), 500_000_000);
-        assert_noop!(
-            AdminUtils::sudo_set_basket_min_trade_tao(RuntimeOrigin::signed(U256::from(1)), 0),
-            DispatchError::BadOrigin
-        );
-        for min_trade_rao in [100_000_000, 1_000_000_000, 0, u64::MAX] {
-            assert_ok!(AdminUtils::sudo_set_basket_min_trade_tao(
-                RuntimeOrigin::root(),
-                min_trade_rao
-            ));
-            assert_eq!(BasketMinTradeTao::<Test>::get(), min_trade_rao);
-            System::assert_last_event(RuntimeEvent::AdminUtils(
-                crate::Event::BasketMinTradeTaoSet { min_trade_rao },
-            ));
-        }
     });
 }
 

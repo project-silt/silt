@@ -189,37 +189,6 @@ where
         }
     }
 
-    fn dispatch_unstake_all_alpha_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let hotkey: T::AccountId = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        // See `dispatch_unstake_all_v1`: charge the worst case.
-        let weight = Self::unstake_all_exit_weight(
-            pallet_subtensor::Pallet::<T>::unstake_all_alpha_declared_weight(),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::unstake_all_alpha(origin.into(), hotkey);
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
     fn dispatch_move_stake_v1<Env>(
         env: &mut Env,
         origin: RawOrigin<T::AccountId>,
@@ -795,10 +764,6 @@ where
             FunctionId::UnstakeAllV1 => {
                 let origin = RawOrigin::Signed(env.caller());
                 Self::dispatch_unstake_all_v1(env, origin)
-            }
-            FunctionId::UnstakeAllAlphaV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_unstake_all_alpha_v1(env, origin)
             }
             FunctionId::MoveStakeV1 => {
                 let origin = RawOrigin::Signed(env.caller());

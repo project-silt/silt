@@ -1244,7 +1244,7 @@ impl<T: Config> Pallet<T> {
     ///
     /// Transaction weights must keep [`Self::staking_hotkeys_walk_bound`]: they are fixed
     /// before earlier extrinsics in the block can grow the list. A caller that reads the list
-    /// and dispatches synchronously (an EVM precompile or a contract chain extension) can
+    /// and dispatches synchronously (a contract chain extension) can
     /// size the walk to the list as it stands. The call adds at most one hotkey to its
     /// signer's list (a move to a new hotkey), so the walk it performs and the
     /// [`Self::staking_hotkeys_walk_actual`] it reports never exceed the current length plus
@@ -1259,7 +1259,7 @@ impl<T: Config> Pallet<T> {
     /// includes; each reports the signer's [`Self::staking_hotkeys_walk_actual`]
     /// post-dispatch. Zero for calls that declare no walk.
     ///
-    /// The EVM staking precompile and the contracts chain extension drop the unused part
+    /// The contracts chain extension drops the unused part
     /// of every declared walk (see [`Self::staking_hotkeys_walk_unused`]). Keep this in
     /// sync with the weight declarations in `dispatches.rs`: a count above what a call
     /// declares would under-reserve the call's own benchmarked weight instead.

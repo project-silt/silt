@@ -42,10 +42,8 @@ frame_support::construct_runtime!(
         Scheduler: pallet_scheduler::{Pallet, Call, Storage, Event<T>} = 5,
         Drand: pallet_drand::{Pallet, Call, Storage, Event<T>} = 6,
         Grandpa: pallet_grandpa = 7,
-        EVMChainId: pallet_evm_chain_id = 8,
         Swap: pallet_subtensor_swap::{Pallet, Call, Storage, Event<T>} = 9,
         Preimage: pallet_preimage::{Pallet, Call, Storage, Event<T>} = 10,
-        Crowdloan: pallet_crowdloan::{Pallet, Call, Storage, Event<T>} = 11,
         TransactionPayment: pallet_transaction_payment = 12,
         CommitmentsPallet: pallet_commitments = 13,
     }
@@ -240,14 +238,11 @@ parameter_types! {
     pub const InitialColdkeySwapAnnouncementDelay: u64 = 50;
     pub const InitialColdkeySwapReannouncementDelay: u64 = 10;
     pub const InitialDissolveNetworkScheduleDuration: u64 = 5 * 24 * 60 * 60 / 12; // 5 days
-    pub const InitialTaoWeight: u64 = u64::MAX/10; // 10% global weight.
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     pub const InitialStartCallDelay: u64 = 0; // 0 days
     pub const InitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(10_000_000);
     pub const HotkeySwapOnSubnetInterval: u64 = 7 * 24 * 60 * 60 / 12; // 7 days
-    pub const LeaseDividendsDistributionInterval: u32 = 100; // 100 blocks
     pub const MaxImmuneUidsPercentage: Percent = Percent::from_percent(80);
-    pub const EvmKeyAssociateRateLimit: u64 = 0;
     pub const SubtensorPalletId: PalletId = PalletId(*b"subtensr");
     pub const BurnAccountId: PalletId = PalletId(*b"burntnsr");
     pub const MaxEpochsPerBlock: u8 = 32;
@@ -321,18 +316,15 @@ impl pallet_subtensor::Config for Test {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
-    type InitialTaoWeight = InitialTaoWeight;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
     type SwapInterface = Swap;
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = ();
-    type LeaseDividendsDistributionInterval = LeaseDividendsDistributionInterval;
     type GetCommitments = ();
     type MaxImmuneUidsPercentage = MaxImmuneUidsPercentage;
     type CommitmentsInterface = CommitmentsI;
-    type EvmKeyAssociateRateLimit = EvmKeyAssociateRateLimit;
     type AuthorshipProvider = MockAuthorshipProvider;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
@@ -355,30 +347,6 @@ impl pallet_preimage::Config for Test {
     type Currency = Balances;
     type ManagerOrigin = EnsureRoot<AccountId>;
     type Consideration = ();
-}
-
-parameter_types! {
-    pub const CrowdloanPalletId: PalletId = PalletId(*b"bt/cloan");
-    pub const MinimumDeposit: TaoBalance = TaoBalance::new(50);
-    pub const AbsoluteMinimumContribution: TaoBalance = TaoBalance::new(10);
-    pub const MinimumBlockDuration: u64 = 20;
-    pub const MaximumBlockDuration: u64 = 100;
-    pub const RefundContributorsLimit: u32 = 5;
-    pub const MaxContributors: u32 = 10;
-}
-
-impl pallet_crowdloan::Config for Test {
-    type PalletId = CrowdloanPalletId;
-    type Currency = Balances;
-    type RuntimeCall = RuntimeCall;
-    type WeightInfo = pallet_crowdloan::weights::SubstrateWeight<Test>;
-    type Preimages = Preimage;
-    type MinimumDeposit = MinimumDeposit;
-    type AbsoluteMinimumContribution = AbsoluteMinimumContribution;
-    type MinimumBlockDuration = MinimumBlockDuration;
-    type MaximumBlockDuration = MaximumBlockDuration;
-    type RefundContributorsLimit = RefundContributorsLimit;
-    type MaxContributors = MaxContributors;
 }
 
 #[derive_impl(frame_system::config_preludes::TestDefaultConfig)]
@@ -552,7 +520,6 @@ impl pallet_scheduler::Config for Test {
     type BlockNumberProvider = System;
 }
 
-impl pallet_evm_chain_id::Config for Test {}
 impl pallet_drand::Config for Test {
     type AuthorityId = TestAuthId;
     type Verifier = pallet_drand::verifier::QuicknetVerifier;
@@ -914,7 +881,6 @@ pub(crate) fn quote_remove_stake_after_alpha_fee(
                     alpha_fee,
                     0.into(),
                     true,
-                    false,
                 ));
             }
 

@@ -25,7 +25,6 @@ pub enum CustomTransactionError {
     CommitBlockNotInRevealRange,
     InputLengthsUnequal,
     UidNotFound,
-    EvmKeyAssociateRateLimitExceeded,
     ColdkeySwapDisputed,
     InvalidRealAccount,
     FailedShieldedTxParsing,
@@ -60,7 +59,7 @@ impl From<CustomTransactionError> for u8 {
             CustomTransactionError::CommitBlockNotInRevealRange => 17,
             CustomTransactionError::InputLengthsUnequal => 18,
             CustomTransactionError::UidNotFound => 19,
-            CustomTransactionError::EvmKeyAssociateRateLimitExceeded => 20,
+            // Silt: 20 (EvmKeyAssociateRateLimitExceeded) removed with EVM support.
             CustomTransactionError::ColdkeySwapDisputed => 21,
             CustomTransactionError::InvalidRealAccount => 22,
             CustomTransactionError::FailedShieldedTxParsing => 23,

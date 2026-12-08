@@ -554,7 +554,7 @@ fn test_emission_weights_info_reports_vector() {
     });
 }
 
-/// The read-once view (what the EVM getter charges `EMISSION_WEIGHTS_VIEW_READS`
+/// The read-once view (what a metered getter charges `EMISSION_WEIGHTS_VIEW_READS`
 /// reads for) must agree with the per-netuid helpers.
 #[test]
 fn test_emission_weights_view_matches_per_netuid_helpers() {

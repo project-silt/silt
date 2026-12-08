@@ -35,7 +35,7 @@ pub type BalanceOf<T> = <<T as Config>::Currency as Currency<AccountId32>>::Bala
 
 /// Runtime-specific guard for incompatible roles or preexisting authorization.
 /// It must not trust the sponsor to control the newly derived account. For
-/// example, reject preexisting EVM aliases and authority assignments that would
+/// example, reject preexisting authority assignments that would
 /// provide a second way to authorize this account. Called transactionally.
 pub trait OnRegister {
     fn on_register(
@@ -44,8 +44,8 @@ pub trait OnRegister {
         descriptor: &Descriptor,
     ) -> DispatchResult;
 
-    /// Validate registration context, preexisting authorities, and prepare the
-    /// permanent EVM alias. A runtime must implement this before enabling ML-DSA.
+    /// Validate registration context and preexisting authorities.
+    /// A runtime must implement this before enabling ML-DSA.
     fn on_register_mldsa(
         _: &AccountId32,
         _: &AccountId32,
@@ -190,9 +190,7 @@ pub mod pallet {
     #[pallet::getter(fn accounts)]
     pub type Accounts<T: Config> = StorageMap<_, Blake2_128Concat, AccountId32, AccountRecord>;
 
-    /// Native hashed-account EVM addresses resolve to the permanent account.
-    #[pallet::storage]
-    pub type EvmAliases<T: Config> = StorageMap<_, Blake2_128Concat, [u8; 20], AccountId32>;
+    // Silt: EvmAliases removed with EVM support.
 
     /// Separate storage preserves every v1 record's encoded representation.
     #[pallet::storage]
@@ -273,8 +271,6 @@ pub mod pallet {
         GenerationExhausted,
         /// The signature does not authorize this account and complete transaction.
         InvalidSignature,
-        /// Another account already owns the derived EVM alias.
-        AliasCollision,
         /// A different permanent authentication kind already owns this identity.
         AuthenticationKindConflict,
         /// A derived descriptor is invalid or its dependencies are not protected.
@@ -438,17 +434,12 @@ pub mod pallet {
                     && !DerivedAuthorities::<T>::contains_key(&account),
                 Error::<T>::AuthenticationKindConflict
             );
-            let alias = Self::evm_alias(&account);
-            ensure!(
-                EvmAliases::<T>::get(alias).is_none_or(|existing| existing == account),
-                Error::<T>::AliasCollision
-            );
             T::OnRegister::on_register(&account, sponsor, &descriptor)?;
             let deposit = HashedAccountRegistrationDeposit::<T>::get();
             T::Currency::reserve(sponsor, deposit)?;
             frame_system::Pallet::<T>::inc_providers(&account);
-            // Keep the EVM-visible account nonce nonzero (EOA, never CREATE
-            // destination); key generation remains independent of that nonce.
+            // Keep the account nonce nonzero; key generation remains independent
+            // of that nonce.
             if frame_system::Pallet::<T>::account_nonce(&account) == Default::default() {
                 frame_system::Pallet::<T>::inc_account_nonce(&account);
             }
@@ -460,7 +451,6 @@ pub mod pallet {
                     commitment: descriptor.initial_commitment,
                 },
             );
-            EvmAliases::<T>::insert(alias, &account);
             Self::deposit_event(Event::Registered {
                 account,
                 sponsor: sponsor.clone(),
@@ -493,15 +483,6 @@ pub mod pallet {
                 Error::<T>::DescriptorMismatch
             );
             Ok(())
-        }
-
-        pub fn evm_alias(account: &AccountId32) -> [u8; 20] {
-            let bytes: &[u8; 32] = account.as_ref();
-            let mut alias = [0; 20];
-            for (target, source) in alias.iter_mut().zip(bytes.iter()) {
-                *target = *source;
-            }
-            alias
         }
 
         pub fn is_registered(account: &AccountId32) -> bool {

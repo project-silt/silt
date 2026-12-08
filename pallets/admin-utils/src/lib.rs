@@ -32,11 +32,10 @@ pub(crate) mod tests;
 pub mod pallet {
     use super::weights::WeightInfo;
     use super::*;
+    use frame_support::dispatch::DispatchResult;
     use frame_support::pallet_prelude::*;
     use frame_support::traits::tokens::Balance;
-    use frame_support::{dispatch::DispatchResult, pallet_prelude::StorageMap};
     use frame_system::pallet_prelude::*;
-    use pallet_evm_chain_id::{self, ChainId};
     use pallet_subtensor::{
         ConsensusMode, EpochConsensus, MAX_BONDS_MOVING_AVERAGE,
         utils::rate_limiting::{Hyperparameter, TransactionType},
@@ -57,11 +56,7 @@ pub mod pallet {
 
     /// Configure the pallet by specifying the parameters and types on which it depends.
     #[pallet::config]
-    pub trait Config:
-        frame_system::Config
-        + pallet_subtensor::pallet::Config
-        + pallet_evm_chain_id::pallet::Config
-    {
+    pub trait Config: frame_system::Config + pallet_subtensor::pallet::Config {
         /// Implementation of the AuraInterface
         type Aura: crate::AuraInterface<<Self as Config>::AuthorityId, Self::MaxAuthorities>;
 
@@ -91,13 +86,6 @@ pub mod pallet {
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
     pub enum Event<T: Config> {
-        /// Event emitted when a precompile operation is updated.
-        PrecompileUpdated {
-            /// The type of precompile operation being updated.
-            precompile_id: PrecompileEnum,
-            /// Indicates if the precompile operation is enabled or not.
-            enabled: bool,
-        },
         /// Event emitted when the Yuma3 enable is toggled.
         Yuma3EnableToggled {
             /// The network identifier.
@@ -151,58 +139,6 @@ pub mod pallet {
             drain_ratio: U64F64,
         },
 
-        /// The basket concentration cap (`BasketConcentrationCap`) was set.
-        BasketConcentrationCapSet {
-            /// Max u16-normalized share of fund NAV one holding may reach through a
-            /// `swap_basket` buy (`u16::MAX` = 100%).
-            cap: u16,
-        },
-
-        /// Validator basket trading (`swap_basket`) was enabled or disabled network-wide.
-        BasketTradingToggled {
-            /// Whether validators can now rebalance their baskets.
-            enabled: bool,
-        },
-
-        /// Basket trading was frozen or unfrozen for one validator hotkey.
-        BasketTradingFrozenSet {
-            /// Validator hotkey whose fund is affected.
-            hotkey: T::AccountId,
-            /// Whether `swap_basket` is now refused for this hotkey.
-            frozen: bool,
-        },
-
-        /// The basket daily turnover budget (`BasketDailyTurnoverCap`) was set.
-        BasketDailyTurnoverCapSet {
-            /// Turnover bucket capacity as a u16-normalized share of fund NAV
-            /// (`u16::MAX` = 100%).
-            cap: u16,
-        },
-
-        /// The basket liquidity cap (`BasketLiquidityCap`) was set.
-        BasketLiquidityCapSet {
-            /// Max u16-normalized share of a subnet's alpha reserve a fund may hold on that
-            /// subnet after a `swap_basket` buy (`u16::MAX` = 100%).
-            cap: u16,
-        },
-
-        /// The root-claim dust floors were set (`BasketClaimRowDustCapTao`,
-        /// `BasketClaimRowDustBps`, `BasketClaimSliceDustTao`, `BasketClaimForfeitCapTao`).
-        BasketClaimDustSet {
-            /// Cap, in rao, of the row floor `min(cap, bps × anchored NAV)` (`0` = row skip off).
-            row_cap_rao: u64,
-            /// Relative row floor in basis points of the fund's anchored NAV (`0` = row skip off).
-            row_bps: u16,
-            /// Rao value below which a claim leaves its own slice of a row unsold (`0` = off).
-            slice_rao: u64,
-            /// Largest slice, in rao, either rule may leave unsold (`0` = every skip off).
-            forfeit_cap_rao: u64,
-        },
-        /// The minimum basket trade value was set.
-        BasketMinTradeTaoSet {
-            /// Minimum TAO value through each trade leg, in rao.
-            min_trade_rao: u64,
-        },
         /// Hashed account registration and authorization were toggled.
         HashedAccountsToggled {
             /// Whether registration and authorization are enabled.
@@ -236,24 +172,6 @@ pub mod pallet {
             netuid: NetUid,
             /// Whether subnets may give it gamma shares.
             whitelisted: bool,
-        },
-
-        /// The basket trade band (`BasketTradeMaxSlippageBps`) was set.
-        BasketTradeMaxSlippageBpsSet {
-            /// Maximum deviation from the selected price reference, in basis points.
-            bps: u16,
-        },
-
-        /// The basket turnover-bucket refill period (`BasketTradeRefillBlocks`) was set.
-        BasketTradeRefillBlocksSet {
-            /// Blocks for an empty turnover bucket to refill completely.
-            blocks: u64,
-        },
-
-        /// The basket trade price reference (`BasketTradePriceReference`) was set.
-        BasketTradePriceReferenceSet {
-            /// Price reference used to bound basket trade legs.
-            reference: pallet_subtensor::BasketTradePriceReference,
         },
 
         /// The subnet emission weight vector owner rate limit was set.
@@ -310,67 +228,7 @@ pub mod pallet {
         /// GRANDPA changes must take effect at the end of the current block.
         GrandpaChangeDelayMustBeZero,
     }
-    /// Enum for specifying the type of precompile operation.
-    #[derive(
-        Encode, Decode, DecodeWithMemTracking, TypeInfo, Clone, PartialEq, Eq, Debug, Copy,
-    )]
-    pub enum PrecompileEnum {
-        /// Enum for balance transfer precompile
-        BalanceTransfer,
-        /// Enum for staking precompile
-        Staking,
-        /// Enum for subnet precompile
-        Subnet,
-        /// Enum for metagraph precompile
-        Metagraph,
-        /// Enum for neuron precompile
-        Neuron,
-        /// Enum for UID lookup precompile
-        UidLookup,
-        /// Enum for alpha precompile
-        Alpha,
-        /// Enum for crowdloan precompile
-        Crowdloan,
-        /// Proxy precompile
-        Proxy,
-        /// Leasing precompile
-        Leasing,
-        /// Address mapping precompile
-        AddressMapping,
-        /// Voting power precompile
-        VotingPower,
-        /// Account balance precompile
-        AccountBalance,
-        /// Scheduler metadata precompile
-        Scheduler,
-        /// Drand metadata precompile
-        Drand,
-        /// Timestamp metadata precompile
-        Timestamp,
-        /// Global runtime configuration metadata precompile
-        RuntimeConfiguration,
-        /// Precompile lifecycle and availability registry
-        PrecompileRegistry,
-        /// Gamma precompile
-        Gamma,
-    }
-
-    #[pallet::type_value]
-    /// Default value for precompile enable
-    pub fn DefaultPrecompileEnabled<T: Config>() -> bool {
-        true
-    }
-
-    #[pallet::storage]
-    /// Map PrecompileEnum --> enabled
-    pub type PrecompileEnable<T: Config> = StorageMap<
-        _,
-        Blake2_128Concat,
-        PrecompileEnum,
-        bool,
-        ValueQuery,
-        DefaultPrecompileEnabled<T>,
-    >;
+    // Silt: PrecompileEnum and PrecompileEnable removed with EVM support.
 
     /// Dispatchable functions allows users to interact with the pallet and invoke state changes.
     #[pallet::call]
@@ -1701,26 +1559,7 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the EVM ChainID.
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the call, which must be the subnet owner or the root account.
-        /// * `chainId`: The u64 chain ID
-        ///
-        /// # Errors
-        /// * `BadOrigin`: If the caller is neither the subnet owner nor the root account.
-        ///
-        /// # Weight
-        /// Weight is handled by the `#[pallet::weight]` attribute.
-        #[pallet::call_index(58)]
-        #[pallet::weight(<T as Config>::WeightInfo::sudo_set_evm_chain_id())]
-        pub fn sudo_set_evm_chain_id(origin: OriginFor<T>, chain_id: u64) -> DispatchResult {
-            // Ensure the call is made by the root account
-            ensure_root(origin)?;
-
-            ChainId::<T>::set(chain_id);
-            Ok(())
-        }
+        // Silt: call_index 58 (sudo_set_evm_chain_id) removed.
 
         /// A public interface for `pallet_grandpa::Pallet::schedule_grandpa_change`.
         ///
@@ -1819,35 +1658,7 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Toggles the enablement of an EVM precompile.
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the call, which must be the root account.
-        /// * `precompile_id`: The identifier of the EVM precompile to toggle.
-        /// * `enabled`: The new enablement state of the precompile.
-        ///
-        /// # Errors
-        /// * `BadOrigin`: If the caller is not the root account.
-        ///
-        /// # Weight
-        /// Weight is handled by the `#[pallet::weight]` attribute.
-        #[pallet::call_index(62)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_toggle_evm_precompile())]
-        pub fn sudo_toggle_evm_precompile(
-            origin: OriginFor<T>,
-            precompile_id: PrecompileEnum,
-            enabled: bool,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            if PrecompileEnable::<T>::get(precompile_id) != enabled {
-                PrecompileEnable::<T>::insert(precompile_id, enabled);
-                Self::deposit_event(Event::PrecompileUpdated {
-                    precompile_id,
-                    enabled,
-                });
-            }
-            Ok(())
-        }
+        // Silt: call_index 62 (sudo_toggle_evm_precompile) removed.
 
         ///
         ///
@@ -2744,19 +2555,7 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the minimum TAO value through each basket trade leg, in rao. Root-only.
-        /// Zero disables this additional floor; the general staking minimum still applies.
-        #[pallet::call_index(113)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_min_trade_tao())]
-        pub fn sudo_set_basket_min_trade_tao(
-            origin: OriginFor<T>,
-            min_trade_rao: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::BasketMinTradeTao::<T>::put(min_trade_rao);
-            Self::deposit_event(Event::BasketMinTradeTaoSet { min_trade_rao });
-            Ok(())
-        }
+        // Silt: call_index 113 (sudo_set_basket_min_trade_tao) removed.
 
         /// Sets entries of a subnet's emission weight vector
         /// `[burn, recycle, owner, validator, miner]`, each a `u64` share of `u64::MAX`.
@@ -2768,11 +2567,7 @@ pub mod pallet {
         /// `validator ≤ 50%`, `miner ≥ 33%`, and the five slots and the gamma shares
         /// must sum to exactly `u64::MAX`.
         ///
-        /// Root is paid its baseline share of the subnet's emission (what root earns with
-        /// the default validator share and the global `TaoWeight`) off the top of the
-        /// validator slot every block, capped at the slot; alpha validators get the rest.
-        /// The call fails if the new validator share is at or below that baseline right
-        /// now. Callable by the subnet owner under the configured per-subnet rate limit
+        /// Callable by the subnet owner under the configured per-subnet rate limit
         /// (the first call is never rate-limited) or root (no rate limit). Both respect
         /// the admin freeze window.
         #[pallet::call_index(114)]
@@ -2800,136 +2595,22 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the basket concentration cap ([`pallet_subtensor::BasketConcentrationCap`]):
-        /// the largest u16-normalized share (`u16::MAX` = 100%) of fund NAV any single
-        /// holding may reach through a `swap_basket` buy. A cap of `u16::MAX / 16 + 1`
-        /// forces traded funds to spread across at least 16 holdings. The check is skipped
-        /// while fewer subnets exist on chain than the cap demands. Root-only.
-        #[pallet::call_index(105)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_concentration_cap())]
-        pub fn sudo_set_basket_concentration_cap(origin: OriginFor<T>, cap: u16) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(cap > 0, Error::<T>::ValueNotInBounds);
-            pallet_subtensor::BasketConcentrationCap::<T>::put(cap);
-            Self::deposit_event(Event::BasketConcentrationCapSet { cap });
-            log::debug!("BasketConcentrationCapSet( cap: {cap:?} )");
-            Ok(())
-        }
+        // Silt: call_index 105 (sudo_set_basket_concentration_cap) removed.
 
-        /// Enables or disables validator basket trading (`swap_basket`) network-wide.
-        /// Defaults OFF. Gates only the trade path: deposits, claims, dividend accrual,
-        /// and reads are unaffected. Root-only.
-        #[pallet::call_index(106)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_trading_enabled())]
-        pub fn sudo_set_basket_trading_enabled(
-            origin: OriginFor<T>,
-            enabled: bool,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::BasketTradingEnabled::<T>::put(enabled);
-            Self::deposit_event(Event::BasketTradingToggled { enabled });
-            log::debug!("BasketTradingToggled( enabled: {enabled:?} )");
-            Ok(())
-        }
+        // Silt: call_index 106 (sudo_set_basket_trading_enabled) removed.
 
-        /// Freezes or unfreezes basket trading for one validator hotkey
-        /// ([`pallet_subtensor::BasketTradingFrozen`]), e.g. after a suspected key
-        /// compromise. A frozen fund still accepts deposits and pays claims. Root-only.
-        #[pallet::call_index(107)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_trading_frozen())]
-        pub fn sudo_set_basket_trading_frozen(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            frozen: bool,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            if frozen {
-                pallet_subtensor::BasketTradingFrozen::<T>::insert(&hotkey, ());
-            } else {
-                pallet_subtensor::BasketTradingFrozen::<T>::remove(&hotkey);
-            }
-            log::debug!("BasketTradingFrozenSet( hotkey: {hotkey:?}, frozen: {frozen:?} )");
-            Self::deposit_event(Event::BasketTradingFrozenSet { hotkey, frozen });
-            Ok(())
-        }
+        // Silt: call_index 107 (sudo_set_basket_trading_frozen) removed.
 
-        /// Sets the basket daily turnover budget ([`pallet_subtensor::BasketDailyTurnoverCap`]):
-        /// the capacity of each fund's `swap_basket` turnover bucket as a u16-normalized share
-        /// of fund NAV (`u16::MAX` = 100%). The bucket refills over
-        /// [`pallet_subtensor::BasketTradeRefillBlocks`], so at most one capacity can be traded
-        /// at any instant. Root-only.
-        #[pallet::call_index(108)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_daily_turnover_cap())]
-        pub fn sudo_set_basket_daily_turnover_cap(
-            origin: OriginFor<T>,
-            cap: u16,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(cap > 0, Error::<T>::ValueNotInBounds);
-            pallet_subtensor::BasketDailyTurnoverCap::<T>::put(cap);
-            Self::deposit_event(Event::BasketDailyTurnoverCapSet { cap });
-            log::debug!("BasketDailyTurnoverCapSet( cap: {cap:?} )");
-            Ok(())
-        }
+        // Silt: call_index 108 (sudo_set_basket_daily_turnover_cap) removed.
 
-        /// Sets the basket liquidity cap ([`pallet_subtensor::BasketLiquidityCap`]): the
-        /// largest u16-normalized share of a subnet's alpha reserve (`u16::MAX` = 100%) a fund
-        /// may hold on that subnet after a `swap_basket` buy. Bounds the fund's exposure to
-        /// any one pool's liquidity: with cap `L` the value at risk on a pool with TAO
-        /// reserve `R` is about `R × L² / (1 + L)`. Root-only.
-        #[pallet::call_index(109)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_liquidity_cap())]
-        pub fn sudo_set_basket_liquidity_cap(origin: OriginFor<T>, cap: u16) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(cap > 0, Error::<T>::ValueNotInBounds);
-            pallet_subtensor::BasketLiquidityCap::<T>::put(cap);
-            Self::deposit_event(Event::BasketLiquidityCapSet { cap });
-            log::debug!("BasketLiquidityCapSet( cap: {cap:?} )");
-            Ok(())
-        }
+        // Silt: call_index 109 (sudo_set_basket_liquidity_cap) removed.
 
-        /// Sets the four root-claim dust knobs at once. A claim does not sell a fund row
-        /// whose whole holding is worth less than `min(row_cap_rao, row_bps × anchored NAV)`
-        /// ([`pallet_subtensor::BasketClaimRowDustCapTao`],
-        /// [`pallet_subtensor::BasketClaimRowDustBps`]), nor a row where the claimant's own
-        /// slice is worth less than `slice_rao` ([`pallet_subtensor::BasketClaimSliceDustTao`]),
-        /// provided that slice is worth at most `forfeit_cap_rao`
-        /// ([`pallet_subtensor::BasketClaimForfeitCapTao`]) — all at the anchored mark; the
-        /// skipped slices stay in the fund for the other holders. Zero turns the respective
-        /// skip off (a zero cap turns every skip off). `row_bps` is at most 10_000 (100%).
-        /// Declared at four times the sibling one-write basket setter's weight (four
-        /// writes; a dedicated benchmark exists for CI to measure). Root-only.
-        #[pallet::call_index(110)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_liquidity_cap().saturating_mul(4))]
-        pub fn sudo_set_basket_claim_dust(
-            origin: OriginFor<T>,
-            row_cap_rao: u64,
-            row_bps: u16,
-            slice_rao: u64,
-            forfeit_cap_rao: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(row_bps <= 10_000, Error::<T>::ValueNotInBounds);
-            pallet_subtensor::BasketClaimRowDustCapTao::<T>::put(row_cap_rao);
-            pallet_subtensor::BasketClaimRowDustBps::<T>::put(row_bps);
-            pallet_subtensor::BasketClaimSliceDustTao::<T>::put(slice_rao);
-            pallet_subtensor::BasketClaimForfeitCapTao::<T>::put(forfeit_cap_rao);
-            Self::deposit_event(Event::BasketClaimDustSet {
-                row_cap_rao,
-                row_bps,
-                slice_rao,
-                forfeit_cap_rao,
-            });
-            log::debug!(
-                "BasketClaimDustSet( row_cap_rao: {row_cap_rao:?}, row_bps: {row_bps:?}, slice_rao: {slice_rao:?}, forfeit_cap_rao: {forfeit_cap_rao:?} )"
-            );
-            Ok(())
-        }
+        // Silt: call_index 110 (sudo_set_basket_claim_dust) removed.
 
         /// Enables or disables registration and signing for all hashed SR/ED and
         /// fixed/rotating ML-DSA accounts. Ordinary SR/ED signing is unaffected. Root-only.
         /// Defaults off. Disabling pauses existing accounts too; their records,
-        /// generations, EVM aliases and restrictions on alternate authority remain.
+        /// generations and restrictions on alternate authority remain.
         #[pallet::call_index(115)]
         #[pallet::weight(<T as Config>::WeightInfo::sudo_set_hashed_accounts_enabled())]
         pub fn sudo_set_hashed_accounts_enabled(
@@ -3126,54 +2807,11 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the maximum deviation of a `swap_basket` leg from its configured price
-        /// reference, in basis points. Must be greater than zero and at most 10_000 (100%).
-        /// Defaults to 200 (2%). Root-only.
-        #[pallet::call_index(128)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_trade_max_slippage_bps())]
-        pub fn sudo_set_basket_trade_max_slippage_bps(
-            origin: OriginFor<T>,
-            bps: u16,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(bps > 0 && bps <= 10_000, Error::<T>::ValueNotInBounds);
-            pallet_subtensor::BasketTradeMaxSlippageBps::<T>::put(bps);
-            Self::deposit_event(Event::BasketTradeMaxSlippageBpsSet { bps });
-            log::debug!("BasketTradeMaxSlippageBpsSet( bps: {bps:?} )");
-            Ok(())
-        }
+        // Silt: call_index 128 (sudo_set_basket_trade_max_slippage_bps) removed.
 
-        /// Sets the number of blocks over which a `swap_basket` turnover bucket fully
-        /// refills and destination-pool flow usage decays to zero. Defaults to 7200 blocks;
-        /// zero is rejected. Root-only.
-        #[pallet::call_index(129)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_trade_refill_blocks())]
-        pub fn sudo_set_basket_trade_refill_blocks(
-            origin: OriginFor<T>,
-            blocks: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(blocks > 0, Error::<T>::ValueNotInBounds);
-            pallet_subtensor::BasketTradeRefillBlocks::<T>::put(blocks);
-            Self::deposit_event(Event::BasketTradeRefillBlocksSet { blocks });
-            log::debug!("BasketTradeRefillBlocksSet( blocks: {blocks:?} )");
-            Ok(())
-        }
+        // Silt: call_index 129 (sudo_set_basket_trade_refill_blocks) removed.
 
-        /// Selects the price reference for `swap_basket` leg bounds: the legacy strictest of
-        /// the slow EMA, fast EMA, and spot (default), or current spot only. Root-only.
-        #[pallet::call_index(130)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_basket_trade_price_reference())]
-        pub fn sudo_set_basket_trade_price_reference(
-            origin: OriginFor<T>,
-            reference: pallet_subtensor::BasketTradePriceReference,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::BasketTradePriceReferenceMode::<T>::put(reference);
-            Self::deposit_event(Event::BasketTradePriceReferenceSet { reference });
-            log::debug!("BasketTradePriceReferenceSet( reference: {reference:?} )");
-            Ok(())
-        }
+        // Silt: call_index 130 (sudo_set_basket_trade_price_reference) removed.
 
         /// Enable or disable the optional burn for one commitment channel.
         #[pallet::call_index(123)]
