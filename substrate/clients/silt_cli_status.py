@@ -179,7 +179,7 @@ def bonded_status(chain, block, height, account, *, runtime_version=43):
     raw = chain.call("state_getStorage", VOTING_ROSTER, block)
     credits = chain.call("state_getStorage", VOTE_CREDITS, block) if raw is not None and account is not None else None
     rotation = {}
-    if runtime_version in (45, 46) and account is not None and raw is not None:
+    if runtime_version in (45, 46, 47) and account is not None and raw is not None:
         keys = local(chain.wallet, "scp-rotation-account-keys", account)
         require(len(keys) == 7, "wallet returned incomplete voting key storage paths")
         for name, key in zip(("votingChange", "currentVotingKey", "votingOwner"), keys[4:]):
@@ -206,7 +206,7 @@ def decode_bonded_status(raw, credits, height, account, *, runtime_version=43, r
               "requiredVotes": 2 * len(owners) // 3 + 1}
     if account is not None:
         voting_id = account
-        if runtime_version in (45, 46):
+        if runtime_version in (45, 46, 47):
             require(rotation is not None, "missing account rotation state")
             selected = rotation.get("currentVotingKey")
             if rotation.get("votingChange"):
@@ -239,7 +239,7 @@ def decode_bonded_status(raw, credits, height, account, *, runtime_version=43, r
                 entries[who] = grains
             data.finish()
             if paid_at == height:
-                result.update(paidAt=paid_at, voteHeight=paid_at - (3 if runtime_version in (44, 45, 46) else 1),
+                result.update(paidAt=paid_at, voteHeight=paid_at - (3 if runtime_version in (44, 45, 46, 47) else 1),
                               grossVoteRewardGrains=entries.get(account, 0))
     return result
 

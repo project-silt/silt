@@ -1,4 +1,4 @@
-"""siltcli on mainnet silt-pq 46: the v46 runtime carries the silt-scp-lab v45 rules under the mainnet name."""
+"""siltcli on mainnet silt-pq 46 and 47: they carry the silt-scp-lab v45 rules under the mainnet name."""
 import sys
 import unittest
 from pathlib import Path
@@ -19,11 +19,17 @@ class MainnetV46Tests(unittest.TestCase):
         self.assertTrue(supports_bonded_reads(MAINNET_V46))
         self.assertTrue(is_scp_runtime({"specName": "silt-scp-lab", "specVersion": 45}))
 
+    def test_v47_is_v46_without_the_bridge_subsidy(self):
+        v47 = {**MAINNET_V46, "specVersion": 47}
+        self.assertTrue(is_scp_runtime(v47))
+        self.assertTrue(supports_bonded_reads(v47))
+        self.assertTrue(supports_bonded_payment(v47, BOND))
+
     def test_mined_mainnet_and_unknown_versions_are_not(self):
         self.assertFalse(is_scp_runtime(MAINNET_V33))
         self.assertTrue(supports_runtime(MAINNET_V33))
         # A later mainnet runtime must be checked and listed before siltcli signs for it.
-        self.assertFalse(is_scp_runtime({"specName": "silt-pq", "specVersion": 47}))
+        self.assertFalse(is_scp_runtime({"specName": "silt-pq", "specVersion": 48}))
         self.assertFalse(supports_bonded_reads({**MAINNET_V46, "transactionVersion": 2}))
 
     def test_bond_and_transfer_can_be_signed_on_v46(self):
