@@ -15,7 +15,7 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - Block 300,000 (around December 15, 2026): the v46 rules switch on. Older nodes stop following the chain.
 - Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
 - Block 400,001: Silt v2 begins. Mining never resumes.
-- v47: the safety release for the current chain. It keeps the handoff safe if Silt v2 is not ready by block 400,001.
+- v47 (in preparation): the safety release for the current chain, due before block 400,000. Mining still ends at 400,000. If Silt v2 is not live at 400,001, the founding validator finalizes blocks as a bridge with NO block reward, so supply stays ~100,000 SILT until v2. Also adds deep-reorg protection and fresh checkpoints during mining.
 - SILT: 21,000,000 cap, 9 decimals, 0.25 SILT per block, halving every 42,000,000 blocks by block height.
 - Mining reward maturity: 100 blocks. Checkpoints: blocks 61,233, 80,000 and 82,000.
 - Silt v2 seats: bond 10 SILT permanently for one seat, one per account, no cap on seats, about 1 hour of probation, eligible seats grow at most 10% per hour.

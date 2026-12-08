@@ -48,7 +48,7 @@ A worker can also use what they earn directly. In one local test, a worker with 
 
 ## Running Silt
 
-One miner was enough to produce the first block. The move to seats happens at a fixed height. From then on, the chain keeps producing blocks as long as any eligible seat is online, and it finalizes them whenever 101 of the 150 committee members agree. v47, the safety release, keeps the chain running safely through block 400,000 even if Silt v2 is late. [The plan](docs/roadmap.md) · [Run a node](docs/launch.md)
+One miner was enough to produce the first block. The move to seats happens at a fixed height. From then on, the chain keeps producing blocks as long as any eligible seat is online, and it finalizes them whenever 101 of the 150 committee members agree. v47, the safety release (in preparation), adds deep-reorg protection and fresh checkpoints for the rest of mining. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. [The plan](docs/roadmap.md) · [Run a node](docs/launch.md)
 
 A Bittensor subnet can bring its task protocol and scoring logic to Silt. Because Silt v2 is built on Subtensor, registration, weights, staking and payouts map over closely. The main differences are permanent subnets, order books in place of pools, and post-quantum accounts. The migration guide follows one subnet through a real grading round and an independent staker's exit. [Bring a Bittensor subnet](docs/bittensor-pilot.md)
 

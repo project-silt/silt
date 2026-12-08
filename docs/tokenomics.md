@@ -12,7 +12,7 @@ SILT is Silt's native token. It pays the people who secure the chain, it pays tr
 | Block subsidy | 0.25 SILT per block, from block 1 |
 | Halving | Every 42,000,000 blocks (about 4 years at 3 seconds per block) |
 | Mined before Silt v2 | About 100,000 SILT (blocks 1 to 400,000) |
-| Who earns new SILT | Miners until block 400,000. From block 400,001, the active seats in equal shares. |
+| Who earns new SILT | Miners until block 400,000. Then the active seats of Silt v2 in equal shares. If v2 isn't live at 400,001, the v47 bridge pays no block reward until it is. |
 | Subnet registration | Burns SILT. Starts at 1 SILT, doubles with each registration, decays back toward 1 SILT. |
 
 ## Issuance and halvings

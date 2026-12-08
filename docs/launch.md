@@ -30,7 +30,7 @@ This page is for people who run a Silt mainnet node: an observer that follows th
 | Up to 299,999 | Normal proof-of-work mining |
 | 300,000 | The bridge: the chain installs the v46 runtime. Nodes on older releases stop following the chain here. |
 | 400,000 | The last mined block. The launcher reads this block's hash from your own node, checks its proof of work and the founding commitment, then saves it. |
-| 400,001 onward | Blocks are finalized by validators instead of being mined, on the same database. The plan is for Silt v2 to take over here. [The plan](roadmap.md) |
+| 400,001 onward | Blocks are finalized by validators instead of being mined, on the same database. The plan is for Silt v2 to take over here. If v2 isn't live yet, v47 (in preparation) has the founding validator finalize as a bridge with no block reward. [The plan](roadmap.md) |
 
 ## Upgrade an older node
 
