@@ -171,4 +171,4 @@ Your address and balance stay the same. If you only use a wallet, you don't need
 
 ## After mining ends
 
-Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. Mined SILT carries over unchanged. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)
+Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. Mined SILT carries over unchanged. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)

@@ -16,7 +16,7 @@ Mainnet opened on December 4, 2026 with zero SILT. There was no presale and ther
 | 400,000 | December 19, 2026 | The last mined block. About 100,000 SILT mined in total. |
 | 400,001 | right after | **Silt v2** begins. Mining never resumes. |
 
-**v47** is the safety release for the current chain. It makes the handoff safe even if Silt v2 isn't ready in time. [The full plan and the reasons behind it](docs/roadmap.md)
+**v47** (in preparation) is the safety release for the current chain. Mining still ends at 400,000. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. v47 also adds deep-reorg protection and fresh checkpoints for the rest of mining. [The full plan and the reasons behind it](docs/roadmap.md)
 
 ## Silt v2
 

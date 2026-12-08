@@ -49,7 +49,7 @@
 <tr>
 <td>400,001</td>
 <td>right after</td>
-<td>The first block of <strong>Silt v2</strong>. Mining never resumes.</td>
+<td>The first block of <strong>Silt v2</strong>. Mining never resumes. If v2 isn't live yet, the v47 bridge runs with no block reward until it is.</td>
 </tr>
 </tbody>
 </table>
@@ -102,10 +102,16 @@
 </tr>
 </tbody>
 </table>
-<h2 id="v47-the-safety-release">v47: the safety release</h2>
-<p>v47 is the safety release for the current chain. Its job is to make the handoff at block 400,000 safe whatever happens. If Silt v2 is ready, the network moves to it at block 400,001. If v2 isn't ready, the chain still stops mining at 400,000 and keeps running, with blocks finalized by the founding validator that v46 already sets up. Silt v2 then follows as an upgrade, again keeping all history.</p>
+<h2 id="v47-the-safety-release-in-preparation">v47: the safety release (in preparation)</h2>
+<p>v47 is the safety release for the current chain. It is <strong>in preparation</strong> and must ship before block 400,000. It does three things:</p>
+<ul>
+<li><strong>Mining ends at block 400,000, as planned.</strong> Nothing about the cutoff changes.</li>
+<li><strong>A bridge if Silt v2 is late.</strong> If v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge until it is. <strong>No block reward is paid during the bridge</strong>, so the supply stays at about 100,000 SILT until v2 takes over. Silt v2 then arrives as an upgrade that keeps all history.</li>
+<li><strong>Stronger protection during the rest of mining.</strong> v47 adds protection against deep reorganizations (attempts to replace many recent blocks with a privately mined chain) and fresh checkpoints on top of v46's checkpoints at 61,233, 80,000 and 82,000.</li>
+</ul>
+<p><strong>Why no reward during the bridge?</strong> The bridge relies on a single founding validator. Paying it the block subsidy would hand new SILT to one party, which goes against the fair, mined start. With no reward, nobody gains from the bridge lasting longer than necessary.</p>
 <p><strong>Why have a safety release?</strong> Switching consensus is the riskiest moment in a chain's life. A fixed deadline shouldn't force untested code into production. With v47 in place, the deadline is never a reason to rush v2.</p>
-<p>The details of v47 will be published with its signed release. Watch the <a href="https://github.com/project-silt/silt/releases" target="_blank" rel="noopener" aria-description="Opens in a new tab">releases page</a>.</p>
+<p>The exact checkpoint heights and install steps will be published with v47's signed release. Watch the <a href="https://github.com/project-silt/silt/releases" target="_blank" rel="noopener" aria-description="Opens in a new tab">releases page</a>.</p>
 <h2 id="what-this-means-for-you">What this means for you</h2>
 <table>
 <thead>
@@ -137,4 +143,4 @@
 </tr>
 </tbody>
 </table>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#timeline">Timeline</a><a href="#now-mine-with-v46">Now: mine with v46</a><a href="#at-block-400000-mining-ends">At block 400,000: mining ends</a><a href="#at-block-400001-silt-v2">At block 400,001: Silt v2</a><a href="#v47-the-safety-release">v47: the safety release</a><a href="#what-this-means-for-you">What this means for you</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#timeline">Timeline</a><a href="#now-mine-with-v46">Now: mine with v46</a><a href="#at-block-400000-mining-ends">At block 400,000: mining ends</a><a href="#at-block-400001-silt-v2">At block 400,001: Silt v2</a><a href="#v47-the-safety-release-in-preparation">v47: the safety release (in preparation)</a><a href="#what-this-means-for-you">What this means for you</a></aside></div></body></html>

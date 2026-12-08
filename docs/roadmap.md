@@ -9,7 +9,7 @@ Silt starts as a proof-of-work chain so that SILT is spread fairly from zero. It
 | 0 | December 4, 2026 | Mainnet starts with zero SILT. CPU mining opens to everyone. |
 | 300,000 | December 15, 2026 | The v46 rules switch on. Nodes on older releases stop following the chain. **Upgrade before this block.** |
 | 400,000 | December 19, 2026 | The last mined block. About **100,000 SILT** has been mined in total (400,000 blocks × 0.25 SILT). |
-| 400,001 | right after | The first block of **Silt v2**. Mining never resumes. |
+| 400,001 | right after | The first block of **Silt v2**. Mining never resumes. If v2 isn't live yet, the v47 bridge runs with no block reward until it is. |
 
 The current height is on the [explorer](https://siltapp.io/#explorer). If miners slow down or speed up, difficulty adjusts every 16 blocks to pull the average back to 3 seconds, so the dates move only a little.
 
@@ -44,13 +44,19 @@ The v2 code is in development and is not public yet. It will be published, with 
 | Migration that keeps all mainnet history | To do |
 | Updated wallets, CLI and docs | To do |
 
-## v47: the safety release
+## v47: the safety release (in preparation)
 
-v47 is the safety release for the current chain. Its job is to make the handoff at block 400,000 safe whatever happens. If Silt v2 is ready, the network moves to it at block 400,001. If v2 isn't ready, the chain still stops mining at 400,000 and keeps running, with blocks finalized by the founding validator that v46 already sets up. Silt v2 then follows as an upgrade, again keeping all history.
+v47 is the safety release for the current chain. It is **in preparation** and must ship before block 400,000. It does three things:
+
+- **Mining ends at block 400,000, as planned.** Nothing about the cutoff changes.
+- **A bridge if Silt v2 is late.** If v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge until it is. **No block reward is paid during the bridge**, so the supply stays at about 100,000 SILT until v2 takes over. Silt v2 then arrives as an upgrade that keeps all history.
+- **Stronger protection during the rest of mining.** v47 adds protection against deep reorganizations (attempts to replace many recent blocks with a privately mined chain) and fresh checkpoints on top of v46's checkpoints at 61,233, 80,000 and 82,000.
+
+**Why no reward during the bridge?** The bridge relies on a single founding validator. Paying it the block subsidy would hand new SILT to one party, which goes against the fair, mined start. With no reward, nobody gains from the bridge lasting longer than necessary.
 
 **Why have a safety release?** Switching consensus is the riskiest moment in a chain's life. A fixed deadline shouldn't force untested code into production. With v47 in place, the deadline is never a reason to rush v2.
 
-The details of v47 will be published with its signed release. Watch the [releases page](https://github.com/project-silt/silt/releases).
+The exact checkpoint heights and install steps will be published with v47's signed release. Watch the [releases page](https://github.com/project-silt/silt/releases).
 
 ## What this means for you
 
