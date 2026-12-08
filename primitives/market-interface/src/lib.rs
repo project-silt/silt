@@ -1,125 +1,184 @@
+//! Silt market interface.
+//!
+//! Shared types and traits between `pallet-subtensor` (which owns alpha balances) and the
+//! native order book (which trades alpha against SILT, one market per subnet). Neither crate
+//! depends on the other: the runtime wires them together through these traits.
+//!
+//! "TAO" names (`TaoBalance`) mean SILT; the rename comes in a later phase.
 #![cfg_attr(not(feature = "std"), no_std)]
-#![allow(clippy::too_many_arguments)]
-use core::ops::Neg;
 
+use codec::{Decode, DecodeWithMemTracking, Encode, MaxEncodedLen};
 use frame_support::pallet_prelude::*;
-use frame_support::weights::WeightMeter;
-pub use order::*;
+use scale_info::TypeInfo;
 use substrate_fixed::types::U64F64;
-use subtensor_macros::freeze_struct;
-use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
+use subtensor_runtime_common::{AlphaBalance, NetUid};
 
-mod order;
-
-/// Coarse failure classification for protocol-owned basket operations. Callers may recover from
-/// an oversized input by chunking, and may explicitly write off a terminally untradeable asset;
-/// every other error remains fatal so accounting/transfer failures are never mistaken for dust.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SwapFailureKind {
-    InputTooLarge,
-    TerminalLiquidity,
-    Other,
+/// A rational price `n / d`: SILT rao per alpha rao. Both parts are non-zero for a valid price.
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Decode,
+    DecodeWithMemTracking,
+    Encode,
+    Eq,
+    MaxEncodedLen,
+    PartialEq,
+    TypeInfo,
+)]
+pub struct Price {
+    pub n: u32,
+    pub d: u32,
 }
 
-pub trait SwapEngine<O: Order>: DefaultPriceLimit<O::PaidIn, O::PaidOut> {
-    fn swap(
-        netuid: NetUid,
-        order: O,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-        should_rollback: bool,
-    ) -> Result<SwapResult<O::PaidIn, O::PaidOut>, DispatchError>;
-}
-
-pub trait SwapHandler {
-    fn swap<O: Order>(
-        netuid: NetUid,
-        order: O,
-        price_limit: TaoBalance,
-        drop_fees: bool,
-        should_rollback: bool,
-    ) -> Result<SwapResult<O::PaidIn, O::PaidOut>, DispatchError>
-    where
-        Self: SwapEngine<O>;
-    fn sim_swap<O: Order>(
-        netuid: NetUid,
-        order: O,
-    ) -> Result<SwapResult<O::PaidIn, O::PaidOut>, DispatchError>
-    where
-        Self: SwapEngine<O>;
-
-    fn approx_fee_amount<T: Token>(netuid: NetUid, amount: T) -> T;
-    fn current_alpha_price(netuid: NetUid) -> U64F64;
-    fn max_price<C: Token>() -> C;
-    fn min_price<C: Token>() -> C;
-    fn adjust_protocol_liquidity(
-        netuid: NetUid,
-        tao_delta: TaoBalance,
-        alpha_delta: AlphaBalance,
-    ) -> (TaoBalance, AlphaBalance);
-    fn protocol_alpha_reservoir(netuid: NetUid) -> AlphaBalance;
-    fn protocol_tao_reservoir(netuid: NetUid) -> TaoBalance;
-    fn clear_protocol_liquidity_reservoirs(netuid: NetUid);
-    fn clear_protocol_liquidity(netuid: NetUid, weight_meter: &mut WeightMeter) -> bool;
-    fn init_swap(netuid: NetUid, maybe_price: Option<U64F64>);
-    fn get_alpha_amount_for_tao(netuid: NetUid, tao_amount: TaoBalance) -> AlphaBalance;
-
-    /// Maximum conservative gross input accepted by one swap for this order. Protocol basket
-    /// swaps drop fees, so the input-reserve multiple is exact for their use. Larger operations
-    /// must be executed in sequential chunks so each chunk observes the reserves left by the
-    /// previous one.
-    fn max_swap_input<O: Order>(netuid: NetUid) -> O::PaidIn
-    where
-        Self: SwapEngine<O>;
-
-    /// Classify a swap error without making callers depend on a concrete swap pallet's module
-    /// error indices.
-    fn classify_failure(error: &DispatchError) -> SwapFailureKind;
-}
-
-pub trait DefaultPriceLimit<PaidIn, PaidOut>
-where
-    PaidIn: Token,
-    PaidOut: Token,
-{
-    fn default_price_limit<C: Token>() -> C;
-}
-
-/// Externally used swap result (for RPC)
-#[freeze_struct("6a03533fc53ccfb8")]
-#[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
-pub struct SwapResult<PaidIn, PaidOut>
-where
-    PaidIn: Token,
-    PaidOut: Token,
-{
-    pub amount_paid_in: PaidIn,
-    pub amount_paid_out: PaidOut,
-    pub fee_paid: PaidIn,
-    pub fee_to_block_author: PaidIn,
-}
-
-impl<PaidIn, PaidOut> SwapResult<PaidIn, PaidOut>
-where
-    PaidIn: Token,
-    PaidOut: Token,
-{
-    pub fn paid_in_reserve_delta(&self) -> i128 {
-        self.amount_paid_in.to_u64() as i128
+impl Price {
+    /// A price, or `None` when either part is zero.
+    pub fn new(n: u32, d: u32) -> Option<Self> {
+        (n != 0 && d != 0).then_some(Self { n, d })
     }
 
-    pub fn paid_in_reserve_delta_i64(&self) -> i64 {
-        self.paid_in_reserve_delta()
-            .clamp(i64::MIN as i128, i64::MAX as i128) as i64
+    /// Both parts are non-zero.
+    pub fn is_valid(&self) -> bool {
+        self.n != 0 && self.d != 0
     }
 
-    pub fn paid_out_reserve_delta(&self) -> i128 {
-        (self.amount_paid_out.to_u64() as i128).neg()
+    /// The price as a fixed-point number (0 for an invalid price).
+    pub fn to_fixed(&self) -> U64F64 {
+        if self.d == 0 {
+            return U64F64::from_num(0);
+        }
+        U64F64::from_num(self.n)
+            .checked_div(U64F64::from_num(self.d))
+            .unwrap_or_else(|| U64F64::from_num(0))
+    }
+}
+
+/// The side of an offer, from the point of view of alpha: a `Buy` offer spends SILT to buy
+/// alpha, a `Sell` offer sells alpha for SILT.
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Decode,
+    DecodeWithMemTracking,
+    Encode,
+    Eq,
+    MaxEncodedLen,
+    PartialEq,
+    TypeInfo,
+)]
+pub enum Side {
+    Buy,
+    Sell,
+}
+
+impl Side {
+    /// The other side of the book.
+    pub fn opposite(self) -> Self {
+        match self {
+            Side::Buy => Side::Sell,
+            Side::Sell => Side::Buy,
+        }
+    }
+}
+
+/// Alpha balances, implemented by `pallet-subtensor` for the order book.
+///
+/// Alpha is held either **free** (per coldkey and subnet) or **staked** (per hotkey, coldkey
+/// and subnet). None of these functions mint or burn alpha: alpha taken out of the ledger with
+/// [`AlphaLedger::withdraw_free`] stays part of the subnet's outstanding alpha
+/// (`SubnetAlphaOut`) while the order book escrows it.
+pub trait AlphaLedger<AccountId> {
+    /// Free alpha that `coldkey` holds on `netuid`.
+    fn free_alpha(coldkey: &AccountId, netuid: NetUid) -> AlphaBalance;
+
+    /// Take `amount` free alpha from `coldkey` (for example into a sell offer's escrow).
+    /// Fails without side effects when the balance is too small.
+    fn withdraw_free(coldkey: &AccountId, netuid: NetUid, amount: AlphaBalance) -> DispatchResult;
+
+    /// Give `amount` free alpha to `coldkey` (for example an escrow refund or alpha sold to
+    /// a buyer that is credited free).
+    fn deposit_free(coldkey: &AccountId, netuid: NetUid, amount: AlphaBalance) -> DispatchResult;
+
+    /// Move `amount` of `coldkey`'s stake on `hotkey` to its free alpha, with the same
+    /// validation as the `unstake_alpha` call (locks, collateral, rate limits, minimum stake).
+    fn unstake_to_free(
+        coldkey: &AccountId,
+        hotkey: &AccountId,
+        netuid: NetUid,
+        amount: AlphaBalance,
+    ) -> DispatchResult;
+
+    /// Credit `amount` alpha bought on the order book with the staked-by-default rule:
+    /// stake to `stake_to` when given and usable; else to the coldkey's `AutoStakeDestination`
+    /// for `netuid` when usable; else credit it as free alpha. An unusable hotkey falls
+    /// through to the next destination instead of failing. Returns the hotkey that received
+    /// the stake, or `None` when the alpha was credited as free alpha.
+    fn credit_bought(
+        coldkey: &AccountId,
+        stake_to: Option<&AccountId>,
+        netuid: NetUid,
+        amount: AlphaBalance,
+    ) -> Result<Option<AccountId>, DispatchError>;
+
+    /// Whether alpha on `netuid` can be traded now: the subnet exists (it is not root and
+    /// not dissolving) and its subtoken is enabled.
+    fn subnet_tradable(netuid: NetUid) -> bool;
+}
+
+/// The alpha price of a subnet, implemented by the order book.
+pub trait AlphaPriceOracle {
+    /// SILT per alpha: the last trade price; with no trade yet, the mid of the best bid and
+    /// ask; with no offers either, 0.
+    fn alpha_price(netuid: NetUid) -> U64F64;
+
+    /// The last trade price on `netuid`, if any trade happened.
+    fn last_trade_price(netuid: NetUid) -> Option<Price>;
+}
+
+/// No market: every price is 0 and there has been no trade.
+impl AlphaPriceOracle for () {
+    fn alpha_price(_netuid: NetUid) -> U64F64 {
+        U64F64::from_num(0)
     }
 
-    pub fn paid_out_reserve_delta_i64(&self) -> i64 {
-        (self.amount_paid_out.to_u64() as i128)
-            .neg()
-            .clamp(i64::MIN as i128, i64::MAX as i128) as i64
+    fn last_trade_price(_netuid: NetUid) -> Option<Price> {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn price_new_rejects_zero_parts() {
+        assert_eq!(Price::new(0, 1), None);
+        assert_eq!(Price::new(1, 0), None);
+        assert_eq!(Price::new(3, 2), Some(Price { n: 3, d: 2 }));
+    }
+
+    #[test]
+    fn price_to_fixed() {
+        assert_eq!(Price { n: 3, d: 2 }.to_fixed(), U64F64::from_num(1.5));
+        assert_eq!(Price { n: 3, d: 0 }.to_fixed(), U64F64::from_num(0));
+    }
+
+    #[test]
+    fn side_opposite() {
+        assert_eq!(Side::Buy.opposite(), Side::Sell);
+        assert_eq!(Side::Sell.opposite(), Side::Buy);
+    }
+
+    #[test]
+    fn unit_oracle() {
+        assert_eq!(
+            <() as AlphaPriceOracle>::alpha_price(NetUid::from(1)),
+            U64F64::from_num(0)
+        );
+        assert_eq!(
+            <() as AlphaPriceOracle>::last_trade_price(NetUid::from(1)),
+            None
+        );
     }
 }

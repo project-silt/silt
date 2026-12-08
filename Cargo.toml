@@ -61,9 +61,6 @@ node-subtensor-runtime = { path = "runtime", default-features = false }
 pallet-admin-utils = { path = "pallets/admin-utils", default-features = false }
 pallet-commitments = { path = "pallets/commitments", default-features = false }
 pallet-subtensor = { path = "pallets/subtensor", default-features = false }
-pallet-subtensor-swap = { path = "pallets/swap", default-features = false }
-pallet-subtensor-swap-runtime-api = { path = "pallets/swap/runtime-api", default-features = false }
-pallet-subtensor-swap-rpc = { path = "pallets/swap/rpc", default-features = false }
 procedural-fork = { path = "support/procedural-fork", default-features = false }
 safe-bigmath = { package = "safe-bigmath", default-features = false, git = "https://github.com/sam0x17/safe-bigmath", rev = "c37eadb7bfafea2ba4d5bf23d58beb4fcd12825b" }
 safe-math = { path = "primitives/safe-math", default-features = false }
@@ -73,7 +70,7 @@ subtensor-custom-rpc = { default-features = false, path = "pallets/subtensor/rpc
 subtensor-custom-rpc-runtime-api = { default-features = false, path = "pallets/subtensor/runtime-api" }
 subtensor-runtime-common = { default-features = false, path = "common" }
 subtensor-hashed = { default-features = false, path = "primitives/hashed" }
-subtensor-swap-interface = { default-features = false, path = "primitives/swap-interface" }
+silt-market-interface = { default-features = false, path = "primitives/market-interface" }
 subtensor-transaction-fee = { default-features = false, path = "pallets/transaction-fee" }
 subtensor-chain-extensions = { default-features = false, path = "chain-extensions" }
 stp-shield = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a", default-features = false }
