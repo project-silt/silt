@@ -687,10 +687,10 @@ mod encrypted_extrinsics_tests {
             let pending = PendingExtrinsics::<Test>::get(0).unwrap();
             assert_eq!(pending.submitted_at, 1);
 
-            // Run on_initialize at block 12 (1 + 10 + 1 = 12, which is > MAX_EXTRINSIC_LIFETIME)
-            // MAX_EXTRINSIC_LIFETIME is 10, so at block 12, age is 11 which exceeds the limit
-            System::set_block_number(12);
-            MevShield::on_initialize(12);
+            // Run on_initialize one block past the lifetime: age = lifetime + 1 exceeds it.
+            let expire_at = u64::from(crate::pallet::DEFAULT_EXTRINSIC_LIFETIME) + 2;
+            System::set_block_number(expire_at);
+            MevShield::on_initialize(expire_at);
 
             // Verify storage was cleared
             assert!(PendingExtrinsics::<Test>::get(0).is_none());
@@ -715,10 +715,11 @@ mod encrypted_extrinsics_tests {
                 BoundedVec::truncate_from(call.encode()),
             ));
 
-            // Run on_initialize at block 11 (age is 10, which equals MAX_EXTRINSIC_LIFETIME)
+            // Run on_initialize when age equals the lifetime.
             // Should NOT expire since we check age > MAX, not age >=
-            System::set_block_number(11);
-            MevShield::on_initialize(11);
+            let at = u64::from(crate::pallet::DEFAULT_EXTRINSIC_LIFETIME) + 1;
+            System::set_block_number(at);
+            MevShield::on_initialize(at);
 
             // Verify storage was cleared (extrinsic was dispatched, not expired)
             assert!(PendingExtrinsics::<Test>::get(0).is_none());
@@ -848,19 +849,20 @@ mod encrypted_extrinsics_tests {
                 BoundedVec::truncate_from(old_call.encode()),
             ));
 
-            // Submit second extrinsic at block 10
-            System::set_block_number(10);
+            // Submit second extrinsic at the block the first one reaches its lifetime
+            System::set_block_number(u64::from(crate::pallet::DEFAULT_EXTRINSIC_LIFETIME));
             let new_call = RuntimeCall::System(frame_system::Call::remark { remark: vec![0x02] });
             assert_ok!(MevShield::store_encrypted(
                 RuntimeOrigin::signed(2),
                 BoundedVec::truncate_from(new_call.encode()),
             ));
 
-            // Run on_initialize at block 12
-            // First extrinsic: age = 12 - 1 = 11 > 10, should expire
-            // Second extrinsic: age = 12 - 10 = 2 <= 10, should dispatch
-            System::set_block_number(12);
-            MevShield::on_initialize(12);
+            // Run on_initialize at lifetime + 2
+            // First extrinsic: age = lifetime + 1, should expire
+            // Second extrinsic: age = 2, should dispatch
+            let at = u64::from(crate::pallet::DEFAULT_EXTRINSIC_LIFETIME) + 2;
+            System::set_block_number(at);
+            MevShield::on_initialize(at);
 
             // Verify both were removed from storage
             assert!(PendingExtrinsics::<Test>::get(0).is_none());

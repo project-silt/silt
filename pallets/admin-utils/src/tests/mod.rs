@@ -852,14 +852,8 @@ fn test_sudo_set_tempo_owner_and_root() {
             ),
             SubtensorError::<Test>::TempoOutOfBounds
         );
-        assert_noop!(
-            AdminUtils::sudo_set_tempo(
-                <<Test as Config>::RuntimeOrigin>::signed(owner),
-                netuid,
-                MAX_TEMPO + 1
-            ),
-            SubtensorError::<Test>::TempoOutOfBounds
-        );
+        // Silt: MAX_TEMPO is u16::MAX at 3 s blocks, so no tempo is above it.
+        assert_eq!(MAX_TEMPO, u16::MAX);
 
         // Within bounds the owner change lands and resets the cycle.
         assert_ok!(AdminUtils::sudo_set_tempo(

@@ -151,7 +151,8 @@ pub mod pallet {
         StorageValue<_, u32, ValueQuery, DefaultMaxPendingExtrinsics>;
 
     /// Default extrinsic lifetime in blocks.
-    pub const DEFAULT_EXTRINSIC_LIFETIME: u32 = 10;
+    /// Silt: 2 minutes (10 blocks at 12 s).
+    pub const DEFAULT_EXTRINSIC_LIFETIME: u32 = 2 * subtensor_runtime_common::time::MINUTES;
 
     /// Configurable extrinsic lifetime (max block difference between submission and execution).
     /// Defaults to 10 blocks if not explicitly set.

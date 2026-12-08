@@ -32,7 +32,7 @@ fn test_subnet_emission_weights_rate_limit_default() {
         let expected = if cfg!(feature = "fast-runtime") {
             1
         } else {
-            360
+            u64::from(crate::MIN_TEMPO)
         };
         assert_eq!(limit, expected);
         assert_eq!(SubnetEmissionWeightsRateLimit::<Test>::get(), expected);
@@ -40,7 +40,7 @@ fn test_subnet_emission_weights_rate_limit_default() {
         let limit_tx = TransactionType::from(Hyperparameter::EmissionWeights);
         assert_eq!(limit_tx.rate_limit_on_subnet::<Test>(netuid), expected);
         assert!(limit_tx.passes_rate_limit_on_subnet::<Test>(&owner, netuid));
-        let block = 1_000;
+        let block = 10_000;
         System::set_block_number(block);
         limit_tx.set_last_block_on_subnet::<Test>(&owner, netuid, block.saturating_sub(expected));
         assert!(limit_tx.passes_rate_limit_on_subnet::<Test>(&owner, netuid));

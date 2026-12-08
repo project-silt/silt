@@ -24,7 +24,7 @@ impl TransactionType {
     /// Get the rate limit for a specific transaction type
     pub fn rate_limit<T: Config>(&self) -> u64 {
         match self {
-            Self::SetChildren => 150, // 30 minutes
+            Self::SetChildren => 30 * subtensor_runtime_common::time::MINUTES as u64, // 30 minutes
             Self::SetChildkeyTake => TxChildkeyTakeRateLimit::<T>::get(),
             // Silt: subnet registration has no cooldown (`RegisterNetwork` falls through to 0).
             Self::MechanismCountUpdate => MechanismCountSetRateLimit::<T>::get(),

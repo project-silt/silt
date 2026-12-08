@@ -101,7 +101,9 @@ impl<T: Config> Pallet<T> {
                 let emission: U64F64 = u64::from(Self::get_emission_for_uid(*netuid, uid)).into();
                 let tempo: U64F64 = Self::get_tempo(*netuid).into();
                 if tempo > U64F64::saturating_from_num(0) {
-                    let epochs_per_day: U64F64 = U64F64::saturating_from_num(7200).safe_div(tempo);
+                    let epochs_per_day: U64F64 =
+                        U64F64::saturating_from_num(subtensor_runtime_common::time::DAYS)
+                            .safe_div(tempo);
                     emissions_per_day =
                         emissions_per_day.saturating_add(emission.saturating_mul(epochs_per_day));
                 }

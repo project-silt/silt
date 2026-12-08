@@ -22,7 +22,8 @@ fn test_init_new_network_registration_defaults() {
 
         SubtensorModule::init_new_network(netuid, tempo);
 
-        assert_eq!(BurnHalfLife::<Test>::get(netuid), 360);
+        // 72 minutes (360 blocks at 12 s).
+        assert_eq!(BurnHalfLife::<Test>::get(netuid), 1_440);
         assert_eq!(
             BurnIncreaseMult::<Test>::get(netuid),
             U64F64::from_num(1.26)

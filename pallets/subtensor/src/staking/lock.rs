@@ -10,7 +10,9 @@ use substrate_fixed::transcendental::exp;
 use substrate_fixed::types::{I64F64, U64F64};
 use subtensor_runtime_common::NetUid;
 
-pub const ONE_YEAR: u64 = 7200 * 365 + 1800;
+/// 365.25 days.
+pub const ONE_YEAR: u64 = subtensor_runtime_common::time::DAYS as u64 * 365
+    + subtensor_runtime_common::time::DAYS as u64 / 4;
 pub const LOCK_STATE_ZERO_THRESHOLD: u64 = 100;
 
 /// Exponential lock state for a coldkey on a subnet.

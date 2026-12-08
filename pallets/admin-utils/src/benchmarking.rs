@@ -341,7 +341,7 @@ mod benchmarks {
         );
 
         #[extrinsic_call]
-		_(RawOrigin::Root, 1u16.into()/*netuid*/, 361u16/*activity_cutoff*/)/*sudo_set_activity_cutoff*/;
+		_(RawOrigin::Root, 1u16.into()/*netuid*/, pallet_subtensor::MIN_TEMPO + 1/*activity_cutoff*/)/*sudo_set_activity_cutoff*/;
     }
 
     #[benchmark]

@@ -15,8 +15,8 @@ use crate::{
     PendingEpochAt, SubnetOwner, SubtokenEnabled, Tempo,
 };
 
-const DEFAULT_TEMPO: u16 = 360;
-const NEW_TEMPO: u16 = 720;
+const DEFAULT_TEMPO: u16 = crate::MIN_TEMPO;
+const NEW_TEMPO: u16 = 2 * crate::MIN_TEMPO;
 
 #[test]
 fn deprecated_tempo_extrinsics_keep_their_call_indices() {
@@ -278,7 +278,7 @@ fn get_next_epoch_start_block_reflects_set_tempo_cycle_reset() {
         let netuid = setup_subnet(owner);
 
         run_to_block(10);
-        let new_tempo: u16 = 720;
+        let new_tempo: u16 = 2 * crate::MIN_TEMPO;
 
         assert_ok!(crate::Pallet::<Test>::do_set_tempo(
             <<Test as Config>::RuntimeOrigin>::signed(owner),
