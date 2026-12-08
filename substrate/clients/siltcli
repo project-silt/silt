@@ -622,7 +622,7 @@ def participate(args, identity):
     preview, _, fee = transaction_preflight(chain, None, identity, action, use_final)
     quote = wallet_quote(args, chain, identity, "Bond 10 SILT for a seat", fee, amount_grains=10 * UNIT,
                          total_grains=10 * UNIT + fee,
-                         effect="Permanently lock 10 SILT. It can never be withdrawn. On mainnet v46 the bond gives no vote; it carries over as a Silt v2 seat.")
+                         effect="Permanently lock 10 SILT. It can never be withdrawn. Until Silt v2 the bond gives no vote; it carries over as a Silt v2 seat.")
     stopped = confirm_transaction(args, quote)
     if stopped:
         return stopped
@@ -1129,7 +1129,7 @@ def parse_args(argv=None, *, prog=None, defaults=None, guide=False, check_availa
     window.add_argument("--all", dest="from_block", action="store_const", const=0,
                         help="count all staking earnings since launch; requires the node to retain that history")
     rewards.add_argument("--to-block", type=int, help="inclusive last block (default: latest finalized)")
-    join = sub.add_parser("participate", help="permanently bond 10 SILT for a seat (a founding seat on mainnet v46)")
+    join = sub.add_parser("participate", help="permanently bond 10 SILT for a seat (a founding seat on mainnet from block 300,000)")
     join.add_argument("--submit-only", action="store_true", help="return after pool admission")
     execution_options(join)
     rotate = sub.add_parser("rotate-session", help="authorize a replacement NPoS validator session key")

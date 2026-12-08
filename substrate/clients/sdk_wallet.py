@@ -23,8 +23,8 @@ MAX_SDK_VERSION = 42
 PQ_SPEC_NAME = "silt-pq"
 PQ_SPEC_NAMES = (PQ_SPEC_NAME, "silt-scp-lab")
 # Mainnet silt-pq 46 is built with mainnet-scp-v45: the silt-scp-lab v45 feature set under the
-# mainnet spec name. List each mainnet SCP version explicitly; a new one must be checked first.
-SCP_PQ_VERSIONS = (46,)
+# mainnet spec name. Spec 47 is the same plus no block subsidy after block 400,000. List each mainnet SCP version explicitly; a new one must be checked first.
+SCP_PQ_VERSIONS = (46, 47)
 SCP_ROSTER_STORAGE = "0x3d30ea58d4dd7a2dcbceb236422523573d30ea58d4dd7a2dcbceb23642252357"
 
 
@@ -67,11 +67,11 @@ def is_scp_runtime(version):
 
 def supports_bonded_reads(version):
     return (is_scp_runtime(version)
-            and version.get("specVersion") in (43, 44, 45, 46) and version.get("transactionVersion") == 1)
+            and version.get("specVersion") in (43, 44, 45, 46, 47) and version.get("transactionVersion") == 1)
 
 
 def supports_bonded_payment(version, action):
-    if not supports_bonded_reads(version) or version["specVersion"] not in (45, 46):
+    if not supports_bonded_reads(version) or version["specVersion"] not in (45, 46, 47):
         return False
     if set(action) == {"Transfer"}:
         return True
