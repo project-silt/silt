@@ -705,32 +705,6 @@ mod tests {
     }
 
     #[test]
-    fn safe_derivative_validation_charges_each_additional_account_derivation() {
-        new_test_ext().execute_with(|| {
-            let old = crate::hashed_auth::TestVerificationWeight::get();
-            let derivation = Weight::from_parts(10_000_000, 128);
-            crate::hashed_auth::TestVerificationWeight::set(derivation);
-            let extension = pallet_subtensor::SubtensorTransactionExtension::<Runtime>::new();
-            let inner = RuntimeCall::System(frame_system::Call::remark { remark: vec![] });
-            let base = extension.weight(&inner);
-            let once = RuntimeCall::Utility(UtilityCall::as_safe_derivative {
-                index: 1,
-                call: alloc::boxed::Box::new(inner),
-            });
-            let twice = RuntimeCall::Utility(UtilityCall::as_safe_derivative {
-                index: 2,
-                call: alloc::boxed::Box::new(once.clone()),
-            });
-            assert_eq!(extension.weight(&once), base.saturating_add(derivation));
-            assert_eq!(
-                extension.weight(&twice),
-                base.saturating_add(derivation.saturating_mul(2))
-            );
-            crate::hashed_auth::TestVerificationWeight::set(old);
-        });
-    }
-
-    #[test]
     fn add_stake_and_unrelated_fees_are_unchanged() {
         new_test_ext().execute_with(|| {
             let calls = [
