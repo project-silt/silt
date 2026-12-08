@@ -35,9 +35,9 @@ def lock_checksums(lock):
     return result
 
 
-def registry_packages(manifest):
+def registry_packages(manifest, target="aarch64-apple-darwin"):
     command = [os.environ.get("CARGO", "cargo"), "metadata", "--offline", "--locked", "--format-version", "1",
-               "--filter-platform", "aarch64-apple-darwin", "--manifest-path", str(manifest)]
+               "--filter-platform", target, "--manifest-path", str(manifest)]
     metadata = json.loads(subprocess.check_output(command))
     nodes = {n["id"]: n for n in metadata["resolve"]["nodes"]}
     pending = [metadata["resolve"]["root"]]
@@ -84,10 +84,10 @@ def read_archive(package, checksum):
     return texts, sorted(headers)
 
 
-def build_native_notices(root, destination, standard_library=None):
+def build_native_notices(root, destination, standard_library=None, target="aarch64-apple-darwin"):
     manifest = root / "substrate/clients/wallet/Cargo.toml"
     checksums = lock_checksums(manifest.with_name("Cargo.lock"))
-    packages = registry_packages(manifest)
+    packages = registry_packages(manifest, target)
     rustc = os.environ.get("RUSTC", "rustc")
     rust_version = subprocess.check_output([rustc, "--version"], text=True).strip()
     if standard_library is None:
@@ -129,6 +129,6 @@ def build_native_notices(root, destination, standard_library=None):
     texts_dir.mkdir()
     for digest, data in unique.items():
         (texts_dir / (digest + ".txt")).write_bytes(data)
-    index = dict(scope="Locked native wallet dependencies for Apple Silicon, including build tools.",
+    index = dict(scope=f"Locked native wallet dependencies for {target}, including build tools.",
                  rust=rust_version, standardLibrary="Rust-standard-library.html", packages=entries)
     (destination / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

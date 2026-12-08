@@ -51,6 +51,8 @@ def platform_floor(path):
 
 # Linux helpers are built in the pinned rust:1.100.0-bookworm image (glibc 2.36) or statically by Go.
 LINUX = {"linux-amd64": (62, "x86_64"), "linux-arm64": (183, "aarch64")}
+TARGETS = {"macos-arm64": "aarch64-apple-darwin", "linux-amd64": "x86_64-unknown-linux-gnu",
+           "linux-arm64": "aarch64-unknown-linux-gnu"}
 LINUX_GLIBC = "2_36"
 
 
@@ -132,7 +134,7 @@ def build(native, output, version, rust_library_notices=None, platform="macos-ar
         (info / "entry_points.txt").write_text("[console_scripts]\nsiltcli = project_silt_cli:main\n")
         for name in ("LICENSE", "NOTICE"):
             shutil.copyfile(ROOT / name, info / name)
-        build_native_notices(ROOT, info / "third-party", rust_library_notices)
+        build_native_notices(ROOT, info / "third-party", rust_library_notices, TARGETS[platform])
         env = {**os.environ, "SOURCE_DATE_EPOCH": os.environ.get("SOURCE_DATE_EPOCH", "315532800")}
         subprocess.run([sys.executable, "-m", "wheel", "pack", "-d", tmp, tree], check=True, env=env)
         return publish_checked_wheel(Path(tmp) / f"{PROJECT}-{version}-{tag}.whl", output)
