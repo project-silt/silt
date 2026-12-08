@@ -52,6 +52,9 @@ pub struct GossipValidator {
     peers: RwLock<HashMap<PeerId, (SetId, u64)>>,
     last_catch_up_request: Mutex<Option<Instant>>,
     inbound: mpsc::UnboundedSender<Inbound>,
+    /// Highest commit target accepted per set: a commit that finalizes nothing newer is
+    /// dropped (not verified, not forwarded).
+    best_commit: Mutex<(SetId, u32)>,
 }
 
 const NULL_TOPIC: H256 = H256::zero();
@@ -65,6 +68,7 @@ impl GossipValidator {
             peers: RwLock::new(HashMap::new()),
             last_catch_up_request: Mutex::new(None),
             inbound,
+            best_commit: Mutex::new((0, 0)),
         }
     }
 
@@ -201,12 +205,23 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 ValidationResult::ProcessAndKeep(round_topic(*set_id, *round))
             }
             GossipMessage::Commit(cert) => {
+                {
+                    let best = *self.best_commit.lock();
+                    if (cert.set_id, cert.target_number) <= best
+                        || (cert.set_id == set.set_id && cert.target_number <= view.last_finalized)
+                    {
+                        return ValidationResult::Discard;
+                    }
+                }
+                let accept = |this: &Self| *this.best_commit.lock() = (cert.set_id, cert.target_number);
                 if cert.set_id == set.set_id {
                     if cert.check(&g, &set.keyed(), |_, _| true).is_ok() {
+                        accept(self);
                         return ValidationResult::ProcessAndKeep(global_topic(cert.set_id));
                     }
                 } else if let Some(next) = view.next_set.as_ref().filter(|n| n.set_id == cert.set_id) {
                     if cert.check(&g, &next.keyed(), |_, _| true).is_ok() {
+                        accept(self);
                         let _ = self.inbound.unbounded_send(Inbound::NextSetCommit(cert.clone()));
                         return ValidationResult::ProcessAndKeep(global_topic(cert.set_id));
                     }

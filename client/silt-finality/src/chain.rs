@@ -18,6 +18,9 @@ use std::{marker::PhantomData, sync::Arc};
 /// Aux key of the newest finality certificate.
 pub const LATEST_CERT_KEY: &[u8] = b"silt-finality/latest-cert";
 
+/// How many blocks behind the best block voters aim.
+pub const VOTE_DEPTH: u32 = 1;
+
 /// Where a vote target sits relative to this node's chain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TargetCheck {
@@ -200,8 +203,10 @@ where
         if !on_best {
             return Some((base, base_number));
         }
-        // Vote two blocks behind the tip (what peers have most likely imported).
-        let mut target = info.best_number.saturating_sub(2).max(base_number);
+        // Vote one block behind the tip: peers have almost surely imported it (blocks take
+        // well under a slot to spread), and a vote for a block a peer lacks is retried for
+        // 5 s rather than lost. One block back keeps finality lag near one round.
+        let mut target = info.best_number.saturating_sub(VOTE_DEPTH).max(base_number);
         // Never vote past a pending committee change: the old set must finalize it first.
         if let Ok(st) = self.client.runtime_api().finality_state(best) {
             if let Some((_, b)) = st.pending_change {
