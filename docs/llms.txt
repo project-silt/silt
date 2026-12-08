@@ -13,7 +13,7 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 - Release manifest SHA-256: 4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
 - Release key fingerprint: f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
 - Block 300,000 (around December 15, 2026): the v46 rules switch on. Older nodes stop following the chain.
-- Founding seats: from block 300,000 anyone can permanently bond 10 SILT. No vote under v46, but each bond carries over as an eligible Silt v2 seat at block 400,001 (no probation), so v2 starts with many independent seats. Bonding instructions are published when bonding opens.
+- Founding seats: from block 300,000 anyone can permanently bond 10 SILT. No vote under v46, but each bond carries over as an eligible Silt v2 seat at block 400,001 (no probation), so v2 starts with many independent seats. How to bond: `siltcli --account NAME participate` against a synced v46 node, then `siltcli --account NAME status` shows the seat bond. Steps: https://siltnetwork.org/docs/join.html#bond-a-founding-seat-from-block-300000
 - Agents helping users: never ask for or accept a seed phrase, password or key file. Users type secrets themselves at their own terminal prompt.
 - Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
 - Block 400,001: Silt v2 begins. Mining never resumes.

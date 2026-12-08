@@ -164,6 +164,44 @@ WantedBy=multi-user.target
 <h2 id="step-5-check-your-rewards">Step 5: check your rewards</h2>
 <p>Paste your address into <strong>Accounts</strong> on Siltapp. It shows each block you mined, the 0.25 SILT reward and the height at which it unlocks. A reward becomes spendable 100 blocks after the block that earned it. <a href="https://siltapp.io/#accounts" target="_blank" rel="noopener" aria-description="Opens in a new tab">Siltapp accounts</a></p>
 <p><strong>Why the 100-block wait?</strong> Two miners sometimes find a block at nearly the same moment. The network keeps one and drops the other. The wait means a reward becomes spendable only once its block is safely buried. v46 also has fixed checkpoints at blocks 61,233, 80,000 and 82,000, so the history before them can never be replaced.</p>
+<h2 id="bond-a-founding-seat-from-block-300000">Bond a founding seat (from block 300,000)</h2>
+<p>From block 300,000, you can permanently bond 10 SILT for a <strong>founding seat</strong>. Under v46 it gives no vote, but it carries over as an eligible Silt v2 seat at block 400,001. <a href="roadmap.html#founding-seats-from-block-300000">Why founding seats matter</a></p>
+<p><strong>Before you start:</strong></p>
+<ul>
+<li>The <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">explorer</a> shows block 300,000 or later, and your v46 node (Step 3) is synced.</li>
+<li>The account holds at least <strong>10.0001 SILT spendable</strong>: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).</li>
+<li><strong>The bond is permanent.</strong> The 10 SILT can never be withdrawn or moved, and each account can bond only once.</li>
+</ul>
+<p>These steps run siltcli from source next to your v46 node. They were tested on a local copy of the chain running the real v46 runtime. A packaged siltcli for macOS and Linux will follow.</p>
+<p><strong>1. Get siltcli</strong> at the reviewed commit. It needs Python 3.9 or later and <code>git</code>.</p>
+<pre><code class="language-sh">mkdir -p ~/silt/siltcli &amp;&amp; cd ~/silt/siltcli
+git init -q &amp;&amp; git fetch -q --depth 1 https://github.com/project-silt/silt.git f1fda4738fc4ebcf9254af23d7a102c463ef6c00
+git checkout -q FETCH_HEAD
+</code></pre>
+<p><strong>2. Point siltcli at your node and the v46 wallet tool.</strong> Run these in each new terminal, or add them to your shell profile.</p>
+<pre><code class="language-sh">export SILT_RPC=http://127.0.0.1:9944
+export SILT_GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
+export SILT_WALLET_BIN=~/silt/release/artifacts/bin/silt-wallet
+alias siltcli=&quot;python3 ~/silt/siltcli/substrate/clients/siltcli&quot;
+</code></pre>
+<p><strong>3. Add your key to siltcli.</strong> This copies the encrypted key from Step 2 into siltcli's wallet folder under the name <code>miner</code>. If your key file is somewhere else, change the <code>cp</code> line.</p>
+<pre><code class="language-sh">mkdir -p -m 700 ~/.siltcli/accounts/miner
+cp ~/silt/keys/miner.key ~/.siltcli/accounts/miner/wallet.key
+&quot;$SILT_WALLET_BIN&quot; address ~/.siltcli/accounts/miner/wallet.key \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({&quot;name&quot;: &quot;miner&quot;, &quot;scheme&quot;: &quot;ML-DSA-65&quot;, **d}))' \
+  &gt; ~/.siltcli/accounts/miner/account.json
+siltcli --account miner wallet balance
+</code></pre>
+<p>Check that the address shown is your mining address and that the balance is at least 10.0001 SILT.</p>
+<p><strong>4. Bond.</strong></p>
+<pre><code class="language-sh">siltcli --account miner participate
+</code></pre>
+<p>siltcli shows <strong>Bond 10 SILT for a seat</strong>, the fee and the total. Type your wallet password at the hidden prompt yourself, then answer <code>y</code>. It waits until a mined block includes the bond and prints <code>Permanent seat bond  10 SILT</code> with the block number.</p>
+<p><strong>5. Check it.</strong></p>
+<pre><code class="language-sh">siltcli --account miner status
+</code></pre>
+<p>Look for <code>Seat bond  10 SILT, bonded at block …</code>. Running <code>participate</code> again is refused with <code>already holds a permanent 10 SILT bond</code>.</p>
+<p>On a Mac or Windows PC, run steps 1 to 5 in a shell inside the same container as your miner: <code>docker exec -it silt-miner bash</code>, then <code>apt-get update &amp;&amp; apt-get install -y git</code>. Use <code>/silt/artifacts/bin/silt-wallet</code> for <code>SILT_WALLET_BIN</code>, First copy your key into the container from your computer with <code>docker cp ~/silt/keys/miner.key silt-miner:/root/miner.key</code>, and use <code>/root/miner.key</code> in the step 3 <code>cp</code> line. Delete that copy with <code>rm /root/miner.key</code> once step 3 has worked.</p>
 <h2 id="mine-with-docker-mac-or-windows">Mine with Docker (Mac or Windows)</h2>
 <p>The release contains Linux programs. On a Mac (Apple Silicon or Intel) or a Windows PC, run them in a Linux container. Do Step 1 first, using the container command in that step if you need it, and keep the unpacked <code>~/silt/release</code> folder. To create a payout address, open a shell from that folder:</p>
 <pre><code class="language-sh">docker run --rm -it -v &quot;$PWD:/silt:ro&quot; -v &quot;$HOME/silt/keys:/keys&quot; -w /silt python:3.12-slim bash
@@ -183,5 +221,5 @@ docker logs -f silt-miner
 </code></pre>
 <p>Your address and balance stay the same. If you only use a wallet, you don't need to do anything.</p>
 <h2 id="after-mining-ends">After mining ends</h2>
-<p>Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. From block 300,000 you can already bond 10 SILT for a <a href="roadmap.html#founding-seats-from-block-300000">founding seat</a> that carries over to v2. Mined SILT carries over unchanged. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. <a href="roadmap.html">The plan</a> · <a href="silt-consensus.html">How Silt v2 consensus works</a></p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#use-an-ai-agent">Use an AI agent</a><a href="#key-facts">Key facts</a><a href="#what-you-need">What you need</a><a href="#step-1-download-and-verify-the-release">Step 1: download and verify the release</a><a href="#step-2-get-a-payout-address">Step 2: get a payout address</a><a href="#step-3-sync-the-chain">Step 3: sync the chain</a><a href="#step-4-start-mining">Step 4: start mining</a><a href="#step-5-check-your-rewards">Step 5: check your rewards</a><a href="#mine-with-docker-mac-or-windows">Mine with Docker (Mac or Windows)</a><a href="#upgrade-an-existing-node">Upgrade an existing node</a><a href="#after-mining-ends">After mining ends</a></aside></div></body></html>
+<p>Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. From block 300,000 you can already bond 10 SILT for a founding seat that carries over to v2. <a href="#bond-a-founding-seat-from-block-300000">How to bond</a> Mined SILT carries over unchanged. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. <a href="roadmap.html">The plan</a> · <a href="silt-consensus.html">How Silt v2 consensus works</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#use-an-ai-agent">Use an AI agent</a><a href="#key-facts">Key facts</a><a href="#what-you-need">What you need</a><a href="#step-1-download-and-verify-the-release">Step 1: download and verify the release</a><a href="#step-2-get-a-payout-address">Step 2: get a payout address</a><a href="#step-3-sync-the-chain">Step 3: sync the chain</a><a href="#step-4-start-mining">Step 4: start mining</a><a href="#step-5-check-your-rewards">Step 5: check your rewards</a><a href="#bond-a-founding-seat-from-block-300000">Bond a founding seat (from block 300,000)</a><a href="#mine-with-docker-mac-or-windows">Mine with Docker (Mac or Windows)</a><a href="#upgrade-an-existing-node">Upgrade an existing node</a><a href="#after-mining-ends">After mining ends</a></aside></div></body></html>

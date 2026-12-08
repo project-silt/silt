@@ -26,7 +26,9 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 - **Observer.** Follows and checks the chain and serves RPC on your machine. Start the launcher without `--mine-to`.
 - **Miner.** An observer that also mines until block 400,000. Add `--mine-to ADDRESS`.
 - **Founding validator.** In v46, only the founding validator votes after block 400,001. Joining is closed until a later upgrade. In v46, `--join` and new bonds don't add a voter.
-- **Founding seat.** From block 300,000, any account can permanently bond 10 SILT. It gives no vote under v46, but carries over as an eligible Silt v2 seat at block 400,001. [Founding seats](roadmap.md#founding-seats-from-block-300000)
+- **Founding seat.** From block 300,000, any account can permanently bond 10 SILT. It gives no vote under v46, but carries over as an eligible Silt v2 seat at block 400,001. Bond with `siltcli participate` against a synced v46 node. [How to bond](join.md#bond-a-founding-seat-from-block-300000) · [Why founding seats](roadmap.md#founding-seats-from-block-300000)
+
+**The founding validator bonds the same way.** Its account must already be on the v46 roster. From block 300,000 it bonds 10 SILT with `siltcli participate`, like any founding seat, and its node keeps running with the founding key. Joining stays closed, so after block 400,001 it is the only voter until Silt v2. This flow was rehearsed on a local copy of the chain running the real v46 runtime: the founder and an ordinary account both bonded, the founder finalized past block 400,012, and the ordinary bond stayed recorded with no vote.
 
 **Why is joining closed in v46?** An audit found that, with joining open, a single newcomer could stall finality on the current chain permanently. Closing it keeps the handoff safe. Open participation arrives with Silt v2's seats, which were designed for it. [Silt v2 consensus](silt-consensus.md)
 
