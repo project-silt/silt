@@ -1,0 +1,40 @@
+[package]
+name = "sp-silt-consensus"
+description = "Silt: primitives for Silt slots (block production) and Silt finality (seats, keys, digests, certificates, runtime API)"
+version = "0.1.0"
+edition.workspace = true
+license = "Apache-2.0"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait = { workspace = true, optional = true }
+codec = { workspace = true, features = ["derive", "max-encoded-len"] }
+scale-info = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive", "alloc"], optional = true }
+sp-api.workspace = true
+sp-core.workspace = true
+sp-inherents.workspace = true
+sp-runtime.workspace = true
+subtensor-hashed = { workspace = true, default-features = false }
+
+[dev-dependencies]
+hex = { workspace = true, features = ["std"] }
+
+[features]
+default = ["std"]
+std = [
+	"dep:async-trait",
+	"codec/std",
+	"scale-info/std",
+	"serde",
+	"serde?/std",
+	"sp-api/std",
+	"sp-core/std",
+	"sp-inherents/std",
+	"sp-runtime/std",
+	"subtensor-hashed/std",
+]
+serde = ["dep:serde", "sp-core/serde"]

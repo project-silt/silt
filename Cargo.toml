@@ -72,6 +72,10 @@ subtensor-custom-rpc = { default-features = false, path = "pallets/subtensor/rpc
 subtensor-custom-rpc-runtime-api = { default-features = false, path = "pallets/subtensor/runtime-api" }
 subtensor-runtime-common = { default-features = false, path = "common" }
 subtensor-hashed = { default-features = false, path = "primitives/hashed" }
+sp-silt-consensus = { default-features = false, path = "primitives/silt-consensus" }
+pallet-silt-seats = { default-features = false, path = "pallets/seats" }
+sc-silt-finality = { path = "client/silt-finality" }
+finality-grandpa = { version = "0.16.3", default-features = false }
 silt-market-interface = { default-features = false, path = "primitives/market-interface" }
 pallet-silt-orderbook = { default-features = false, path = "pallets/orderbook" }
 silt-orderbook-runtime-api = { default-features = false, path = "pallets/orderbook/runtime-api" }
