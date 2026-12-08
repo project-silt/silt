@@ -1,0 +1,254 @@
+//! Chain access for the voters: ancestry, vote targets, finalization and reports.
+
+use crate::{LOG_TARGET, Number};
+use codec::{Decode, Encode};
+use parking_lot::Mutex;
+use sc_client_api::{AuxStore, Backend, BlockBackend, Finalizer, HeaderBackend};
+use sc_transaction_pool_api::OffchainTransactionPoolFactory;
+use sp_api::{ApiExt, ProvideRuntimeApi};
+use sp_blockchain::HeaderMetadata;
+use sp_core::H256;
+use sp_runtime::traits::{Block as BlockT, Header as HeaderT};
+use sp_silt_consensus::{
+    FinalityCertificate, SILT_FINALITY_ENGINE_ID, SetId, SiltConsensusApi, VoteEquivocationProof,
+    find_consensus_log, find_pre_digest,
+};
+use std::{marker::PhantomData, sync::Arc};
+
+/// Aux key of the newest finality certificate.
+pub const LATEST_CERT_KEY: &[u8] = b"silt-finality/latest-cert";
+
+/// Where a vote target sits relative to this node's chain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetCheck {
+    /// On the finalized chain (an ancestor of, or descendant of, the finalized block).
+    Ok,
+    /// Not imported yet.
+    Unknown,
+    /// On a fork that conflicts with the finalized block: never feed it to the voter
+    /// (its vote graph would fail on it).
+    Conflict,
+}
+
+/// What the voters need from the chain.
+pub trait ChainAccess: Send + Sync + 'static {
+    /// Check a vote target before it reaches the voter.
+    fn vote_target(&self, _hash: H256, _number: Number) -> TargetCheck {
+        TargetCheck::Ok
+    }
+    /// Blocks strictly between `base` and `block`, newest first (GRANDPA's `ancestry`).
+    fn ancestry(&self, base: H256, block: H256) -> Result<Vec<H256>, finality_grandpa::Error>;
+    /// The block to vote for on the best chain containing `base`.
+    fn best_chain_containing(&self, base: H256) -> Option<(H256, Number)>;
+    /// Finalize `hash` (idempotent). Returns the set id that votes after this block.
+    fn finalize(&self, hash: H256, number: Number, cert: &FinalityCertificate) -> Result<SetId, String>;
+    /// Report a vote equivocation on chain.
+    fn report_vote_equivocation(&self, proof: VoteEquivocationProof);
+    /// Does a commit for this block need gossiping at once (a committee change block)?
+    fn wants_commit(&self, _number: Number) -> bool {
+        false
+    }
+}
+
+/// [`ChainAccess`] over a Substrate client.
+pub struct ClientChain<B: BlockT, BE, C> {
+    pub client: Arc<C>,
+    pub pool: Option<OffchainTransactionPoolFactory<B>>,
+    /// Epoch of the last block that got a stored justification at an epoch start.
+    last_justified_epoch: Mutex<Option<u64>>,
+    _p: PhantomData<BE>,
+}
+
+impl<B, BE, C> ClientChain<B, BE, C>
+where
+    B: BlockT<Hash = H256>,
+    B::Header: HeaderT<Number = Number>,
+    BE: Backend<B> + 'static,
+    C: HeaderBackend<B>
+        + HeaderMetadata<B, Error = sp_blockchain::Error>
+        + Finalizer<B, BE>
+        + AuxStore
+        + BlockBackend<B>
+        + ProvideRuntimeApi<B>
+        + Send
+        + Sync
+        + 'static,
+    C::Api: SiltConsensusApi<B>,
+{
+    pub fn new(client: Arc<C>, pool: Option<OffchainTransactionPoolFactory<B>>) -> Self {
+        Self { client, pool, last_justified_epoch: Mutex::new(None), _p: PhantomData }
+    }
+
+    /// The set that votes after the finalized block `hash`: the pending set if its change
+    /// block is final, else the current one; a forced change on the best chain wins.
+    pub fn derived_set(&self, hash: H256, number: Number) -> Option<SetId> {
+        let api = self.client.runtime_api();
+        let st = api.finality_state(hash).ok()?;
+        let mut set = match st.pending_change {
+            Some((s, b)) if b <= number => s,
+            _ => st.current_set_id,
+        };
+        let best = self.client.info().best_hash;
+        if let Ok(b) = api.finality_state(best) {
+            if let Some((s, _, _)) = b.last_forced {
+                set = set.max(s);
+            }
+        }
+        Some(set)
+    }
+
+    /// Store the newest certificate in aux.
+    pub fn store_latest(&self, cert: &FinalityCertificate) {
+        let _ = self.client.insert_aux(&[(LATEST_CERT_KEY, cert.encode().as_slice())], &[]);
+    }
+
+    pub fn load_latest(&self) -> Option<FinalityCertificate> {
+        let raw = self.client.get_aux(LATEST_CERT_KEY).ok()??;
+        FinalityCertificate::decode(&mut &raw[..]).ok()
+    }
+
+    /// Does this block carry a committee change log?
+    pub fn is_change_block(&self, hash: H256) -> bool {
+        self.client
+            .header(hash)
+            .ok()
+            .flatten()
+            .is_some_and(|h| find_consensus_log(h.digest().logs()).is_some())
+    }
+
+    fn epoch_of(&self, header: &B::Header) -> Option<u64> {
+        let slot = find_pre_digest(header.digest().logs())?.slot;
+        let clock = self.client.runtime_api().clock(*header.parent_hash()).ok()?;
+        let genesis = if clock.genesis_slot == 0 { slot } else { clock.genesis_slot };
+        Some(slot.saturating_sub(genesis) / clock.epoch_length.max(1))
+    }
+
+    /// Finalize with an optional stored justification.
+    pub fn apply_finality(&self, hash: H256, number: Number, cert: &FinalityCertificate) -> Result<(), String> {
+        if number <= self.client.info().finalized_number {
+            return Ok(());
+        }
+        let header = self
+            .client
+            .header(hash)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| format!("unknown block {hash:?}"))?;
+        // Justifications are kept for committee-change blocks and the first finalized
+        // block of each epoch (about 24 a day); the newest one always lives in aux.
+        let change = find_consensus_log(header.digest().logs()).is_some();
+        let epoch = self.epoch_of(&header);
+        let first_of_epoch = {
+            let mut last = self.last_justified_epoch.lock();
+            match (epoch, *last) {
+                (Some(e), Some(l)) if e <= l => false,
+                (Some(e), _) => {
+                    *last = Some(e);
+                    true
+                }
+                _ => false,
+            }
+        };
+        let justification = (change || first_of_epoch).then(|| (SILT_FINALITY_ENGINE_ID, cert.encode()));
+        self.client
+            .finalize_block(hash, justification, true)
+            .map_err(|e| e.to_string())?;
+        self.store_latest(cert);
+        log::debug!(target: LOG_TARGET, "finalized #{number} ({hash:?}) set {} round {}", cert.set_id, cert.round);
+        Ok(())
+    }
+}
+
+impl<B, BE, C> ChainAccess for ClientChain<B, BE, C>
+where
+    B: BlockT<Hash = H256>,
+    B::Header: HeaderT<Number = Number>,
+    BE: Backend<B> + 'static,
+    C: HeaderBackend<B>
+        + HeaderMetadata<B, Error = sp_blockchain::Error>
+        + Finalizer<B, BE>
+        + AuxStore
+        + BlockBackend<B>
+        + ProvideRuntimeApi<B>
+        + Send
+        + Sync
+        + 'static,
+    C::Api: SiltConsensusApi<B>,
+{
+    fn ancestry(&self, base: H256, block: H256) -> Result<Vec<H256>, finality_grandpa::Error> {
+        if base == block {
+            return Err(finality_grandpa::Error::NotDescendent);
+        }
+        let route = sp_blockchain::tree_route(&*self.client, base, block)
+            .map_err(|_| finality_grandpa::Error::NotDescendent)?;
+        if route.common_block().hash != base {
+            return Err(finality_grandpa::Error::NotDescendent);
+        }
+        let enacted = route.enacted();
+        let mut out: Vec<H256> = enacted.iter().map(|b| b.hash).collect();
+        out.pop(); // `block` itself
+        out.reverse();
+        Ok(out)
+    }
+
+    fn best_chain_containing(&self, base: H256) -> Option<(H256, Number)> {
+        let info = self.client.info();
+        let base_number = *self.client.header(base).ok()??.number();
+        let best = info.best_hash;
+        let on_best = best == base
+            || sp_blockchain::tree_route(&*self.client, base, best)
+                .is_ok_and(|r| r.common_block().hash == base);
+        if !on_best {
+            return Some((base, base_number));
+        }
+        // Vote two blocks behind the tip (what peers have most likely imported).
+        let mut target = info.best_number.saturating_sub(2).max(base_number);
+        // Never vote past a pending committee change: the old set must finalize it first.
+        if let Ok(st) = self.client.runtime_api().finality_state(best) {
+            if let Some((_, b)) = st.pending_change {
+                if b > base_number {
+                    target = target.min(b);
+                }
+            }
+        }
+        let hash = self.client.hash(target).ok()??;
+        Some((hash, target))
+    }
+
+    fn finalize(&self, hash: H256, number: Number, cert: &FinalityCertificate) -> Result<SetId, String> {
+        self.apply_finality(hash, number, cert)?;
+        let info = self.client.info();
+        self.derived_set(info.finalized_hash, info.finalized_number)
+            .ok_or_else(|| "no finality state".to_string())
+    }
+
+    fn report_vote_equivocation(&self, proof: VoteEquivocationProof) {
+        let best = self.client.info().best_hash;
+        let mut api = self.client.runtime_api();
+        if let Some(pool) = &self.pool {
+            api.register_extension(pool.offchain_transaction_pool(best));
+        }
+        match api.submit_vote_equivocation_report(best, proof) {
+            Ok(true) => log::info!(target: LOG_TARGET, "vote equivocation report submitted"),
+            other => log::warn!(target: LOG_TARGET, "vote equivocation report not submitted: {other:?}"),
+        }
+    }
+
+    fn wants_commit(&self, number: Number) -> bool {
+        self.client.hash(number).ok().flatten().is_some_and(|h| self.is_change_block(h))
+    }
+
+    fn vote_target(&self, hash: H256, number: Number) -> TargetCheck {
+        match self.client.header(hash) {
+            Ok(Some(_)) => {}
+            _ => return TargetCheck::Unknown,
+        }
+        let info = self.client.info();
+        if number <= info.finalized_number {
+            return if self.client.hash(number).ok().flatten() == Some(hash) { TargetCheck::Ok } else { TargetCheck::Conflict };
+        }
+        match sp_blockchain::tree_route(&*self.client, info.finalized_hash, hash) {
+            Ok(r) if r.common_block().hash == info.finalized_hash => TargetCheck::Ok,
+            _ => TargetCheck::Conflict,
+        }
+    }
+}

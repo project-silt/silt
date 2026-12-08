@@ -1,12 +1,14 @@
 // Allowed since it's actually better to panic during chain setup when there is an error
 #![allow(clippy::unwrap_used)]
 
+//! Built-in Silt test chains (PHASE3.md 11.2). Every key here is a test key derived from a
+//! public name; none of them protects anything real.
+
 use super::*;
 
-/// Names a runtime wasm file that replaces the embedded runtime in the `dev` and
-/// `local` chain specs. CI uses it to run a prebuilt node with a pull request's
-/// runtime when the node's own code is unchanged; `finney`, `test_finney`,
-/// `devnet`, and JSON chain specs never read it.
+/// Names a runtime wasm file that replaces the embedded runtime in the built-in chain specs.
+/// CI uses it to run a prebuilt node with a pull request's runtime; JSON chain specs never
+/// read it.
 pub const LOCALNET_RUNTIME_WASM_ENV: &str = "SUBTENSOR_LOCALNET_RUNTIME_WASM";
 
 fn localnet_runtime_wasm() -> Result<std::borrow::Cow<'static, [u8]>, String> {
@@ -25,12 +27,110 @@ fn localnet_runtime_wasm() -> Result<std::borrow::Cow<'static, [u8]>, String> {
     Ok(std::borrow::Cow::Owned(wasm))
 }
 
-pub fn localnet_config(single_authority: bool) -> Result<ChainSpec, String> {
+/// Consensus parameters of a built-in chain.
+#[derive(Clone, Debug)]
+pub struct SeatsSetup {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub chain_type: ChainType,
+    /// Seat names; the seat key is `dev_seat_public(name)`, the owner the sr25519 dev
+    /// account of the same name.
+    pub seats: Vec<String>,
+    pub committee_size: u32,
+    pub epoch_length: u64,
+    pub check_in_window: u64,
+    pub probation_windows: u8,
+    pub cert_note_interval: u32,
+    pub round_period_ms: u64,
+    pub emergency_stall_slots: u64,
+    pub recent_producer_window: u64,
+}
+
+impl SeatsSetup {
+    /// `dev`: one seat (One), committee of one, rounds of 3 s.
+    pub fn dev() -> Self {
+        Self {
+            id: "dev",
+            name: "Silt Development",
+            chain_type: ChainType::Development,
+            seats: vec!["One".into()],
+            committee_size: 1,
+            epoch_length: 1_200,
+            check_in_window: 300,
+            probation_windows: 4,
+            cert_note_interval: 400,
+            round_period_ms: 3_000,
+            emergency_stall_slots: 28_800,
+            recent_producer_window: 2_400,
+        }
+    }
+
+    /// `local`: three seats (One, Two, Three), rounds of 6 s.
+    pub fn local() -> Self {
+        Self {
+            id: "local",
+            name: "Silt Local",
+            chain_type: ChainType::Local,
+            seats: vec!["One".into(), "Two".into(), "Three".into()],
+            committee_size: 3,
+            round_period_ms: 6_000,
+            ..Self::dev()
+        }
+    }
+
+    /// 24 seats, 4 on each of 6 nodes: `Node{i}-Seat{j}`.
+    fn six_nodes() -> Vec<String> {
+        (1..=6).flat_map(|i| (1..=4).map(move |j| format!("Node{i}-Seat{j}"))).collect()
+    }
+
+    /// `silt-local-fast`: short epochs and stall timer for the attack tests.
+    pub fn local_fast() -> Self {
+        Self {
+            id: "silt-local-fast",
+            name: "Silt Local Fast",
+            chain_type: ChainType::Local,
+            seats: Self::six_nodes(),
+            committee_size: 16,
+            epoch_length: 100,
+            check_in_window: 25,
+            probation_windows: 4,
+            cert_note_interval: 25,
+            round_period_ms: 6_000,
+            emergency_stall_slots: 200,
+            recent_producer_window: 100,
+        }
+    }
+
+    /// `silt-local-long`: mainnet timings (30 s rounds) for the long run.
+    pub fn local_long() -> Self {
+        Self {
+            id: "silt-local-long",
+            name: "Silt Local Long",
+            chain_type: ChainType::Local,
+            seats: Self::six_nodes(),
+            committee_size: 16,
+            round_period_ms: 30_000,
+            ..Self::dev()
+        }
+    }
+
+    pub fn by_id(id: &str) -> Option<Self> {
+        Some(match id {
+            "dev" => Self::dev(),
+            "local" => Self::local(),
+            "silt-local-fast" => Self::local_fast(),
+            "silt-local-long" => Self::local_long(),
+            _ => return None,
+        })
+    }
+}
+
+/// Build a built-in chain spec.
+pub fn silt_config(setup: SeatsSetup) -> Result<ChainSpec, String> {
     let wasm_binary = localnet_runtime_wasm()?;
 
-    // Give front-ends necessary data to present to users
     let mut properties = sc_service::Properties::new();
-    properties.insert("tokenSymbol".into(), "TAO".into());
+    properties.insert("tokenSymbol".into(), "SILT".into());
     properties.insert("tokenDecimals".into(), 9.into());
     properties.insert("ss58Format".into(), 42.into());
 
@@ -47,86 +147,41 @@ pub fn localnet_config(single_authority: bool) -> Result<ChainSpec, String> {
             ..Default::default()
         },
     )
-    .with_name("Bittensor")
-    .with_protocol_id("bittensor")
-    .with_id("bittensor")
-    .with_chain_type(ChainType::Local)
-    .with_genesis_config_patch(localnet_genesis(
-        // Initial PoA authorities (Validators)
-        // aura | grandpa
-        if single_authority {
-            // single authority allows you to run the network using a single node
-            vec![authority_keys_from_seed("One")]
-        } else {
-            vec![
-                authority_keys_from_seed("One"),
-                authority_keys_from_seed("Two"),
-                authority_keys_from_seed("Three"),
-            ]
-        },
-        // Pre-funded accounts
-        true,
-    ))
+    .with_name(setup.name)
+    .with_protocol_id("silt")
+    .with_id(setup.id)
+    .with_chain_type(setup.chain_type.clone())
+    .with_genesis_config_patch(localnet_genesis(&setup))
     .with_properties(properties)
     .build())
 }
 
-fn localnet_genesis(
-    initial_authorities: Vec<(AuraId, GrandpaId)>,
-    _enable_println: bool,
-) -> serde_json::Value {
+/// Endowment of a seat owner: the 10 SILT bond plus room for fees.
+const SEAT_OWNER_ENDOWMENT: u128 = 1_000_000_000_000; // 1,000 SILT
+
+/// The genesis patch, including `seats` (PHASE3.md 11.1).
+pub fn localnet_genesis(setup: &SeatsSetup) -> serde_json::Value {
     let mut balances = vec![
-        (
-            get_account_id_from_seed::<sr25519::Public>("Alice"),
-            1000000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Bob"),
-            1000000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Charlie"),
-            1000000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Dave"),
-            2000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Eve"),
-            2000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Ferdie"),
-            2000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("One"),
-            2000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Two"),
-            2000000000000u128,
-        ),
-        (
-            get_account_id_from_seed::<sr25519::Public>("Three"),
-            2000000000000u128,
-        ),
-        // ETH
-        (
-            // Alith - 0xf24FF3a9CF04c71Dbc94D0b566f7A27B94566cac
-            AccountId::from_str("5Fghzk1AJt88PeFEzuRfXzbPchiBbsVGTTXcdx599VdZzkTA").unwrap(),
-            2000000000000u128,
-        ),
-        (
-            // Baltathar - 0x3Cd0A705a2DC65e5b1E1205896BaA2be8A07c6e0
-            AccountId::from_str("5GeqNhKWj1KG78VHzbmo3ZjZgUTrCuWeamdgiA114XHGdaEr").unwrap(),
-            2000000000000u128,
-        ),
+        (get_account_id_from_seed::<sr25519::Public>("Alice"), 1000000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Bob"), 1000000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Charlie"), 1000000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Dave"), 2000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Eve"), 2000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Ferdie"), 2000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("One"), 2000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Two"), 2000000000000u128),
+        (get_account_id_from_seed::<sr25519::Public>("Three"), 2000000000000u128),
     ];
+    for name in &setup.seats {
+        let who = get_account_id_from_seed::<sr25519::Public>(name);
+        if !balances.iter().any(|(a, _)| a == &who) {
+            balances.push((who, SEAT_OWNER_ENDOWMENT));
+        }
+    }
 
     // Check if the environment variable is set
     if let Ok(bt_wallet) = env::var("BT_DEFAULT_TOKEN_WALLET") {
+        use sp_core::crypto::Ss58Codec;
         if let Ok(decoded_wallet) = Ss58Codec::from_ss58check(&bt_wallet) {
             if let Some(existing) = balances.iter_mut().find(|(acc, _)| acc == &decoded_wallet) {
                 existing.1 = 1_000_000_000_000_000u128;
@@ -138,19 +193,34 @@ fn localnet_genesis(
         }
     }
 
+    let seats: Vec<serde_json::Value> = setup
+        .seats
+        .iter()
+        .map(|name| {
+            serde_json::json!({
+                "owner": get_account_id_from_seed::<sr25519::Public>(name),
+                "key": format!("0x{}", hex::encode(dev_seat_public(name))),
+            })
+        })
+        .collect();
+
     serde_json::json!({
         "balances": { "balances": balances },
-        "aura": {
-            "authorities": initial_authorities.iter().map(|x| (x.0.clone())).collect::<Vec<_>>()
-        },
-        "grandpa": {
-            "authorities": initial_authorities
-                .iter()
-                .map(|x| (x.1.clone(), 1))
-                .collect::<Vec<_>>()
-        },
         "sudo": {
             "key": Some(get_account_id_from_seed::<sr25519::Public>("Alice"))
+        },
+        "seats": {
+            "epochLength": setup.epoch_length,
+            "checkInWindow": setup.check_in_window,
+            "probationWindows": setup.probation_windows,
+            "committeeSize": setup.committee_size,
+            "certNoteInterval": setup.cert_note_interval,
+            "roundPeriodMs": setup.round_period_ms,
+            "emergencyStallSlots": setup.emergency_stall_slots,
+            "recentProducerWindow": setup.recent_producer_window,
+            // The dev emergency key is the test key `//Emergency`.
+            "emergencyKey": format!("0x{}", hex::encode(dev_seat_public("Emergency"))),
+            "initialSeats": seats,
         },
         // Silt: subnet registration is open from genesis on local chains.
         "subtensorModule": {

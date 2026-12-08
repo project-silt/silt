@@ -1,0 +1,42 @@
+[package]
+name = "sc-silt-finality"
+description = "Silt finality: a GRANDPA-style finality gadget with ML-DSA-65 votes and committees drawn from Silt seats (built on the finality-grandpa voter crate)"
+version = "0.1.0"
+edition.workspace = true
+license = "Apache-2.0"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+codec = { workspace = true, features = ["derive", "std"] }
+finality-grandpa = { workspace = true, features = ["std", "derive-codec"] }
+futures = { workspace = true }
+futures-timer = "3.0.3"
+hex = { workspace = true, features = ["std"] }
+jsonrpsee = { workspace = true, features = ["server", "macros"] }
+log = { workspace = true, features = ["std"] }
+parking_lot = "0.12"
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { workspace = true, features = ["std"] }
+rand = "0.8"
+sc-client-api = { workspace = true, default-features = true }
+sc-consensus = { workspace = true, default-features = true }
+sc-network = { workspace = true, default-features = true }
+sc-network-gossip = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a" }
+sc-network-types = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a" }
+sc-transaction-pool-api = { workspace = true, default-features = true }
+sp-api = { workspace = true, default-features = true }
+sp-blockchain = { workspace = true, default-features = true }
+sp-consensus = { workspace = true, default-features = true }
+sp-core = { workspace = true, default-features = true }
+sp-inherents = { workspace = true, default-features = true }
+sp-runtime = { workspace = true, default-features = true }
+sp-silt-consensus = { workspace = true, features = ["std"] }
+substrate-prometheus-endpoint = { workspace = true, default-features = true }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }

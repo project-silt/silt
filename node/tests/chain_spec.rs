@@ -1,6 +1,4 @@
 use sp_core::sr25519;
-// use sp_consensus_aura::sr25519::AuthorityId as AuraId;
-// use sp_consensus_grandpa::AuthorityId as GrandpaId;
 
 use node_subtensor::chain_spec::*;
 
@@ -35,20 +33,21 @@ fn test_get_account_id_from_seed_panics() {
 }
 
 #[test]
-fn test_authority_keys_from_seed() {
-    let seed = "WoOt";
-    let (aura_id, grandpa_id) = authority_keys_from_seed(seed);
-
-    let expected_aura_id = "5Gj3QEiZaFJPFK1yN4Lkj6FLM4V7GEBCewVBVniuvZ75S2Fd";
-    let expected_grandpa_id = "5H7623Nvxq655p9xrLQPip1mwssFRMfL5fvT5LUSa4nWwLSm";
-
-    assert_eq!(aura_id.to_string(), expected_aura_id);
-    assert_eq!(grandpa_id.to_string(), expected_grandpa_id);
+fn dev_seat_keys_are_distinct_and_full_size() {
+    let one = dev_seat_public("One");
+    assert_eq!(one.len(), 1952);
+    assert_ne!(one, dev_seat_public("Two"));
+    assert_ne!(one, dev_seat_public("Emergency"));
 }
 
 #[test]
-#[should_panic(expected = "static values are valid; qed: InvalidFormat")]
-fn test_authority_keys_from_seed_panics() {
-    let bad_seed = "";
-    authority_keys_from_seed(bad_seed);
+fn built_in_chains_have_seats() {
+    for id in ["dev", "local", "silt-local-fast", "silt-local-long"] {
+        let setup = localnet::SeatsSetup::by_id(id).unwrap();
+        let g = localnet::localnet_genesis(&setup);
+        let n = g["seats"]["initialSeats"].as_array().unwrap().len();
+        assert_eq!(n, setup.seats.len(), "{id}");
+        assert!(n >= setup.committee_size as usize, "{id}");
+    }
+    assert_eq!(localnet::SeatsSetup::local_fast().seats.len(), 24);
 }

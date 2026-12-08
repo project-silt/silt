@@ -1,0 +1,326 @@
+//! The finality worker: runs the voters of the current committee set, hands off to the
+//! next set, routes commits and catch-ups, and submits check-ins for local seats.
+
+use crate::{
+    COMMIT_GOSSIP_EVERY_ROUNDS, Error, LOG_TARGET, Number,
+    chain::ClientChain,
+    environment::{Environment, SetInfo, Shared},
+    gossip::{GossipNetwork, Inbound},
+    keystore::SeatKeystore,
+};
+use finality_grandpa::{
+    CompactCommit, Precommit,
+    voter::{Callback, CommunicationIn, Voter},
+};
+use futures::{
+    FutureExt, StreamExt,
+    channel::mpsc,
+    future::{self, BoxFuture},
+    stream::FuturesUnordered,
+};
+use sc_client_api::{AuxStore, Backend, BlockBackend, Finalizer, HeaderBackend};
+use sp_api::{ApiExt, ProvideRuntimeApi};
+use sp_blockchain::HeaderMetadata;
+use sp_core::H256;
+use sp_runtime::traits::{Block as BlockT, Header as HeaderT};
+use sp_silt_consensus::{
+    FinalityCertificate, KeyGen, SeatId, SeatState, SiltConsensusApi, Signer, check_in_payload, context,
+};
+use std::{collections::HashSet, sync::Arc, time::Duration};
+
+/// Everything the worker needs.
+pub struct FinalityParams<B: BlockT, BE, C> {
+    pub chain: Arc<ClientChain<B, BE, C>>,
+    pub net: Arc<GossipNetwork<B>>,
+    pub inbound: mpsc::UnboundedReceiver<Inbound>,
+    pub shared: Arc<Shared>,
+    pub keystore: Arc<SeatKeystore>,
+    /// Vote with local seats (`--silt-voter=false` makes the node an observer).
+    pub voter_enabled: bool,
+}
+
+type GlobalIn = mpsc::UnboundedReceiver<Result<CommunicationIn<H256, Number, sp_silt_consensus::Signature, SeatId>, Error>>;
+type GlobalInTx = mpsc::UnboundedSender<Result<CommunicationIn<H256, Number, sp_silt_consensus::Signature, SeatId>, Error>>;
+
+/// Convert a certificate to a GRANDPA compact commit.
+pub fn cert_to_compact(cert: &FinalityCertificate) -> CompactCommit<H256, Number, sp_silt_consensus::Signature, SeatId> {
+    CompactCommit {
+        target_hash: cert.target_hash,
+        target_number: cert.target_number,
+        precommits: cert.precommits.iter().map(|p| Precommit::new(p.target_hash, p.target_number)).collect(),
+        auth_data: cert.precommits.iter().map(|p| (p.signature.clone(), p.seat)).collect(),
+    }
+}
+
+/// Local seats: `(seat, key_gen, signer, state)` for every key in the keystore that the
+/// chain knows.
+pub fn local_seats<B, C>(client: &C, at: H256, keystore: &SeatKeystore) -> Vec<(SeatId, KeyGen, Arc<Signer>, SeatState)>
+where
+    B: BlockT<Hash = H256>,
+    C: ProvideRuntimeApi<B>,
+    C::Api: SiltConsensusApi<B>,
+{
+    let keys = keystore.key_hashes();
+    if keys.is_empty() {
+        return Vec::new();
+    }
+    let Ok(found) = client.runtime_api().seats_for_keys(at, keys) else { return Vec::new() };
+    found
+        .into_iter()
+        .filter_map(|(kh, info)| Some((info.seat, info.key_gen, keystore.signer(&kh)?, info.state)))
+        .collect()
+}
+
+/// Run Silt finality until the node stops.
+pub async fn run_finality<B, BE, C>(params: FinalityParams<B, BE, C>)
+where
+    B: BlockT<Hash = H256>,
+    B::Header: HeaderT<Number = Number>,
+    BE: Backend<B> + 'static,
+    C: HeaderBackend<B>
+        + HeaderMetadata<B, Error = sp_blockchain::Error>
+        + Finalizer<B, BE>
+        + AuxStore
+        + BlockBackend<B>
+        + ProvideRuntimeApi<B>
+        + Send
+        + Sync
+        + 'static,
+    C::Api: SiltConsensusApi<B>,
+{
+    let FinalityParams { chain, net, mut inbound, shared, keystore, voter_enabled } = params;
+    let engine = net.engine.clone();
+    let mut engine_fut = future::poll_fn(move |cx| engine.lock().poll_unpin(cx)).fuse();
+    let mut check_ins = Box::pin(run_check_ins(chain.clone(), keystore.clone(), shared.clone())).fuse();
+
+    loop {
+        let client = chain.client.clone();
+        let info = client.info();
+        let Some(set_id) = chain.derived_set(info.finalized_hash, info.finalized_number) else {
+            log::error!(target: LOG_TARGET, "no finality state at #{}; finality stops", info.finalized_number);
+            return;
+        };
+        let api = client.runtime_api();
+        let members = api
+            .committee(info.finalized_hash, set_id)
+            .ok()
+            .flatten()
+            .or_else(|| api.committee(info.best_hash, set_id).ok().flatten());
+        let Some(set) = members.and_then(|m| SetInfo::new(set_id, m)).map(Arc::new) else {
+            log::warn!(target: LOG_TARGET, "committee of set {set_id} not known yet; waiting");
+            futures_timer::Delay::new(Duration::from_secs(1)).await;
+            continue;
+        };
+        let next_set = api.finality_state(info.best_hash).ok().and_then(|st| {
+            let next = st.pending_change.map(|p| p.0).or(st.pending_forced.map(|p| p.0))?;
+            (next != set_id).then_some(next)
+        });
+        let next_info = next_set.and_then(|n| {
+            api.committee(info.best_hash, n).ok().flatten().and_then(|m| SetInfo::new(n, m)).map(Arc::new)
+        });
+
+        let mine = local_seats(&*client, info.best_hash, &keystore);
+        net.validator.set_own_seats(mine.iter().map(|m| m.0).collect());
+        let voting: Vec<(SeatId, Arc<Signer>)> = if voter_enabled {
+            mine.iter()
+                .filter(|(s, kg, _, _)| set.members.iter().any(|(ms, mkg, _)| ms == s && mkg == kg))
+                .map(|(s, _, signer, _)| (*s, signer.clone()))
+                .collect()
+        } else {
+            Vec::new()
+        };
+
+        let last_round = shared.journal.last_round(set_id);
+        {
+            let mut view = net.validator.view.write();
+            view.set = Some(set.clone());
+            view.next_set = next_info.clone();
+            view.round = last_round.saturating_add(1);
+            view.last_finalized = info.finalized_number;
+        }
+        net.send_neighbor();
+
+        // Doppelganger check: listen (gossip only) before any local voter may sign. A voter
+        // that skipped its votes would otherwise sit in an incomplete round.
+        let wait = shared.doppelganger.remaining();
+        if !wait.is_zero() {
+            log::info!(target: LOG_TARGET, "👀 Doppelganger check: listening for {}s before voting", wait.as_secs());
+            let mut delay = Box::pin(futures_timer::Delay::new(wait)).fuse();
+            loop {
+                futures::select! {
+                    _ = delay => break,
+                    _ = engine_fut => return,
+                    _ = check_ins => {}
+                }
+            }
+            continue;
+        }
+        log::info!(
+            target: LOG_TARGET,
+            "🗳️ Silt finality: set {set_id}, {} members, threshold {}, local voting seats {:?}, from round {}",
+            set.members.len(),
+            set.threshold,
+            voting.iter().map(|v| v.0).collect::<Vec<_>>(),
+            last_round + 1
+        );
+
+        // One voter per local committee seat, or one observer.
+        let locals: Vec<Option<(SeatId, Arc<Signer>)>> =
+            if voting.is_empty() { vec![None] } else { voting.into_iter().map(Some).collect() };
+        let mut senders: Vec<GlobalInTx> = Vec::new();
+        let mut voters: FuturesUnordered<BoxFuture<'static, Result<(), Error>>> = FuturesUnordered::new();
+        for local in locals {
+            let env = Arc::new(Environment {
+                chain: chain.clone(),
+                net: net.clone(),
+                set: set.clone(),
+                local,
+                shared: shared.clone(),
+            });
+            let (tx, rx): (GlobalInTx, GlobalIn) = mpsc::unbounded();
+            senders.push(tx);
+            let voter = Voter::new(
+                env,
+                set.voters.clone(),
+                (rx, crate::NullSink),
+                last_round,
+                Vec::new(),
+                (info.finalized_hash, info.finalized_number),
+                (info.finalized_hash, info.finalized_number),
+            );
+            voters.push(voter.boxed());
+        }
+
+        let mut commits = net.commits(set_id).fuse();
+        let mut tick = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
+        let mut ticks = 0u64;
+        let restart = loop {
+            futures::select! {
+                r = voters.select_next_some() => {
+                    match r {
+                        Err(Error::SetChange) => break true,
+                        Err(e) => {
+                            log::warn!(target: LOG_TARGET, "voter stopped: {e}; restarting");
+                            futures_timer::Delay::new(Duration::from_secs(1)).await;
+                            break true;
+                        }
+                        Ok(()) => break true,
+                    }
+                }
+                cert = commits.select_next_some() => {
+                    for tx in &senders {
+                        let _ = tx.unbounded_send(Ok(CommunicationIn::Commit(cert.round, cert_to_compact(&cert), Callback::Blank)));
+                    }
+                }
+                msg = inbound.select_next_some() => match msg {
+                    Inbound::CatchUp { set_id: s, catch_up } if s == set_id => {
+                        for tx in &senders {
+                            let _ = tx.unbounded_send(Ok(CommunicationIn::CatchUp(catch_up.clone(), Callback::Blank)));
+                        }
+                    }
+                    Inbound::CatchUp { .. } => {}
+                    Inbound::NextSetCommit(cert) => {
+                        // A commit by the next set proves its change block final (we missed
+                        // the old set's commit). Import it like a justification.
+                        if let Ok(c) = crate::import::verify_justification(&chain, cert.target_hash, cert.target_number, &codec::Encode::encode(&cert)) {
+                            let _ = chain.apply_finality(c.target_hash, c.target_number, &c);
+                        }
+                    }
+                },
+                _ = tick => {
+                    ticks += 1;
+                    tick = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
+                    let info = chain.client.info();
+                    net.validator.view.write().last_finalized = info.finalized_number;
+                    if chain.derived_set(info.finalized_hash, info.finalized_number) != Some(set_id) {
+                        break true;
+                    }
+                    // A new next set or new local seats also restart the voters.
+                    let st = chain.client.runtime_api().finality_state(info.best_hash).ok();
+                    let nxt = st.and_then(|st| st.pending_change.map(|p| p.0).or(st.pending_forced.map(|p| p.0))).filter(|n| *n != set_id);
+                    if nxt != next_set {
+                        break true;
+                    }
+                    if ticks % COMMIT_GOSSIP_EVERY_ROUNDS == 0 {
+                        net.send_neighbor();
+                    }
+                }
+                _ = engine_fut => {
+                    log::info!(target: LOG_TARGET, "gossip engine stopped; finality stops");
+                    return;
+                }
+                _ = check_ins => {}
+            }
+        };
+        if !restart {
+            return;
+        }
+    }
+}
+
+/// Submit a check-in for every local seat once per check-in window (unsigned extrinsic
+/// through the runtime API and the transaction pool).
+async fn run_check_ins<B, BE, C>(chain: Arc<ClientChain<B, BE, C>>, keystore: Arc<SeatKeystore>, shared: Arc<Shared>)
+where
+    B: BlockT<Hash = H256>,
+    B::Header: HeaderT<Number = Number>,
+    BE: Backend<B> + 'static,
+    C: HeaderBackend<B>
+        + HeaderMetadata<B, Error = sp_blockchain::Error>
+        + Finalizer<B, BE>
+        + AuxStore
+        + BlockBackend<B>
+        + ProvideRuntimeApi<B>
+        + Send
+        + Sync
+        + 'static,
+    C::Api: SiltConsensusApi<B>,
+{
+    let mut sent: HashSet<(SeatId, u32)> = HashSet::new();
+    loop {
+        futures_timer::Delay::new(Duration::from_secs(3)).await;
+        if keystore.is_empty() {
+            continue;
+        }
+        let client = &chain.client;
+        let best = client.info().best_hash;
+        let api = client.runtime_api();
+        let Ok(clock) = api.clock(best) else { continue };
+        if clock.genesis_slot == 0 {
+            continue; // no block authored yet
+        }
+        let window = u32::try_from(clock.current_slot.saturating_sub(clock.genesis_slot) / clock.check_in_window.max(1))
+            .unwrap_or(u32::MAX);
+        let Ok(genesis) = api.genesis_hash(best) else { continue };
+        for (seat, kg, signer, state) in local_seats(&**client, best, &keystore) {
+            if matches!(state, SeatState::Slashed) || shared.doppelganger.is_disabled(seat) {
+                continue;
+            }
+            // Ready and active seats check in in the current window; seats on probation
+            // also need one in each window (it is their streak).
+            let done = |w: u32| sent.contains(&(seat, w));
+            let target = window;
+            if done(target) {
+                continue;
+            }
+            let info_last = api.seats_for_keys(best, vec![signer.key_hash()]).ok().and_then(|v| v.first().and_then(|x| x.1.last_check_in_window));
+            if info_last.is_some_and(|l| l >= target) {
+                sent.insert((seat, target));
+                continue;
+            }
+            let sig = signer.sign(context::CHECK_IN, &check_in_payload(&genesis, seat, target, kg));
+            let mut api = client.runtime_api();
+            if let Some(pool) = &chain.pool {
+                api.register_extension(pool.offchain_transaction_pool(best));
+            }
+            match api.submit_check_in(best, seat, target, kg, sig) {
+                Ok(true) => {
+                    log::debug!(target: LOG_TARGET, "check-in submitted for seat {seat}, window {target}");
+                    sent.insert((seat, target));
+                }
+                other => log::debug!(target: LOG_TARGET, "check-in for seat {seat} not submitted: {other:?}"),
+            }
+        }
+        sent.retain(|(_, w)| w.saturating_add(4) >= window);
+    }
+}

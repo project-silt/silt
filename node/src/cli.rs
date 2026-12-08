@@ -1,15 +1,5 @@
-use crate::{
-    client::{FullBackend, FullClient},
-    consensus::{AuraConsensus, BabeConsensus},
-    service::new_chain_ops,
-};
-use node_subtensor_runtime::opaque::Block;
 use sc_cli::RunCmd;
-use sc_consensus::BasicQueue;
-use sc_service::{Configuration, TaskManager};
-use std::fmt;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 #[derive(Debug, clap::Parser)]
 pub struct Cli {
@@ -23,29 +13,19 @@ pub struct Cli {
     #[arg(long)]
     pub sealing: Option<Sealing>,
 
-    /// Whether to try Aura or Babe consensus on first start.
-    ///
-    /// After starting, the consensus used by the node will automatically
-    /// switch to whatever is required to continue validating / syncing.
-    ///
-    /// TODO: Remove this after the Babe transition has settled.
-    #[arg(long, value_enum, ignore_case = true, default_value_t=SupportedConsensusMechanism::default())]
-    pub initial_consensus: SupportedConsensusMechanism,
+    /// Seat keystore directory (default `<base>/chains/<chain id>/seat-keys`).
+    #[arg(long, value_name = "DIR")]
+    pub seat_keystore_path: Option<PathBuf>,
 
-    /// Control historical gap-backfill during initial/catch-up sync.
-    ///
-    /// `keep` preserves complete history (default for normal node runs).
-    /// `skip` is faster/lighter but historical block data may be incomplete.
-    /// For `build-patched-spec`, the implicit default is `skip` unless this flag is explicitly set.
-    #[arg(long, value_enum, default_value_t = HistoryBackfill::Keep)]
-    pub history_backfill: HistoryBackfill,
+    /// Take part in Silt finality votes with this node's committee seats (`false` makes the
+    /// node a finality observer; it still finalizes from commits).
+    #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
+    pub silt_voter: bool,
 
-    /// Expose `grandpa_genWarpSyncCheckpoint` for generating a trusted warp-sync checkpoint.
-    ///
-    /// The response is compact but requires retained GRANDPA transition history. Public endpoints
-    /// should apply their normal RPC rate limits.
+    /// Skip the doppelganger check on start (tests only: a second node running the same
+    /// seat key would then be slashed).
     #[arg(long, default_value_t = false)]
-    pub enable_warp_sync_checkpoint_rpc: bool,
+    pub silt_unsafe_skip_doppelganger: bool,
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -87,6 +67,18 @@ pub enum Subcommand {
     // Build a patched test chainspec from synced network state.
     #[command(name = "build-patched-spec")]
     CloneState(CloneStateCmd),
+
+    /// Seat keys (ML-DSA-65) for Silt slots and Silt finality.
+    #[command(subcommand, name = "seat-key")]
+    SeatKey(crate::seat_cli::SeatKeyCmd),
+
+    /// The emergency committee re-draw key (offline).
+    #[command(subcommand)]
+    Emergency(crate::seat_cli::EmergencyCmd),
+
+    /// Measure the bytes consensus adds to blocks between two heights.
+    #[command(name = "measure-consensus-bytes")]
+    MeasureConsensusBytes(crate::measure::MeasureCmd),
 }
 
 /// Build a patched clone chainspec by syncing state, exporting raw state, and applying test patch.
@@ -105,7 +97,7 @@ pub struct CloneStateCmd {
     pub output: PathBuf,
 
     /// Sync mode for the temporary sync node.
-    #[arg(long, value_enum, default_value_t = sc_cli::SyncMode::Warp)]
+    #[arg(long, value_enum, default_value_t = sc_cli::SyncMode::Full)]
     pub sync: sc_cli::SyncMode,
 
     /// Database backend for the temporary sync/export node.
@@ -157,28 +149,6 @@ pub struct CloneStateCmd {
     pub charlie: bool,
 }
 
-#[derive(Debug, Clone, Copy, clap::ValueEnum, Default)]
-pub enum HistoryBackfill {
-    #[default]
-    Keep,
-    Skip,
-}
-
-impl AsRef<str> for HistoryBackfill {
-    fn as_ref(&self) -> &str {
-        match self {
-            HistoryBackfill::Keep => "keep",
-            HistoryBackfill::Skip => "skip",
-        }
-    }
-}
-
-impl fmt::Display for HistoryBackfill {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_ref())
-    }
-}
-
 /// Available Sealing methods.
 #[derive(Copy, Clone, Debug, Default)]
 pub enum Sealing {
@@ -204,43 +174,6 @@ impl std::str::FromStr for Sealing {
                 .map_err(|_| format!(
                     "unknown sealing mode '{s}': expected 'manual', 'instant', or a number of milliseconds"
                 )),
-        }
-    }
-}
-
-/// Supported consensus mechanisms.
-#[derive(Copy, Clone, Debug, Default, clap::ValueEnum)]
-pub enum SupportedConsensusMechanism {
-    // Babe
-    Babe,
-    /// Aura
-    #[default]
-    Aura,
-}
-
-// Convinience methods for static dispatch of different service methods with
-// different consensus mechanisms.
-impl SupportedConsensusMechanism {
-    pub fn new_chain_ops(
-        &self,
-        config: &mut Configuration,
-        skip_history_backfill: bool,
-    ) -> Result<
-        (
-            Arc<FullClient>,
-            Arc<FullBackend>,
-            BasicQueue<Block>,
-            TaskManager,
-        ),
-        sc_service::Error,
-    > {
-        match self {
-            SupportedConsensusMechanism::Aura => {
-                new_chain_ops::<AuraConsensus>(config, skip_history_backfill)
-            }
-            SupportedConsensusMechanism::Babe => {
-                new_chain_ops::<BabeConsensus>(config, skip_history_backfill)
-            }
         }
     }
 }
