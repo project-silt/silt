@@ -9,25 +9,16 @@ use subtensor_runtime_common::{AlphaBalance, NetUid};
 /// Caller* IDs 20–33 and 38 are disabled and reserved.
 pub enum FunctionId {
     GetStakeInfoForHotkeyColdkeyNetuidV1 = 0,
-    AddStakeV1 = 1,
-    RemoveStakeV1 = 2,
-    UnstakeAllV1 = 3,
+    // Silt: phase-2 removed 1-3, 7-11, 18, 19 and 37 (pool-priced staking).
     // Silt: 4 (UnstakeAllAlphaV1) removed with the root network.
     MoveStakeV1 = 5,
     TransferStakeV1 = 6,
-    SwapStakeV1 = 7,
-    AddStakeLimitV1 = 8,
-    RemoveStakeLimitV1 = 9,
-    SwapStakeLimitV1 = 10,
-    RemoveStakeFullLimitV1 = 11,
     SetColdkeyAutoStakeHotkeyV1 = 12,
     AddProxyV1 = 13,
     RemoveProxyV1 = 14,
     GetAlphaPriceV1 = 15,
     RecycleAlphaV1 = 16,
     BurnAlphaV1 = 17,
-    AddStakeRecycleV1 = 18,
-    AddStakeBurnV1 = 19,
     CallerAddStakeV1 = 20,
     CallerRemoveStakeV1 = 21,
     CallerUnstakeAllV1 = 22,
@@ -45,7 +36,6 @@ pub enum FunctionId {
     GetSubnetRegistrationStateV1 = 34,
     GetColdkeyLockV1 = 35,
     GetStakeAvailabilityV1 = 36,
-    MoveStakeLimitV1 = 37,
     CallerMoveStakeLimitV1 = 38,
 }
 
@@ -172,8 +162,6 @@ mod function_id_tests {
         assert_eq!(FunctionId::GetAlphaPriceV1 as u16, 15);
         assert_eq!(FunctionId::RecycleAlphaV1 as u16, 16);
         assert_eq!(FunctionId::BurnAlphaV1 as u16, 17);
-        assert_eq!(FunctionId::AddStakeRecycleV1 as u16, 18);
-        assert_eq!(FunctionId::AddStakeBurnV1 as u16, 19);
         assert_eq!(FunctionId::CallerAddStakeV1 as u16, 20);
         assert_eq!(FunctionId::CallerRemoveStakeV1 as u16, 21);
         assert_eq!(FunctionId::CallerUnstakeAllV1 as u16, 22);
@@ -191,16 +179,19 @@ mod function_id_tests {
         assert_eq!(FunctionId::GetSubnetRegistrationStateV1 as u16, 34);
         assert_eq!(FunctionId::GetColdkeyLockV1 as u16, 35);
         assert_eq!(FunctionId::GetStakeAvailabilityV1 as u16, 36);
-        assert_eq!(FunctionId::MoveStakeLimitV1 as u16, 37);
         assert_eq!(FunctionId::CallerMoveStakeLimitV1 as u16, 38);
     }
 
     #[test]
     fn caller_ids_roundtrip_try_from_primitive() {
-        for id in 16u16..=38u16 {
+        // Silt: 18, 19 and 37 were removed with the pools.
+        for id in (16u16..=38u16).filter(|id| ![18, 19, 37].contains(id)) {
             let v = FunctionId::try_from_primitive(id)
                 .unwrap_or_else(|_| panic!("try_from_primitive failed for {id}"));
             assert_eq!(v as u16, id);
+        }
+        for id in [1u16, 2, 3, 4, 7, 8, 9, 10, 11, 18, 19, 37] {
+            assert!(FunctionId::try_from_primitive(id).is_err());
         }
     }
 }

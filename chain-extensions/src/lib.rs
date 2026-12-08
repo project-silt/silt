@@ -17,11 +17,11 @@ use pallet_contracts::chain_extension::{
 use pallet_subtensor::weights::WeightInfo as SubtensorWeightInfo;
 use pallet_subtensor_proxy as pallet_proxy;
 use pallet_subtensor_proxy::WeightInfo;
+use silt_market_interface::AlphaPriceOracle;
 use sp_runtime::{DispatchError, Weight, traits::StaticLookup};
 use sp_std::marker::PhantomData;
 use substrate_fixed::types::U64F64;
-use subtensor_runtime_common::{AlphaBalance, NetUid, ProxyType, TaoBalance};
-use subtensor_swap_interface::SwapHandler;
+use subtensor_runtime_common::{AlphaBalance, NetUid, ProxyType};
 
 #[derive(DebugNoBound)]
 pub struct SubtensorChainExtension<T>(PhantomData<T>);
@@ -36,8 +36,7 @@ impl<T> ChainExtension<T> for SubtensorChainExtension<T>
 where
     T: pallet_subtensor::Config
         + pallet_contracts::Config
-        + pallet_proxy::Config<ProxyType = ProxyType>
-        + pallet_subtensor_swap::Config,
+        + pallet_proxy::Config<ProxyType = ProxyType>,
     T::AccountId: Clone,
     <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
 {
@@ -58,8 +57,7 @@ impl<T> SubtensorChainExtension<T>
 where
     T: pallet_subtensor::Config
         + pallet_contracts::Config
-        + pallet_proxy::Config<ProxyType = ProxyType>
-        + pallet_subtensor_swap::Config,
+        + pallet_proxy::Config<ProxyType = ProxyType>,
     T::AccountId: Clone,
 {
     /// Weight charged up front for a stake exit signed by `origin`: the benchmarked `unit`
@@ -75,118 +73,6 @@ where
             _ => pallet_subtensor::Pallet::<T>::staking_hotkeys_walk_bound(),
         };
         unit.saturating_add(walk)
-    }
-
-    /// Weight charged up front for an `unstake_all*` signed by `origin`: the declared worst
-    /// case (a position on every envelope slot) with each slot's `StakingHotkeys` walk sized
-    /// to the signer's current list, plus the read that sizes it. The environment cannot
-    /// refund, so the slots stay at their worst case.
-    fn unstake_all_exit_weight(declared: Weight, origin: &RawOrigin<T::AccountId>) -> Weight {
-        match origin {
-            RawOrigin::Signed(coldkey) => declared
-                .saturating_sub(pallet_subtensor::Pallet::<T>::staking_hotkeys_walk_unused(
-                    coldkey,
-                    pallet_subtensor::Pallet::<T>::unstake_all_declared_walks(),
-                ))
-                .saturating_add(T::DbWeight::get().reads(1)),
-            _ => declared,
-        }
-    }
-
-    fn dispatch_add_stake_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (hotkey, netuid, amount_staked): (T::AccountId, NetUid, TaoBalance) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight =
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake();
-
-        env.charge_weight(weight)?;
-
-        let call_result =
-            pallet_subtensor::Pallet::<T>::add_stake(origin.into(), hotkey, netuid, amount_staked);
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_remove_stake_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (hotkey, netuid, amount_unstaked): (T::AccountId, NetUid, AlphaBalance) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight = Self::stake_exit_weight(
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::remove_stake(),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::remove_stake(
-            origin.into(),
-            hotkey,
-            netuid,
-            amount_unstaked,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_unstake_all_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let hotkey: T::AccountId = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        // The contract environment cannot refund, so charge the worst case (a position on
-        // every envelope slot), never the benchmarked empty-loop constant.
-        let weight = Self::unstake_all_exit_weight(
-            pallet_subtensor::Pallet::<T>::unstake_all_declared_weight(),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::unstake_all(origin.into(), hotkey);
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
     }
 
     fn dispatch_move_stake_v1<Env>(
@@ -232,57 +118,6 @@ where
         }
     }
 
-    fn dispatch_move_stake_limit_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (
-            origin_hotkey,
-            destination_hotkey,
-            origin_netuid,
-            destination_netuid,
-            alpha_amount,
-            limit_price,
-            allow_partial,
-        ): (
-            T::AccountId,
-            T::AccountId,
-            NetUid,
-            NetUid,
-            AlphaBalance,
-            TaoBalance,
-            bool,
-        ) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        env.charge_weight(Self::stake_exit_weight(
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::move_stake_limit(
-            ),
-            &origin,
-        ))?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::move_stake_limit(
-            origin.into(),
-            origin_hotkey,
-            destination_hotkey,
-            origin_netuid,
-            destination_netuid,
-            alpha_amount,
-            limit_price,
-            allow_partial,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => Ok(RetVal::Converging(Output::from(e.error) as u32)),
-        }
-    }
-
     fn dispatch_transfer_stake_v1<Env>(
         env: &mut Env,
         origin: RawOrigin<T::AccountId>,
@@ -315,212 +150,6 @@ where
             origin_netuid,
             destination_netuid,
             alpha_amount,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_swap_stake_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (hotkey, origin_netuid, destination_netuid, alpha_amount): (
-            T::AccountId,
-            NetUid,
-            NetUid,
-            AlphaBalance,
-        ) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight = Self::stake_exit_weight(
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::swap_stake(),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::swap_stake(
-            origin.into(),
-            hotkey,
-            origin_netuid,
-            destination_netuid,
-            alpha_amount,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_add_stake_limit_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (hotkey, netuid, amount_staked, limit_price, allow_partial): (
-            T::AccountId,
-            NetUid,
-            TaoBalance,
-            TaoBalance,
-            bool,
-        ) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight =
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake_limit();
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::add_stake_limit(
-            origin.into(),
-            hotkey,
-            netuid,
-            amount_staked,
-            limit_price,
-            allow_partial,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_remove_stake_limit_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (hotkey, netuid, amount_unstaked, limit_price, allow_partial): (
-            T::AccountId,
-            NetUid,
-            AlphaBalance,
-            TaoBalance,
-            bool,
-        ) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight = Self::stake_exit_weight(
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::remove_stake_limit(),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::remove_stake_limit(
-            origin.into(),
-            hotkey,
-            netuid,
-            amount_unstaked,
-            limit_price,
-            allow_partial,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_swap_stake_limit_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (
-            hotkey,
-            origin_netuid,
-            destination_netuid,
-            alpha_amount,
-            limit_price,
-            allow_partial,
-        ): (T::AccountId, NetUid, NetUid, AlphaBalance, TaoBalance, bool) =
-            env.read_as()
-                .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight = Self::stake_exit_weight(
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::swap_stake_limit(
-            ),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::swap_stake_limit(
-            origin.into(),
-            hotkey,
-            origin_netuid,
-            destination_netuid,
-            alpha_amount,
-            limit_price,
-            allow_partial,
-        );
-
-        match call_result {
-            Ok(_) => Ok(RetVal::Converging(Output::Success as u32)),
-            Err(e) => {
-                let error_code = Output::from(e.error) as u32;
-                Ok(RetVal::Converging(error_code))
-            }
-        }
-    }
-
-    fn dispatch_remove_stake_full_limit_v1<Env>(
-        env: &mut Env,
-        origin: RawOrigin<T::AccountId>,
-    ) -> Result<RetVal, DispatchError>
-    where
-        Env: SubtensorExtensionEnv<T>,
-        <<T as SysConfig>::Lookup as StaticLookup>::Source: From<<T as SysConfig>::AccountId>,
-    {
-        let (hotkey, netuid, limit_price): (T::AccountId, NetUid, Option<TaoBalance>) = env
-            .read_as()
-            .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
-
-        let weight = Self::stake_exit_weight(
-            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::remove_stake_full_limit(),
-            &origin,
-        );
-
-        env.charge_weight(weight)?;
-
-        let call_result = pallet_subtensor::Pallet::<T>::remove_stake_full_limit(
-            origin.into(),
-            hotkey,
-            netuid,
-            limit_price,
         );
 
         match call_result {
@@ -735,10 +364,10 @@ where
 
                 Ok(RetVal::Converging(Output::Success as u32))
             }
-            FunctionId::AddStakeV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_add_stake_v1(env, origin)
-            }
+            // Silt: phase-2 AddStakeV1 (1), RemoveStakeV1 (2), UnstakeAllV1 (3), SwapStakeV1 (7),
+            // AddStakeLimitV1 (8), RemoveStakeLimitV1 (9), SwapStakeLimitV1 (10),
+            // RemoveStakeFullLimitV1 (11) and MoveStakeLimitV1 (37) removed: they priced
+            // through the pool. Trade on the order book.
 
             // Calling a contract does not authorize it to act as its caller.
             FunctionId::CallerAddStakeV1
@@ -757,45 +386,13 @@ where
             | FunctionId::CallerAddProxyV1
             | FunctionId::CallerRemoveProxyV1 => Err(DispatchError::BadOrigin),
 
-            FunctionId::RemoveStakeV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_remove_stake_v1(env, origin)
-            }
-            FunctionId::UnstakeAllV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_unstake_all_v1(env, origin)
-            }
             FunctionId::MoveStakeV1 => {
                 let origin = RawOrigin::Signed(env.caller());
                 Self::dispatch_move_stake_v1(env, origin)
             }
-            FunctionId::MoveStakeLimitV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_move_stake_limit_v1(env, origin)
-            }
             FunctionId::TransferStakeV1 => {
                 let origin = RawOrigin::Signed(env.caller());
                 Self::dispatch_transfer_stake_v1(env, origin)
-            }
-            FunctionId::SwapStakeV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_swap_stake_v1(env, origin)
-            }
-            FunctionId::AddStakeLimitV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_add_stake_limit_v1(env, origin)
-            }
-            FunctionId::RemoveStakeLimitV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_remove_stake_limit_v1(env, origin)
-            }
-            FunctionId::SwapStakeLimitV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_swap_stake_limit_v1(env, origin)
-            }
-            FunctionId::RemoveStakeFullLimitV1 => {
-                let origin = RawOrigin::Signed(env.caller());
-                Self::dispatch_remove_stake_full_limit_v1(env, origin)
             }
             FunctionId::SetColdkeyAutoStakeHotkeyV1 => {
                 let origin = RawOrigin::Signed(env.caller());
@@ -814,9 +411,10 @@ where
                     .read_as()
                     .map_err(|_| DispatchError::Other("Failed to decode input parameters"))?;
 
+                // Silt: the order book's price oracle (0 when the subnet has no market).
                 let current_alpha_price =
-                    <pallet_subtensor_swap::Pallet<T> as SwapHandler>::current_alpha_price(
-                        netuid.into(),
+                    <<T as pallet_subtensor::Config>::PriceOracle as AlphaPriceOracle>::alpha_price(
+                        netuid,
                     );
 
                 let price = current_alpha_price.saturating_mul(U64F64::from_num(1_000_000_000));
@@ -888,69 +486,8 @@ where
                         Ok(RetVal::Converging(error_code))
                     }
                 }
-            }
-            FunctionId::AddStakeRecycleV1 => {
-                let weight =
-                    <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                        .saturating_add(
-                            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::recycle_alpha(),
-                        );
-
-                env.charge_weight(weight)?;
-
-                let (hotkey, netuid, tao_amount): (T::AccountId, NetUid, TaoBalance) =
-                    env.read_as()?;
-
-                let call_result = pallet_subtensor::Pallet::<T>::do_add_stake_recycle(
-                    RawOrigin::Signed(env.caller()).into(),
-                    hotkey,
-                    netuid,
-                    tao_amount,
-                );
-
-                match call_result {
-                    Ok(alpha) => {
-                        env.write_output(&alpha.encode())
-                            .map_err(|_| DispatchError::Other("Failed to write output"))?;
-                        Ok(RetVal::Converging(Output::Success as u32))
-                    }
-                    Err(e) => {
-                        let error_code = Output::from(e) as u32;
-                        Ok(RetVal::Converging(error_code))
-                    }
-                }
-            }
-            FunctionId::AddStakeBurnV1 => {
-                let weight =
-                    <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::add_stake()
-                        .saturating_add(
-                            <<T as pallet_subtensor::Config>::WeightInfo as SubtensorWeightInfo>::burn_alpha(),
-                        );
-
-                env.charge_weight(weight)?;
-
-                let (hotkey, netuid, tao_amount): (T::AccountId, NetUid, TaoBalance) =
-                    env.read_as()?;
-
-                let call_result = pallet_subtensor::Pallet::<T>::do_add_stake_burn_permissionless(
-                    RawOrigin::Signed(env.caller()).into(),
-                    hotkey,
-                    netuid,
-                    tao_amount,
-                );
-
-                match call_result {
-                    Ok(alpha) => {
-                        env.write_output(&alpha.encode())
-                            .map_err(|_| DispatchError::Other("Failed to write output"))?;
-                        Ok(RetVal::Converging(Output::Success as u32))
-                    }
-                    Err(e) => {
-                        let error_code = Output::from(e) as u32;
-                        Ok(RetVal::Converging(error_code))
-                    }
-                }
-            }
+            } // Silt: phase-2 AddStakeRecycleV1 (18) and AddStakeBurnV1 (19) removed: they
+              // bought alpha through the pool.
         }
     }
 }

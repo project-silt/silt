@@ -24,7 +24,6 @@ subtensor-runtime-common.workspace = true
 subtensor-macros.workspace = true
 pallet-contracts.workspace = true
 pallet-subtensor.workspace = true
-pallet-subtensor-swap.workspace = true
 pallet-alpha-assets.workspace = true
 pallet-balances.workspace = true
 pallet-scheduler.workspace = true
@@ -33,7 +32,7 @@ pallet-timestamp.workspace = true
 pallet-subtensor-utility.workspace = true
 pallet-subtensor-proxy.workspace = true
 pallet-drand.workspace = true
-subtensor-swap-interface.workspace = true
+silt-market-interface.workspace = true
 num_enum.workspace = true
 substrate-fixed.workspace = true
 
@@ -60,7 +59,6 @@ std = [
 	"pallet-balances/std",
 	"pallet-contracts/std",
 	"pallet-subtensor/std",
-	"pallet-subtensor-swap/std",
 	"pallet-commitments/std",
 	"pallet-scheduler/std",
 	"pallet-preimage/std",
@@ -68,7 +66,7 @@ std = [
 	"pallet-subtensor-utility/std",
 	"pallet-subtensor-proxy/std",
 	"pallet-drand/std",
-	"subtensor-swap-interface/std",
+	"silt-market-interface/std",
 	"num_enum/std",
 	"substrate-fixed/std",
 ]
@@ -76,7 +74,6 @@ runtime-benchmarks = [
 	"frame-support/runtime-benchmarks",
 	"frame-system/runtime-benchmarks",
 	"pallet-subtensor/runtime-benchmarks",
-	"pallet-subtensor-swap/runtime-benchmarks",
 	"sp-runtime/runtime-benchmarks",
 	"pallet-balances/runtime-benchmarks",
 	"pallet-contracts/runtime-benchmarks",
@@ -88,5 +85,5 @@ runtime-benchmarks = [
 	"pallet-subtensor-utility/runtime-benchmarks",
 	"pallet-timestamp/runtime-benchmarks",
 	"subtensor-runtime-common/runtime-benchmarks",
-	"subtensor-swap-interface/runtime-benchmarks"
+	"silt-market-interface/runtime-benchmarks"
 ]
