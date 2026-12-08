@@ -17266,6 +17266,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sp-silt-consensus"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "parity-scale-codec",
+ "scale-info",
+ "serde",
+ "sp-api",
+ "sp-core",
+ "sp-inherents",
+ "sp-runtime",
+ "subtensor-hashed",
+]
+
+[[package]]
 name = "sp-staking"
 version = "39.0.0"
 source = "git+https://github.com/RaoFoundation/polkadot-sdk.git?rev=cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a#cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a"
