@@ -44,6 +44,22 @@ impl SetInfo {
         Some(Self { set_id, members, voters, threshold })
     }
 
+    /// Whether `seat` is one of the (at most 3) members that gossip the commit of `round`.
+    /// Every member finalizes at about the same moment; if all of them gossiped their own
+    /// commit, a 150-seat committee would send 150 certificates of ~340 KB each. Three
+    /// members spread a third of the committee apart send it; the gossip validator
+    /// forwards only the first commit that finalizes something new.
+    pub fn is_commit_sender(&self, seat: SeatId, round: u64) -> bool {
+        let k = self.members.len() as u64;
+        if k == 0 {
+            return false;
+        }
+        let Some(pos) = self.members.iter().position(|(s, _, _)| *s == seat) else { return false };
+        let pos = pos as u64;
+        let start = round % k;
+        (0..3u64).any(|i| (start + i * k.div_ceil(3)) % k == pos)
+    }
+
     pub fn key(&self, seat: SeatId) -> Option<&ConsensusKey> {
         self.members.iter().find(|(s, _, _)| *s == seat).map(|(_, _, k)| k)
     }
@@ -421,7 +437,8 @@ impl<C: ChainAccess, N: FinalityNetwork> voter::Environment<H256, Number> for En
         self.shared.metrics.finalized(number);
         // A commit that closes a committee change is gossiped at once, so observers and
         // lagging voters can hand off too; voters do not need the others.
-        if self.local.is_some() && (wants_commit || round % COMMIT_GOSSIP_EVERY_ROUNDS == 0) {
+        let sender = self.local.as_ref().is_some_and(|(seat, _)| self.set.is_commit_sender(*seat, round));
+        if sender && (wants_commit || round % COMMIT_GOSSIP_EVERY_ROUNDS == 0) {
             self.net.send_commit(cert);
         }
         if next_set != self.set.set_id {
@@ -460,5 +477,43 @@ impl<C: ChainAccess, N: FinalityNetwork> Environment<C, N> {
             first,
             second,
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sp_silt_consensus::{Signer, dev_seed};
+
+    fn set(k: u32) -> SetInfo {
+        let key = Signer::from_seed(dev_seed("//commit-sender")).public();
+        SetInfo::new(0, (0..k).map(|s| (s * 7, 0, key.clone())).collect()).unwrap()
+    }
+
+    #[test]
+    fn three_commit_senders_per_round_spread_over_the_committee() {
+        let s = set(150);
+        let mut times = vec![0u32; 150];
+        for round in 0..1_500u64 {
+            let senders: Vec<usize> =
+                (0..150).filter(|i| s.is_commit_sender((*i as u32) * 7, round)).collect();
+            assert_eq!(senders.len(), 3, "round {round}");
+            for i in senders {
+                times[i] += 1;
+            }
+        }
+        // Every member sends equally often (30 times in 1,500 rounds).
+        assert!(times.iter().all(|t| *t == 30));
+        assert!(!s.is_commit_sender(1, 0), "a non-member never sends");
+    }
+
+    #[test]
+    fn tiny_committees_always_have_a_sender() {
+        for k in 1..=4u32 {
+            let s = set(k);
+            for round in 0..20u64 {
+                assert!((0..k).any(|i| s.is_commit_sender(i * 7, round)), "k {k} round {round}");
+            }
+        }
     }
 }
