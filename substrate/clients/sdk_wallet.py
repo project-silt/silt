@@ -22,6 +22,9 @@ MAX_EXTRINSIC_BYTES = 1024 * 1024
 MAX_SDK_VERSION = 42
 PQ_SPEC_NAME = "silt-pq"
 PQ_SPEC_NAMES = (PQ_SPEC_NAME, "silt-scp-lab")
+# Mainnet silt-pq 46 is built with mainnet-scp-v45: the silt-scp-lab v45 feature set under the
+# mainnet spec name. List each mainnet SCP version explicitly; a new one must be checked first.
+SCP_PQ_VERSIONS = (46,)
 SCP_ROSTER_STORAGE = "0x3d30ea58d4dd7a2dcbceb236422523573d30ea58d4dd7a2dcbceb23642252357"
 
 
@@ -54,8 +57,16 @@ def supports_runtime(runtime, minimum=10):
     return runtime.get("specName") == (PQ_SPEC_NAME if version >= 32 else "silt-sdk")
 
 
+def is_scp_runtime(version):
+    """Private SCP lab runtimes, and the mainnet silt-pq runtimes that carry the same SCP rules."""
+    if not isinstance(version, dict):
+        return False
+    return (version.get("specName") == "silt-scp-lab"
+            or (version.get("specName") == PQ_SPEC_NAME and version.get("specVersion") in SCP_PQ_VERSIONS))
+
+
 def supports_bonded_reads(version):
-    return (isinstance(version, dict) and version.get("specName") == "silt-scp-lab"
+    return (is_scp_runtime(version)
             and version.get("specVersion") in (43, 44, 45, 46) and version.get("transactionVersion") == 1)
 
 
@@ -65,6 +76,8 @@ def supports_bonded_payment(version, action):
     if set(action) == {"Transfer"}:
         return True
     paid = action.get("Paid", {})
+    if set(action) == {"Paid"} and paid.get("fee") == "Native" and paid.get("call") == "BondScpParticipation":
+        return True
     return (set(action) == {"Paid"} and paid.get("fee") == "Native"
             and isinstance(paid.get("call"), dict) and set(paid["call"]) == {"Market"}
             and set(paid["call"]["Market"]) == {"Place"})
@@ -72,7 +85,7 @@ def supports_bonded_payment(version, action):
 
 def scp_wallet_state(chain, version, block, account):
     """Identify the activated rules and the account's choices at the same immutable block."""
-    if version.get("specName") != "silt-scp-lab":
+    if not is_scp_runtime(version):
         return dict(active=False, migrated=False, bonded_at=None, attendance_plan=False)
     if version["specVersion"] >= 41:
         from silt_cli_status import Scale
@@ -423,8 +436,10 @@ class Chain:
                 require(scp["migrated"] and name in ("UnbondSelf", "UnbondNomination", "Withdraw"),
                         "Native NPoS elections and automatic restaking are closed on SCP.")
         if raw_call == "BondScpParticipation":
-            require(scp["active"] and version["specVersion"] >= 41 and scp["bonded_at"] is None,
-                    "Participation requires an unenrolled account on active SCP v41.")
+            require(scp["bonded_at"] is None,
+                    f"This account already holds a permanent 10 SILT bond (since block {scp['bonded_at']}).")
+            require(scp["active"] and version["specVersion"] >= 41,
+                    "Bonding is not open on this chain yet. On mainnet it opens after block 300,000.")
         if isinstance(raw_call, dict) and isinstance(raw_call.get("RewardBuy"), dict):
             attendance = "ConfigureAttendance" in raw_call["RewardBuy"]
             require(attendance == scp["active"] and (not attendance or version["specVersion"] >= 41),

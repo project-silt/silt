@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 from sdk_wallet import (scp_wallet_state, DELEGATION_POOLS, MAX_RPC_RESPONSE_BYTES, blake2_concat, is_subnet_symbol,
-                        iter_storage_keys, local, normalize_hash, require, storage_values, supports_runtime)
+                        iter_storage_keys, is_scp_runtime, local, normalize_hash, require, storage_values, supports_runtime)
 from silt_cli_status import Scale, consensus, silt_amount
 
 # FRAME storage key: twox_128("Silt") ++ twox_128("Elected").
@@ -41,6 +41,8 @@ def _snapshot(chain):
         if not consensus(chain, best_block)["pos"]:
             height, block = best_height, best_block
     version = chain.call("state_getRuntimeVersion", block)
+    require(not is_scp_runtime(version),
+            "SILT staking and nominations are closed on this chain. Use siltcli status to see a seat bond.")
     require(supports_runtime(version),
             "unsupported Silt runtime for staking reads")
     return {"genesis": chain.genesis, "height": height, "block": block, "finalized": block == final_block,

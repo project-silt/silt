@@ -7,7 +7,7 @@ import sys
 import time
 from decimal import Decimal
 
-from sdk_wallet import scp_wallet_state, check_targets, is_subnet_symbol, local, require, supports_bonded_reads, supports_runtime, supports_sdk, uid_limits
+from sdk_wallet import is_scp_runtime, scp_wallet_state, check_targets, is_subnet_symbol, local, require, supports_bonded_reads, supports_runtime, supports_sdk, uid_limits
 
 BURN_TARGET = 65535
 READ_ONLY_WEIGHT_SETTINGS = ("max_weights_limit", "weights_rate_limit")
@@ -1238,7 +1238,7 @@ def run(args, chain, own=None, key=None, review=None):
         if op == "destination":
             return chain.query({"RewardDestination": dict(base, account=who)}, block)
         plan = chain.query({"RewardBuyPlan": {"account": who}}, block)
-        if plan and version["specName"] == "silt-scp-lab":
+        if plan and is_scp_runtime(version):
             scp = scp_wallet_state(chain, version, block, who)
             if scp["active"]:
                 return {**plan, "source": "attendance" if scp["attendance_plan"] else "legacy escrow only"}
