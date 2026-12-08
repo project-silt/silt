@@ -1,0 +1,1266 @@
+//! # Silt seats
+//!
+//! Permissionless, post-quantum consensus membership for Silt (DESIGN.md "Consensus").
+//!
+//! - Any account can permanently bond **10 SILT** for one seat (one per account; no cap on
+//!   the number of seats; no unbond).
+//! - A new seat proves it is online with check-ins over a probation period, then waits for
+//!   admission, which is capped per epoch (`max(E / 10, 4)`).
+//! - Eligible (`Active`) seats lead slots (**Silt slots**: one leader per 3-second slot,
+//!   drawn from a seed fixed one epoch ahead from the last finalized block; after Aura) and
+//!   are drawn each epoch into the finality committee (**Silt finality**, after GRANDPA).
+//! - Seats that miss led slots or committee votes become inactive until they check in.
+//! - Provable equivocation burns the bond and bans the seat's keys.
+//! - An offline emergency key may, only after a long finality stall, re-draw the committee
+//!   from recent block producers.
+//! - Each block's SILT subsidy plus all fees go to a pot, split equally among the seats
+//!   seen that epoch.
+//!
+//! The specification is `silt/PHASE3.md`. All signatures are ML-DSA-65.
+
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
+
+pub use pallet::*;
+
+mod draw;
+mod finality;
+mod rewards;
+pub mod types;
+pub mod weights;
+
+#[cfg(test)]
+mod mock;
+#[cfg(test)]
+mod tests;
+
+pub use rewards::RewardSink;
+pub use types::*;
+
+use alloc::vec::Vec;
+use codec::Encode;
+use frame_support::{
+    pallet_prelude::*,
+    traits::{
+        fungible::{Inspect, InspectHold, Mutate, MutateHold, Balanced},
+        tokens::{Fortitude, Precision, Preservation, Restriction},
+    },
+    PalletId,
+};
+use frame_system::pallet_prelude::*;
+use sp_core::H256;
+use sp_runtime::traits::{AccountIdConversion, Saturating, Zero};
+use sp_silt_consensus::{
+    self as primitives, BlockEquivocationProof, ConsensusKey, EmergencyRedraw,
+    FinalityCertificate, KeyGen, KeyHash, SeatId, SetId, Signature, VoteEquivocationProof,
+    context,
+};
+
+pub use weights::WeightInfo;
+
+const LOG_TARGET: &str = "runtime::silt-seats";
+
+/// Most committee members any set may have (the genesis `committee_size` is clamped to it).
+pub const MAX_COMMITTEE: u32 = 1_024;
+/// Bitmap bytes for [`MAX_COMMITTEE`] members.
+pub const MAX_COMMITTEE_BITMAP: u32 = MAX_COMMITTEE / 8;
+/// Admission cap: `max(E × ADMISSION_PERCENT / 100, MIN_ADMISSIONS_PER_EPOCH)`.
+pub const ADMISSION_PERCENT: u32 = 10;
+pub const MIN_ADMISSIONS_PER_EPOCH: u32 = 4;
+/// Queue pops (admissions, returns and stale skips) per block.
+pub const MAX_ADMISSIONS_PER_BLOCK: u32 = 64;
+pub const MAX_MISSED_LED_SLOTS: u8 = 3;
+pub const MAX_MISSED_VOTE_SETS: u8 = 2;
+pub const MAX_SKIPPED_SLOTS_COUNTED: u64 = 64;
+pub const FORCED_CHANGE_DELAY: u32 = 10;
+pub const PAYOUT_BATCH: u32 = 256;
+pub const COMMITTEE_HISTORY: u64 = 168;
+pub const KEY_ROTATION_COOLDOWN: u64 = 1;
+/// Certificates may prove blocks this far back (`BlockHashCount`).
+pub const MAX_CERT_AGE: u32 = 9_600;
+/// Pending payout epochs kept in the queue.
+pub const MAX_PAYOUT_QUEUE: u32 = 64;
+/// Transaction priority of check-ins.
+pub const CHECK_IN_PRIORITY: TransactionPriority = 1 << 20;
+/// Transaction priority of equivocation reports.
+pub const REPORT_PRIORITY: TransactionPriority = 1 << 40;
+
+pub type BalanceOf<T> =
+    <<T as Config>::Currency as Inspect<<T as frame_system::Config>::AccountId>>::Balance;
+pub type CommitteeOf = BoundedVec<(SeatId, KeyGen), ConstU32<MAX_COMMITTEE>>;
+
+/// Called when a seat's bond is burned, so other issuance counters can follow.
+pub trait OnSeatBurn<Balance> {
+    fn burned(amount: Balance);
+}
+impl<B> OnSeatBurn<B> for () {
+    fn burned(_: B) {}
+}
+
+#[frame_support::pallet]
+pub mod pallet {
+    use super::*;
+
+    #[pallet::pallet]
+    pub struct Pallet<T>(_);
+
+    #[pallet::config]
+    pub trait Config:
+        frame_system::Config<Hash = H256, RuntimeEvent: From<Event<Self>>>
+        + frame_system::offchain::CreateBare<Call<Self>>
+    {
+        /// SILT.
+        type Currency: Inspect<Self::AccountId>
+            + InspectHold<Self::AccountId, Reason = Self::RuntimeHoldReason>
+            + Mutate<Self::AccountId>
+            + MutateHold<Self::AccountId>
+            + Balanced<Self::AccountId>;
+        type RuntimeHoldReason: From<HoldReason>;
+        /// The bond of one seat (10 SILT).
+        #[pallet::constant]
+        type SeatBond: Get<BalanceOf<Self>>;
+        /// Slot duration in milliseconds (3,000).
+        #[pallet::constant]
+        type SlotDuration: Get<u64>;
+        /// Burned bonds are reported here.
+        type OnBurn: OnSeatBurn<BalanceOf<Self>>;
+        type WeightInfo: WeightInfo;
+    }
+
+    #[pallet::composite_enum]
+    pub enum HoldReason {
+        /// The permanent 10-SILT seat bond.
+        SeatBond,
+    }
+
+    /// The reward pot account.
+    pub const POT_ID: PalletId = PalletId(*b"silt/sts");
+
+    // ---------------------------------------------------------------- storage: seats
+
+    #[pallet::storage]
+    pub type Params<T> = StorageValue<_, types::SeatParams, ValueQuery>;
+
+    #[pallet::storage]
+    pub type NextSeatId<T> = StorageValue<_, SeatId, ValueQuery>;
+
+    #[pallet::storage]
+    pub type Seats<T: Config> = StorageMap<_, Twox64Concat, SeatId, Seat<T::AccountId>>;
+
+    #[pallet::storage]
+    pub type SeatOf<T: Config> = StorageMap<_, Blake2_128Concat, T::AccountId, SeatId>;
+
+    #[pallet::storage]
+    pub type SeatKeys<T> =
+        StorageDoubleMap<_, Twox64Concat, SeatId, Twox64Concat, KeyGen, ConsensusKey>;
+
+    #[pallet::storage]
+    pub type KeyOwner<T> = StorageMap<_, Identity, KeyHash, SeatId>;
+
+    #[pallet::storage]
+    pub type BannedKeys<T> = StorageMap<_, Identity, KeyHash, ()>;
+
+    #[pallet::storage]
+    pub type LastCheckInWindow<T> = StorageMap<_, Twox64Concat, SeatId, u32>;
+
+    #[pallet::storage]
+    pub type PendingRotation<T> = StorageMap<_, Twox64Concat, SeatId, ()>;
+
+    #[pallet::storage]
+    pub type LastRotationEpoch<T> = StorageMap<_, Twox64Concat, SeatId, u64>;
+
+    #[pallet::storage]
+    pub type EligibleCount<T> = StorageValue<_, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type Eligible<T> = StorageMap<_, Twox64Concat, u32, SeatId>;
+
+    #[pallet::storage]
+    pub type ReadyHead<T> = StorageValue<_, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type ReadyTail<T> = StorageValue<_, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type ReadyQueue<T> = StorageMap<_, Twox64Concat, u32, SeatId>;
+
+    #[pallet::storage]
+    pub type AdmittedThisEpoch<T> = StorageValue<_, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type AdmissionCap<T> = StorageValue<_, u32, ValueQuery>;
+
+    /// Admissions of this epoch's batch are still running (more than one block's worth).
+    #[pallet::storage]
+    pub type AdmissionsOpen<T> = StorageValue<_, bool, ValueQuery>;
+
+    // ---------------------------------------------------------------- storage: clock
+
+    /// Slot of block #1.
+    #[pallet::storage]
+    pub type GenesisSlot<T> = StorageValue<_, u64>;
+
+    /// Genesis hash, written in block #1.
+    #[pallet::storage]
+    pub type GenesisHash<T> = StorageValue<_, H256, ValueQuery>;
+
+    #[pallet::storage]
+    pub type CurrentSlot<T> = StorageValue<_, u64, ValueQuery>;
+
+    #[pallet::storage]
+    pub type CurrentEpoch<T> = StorageValue<_, u64, ValueQuery>;
+
+    #[pallet::storage]
+    pub type EpochSeeds<T> = StorageMap<_, Twox64Concat, u64, [u8; 32]>;
+
+    /// The author seat of the current block (from the pre-digest).
+    #[pallet::storage]
+    pub type CurrentAuthor<T> = StorageValue<_, SeatId>;
+
+    // ---------------------------------------------------------------- storage: finality
+
+    #[pallet::storage]
+    pub type CurrentSetId<T> = StorageValue<_, SetId, ValueQuery>;
+
+    #[pallet::storage]
+    pub type Committee<T> = StorageMap<_, Twox64Concat, SetId, CommitteeOf>;
+
+    #[pallet::storage]
+    pub type PendingChange<T> = StorageValue<_, (SetId, u32)>;
+
+    #[pallet::storage]
+    pub type PendingForced<T> = StorageValue<_, (SetId, u32, (u32, H256))>;
+
+    #[pallet::storage]
+    pub type LastForced<T> = StorageValue<_, (SetId, u32, (u32, H256))>;
+
+    #[pallet::storage]
+    pub type SetParticipation<T> =
+        StorageMap<_, Twox64Concat, SetId, BoundedVec<u8, ConstU32<MAX_COMMITTEE_BITMAP>>>;
+
+    #[pallet::storage]
+    pub type SetCertCount<T> = StorageMap<_, Twox64Concat, SetId, u32, ValueQuery>;
+
+    /// The last finalized block proven on chain: (number, hash, slot).
+    #[pallet::storage]
+    pub type LastNoted<T> = StorageValue<_, (u32, H256, u64), ValueQuery>;
+
+    #[pallet::storage]
+    pub type LastProduced<T> = StorageMap<_, Twox64Concat, SeatId, u64>;
+
+    // ---------------------------------------------------------------- storage: rewards
+
+    #[pallet::storage]
+    pub type LastSeenEpoch<T> = StorageMap<_, Twox64Concat, SeatId, u64>;
+
+    #[pallet::storage]
+    pub type EpochActive<T> = StorageDoubleMap<_, Twox64Concat, u64, Twox64Concat, u32, SeatId>;
+
+    #[pallet::storage]
+    pub type EpochActiveCount<T> = StorageMap<_, Twox64Concat, u64, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type EpochPot<T: Config> = StorageMap<_, Twox64Concat, u64, BalanceOf<T>, ValueQuery>;
+
+    /// Epochs waiting for payout, oldest first.
+    #[pallet::storage]
+    pub type PayoutQueue<T> = StorageValue<_, BoundedVec<u64, ConstU32<MAX_PAYOUT_QUEUE>>, ValueQuery>;
+
+    /// Payout in progress: (epoch, next index, per seat).
+    #[pallet::storage]
+    pub type PayoutCursor<T: Config> = StorageValue<_, (u64, u32, BalanceOf<T>)>;
+
+    /// Everything routed into the pot (subsidy plus fees).
+    #[pallet::storage]
+    pub type TotalRouted<T: Config> = StorageValue<_, BalanceOf<T>, ValueQuery>;
+
+    /// Everything paid out of the pot.
+    #[pallet::storage]
+    pub type TotalPaid<T: Config> = StorageValue<_, BalanceOf<T>, ValueQuery>;
+
+    // ---------------------------------------------------------------- storage: emergency
+
+    #[pallet::storage]
+    pub type EmergencyKey<T> = StorageValue<_, ConsensusKey>;
+
+    #[pallet::storage]
+    pub type EmergencyNonce<T> = StorageValue<_, u32, ValueQuery>;
+
+    #[pallet::storage]
+    pub type LastEmergencySlot<T> = StorageValue<_, u64, ValueQuery>;
+
+    // ---------------------------------------------------------------- genesis
+
+    #[derive(Clone, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct GenesisSeat<AccountId> {
+        pub owner: AccountId,
+        #[serde(with = "sp_core::bytes")]
+        pub key: Vec<u8>,
+    }
+
+    #[pallet::genesis_config]
+    #[derive(frame_support::DefaultNoBound)]
+    pub struct GenesisConfig<T: Config> {
+        pub epoch_length: u64,
+        pub check_in_window: u64,
+        pub probation_windows: u8,
+        pub committee_size: u32,
+        pub cert_note_interval: u32,
+        pub round_period_ms: u64,
+        pub emergency_stall_slots: u64,
+        pub recent_producer_window: u64,
+        #[serde(with = "sp_core::bytes")]
+        pub emergency_key: Vec<u8>,
+        pub initial_seats: Vec<GenesisSeat<T::AccountId>>,
+    }
+
+    #[pallet::genesis_build]
+    impl<T: Config> BuildGenesisConfig for GenesisConfig<T> {
+        fn build(&self) {
+            Pallet::<T>::build_genesis(self);
+        }
+    }
+
+    // ---------------------------------------------------------------- events, errors
+
+    #[pallet::event]
+    #[pallet::generate_deposit(pub(super) fn deposit_event)]
+    pub enum Event<T: Config> {
+        SeatBonded { seat: SeatId, owner: T::AccountId, key_hash: KeyHash },
+        CheckedIn { seat: SeatId, window: u32 },
+        SeatReady { seat: SeatId },
+        SeatAdmitted { seat: SeatId, epoch: u64 },
+        SeatReturnedToProbation { seat: SeatId },
+        SeatInactive { seat: SeatId, reason: InactiveReason },
+        SeatKeyRotated { seat: SeatId, key_gen: KeyGen, key_hash: KeyHash },
+        CommitteeDrawn { set_id: SetId, size: u32 },
+        CommitteeEnacted { set_id: SetId },
+        FinalityNoted { number: u32, hash: H256, set_id: SetId, signers: u32 },
+        SeatSlashed { seat: SeatId, owner: T::AccountId, kind: EquivocationKind, burned: BalanceOf<T> },
+        EmergencyRedraw { set_id: SetId, nonce: u32, size: u32 },
+        EpochRewarded { epoch: u64, seats: u32, per_seat: BalanceOf<T>, dust: BalanceOf<T> },
+    }
+
+    #[pallet::error]
+    pub enum Error<T> {
+        AlreadyHasSeat,
+        BadKeyScheme,
+        BadKeyLength,
+        KeyInUse,
+        KeyBanned,
+        BadProofOfPossession,
+        InsufficientBalance,
+        SeatNotFound,
+        SeatSlashed,
+        StaleKey,
+        WrongWindow,
+        AlreadyCheckedIn,
+        BadSignature,
+        NotSeatOwner,
+        RotationPending,
+        RotationCooldown,
+        TooManyKeyGens,
+        CertWrongSet,
+        CertNotAncestor,
+        CertTooOld,
+        CertNotNewer,
+        CertNonMember,
+        CertDuplicateSigner,
+        CertBadSignature,
+        CertBelowThreshold,
+        InvalidProof,
+        AlreadySlashed,
+        UnknownSet,
+        NotStalled,
+        BadNonce,
+        StaleFinalized,
+        BadEmergencySignature,
+        NoEmergencyKey,
+        NoRecentProducers,
+    }
+
+    // ---------------------------------------------------------------- hooks
+
+    #[pallet::hooks]
+    impl<T: Config> Hooks<BlockNumberFor<T>> for Pallet<T> {
+        fn on_initialize(n: BlockNumberFor<T>) -> Weight {
+            Self::on_block(Self::block_number_u32(n))
+        }
+    }
+
+    // ---------------------------------------------------------------- calls
+
+    #[pallet::call]
+    impl<T: Config> Pallet<T> {
+        /// Bond exactly `SeatBond` (10 SILT) for one permanent seat with consensus key
+        /// `key`. `pop` is the key's signature over `("silt/seat-pop/v1", GenesisHash,
+        /// caller, KeyHash)`.
+        #[pallet::call_index(0)]
+        #[pallet::weight(T::WeightInfo::bond_seat())]
+        pub fn bond_seat(origin: OriginFor<T>, key: ConsensusKey, pop: Signature) -> DispatchResult {
+            let who = ensure_signed(origin)?;
+            if let Some(seat) = SeatOf::<T>::get(&who) {
+                if Seats::<T>::get(seat).is_some_and(|s| !s.status.is_slashed()) {
+                    return Err(Error::<T>::AlreadyHasSeat.into());
+                }
+            }
+            let key_hash = Self::check_new_key(&who, &key, &pop)?;
+            T::Currency::hold(&HoldReason::SeatBond.into(), &who, T::SeatBond::get())
+                .map_err(|_| Error::<T>::InsufficientBalance)?;
+            let seat = Self::create_seat(who.clone(), key, Self::now(), SeatStatus::Probation {
+                streak: 0,
+                last_window: None,
+            });
+            Self::deposit_event(Event::SeatBonded { seat, owner: who, key_hash });
+            Ok(())
+        }
+
+        /// Prove the seat's node is online in `window` (unsigned, from the node).
+        #[pallet::call_index(1)]
+        #[pallet::weight(T::WeightInfo::check_in())]
+        pub fn check_in(
+            origin: OriginFor<T>,
+            seat: SeatId,
+            window: u32,
+            key_gen: KeyGen,
+            signature: Signature,
+        ) -> DispatchResult {
+            ensure_none(origin)?;
+            Self::validate_check_in(seat, window, key_gen, &signature)?;
+            Self::apply_check_in(seat, window);
+            Ok(())
+        }
+
+        /// Rotate the seat's consensus key; the new key takes effect next epoch.
+        #[pallet::call_index(2)]
+        #[pallet::weight(T::WeightInfo::rotate_seat_key())]
+        pub fn rotate_seat_key(origin: OriginFor<T>, key: ConsensusKey, pop: Signature) -> DispatchResult {
+            let who = ensure_signed(origin)?;
+            let seat_id = SeatOf::<T>::get(&who).ok_or(Error::<T>::SeatNotFound)?;
+            let mut seat = Seats::<T>::get(seat_id).ok_or(Error::<T>::SeatNotFound)?;
+            ensure!(!seat.status.is_slashed(), Error::<T>::SeatSlashed);
+            ensure!(seat.pending_key_gen.is_none(), Error::<T>::RotationPending);
+            let epoch = CurrentEpoch::<T>::get();
+            if let Some(last) = LastRotationEpoch::<T>::get(seat_id) {
+                ensure!(
+                    epoch >= last.saturating_add(KEY_ROTATION_COOLDOWN),
+                    Error::<T>::RotationCooldown
+                );
+            }
+            let next_gen = seat.key_gen.checked_add(1).ok_or(Error::<T>::TooManyKeyGens)?;
+            let key_hash = Self::check_new_key(&who, &key, &pop)?;
+            SeatKeys::<T>::insert(seat_id, next_gen, key);
+            KeyOwner::<T>::insert(key_hash, seat_id);
+            seat.pending_key_gen = Some((next_gen, epoch.saturating_add(1)));
+            Seats::<T>::insert(seat_id, seat);
+            PendingRotation::<T>::insert(seat_id, ());
+            Self::deposit_event(Event::SeatKeyRotated { seat: seat_id, key_gen: next_gen, key_hash });
+            Ok(())
+        }
+
+        /// Prove a finalized block on chain (inherent).
+        #[pallet::call_index(3)]
+        #[pallet::weight((T::WeightInfo::note_finality(cert.precommits.len() as u32), DispatchClass::Mandatory))]
+        pub fn note_finality(origin: OriginFor<T>, cert: FinalityCertificate) -> DispatchResult {
+            ensure_none(origin)?;
+            let signers = Self::check_certificate(&cert)?;
+            Self::apply_certificate(&cert, &signers);
+            Ok(())
+        }
+
+        /// Report two blocks sealed by one seat for one slot (unsigned).
+        #[pallet::call_index(4)]
+        #[pallet::weight(T::WeightInfo::report_equivocation())]
+        pub fn report_block_equivocation(
+            origin: OriginFor<T>,
+            proof: alloc::boxed::Box<BlockEquivocationProof<HeaderFor<T>>>,
+        ) -> DispatchResult {
+            ensure_none(origin)?;
+            let seat = Self::check_block_equivocation(&proof)?;
+            Self::slash(seat, EquivocationKind::Block);
+            Ok(())
+        }
+
+        /// Report two conflicting finality votes by one committee member (unsigned).
+        #[pallet::call_index(5)]
+        #[pallet::weight(T::WeightInfo::report_equivocation())]
+        pub fn report_vote_equivocation(
+            origin: OriginFor<T>,
+            proof: alloc::boxed::Box<VoteEquivocationProof>,
+        ) -> DispatchResult {
+            ensure_none(origin)?;
+            let seat = Self::check_vote_equivocation(&proof)?;
+            Self::slash(seat, EquivocationKind::Vote);
+            Ok(())
+        }
+
+        /// Emergency re-draw of the committee from recent producers, signed by the offline
+        /// emergency key, accepted only when finality has stalled (unsigned).
+        #[pallet::call_index(6)]
+        #[pallet::weight(T::WeightInfo::emergency_redraw())]
+        pub fn emergency_redraw(
+            origin: OriginFor<T>,
+            msg: EmergencyRedraw,
+            signature: Signature,
+        ) -> DispatchResult {
+            ensure_none(origin)?;
+            Self::check_emergency(&msg, &signature)?;
+            Self::apply_emergency(&msg)?;
+            Ok(())
+        }
+    }
+
+    // ---------------------------------------------------------------- unsigned
+
+    #[pallet::validate_unsigned]
+    impl<T: Config> ValidateUnsigned for Pallet<T> {
+        type Call = Call<T>;
+
+        fn validate_unsigned(_source: TransactionSource, call: &Self::Call) -> TransactionValidity {
+            match call {
+                Call::check_in { seat, window, key_gen, signature } => {
+                    Self::validate_check_in(*seat, *window, *key_gen, signature)
+                        .map_err(|_| InvalidTransaction::BadProof)?;
+                    let longevity = Self::slots_left_in_window(*window).saturating_add(1);
+                    ValidTransaction::with_tag_prefix("silt/check-in")
+                        .priority(CHECK_IN_PRIORITY)
+                        .and_provides((seat, window))
+                        .longevity(longevity)
+                        .propagate(true)
+                        .build()
+                }
+                Call::report_block_equivocation { proof } => {
+                    let seat = Self::check_block_equivocation(proof)
+                        .map_err(|_| InvalidTransaction::BadProof)?;
+                    ValidTransaction::with_tag_prefix("silt/equivocation")
+                        .priority(REPORT_PRIORITY)
+                        .and_provides(seat)
+                        .longevity(64)
+                        .propagate(true)
+                        .build()
+                }
+                Call::report_vote_equivocation { proof } => {
+                    let seat = Self::check_vote_equivocation(proof)
+                        .map_err(|_| InvalidTransaction::BadProof)?;
+                    ValidTransaction::with_tag_prefix("silt/equivocation")
+                        .priority(REPORT_PRIORITY)
+                        .and_provides(seat)
+                        .longevity(64)
+                        .propagate(true)
+                        .build()
+                }
+                Call::emergency_redraw { msg, signature } => {
+                    Self::check_emergency(msg, signature).map_err(|_| InvalidTransaction::BadProof)?;
+                    ValidTransaction::with_tag_prefix("silt/emergency")
+                        .priority(TransactionPriority::MAX)
+                        .and_provides(msg.nonce)
+                        .longevity(64)
+                        .propagate(true)
+                        .build()
+                }
+                _ => InvalidTransaction::Call.into(),
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- inherent
+
+    #[pallet::inherent]
+    impl<T: Config> ProvideInherent for Pallet<T> {
+        type Call = Call<T>;
+        type Error = primitives::InherentError;
+        const INHERENT_IDENTIFIER: InherentIdentifier = primitives::INHERENT_IDENTIFIER;
+
+        fn create_inherent(data: &InherentData) -> Option<Self::Call> {
+            let cert: FinalityCertificate = data
+                .get_data(&primitives::INHERENT_IDENTIFIER)
+                .ok()
+                .flatten()?;
+            // Only include a certificate that will dispatch: a failing mandatory inherent
+            // would make the block unbuildable.
+            match Self::check_certificate(&cert) {
+                Ok(_) => Some(Call::note_finality { cert }),
+                Err(e) => {
+                    log::debug!(target: LOG_TARGET, "skipping finality certificate: {e:?}");
+                    None
+                }
+            }
+        }
+
+        fn is_inherent(call: &Self::Call) -> bool {
+            matches!(call, Call::note_finality { .. })
+        }
+    }
+}
+
+impl<T: Config> Pallet<T> {
+    // ---------------------------------------------------------------- helpers
+
+    pub(crate) fn block_number_u32(n: BlockNumberFor<T>) -> u32 {
+        sp_runtime::traits::UniqueSaturatedInto::<u32>::unique_saturated_into(n)
+    }
+
+    pub(crate) fn now() -> u32 {
+        Self::block_number_u32(frame_system::Pallet::<T>::block_number())
+    }
+
+    pub fn pot_account() -> T::AccountId {
+        POT_ID.into_account_truncating()
+    }
+
+    pub fn params() -> types::SeatParams {
+        Params::<T>::get()
+    }
+
+    /// Epoch of a slot. Before block #1 everything is epoch 0.
+    pub fn epoch_of(slot: u64) -> u64 {
+        let p = Self::params();
+        match GenesisSlot::<T>::get() {
+            Some(g) => slot.saturating_sub(g) / p.epoch_length.max(1),
+            None => 0,
+        }
+    }
+
+    /// Check-in window of a slot.
+    pub fn window_of(slot: u64) -> u32 {
+        let p = Self::params();
+        let g = GenesisSlot::<T>::get().unwrap_or(slot);
+        let w = slot.saturating_sub(g) / p.check_in_window.max(1);
+        u32::try_from(w).unwrap_or(u32::MAX)
+    }
+
+    fn slots_left_in_window(window: u32) -> u64 {
+        let p = Self::params();
+        let g = GenesisSlot::<T>::get().unwrap_or_default();
+        let end = g.saturating_add(u64::from(window).saturating_add(1).saturating_mul(p.check_in_window));
+        end.saturating_sub(CurrentSlot::<T>::get())
+    }
+
+    /// Validate a new consensus key and its proof of possession. Returns its hash.
+    fn check_new_key(who: &T::AccountId, key: &ConsensusKey, pop: &Signature) -> Result<KeyHash, DispatchError> {
+        ensure!(key.scheme == primitives::SCHEME_MLDSA65, Error::<T>::BadKeyScheme);
+        ensure!(key.public.len() == primitives::PUBLIC_KEY_LEN, Error::<T>::BadKeyLength);
+        let key_hash = key.key_hash();
+        ensure!(!BannedKeys::<T>::contains_key(key_hash), Error::<T>::KeyBanned);
+        ensure!(!KeyOwner::<T>::contains_key(key_hash), Error::<T>::KeyInUse);
+        let payload = primitives::pop_payload(&GenesisHash::<T>::get(), who, &key_hash);
+        ensure!(key.verify(context::SEAT_POP, &payload, pop), Error::<T>::BadProofOfPossession);
+        Ok(key_hash)
+    }
+
+    fn create_seat(owner: T::AccountId, key: ConsensusKey, at: u32, status: SeatStatus) -> SeatId {
+        let seat = NextSeatId::<T>::get();
+        NextSeatId::<T>::put(seat.saturating_add(1));
+        let key_hash = key.key_hash();
+        SeatKeys::<T>::insert(seat, 0, key);
+        KeyOwner::<T>::insert(key_hash, seat);
+        SeatOf::<T>::insert(&owner, seat);
+        Seats::<T>::insert(
+            seat,
+            Seat {
+                owner,
+                key_gen: 0,
+                pending_key_gen: None,
+                status,
+                bonded_at: at,
+                missed_led_slots: 0,
+                missed_vote_sets: 0,
+            },
+        );
+        seat
+    }
+
+    fn build_genesis(cfg: &GenesisConfig<T>) {
+        let defaults = types::SeatParams::default();
+        let pick = |v: u64, d: u64| if v == 0 { d } else { v };
+        let params = types::SeatParams {
+            epoch_length: pick(cfg.epoch_length, defaults.epoch_length),
+            check_in_window: pick(cfg.check_in_window, defaults.check_in_window),
+            probation_windows: if cfg.probation_windows == 0 { defaults.probation_windows } else { cfg.probation_windows },
+            committee_size: (if cfg.committee_size == 0 { defaults.committee_size } else { cfg.committee_size }).min(MAX_COMMITTEE),
+            cert_note_interval: if cfg.cert_note_interval == 0 { defaults.cert_note_interval } else { cfg.cert_note_interval },
+            round_period_ms: pick(cfg.round_period_ms, defaults.round_period_ms),
+            emergency_stall_slots: pick(cfg.emergency_stall_slots, defaults.emergency_stall_slots),
+            recent_producer_window: pick(cfg.recent_producer_window, defaults.recent_producer_window),
+        };
+        Params::<T>::put(params);
+        if cfg.initial_seats.is_empty() {
+            // The generated mock genesis test builds an empty config; real chains must not.
+            if cfg!(test) {
+                return;
+            }
+            panic!("silt seats: genesis needs at least one initial seat");
+        }
+        if !cfg.emergency_key.is_empty() {
+            let key = ConsensusKey::mldsa65_from_slice(&cfg.emergency_key)
+                .expect("emergency key must be 1,952 bytes (ML-DSA-65)");
+            EmergencyKey::<T>::put(key);
+        }
+        // The pot holds the existential deposit forever.
+        let pot = Self::pot_account();
+        let ed = T::Currency::minimum_balance();
+        if T::Currency::balance(&pot).is_zero() {
+            let _ = T::Currency::mint_into(&pot, ed);
+        }
+        for s in &cfg.initial_seats {
+            let key = ConsensusKey::mldsa65_from_slice(&s.key).expect("seat key must be 1,952 bytes");
+            assert!(!KeyOwner::<T>::contains_key(key.key_hash()), "duplicate genesis seat key");
+            assert!(!SeatOf::<T>::contains_key(&s.owner), "one genesis seat per account");
+            T::Currency::hold(&HoldReason::SeatBond.into(), &s.owner, T::SeatBond::get())
+                .expect("genesis seat owner must hold at least the seat bond plus ED");
+            let position = EligibleCount::<T>::get();
+            let seat = Self::create_seat(s.owner.clone(), key, 0, SeatStatus::Active { position });
+            Eligible::<T>::insert(position, seat);
+            EligibleCount::<T>::put(position.saturating_add(1));
+        }
+        EpochSeeds::<T>::insert(0, Self::epoch_seed(0, &H256::zero()));
+        let members = Self::draw_committee(EligibleCount::<T>::get(), &Self::committee_seed(0, 0));
+        Committee::<T>::insert(0, members);
+        CurrentSetId::<T>::put(0);
+    }
+
+    /// Mark a seat as seen (active) in `epoch`, for rewards.
+    pub(crate) fn mark_seen(seat: SeatId, epoch: u64) {
+        if LastSeenEpoch::<T>::get(seat) == Some(epoch) {
+            return;
+        }
+        if Seats::<T>::get(seat).is_none_or(|s| s.status.is_slashed()) {
+            return;
+        }
+        LastSeenEpoch::<T>::insert(seat, epoch);
+        let idx = EpochActiveCount::<T>::get(epoch);
+        EpochActive::<T>::insert(epoch, idx, seat);
+        EpochActiveCount::<T>::insert(epoch, idx.saturating_add(1));
+    }
+
+    // ---------------------------------------------------------------- check-ins
+
+    pub(crate) fn validate_check_in(
+        seat_id: SeatId,
+        window: u32,
+        key_gen: KeyGen,
+        signature: &Signature,
+    ) -> Result<(), Error<T>> {
+        let seat = Seats::<T>::get(seat_id).ok_or(Error::<T>::SeatNotFound)?;
+        ensure!(!seat.status.is_slashed(), Error::<T>::SeatSlashed);
+        ensure!(seat.key_gen == key_gen, Error::<T>::StaleKey);
+        let now = Self::window_of(CurrentSlot::<T>::get());
+        ensure!(window == now || window == now.saturating_add(1), Error::<T>::WrongWindow);
+        if let Some(last) = LastCheckInWindow::<T>::get(seat_id) {
+            ensure!(window > last, Error::<T>::AlreadyCheckedIn);
+        }
+        let key = SeatKeys::<T>::get(seat_id, key_gen).ok_or(Error::<T>::StaleKey)?;
+        let payload = primitives::check_in_payload(&GenesisHash::<T>::get(), seat_id, window, key_gen);
+        ensure!(key.verify(context::CHECK_IN, &payload, signature), Error::<T>::BadSignature);
+        Ok(())
+    }
+
+    pub(crate) fn apply_check_in(seat_id: SeatId, window: u32) {
+        let Some(mut seat) = Seats::<T>::get(seat_id) else { return };
+        LastCheckInWindow::<T>::insert(seat_id, window);
+        Self::mark_seen(seat_id, CurrentEpoch::<T>::get());
+        Self::deposit_event(Event::CheckedIn { seat: seat_id, window });
+        let p = Self::params();
+        match seat.status {
+            SeatStatus::Probation { streak, last_window } => {
+                let streak = if last_window.is_some() && last_window == window.checked_sub(1) {
+                    streak.saturating_add(1)
+                } else {
+                    1
+                };
+                if streak >= p.probation_windows {
+                    seat.status = Self::enqueue(seat_id);
+                } else {
+                    seat.status = SeatStatus::Probation { streak, last_window: Some(window) };
+                }
+            }
+            SeatStatus::Inactive { .. } => {
+                seat.status = Self::enqueue(seat_id);
+            }
+            _ => {}
+        }
+        Seats::<T>::insert(seat_id, seat);
+    }
+
+    fn enqueue(seat: SeatId) -> SeatStatus {
+        let tail = ReadyTail::<T>::get();
+        ReadyQueue::<T>::insert(tail, seat);
+        ReadyTail::<T>::put(tail.saturating_add(1));
+        Self::deposit_event(Event::SeatReady { seat });
+        SeatStatus::Ready { queued_at: tail }
+    }
+
+    /// `max(E / 10, 4)`.
+    pub fn admission_cap(eligible: u32) -> u32 {
+        (eligible.saturating_mul(ADMISSION_PERCENT) / 100).max(MIN_ADMISSIONS_PER_EPOCH)
+    }
+
+    /// Admit queued seats, at most `MAX_ADMISSIONS_PER_BLOCK` pops per block and
+    /// `AdmissionCap` admissions per epoch.
+    fn process_admissions() -> Weight {
+        if !AdmissionsOpen::<T>::get() {
+            return T::DbWeight::get().reads(1);
+        }
+        let cap = AdmissionCap::<T>::get();
+        let mut admitted = AdmittedThisEpoch::<T>::get();
+        let mut head = ReadyHead::<T>::get();
+        let tail = ReadyTail::<T>::get();
+        let mut pops = 0u32;
+        let epoch = CurrentEpoch::<T>::get();
+        let now_window = Self::window_of(CurrentSlot::<T>::get());
+        while admitted < cap && head < tail && pops < MAX_ADMISSIONS_PER_BLOCK {
+            let idx = head;
+            head = head.saturating_add(1);
+            pops = pops.saturating_add(1);
+            let Some(seat_id) = ReadyQueue::<T>::take(idx) else { continue };
+            let Some(mut seat) = Seats::<T>::get(seat_id) else { continue };
+            if seat.status != (SeatStatus::Ready { queued_at: idx }) {
+                continue; // stale
+            }
+            let last = LastCheckInWindow::<T>::get(seat_id).unwrap_or(0);
+            if last < now_window.saturating_sub(2) {
+                seat.status = SeatStatus::Probation { streak: 0, last_window: None };
+                Seats::<T>::insert(seat_id, seat);
+                Self::deposit_event(Event::SeatReturnedToProbation { seat: seat_id });
+                continue;
+            }
+            let position = EligibleCount::<T>::get();
+            Eligible::<T>::insert(position, seat_id);
+            EligibleCount::<T>::put(position.saturating_add(1));
+            seat.status = SeatStatus::Active { position };
+            seat.missed_led_slots = 0;
+            seat.missed_vote_sets = 0;
+            Seats::<T>::insert(seat_id, seat);
+            admitted = admitted.saturating_add(1);
+            Self::deposit_event(Event::SeatAdmitted { seat: seat_id, epoch });
+        }
+        ReadyHead::<T>::put(head);
+        AdmittedThisEpoch::<T>::put(admitted);
+        // Only a full block of pops carries the batch into the next block.
+        if pops < MAX_ADMISSIONS_PER_BLOCK || admitted >= cap || head >= tail {
+            AdmissionsOpen::<T>::put(false);
+        }
+        T::DbWeight::get().reads_writes(u64::from(pops).saturating_mul(4).saturating_add(4), u64::from(pops).saturating_mul(4).saturating_add(2))
+    }
+
+    /// Remove an active seat from the eligible array (swap-remove).
+    pub(crate) fn remove_eligible(seat_id: SeatId, position: u32) {
+        let count = EligibleCount::<T>::get();
+        if count == 0 {
+            return;
+        }
+        let last = count.saturating_sub(1);
+        if position != last {
+            if let Some(moved) = Eligible::<T>::get(last) {
+                Eligible::<T>::insert(position, moved);
+                Seats::<T>::mutate(moved, |s| {
+                    if let Some(s) = s {
+                        s.status = SeatStatus::Active { position };
+                    }
+                });
+            }
+        }
+        Eligible::<T>::remove(last);
+        EligibleCount::<T>::put(last);
+        let _ = seat_id;
+    }
+
+    /// Make an active seat inactive (never the last eligible seat).
+    pub(crate) fn deactivate(seat_id: SeatId, reason: InactiveReason) -> bool {
+        let Some(mut seat) = Seats::<T>::get(seat_id) else { return false };
+        let SeatStatus::Active { position } = seat.status else { return false };
+        if EligibleCount::<T>::get() <= 1 {
+            return false;
+        }
+        Self::remove_eligible(seat_id, position);
+        seat.status = SeatStatus::Inactive { since_epoch: CurrentEpoch::<T>::get() };
+        seat.missed_led_slots = 0;
+        seat.missed_vote_sets = 0;
+        Seats::<T>::insert(seat_id, seat);
+        Self::deposit_event(Event::SeatInactive { seat: seat_id, reason });
+        true
+    }
+
+    // ---------------------------------------------------------------- per-block
+
+    fn on_block(n: u32) -> Weight {
+        let db = T::DbWeight::get();
+        let mut weight = db.reads(2);
+        let digest = frame_system::Pallet::<T>::digest();
+        let Some(pre) = primitives::find_pre_digest(digest.logs()) else {
+            // No Silt slot digest (tests, benchmarks). Rewards still flow.
+            CurrentAuthor::<T>::kill();
+            return weight.saturating_add(Self::process_payouts());
+        };
+        let parent_slot = CurrentSlot::<T>::get();
+        let first_block = GenesisSlot::<T>::get().is_none();
+        if !first_block {
+            assert!(pre.slot > parent_slot, "silt slots: slot must increase");
+        }
+        // Leader and missed slots are evaluated on the parent state.
+        let leader = Self::slot_leader(pre.slot);
+        assert!(
+            leader.as_ref().map(|(s, g, _)| (*s, *g)) == Some((pre.seat, pre.key_gen)),
+            "silt slots: block author is not the slot leader"
+        );
+        let missed: Vec<SeatId> = if first_block {
+            Vec::new()
+        } else {
+            let from = parent_slot.saturating_add(1).max(pre.slot.saturating_sub(MAX_SKIPPED_SLOTS_COUNTED));
+            (from..pre.slot).filter_map(|s| Self::slot_leader(s).map(|l| l.0)).collect()
+        };
+        weight = weight.saturating_add(db.reads((missed.len() as u64).saturating_mul(3)));
+
+        if first_block {
+            GenesisSlot::<T>::put(pre.slot);
+            let genesis = frame_system::Pallet::<T>::parent_hash();
+            GenesisHash::<T>::put(genesis);
+            LastNoted::<T>::put((0u32, genesis, pre.slot));
+        }
+        CurrentSlot::<T>::put(pre.slot);
+        CurrentAuthor::<T>::put(pre.seat);
+
+        // Epoch start.
+        let epoch = Self::epoch_of(pre.slot);
+        let prev_epoch = CurrentEpoch::<T>::get();
+        if first_block {
+            Self::start_epoch(0, None);
+        } else if epoch > prev_epoch {
+            weight = weight.saturating_add(Self::start_epoch(epoch, Some(prev_epoch)));
+        }
+
+        // Missed led slots.
+        for seat_id in missed {
+            if seat_id == pre.seat {
+                continue;
+            }
+            if let Some(mut seat) = Seats::<T>::get(seat_id) {
+                if seat.status.is_active() {
+                    seat.missed_led_slots = seat.missed_led_slots.saturating_add(1);
+                    let out = seat.missed_led_slots >= MAX_MISSED_LED_SLOTS;
+                    Seats::<T>::insert(seat_id, seat);
+                    if out {
+                        Self::deactivate(seat_id, InactiveReason::MissedSlots);
+                    }
+                }
+            }
+        }
+        Seats::<T>::mutate(pre.seat, |s| {
+            if let Some(s) = s {
+                s.missed_led_slots = 0;
+            }
+        });
+        LastProduced::<T>::insert(pre.seat, pre.slot);
+        Self::mark_seen(pre.seat, epoch);
+
+        // Emergency change enactment.
+        if let Some((set_id, enact_at, base)) = PendingForced::<T>::get() {
+            if n >= enact_at {
+                Self::enact_set(set_id);
+                PendingForced::<T>::kill();
+                LastForced::<T>::put((set_id, n, base));
+            }
+        }
+
+        weight = weight.saturating_add(Self::process_admissions());
+        weight = weight.saturating_add(Self::process_payouts());
+        weight.saturating_add(db.reads_writes(8, 8))
+    }
+
+    /// First block of epoch `epoch` (coming from `prev`).
+    fn start_epoch(epoch: u64, prev: Option<u64>) -> Weight {
+        let db = T::DbWeight::get();
+        let mut weight = Weight::zero();
+        // Fix this epoch's seed first (it may have been derived for a skipped epoch).
+        if !EpochSeeds::<T>::contains_key(epoch) {
+            EpochSeeds::<T>::insert(epoch, Self::seed_for(epoch));
+        }
+        CurrentEpoch::<T>::put(epoch);
+        let (_, noted_hash, _) = LastNoted::<T>::get();
+        EpochSeeds::<T>::insert(epoch.saturating_add(1), Self::epoch_seed(epoch.saturating_add(1), &noted_hash));
+        let old: Vec<u64> = EpochSeeds::<T>::iter_keys().filter(|e| *e < epoch).collect();
+        for e in old {
+            EpochSeeds::<T>::remove(e);
+        }
+
+        // Key rotations due.
+        let due: Vec<SeatId> = PendingRotation::<T>::iter_keys().collect();
+        for seat_id in due {
+            Seats::<T>::mutate(seat_id, |s| {
+                if let Some(s) = s {
+                    if let Some((kg, at)) = s.pending_key_gen {
+                        if at <= epoch {
+                            s.key_gen = kg;
+                            s.pending_key_gen = None;
+                            PendingRotation::<T>::remove(seat_id);
+                            LastRotationEpoch::<T>::insert(seat_id, epoch);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Rewards of the epochs that ended.
+        if let Some(prev) = prev {
+            Self::queue_payout(prev, epoch);
+        }
+
+        // Admissions.
+        AdmissionCap::<T>::put(Self::admission_cap(EligibleCount::<T>::get()));
+        AdmittedThisEpoch::<T>::put(0);
+        AdmissionsOpen::<T>::put(true);
+        weight = weight.saturating_add(Self::process_admissions());
+
+        // Committee draw (set 0 comes from genesis).
+        if epoch > 0 && PendingChange::<T>::get().is_none() && PendingForced::<T>::get().is_none() {
+            let set_id = CurrentSetId::<T>::get().saturating_add(1);
+            let seed = Self::committee_seed(set_id, epoch);
+            let members = Self::draw_committee(EligibleCount::<T>::get(), &seed);
+            if !members.is_empty() {
+                Self::store_new_set(set_id, members, None);
+                PendingChange::<T>::put((set_id, Self::now()));
+            }
+        }
+        weight.saturating_add(db.reads_writes(12, 12))
+    }
+
+    /// Store committee `set_id` and deposit its consensus log.
+    pub(crate) fn store_new_set(set_id: SetId, members: CommitteeOf, forced: Option<(u32, (u32, H256))>) {
+        let size = members.len() as u32;
+        let with_keys = Self::committee_with_keys(&members);
+        let root = primitives::committee_root(&with_keys);
+        Committee::<T>::insert(set_id, members);
+        let log = match forced {
+            None => primitives::ConsensusLog::ScheduledChange { set_id, committee_root: root, size },
+            Some((enact_at, base)) => primitives::ConsensusLog::ForcedChange {
+                set_id,
+                committee_root: root,
+                size,
+                enact_at,
+                base,
+            },
+        };
+        frame_system::Pallet::<T>::deposit_log(log.to_digest_item());
+        Self::deposit_event(Event::CommitteeDrawn { set_id, size });
+        if let Some(old) = set_id.checked_sub(COMMITTEE_HISTORY) {
+            let stale: Vec<SetId> = Committee::<T>::iter_keys().filter(|s| *s <= old).collect();
+            for s in stale {
+                Committee::<T>::remove(s);
+                SetParticipation::<T>::remove(s);
+                SetCertCount::<T>::remove(s);
+            }
+        }
+    }
+
+    pub fn committee_with_keys(members: &[(SeatId, KeyGen)]) -> Vec<(SeatId, KeyGen, ConsensusKey)> {
+        members
+            .iter()
+            .filter_map(|(s, g)| SeatKeys::<T>::get(s, g).map(|k| (*s, *g, k)))
+            .collect()
+    }
+
+    /// The author seat's owner of the current block.
+    pub fn author_account() -> Option<T::AccountId> {
+        let seat = CurrentAuthor::<T>::get()?;
+        Seats::<T>::get(seat).map(|s| s.owner)
+    }
+
+    // ---------------------------------------------------------------- equivocation
+
+    pub(crate) fn check_block_equivocation(
+        proof: &BlockEquivocationProof<HeaderFor<T>>,
+    ) -> Result<SeatId, Error<T>> {
+        let seat = Seats::<T>::get(proof.seat).ok_or(Error::<T>::SeatNotFound)?;
+        ensure!(!seat.status.is_slashed(), Error::<T>::AlreadySlashed);
+        let key = SeatKeys::<T>::get(proof.seat, proof.key_gen).ok_or(Error::<T>::InvalidProof)?;
+        ensure!(proof.check(&GenesisHash::<T>::get(), &key), Error::<T>::InvalidProof);
+        Ok(proof.seat)
+    }
+
+    pub(crate) fn check_vote_equivocation(proof: &VoteEquivocationProof) -> Result<SeatId, Error<T>> {
+        let members = Committee::<T>::get(proof.set_id).ok_or(Error::<T>::UnknownSet)?;
+        let (_, key_gen) = members
+            .iter()
+            .find(|(s, _)| *s == proof.seat)
+            .copied()
+            .ok_or(Error::<T>::InvalidProof)?;
+        let seat = Seats::<T>::get(proof.seat).ok_or(Error::<T>::SeatNotFound)?;
+        ensure!(!seat.status.is_slashed(), Error::<T>::AlreadySlashed);
+        let key = SeatKeys::<T>::get(proof.seat, key_gen).ok_or(Error::<T>::InvalidProof)?;
+        ensure!(proof.check(&GenesisHash::<T>::get(), &key), Error::<T>::InvalidProof);
+        Ok(proof.seat)
+    }
+
+    /// Burn the bond, tombstone the seat and ban its keys. No reporter reward.
+    pub(crate) fn slash(seat_id: SeatId, kind: EquivocationKind) {
+        let Some(mut seat) = Seats::<T>::get(seat_id) else { return };
+        if seat.status.is_slashed() {
+            return;
+        }
+        let bond = T::SeatBond::get();
+        let burned = T::Currency::burn_held(
+            &HoldReason::SeatBond.into(),
+            &seat.owner,
+            bond,
+            Precision::BestEffort,
+            Fortitude::Force,
+        )
+        .unwrap_or_default();
+        T::OnBurn::burned(burned);
+        if let SeatStatus::Active { position } = seat.status {
+            Self::remove_eligible(seat_id, position);
+        }
+        seat.status = SeatStatus::Slashed { at: Self::now() };
+        seat.pending_key_gen = None;
+        PendingRotation::<T>::remove(seat_id);
+        for (_, key) in SeatKeys::<T>::iter_prefix(seat_id) {
+            BannedKeys::<T>::insert(key.key_hash(), ());
+        }
+        if SeatOf::<T>::get(&seat.owner) == Some(seat_id) {
+            SeatOf::<T>::remove(&seat.owner);
+        }
+        let owner = seat.owner.clone();
+        Seats::<T>::insert(seat_id, seat);
+        Self::deposit_event(Event::SeatSlashed { seat: seat_id, owner, kind, burned });
+    }
+
+    // ---------------------------------------------------------------- emergency
+
+    pub(crate) fn check_emergency(msg: &EmergencyRedraw, sig: &Signature) -> Result<(), Error<T>> {
+        let key = EmergencyKey::<T>::get().ok_or(Error::<T>::NoEmergencyKey)?;
+        let p = Self::params();
+        let (num, hash, noted_slot) = LastNoted::<T>::get();
+        let since = noted_slot.max(LastEmergencySlot::<T>::get());
+        ensure!(
+            CurrentSlot::<T>::get().saturating_sub(since) >= p.emergency_stall_slots,
+            Error::<T>::NotStalled
+        );
+        ensure!(msg.nonce == EmergencyNonce::<T>::get(), Error::<T>::BadNonce);
+        ensure!(msg.finalized_number == num && msg.finalized_hash == hash, Error::<T>::StaleFinalized);
+        let payload = primitives::emergency_payload(&GenesisHash::<T>::get(), msg.nonce, num, &hash);
+        ensure!(key.verify(context::EMERGENCY_REDRAW, &payload, sig), Error::<T>::BadEmergencySignature);
+        Ok(())
+    }
+
+    fn apply_emergency(msg: &EmergencyRedraw) -> Result<(), Error<T>> {
+        let p = Self::params();
+        let now_slot = CurrentSlot::<T>::get();
+        let floor = now_slot.saturating_sub(p.recent_producer_window);
+        let count = EligibleCount::<T>::get();
+        let mut recent: Vec<SeatId> = (0..count)
+            .filter_map(Eligible::<T>::get)
+            .filter(|s| LastProduced::<T>::get(s).is_some_and(|at| at >= floor))
+            .collect();
+        recent.sort_unstable();
+        ensure!(!recent.is_empty(), Error::<T>::NoRecentProducers);
+        let (_, noted_hash, _) = LastNoted::<T>::get();
+        let mut buf = primitives::domain::EMERGENCY_COMMITTEE.to_vec();
+        buf.extend_from_slice(&msg.nonce.encode());
+        buf.extend_from_slice(noted_hash.as_bytes());
+        let seed = sp_io::hashing::blake2_256(&buf);
+        let members = Self::draw_from(&recent, p.committee_size, &seed);
+        let pending_id = PendingChange::<T>::get().map(|(s, _)| s).unwrap_or_default();
+        let set_id = CurrentSetId::<T>::get().max(pending_id).saturating_add(1);
+        let enact_at = Self::now().saturating_add(FORCED_CHANGE_DELAY);
+        let (num, hash, _) = LastNoted::<T>::get();
+        let size = members.len() as u32;
+        Self::store_new_set(set_id, members, Some((enact_at, (num, hash))));
+        PendingChange::<T>::kill();
+        PendingForced::<T>::put((set_id, enact_at, (num, hash)));
+        EmergencyNonce::<T>::put(msg.nonce.saturating_add(1));
+        LastEmergencySlot::<T>::put(now_slot);
+        Self::deposit_event(Event::EmergencyRedraw { set_id, nonce: msg.nonce, size });
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- API helpers
+
+    pub fn seat_info(seat_id: SeatId) -> Option<primitives::SeatInfo> {
+        let seat = Seats::<T>::get(seat_id)?;
+        Some(primitives::SeatInfo {
+            seat: seat_id,
+            key_gen: seat.key_gen,
+            state: seat.status.as_state(),
+            last_check_in_window: LastCheckInWindow::<T>::get(seat_id),
+            last_seen_epoch: LastSeenEpoch::<T>::get(seat_id),
+        })
+    }
+
+    pub fn seats_for_keys(keys: Vec<KeyHash>) -> Vec<(KeyHash, primitives::SeatInfo)> {
+        keys.into_iter()
+            .filter_map(|k| {
+                let seat = KeyOwner::<T>::get(k)?;
+                Some((k, Self::seat_info(seat)?))
+            })
+            .collect()
+    }
+
+    pub fn clock() -> primitives::ChainClock {
+        let p = Self::params();
+        primitives::ChainClock {
+            genesis_slot: GenesisSlot::<T>::get().unwrap_or_default(),
+            current_slot: CurrentSlot::<T>::get(),
+            current_epoch: CurrentEpoch::<T>::get(),
+            epoch_length: p.epoch_length,
+            check_in_window: p.check_in_window,
+        }
+    }
+
+    pub fn finality_config() -> primitives::FinalityConfig {
+        let p = Self::params();
+        primitives::FinalityConfig {
+            round_period_ms: p.round_period_ms,
+            cert_note_interval: p.cert_note_interval,
+            committee_size: p.committee_size,
+        }
+    }
+
+    pub fn finality_state() -> primitives::FinalityState {
+        primitives::FinalityState {
+            current_set_id: CurrentSetId::<T>::get(),
+            pending_change: PendingChange::<T>::get(),
+            pending_forced: PendingForced::<T>::get().map(|(s, at, _)| (s, at)),
+            last_forced: LastForced::<T>::get(),
+            last_noted: LastNoted::<T>::get(),
+        }
+    }
+
+    pub fn committee(set_id: SetId) -> Option<Vec<(SeatId, KeyGen, ConsensusKey)>> {
+        Committee::<T>::get(set_id).map(|m| Self::committee_with_keys(&m))
+    }
+
+    /// Submit an unsigned call through the offchain transaction pool.
+    fn submit(call: Call<T>) -> bool {
+        use frame_system::offchain::{CreateBare, SubmitTransaction};
+        let xt = <T as CreateBare<Call<T>>>::create_bare(call.into());
+        SubmitTransaction::<T, Call<T>>::submit_transaction(xt).is_ok()
+    }
+
+    pub fn submit_check_in(seat: SeatId, window: u32, key_gen: KeyGen, signature: Signature) -> bool {
+        Self::submit(Call::check_in { seat, window, key_gen, signature })
+    }
+
+    pub fn submit_block_equivocation_report(proof: BlockEquivocationProof<HeaderFor<T>>) -> bool {
+        Self::submit(Call::report_block_equivocation { proof: alloc::boxed::Box::new(proof) })
+    }
+
+    pub fn submit_vote_equivocation_report(proof: VoteEquivocationProof) -> bool {
+        Self::submit(Call::report_vote_equivocation { proof: alloc::boxed::Box::new(proof) })
+    }
+}
+
+/// `pallet_timestamp` hook: the timestamp must fall in the block's slot (Aura's rule).
+impl<T: Config> frame_support::traits::OnTimestampSet<u64> for Pallet<T> {
+    fn on_timestamp_set(moment: u64) {
+        let digest = frame_system::Pallet::<T>::digest();
+        let Some(pre) = primitives::find_pre_digest(digest.logs()) else { return };
+        let slot_ms = T::SlotDuration::get().max(1);
+        assert_eq!(moment / slot_ms, pre.slot, "silt slots: timestamp slot must match the pre-digest slot");
+    }
+}
+
+// Silence unused-import warnings for traits only some configurations use.
+#[allow(unused_imports)]
+use {Preservation as _, Restriction as _, Saturating as _};
