@@ -1,0 +1,89 @@
+# Builds siltcli's native helpers (silt-wallet, silt-custody, silt-pq-rpc) for
+# macOS Apple Silicon, Linux x86-64 and Linux ARM64. The outputs are unsigned
+# build artifacts: packages/silt-cli/build_wheel.py turns them into wheels, and a
+# release is official only after the founder signs its manifest with the release key.
+name: siltcli native build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            runner: macos-14
+          - platform: linux-amd64
+            runner: ubuntu-24.04
+            container: rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            container: rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 180
+    env:
+      SOURCE_DATE_EPOCH: "0"
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends cmake protobuf-compiler clang pkg-config python3 binutils
+          rustup target add wasm32v1-none
+
+      - name: Install Rust 1.100.0 (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install protobuf
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.0
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" target add wasm32v1-none
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache: false
+
+      - name: Build silt-wallet and silt-custody
+        shell: bash
+        run: |
+          # Keep build-machine paths out of the binaries.
+          export RUSTFLAGS="--remap-path-prefix=$PWD=/src --remap-path-prefix=$HOME=/build-home -C strip=symbols"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/target"
+          cargo build --locked --release \
+            --manifest-path substrate/clients/wallet/Cargo.toml \
+            --features private-scp-rotation \
+            --bin silt-wallet --bin silt-custody
+          mkdir -p out
+          cp "$CARGO_TARGET_DIR/release/silt-wallet" "$CARGO_TARGET_DIR/release/silt-custody" out/
+
+      - name: Build silt-pq-rpc
+        shell: bash
+        run: |
+          cd tools/silt-wallet/transport
+          CGO_ENABLED=0 go build -trimpath -mod=readonly -buildvcs=false -ldflags='-s -w' \
+            -o "$GITHUB_WORKSPACE/out/silt-pq-rpc" ./rpc
+
+      - name: Check and record checksums
+        shell: bash
+        run: |
+          cd out
+          ./silt-wallet 2>&1 | head -c 120; echo
+          if [ "$RUNNER_OS" = macOS ]; then lipo -archs silt-wallet; otool -L silt-wallet; shasum -a 256 * | tee SHA256SUMS; else file silt-wallet || true; sha256sum * | tee SHA256SUMS; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: siltcli-native-${{ matrix.platform }}
+          path: out/
+          retention-days: 30

@@ -1,4 +1,4 @@
-"""Assemble the standalone macOS CLI from a reviewed checkout and its native helpers."""
+"""Assemble the standalone CLI wheel (macOS Apple Silicon, Linux x86-64 or ARM64) from a reviewed checkout and its native helpers."""
 import argparse
 import os
 from pathlib import Path
@@ -49,6 +49,21 @@ def platform_floor(path):
     return max(11, major + int(any(rest)))
 
 
+# Linux helpers are built in the pinned rust:1.100.0-bookworm image (glibc 2.36) or statically by Go.
+LINUX = {"linux-amd64": (62, "x86_64"), "linux-arm64": (183, "aarch64")}
+LINUX_GLIBC = "2_36"
+
+
+def linux_check(path, platform):
+    """A 64-bit little-endian ELF executable for the named machine, without build-machine paths."""
+    head = path.read_bytes()[:20]
+    machine, _ = LINUX[platform]
+    if head[:4] != b"\x7fELF" or head[4] != 2 or head[5] != 1:
+        raise ValueError(f"{path.name} is not a 64-bit little-endian ELF executable")
+    if int.from_bytes(head[16:18], "little") not in (2, 3) or int.from_bytes(head[18:20], "little") != machine:
+        raise ValueError(f"{path.name} is not a {platform} executable")
+
+
 def publish_checked_wheel(archive, output):
     review = Review()
     review.distribution(archive)
@@ -67,9 +82,11 @@ def publish_checked_wheel(archive, output):
     return destination
 
 
-def build(native, output, version, rust_library_notices=None):
+def build(native, output, version, rust_library_notices=None, platform="macos-arm64"):
     if not re.fullmatch(r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:rc[1-9]\d*)?", version):
         raise ValueError("expected a three-part release version, optionally followed by rcN")
+    if platform != "macos-arm64" and platform not in LINUX:
+        raise ValueError("platform must be macos-arm64, linux-amd64 or linux-arm64")
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.resolve()) as tmp:
         tree = Path(tmp) / "wheel"
@@ -87,10 +104,17 @@ def build(native, output, version, rust_library_notices=None):
             dest = binaries / name
             shutil.copyfile(native / name, dest)
             dest.chmod(0o755)
-            floors.append(platform_floor(dest))
+            if platform == "macos-arm64":
+                floors.append(platform_floor(dest))
+            else:
+                linux_check(dest, platform)
         for license_name in ("GO-LICENSE.txt", "WEBSOCKET-LICENSE.txt"):
             shutil.copyfile(ROOT / "tools/silt-wallet/apps/extension/public/silt-pq" / license_name, info / license_name)
-        tag = f"py3-none-macosx_{max(floors)}_0_arm64"
+        if platform == "macos-arm64":
+            tag, system = f"py3-none-macosx_{max(floors)}_0_arm64", "Apple Silicon Macs"
+        else:
+            tag = f"py3-none-manylinux_{LINUX_GLIBC}_{LINUX[platform][1]}"
+            system = "Linux " + ("x86-64" if platform == "linux-amd64" else "ARM64") + " (glibc 2.36 or later)"
         (info / "WHEEL").write_text(f"Wheel-Version: 1.0\nGenerator: Silt CLI packaging\nRoot-Is-Purelib: false\nTag: {tag}\n")
         (info / "METADATA").write_text(
             f"Metadata-Version: 2.1\nName: project-silt-cli\nVersion: {version}\n"
@@ -101,7 +125,7 @@ def build(native, output, version, rust_library_notices=None):
             "Description-Content-Type: text/markdown\n\n"
             "# Silt CLI\n\n"
             "Create an encrypted Silt wallet and connect to a Silt node to check balances, "
-            "staking and chain status. This release supports Python 3.9 or later on Apple Silicon Macs. "
+            f"staking and chain status. This release supports Python 3.9 or later on {system}. "
             "Run `siltcli --help` after installation. "
             "[Silt documentation](https://siltnetwork.org/docs/)\n"
         )
@@ -118,8 +142,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native-bin-dir", required=True, type=Path, help="matching release silt-wallet, silt-custody and silt-pq-rpc")
     parser.add_argument("--version", required=True)
+    parser.add_argument("--platform", default="macos-arm64", choices=("macos-arm64", *LINUX))
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--rust-library-notices", type=Path,
                         help="COPYRIGHT-library.html from the matching rustc, if absent from its sysroot")
     args = parser.parse_args()
-    print(build(args.native_bin_dir, args.output, args.version, args.rust_library_notices))
+    print(build(args.native_bin_dir, args.output, args.version, args.rust_library_notices, args.platform))
