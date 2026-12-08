@@ -179,14 +179,34 @@ itself:
    reading the public RPC is enough.
 6. Keep the Mac observer and miner on v47 as a third copy of history.
 
+**Status (Dec 8, 2026).**
+
+| Item | State |
+|---|---|
+| Resize | Done: `s5-2vcpu-4gb-50gb` (2 vCPU / 4 GB). Snapshot `silt-observer-v47-pre-resize-20261208` taken first. |
+| Volume | Done: `silt-observer-data` (20 GB, sfo3, ext4, mounted at `/mnt/silt-data`). `/srv/silt/archive`, `/srv/silt/scp-observer-state` and `/var/lib/private/silt-founding-validator` are bind-mounted from it at their old paths. The empty mountpoints underneath are immutable (`chattr +i`), so nothing can start fresh on the root disk if the volume is missing. The validator unit has `RequiresMountsFor` on all three. A test reboot brought everything back. The originals are kept on the root disk as `*.pre-volume`. |
+| Snapshot | Pre-resize snapshot done. Take another just after 400,001. |
+| Standby | Not yet. The DigitalOcean API token can't read SSH keys, so Lee creates the droplet (nyc3, Debian 13, `silt-relay-admin` key). Then `standby-setup.py` installs a key-less v47 observer. |
+| Monitoring | Done: a launchd job on the Mac (`org.project-silt.watch`) reads the miner's RPC every minute. It sends a notification if the best block stalls for 3 minutes, if the miner has zero peers, or, after 400,000, if finality stalls for 2 minutes. |
+| Mac observer | Done: on v47, so the miner, the Mac observer and the droplet are all on v47. |
+
+**The founder keys are not on the volume.** `/etc/silt-founding-validator/voting.key` and
+`unlock.cred` live on the droplet's root disk. The droplet has no TPM, so `unlock.cred` is
+encrypted with that machine's systemd host key (`/var/lib/systemd/credential.secret`) and
+**cannot be decrypted on any other machine**. Moving the volume to a replacement droplet
+therefore also means restoring `voting.key` (from Lee's offline copy or a snapshot) and
+re-creating `unlock.cred` on the new host with `systemd-creds encrypt`. Lee types the
+passphrase. Budget for this in the failover time.
+
 **Failover runbook** (Lee runs the key steps):
 
 1. Confirm the validator is really down: finalized height stalled, and the droplet unreachable or the service failing.
 2. **Fence the primary first:** power it off from the DigitalOcean console, and
    disable its validator service before it is ever powered on again.
 3. Same region: detach the volume, attach it to a new droplet built from the v47
-   install, and start the validator on that database and journal pair. Lee types
-   the key passphrase.
+   install (or from the latest snapshot), mount it at the same paths, restore
+   `voting.key`, re-create `unlock.cred` on the new host, and start the validator
+   on that database and journal pair. Lee types the key passphrase.
 4. Region lost (volume unavailable): wait if the outage is expected to be short;
    the chain is safe while stalled. Only if it will be long, start the founder
    on the cross-region standby **after** confirming the old region's droplet is
