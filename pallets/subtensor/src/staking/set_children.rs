@@ -955,10 +955,6 @@ impl<T: Config> Pallet<T> {
             .max(Self::get_effective_min_childkey_take(netuid))
     }
 
-    pub fn get_auto_parent_delegation_enabled(root_validator_hotkey: &T::AccountId) -> bool {
-        AutoParentDelegationEnabled::<T>::get(root_validator_hotkey)
-    }
-
     ////////////////////////////////////////////////////////////
     // State cleaners (for use in migration)
     // TODO: Deprecate when the state is clean for a while

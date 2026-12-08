@@ -114,8 +114,6 @@ impl<T: Config> Pallet<T> {
     /// * `NonAssociatedColdKey`: If the coldkey does not own the old hotkey.
     /// * `NewHotKeyIsSameWithOld`: If the new hotkey is the same as the old hotkey.
     /// * `HotKeyAlreadyRegisteredInSubNet`: If the new hotkey is already registered in the subnet.
-    /// * `NewHotKeyNotCleanForRootSwap`: If the swap touches root and the new hotkey
-    ///   has non-zero root stake.
     /// * `NotEnoughBalanceToPaySwapHotKey`: If there is not enough balance to pay for the swap.
     pub fn do_swap_hotkey(
         origin: OriginFor<T>,
@@ -223,27 +221,7 @@ impl<T: Config> Pallet<T> {
                 );
             }
         }
-
-        // 8.2 If the swap touches the root subnet, require that new_hotkey is clean
-        // on root (no outstanding claimable rate and no existing root stake). Merging
-        // a non-empty rate-book would either violate total conservation or misallocate
-        // dividends across coldkeys that never staked on old_hotkey.
-        let touches_root = match netuid {
-            None => true,
-            Some(n) => n == NetUid::ROOT,
-        };
-        if touches_root {
-            ensure!(
-                Self::hotkey_is_clean_on_root(new_hotkey),
-                Error::<T>::NewHotKeyNotCleanForRootSwap
-            );
-        }
         Ok(weight)
-    }
-
-    /// Whether `hotkey` holds no root stake of its own.
-    pub(crate) fn hotkey_is_clean_on_root(hotkey: &T::AccountId) -> bool {
-        Self::get_stake_for_hotkey_on_subnet(hotkey, NetUid::ROOT).is_zero()
     }
 
     /// The stake scan and the transactional body of a hotkey swap, after
@@ -1186,25 +1164,7 @@ impl<T: Config> Pallet<T> {
                 );
                 weight.saturating_accrue(T::DbWeight::get().reads_writes(2, 2));
 
-                // Preserve root unlock age across the hotkey move — do not stamp `now`,
-                // which would restart the hold, and do not drop the stamp (unwrap_or(0)
-                // would clear it and bypass RootStakeLocked).
-                if netuid == NetUid::ROOT {
-                    Self::migrate_root_stake_age(coldkey, old_hotkey, coldkey, new_hotkey);
-                    weight.saturating_accrue(T::DbWeight::get().reads_writes(2, 2));
-                }
-
                 Self::maybe_remove_staking_hotkey(old_hotkey, coldkey);
-            }
-
-            if netuid == NetUid::ROOT {
-                // Transfer AutoParentDelegationEnabled flag from old_hotkey to new_hotkey.
-                // Only migrate if it was explicitly set, to preserve the storage default semantics.
-                if AutoParentDelegationEnabled::<T>::contains_key(old_hotkey) {
-                    let enabled = AutoParentDelegationEnabled::<T>::take(old_hotkey);
-                    AutoParentDelegationEnabled::<T>::insert(new_hotkey, enabled);
-                    weight.saturating_accrue(T::DbWeight::get().reads_writes(1, 2));
-                }
             }
         }
 

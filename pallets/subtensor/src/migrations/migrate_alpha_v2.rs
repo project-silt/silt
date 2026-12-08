@@ -368,7 +368,6 @@ pub fn continue_migration<T: Config>(limit: Weight) -> Weight {
                     alpha,
                     T::SwapInterface::min_price(),
                     true,
-                    true,
                 )?;
                 ensure!(
                     Pallet::<T>::get_stake_for_hotkey_and_coldkey_on_subnet(

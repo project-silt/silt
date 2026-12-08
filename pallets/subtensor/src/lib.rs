@@ -55,7 +55,7 @@ pub use subnets::emission_weights::{
     EmissionSlot, EmissionSplit, EmissionWeights, EmissionWeightsVec, EmissionWeightsView,
     GammaEmission, MAX_BURN_RECYCLE_EMISSION, MAX_EMISSION_SLOTS, MAX_GAMMA_EMISSION,
     MAX_GAMMA_SHARES, MAX_OWNER_EMISSION, MAX_VALIDATOR_EMISSION, MIN_MINER_EMISSION,
-    emission_fraction, emission_share_to_parts, normalize_tao_weight, root_emission_share,
+    emission_fraction, emission_share_to_parts,
 };
 
 /// Prevent an owner relationship from weakening a hotkey's authorization.
@@ -141,7 +141,7 @@ pub const MAX_COLDKEY_SWAP_PENDING_REGISTRATIONS: u32 = 32;
 /// work cannot grow with unrelated accounts' registrations outside the weight
 /// envelope.
 pub const MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN: u32 = 256;
-/// Most subnet legs one `unstake_all` / `unstake_all_alpha` call will validate or
+/// Most subnet legs one `unstake_all` call will validate or
 /// unstake. Each successful leg is one `remove_stake` plus a [`MAX_STAKING_HOTKEYS`]
 /// walk (~9.3e10 ref-time at RocksDbWeight). The normal-class `max_extrinsic` is
 /// 75% of the 4e12 block = 3e12; ~33 uncapped legs already exceed that, so a live
@@ -800,12 +800,6 @@ pub mod pallet {
         0
     }
 
-    /// Default value for global weight.
-    #[pallet::type_value]
-    pub fn DefaultTaoWeight<T: Config>() -> u64 {
-        T::InitialTaoWeight::get()
-    }
-
     /// Default emission per block.
     #[pallet::type_value]
     pub fn DefaultBlockEmission<T: Config>() -> u64 {
@@ -1375,12 +1369,6 @@ pub mod pallet {
         I96F32::saturating_from_num(0.0)
     }
 
-    /// Default subnet root proportion.
-    #[pallet::type_value]
-    pub fn DefaultRootProp<T: Config>() -> U96F32 {
-        U96F32::saturating_from_num(0.0)
-    }
-
     /// Default value for Share Pool variables
     #[pallet::type_value]
     pub fn DefaultSharePoolZero<T: Config>() -> U64F64 {
@@ -1433,12 +1421,6 @@ pub mod pallet {
     #[pallet::type_value]
     pub fn DefaultMinNonImmuneUids<T: Config>() -> u16 {
         10u16
-    }
-
-    /// Default value for AutoParentDelegationEnabled.
-    #[pallet::type_value]
-    pub fn DefaultAutoParentDelegationEnabled<T: Config>() -> bool {
-        true
     }
 
     #[pallet::storage]
@@ -1551,9 +1533,7 @@ pub mod pallet {
     ///
     /// Eventually, Bittensor should migrate to using Holds afterwhich time we will not require this
     /// separate accounting.
-    /// ITEM --> Global weight
-    #[pallet::storage]
-    pub type TaoWeight<T> = StorageValue<_, u64, ValueQuery, DefaultTaoWeight<T>>;
+    // Silt: TaoWeight (global root TAO weight) removed with root.
 
     /// ITEM --> CK burn
     #[pallet::storage]
@@ -1725,18 +1705,11 @@ pub mod pallet {
     /// MAP ( netuid ) --> fast moving price | A fast EMA of the subnet's spot price
     /// (TAO per alpha, unclamped) with a [`BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] half-life,
     /// updated once per block right after [`SubnetMovingPrice`] from the spot at the end of
-    /// the previous block, so no extrinsic in the current block can move it. It remains an
-    /// emission-independent valuation anchor and is required by `swap_basket` in the default
-    /// [`BasketTradePriceReference::StrictestEmaAndSpot`] mode. Trades are refused while it
-    /// is missing or zero; governance-selected spot-only mode does not require it.
+    /// the previous block, so no extrinsic in the current block can move it. It is an
+    /// emission-independent valuation anchor (used by gamma).
     #[pallet::storage]
     pub type SubnetFastMovingPrice<T: Config> =
         StorageMap<_, Identity, NetUid, U64F64, OptionQuery>;
-
-    /// MAP ( netuid ) --> root_prop | The subnet root proportion.
-    #[pallet::storage]
-    pub type RootProp<T: Config> =
-        StorageMap<_, Identity, NetUid, U96F32, ValueQuery, DefaultRootProp<T>>;
 
     /// MAP ( netuid ) --> total_volume | The total amount of TAO bought and sold since the start of the network.
     #[pallet::storage]
@@ -3082,29 +3055,7 @@ pub mod pallet {
     pub type RevealPeriodEpochs<T: Config> =
         StorageMap<_, Twox64Concat, NetUid, u64, ValueQuery, DefaultRevealPeriodEpochs<T>>;
 
-    /// Map (coldkey, hotkey) --> u64 the last block at which **root** stake was
-    /// added/removed/claimed for that pair. Used solely as the age basis for
-    /// `RootStakeUnlockInterval`. Non-root stake ops must not write this map.
-    #[pallet::storage]
-    pub type LastColdkeyHotkeyStakeBlock<T: Config> = StorageDoubleMap<
-        _,
-        Twox64Concat,
-        T::AccountId,
-        Twox64Concat,
-        T::AccountId,
-        u64,
-        OptionQuery,
-    >;
-
-    /// Minimum number of blocks root (netuid 0) stake must be held before it can be
-    /// removed from root (via `remove_stake`, move/swap/transfer off root, etc.),
-    /// keyed off `LastColdkeyHotkeyStakeBlock`. `0` disables the hold (default),
-    /// preserving legacy behaviour. When set >= one tempo it neutralises epoch-boundary
-    /// "just-in-time" dividend sniping: root stake is 1:1 TAO with no AMM slippage, so
-    /// without this friction a sniper can stake right before a boundary, capture a full
-    /// tempo's root dividend pro-rata to instantaneous stake, and exit immediately.
-    #[pallet::storage]
-    pub type RootStakeUnlockInterval<T> = StorageValue<_, u64, ValueQuery>;
+    // Silt: LastColdkeyHotkeyStakeBlock and RootStakeUnlockInterval (root hold) removed.
 
     // EVM related storage
     /// DMAP (netuid, uid) --> (H160, last_block_where_ownership_was_proven)
@@ -3478,23 +3429,6 @@ pub mod pallet {
     #[pallet::storage]
     pub type TaoUsdPrice<T: Config> = StorageValue<_, TaoUsdPriceState, OptionQuery>;
 
-    /// MAP ( hotkey ) --> parent_delegation_enabled
-    ///
-    /// When `true`, this root validator allows auto parent delegation:
-    /// new subnets childkey existing root validators to the new owner,
-    /// and a new root validator childkeys to all current subnet owners.
-    /// Defaults to `true`; validators can opt out at any time
-    /// by calling `set_auto_parent_delegation_enabled(false)`.
-    #[pallet::storage]
-    pub type AutoParentDelegationEnabled<T: Config> = StorageMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        bool,
-        ValueQuery,
-        DefaultAutoParentDelegationEnabled<T>, // default = true
-    >;
-
     // Genesis
     /// Storage for migration run status
     #[pallet::storage]
@@ -3559,7 +3493,7 @@ pub mod pallet {
             }
 
             // Blacklist weights transactions for low stake peers.
-            let (total_stake, _, _) = Self::get_stake_weights_for_hotkey_on_subnet(hotkey, netuid);
+            let total_stake = Self::get_stake_weights_for_hotkey_on_subnet(hotkey, netuid);
             total_stake >= Self::get_stake_threshold()
         }
         /// Helper function to check if register is allowed

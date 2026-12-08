@@ -2166,53 +2166,6 @@ mod pallet_benchmarks {
     }
 
     #[benchmark]
-    fn unstake_all_alpha() {
-        let netuid = NetUid::from(1);
-        let tempo: u16 = 1;
-        let seed: u32 = 1;
-
-        Subtensor::<T>::init_new_network(netuid, tempo);
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-        SubtokenEnabled::<T>::insert(netuid, true);
-
-        Subtensor::<T>::set_max_allowed_uids(netuid, 4096);
-        assert_eq!(Subtensor::<T>::get_max_allowed_uids(netuid), 4096);
-
-        let coldkey: T::AccountId = account("Test", 0, seed);
-        let hotkey: T::AccountId = account("Alice", 0, seed);
-        Subtensor::<T>::set_burn(netuid, benchmark_registration_burn());
-
-        set_reserves::<T>(
-            netuid,
-            TaoBalance::from(150_000_000_000_u64),
-            AlphaBalance::from(100_000_000_000_u64),
-        );
-
-        // Registration now requires keep-alive coverage of the burn; fund
-        // above burn + ED rather than a flat token amount.
-        fund_for_registration::<T>(netuid, &coldkey);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hotkey.clone()
-        ));
-
-        let staked_amt = TaoBalance::from(100_000_000_000_u64);
-        add_balance_to_coldkey_account::<T>(&coldkey.clone(), staked_amt);
-
-        assert_ok!(Subtensor::<T>::add_stake(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            hotkey.clone(),
-            netuid,
-            staked_amt
-        ));
-
-        #[extrinsic_call]
-        _(RawOrigin::Signed(coldkey), hotkey);
-    }
-
-    #[benchmark]
     fn remove_stake_full_limit() {
         let netuid = NetUid::from(1);
         let tempo: u16 = 1;

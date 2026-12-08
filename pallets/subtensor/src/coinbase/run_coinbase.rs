@@ -254,14 +254,11 @@ impl<T: Config> Pallet<T> {
             let alpha_out_i: U96F32 = alpha_emission_i;
             let mut alpha_in_i: U96F32 = tao_emission_i.safe_div_or(price_i, U96F32::from_num(0.0));
 
-            // Cap alpha injection by the subnet's root proportion of its alpha emission.
-            // root_proportion = tao_weight / (tao_weight + alpha_issuance), so as a subnet
-            // ages its alpha issuance grows, root_proportion shrinks, and the injection cap
-            // falls. The TAO emission that can no longer be injected as liquidity becomes
-            // excess TAO and is routed into chain buys instead. This is what transitions
-            // older subnets from liquidity injection to chain buys over time.
-            let root_proportion_i: U96F32 = Self::root_proportion(netuid_i);
-            let alpha_injection_cap: U96F32 = root_proportion_i.saturating_mul(alpha_emission_i);
+            // Silt: the cap used to be `root_proportion × alpha_emission`. With root removed,
+            // injection is capped at one block's alpha emission (the root_proportion = 1
+            // limit); TAO that cannot be injected becomes excess and goes to chain buys.
+            // Silt: phase-2 pools are replaced by the order book; redesign injection then.
+            let alpha_injection_cap: U96F32 = alpha_emission_i;
             if alpha_in_i > alpha_injection_cap {
                 alpha_in_i = alpha_injection_cap;
                 tao_in_i = alpha_in_i.saturating_mul(price_i);
@@ -853,24 +850,12 @@ impl<T: Config> Pallet<T> {
             );
         }
 
-        // Get the weights for root and alpha stakes in emission distribution
-        let tao_weight: U96F32 = Self::get_tao_weight();
-
-        // Get the hotkey's stake including weight
-        let root_stake: U96F32 =
-            U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(hotkey, NetUid::ROOT));
+        // Silt: contribution is alpha only (no root stake term).
         let alpha_stake: U96F32 =
             U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(hotkey, netuid));
-
-        // Calculate the
-        let alpha_contribution: U96F32 = alpha_stake.saturating_mul(remaining_proportion);
-        let root_contribution: U96F32 = root_stake
+        alpha_stake
             .saturating_mul(remaining_proportion)
-            .saturating_mul(tao_weight);
-        let combined_contribution: U96F32 = alpha_contribution.saturating_add(root_contribution);
-
-        // Return the combined contribution as a u64
-        combined_contribution.saturating_to_num::<u64>()
+            .saturating_to_num::<u64>()
     }
 
     /// Returns a list of tuples for each parent associated with this hotkey including self
@@ -915,9 +900,6 @@ impl<T: Config> Pallet<T> {
         let mut total_contribution: U96F32 = U96F32::saturating_from_num(0);
         let mut parent_contributions: Vec<(T::AccountId, U96F32)> = Vec::new();
 
-        // Get the weights for root and alpha stakes in emission distribution
-        let tao_weight: U96F32 = Self::get_tao_weight();
-
         // Get self contribution, removing any childkey proportions.
         let self_contribution = Self::get_self_contribution(hotkey, netuid);
         log::debug!(
@@ -927,26 +909,19 @@ impl<T: Config> Pallet<T> {
         total_contribution =
             total_contribution.saturating_add(U96F32::saturating_from_num(self_contribution));
 
-        // Calculate total root and alpha (subnet-specific) stakes from all parents
+        // Calculate total alpha (subnet-specific) stakes from all parents.
+        // Silt: no root stake term.
         for (proportion, parent) in Self::get_parents(hotkey, netuid) {
             // Convert the parent's stake proportion to a fractional value
             let parent_proportion: U96F32 = U96F32::saturating_from_num(proportion)
                 .safe_div(U96F32::saturating_from_num(u64::MAX));
 
-            // Get the parent's root and subnet-specific (alpha) stakes
-            let parent_root: U96F32 = U96F32::saturating_from_num(
-                Self::get_stake_for_hotkey_on_subnet(&parent, NetUid::ROOT),
-            );
+            // Get the parent's subnet-specific (alpha) stake
             let parent_alpha: U96F32 =
                 U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(&parent, netuid));
 
             // Calculate the parent's contribution to the hotkey's stakes
-            let parent_alpha_contribution: U96F32 = parent_alpha.saturating_mul(parent_proportion);
-            let parent_root_contribution: U96F32 = parent_root
-                .saturating_mul(parent_proportion)
-                .saturating_mul(tao_weight);
-            let combined_contribution: U96F32 =
-                parent_alpha_contribution.saturating_add(parent_root_contribution);
+            let combined_contribution: U96F32 = parent_alpha.saturating_mul(parent_proportion);
 
             // Add to the total stakes
             total_contribution = total_contribution.saturating_add(combined_contribution);

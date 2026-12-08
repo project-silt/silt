@@ -400,9 +400,6 @@ impl<T: Config> Pallet<T> {
         }
 
         Self::cleanup_lock_if_zero(coldkey, netuid);
-        if netuid.is_root() {
-            Self::touch_root_stake_age(coldkey, hotkey);
-        }
 
         let lock_tao = if total_w == 0 {
             TaoBalance::ZERO
@@ -518,7 +515,7 @@ impl<T: Config> Pallet<T> {
     /// (`k × emission`). `capturable` is the maximum that may be diverted
     /// into the lock when below the floor — it must be value that already
     /// belongs to `owner` (full miner incentive, or only the validator's
-    /// take from a dividend pool). Nominator / root-claimable shares must
+    /// take from a dividend pool). Nominator shares must
     /// never be passed as capturable.
     ///
     /// Two directions around the miner-set floor (`min_locked`):

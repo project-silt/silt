@@ -111,11 +111,9 @@ impl<T: Config> Pallet<T> {
         let owner = Self::get_owning_coldkey_for_hotkey(&delegate.clone());
         let take: Compact<PerU16> = <Delegates<T>>::get(delegate.clone()).into();
 
-        let total_stake: U64F64 = u64::from(Self::get_reported_stake_for_hotkey_on_subnet(
-            &delegate.clone(),
-            NetUid::ROOT,
-        ))
-        .into();
+        // Silt: this was the delegate's root stake; there is no root, so it is zero.
+        // Silt: phase-2 redesign the delegate view (stake and return) in alpha terms.
+        let total_stake: U64F64 = U64F64::from_num(0);
 
         let return_per_1000: U64F64 =
             Self::return_per_1000_tao(take, total_stake, emissions_per_day);

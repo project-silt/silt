@@ -266,9 +266,6 @@ mod config {
         /// Dissolve network schedule duration
         #[pallet::constant]
         type InitialDissolveNetworkScheduleDuration: Get<BlockNumberFor<Self>>;
-        /// Initial TAO weight.
-        #[pallet::constant]
-        type InitialTaoWeight: Get<u64>;
         /// Initial EMA price halving period
         #[pallet::constant]
         type InitialEmaPriceHalvingPeriod: Get<u64>;

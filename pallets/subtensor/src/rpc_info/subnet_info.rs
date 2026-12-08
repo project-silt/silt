@@ -172,16 +172,13 @@ impl From<(&str, HyperparamValue)> for HyperparamEntry {
 /// clients should not rely on it for semantics.
 pub type SubnetHyperparamsV3 = Vec<HyperparamEntry>;
 
-/// A subnet's emission weight vector and root's share of its emission.
+/// A subnet's emission weight vector.
 ///
 /// Every share is a `u64` part of `u64::MAX`. `weights` is the full
 /// `[burn, recycle, owner, validator, miner]` vector; the named fields repeat
-/// each slot for callers that want them by name. `root_baseline_share` is
-/// root's live baseline share `r = V0 · x_g / (x_g + A)` at this block (what
-/// root earns here on the default split); `root_share` is what root is paid
-/// off the top of the validator slot this block, `min(validator, r)`. Alpha
-/// validators receive `validator − root_share`.
-#[freeze_struct("1c7f5c9e6e3f4df1")]
+/// each slot for callers that want them by name.
+/// Silt: root share fields removed; validators receive the whole validator slot.
+#[freeze_struct("a7d6a6adc61485d5")]
 #[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
 pub struct SubnetEmissionWeightsInfo {
     pub netuid: Compact<NetUid>,
@@ -191,13 +188,11 @@ pub struct SubnetEmissionWeightsInfo {
     pub owner: Compact<u64>,
     pub validator: Compact<u64>,
     pub miner: Compact<u64>,
-    pub root_baseline_share: Compact<u64>,
-    pub root_share: Compact<u64>,
 }
 
 /// [`SubnetEmissionWeightsInfo`] with the subnet's gamma shares: by target subnet, the part of
 /// its emission that buys that subnet's gamma. The five slots sum to one less the gamma shares.
-#[freeze_struct("9b618724c37efdab")]
+#[freeze_struct("b4f82608440346bd")]
 #[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
 pub struct SubnetEmissionWeightsInfoV2 {
     pub netuid: Compact<NetUid>,
@@ -207,8 +202,6 @@ pub struct SubnetEmissionWeightsInfoV2 {
     pub owner: Compact<u64>,
     pub validator: Compact<u64>,
     pub miner: Compact<u64>,
-    pub root_baseline_share: Compact<u64>,
-    pub root_share: Compact<u64>,
     pub gamma_shares: Vec<(Compact<NetUid>, Compact<u64>)>,
 }
 
@@ -499,9 +492,7 @@ impl<T: Config> Pallet<T> {
         AutoStakeDestination::<T>::get(coldkey, netuid)
     }
 
-    /// The subnet's emission weight vector together with root's baseline and
-    /// paid share of its emission this block, or `None` if the subnet does not
-    /// exist.
+    /// The subnet's emission weight vector, or `None` if the subnet does not exist.
     pub fn get_subnet_emission_weights_info(netuid: NetUid) -> Option<SubnetEmissionWeightsInfo> {
         if !Self::if_subnet_exist(netuid) {
             return None;
@@ -510,19 +501,14 @@ impl<T: Config> Pallet<T> {
         let slot = |index: EmissionIndex| -> Compact<u64> {
             Compact(view.weights.get(index.position()).copied().unwrap_or(0))
         };
-        let validator = slot(EmissionIndex::Validator);
-        let root_baseline_share =
-            emission_share_to_parts(Self::baseline_root_emission_share(netuid));
         Some(SubnetEmissionWeightsInfo {
             netuid: netuid.into(),
             weights: view.weights.iter().map(|w| Compact(*w)).collect(),
             burn: slot(EmissionIndex::Burn),
             recycle: slot(EmissionIndex::Recycle),
             owner: slot(EmissionIndex::Owner),
-            validator,
+            validator: slot(EmissionIndex::Validator),
             miner: slot(EmissionIndex::Miner),
-            root_baseline_share: Compact(root_baseline_share),
-            root_share: Compact(root_baseline_share.min(validator.0)),
         })
     }
 
@@ -539,8 +525,6 @@ impl<T: Config> Pallet<T> {
             owner: info.owner,
             validator: info.validator,
             miner: info.miner,
-            root_baseline_share: info.root_baseline_share,
-            root_share: info.root_share,
             gamma_shares: SubnetGammaEmission::<T>::get(netuid)
                 .into_iter()
                 .map(|(target, share)| (target.into(), Compact(share)))

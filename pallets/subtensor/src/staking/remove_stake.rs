@@ -18,7 +18,7 @@ use subtensor_swap_interface::{Order, SwapHandler};
 /// by migration test runtimes.
 const UNSTAKE_ALL_SKIPPED_SUBNET_READS: u64 = 8;
 
-/// Work done by one `unstake_all` / `unstake_all_alpha` dispatch, reported so the call can
+/// Work done by one `unstake_all` dispatch, reported so the call can
 /// refund its declared worst-case weight down to what it really did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UnstakeAllWork {
@@ -96,7 +96,6 @@ impl<T: Config> Pallet<T> {
             alpha_unstaked,
             T::SwapInterface::min_price(),
             false,
-            true,
         )?;
 
         // 5. If the stake is below the minimum, we clear the nomination from storage.
@@ -187,7 +186,6 @@ impl<T: Config> Pallet<T> {
                     alpha_unstaked,
                     T::SwapInterface::min_price(),
                     false,
-                    true,
                 )?;
                 Self::clear_small_nomination_if_required(&hotkey, &coldkey, netuid);
             }
@@ -263,7 +261,7 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// `StakingHotkeys` walks the declared weight of `unstake_all` and `unstake_all_alpha`
+    /// `StakingHotkeys` walks the declared weight of `unstake_all`
     /// reserves: one per validated envelope slot ([`Self::unstake_all_weight`] charges a
     /// walk for every unstaked leg and every validated skip).
     pub fn unstake_all_declared_walks() -> u64 {
@@ -293,133 +291,6 @@ impl<T: Config> Pallet<T> {
             work,
             Self::staking_hotkeys_walk_actual(coldkey),
         )
-    }
-
-    /// Pre-dispatch weight of `unstake_all_alpha`: the benchmarked fixed part (which already
-    /// includes the final root restake) plus one `remove_stake` per envelope slot.
-    pub fn unstake_all_alpha_declared_weight() -> Weight {
-        Self::unstake_all_weight(
-            <T as crate::pallet::Config>::WeightInfo::unstake_all_alpha(),
-            Self::unstake_all_worst_case_work(),
-            Self::staking_hotkeys_walk_bound(),
-        )
-    }
-
-    pub fn unstake_all_alpha_declared_weight_for(_hotkey: &T::AccountId) -> Weight {
-        Self::unstake_all_alpha_declared_weight()
-    }
-
-    /// Post-dispatch weight of `unstake_all_alpha` for the work it really did.
-    pub fn unstake_all_alpha_actual_weight(coldkey: &T::AccountId, work: UnstakeAllWork) -> Weight {
-        Self::unstake_all_weight(
-            <T as crate::pallet::Config>::WeightInfo::unstake_all_alpha(),
-            work,
-            Self::staking_hotkeys_walk_actual(coldkey),
-        )
-    }
-
-    /// The implementation for the extrinsic unstake_all: Removes all stake from a hotkey account across all subnets and adds it onto a coldkey.
-    ///
-    /// # Arguments
-    /// * `origin`: The signature of the caller's coldkey.
-    ///
-    /// * `hotkey`: The associated hotkey account.
-    ///
-    /// # Events
-    /// * `StakeRemoved`: On the successfully removing stake from the hotkey account.
-    ///
-    /// # Errors
-    /// * `NotRegistered`: Thrown if the account we are attempting to unstake from is non existent.
-    ///
-    /// * `NonAssociatedColdKey`: Thrown if the coldkey does not own the hotkey we are unstaking from.
-    ///
-    /// * `NotEnoughStakeToWithdraw`: Thrown if there is not enough stake on the hotkey to withdraw this amount.
-    ///
-    /// * `TxRateLimitExceeded`: Thrown if key has hit transaction rate limit.
-    ///
-    pub fn do_unstake_all_alpha(
-        origin: OriginFor<T>,
-        hotkey: T::AccountId,
-    ) -> Result<UnstakeAllWork, DispatchError> {
-        Self::do_unstake_all_alpha_tracked(origin, hotkey).map_err(|(_, err)| err)
-    }
-
-    /// [`Self::do_unstake_all_alpha`] that, on failure, also returns the work done up to the
-    /// failing subnet so the dispatcher charges that instead of the declared envelope.
-    pub fn do_unstake_all_alpha_tracked(
-        origin: OriginFor<T>,
-        hotkey: T::AccountId,
-    ) -> Result<UnstakeAllWork, (UnstakeAllWork, DispatchError)> {
-        let mut work = UnstakeAllWork::default();
-        Self::do_unstake_all_alpha_into(origin, hotkey, &mut work)
-            .map(|()| work)
-            .map_err(|err| (work, err))
-    }
-
-    fn do_unstake_all_alpha_into(
-        origin: OriginFor<T>,
-        hotkey: T::AccountId,
-        work: &mut UnstakeAllWork,
-    ) -> DispatchResult {
-        // 1. We check the transaction is signed by the caller and retrieve the T::AccountId coldkey information.
-        let coldkey = ensure_signed(origin)?;
-        log::debug!("do_unstake_all( origin:{coldkey:?} hotkey:{hotkey:?} )");
-
-        // 2. Ensure that the hotkey account exists this is only possible through registration.
-        ensure!(
-            Self::hotkey_account_exists(&hotkey),
-            Error::<T>::HotKeyAccountNotExists
-        );
-
-        // 3. Get all netuids.
-        let netuids = Self::get_all_subnet_netuids();
-        log::debug!("All subnet netuids: {netuids:?}");
-
-        // 4. Iterate through non-root subnets and remove stake, stopping at the
-        // admission envelope so the declared weight stays under the normal-class block.
-        let mut total_tao_unstaked = TaoBalance::ZERO;
-        for netuid in netuids.into_iter() {
-            if work.validated >= crate::MAX_UNSTAKE_ALL_LEGS {
-                break;
-            }
-            if netuid.is_root() {
-                work.scanned = work.scanned.saturating_add(1);
-                continue;
-            }
-            if let Some(alpha_unstaked) =
-                Self::unstake_all_consider_subnet(work, &coldkey, &hotkey, netuid)
-            {
-                work.legs = work.legs.saturating_add(1);
-                let tao_unstaked = Self::unstake_from_subnet(
-                    &hotkey,
-                    &coldkey,
-                    &coldkey,
-                    netuid,
-                    alpha_unstaked,
-                    T::SwapInterface::min_price(),
-                    false,
-                    true,
-                )?;
-                total_tao_unstaked = total_tao_unstaked.saturating_add(tao_unstaked);
-                Self::clear_small_nomination_if_required(&hotkey, &coldkey, netuid);
-            }
-        }
-
-        // Stake into root.
-        Self::stake_into_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-            total_tao_unstaked,
-            T::SwapInterface::max_price(),
-            false,
-        )?;
-
-        // 5. Queue the live child relations for the threshold re-check in on_idle.
-        Self::queue_childkey_threshold_check(&hotkey);
-
-        // 6. Done and ok.
-        Ok(())
     }
 
     /// The implementation for the extrinsic remove_stake_limit: Removes stake from
@@ -495,7 +366,6 @@ impl<T: Config> Pallet<T> {
             possible_alpha,
             limit_price,
             false,
-            true,
         )?;
 
         // 5. If the stake is below the minimum, we clear the nomination from storage.

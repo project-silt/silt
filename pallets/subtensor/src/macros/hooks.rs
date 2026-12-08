@@ -60,8 +60,7 @@ mod hooks {
                 .saturating_add(migrations::migrate_to_v1_separate_emission::migrate_to_v1_separate_emission::<T>())
                 // Storage version v1 -> v2
                 .saturating_add(migrations::migrate_to_v2_fixed_total_stake::migrate_to_v2_fixed_total_stake::<T>())
-                // Doesn't check storage version. TODO: Remove after upgrade
-                .saturating_add(migrations::migrate_create_root_network::migrate_create_root_network::<T>())
+                // Silt: migrate_create_root_network removed (no root network).
                 // Storage version v2 -> v3
                 .saturating_add(migrations::migrate_transfer_ownership_to_foundation::migrate_transfer_ownership_to_foundation::<T>(
                     hex,
@@ -111,8 +110,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_reset_max_burn::migrate_reset_max_burn::<T>())
                 // Migrate ColdkeySwapScheduled structure to new format
                 .saturating_add(migrations::migrate_coldkey_swap_scheduled::migrate_coldkey_swap_scheduled::<T>())
-                // Fix the root subnet TAO storage value
-                .saturating_add(migrations::migrate_fix_root_subnet_tao::migrate_fix_root_subnet_tao::<T>())
                 // Fix the owner disable the registration
                 .saturating_add(migrations::migrate_set_registration_enable::migrate_set_registration_enable::<T>())
                 // Migrate subnet symbols to fix the shift after subnet 81
@@ -123,8 +120,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_commit_reveal_settings::migrate_commit_reveal_settings::<T>())
                 //Migrate CRV3 to TimelockedCommits
                 .saturating_add(migrations::migrate_crv3_v2_to_timelocked::migrate_crv3_v2_to_timelocked::<T>())
-                // Migrate to fix root counters
-                .saturating_add(migrations::migrate_fix_root_tao_and_alpha_in::migrate_fix_root_tao_and_alpha_in::<T>())
                 // Migrate last block rate limiting storage items
                 .saturating_add(migrations::migrate_rate_limiting_last_blocks::migrate_obsolete_rate_limiting_last_blocks_storage::<T>())
                 // Re-encode rate limit keys after introducing OwnerHyperparamUpdate variant
@@ -198,9 +193,6 @@ mod hooks {
                 .saturating_add(migrations::migrate_total_voting_power::migrate_total_voting_power::<T>())
                 // Backfill the per-subnet aggregate of all hotkey alpha stake.
                 .saturating_add(migrations::migrate_total_alpha_staked::migrate_total_alpha_staked::<T>())
-                // Root admission: 1 reg/block, 2/interval, 7200-block immunity,
-                // 1 TAO burn floor. Prune in `do_root_register` skips immune UIDs.
-                .saturating_add(migrations::migrate_tune_root_registration::migrate_tune_root_registration::<T>())
                 // Kill the stale quantile-derived emission gate bar so the
                 // rank-32 bar (DefaultEmissionBarRank) applies from the first
                 // recompute after the upgrade instead of the next cadence boundary.
@@ -225,8 +217,9 @@ mod hooks {
                 // Schedule stale StakingHotkeys relationship cleanup. It runs after storage GC
                 // and uses only otherwise-unused on_idle weight; normal operations stay enabled.
                 .saturating_add(migrations::migrate_cleanup_staking_hotkeys::kickoff_staking_hotkeys_cleanup::<T>());
-            // The root pot
-            // reconciliation (`migrate_fix_root_pot_shortfall`), the TotalStake resync
+            // Silt: root-only migrations (create root network, fix root subnet TAO, fix root
+            // TAO/alpha-in, tune root registration, fix root pot shortfall) removed.
+            // The TotalStake resync
             // (`migrate_resync_total_stake`, issue #3156), the share-pool reconciliation,
             // and the subnet lifecycle backfill run from the runtime `Migrations` tuple instead
             // of this hook, so try-runtime validates their pre/post-upgrade invariants against

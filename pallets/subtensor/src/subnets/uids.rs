@@ -91,10 +91,6 @@ impl<T: Config> Pallet<T> {
             return false;
         }
 
-        if netuid.is_root() {
-            Self::clear_auto_parent_for_root_validator(&old_hotkey);
-        }
-
         T::CommitmentsInterface::purge_neuron(netuid, &old_hotkey);
         Self::purge_mech_weight_delegates(netuid, &old_hotkey, Some(uid_to_replace));
 
@@ -364,9 +360,6 @@ impl<T: Config> Pallet<T> {
                         T::CommitmentsInterface::purge_neuron(netuid, &hotkey);
                         Self::purge_mech_weight_delegates(netuid, &hotkey, Some(neuron_uid));
 
-                        if netuid.is_root() {
-                            Self::clear_auto_parent_for_root_validator(&hotkey);
-                        }
                         Uids::<T>::remove(netuid, &hotkey);
                         IsNetworkMember::<T>::remove(&hotkey, netuid);
                         LastHotkeyEmissionOnNetuid::<T>::remove(&hotkey, netuid);
@@ -623,7 +616,7 @@ impl<T: Config> Pallet<T> {
             // Update the subnet's uid count to reflect the new maximum
             SubnetworkN::<T>::insert(netuid, max_n);
             if is_null {
-                let (stakes, _, _) = Self::get_null_stake_weights_for_network(netuid);
+                let stakes = Self::get_null_stake_weights_for_network(netuid);
                 let winner = Self::null_validator_winner(&stakes);
                 ValidatorPermit::<T>::insert(
                     netuid,

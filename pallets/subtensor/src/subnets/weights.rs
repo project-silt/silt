@@ -659,13 +659,8 @@ impl<T: Config> Pallet<T> {
         if owner_uid != Some(uid) && !Self::get_validator_permit_for_uid(netuid, uid) {
             return (false, I64F64::from(0), core::cmp::Reverse(uid));
         }
-        let alpha =
-            I64F64::saturating_from_num(Self::get_inherited_for_hotkey_on_subnet(who, netuid));
-        let tao =
-            I64F64::saturating_from_num(Self::get_tao_inherited_for_hotkey_on_subnet(who, netuid));
-        let stake = alpha.saturating_add(
-            tao.saturating_mul(I64F64::saturating_from_num(Self::get_tao_weight())),
-        );
+        // Silt: stake weight is alpha only.
+        let stake = Self::get_stake_weights_for_hotkey_on_subnet(who, netuid);
         let eligible = stake > I64F64::from(0)
             && (owner_uid == Some(uid) || fixed64_to_u64(stake) >= Self::get_stake_threshold());
         (

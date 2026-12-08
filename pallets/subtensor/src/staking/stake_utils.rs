@@ -200,98 +200,28 @@ impl<T: Config> Pallet<T> {
         }
     }
 
-    /// Retrieves the TAO weight as a normalized value between 0 and 1.
-    ///
-    /// This function performs the following steps:
-    /// 1. Fetches the TAO weight from storage using the TaoWeight storage item.
-    /// 2. Converts the retrieved u64 value to a fixed-point number (U96F32).
-    /// 3. Normalizes the weight by dividing it by the maximum possible u64 value.
-    /// 4. Returns the normalized weight as an U96F32 fixed-point number.
-    ///
-    /// The normalization ensures that the returned value is always between 0 and 1,
-    /// regardless of the actual stored weight value.
-    ///
-    /// # Returns
-    /// * `U96F32`: The normalized TAO weight as a fixed-point number between 0 and 1.
-    ///
-    /// # Note
-    /// This function uses saturating division to prevent potential overflow errors.
-    pub fn get_tao_weight() -> U96F32 {
-        normalize_tao_weight(TaoWeight::<T>::get())
-    }
     pub fn get_ck_burn() -> U96F32 {
         let stored_weight = CKBurn::<T>::get();
         let weight_fixed = U96F32::saturating_from_num(stored_weight);
         weight_fixed.safe_div(U96F32::saturating_from_num(u64::MAX))
     }
 
-    /// Sets the TAO weight in storage.
-    ///
-    /// This function performs the following steps:
-    /// 1. Takes the provided weight value as a u64.
-    /// 2. Updates the TaoWeight storage item with the new value.
-    ///
-    /// # Arguments
-    /// * `weight`: The new TAO weight value to be set, as a u64.
-    ///
-    /// # Effects
-    /// This function modifies the following storage item:
-    /// * `TaoWeight`: Updates it with the new weight value.
-    ///
-    /// # Note
-    /// The weight is stored as a raw u64 value. To get the normalized weight between 0 and 1,
-    /// use the `get_tao_weight()` function.
-    pub fn set_tao_weight(weight: u64) {
-        // Update the TaoWeight storage with the new weight value
-        TaoWeight::<T>::set(weight);
-    }
     // Set the amount burned on non owned CK
     pub fn set_ck_burn(weight: u64) {
         // Update the ck burn value.
         CKBurn::<T>::set(weight);
     }
 
-    /// Calculates the weighted combination of alpha and TAO stake for a single hotkey on a subnet.
-    ///
-    pub fn get_stake_weights_for_hotkey_on_subnet(
-        hotkey: &T::AccountId,
-        netuid: NetUid,
-    ) -> (I64F64, I64F64, I64F64) {
-        // Retrieve the global tao weight.
-        let tao_weight = I64F64::saturating_from_num(Self::get_tao_weight());
-        log::debug!("tao_weight: {tao_weight:?}");
-
-        // Step 1: Get stake of hotkey (neuron)
-        let alpha_stake =
-            I64F64::saturating_from_num(Self::get_inherited_for_hotkey_on_subnet(hotkey, netuid));
-        log::debug!("alpha_stake: {alpha_stake:?}");
-
-        // Step 2: Get the TAO stake for the hotkey
-        let tao_stake = I64F64::saturating_from_num(Self::get_tao_inherited_for_hotkey_on_subnet(
-            hotkey, netuid,
-        ));
-        log::debug!("tao_stake: {tao_stake:?}");
-
-        // Step 3: Combine alpha and tao stakes
-        let total_stake = alpha_stake.saturating_add(tao_stake.saturating_mul(tao_weight));
-        log::debug!("total_stake: {total_stake:?}");
-
-        (total_stake, alpha_stake, tao_stake)
+    /// Stake weight of a single hotkey on a subnet: its inherited alpha.
+    /// Silt: stake weight is alpha only; there is no root/TAO-weighted term.
+    pub fn get_stake_weights_for_hotkey_on_subnet(hotkey: &T::AccountId, netuid: NetUid) -> I64F64 {
+        I64F64::saturating_from_num(Self::get_inherited_for_hotkey_on_subnet(hotkey, netuid))
     }
 
-    /// Calculates the weighted combination of alpha and TAO stake for hotkeys on a subnet.
-    ///
-    pub fn get_stake_weights_for_network(
-        netuid: NetUid,
-    ) -> (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) {
-        // Retrieve the global tao weight.
-        let tao_weight: I64F64 = I64F64::saturating_from_num(Self::get_tao_weight());
-        log::debug!("tao_weight: {tao_weight:?}");
-
-        // Step 1: Get subnetwork size
+    /// Stake weights (inherited alpha) of every UID on a subnet, ordered by uid.
+    /// Silt: stake weight is alpha only; there is no root/TAO-weighted term.
+    pub fn get_stake_weights_for_network(netuid: NetUid) -> Vec<I64F64> {
         let n: u16 = Self::get_subnetwork_n(netuid);
-
-        // Step 2: Get stake of all hotkeys (neurons) ordered by uid
         let alpha_stake: Vec<I64F64> = (0..n)
             .map(|uid| {
                 if Keys::<T>::contains_key(netuid, uid) {
@@ -305,46 +235,17 @@ impl<T: Config> Pallet<T> {
             })
             .collect();
         log::debug!("alpha_stake: {alpha_stake:?}");
-
-        // Step 3: Calculate the TAO stake vector.
-        // Initialize a vector to store TAO stakes for each neuron.
-        let tao_stake: Vec<I64F64> = (0..n)
-            .map(|uid| {
-                if Keys::<T>::contains_key(netuid, uid) {
-                    let hotkey: T::AccountId = Keys::<T>::get(netuid, uid);
-                    I64F64::saturating_from_num(Self::get_tao_inherited_for_hotkey_on_subnet(
-                        &hotkey, netuid,
-                    ))
-                } else {
-                    I64F64::saturating_from_num(0)
-                }
-            })
-            .collect();
-        log::trace!("tao_stake: {tao_stake:?}");
-
-        // Step 4: Combine alpha and TAO stakes.
-        // Calculate the weighted average of alpha and TAO stakes for each neuron.
-        let total_stake: Vec<I64F64> = alpha_stake
-            .iter()
-            .zip(tao_stake.iter())
-            .map(|(alpha_i, tao_i)| alpha_i.saturating_add(tao_i.saturating_mul(tao_weight)))
-            .collect();
-        log::trace!("total_stake: {total_stake:?}");
-
-        (total_stake, alpha_stake, tao_stake)
+        alpha_stake
     }
 
     /// Reporting-only stake weights that hide hotkeys after dissolution settlement pays them.
-    pub fn get_reported_stake_weights_for_network(
-        netuid: NetUid,
-    ) -> (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) {
-        let tao_weight = I64F64::saturating_from_num(Self::get_tao_weight());
+    pub fn get_reported_stake_weights_for_network(netuid: NetUid) -> Vec<I64F64> {
         let n = Self::get_subnetwork_n(netuid);
 
         // Filter source balances before applying inheritance. Settlement pays one hotkey at a
         // time but leaves its physical alpha in storage until the following cleanup phase; using
         // the raw balance here would keep that paid alpha visible through an unpaid child.
-        let alpha_stake = (0..n)
+        (0..n)
             .map(|uid| {
                 Keys::<T>::try_get(netuid, uid)
                     .ok()
@@ -356,27 +257,7 @@ impl<T: Config> Pallet<T> {
                     })
                     .unwrap_or_else(|| I64F64::from_num(0))
             })
-            .collect::<Vec<_>>();
-        let tao_stake = (0..n)
-            .map(|uid| {
-                Keys::<T>::try_get(netuid, uid)
-                    .ok()
-                    .filter(|hotkey| Self::is_hotkey_stake_reportable(netuid, hotkey))
-                    .map(|hotkey| {
-                        I64F64::saturating_from_num(Self::get_tao_inherited_for_hotkey_on_subnet(
-                            &hotkey, netuid,
-                        ))
-                    })
-                    .unwrap_or_else(|| I64F64::from_num(0))
-            })
-            .collect::<Vec<_>>();
-        let total_stake = alpha_stake
-            .iter()
-            .zip(&tao_stake)
-            .map(|(alpha, tao)| alpha.saturating_add(tao.saturating_mul(tao_weight)))
-            .collect();
-
-        (total_stake, alpha_stake, tao_stake)
+            .collect()
     }
 
     /// Reporting-only hotkey stake, zeroed once dissolution settlement has paid the hotkey.
@@ -408,193 +289,60 @@ impl<T: Config> Pallet<T> {
     }
 
     /// Null stake election uses the same inherited-stake arithmetic as Yuma,
-    /// but loads registered balances once and shares delegation inputs between
-    /// alpha and root stake. The cache is bounded by the registered population;
-    /// external parents are read directly rather than retained in the cache.
-    pub(crate) fn get_null_stake_weights_for_network(
-        netuid: NetUid,
-    ) -> (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) {
+    /// but loads registered balances once and shares them between delegation
+    /// inputs. The cache is bounded by the registered population; external
+    /// parents are read directly rather than retained in the cache.
+    pub(crate) fn get_null_stake_weights_for_network(netuid: NetUid) -> Vec<I64F64> {
         let n = Self::get_subnetwork_n(netuid);
-        let tao_weight = I64F64::saturating_from_num(Self::get_tao_weight());
         let hotkeys: Vec<Option<T::AccountId>> = (0..n)
             .map(|uid| Keys::<T>::try_get(netuid, uid).ok())
             .collect();
-        let balances: BTreeMap<T::AccountId, (U96F32, U96F32)> = hotkeys
+        let balances: BTreeMap<T::AccountId, U96F32> = hotkeys
             .iter()
             .flatten()
             .map(|hotkey| {
                 (
                     hotkey.clone(),
-                    (
-                        U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
-                            hotkey, netuid,
-                        )),
-                        U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
-                            hotkey,
-                            NetUid::ROOT,
-                        )),
-                    ),
+                    U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
+                        hotkey, netuid,
+                    )),
                 )
             })
             .collect();
         let mut alpha_stake = Vec::with_capacity(n as usize);
-        let mut tao_stake = Vec::with_capacity(n as usize);
         for maybe_hotkey in &hotkeys {
             let Some(hotkey) = maybe_hotkey else {
                 alpha_stake.push(I64F64::saturating_from_num(0));
-                tao_stake.push(I64F64::saturating_from_num(0));
                 continue;
             };
-            let (initial_alpha, initial_tao) = balances.get(hotkey).copied().unwrap_or_default();
+            let initial_alpha = balances.get(hotkey).copied().unwrap_or_default();
             let mut alpha_to_children = U96F32::saturating_from_num(0);
-            let mut tao_to_children = U96F32::saturating_from_num(0);
             for (proportion, _) in Self::get_children(hotkey, netuid) {
                 let fraction = U96F32::saturating_from_num(proportion)
                     .safe_div(U96F32::saturating_from_num(u64::MAX));
                 alpha_to_children =
                     alpha_to_children.saturating_add(initial_alpha.saturating_mul(fraction));
-                tao_to_children =
-                    tao_to_children.saturating_add(initial_tao.saturating_mul(fraction));
             }
             let mut alpha_from_parents = U96F32::saturating_from_num(0);
-            let mut tao_from_parents = U96F32::saturating_from_num(0);
             for (proportion, parent) in Self::get_parents(hotkey, netuid) {
-                let (parent_alpha, parent_tao) =
-                    balances.get(&parent).copied().unwrap_or_else(|| {
-                        (
-                            U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
-                                &parent, netuid,
-                            )),
-                            U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
-                                &parent,
-                                NetUid::ROOT,
-                            )),
-                        )
-                    });
+                let parent_alpha = balances.get(&parent).copied().unwrap_or_else(|| {
+                    U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
+                        &parent, netuid,
+                    ))
+                });
                 let fraction = U96F32::saturating_from_num(proportion)
                     .safe_div(U96F32::saturating_from_num(u64::MAX));
                 alpha_from_parents =
                     alpha_from_parents.saturating_add(parent_alpha.saturating_mul(fraction));
-                tao_from_parents =
-                    tao_from_parents.saturating_add(parent_tao.saturating_mul(fraction));
             }
-            // Preserve the original per-asset truncation before combining stake.
-            let alpha = if netuid.is_root() {
-                initial_alpha
-            } else {
-                initial_alpha
-                    .saturating_sub(alpha_to_children)
-                    .saturating_add(alpha_from_parents)
-            };
-            let tao = initial_tao
-                .saturating_sub(tao_to_children)
-                .saturating_add(tao_from_parents);
+            let alpha = initial_alpha
+                .saturating_sub(alpha_to_children)
+                .saturating_add(alpha_from_parents);
             alpha_stake.push(I64F64::saturating_from_num(
                 alpha.saturating_to_num::<u64>(),
             ));
-            tao_stake.push(I64F64::saturating_from_num(tao.saturating_to_num::<u64>()));
         }
-        let total_stake = alpha_stake
-            .iter()
-            .zip(&tao_stake)
-            .map(|(alpha, tao)| alpha.saturating_add(tao.saturating_mul(tao_weight)))
-            .collect();
-        (total_stake, alpha_stake, tao_stake)
-    }
-
-    /// Calculates the total inherited stake (alpha) held by a hotkey on a network, considering child/parent relationships.
-    ///
-    /// This function performs the following steps:
-    /// 1. Retrieves the initial alpha (stake) for the hotkey on the specified subnet.
-    /// 2. Retrieves the list of children and parents for the hotkey on the subnet.
-    /// 3. Calculates the alpha allocated to children:
-    ///    a. For each child, computes the proportion of alpha to be allocated.
-    ///    b. Accumulates the total alpha allocated to all children.
-    /// 4. Calculates the alpha received from parents:
-    ///    a. For each parent, retrieves the parent's stake on the subnet.
-    ///    b. Computes the proportion of the parent's stake to be inherited.
-    ///    c. Accumulates the total alpha inherited from all parents.
-    /// 5. Computes the final inherited alpha by adjusting the initial alpha:
-    ///    a. Subtracts the alpha allocated to children.
-    ///    b. Adds the alpha inherited from parents.
-    /// 6. Returns the final inherited alpha value.
-    ///
-    /// # Arguments
-    /// * `hotkey`: AccountId of the hotkey whose total inherited stake is to be calculated.
-    /// * `netuid`: Network unique identifier specifying the subnet context.
-    ///
-    /// # Returns
-    /// * `u64`: The total inherited alpha for the hotkey on the subnet after considering the
-    ///   stakes allocated to children and inherited from parents.
-    ///
-    /// # Note
-    /// This function uses saturating arithmetic to prevent overflows.
-    pub fn get_tao_inherited_for_hotkey_on_subnet(
-        hotkey: &T::AccountId,
-        netuid: NetUid,
-    ) -> TaoBalance {
-        let initial_tao: U96F32 =
-            U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(hotkey, NetUid::ROOT));
-
-        // Initialize variables to track alpha allocated to children and inherited from parents.
-        let mut tao_to_children: U96F32 = U96F32::saturating_from_num(0);
-        let mut tao_from_parents: U96F32 = U96F32::saturating_from_num(0);
-
-        // Step 2: Retrieve the lists of parents and children for the hotkey on the subnet.
-        let parents: Vec<(u64, T::AccountId)> = Self::get_parents(hotkey, netuid);
-        let children: Vec<(u64, T::AccountId)> = Self::get_children(hotkey, netuid);
-        log::trace!("Parents for hotkey {hotkey:?} on subnet {netuid}: {parents:?}");
-        log::trace!("Children for hotkey {hotkey:?} on subnet {netuid}: {children:?}");
-
-        // Step 3: Calculate the total tao allocated to children.
-        for (proportion, _) in children {
-            // Convert the proportion to a normalized value between 0 and 1.
-            let normalized_proportion: U96F32 = U96F32::saturating_from_num(proportion)
-                .safe_div(U96F32::saturating_from_num(u64::MAX));
-            log::trace!("Normalized proportion for child: {normalized_proportion:?}");
-
-            // Calculate the amount of tao to be allocated to this child.
-            let tao_proportion_to_child: U96F32 =
-                U96F32::saturating_from_num(initial_tao).saturating_mul(normalized_proportion);
-            log::trace!("Tao proportion to child: {tao_proportion_to_child:?}");
-
-            // Add this child's allocation to the total tao allocated to children.
-            tao_to_children = tao_to_children.saturating_add(tao_proportion_to_child);
-        }
-        log::trace!("Total tao allocated to children: {tao_to_children:?}");
-
-        // Step 4: Calculate the total tao inherited from parents.
-        for (proportion, parent) in parents {
-            // Retrieve the parent's total stake on this subnet.
-            let parent_tao = U96F32::saturating_from_num(Self::get_stake_for_hotkey_on_subnet(
-                &parent,
-                NetUid::ROOT,
-            ));
-            log::trace!("Parent tao for parent {parent:?} on subnet {netuid}: {parent_tao:?}");
-
-            // Convert the proportion to a normalized value between 0 and 1.
-            let normalized_proportion = U96F32::saturating_from_num(proportion)
-                .safe_div(U96F32::saturating_from_num(u64::MAX));
-            log::trace!("Normalized proportion from parent: {normalized_proportion:?}");
-
-            // Calculate the amount of tao to be inherited from this parent.
-            let tao_proportion_from_parent: U96F32 =
-                U96F32::saturating_from_num(parent_tao).saturating_mul(normalized_proportion);
-            log::trace!("Tao proportion from parent: {tao_proportion_from_parent:?}");
-
-            // Add this parent's contribution to the total tao inherited from parents.
-            tao_from_parents = tao_from_parents.saturating_add(tao_proportion_from_parent);
-        }
-        log::trace!("Total tao inherited from parents: {tao_from_parents:?}");
-
-        // Step 5: Calculate the final inherited tao for the hotkey.
-        let finalized_tao: U96F32 = initial_tao
-            .saturating_sub(tao_to_children) // Subtract tao allocated to children
-            .saturating_add(tao_from_parents); // Add tao inherited from parents
-        log::trace!("Finalized tao for hotkey {hotkey:?} on subnet {netuid}: {finalized_tao:?}");
-
-        // Step 6: Return the final inherited tao value.
-        finalized_tao.saturating_to_num::<u64>().into()
+        alpha_stake
     }
 
     pub fn get_inherited_for_hotkey_on_subnet(
@@ -626,9 +374,6 @@ impl<T: Config> Pallet<T> {
         // Step 1: Retrieve the initial total stake (alpha) for the hotkey on the specified subnet.
         let initial_alpha = U96F32::saturating_from_num(stake_for_hotkey(hotkey, netuid));
         log::debug!("Initial alpha for hotkey {hotkey:?} on subnet {netuid}: {initial_alpha:?}");
-        if netuid.is_root() {
-            return initial_alpha.saturating_to_num::<u64>().into();
-        }
 
         // Initialize variables to track alpha allocated to children and inherited from parents.
         let mut alpha_to_children: U96F32 = U96F32::saturating_from_num(0);
@@ -1071,46 +816,6 @@ impl<T: Config> Pallet<T> {
         Ok(swap_result)
     }
 
-    /// Ensure root stake for `(coldkey, hotkey)` has aged past `RootStakeUnlockInterval`.
-    /// No-op when the interval is `0` (hold disabled).
-    pub fn ensure_root_stake_unlocked(
-        coldkey: &T::AccountId,
-        hotkey: &T::AccountId,
-    ) -> Result<(), Error<T>> {
-        let interval = RootStakeUnlockInterval::<T>::get();
-        if interval > 0 {
-            let last = LastColdkeyHotkeyStakeBlock::<T>::get(coldkey, hotkey).unwrap_or(0);
-            let now = Self::get_current_block_as_u64();
-            ensure!(
-                now.saturating_sub(last) >= interval,
-                Error::<T>::RootStakeLocked
-            );
-        }
-        Ok(())
-    }
-
-    /// Record that root stake for `(coldkey, hotkey)` changed at the current block.
-    pub fn touch_root_stake_age(coldkey: &T::AccountId, hotkey: &T::AccountId) {
-        LastColdkeyHotkeyStakeBlock::<T>::insert(coldkey, hotkey, Self::get_current_block_as_u64());
-    }
-
-    /// Move root stake age from one (coldkey, hotkey) pair to another, preserving age.
-    /// If the destination already has a stamp, keep the newer of the two so the hold
-    /// is never shortened by a migration.
-    pub fn migrate_root_stake_age(
-        from_coldkey: &T::AccountId,
-        from_hotkey: &T::AccountId,
-        to_coldkey: &T::AccountId,
-        to_hotkey: &T::AccountId,
-    ) {
-        let Some(from_last) = LastColdkeyHotkeyStakeBlock::<T>::take(from_coldkey, from_hotkey)
-        else {
-            return;
-        };
-        let to_last = LastColdkeyHotkeyStakeBlock::<T>::get(to_coldkey, to_hotkey).unwrap_or(0);
-        LastColdkeyHotkeyStakeBlock::<T>::insert(to_coldkey, to_hotkey, from_last.max(to_last));
-    }
-
     /// Settle the AMM's block-author fee taken in alpha: swap it fee-free for TAO and pay
     /// the block author, or burn the alpha when no author is known. Returns the TAO that left
     /// the pool (zero on the burn path). Single source of truth for every alpha-selling path.
@@ -1159,10 +864,6 @@ impl<T: Config> Pallet<T> {
     ///
     /// We update the pools associated with a subnet as well as update hotkey alpha shares.
     /// Credits the unstaked TAO to the beneficiary account.
-    ///
-    /// When `enforce_root_hold` is true and `netuid` is root, rejects if the position is
-    /// still inside `RootStakeUnlockInterval`. Protocol-internal callers (dust cleanup,
-    /// fee withdrawal) pass `false`.
     pub fn unstake_from_subnet(
         hotkey: &T::AccountId,
         coldkey: &T::AccountId,
@@ -1171,12 +872,7 @@ impl<T: Config> Pallet<T> {
         alpha: AlphaBalance,
         price_limit: TaoBalance,
         drop_fees: bool,
-        enforce_root_hold: bool,
     ) -> Result<TaoBalance, DispatchError> {
-        if netuid.is_root() && enforce_root_hold {
-            Self::ensure_root_stake_unlocked(coldkey, hotkey)?;
-        }
-
         // Refuse to strip conviction-locked or collateral-bonded alpha even when
         // callers (e.g. alpha fee withdrawal) skip the remove-stake validators.
         Self::ensure_available_to_unstake(coldkey, netuid, alpha)?;
@@ -1221,10 +917,6 @@ impl<T: Config> Pallet<T> {
 
         // Cleanup locks if needed
         Self::cleanup_lock_if_zero(coldkey, netuid);
-
-        if netuid.is_root() {
-            Self::touch_root_stake_age(coldkey, hotkey);
-        }
 
         // Deposit and log the unstaking event.
         Self::deposit_event(Event::StakeRemoved(
@@ -1317,11 +1009,6 @@ impl<T: Config> Pallet<T> {
 
         // Cleanup locks if needed
         Self::cleanup_lock_if_zero(coldkey, netuid);
-
-        // If this is a root-stake
-        if netuid == NetUid::ROOT {
-            Self::touch_root_stake_age(coldkey, hotkey);
-        }
 
         // A suspended parent may qualify again: queue the metered re-check (one read).
         if ChildkeyThresholdSuspended::<T>::contains_key(hotkey) {
@@ -1433,10 +1120,6 @@ impl<T: Config> Pallet<T> {
         );
 
         Self::maybe_remove_staking_hotkey(origin_hotkey, origin_coldkey);
-
-        if netuid.is_root() {
-            Self::touch_root_stake_age(destination_coldkey, destination_hotkey);
-        }
 
         // Deposit and log the unstaking event.
         Self::deposit_event(Event::StakeRemoved(
@@ -1591,9 +1274,7 @@ impl<T: Config> Pallet<T> {
             | Call::transfer_stake_and_hotkey { .. }
             | Call::swap_stake { .. }
             | Call::swap_stake_limit { .. } => 1,
-            Call::unstake_all { .. } | Call::unstake_all_alpha { .. } => {
-                Self::unstake_all_declared_walks()
-            }
+            Call::unstake_all { .. } => Self::unstake_all_declared_walks(),
             _ => 0,
         }
     }
@@ -1789,17 +1470,6 @@ impl<T: Config> Pallet<T> {
         // stripping the bonded position.
         Self::ensure_hotkey_covers_collateral(coldkey, hotkey, netuid, alpha_unstaked)?;
 
-        // Root (netuid 0) hold window. Root stake is 1:1 TAO with no AMM slippage, so
-        // without a hold a "just-in-time" staker could stake right before an epoch
-        // boundary, capture a full tempo's root dividend pro-rata to instantaneous stake,
-        // then unstake immediately — diluting committed stakers at near-zero cost. Require
-        // the stake to have aged `RootStakeUnlockInterval` blocks since its last root
-        // add/remove/claim before it can leave root. `0` (default) disables the hold.
-        // Protocol-internal callers of `unstake_from_subnet` bypass via `enforce_root_hold`.
-        if netuid.is_root() {
-            Self::ensure_root_stake_unlocked(coldkey, hotkey)?;
-        }
-
         Ok(())
     }
 
@@ -1808,9 +1478,7 @@ impl<T: Config> Pallet<T> {
     pub fn validate_unstake_all(
         coldkey: &T::AccountId,
         hotkey: &T::AccountId,
-        only_alpha: bool,
     ) -> Result<(), Error<T>> {
-        // Get all netuids (filter out root)
         let subnets = Self::get_all_subnet_netuids();
 
         // Ensure that the hotkey account exists this is only possible through registration.
@@ -1821,10 +1489,6 @@ impl<T: Config> Pallet<T> {
 
         let mut unstaking_any = false;
         for netuid in subnets.iter() {
-            if only_alpha && netuid.is_root() {
-                continue;
-            }
-
             // Get user's stake in this subnet
             let alpha = Self::get_stake_for_hotkey_and_coldkey_on_subnet(hotkey, coldkey, *netuid);
 
@@ -1957,8 +1621,7 @@ impl<T: Config> Pallet<T> {
 
         // A transfer to another coldkey appends `destination_hotkey` to that coldkey's
         // `StakingHotkeys` without its consent. Every stake exit of the destination walks
-        // that list, and the coldkey-wide root claim refuses lists above its admission
-        // budget, so third parties may only grow it up to a fixed bound. The coldkey's own
+        // that list, so third parties may only grow it up to a fixed bound. The coldkey's own
         // moves are bounded by the larger overall cap.
         if origin_coldkey != destination_coldkey {
             Self::ensure_third_party_staking_hotkeys_can_grow(
@@ -1991,13 +1654,6 @@ impl<T: Config> Pallet<T> {
             origin_netuid,
             alpha_amount,
         )?;
-
-        // Root hold: any user transition that removes stake from root must wait out
-        // the interval (same as `remove_stake`). Without this, move/swap/transfer
-        // off root bypasses the anti-JIT-snipe hold.
-        if origin_netuid.is_root() {
-            Self::ensure_root_stake_unlocked(origin_coldkey, origin_hotkey)?;
-        }
 
         Ok(())
     }

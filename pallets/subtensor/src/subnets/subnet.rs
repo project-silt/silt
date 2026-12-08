@@ -498,15 +498,7 @@ impl<T: Config> Pallet<T> {
             weight.saturating_accrue(db_weight.writes(1));
         }
 
-        // --- 9. Schedule root validators as parents of the subnet owner hotkey.
-        weight.saturating_accrue(db_weight.reads(2));
-        if let Err(e) = Self::do_set_root_validators_for_subnet(netuid_to_register) {
-            log::warn!(
-                "Failed to set root validators for netuid {:?}: {:?}",
-                netuid_to_register,
-                e
-            );
-        }
+        // Silt: root validators are no longer auto-parented to new subnet owners.
 
         // --- 10. Pool-side TAO emission share starts enabled.
         // `init_new_network` already writes `true` (and clears any leftover `false`
@@ -538,9 +530,8 @@ impl<T: Config> Pallet<T> {
         // --- 3. Fill tempo memory item.
         Tempo::<T>::insert(netuid, tempo);
 
-        // --- 3.0. Seed the canonical emission weight vector; the subnet follows the global
-        // TaoWeight until its validator share changes. Owners may change the vector once
-        // registration is done.
+        // --- 3.0. Seed the canonical emission weight vector. Owners may change the vector
+        // once registration is done.
         Self::seed_subnet_emission_weights(netuid);
 
         // --- 3.1. Initialise `LastEpochBlock` with a per-netuid stagger

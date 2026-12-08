@@ -690,11 +690,11 @@ impl<T: Config> Pallet<T> {
         let current_block: u64 = Pallet::<T>::get_current_block_as_u64();
         let last_step = LastMechansimStepBlock::<T>::get(netuid);
         let blocks_since_last_step: u64 = current_block.saturating_sub(last_step);
-        let (total_stake_fl, alpha_stake_fl, tao_stake_fl): (
-            Vec<I64F64>,
-            Vec<I64F64>,
-            Vec<I64F64>,
-        ) = Self::get_reported_stake_weights_for_network(netuid);
+        // Silt: stake weight is alpha only, so total stake equals alpha stake and TAO
+        // (root) stake is zero. Silt: phase-2 drop the root-only fields with the SDK regen.
+        let alpha_stake_fl: Vec<I64F64> = Self::get_reported_stake_weights_for_network(netuid);
+        let total_stake_fl = alpha_stake_fl.clone();
+        let tao_stake_fl = vec![I64F64::from_num(0); alpha_stake_fl.len()];
 
         let subnet_volume = SubnetVolume::<T>::get(netuid);
         let (collateral_locked, collateral_min, collateral_earned) =
@@ -1383,7 +1383,7 @@ impl<T: Config> Pallet<T> {
                 }
             }
             Some(SelectiveMetagraphIndex::AlphaStake) => {
-                let (_, alpha_stake_fl, _): (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) =
+                let alpha_stake_fl: Vec<I64F64> =
                     Self::get_reported_stake_weights_for_network(netuid);
                 SelectiveMetagraph {
                     netuid: netuid.into(),
@@ -1397,8 +1397,9 @@ impl<T: Config> Pallet<T> {
                 }
             }
             Some(SelectiveMetagraphIndex::TaoStake) => {
-                let (_, _, tao_stake_fl): (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) =
-                    Self::get_reported_stake_weights_for_network(netuid);
+                // Silt: no root stake; reported as zero per UID. Silt: phase-2 drop the field.
+                let tao_stake_fl =
+                    vec![I64F64::from_num(0); Self::get_subnetwork_n(netuid) as usize];
                 SelectiveMetagraph {
                     netuid: netuid.into(),
                     tao_stake: Some(
@@ -1411,7 +1412,7 @@ impl<T: Config> Pallet<T> {
                 }
             }
             Some(SelectiveMetagraphIndex::TotalStake) => {
-                let (total_stake_fl, _, _): (Vec<I64F64>, Vec<I64F64>, Vec<I64F64>) =
+                let total_stake_fl: Vec<I64F64> =
                     Self::get_reported_stake_weights_for_network(netuid);
                 SelectiveMetagraph {
                     netuid: netuid.into(),
@@ -1585,7 +1586,7 @@ impl<T: Config> Pallet<T> {
             .iter()
             .map(|(uid, hotkey)| {
                 let stake = Self::get_stake_weights_for_hotkey_on_subnet(hotkey, netuid);
-                (*uid, stake.0)
+                (*uid, stake)
             })
             .collect();
 

@@ -38,8 +38,6 @@ impl<T: Config> Pallet<T> {
                 && !ParentKeys::<T>::iter_prefix_values(hotkey).any(|p| !p.is_empty())
                 && !AutoStakeDestinationColdkeys::<T>::iter_prefix_values(hotkey)
                     .any(|c| !c.is_empty())
-                && Self::hotkey_is_clean_on_root(hotkey)
-                // Former stakers keep their watermarks after the last share is claimed.
                 && !NetworkRegistrationQueue::<T>::get()
                     .iter()
                     .any(|info| info.hotkey == *hotkey),
@@ -75,7 +73,6 @@ impl<T: Config> Pallet<T> {
             }
         });
         Self::maybe_remove_staking_hotkey(hotkey, coldkey);
-        AutoParentDelegationEnabled::<T>::remove(hotkey);
 
         Self::deposit_event(Event::HotkeyDisassociated {
             coldkey: coldkey.clone(),
