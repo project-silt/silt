@@ -172,10 +172,10 @@ WantedBy=multi-user.target
 <li>The account holds at least <strong>10.0001 SILT spendable</strong>: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).</li>
 <li><strong>The bond is permanent.</strong> The 10 SILT can never be withdrawn or moved, and each account can bond only once.</li>
 </ul>
-<p>These steps run siltcli from source next to your v46 node. They were tested on a local copy of the chain running the real v46 runtime. A packaged siltcli for macOS and Linux will follow.</p>
+<p>These steps run siltcli from source next to your v46 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.</p>
 <p><strong>1. Get siltcli</strong> at the reviewed commit. It needs Python 3.9 or later and <code>git</code>.</p>
 <pre><code class="language-sh">mkdir -p ~/silt/siltcli &amp;&amp; cd ~/silt/siltcli
-git init -q &amp;&amp; git fetch -q --depth 1 https://github.com/project-silt/silt.git f1fda4738fc4ebcf9254af23d7a102c463ef6c00
+git init -q &amp;&amp; git fetch -q --depth 1 https://github.com/project-silt/silt.git cc72c40423be63e799e740b086ffa96afe5efa3f
 git checkout -q FETCH_HEAD
 </code></pre>
 <p><strong>2. Point siltcli at your node and the v46 wallet tool.</strong> Run these in each new terminal, or add them to your shell profile.</p>
