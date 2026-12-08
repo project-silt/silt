@@ -18044,6 +18044,7 @@ dependencies = [
  "pallet-transaction-payment",
  "parity-scale-codec",
  "scale-info",
+ "silt-market-interface",
  "smallvec",
  "sp-consensus-aura",
  "sp-consensus-grandpa",

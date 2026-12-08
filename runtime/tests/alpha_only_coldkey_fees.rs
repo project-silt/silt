@@ -2,11 +2,12 @@
 //! `transfer_stake`, never funded with SILT) has no provider or sufficient
 //! reference on its system account.
 //!
-//! Silt phase 2: fees are paid in SILT only (there are no pools to sell alpha
-//! into), so such a coldkey cannot pay a fee until it receives SILT. `CheckNonce`
-//! still admits it (it holds on-chain value) and still keeps its nonce, so a
-//! signed extrinsic it gets included (for example a fee-less one) cannot be
-//! replayed.
+//! Silt phase 2C: a fee short of SILT is raised by selling alpha into the order
+//! book's bids (see `fees_in_alpha.rs`). With no fee market on the subnet (no
+//! trade yet, so no TWAP, or no usable bids) such a coldkey cannot pay a fee
+//! until it receives SILT. `CheckNonce` still admits it (it holds on-chain
+//! value) and still keeps its nonce, so a signed extrinsic it gets included
+//! (for example a fee-less one) cannot be replayed.
 
 #![allow(
     clippy::unwrap_used,
@@ -144,7 +145,7 @@ fn validate_check_nonce(
 }
 
 #[test]
-fn alpha_only_coldkey_cannot_pay_fees_in_alpha() {
+fn alpha_only_coldkey_cannot_pay_without_a_fee_market() {
     new_test_ext().execute_with(|| {
         let received = setup_alpha_only_coldkey();
 
@@ -158,7 +159,8 @@ fn alpha_only_coldkey_cannot_pay_fees_in_alpha() {
         // CheckNonce admits the alpha-holding signer...
         assert_ok!(validate_check_nonce(alpha_only_coldkey(), &call));
 
-        // ...but the fee is SILT only, so fee validation rejects the transaction.
+        // ...but with no trade on the subnet there is no TWAP and so no fee market:
+        // fee validation rejects the transaction.
         let payment = ChargeTransactionPaymentWrapper::<Runtime>::new(TaoBalance::new(0));
         let info = call.get_dispatch_info();
         assert_eq!(

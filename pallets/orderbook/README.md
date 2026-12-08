@@ -161,7 +161,27 @@ code reads it.
 
 `OfferPlaced`, `OfferUpdated`, `Trade` (maker, taker, price, alpha, silt, `staked_to`),
 `OfferPartiallyFilled`, `OfferClosed { reason: Filled | Cancelled | Dust | CrossingLimit |
-SelfTrade, refunded }` and `SelfTradePrevented { taker_offer, cancelled_offer }`.
+SelfTrade, refunded }`, `SelfTradePrevented { taker_offer, cancelled_offer }` and
+`FeePaidWithAlpha { who, netuid, alpha_sold, silt_received }`.
+
+## Paying transaction fees with alpha (`FeeMarket`)
+
+The pallet implements `silt_market_interface::FeeMarket`. The transaction-fee handler
+(`pallets/transaction-fee`) calls `sell_alpha_for_silt` when a signer's spendable SILT is
+short of its fee:
+
+- An exact-output taker sale: the best bids first until the SILT needed is raised. Each
+  bid fills with the usual rounding (in the bid's favour).
+- No offer is created and no deposit is taken. The SILT comes out of the bids' escrow and
+  is credited to the seller in one deposit.
+- The seller's own bids are skipped (not cancelled). Bids below the given price floor are
+  not used. At most `max_crossings` bids are visited (own bids count).
+- All or nothing: if the bids cannot raise the SILT, nothing changes (`FeeNotCovered`).
+- Each fill emits a `Trade` with `taker_offer_id = FEE_SALE_OFFER_ID` (`u64::MAX`) and feeds
+  the TWAP, then one `FeePaidWithAlpha` is emitted.
+
+The fee handler uses at most 8 crossings and a floor of TWAP × 80%. With no TWAP (no trade
+yet) a subnet has no fee market.
 
 ## Storage
 
@@ -209,5 +229,4 @@ plus the crossings it made), so the unused part is refunded after dispatch. The 
 
 ## Not in this pallet (yet)
 
-Cross-subnet path payments, passive offers, a trading fee, and paying transaction fees by
-selling alpha into funded bids.
+Cross-subnet path payments, passive offers and a trading fee.
