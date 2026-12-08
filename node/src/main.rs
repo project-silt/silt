@@ -9,7 +9,6 @@
 #[global_allocator]
 static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
-mod backfill_block_import;
 #[cfg(feature = "runtime-benchmarks")]
 mod benchmarking;
 mod chain_spec;
@@ -19,6 +18,8 @@ mod clone_spec;
 mod command;
 mod consensus;
 mod dev_keystore;
+mod measure;
+mod seat_cli;
 mod rpc;
 mod service;
 

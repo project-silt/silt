@@ -25,6 +25,7 @@ rayon = "1.10"
 
 [workspace]
 members = [
+	"client/*",
 	"common",
 	"node",
 	"pallets/*",

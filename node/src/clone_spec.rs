@@ -34,10 +34,9 @@ use crate::cli::CloneStateCmd;
 type CloneResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 const RPC_POLL_INTERVAL: Duration = Duration::from_secs(2);
-const GRANDPA_AUTHORITIES_WELL_KNOWN_KEY: &[u8] = b":grandpa_authorities";
 
 /// Execute `build-patched-spec`: sync network state, export raw chainspec, apply clone patch.
-pub fn run(cmd: &CloneStateCmd, skip_history_backfill: bool) -> sc_cli::Result<()> {
+pub fn run(cmd: &CloneStateCmd) -> sc_cli::Result<()> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_io()
         .enable_time()
@@ -45,11 +44,11 @@ pub fn run(cmd: &CloneStateCmd, skip_history_backfill: bool) -> sc_cli::Result<(
         .map_err(|err| sc_cli::Error::Application(Box::new(err)))?;
 
     runtime
-        .block_on(async_run(cmd, skip_history_backfill))
+        .block_on(async_run(cmd))
         .map_err(sc_cli::Error::Application)
 }
 
-async fn async_run(cmd: &CloneStateCmd, skip_history_backfill: bool) -> CloneResult<()> {
+async fn async_run(cmd: &CloneStateCmd) -> CloneResult<()> {
     let validators = selected_validators(cmd);
     let selected_names = validators
         .iter()
@@ -68,13 +67,8 @@ async fn async_run(cmd: &CloneStateCmd, skip_history_backfill: bool) -> CloneRes
     let sync_arg = sync_arg(cmd.sync);
 
     log::info!(
-        "build-patched-spec: validators={} history_backfill={}",
-        selected_names,
-        if skip_history_backfill {
-            "skip"
-        } else {
-            "keep"
-        }
+        "build-patched-spec: validators={}",
+        selected_names
     );
 
     let mut sync_args = vec![
@@ -99,12 +93,6 @@ async fn async_run(cmd: &CloneStateCmd, skip_history_backfill: bool) -> CloneRes
         "--no-mdns".to_string(),
         "--name".to_string(),
         "build-patched-spec-sync".to_string(),
-        "--history-backfill".to_string(),
-        if skip_history_backfill {
-            "skip".to_string()
-        } else {
-            "keep".to_string()
-        },
     ];
 
     for bootnode in &cmd.bootnodes {
@@ -386,46 +374,12 @@ fn patch_raw_spec(spec: &mut Value, validators: &[&'static str]) -> CloneResult<
         .and_then(Value::as_object_mut)
         .ok_or_else(|| "missing or invalid genesis.raw.top".to_string())?;
 
-    let aura_keys = validators
-        .iter()
-        .map(|seed| crate::chain_spec::authority_keys_from_seed(seed).0)
-        .collect::<Vec<_>>();
-    top.insert(
-        storage_key("Aura", "Authorities"),
-        Value::String(to_hex(&aura_keys.encode())),
-    );
-
-    let grandpa_entries = validators
-        .iter()
-        .map(|seed| (crate::chain_spec::authority_keys_from_seed(seed).1, 1u64))
-        .collect::<Vec<_>>();
-    let grandpa_encoded = grandpa_entries.encode();
-
-    top.insert(
-        storage_key("Grandpa", "Authorities"),
-        Value::String(to_hex(&grandpa_encoded)),
-    );
-
-    let mut well_known = vec![0x01u8];
-    well_known.extend_from_slice(&grandpa_encoded);
-    top.insert(
-        to_hex(GRANDPA_AUTHORITIES_WELL_KNOWN_KEY),
-        Value::String(to_hex(&well_known)),
-    );
-
-    top.insert(
-        storage_key("Grandpa", "CurrentSetId"),
-        Value::String(to_hex(&0u64.to_le_bytes())),
-    );
-    top.insert(
-        storage_key("Grandpa", "State"),
-        Value::String("0x00".into()),
-    );
-    top.remove(&storage_key("Grandpa", "PendingChange"));
-    top.remove(&storage_key("Grandpa", "NextForced"));
-    top.remove(&storage_key("Grandpa", "Stalled"));
-    remove_by_prefix(top, &storage_key("Grandpa", "SetIdSession"));
-
+    // Silt: Aura and GRANDPA were replaced by Silt seats in phase 3. Drop any legacy
+    // consensus state and install fresh seats for the selected dev validators.
+    for legacy in ["Aura", "Grandpa"] {
+        remove_by_prefix(top, &storage_prefix(legacy));
+    }
+    top.remove(&to_hex(b":grandpa_authorities"));
     top.insert(
         storage_key("Sudo", "Key"),
         Value::String(to_hex(
@@ -446,8 +400,46 @@ fn patch_raw_spec(spec: &mut Value, validators: &[&'static str]) -> CloneResult<
     remove_by_prefix(top, &storage_key("SubtensorModule", "PendingEpochAt"));
 
     set_validator_balances(top, validators);
+    install_seats(top, validators)?;
 
     clear_top_level(spec);
+    Ok(())
+}
+
+/// Replace the `Seats` pallet state with fresh genesis seats for the selected validators
+/// (seat key `dev_seat_public(name)`, owner the sr25519 dev account of the same name),
+/// mainnet timings except 6 s rounds, and the dev emergency key `//Emergency`. The owners'
+/// accounts and bond holds and the seat pot come from the same genesis build, so they are
+/// consistent with the seats.
+fn install_seats(top: &mut serde_json::Map<String, Value>, validators: &[&'static str]) -> CloneResult<()> {
+    use sp_runtime::BuildStorage;
+    const FREE_BALANCE: u64 = 1_000_000_000_000_000;
+    let owner = |name: &str| crate::chain_spec::get_account_id_from_seed::<sp_core::sr25519::Public>(name);
+    let mut cfg = node_subtensor_runtime::RuntimeGenesisConfig::default();
+    cfg.balances.balances = validators.iter().map(|v| (owner(v), FREE_BALANCE.into())).collect();
+    cfg.seats = pallet_silt_seats::GenesisConfig {
+        committee_size: validators.len() as u32,
+        round_period_ms: 6_000,
+        emergency_key: crate::chain_spec::dev_seat_public("Emergency"),
+        initial_seats: validators
+            .iter()
+            .map(|v| pallet_silt_seats::GenesisSeat { owner: owner(v), key: crate::chain_spec::dev_seat_public(v) })
+            .collect(),
+        ..Default::default()
+    };
+    let built = cfg.build_storage().map_err(|e| format!("seats genesis: {e}"))?;
+    remove_by_prefix(top, &storage_prefix("Seats"));
+    let keep = [
+        storage_prefix("Seats"),
+        storage_key("System", "Account"),
+        storage_key("Balances", "Holds"),
+    ];
+    for (k, v) in built.top {
+        let key = to_hex(&k);
+        if keep.iter().any(|p| key.starts_with(p.as_str())) {
+            top.insert(key, Value::String(to_hex(&v)));
+        }
+    }
     Ok(())
 }
 
@@ -540,7 +532,7 @@ mod tests {
             chain: "finney".to_string(),
             base_path: target_artifact_path("base"),
             output: target_artifact_path("out.json"),
-            sync: sc_cli::SyncMode::Warp,
+            sync: sc_cli::SyncMode::Full,
             database: sc_cli::Database::ParityDb,
             rpc_port: 9966,
             port: 30466,
@@ -557,6 +549,7 @@ mod tests {
     fn make_minimal_spec() -> Value {
         let mut top = serde_json::Map::new();
         top.insert(storage_key("Grandpa", "PendingChange"), json!("0x01"));
+        top.insert(storage_key("Aura", "Authorities"), json!("0x00"));
         top.insert(storage_key("Grandpa", "NextForced"), json!("0x02"));
         top.insert(storage_key("Grandpa", "Stalled"), json!("0x03"));
         top.insert(
@@ -607,7 +600,7 @@ mod tests {
     }
 
     #[test]
-    fn patch_raw_spec_updates_authorities_sudo_and_top_level() {
+    fn patch_raw_spec_installs_seats_sudo_and_top_level() {
         let mut spec = make_minimal_spec();
         let validators = vec!["Alice", "Bob"];
         patch_raw_spec(&mut spec, &validators).expect("patch should succeed");
@@ -617,17 +610,10 @@ mod tests {
             .and_then(Value::as_object)
             .expect("top should be object");
 
-        let aura_hex = top
-            .get(&storage_key("Aura", "Authorities"))
-            .and_then(Value::as_str)
-            .expect("aura authorities key should exist");
-        let aura_raw = hex::decode(aura_hex.trim_start_matches("0x")).expect("hex decode aura");
-        let expected_aura = vec![
-            crate::chain_spec::authority_keys_from_seed("Alice").0,
-            crate::chain_spec::authority_keys_from_seed("Bob").0,
-        ]
-        .encode();
-        assert_eq!(aura_raw, expected_aura);
+        assert!(top.keys().all(|k| !k.starts_with(&storage_prefix("Aura"))));
+        assert!(top.keys().all(|k| !k.starts_with(&storage_prefix("Grandpa"))));
+        let seats = top.keys().filter(|k| k.starts_with(&storage_prefix("Seats"))).count();
+        assert!(seats > 5, "seats state installed ({seats} keys)");
 
         let sudo_hex = top
             .get(&storage_key("Sudo", "Key"))
@@ -642,9 +628,6 @@ mod tests {
             .as_str()
         );
 
-        assert!(!top.contains_key(&storage_key("Grandpa", "PendingChange")));
-        assert!(!top.contains_key(&storage_key("Grandpa", "NextForced")));
-        assert!(!top.contains_key(&storage_key("Grandpa", "Stalled")));
         assert!(
             top.keys()
                 .all(|k| !k.starts_with(&storage_prefix("Session")))

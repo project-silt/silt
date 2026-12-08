@@ -1,9 +1,10 @@
-pub mod backfill_block_import;
 pub mod chain_spec;
 pub mod cli;
 pub mod client;
 pub mod clone_spec;
 pub mod consensus;
 pub mod dev_keystore;
+pub mod measure;
+pub mod seat_cli;
 pub mod rpc;
 pub mod service;

@@ -1,34 +1,31 @@
-//! Service and ServiceFactory implementation. Specialized wrapper over substrate service.
+//! Service and ServiceFactory implementation: a Silt node with Silt slots (block production)
+//! and Silt finality (`sc-silt-finality`).
 
-mod grandpa_warp_sync;
-mod warp_sync_checkpoint;
-
-use crate::consensus::ConsensusMechanism;
+use crate::consensus::silt_slots::{SiltSlotWorker, SiltVerifier, SlotProvider};
 use futures::{FutureExt, StreamExt as _, channel::mpsc};
 use node_subtensor_runtime::{RuntimeApi, opaque::Block};
-use sc_chain_spec::ChainType;
-use sc_client_api::{Backend as BackendT, BlockBackend};
+use sc_client_api::{Backend as BackendT, BlockBackend, HeaderBackend};
 use sc_consensus::{BasicQueue, BoxBlockImport};
-use sc_consensus_grandpa::BlockNumberOps;
-use sc_consensus_slots::BackoffAuthoringOnFinalizedHeadLagging;
 use sc_consensus_slots::SlotProportion;
-use sc_keystore::LocalKeystore;
 use sc_network::config::SyncMode;
-use sc_network_sync::strategy::warp::{WarpSyncConfig, WarpSyncProvider};
 use sc_service::{Configuration, PartialComponents, TaskManager, error::Error as ServiceError};
-use sc_telemetry::{Telemetry, TelemetryHandle, TelemetryWorker, log};
+use sc_silt_finality::{
+    ClientChain, SeatKeystore, SiltBlockImport, VoteJournal,
+    environment::{Doppelganger, Shared},
+    gossip::{GossipNetwork, GossipValidator},
+    metrics::Metrics,
+};
+use sc_telemetry::{Telemetry, TelemetryWorker, log};
 use sc_transaction_pool::TransactionPoolHandle;
 use sc_transaction_pool_api::OffchainTransactionPoolFactory;
 use sc_transaction_pool_api::TransactionPool as _;
+use sp_api::ProvideRuntimeApi;
 use sp_core::H256;
-use sp_core::crypto::KeyTypeId;
-use sp_keystore::Keystore;
-use sp_runtime::key_types;
-use sp_runtime::traits::{Block as BlockT, NumberFor};
+use sp_runtime::traits::Block as BlockT;
+use sp_silt_consensus::{FinalityCertificate, SiltConsensusApi};
 use stc_shield::{self, MemoryShieldKeystore};
-use std::collections::HashSet;
-use std::str::FromStr;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::{sync::Arc, time::Duration};
 use stp_shield::ShieldKeystorePtr;
 use substrate_prometheus_endpoint::Registry;
@@ -38,58 +35,39 @@ use crate::client::{FullBackend, FullClient, HostFunctions, RuntimeExecutor};
 
 const LOG_TARGET: &str = "node-service";
 
-/// The minimum period of blocks on which justifications will be
-/// imported and generated.
-const GRANDPA_JUSTIFICATION_PERIOD: u32 = 512;
-
 pub type FullSelectChain = sc_consensus::LongestChain<FullBackend, Block>;
-pub type GrandpaBlockImport =
-    sc_consensus_grandpa::GrandpaBlockImport<FullBackend, Block, FullClient, FullSelectChain>;
-type GrandpaLinkHalf = sc_consensus_grandpa::LinkHalf<Block, FullClient, FullSelectChain>;
+/// Silt chain access over the full client.
+pub type FullChain = ClientChain<Block, FullBackend, FullClient>;
+/// The block import: the client wrapped by Silt finality (justification import).
+pub type FullBlockImport = SiltBlockImport<Block, FullBackend, FullClient, Arc<FullClient>>;
 
-fn warp_sync_provider(
-    genesis_hash: H256,
-    chain_type: sc_chain_spec::ChainType,
-    backend: Arc<FullBackend>,
-    authority_set: sc_consensus_grandpa::SharedAuthoritySet<H256, NumberFor<Block>>,
-    trusted_checkpoint: Option<sc_consensus_grandpa::AuthoritySetHardFork<Block>>,
-) -> WarpSyncConfig<Block> {
-    let warp_sync_config = grandpa_warp_sync::config(genesis_hash, chain_type);
-    log::warn!("{}", warp_sync_config.log_message());
-    let initial_set_id = warp_sync_config.one_time_initial_set_id(trusted_checkpoint.is_some());
-    let inner = sc_consensus_grandpa::warp_proof::NetworkProvider::new(
-        backend,
-        authority_set,
-        warp_sync_config.into_hard_forks(trusted_checkpoint),
-    );
-    let provider: Arc<dyn WarpSyncProvider<Block>> = match initial_set_id {
-        Some(initial_set_id) => Arc::new(grandpa_warp_sync::InitialSetIdProvider::new(
-            inner,
-            initial_set_id,
-        )),
-        None => Arc::new(inner),
-    };
-
-    WarpSyncConfig::WithProvider(provider)
+/// Silt node options from the command line.
+#[derive(Clone, Debug, Default)]
+pub struct SiltOptions {
+    pub seat_keystore_path: Option<PathBuf>,
+    pub voter: bool,
+    pub skip_doppelganger: bool,
 }
-#[allow(clippy::upper_case_acronyms)]
-pub type BIQ<'a> = Box<
-    dyn FnOnce(
-            Arc<FullClient>,
-            Arc<FullBackend>,
-            &Configuration,
-            &TaskManager,
-            Option<TelemetryHandle>,
-            GrandpaBlockImport,
-            Arc<TransactionPoolHandle<Block, FullClient>>,
-        ) -> Result<(BasicQueue<Block>, BoxBlockImport<Block>), sc_service::Error>
-        + 'a,
->;
 
-#[allow(clippy::expect_used)]
+/// Consensus parts shared by the import queue, the slot worker and Silt finality.
+pub struct SiltParts {
+    pub chain: Arc<FullChain>,
+    pub block_import: FullBlockImport,
+    pub keystore: Arc<SeatKeystore>,
+    pub doppelganger: Arc<Doppelganger>,
+    pub slot_duration_ms: u64,
+    pub round_period_ms: u64,
+    pub genesis: H256,
+}
+
+fn slot_now(slot_ms: u64) -> SlotProvider {
+    SlotProvider::from_timestamp(sp_timestamp::Timestamp::current(), slot_ms)
+}
+
+#[allow(clippy::expect_used, clippy::type_complexity)]
 pub fn new_partial(
     config: &Configuration,
-    build_import_queue: BIQ,
+    options: Option<&SiltOptions>,
 ) -> Result<
     PartialComponents<
         FullClient,
@@ -97,7 +75,7 @@ pub fn new_partial(
         FullSelectChain,
         BasicQueue<Block>,
         TransactionPoolHandle<Block, FullClient>,
-        (Option<Telemetry>, BoxBlockImport<Block>, GrandpaLinkHalf),
+        (Option<Telemetry>, SiltParts),
     >,
     ServiceError,
 > {
@@ -119,14 +97,6 @@ pub fn new_partial(
             telemetry.as_ref().map(|(_, telemetry)| telemetry.handle()),
             executor,
         )?;
-
-    // Prepare keystore for authoring Babe blocks.
-    copy_keys(
-        &keystore_container.local_keystore(),
-        key_types::AURA,
-        key_types::BABE,
-    )?;
-
     let client = Arc::new(client);
 
     let telemetry = telemetry.map(|(worker, telemetry)| {
@@ -137,39 +107,6 @@ pub fn new_partial(
     });
 
     let select_chain = sc_consensus::LongestChain::new(backend.clone());
-
-    let skip_block_justifications = if config.chain_spec.chain_type() == ChainType::Live {
-        // Mainnet patch
-        let hash_5614869 =
-            H256::from_str("0xb49f8cd2a49b51a493fc55a8c9524ba08c3aa6b702f20af02878c1ec68e3ff5f")
-                .expect("Invalid hash string.");
-        let hash_5614888 =
-            H256::from_str("0x04c71efb77060bfacfb49cd61826d594148ccda2ee23d66c7db819b16b55911c")
-                .expect("Invalid hash string.");
-
-        Some(HashSet::from([hash_5614869, hash_5614888]))
-    } else {
-        // Testnet patch
-        let hash_4589660 =
-            H256::from_str("0x819a5e54ffa2d267d469c6da44de5e8819b1aad1717a1389c959eab4349722ca")
-                .expect("Invalid hash string.");
-
-        Some(HashSet::from([hash_4589660]))
-    };
-
-    log::warn!(
-        "Grandpa block import patch enabled. Chain type = {:?}. Skip justifications for blocks = {skip_block_justifications:?}",
-        config.chain_spec.chain_type()
-    );
-
-    let (grandpa_block_import, grandpa_link) = sc_consensus_grandpa::block_import(
-        client.clone(),
-        GRANDPA_JUSTIFICATION_PERIOD,
-        &client,
-        select_chain.clone(),
-        telemetry.as_ref().map(|x| x.handle()),
-        skip_block_justifications,
-    )?;
 
     let transaction_pool = Arc::from(
         sc_transaction_pool::Builder::new(
@@ -182,15 +119,64 @@ pub fn new_partial(
         .build(),
     );
 
-    let (import_queue, block_import) = build_import_queue(
-        client.clone(),
-        backend.clone(),
-        config,
-        &task_manager,
-        telemetry.as_ref().map(|x| x.handle()),
-        grandpa_block_import,
-        transaction_pool.clone(),
-    )?;
+    // Seat keys: the keystore directory (or memory for chain operations), plus the dev seed
+    // of `--dev`/`--one` etc. (test keys only).
+    let keystore = match options {
+        Some(o) => {
+            let dir = o
+                .seat_keystore_path
+                .clone()
+                .unwrap_or_else(|| config.data_path.join("seat-keys"));
+            Arc::new(SeatKeystore::open(&dir).map_err(ServiceError::Other)?)
+        }
+        None => Arc::new(SeatKeystore::in_memory()),
+    };
+    if let (Some(_), Some(seed)) = (options, config.dev_key_seed.as_ref()) {
+        let kh = keystore
+            .insert_seed(sp_silt_consensus::dev_seed(seed))
+            .map_err(ServiceError::Other)?;
+        log::info!(target: LOG_TARGET, "🔑 Dev seat key {seed} loaded ({})", sc_silt_finality::keystore::short(&kh));
+    }
+
+    let genesis = client.info().genesis_hash;
+    let api = client.runtime_api();
+    let slot_duration_ms = api
+        .slot_duration(genesis)
+        .map_err(|e| ServiceError::Other(format!("SiltConsensusApi missing in the runtime: {e}")))?;
+    let round_period_ms = api
+        .finality_config(genesis)
+        .map(|c| c.round_period_ms)
+        .unwrap_or(30_000);
+    let doppelganger_window = Duration::from_millis(
+        2u64.saturating_mul(slot_duration_ms)
+            .saturating_add(2u64.saturating_mul(round_period_ms)),
+    );
+    let doppelganger = Arc::new(Doppelganger::new(
+        doppelganger_window,
+        options.is_none_or(|o| o.skip_doppelganger),
+    ));
+
+    let pool_factory = OffchainTransactionPoolFactory::new(transaction_pool.clone());
+    let chain = Arc::new(ClientChain::new(client.clone(), Some(pool_factory.clone())));
+    let block_import = SiltBlockImport::new(client.clone(), chain.clone());
+
+    let import_queue = {
+        let verifier = SiltVerifier {
+            client: client.clone(),
+            create_inherent_data_providers: move |_, ()| async move { Ok((slot_now(slot_duration_ms),)) },
+            genesis,
+            pool: Some(pool_factory),
+            keystore: keystore.clone(),
+            doppelganger: doppelganger.clone(),
+        };
+        BasicQueue::new(
+            verifier,
+            Box::new(block_import.clone()),
+            Some(Box::new(block_import.clone())),
+            &task_manager.spawn_essential_handle(),
+            config.prometheus_registry(),
+        )
+    };
 
     Ok(PartialComponents {
         client,
@@ -200,60 +186,59 @@ pub fn new_partial(
         select_chain,
         import_queue,
         transaction_pool,
-        other: (telemetry, block_import, grandpa_link),
+        other: (
+            telemetry,
+            SiltParts {
+                chain,
+                block_import,
+                keystore,
+                doppelganger,
+                slot_duration_ms,
+                round_period_ms,
+                genesis,
+            },
+        ),
     })
 }
 
-/// Build the import queue for the template runtime (manual seal).
-#[allow(clippy::too_many_arguments)]
-#[cfg(feature = "runtime-benchmarks")]
-pub fn build_manual_seal_import_queue(
-    client: Arc<FullClient>,
-    _backend: Arc<FullBackend>,
-    config: &Configuration,
-    task_manager: &TaskManager,
-    _telemetry: Option<TelemetryHandle>,
-    grandpa_block_import: GrandpaBlockImport,
-    _transaction_pool_handle: Arc<TransactionPoolHandle<Block, FullClient>>,
-) -> Result<(BasicQueue<Block>, BoxBlockImport<Block>), ServiceError> {
-    let _ = client;
-    let conditional_block_import =
-        crate::backfill_block_import::BackfillBlockImport::new(grandpa_block_import, false);
-    Ok((
-        sc_consensus_manual_seal::import_queue(
-            Box::new(conditional_block_import.clone()),
-            &task_manager.spawn_essential_handle(),
-            config.prometheus_registry(),
-        ),
-        Box::new(conditional_block_import),
-    ))
+/// The finality certificate to put in the next block's `note_finality` inherent, if one is
+/// due: every `cert_note_interval` blocks, or at once when it proves a pending committee
+/// change.
+pub fn cert_to_note(client: &FullClient, shared: &Shared, parent: H256) -> Option<FinalityCertificate> {
+    let cert = shared.state.lock().latest_cert.clone()?;
+    let api = client.runtime_api();
+    let st = api.finality_state(parent).ok()?;
+    let interval = api.finality_config(parent).ok()?.cert_note_interval.max(1);
+    let last = st.last_noted.0;
+    if cert.target_number <= last {
+        return None;
+    }
+    let closes_change = st.pending_change.is_some_and(|(_, b)| b > last && b <= cert.target_number);
+    (closes_change || cert.target_number >= last.saturating_add(interval)).then_some(cert)
 }
 
 /// Builds a new service for a full client.
 #[allow(clippy::expect_used)]
-pub async fn new_full<NB, CM>(
+pub async fn new_full<NB>(
     config: Configuration,
     sealing: Option<Sealing>,
-    custom_service_signal: Option<Arc<AtomicBool>>,
-    skip_history_backfill: bool,
-    enable_warp_sync_checkpoint_rpc: bool,
+    options: SiltOptions,
 ) -> Result<TaskManager, ServiceError>
 where
-    NumberFor<Block>: BlockNumberOps,
     NB: sc_network::NetworkBackend<Block, <Block as BlockT>::Hash>,
-    CM: ConsensusMechanism,
 {
-    // Substrate doesn't seem to support fast sync option in our configuration.
-    if matches!(config.network.sync_mode, SyncMode::LightState { .. }) {
-        log::error!(
-            "Supported sync modes: full, warp. Provided: {:?}",
-            config.network.sync_mode
-        );
-        return Err(ServiceError::Other("Unsupported sync mode".to_string()));
+    match config.network.sync_mode {
+        SyncMode::Full => {}
+        SyncMode::Warp => {
+            return Err(ServiceError::Other(
+                "warp sync is not supported by Silt finality yet (phase 3); use --sync full".into(),
+            ));
+        }
+        other => {
+            log::error!("Supported sync mode: full. Provided: {other:?}");
+            return Err(ServiceError::Other("Unsupported sync mode".to_string()));
+        }
     }
-
-    let mut consensus_mechanism = CM::new();
-    let build_import_queue = consensus_mechanism.build_biq(skip_history_backfill)?;
 
     let PartialComponents {
         client,
@@ -263,8 +248,8 @@ where
         keystore_container,
         select_chain,
         transaction_pool,
-        other: (mut telemetry, block_import, grandpa_link),
-    } = new_partial(&config, build_import_queue)?;
+        other: (mut telemetry, silt),
+    } = new_partial(&config, Some(&options))?;
 
     let maybe_registry = config.prometheus_config.as_ref().map(|cfg| &cfg.registry);
     let mut net_config = sc_network::config::FullNetworkConfiguration::<_, _, NB>::new(
@@ -275,39 +260,24 @@ where
     let metrics = NB::register_notification_metrics(maybe_registry);
 
     let genesis_hash = client.block_hash(0u32)?.expect("Genesis block exists; qed");
-    let grandpa_protocol_name =
-        sc_consensus_grandpa::protocol_standard_name(&genesis_hash, &config.chain_spec);
-
-    let (grandpa_protocol_config, grandpa_notification_service) =
-        sc_consensus_grandpa::grandpa_peers_set_config::<_, NB>(
-            grandpa_protocol_name.clone(),
-            metrics.clone(),
-            peer_store_handle,
-        );
-
-    let warp_sync_config = if sealing.is_some() {
-        None
-    } else {
-        net_config.add_notification_protocol(grandpa_protocol_config);
-        let trusted_checkpoint =
-            warp_sync_checkpoint::trusted_checkpoint(config.chain_spec.as_ref())?;
-        if let Some(checkpoint) = trusted_checkpoint.as_ref() {
-            log::info!(
-                target: LOG_TARGET,
-                "Using trusted GRANDPA authority checkpoint at #{} ({:?}), set ID {}",
-                checkpoint.block.1,
-                checkpoint.block.0,
-                checkpoint.set_id,
-            );
-        }
-        Some(warp_sync_provider(
-            genesis_hash,
-            config.chain_spec.chain_type(),
-            backend.clone(),
-            grandpa_link.shared_authority_set().clone(),
-            trusted_checkpoint,
-        ))
-    };
+    let finality_protocol = sc_silt_finality::protocol_name(&genesis_hash);
+    let (finality_protocol_config, finality_notification_service) = NB::notification_config(
+        finality_protocol.clone().into(),
+        Vec::new(),
+        sc_silt_finality::MAX_NOTIFICATION_SIZE,
+        None,
+        sc_network::config::SetConfig {
+            in_peers: 0,
+            out_peers: 0,
+            reserved_nodes: Vec::new(),
+            non_reserved_mode: sc_network::config::NonReservedPeerMode::Deny,
+        },
+        metrics.clone(),
+        peer_store_handle,
+    );
+    if sealing.is_none() {
+        net_config.add_notification_protocol(finality_protocol_config);
+    }
 
     let (network, system_rpc_tx, tx_handler_controller, sync_service) =
         sc_service::build_network(sc_service::BuildNetworkParams {
@@ -318,17 +288,10 @@ where
             spawn_handle: task_manager.spawn_handle(),
             import_queue,
             block_announce_validator_builder: None,
-            warp_sync_config,
+            warp_sync_config: None,
             block_relay: None,
             metrics,
         })?;
-
-    consensus_mechanism.spawn_essential_handles(
-        &mut task_manager,
-        client.clone(),
-        custom_service_signal,
-        sync_service.clone(),
-    )?;
 
     if config.offchain_worker.enabled && config.role.is_authority() {
         let public_keys = keystore_container
@@ -374,14 +337,22 @@ where
 
     let role = config.role;
     let force_authoring = config.force_authoring;
-    let backoff_authoring_blocks =
-        Some(BackoffAuthoringOnFinalizedHeadLagging::<NumberFor<Block>> {
-            unfinalized_slack: 6u32,
-            ..Default::default()
-        });
-    let name = config.network.node_name.clone();
-    let enable_grandpa = !config.disable_grandpa && sealing.is_none();
     let prometheus_registry = config.prometheus_registry().cloned();
+
+    // Silt finality state shared by the voters, the RPC and the slot worker's inherent.
+    let finality_metrics = Metrics::new(prometheus_registry.as_ref())
+        .map_err(|e| ServiceError::Other(format!("prometheus: {e}")))?;
+    let journal = Arc::new(VoteJournal::new(Some(config.data_path.join("silt-votes"))));
+    let shared = Arc::new(Shared::new(
+        genesis_hash,
+        Duration::from_millis(silt.round_period_ms),
+        finality_metrics,
+        journal,
+        silt.doppelganger.clone(),
+    ));
+    if let Some(cert) = silt.chain.load_latest() {
+        shared.state.lock().latest_cert = Some(cert);
+    }
 
     // Channel for the rpc handler to communicate with the authorship task.
     let (command_sink, commands_stream) = mpsc::channel(1000);
@@ -389,18 +360,13 @@ where
     let rpc_builder = {
         let client = client.clone();
         let pool = transaction_pool.clone();
-        let mut rpc_methods = consensus_mechanism.rpc_methods(
-            client.clone(),
-            keystore_container.keystore(),
-            select_chain.clone(),
-        )?;
-        if enable_warp_sync_checkpoint_rpc {
-            rpc_methods.push(warp_sync_checkpoint::rpc_methods(
-                config.chain_spec.cloned_box(),
-                client.clone(),
-                grandpa_link.shared_authority_set().clone(),
-            )?);
-        }
+        let silt_rpc: jsonrpsee::Methods = {
+            use sc_silt_finality::rpc::{SiltConsensusRpcImpl, SiltConsensusRpcServer};
+            SiltConsensusRpcImpl::new(silt.chain.clone(), shared.clone(), silt.keystore.clone())
+                .into_rpc()
+                .into()
+        };
+        let rpc_methods = vec![silt_rpc];
         Box::new(move |_subscription_task_executor| {
             let deps = crate::rpc::FullDeps {
                 client: client.clone(),
@@ -430,13 +396,13 @@ where
         telemetry: telemetry.as_mut(),
     })?;
 
-    if role.is_authority() {
-        // manual-seal authorship — use a fixed keystore so the single-validator dev
-        // node doesn't drift: MemoryShieldKeystore rolls on every own-block import
-        // (every block in single-validator mode), advancing current_dec_key() 2 pairs
-        // ahead of PendingKey on-chain. DevShieldKeystore avoids this by keeping the
-        // same keypair for both next_enc_key() and current_dec_key().
-        if let Some(sealing) = sealing {
+    if let Some(sealing) = sealing {
+        if role.is_authority() {
+            // manual-seal authorship — use a fixed keystore so the single-validator dev
+            // node doesn't drift: MemoryShieldKeystore rolls on every own-block import
+            // (every block in single-validator mode), advancing current_dec_key() 2 pairs
+            // ahead of PendingKey on-chain. DevShieldKeystore avoids this by keeping the
+            // same keypair for both next_enc_key() and current_dec_key().
             let dev_shield_keystore: stp_shield::ShieldKeystorePtr =
                 Arc::new(crate::dev_keystore::DevShieldKeystore::new());
             run_manual_seal_authorship(
@@ -444,7 +410,7 @@ where
                 client,
                 transaction_pool,
                 select_chain.clone(),
-                block_import,
+                Box::new(silt.block_import),
                 &task_manager,
                 prometheus_registry.as_ref(),
                 telemetry.as_ref(),
@@ -452,9 +418,11 @@ where
                 dev_shield_keystore,
             )?;
             log::info!("Manual Seal Ready");
-            return Ok(task_manager);
         }
+        return Ok(task_manager);
+    }
 
+    if role.is_authority() {
         let shield_keystore = Arc::new(MemoryShieldKeystore::new());
 
         stc_shield::spawn_key_rotation_on_own_import(
@@ -472,119 +440,100 @@ where
             shield_keystore.clone(),
         );
 
-        let slot_duration = consensus_mechanism.slot_duration(&client)?;
-
-        let create_inherent_data_providers = move |_, ()| {
+        let slot_ms = silt.slot_duration_ms;
+        let cidp_client = client.clone();
+        let cidp_shared = shared.clone();
+        let create_inherent_data_providers = move |parent: H256, ()| {
             let keystore = shield_keystore.clone();
-            async move { CM::create_inherent_data_providers(slot_duration, keystore) }
+            let cert = cert_to_note(&cidp_client, &cidp_shared, parent);
+            async move {
+                let timestamp = sp_timestamp::InherentDataProvider::from_system_time();
+                let slot = SlotProvider::from_timestamp(*timestamp, slot_ms);
+                Ok((
+                    slot,
+                    timestamp,
+                    stc_shield::InherentDataProvider::new(keystore),
+                    sp_silt_consensus::InherentDataProvider(cert),
+                ))
+            }
         };
 
-        consensus_mechanism.start_authoring(
-            &mut task_manager,
-            crate::consensus::StartAuthoringParams {
-                slot_duration,
-                client,
-                select_chain,
-                block_import,
-                proposer_factory,
-                sync_oracle: sync_service.clone(),
-                justification_sync_link: sync_service.clone(),
-                create_inherent_data_providers,
-                force_authoring,
-                backoff_authoring_blocks,
-                keystore: keystore_container.keystore(),
-                block_proposal_slot_portion: SlotProportion::new(2f32 / 3f32),
-                max_block_proposal_slot_portion: None,
-                telemetry: telemetry.as_ref().map(|x| x.handle()),
-            },
-        )?;
-    }
-
-    if enable_grandpa {
-        // if the node isn't actively participating in consensus then it doesn't
-        // need a keystore, regardless of which protocol we use below.
-        let keystore = if role.is_authority() {
-            Some(keystore_container.keystore())
-        } else {
-            None
+        // Silt: no authoring backoff. Blocks continue at full rate while finality stalls
+        // (DESIGN.md "Consensus"); see PHASE3.md "Deviations".
+        let worker = SiltSlotWorker {
+            client: client.clone(),
+            block_import: silt.block_import.clone(),
+            env: proposer_factory,
+            sync_oracle: sync_service.clone(),
+            justification_sync_link: sync_service.clone(),
+            keystore: silt.keystore.clone(),
+            doppelganger: silt.doppelganger.clone(),
+            genesis: silt.genesis,
+            force_authoring,
+            block_proposal_slot_portion: SlotProportion::new(2f32 / 3f32),
+            _p: std::marker::PhantomData,
         };
-
-        let grandpa_config = sc_consensus_grandpa::Config {
-            // FIXME #1578 make this available through chainspec
-            gossip_duration: Duration::from_millis(333),
-            justification_generation_period: GRANDPA_JUSTIFICATION_PERIOD,
-            name: Some(name),
-            observer_enabled: false,
-            keystore,
-            local_role: role,
-            telemetry: telemetry.as_ref().map(|x| x.handle()),
-            protocol_name: grandpa_protocol_name,
-        };
-
-        // start the full GRANDPA voter
-        // NOTE: non-authorities could run the GRANDPA observer protocol, but at
-        // this point the full voter should provide better guarantees of block
-        // and vote data availability than the observer. The observer has not
-        // been tested extensively yet and having most nodes in a network run it
-        // could lead to finality stalls.
-        let grandpa_voter =
-            sc_consensus_grandpa::run_grandpa_voter(sc_consensus_grandpa::GrandpaParams {
-                config: grandpa_config,
-                link: grandpa_link,
-                network,
-                sync: sync_service,
-                notification_service: grandpa_notification_service,
-                voting_rule: sc_consensus_grandpa::VotingRulesBuilder::default().build(),
-                prometheus_registry,
-                shared_voter_state: sc_consensus_grandpa::SharedVoterState::empty(),
-                telemetry: telemetry.as_ref().map(|x| x.handle()),
-                offchain_tx_pool_factory: OffchainTransactionPoolFactory::new(transaction_pool),
-            })?;
-
-        // the GRANDPA voter task is considered infallible, i.e.
-        // if it fails we take down the service with it.
+        let slots = sc_consensus_slots::start_slot_worker(
+            sp_consensus_slots::SlotDuration::from_millis(slot_ms),
+            select_chain.clone(),
+            sc_consensus_slots::SimpleSlotWorkerToSlotWorker(worker),
+            sync_service.clone(),
+            create_inherent_data_providers,
+        );
         task_manager
             .spawn_essential_handle()
-            .spawn_blocking("grandpa-voter", None, grandpa_voter);
+            .spawn_blocking("silt-slots", Some("block-authoring"), slots);
     }
+
+    // Silt finality: voters for local committee seats, or an observer.
+    let (inbound_tx, inbound_rx) = mpsc::unbounded();
+    let validator = Arc::new(GossipValidator::new(shared.clone(), inbound_tx));
+    let engine = sc_network_gossip::GossipEngine::new(
+        network.clone(),
+        sync_service.clone(),
+        finality_notification_service,
+        finality_protocol,
+        validator.clone(),
+        prometheus_registry.as_ref(),
+    );
+    let net = Arc::new(GossipNetwork::new(
+        Arc::new(parking_lot::Mutex::new(engine)),
+        validator,
+        shared.clone(),
+    ));
+    let finality = sc_silt_finality::run_finality(sc_silt_finality::FinalityParams {
+        chain: silt.chain.clone(),
+        net,
+        inbound: inbound_rx,
+        shared,
+        keystore: silt.keystore.clone(),
+        voter_enabled: options.voter && role.is_authority(),
+    });
+    task_manager
+        .spawn_essential_handle()
+        .spawn_blocking("silt-finality", None, finality);
 
     Ok(task_manager)
 }
 
-pub async fn build_full<CM: ConsensusMechanism>(
+pub async fn build_full(
     config: Configuration,
     sealing: Option<Sealing>,
-    custom_service_signal: Option<Arc<AtomicBool>>,
-    skip_history_backfill: bool,
-    enable_warp_sync_checkpoint_rpc: bool,
+    options: SiltOptions,
 ) -> Result<TaskManager, ServiceError> {
     match config.network.network_backend {
         sc_network::config::NetworkBackendType::Libp2p => {
-            new_full::<sc_network::NetworkWorker<_, _>, CM>(
-                config,
-                sealing,
-                custom_service_signal,
-                skip_history_backfill,
-                enable_warp_sync_checkpoint_rpc,
-            )
-            .await
+            new_full::<sc_network::NetworkWorker<_, _>>(config, sealing, options).await
         }
         sc_network::config::NetworkBackendType::Litep2p => {
-            new_full::<sc_network::Litep2pNetworkBackend, CM>(
-                config,
-                sealing,
-                custom_service_signal,
-                skip_history_backfill,
-                enable_warp_sync_checkpoint_rpc,
-            )
-            .await
+            new_full::<sc_network::Litep2pNetworkBackend>(config, sealing, options).await
         }
     }
 }
 
-pub fn new_chain_ops<CM: ConsensusMechanism>(
+#[allow(clippy::type_complexity)]
+pub fn new_chain_ops(
     config: &mut Configuration,
-    skip_history_backfill: bool,
 ) -> Result<
     (
         Arc<FullClient>,
@@ -595,17 +544,13 @@ pub fn new_chain_ops<CM: ConsensusMechanism>(
     ServiceError,
 > {
     config.keystore = sc_service::config::KeystoreConfig::InMemory;
-    let mut consensus_mechanism = CM::new();
     let PartialComponents {
         client,
         backend,
         import_queue,
         task_manager,
         ..
-    } = new_partial(
-        config,
-        consensus_mechanism.build_biq(skip_history_backfill)?,
-    )?;
+    } = new_partial(config, None)?;
     Ok((client, backend, import_queue, task_manager))
 }
 
@@ -694,8 +639,11 @@ fn run_manual_seal_authorship(
         }
     };
 
-    let aura_data_provider =
-        sc_consensus_manual_seal::consensus::aura::AuraConsensusDataProvider::new(client.clone());
+    let silt_data_provider = crate::consensus::silt_slots::SiltConsensusDataProvider {
+        client: client.clone(),
+        slot_duration_ms: subtensor_runtime_common::time::SLOT_DURATION,
+        _p: std::marker::PhantomData,
+    };
 
     let seal_stream: SealStream = match sealing {
         Sealing::Manual => Box::pin(commands_stream),
@@ -734,7 +682,7 @@ fn run_manual_seal_authorship(
             pool: transaction_pool,
             commands_stream: seal_stream,
             select_chain,
-            consensus_data_provider: Some(Box::new(aura_data_provider)),
+            consensus_data_provider: Some(Box::new(silt_data_provider)),
             create_inherent_data_providers,
         });
 
@@ -742,51 +690,5 @@ fn run_manual_seal_authorship(
     task_manager
         .spawn_essential_handle()
         .spawn_blocking("manual-seal", None, manual_seal);
-    Ok(())
-}
-
-/// Copy `from_key_type` keys to also exist as `to_key_type`.
-///
-/// Used for the Aura to Babe migration, where Aura validators need their keystore to copy their
-/// Aura keys over to Babe. This works because Aura and Babe keys use identical crypto.
-///
-/// While not required to retain beyond the initial Aura to Babe migration, it is nice to leave it
-/// so the node always retains the ability to perform Aura to Babe migrations in the future, in case
-/// there is a requirement to do something like regenesis testnet.
-fn copy_keys(
-    keystore: &LocalKeystore,
-    from_key_type: KeyTypeId,
-    to_key_type: KeyTypeId,
-) -> sc_keystore::Result<()> {
-    use std::collections::HashSet;
-
-    let from_keys: HashSet<_> = keystore
-        .raw_public_keys(from_key_type)?
-        .into_iter()
-        .collect();
-    let to_keys: HashSet<_> = keystore.raw_public_keys(to_key_type)?.into_iter().collect();
-    let to_copy: Vec<_> = from_keys.difference(&to_keys).collect();
-
-    log::debug!(target: LOG_TARGET, "from_keys: {from_keys:?}");
-    log::debug!(target: LOG_TARGET, "to_keys: {to_keys:?}");
-    log::debug!(target: LOG_TARGET, "to_copy: {:?} from {:?} to {:?}", &to_copy, from_key_type, to_key_type);
-
-    for public in to_copy {
-        if let Some(phrase) = keystore.key_phrase_by_type(public, from_key_type)? {
-            if keystore.insert(to_key_type, &phrase, public).is_err() {
-                log::error!(
-                    target: LOG_TARGET,
-                    "Failed to copy key {:?} into keystore, insert operation failed.",
-                    &public,
-                );
-            };
-        } else {
-            log::error!(
-                target: LOG_TARGET,
-                "Failed to copy key from {from_key_type:?} to {to_key_type:?} as the key phrase is not available"
-            );
-        }
-    }
-
     Ok(())
 }

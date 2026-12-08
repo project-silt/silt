@@ -36,8 +36,6 @@ serde_json.workspace = true
 
 sc-chain-spec-derive.workspace = true
 sc-cli.workspace = true
-sc-consensus-babe.workspace = true
-sc-consensus-epochs.workspace = true
 sp-consensus.workspace = true
 sp-consensus-slots.workspace = true
 sp-core.workspace = true
@@ -49,14 +47,15 @@ sc-transaction-pool.workspace = true
 sc-transaction-pool-api.workspace = true
 sc-offchain.workspace = true
 sc-network.workspace = true
-sc-consensus-aura.workspace = true
-sp-consensus-aura.workspace = true
-sp-consensus-babe.workspace = true
-sc-consensus-babe-rpc.workspace = true
 sc-consensus.workspace = true
-sc-consensus-grandpa.workspace = true
-sc-consensus-grandpa-rpc.workspace = true
-sp-consensus-grandpa.workspace = true
+# Silt slots and Silt finality (phase 3)
+sc-silt-finality.workspace = true
+sp-silt-consensus = { workspace = true, features = ["std"] }
+pallet-silt-seats = { workspace = true, features = ["std"] }
+sc-network-gossip = { git = "https://github.com/RaoFoundation/polkadot-sdk.git", rev = "cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a" }
+parking_lot = "0.12"
+rand = "0.8"
+codec = { workspace = true, features = ["std"] }
 sc-chain-spec.workspace = true
 sc-consensus-slots.workspace = true
 sc-client-api.workspace = true
