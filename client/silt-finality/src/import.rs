@@ -118,7 +118,16 @@ where
             .justifications
             .take()
             .and_then(|j| j.into_justification(SILT_FINALITY_ENGINE_ID));
-        let result = self.inner.import_block(block).await?;
+        let change = sp_silt_consensus::find_consensus_log(block.header.digest().logs()).is_some();
+        let mut result = self.inner.import_block(block).await?;
+        // A committee-change block without its justification: ask peers for it (sync keeps
+        // retrying), as GRANDPA does. A node that did not vote, or missed the old set's
+        // commit, could otherwise never learn that the change was finalized.
+        if let ImportResult::Imported(aux) = &mut result {
+            if change && ours.is_none() {
+                aux.needs_justification = true;
+            }
+        }
         if let (ImportResult::Imported(_), Some(data)) = (&result, ours) {
             match verify_justification(&self.chain, hash, number, &data) {
                 Ok(cert) => {

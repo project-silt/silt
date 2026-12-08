@@ -197,10 +197,18 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 if !set.verify_vote(&g, *round, *id, message, signature) {
                     return ValidationResult::Discard;
                 }
-                if self.own_seats.read().contains(id)
-                    && !self.shared.journal.contains(*set_id, *id, *round, message.phase(), message.target())
-                {
-                    self.shared.doppelganger.seen_foreign(*id, "finality vote");
+                // A vote by one of our seats that this process did not sign: adopt it into
+                // the journal, so this node never signs a different vote in that round. It
+                // is usually our own vote from before a restart that lost the journal, and
+                // it still counts. Only a vote that conflicts with one we did sign proves
+                // another live node runs the key.
+                if self.own_seats.read().contains(id) {
+                    use crate::journal::Recorded;
+                    if self.shared.journal.record(*set_id, *id, *round, message.phase(), message.target())
+                        == Recorded::Conflict
+                    {
+                        self.shared.doppelganger.seen_foreign(*id, "conflicting finality vote");
+                    }
                 }
                 ValidationResult::ProcessAndKeep(round_topic(*set_id, *round))
             }
