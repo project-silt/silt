@@ -117,6 +117,10 @@ where
             debug!(target: LOG_TARGET, "seat {seat} leads slot {slot} but may not sign yet (doppelganger check)");
             return None;
         }
+        if self.doppelganger.probe_slot(seat) {
+            info!(target: LOG_TARGET, "👀 Seat {seat} leads slot {slot}, its first since start: not sealing it (doppelganger probe)");
+            return None;
+        }
         Some((seat, kg, signer))
     }
 

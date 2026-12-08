@@ -84,11 +84,21 @@ pub struct Doppelganger {
     window: Duration,
     skip: bool,
     disabled: RwLock<HashSet<SeatId>>,
+    probed: RwLock<HashSet<SeatId>>,
 }
 
 impl Doppelganger {
     pub fn new(window: Duration, skip: bool) -> Self {
-        Self { started: parking_lot::Mutex::new(Instant::now()), window, skip, disabled: RwLock::new(HashSet::new()) }
+        Self { started: parking_lot::Mutex::new(Instant::now()), window, skip, disabled: RwLock::new(HashSet::new()), probed: RwLock::new(HashSet::new()) }
+    }
+
+    /// The first slot `seat` leads after this node started is a probe: do not seal it (`true`
+    /// once per seat). A short listen-only window can miss a seat that leads no slot in it;
+    /// if another node runs the key, its seal for the probe slot reaches the verifier, which
+    /// disables the seat here before the next slot it leads. Costs one empty slot per seat
+    /// per restart.
+    pub fn probe_slot(&self, seat: SeatId) -> bool {
+        !self.skip && self.probed.write().insert(seat)
     }
 
     /// Start the listen-only window again (the node just caught up with the chain: what
@@ -488,6 +498,15 @@ impl<C: ChainAccess, N: FinalityNetwork> Environment<C, N> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn each_seat_skips_only_its_first_led_slot() {
+        let d = Doppelganger::new(Duration::ZERO, false);
+        assert!(d.probe_slot(3));
+        assert!(!d.probe_slot(3));
+        assert!(d.probe_slot(4));
+        assert!(!Doppelganger::new(Duration::ZERO, true).probe_slot(3), "unsafe skip turns the probe off");
+    }
+
     use super::*;
     use sp_silt_consensus::{Signer, dev_seed};
 
