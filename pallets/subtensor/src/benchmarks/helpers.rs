@@ -400,7 +400,6 @@ fn setup_block_step_benchmark_impl<T: Config>(null_epochs: bool, expensive_pools
         SubnetAlphaOut::<T>::insert(netuid, AlphaBalance::from(SUBNET_ALPHA_RESERVE));
         FirstEmissionBlockNumber::<T>::insert(netuid, CURRENT_BLOCK);
         let spot = T::PriceOracle::alpha_price(netuid);
-        SubnetFastMovingPrice::<T>::insert(netuid, spot);
         SubnetGammaPrice::<T>::insert(netuid, spot);
 
         if epoch_is_due_this_block {

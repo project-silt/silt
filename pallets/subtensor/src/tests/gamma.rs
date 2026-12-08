@@ -2686,10 +2686,6 @@ fn gamma_emission_subnets() -> (NetUid, NetUid) {
         &U256::from(SOURCE_OWNER_HOTKEY),
         &U256::from(SOURCE_OWNER_COLDKEY),
     );
-    for netuid in [source, target] {
-        let spot = current_alpha_price(netuid);
-        SubnetFastMovingPrice::<Test>::insert(netuid, spot);
-    }
     SubnetGammaEmissionWhitelisted::<Test>::insert(target, true);
     (source, target)
 }
@@ -2893,10 +2889,6 @@ fn gamma_emission_source() -> (NetUid, NetUid) {
 
 /// Converts `alpha` of pending gamma emission of `source` and returns the gamma it minted.
 fn convert_gamma_emission(source: NetUid, alpha: u64) -> GammaBalance {
-    for netuid in [source, gamma_emission_target(source)] {
-        let spot = current_alpha_price(netuid);
-        SubnetFastMovingPrice::<Test>::insert(netuid, spot);
-    }
     PendingGammaEmission::<Test>::insert(source, AlphaBalance::from(alpha));
     System::reset_events();
     SubtensorModule::mint_gamma_emission(source);

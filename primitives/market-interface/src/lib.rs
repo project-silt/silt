@@ -128,11 +128,13 @@ pub trait AlphaLedger<AccountId> {
 
 /// The alpha price of a subnet, implemented by the order book.
 pub trait AlphaPriceOracle {
-    /// SILT per alpha: the last trade price; with no trade yet, the mid of the best bid and
-    /// ask; with no offers either, 0.
+    /// SILT per alpha: the time-weighted average of the last trade price (TWAP) over the
+    /// oracle's window. 0 when there has never been a trade. Never the spot price or a book
+    /// quote: this is what consensus code reads.
     fn alpha_price(netuid: NetUid) -> U64F64;
 
-    /// The last trade price on `netuid`, if any trade happened.
+    /// The last trade price on `netuid`, if any trade happened. For display (RPC) only: no
+    /// consensus path may read it.
     fn last_trade_price(netuid: NetUid) -> Option<Price>;
 }
 

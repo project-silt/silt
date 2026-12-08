@@ -893,7 +893,6 @@ parameter_types! {
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
     pub const InitialColdkeySwapAnnouncementDelay: BlockNumber = prod_or_fast!(5 * 24 * 60 * 60 / 12, 50); // 5 days
     pub const InitialColdkeySwapReannouncementDelay: BlockNumber = prod_or_fast!(24 * 60 * 60 / 12, 10); // 1 day
-    pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     // 0 days
     pub const InitialStartCallDelay: u64 = 0;
     pub const SubtensorInitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(1_000_000); // 0.001 TAO
@@ -967,7 +966,6 @@ impl pallet_subtensor::Config for Runtime {
     type Preimages = Preimage;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
-    type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
     // Silt: phase-2 has no pools. Alpha is priced by the order book: the last trade, else
     // the mid of the best bid and ask, else 0.
@@ -1003,6 +1001,10 @@ parameter_types! {
     pub const OrderBookMinOfferAmount: u64 = 1_000_000;
     /// Refundable deposit per open offer: 0.01 SILT.
     pub const OrderBookOfferDeposit: Balance = TaoBalance::new(10_000_000);
+    /// One TWAP checkpoint every 300 blocks (about an hour at 12 s).
+    pub const OrderBookTwapCheckpointInterval: u64 = 300;
+    /// 24 checkpoints: the TWAP window is up to 7,200 blocks (about 24 hours).
+    pub const OrderBookTwapCheckpointCount: u32 = 24;
 }
 
 impl pallet_silt_orderbook::Config for Runtime {
@@ -1013,6 +1015,8 @@ impl pallet_silt_orderbook::Config for Runtime {
     type MaxOffersPerAccount = OrderBookMaxOffersPerAccount;
     type MinOfferAmount = OrderBookMinOfferAmount;
     type OfferDeposit = OrderBookOfferDeposit;
+    type TwapCheckpointInterval = OrderBookTwapCheckpointInterval;
+    type TwapCheckpointCount = OrderBookTwapCheckpointCount;
     type WeightInfo = pallet_silt_orderbook::weights::SubstrateWeight<Runtime>;
     #[cfg(feature = "runtime-benchmarks")]
     type BenchmarkHelper = OrderBookBenchmarkHelper;

@@ -302,7 +302,7 @@ fn sell_taker_executes_at_the_bid_price() {
         assert_eq!(silt(2), 1_000 + 500);
         assert_eq!(free_alpha(1), 100);
         assert_eq!(escrow_held(1), 0);
-        assert_eq!(LastTradePrice::<Test>::get(netuid()), Some(p(5, 1)));
+        assert_eq!(OrderBook::last_price(netuid()), Some(p(5, 1)));
     });
 }
 
@@ -898,23 +898,183 @@ fn sell_from_hotkey_unstakes_into_the_offer() {
 
 // ----- price oracle and views -----
 
+/// A trade of 10 alpha at `price` between two fresh accounts (`seller`, `buyer`).
+fn trade_at(seller: AccountId, buyer: AccountId, price: Price) {
+    ask(seller, 10, price);
+    let silt_needed = 10 * u64::from(price.n) / u64::from(price.d);
+    fund(buyer, 10_000 + silt_needed);
+    assert_ok!(place(buyer, Side::Buy, silt_needed, price));
+    assert_eq!(OrderBook::last_price(netuid()), Some(price));
+}
+
+fn at_block(block: u64) {
+    System::set_block_number(block);
+}
+
+fn fixed(num: u128, den: u128) -> U64F64 {
+    U64F64::from_bits((num << 64) / den)
+}
+
 #[test]
-fn oracle_last_trade_else_mid_else_zero() {
+fn oracle_is_zero_without_trades_and_ignores_the_book() {
     new_test_ext().execute_with(|| {
         let zero = U64F64::from_num(0);
         assert_eq!(OrderBook::alpha_price(netuid()), zero);
         bid(1, 100, p(1, 1));
-        // One side only: no mid.
-        assert_eq!(OrderBook::alpha_price(netuid()), zero);
         ask(2, 100, p(3, 1));
-        assert_eq!(OrderBook::alpha_price(netuid()), U64F64::from_num(2));
+        // Book quotes are free to place: no mid-price fallback.
+        assert_eq!(OrderBook::alpha_price(netuid()), zero);
         assert_eq!(OrderBook::last_trade_price(netuid()), None);
-        // A trade at the ask's price.
+        assert_eq!(OrderBook::last_price(netuid()), None);
+        assert!(PriceCumulative::<Test>::get(netuid()).is_none());
+    });
+}
+
+#[test]
+fn oracle_is_the_twap_not_the_last_trade() {
+    new_test_ext().execute_with(|| {
+        let zero = U64F64::from_num(0);
+        // A trade at the ask's price that fills it.
+        ask(2, 100, p(3, 1));
         fund(3, 10_000);
-        assert_ok!(place(3, Side::Buy, 30, p(3, 1)));
+        assert_ok!(place(3, Side::Buy, 300, p(3, 1)));
         assert_eq!(OrderBook::last_trade_price(netuid()), Some(p(3, 1)));
-        assert_eq!(OrderBook::alpha_price(netuid()), U64F64::from_num(3));
         assert_eq!(OrderBook::last_price(netuid()), Some(p(3, 1)));
+        // The first trade's block is an empty window.
+        assert_eq!(OrderBook::alpha_price(netuid()), zero);
+        at_block(2);
+        assert_eq!(OrderBook::alpha_price(netuid()), U64F64::from_num(3));
+        // A new last trade does not become the price at once.
+        trade_at(4, 5, p(6, 1));
+        assert_eq!(OrderBook::last_trade_price(netuid()), Some(p(6, 1)));
+        assert_eq!(OrderBook::alpha_price(netuid()), U64F64::from_num(3));
+        at_block(3);
+        // (3 + 6) / 2 blocks.
+        assert_eq!(OrderBook::alpha_price(netuid()), fixed(9, 2));
+    });
+}
+
+#[test]
+fn twap_over_a_window_with_trades_at_known_blocks() {
+    new_test_ext().execute_with(|| {
+        // Window: TWAP_INTERVAL * TWAP_COUNT = 40 blocks.
+        at_block(1);
+        trade_at(1, 2, p(2, 1));
+        at_block(11);
+        trade_at(3, 4, p(4, 1));
+        // Price 2 for blocks 1..11, 4 for 11..21: (20 + 40) / 20.
+        at_block(21);
+        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(3));
+        // (20 + 4 * 30) / 40.
+        at_block(41);
+        assert_eq!(OrderBook::twap(netuid()), fixed(140, 40));
+        // Window [5, 45): the oldest checkpoint in it is block 10. From there: 2 for one
+        // block, 4 for 34.
+        at_block(45);
+        assert_eq!(OrderBook::twap(netuid()), fixed(2 + 136, 35));
+        // No trade in the whole window: the last price held throughout.
+        at_block(1_000);
+        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(4));
+    });
+}
+
+#[test]
+fn a_last_block_wash_trade_barely_moves_the_twap() {
+    new_test_ext().execute_with(|| {
+        at_block(1);
+        trade_at(1, 2, p(1, 1));
+        at_block(40);
+        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(1));
+        // Two colluding accounts trade at twice the price in the last block.
+        trade_at(3, 4, p(2, 1));
+        // It does not count in its own block...
+        assert_eq!(OrderBook::twap(netuid()), U64F64::from_num(1));
+        // ...and one block in the next. The trade wrote checkpoints at 10..=40, so the
+        // window starts at block 10: (30 * 1 + 1 * 2) / 31.
+        at_block(41);
+        let twap = OrderBook::twap(netuid());
+        assert_eq!(twap, fixed(32, 31));
+        assert!(twap < U64F64::from_num(1.04));
+    });
+}
+
+#[test]
+fn twap_checkpoint_ring_wraps_around() {
+    new_test_ext().execute_with(|| {
+        // Trades at prices 1..=10 at blocks 1, 11, ..., 91.
+        for i in 0..10u32 {
+            at_block(1 + 10 * u64::from(i));
+            trade_at(10 + 2 * u64::from(i), 11 + 2 * u64::from(i), p(i + 1, 1));
+        }
+        let ring = TwapCheckpoints::<Test>::get(netuid());
+        assert_eq!(ring.len(), TWAP_COUNT as usize);
+        assert_eq!(
+            ring.iter().map(|c| c.block).collect::<Vec<_>>(),
+            vec![60, 70, 80, 90]
+        );
+        let acc = PriceCumulative::<Test>::get(netuid()).unwrap();
+        assert_eq!(acc.last_block, 91);
+        assert_eq!(acc.last_price, p(10, 1));
+        // Window [55, 95): the oldest checkpoint in it is block 60. From 60: 6 for one
+        // block, 7, 8, 9 for ten each, 10 for four.
+        at_block(95);
+        assert_eq!(OrderBook::twap(netuid()), fixed(6 + 70 + 80 + 90 + 40, 35));
+    });
+}
+
+#[test]
+fn self_trade_cancels_the_resting_offer_and_matching_goes_on() {
+    new_test_ext().execute_with(|| {
+        let own_ask = ask(1, 100, p(2, 1));
+        let other_ask = ask(2, 100, p(3, 1));
+        fund(1, 10_000);
+        assert_ok!(place(1, Side::Buy, 150, p(3, 1)));
+        let taker = NextOfferId::<Test>::get() - 1;
+        // The own ask was cancelled and refunded; the other ask filled the bid.
+        assert_eq!(closed(own_ask), Some((CloseReason::SelfTrade, 100)));
+        assert!(events().contains(&Event::SelfTradePrevented {
+            taker_offer: taker,
+            cancelled_offer: own_ask,
+        }));
+        assert_eq!(trades(), vec![(other_ask, taker, 50, 150)]);
+        assert!(OrderBook::offer(own_ask).is_none());
+        assert_eq!(free_alpha(1), 100 + 50);
+        assert_eq!(OrderBook::last_price(netuid()), Some(p(3, 1)));
+        for e in events() {
+            if let Event::Trade { maker, taker, .. } = e {
+                assert_ne!(maker, taker);
+            }
+        }
+    });
+}
+
+#[test]
+fn self_trade_prevention_counts_as_a_crossing_and_applies_to_updates() {
+    new_test_ext().execute_with(|| {
+        // MAX_CROSSINGS own asks at the best price, then another account's ask.
+        let own: Vec<u64> = (0..MAX_CROSSINGS).map(|_| ask(1, 10, p(1, 1))).collect();
+        fund(1, 100_000);
+        give_alpha(1, 1_000);
+        let other = ask(2, 10, p(1, 1));
+        // An own bid that rests below the book, then is updated to cross it.
+        assert_ok!(place(1, Side::Buy, 10, p(1, 2)));
+        let bid_id = NextOfferId::<Test>::get() - 1;
+        assert_ok!(dispatch(
+            1,
+            Call::update_offer {
+                offer_id: bid_id,
+                new_amount: 10,
+                new_price: p(1, 1),
+            }
+        ));
+        for id in own {
+            assert_eq!(closed(id), Some((CloseReason::SelfTrade, 10)));
+        }
+        // The crossing limit was reached on the own asks: no trade, the bid still crosses
+        // the other ask, so it is refunded.
+        assert!(trades().is_empty());
+        assert!(OrderBook::offer(other).is_some());
+        assert_eq!(closed(bid_id), Some((CloseReason::CrossingLimit, 10)));
     });
 }
 
@@ -1099,6 +1259,11 @@ fn randomized_trading_conserves_silt_and_alpha() {
                 };
                 check_invariants(issuance, silt_total, alpha_total);
                 fills = trades().len();
+                for e in events() {
+                    if let Event::Trade { maker, taker, .. } = e {
+                        assert_ne!(maker, taker, "a self-trade happened");
+                    }
+                }
             }
             assert!(fills > 50, "the run should trade ({fills} fills)");
 

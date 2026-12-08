@@ -10,7 +10,7 @@ use share_pool::{SafeFloat, SharePool, SharePoolDataOperations};
 use silt_market_interface::AlphaPriceOracle;
 use sp_core::Get;
 use sp_std::{collections::btree_map::BTreeMap, ops::Neg};
-use substrate_fixed::types::{I64F64, I96F32, U64F64, U96F32};
+use substrate_fixed::types::{I64F64, U64F64, U96F32};
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
 
 impl<T: Config> Pallet<T> {
@@ -28,80 +28,9 @@ impl<T: Config> Pallet<T> {
         SubnetAlphaOut::<T>::get(netuid)
     }
 
-    pub fn get_moving_alpha_price(netuid: NetUid) -> U64F64 {
-        let one = U64F64::saturating_from_num(1.0);
-        if netuid.is_root() {
-            // Root.
-            one
-        } else if SubnetMechanism::<T>::get(netuid) == 0 {
-            // Stable
-            one
-        } else {
-            U64F64::saturating_from_num(SubnetMovingPrice::<T>::get(netuid))
-        }
-    }
-
-    pub fn update_moving_price(netuid: NetUid) {
-        let Some(first_emission_block) = FirstEmissionBlockNumber::<T>::get(netuid) else {
-            // Gamma price protection needs a live fast anchor even before start_call.
-            // The slow emission/pruning EMA must not accumulate a pre-start history.
-            Self::update_fast_moving_price(netuid);
-            return;
-        };
-        let blocks_since_start_call = U64F64::saturating_from_num({
-            // start_call records the following block as the first emission block.
-            let start_call_block = first_emission_block.saturating_sub(1);
-
-            Self::get_current_block_as_u64().saturating_sub(start_call_block)
-        });
-
-        // Use halving time hyperparameter. The meaning of this parameter can be best explained under
-        // the assumption of a constant price and SubnetMovingAlpha == 0.5: It is how many blocks it
-        // will take in order for the distance between current EMA of price and current price to shorten
-        // by half.
-        let halving_time = EMAPriceHalvingBlocks::<T>::get(netuid);
-        let current_ma_unsigned = U64F64::saturating_from_num(SubnetMovingAlpha::<T>::get());
-        let alpha: U64F64 = current_ma_unsigned.saturating_mul(blocks_since_start_call.safe_div(
-            blocks_since_start_call.saturating_add(U64F64::saturating_from_num(halving_time)),
-        ));
-        // Because alpha = b / (b + h), where b and h > 0, alpha < 1, so 1 - alpha > 0.
-        // We can use unsigned type here: U96F32
-        let one_minus_alpha: U64F64 = U64F64::saturating_from_num(1.0).saturating_sub(alpha);
-        let current_price: U64F64 = alpha.saturating_mul(U64F64::saturating_from_num(
-            T::PriceOracle::alpha_price(netuid).min(U64F64::saturating_from_num(1.0)),
-        ));
-        let current_moving: U64F64 = one_minus_alpha.saturating_mul(U64F64::saturating_from_num(
-            Self::get_moving_alpha_price(netuid),
-        ));
-        // Convert batch to signed I96F32 to avoid migration of SubnetMovingPrice for now``
-        let new_moving: I96F32 =
-            I96F32::saturating_from_num(current_price.saturating_add(current_moving));
-        SubnetMovingPrice::<T>::insert(netuid, new_moving);
-
-        Self::update_fast_moving_price(netuid);
-    }
-
-    /// Advance the fast spot-price EMA ([`SubnetFastMovingPrice`]) one block:
-    /// `fast += (spot - fast) × (1 - 2^(-1/H))` with `H` =
-    /// [`crate::BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] (`ln 2 / H` to fixed-point precision).
-    /// The first update seeds it at spot. The spot fed here is unclamped: this series
-    /// anchors `swap_basket` price bounds and must track the price a pool actually trades
-    /// at, above parity included (the slow EMA's 1.0 clamp is an emission concern).
-    pub fn update_fast_moving_price(netuid: NetUid) {
-        let spot: U64F64 = T::PriceOracle::alpha_price(netuid);
-        let next = match SubnetFastMovingPrice::<T>::get(netuid) {
-            None => spot,
-            Some(fast) => {
-                let alpha = Self::fast_moving_price_weight();
-                if spot >= fast {
-                    fast.saturating_add(spot.saturating_sub(fast).saturating_mul(alpha))
-                } else {
-                    fast.saturating_sub(fast.saturating_sub(spot).saturating_mul(alpha))
-                }
-            }
-        };
-        SubnetFastMovingPrice::<T>::insert(netuid, next);
-    }
+    // Silt: phase-2C `get_moving_alpha_price`, `update_moving_price` and
+    // `update_fast_moving_price` removed with the price EMAs. Price readers use
+    // `T::PriceOracle::alpha_price`, the order book's TWAP.
 
     /// ln 2 / H: the per-block weight that halves the distance to spot every H blocks.
     fn fast_moving_price_weight() -> U64F64 {
@@ -110,9 +39,9 @@ impl<T: Config> Pallet<T> {
         ))
     }
 
-    /// Steps [`SubnetGammaPrice`]: down to spot at once, up toward it by
-    /// [`SubnetFastMovingPrice`]'s weight of the gap, at most of itself. An unset price starts
-    /// at spot.
+    /// Steps [`SubnetGammaPrice`]: down to the alpha price (the order book's TWAP) at once,
+    /// up toward it by a [`crate::BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] half-life weight of the
+    /// gap, at most of itself. An unset price starts at the alpha price.
     pub fn update_gamma_price(netuid: NetUid) {
         let spot: U64F64 = T::PriceOracle::alpha_price(netuid);
         let alpha = Self::fast_moving_price_weight();
