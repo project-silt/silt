@@ -34,6 +34,8 @@ pub mod weights;
 mod mock;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod scale;
 
 pub use rewards::RewardSink;
 pub use types::*;
@@ -300,6 +302,17 @@ pub mod pallet {
         pub key: Vec<u8>,
     }
 
+    /// A founding seat: a bond carried over from the previous chain (DESIGN.md, "Founding
+    /// seats"). `key` is the ML-DSA-65 consensus key (1,952 bytes) or empty if the account
+    /// has none yet.
+    #[derive(Clone, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct FoundingSeat<AccountId> {
+        pub owner: AccountId,
+        #[serde(default, with = "sp_core::bytes")]
+        pub key: Vec<u8>,
+    }
+
     #[pallet::genesis_config]
     #[derive(frame_support::DefaultNoBound)]
     pub struct GenesisConfig<T: Config> {
@@ -314,6 +327,10 @@ pub mod pallet {
         #[serde(with = "sp_core::bytes")]
         pub emergency_key: Vec<u8>,
         pub initial_seats: Vec<GenesisSeat<T::AccountId>>,
+        /// Founding seats: Active from genesis like `initial_seats`, but the key may be
+        /// missing. Missing-key seats start Inactive until they register a key.
+        #[serde(default)]
+        pub founding_seats: Vec<FoundingSeat<T::AccountId>>,
     }
 
     impl<T: Config> GenesisConfig<T> {
@@ -329,6 +346,7 @@ pub mod pallet {
                 && self.recent_producer_window == 0
                 && self.emergency_key.is_empty()
                 && self.initial_seats.is_empty()
+                && self.founding_seats.is_empty()
         }
     }
 
@@ -351,6 +369,11 @@ pub mod pallet {
         SeatReturnedToProbation { seat: SeatId },
         SeatInactive { seat: SeatId, reason: InactiveReason },
         SeatKeyRotated { seat: SeatId, key_gen: KeyGen, key_hash: KeyHash },
+        /// A founding seat was created (genesis or the v2 migration). `key_hash` is `None`
+        /// for a seat with no consensus key yet.
+        FoundingSeatImported { seat: SeatId, owner: T::AccountId, key_hash: Option<KeyHash> },
+        /// A founding seat without a key registered its first key (generation 0).
+        SeatKeyRegistered { seat: SeatId, key_hash: KeyHash },
         CommitteeDrawn { set_id: SetId, size: u32 },
         CommitteeEnacted { set_id: SetId },
         FinalityNoted { number: u32, hash: H256, set_id: SetId, signers: u32 },
@@ -459,6 +482,16 @@ pub mod pallet {
             let seat_id = SeatOf::<T>::get(&who).ok_or(Error::<T>::SeatNotFound)?;
             let mut seat = Seats::<T>::get(seat_id).ok_or(Error::<T>::SeatNotFound)?;
             ensure!(!seat.status.is_slashed(), Error::<T>::SeatSlashed);
+            if !SeatKeys::<T>::contains_key(seat_id, seat.key_gen) {
+                // A founding seat with no key yet: this registers its first key at once.
+                // The seat is Inactive, so it then checks in and queues like any inactive
+                // seat (normal rules, under the growth cap).
+                let key_hash = Self::check_new_key(&who, &key, &pop)?;
+                SeatKeys::<T>::insert(seat_id, seat.key_gen, key);
+                KeyOwner::<T>::insert(key_hash, seat_id);
+                Self::deposit_event(Event::SeatKeyRegistered { seat: seat_id, key_hash });
+                return Ok(());
+            }
             ensure!(seat.pending_key_gen.is_none(), Error::<T>::RotationPending);
             let epoch = CurrentEpoch::<T>::get();
             if let Some(last) = LastRotationEpoch::<T>::get(seat_id) {
@@ -669,11 +702,17 @@ impl<T: Config> Pallet<T> {
     }
 
     fn create_seat(owner: T::AccountId, key: ConsensusKey, at: u32, status: SeatStatus) -> SeatId {
+        Self::create_seat_with(owner, Some(key), at, status)
+    }
+
+    fn create_seat_with(owner: T::AccountId, key: Option<ConsensusKey>, at: u32, status: SeatStatus) -> SeatId {
         let seat = NextSeatId::<T>::get();
         NextSeatId::<T>::put(seat.saturating_add(1));
-        let key_hash = key.key_hash();
-        SeatKeys::<T>::insert(seat, 0, key);
-        KeyOwner::<T>::insert(key_hash, seat);
+        if let Some(key) = key {
+            let key_hash = key.key_hash();
+            SeatKeys::<T>::insert(seat, 0, key);
+            KeyOwner::<T>::insert(key_hash, seat);
+        }
         SeatOf::<T>::insert(&owner, seat);
         Seats::<T>::insert(
             seat,
@@ -690,6 +729,59 @@ impl<T: Config> Pallet<T> {
         seat
     }
 
+    /// Create a founding seat for `owner` (DESIGN.md, "Founding seats"). Used by genesis
+    /// and by the later v2 migration, which imports every v46 bond this way.
+    ///
+    /// - Holds `SeatBond` from `owner` under `HoldReason::SeatBond`. The caller must first
+    ///   release any hold the bond had on the old chain.
+    /// - With a key: the seat is Active and in the eligible array at once. It skips
+    ///   probation and does not count against this epoch's admission cap, because these
+    ///   bonds already exist and the chain needs many independent seats from its first
+    ///   block for a safe committee.
+    /// - Without a key: the seat is Inactive. It can never lead or be drawn (it has no key
+    ///   to sign with). It registers a key with `rotate_seat_key`, then checks in and is
+    ///   re-admitted under the normal rules. Its bond stays either way.
+    /// - The key is not checked for a proof of possession: genesis keys are chosen by the
+    ///   chain's creator and imported v46 keys were proven on the old chain.
+    ///
+    /// Does not redraw the committee; the next epoch's draw includes the new seats.
+    pub fn import_founding_seat(
+        owner: T::AccountId,
+        key: Option<ConsensusKey>,
+        bonded_at: u32,
+    ) -> Result<SeatId, DispatchError> {
+        if let Some(existing) = SeatOf::<T>::get(&owner) {
+            if Seats::<T>::get(existing).is_some_and(|s| !s.status.is_slashed()) {
+                return Err(Error::<T>::AlreadyHasSeat.into());
+            }
+        }
+        let key_hash = match &key {
+            Some(k) => {
+                ensure!(k.scheme == primitives::SCHEME_MLDSA65, Error::<T>::BadKeyScheme);
+                ensure!(k.public.len() == primitives::PUBLIC_KEY_LEN, Error::<T>::BadKeyLength);
+                let h = k.key_hash();
+                ensure!(!BannedKeys::<T>::contains_key(h), Error::<T>::KeyBanned);
+                ensure!(!KeyOwner::<T>::contains_key(h), Error::<T>::KeyInUse);
+                Some(h)
+            }
+            None => None,
+        };
+        T::Currency::hold(&HoldReason::SeatBond.into(), &owner, T::SeatBond::get())
+            .map_err(|_| Error::<T>::InsufficientBalance)?;
+        let seat = if key.is_some() {
+            let position = EligibleCount::<T>::get();
+            let seat = Self::create_seat_with(owner.clone(), key, bonded_at, SeatStatus::Active { position });
+            Eligible::<T>::insert(position, seat);
+            EligibleCount::<T>::put(position.saturating_add(1));
+            seat
+        } else {
+            let since_epoch = CurrentEpoch::<T>::get();
+            Self::create_seat_with(owner.clone(), None, bonded_at, SeatStatus::Inactive { since_epoch })
+        };
+        Self::deposit_event(Event::FoundingSeatImported { seat, owner, key_hash });
+        Ok(seat)
+    }
+
     fn build_genesis(cfg: &GenesisConfig<T>) {
         let defaults = types::SeatParams::default();
         let pick = |v: u64, d: u64| if v == 0 { d } else { v };
@@ -704,14 +796,15 @@ impl<T: Config> Pallet<T> {
             recent_producer_window: pick(cfg.recent_producer_window, defaults.recent_producer_window),
         };
         Params::<T>::put(params);
-        if cfg.initial_seats.is_empty() {
+        let keyed_founders = cfg.founding_seats.iter().filter(|s| !s.key.is_empty()).count();
+        if cfg.initial_seats.is_empty() && keyed_founders == 0 {
             // An unconfigured (all-default) section is what `RuntimeGenesisConfig::default()`
             // gives: FRAME's generated genesis test and runtime test externalities. It builds
             // no seats. A configured `seats` section must name at least one seat.
             if cfg.is_unconfigured() {
                 return;
             }
-            panic!("silt seats: genesis needs at least one initial seat");
+            panic!("silt seats: genesis needs at least one initial or founding seat with a key");
         }
         if !cfg.emergency_key.is_empty() {
             let key = ConsensusKey::mldsa65_from_slice(&cfg.emergency_key)
@@ -734,6 +827,11 @@ impl<T: Config> Pallet<T> {
             let seat = Self::create_seat(s.owner.clone(), key, 0, SeatStatus::Active { position });
             Eligible::<T>::insert(position, seat);
             EligibleCount::<T>::put(position.saturating_add(1));
+        }
+        for s in &cfg.founding_seats {
+            let key = (!s.key.is_empty())
+                .then(|| ConsensusKey::mldsa65_from_slice(&s.key).expect("founding seat key must be 1,952 bytes"));
+            Self::import_founding_seat(s.owner.clone(), key, 0).expect("founding seat: one per account, unique key, bond plus ED");
         }
         EpochSeeds::<T>::insert(0, Self::epoch_seed(0, &H256::zero()));
         let members = Self::draw_committee(EligibleCount::<T>::get(), &Self::committee_seed(0, 0));
