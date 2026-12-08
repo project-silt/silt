@@ -688,8 +688,11 @@ impl Verifier<Block> for ImportVerifier {
         )?;
         // Refuse a branch that forks too far below our best block. Its fork
         // point must be at or above the floor, so the floor's canonical block
-        // must be an ancestor of the new block.
-        if let Some(floor) = crate::checkpoints::fork_floor(info.best_number) {
+        // must be an ancestor of the new block. Finality already pins
+        // everything up to the finalized block, so only check above it.
+        if let Some(floor) = crate::checkpoints::fork_floor(info.best_number)
+            .filter(|floor| *floor > info.finalized_number)
+        {
             let canonical = self.client.hash(floor).map_err(|e| e.to_string())?;
             if height <= floor || Some(self.ancestor(parent, floor)?) != canonical {
                 return Err(format!(
