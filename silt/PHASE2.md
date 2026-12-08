@@ -415,3 +415,25 @@ Phase 2B:
     (pallet-subtensor's coldkey-swap, rate-limit and other checks) adds its weight to every
     call's declared weight. The order book's post-dispatch weight reports only its own work
     (base plus crossings), as other pallets that return an actual weight do.
+
+## Verification (2026-12-08)
+
+- `silt/dc.sh "cargo build --release -p node-subtensor"` (JOBS=2) is clean. Runtime wasm
+  `node_subtensor_runtime.compact.compressed.wasm` sha256
+  `a62b6b410e382142424af3077f3ce1aa2a8948ec5bc053fbac5edc5f12f89825`.
+- Dev chain (`--dev --one`) imports blocks every 12 s. `orderbook_book(1)` returns an empty
+  book, and `orderbook_lastPrice(1)` returns null.
+- Test results:
+
+  | Crate | Result |
+  |---|---|
+  | pallet-subtensor | 1480 passed |
+  | pallet-silt-orderbook | 33 passed (36 with benchmarks) |
+  | runtime lib | 188 passed |
+  | fee_baseline | 265 passed |
+  | orderbook integration | 5 passed |
+
+- Not yet done:
+  - Real benchmark weights: the weights are hand estimates marked `// Silt: benchmark`.
+  - A signed end-to-end trade on a live dev chain: the runtime integration tests cover trades.
+  - Linking the node test binary in debug mode, which runs out of memory on the 7.7 GB Docker VM.
