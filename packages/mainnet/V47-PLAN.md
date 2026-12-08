@@ -183,10 +183,10 @@ itself:
 
 | Item | State |
 |---|---|
-| Resize | Done: `s5-2vcpu-4gb-50gb` (2 vCPU / 4 GB). Snapshot `silt-observer-v47-pre-resize-20261208` taken first. |
+| Resize | Done: `s5-2vcpu-4gb-50gb` (2 vCPU / 4 GB, $40.67/month). Snapshot `silt-observer-v47-pre-resize-20261208` taken first. |
 | Volume | Done: `silt-observer-data` (20 GB, sfo3, ext4, mounted at `/mnt/silt-data`). `/srv/silt/archive`, `/srv/silt/scp-observer-state` and `/var/lib/private/silt-founding-validator` are bind-mounted from it at their old paths. The empty mountpoints underneath are immutable (`chattr +i`), so nothing can start fresh on the root disk if the volume is missing. The validator unit has `RequiresMountsFor` on all three. A test reboot brought everything back. The originals are kept on the root disk as `*.pre-volume`. |
 | Snapshot | Pre-resize snapshot done. Take another just after 400,001. |
-| Standby | Not yet. The DigitalOcean API token can't read SSH keys, so Lee creates the droplet (nyc3, Debian 13, `silt-relay-admin` key). Then `standby-setup.py` installs a key-less v47 observer. |
+| Standby | Done: `silt-standby-nyc1` (nyc1, Debian 13, 1 vCPU / 2 GB, `137.184.155.68`), set up by `standby-setup.py`. It runs a v47 archive observer as systemd unit `silt-standby-observer`, synced from peers, with checkpoints 61,233 and 105,000 verified. It has **no founder key and no validator service**. The firewall (ufw) allows only SSH and p2p (30333), and RPC is on localhost only. A 2 GB droplet needs swap and `--trie-cache-size=134217728`: without them the sync stalled out of memory near block 59,000. |
 | Monitoring | Done: a launchd job on the Mac (`org.project-silt.watch`) reads the miner's RPC every minute. It sends a notification if the best block stalls for 3 minutes, if the miner has zero peers, or, after 400,000, if finality stalls for 2 minutes. |
 | Mac observer | Done: on v47, so the miner, the Mac observer and the droplet are all on v47. |
 
