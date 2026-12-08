@@ -724,16 +724,6 @@ impl<T: Config> Pallet<T> {
             )
                 .into(),
             (
-                "collateral_lock_share",
-                HyperparamValue::U16(CollateralLockShare::<T>::get(netuid).into()),
-            )
-                .into(),
-            (
-                "collateral_drain_ratio",
-                HyperparamValue::U64F64(CollateralDrainRatio::<T>::get(netuid)),
-            )
-                .into(),
-            (
                 "gamma_enabled",
                 HyperparamValue::Bool(SubnetGammaEnabled::<T>::get(netuid)),
             )

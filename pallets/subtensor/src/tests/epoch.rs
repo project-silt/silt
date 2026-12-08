@@ -3928,16 +3928,21 @@ fn test_compute_bonds_sparse_checks_selected_consensus_for_zero() {
 #[test]
 fn regression_liquid_alpha_event_indices_are_append_only() {
     let netuid = NetUid::from(1);
-    let prior_tail = Event::<Test>::MinCollateralSet {
-        netuid,
-        hotkey: U256::from(1),
-        min_locked: AlphaBalance::from(1),
+    let prior_tail = Event::<Test>::StakeAndHotkeyTransferred {
+        origin_coldkey: U256::from(1),
+        destination_coldkey: U256::from(2),
+        origin_hotkey: U256::from(3),
+        destination_hotkey: U256::from(4),
+        origin_netuid: netuid,
+        destination_netuid: netuid,
+        amount: TaoBalance::from(1),
     }
     .encode();
     let consensus_mode =
         Event::<Test>::LiquidAlphaConsensusModeSet(netuid, ConsensusMode::Auto).encode();
 
-    // Silt: phase 1 removed root/basket/lease events, so indices were renumbered once.
+    // Silt: phase 1 removed root/basket/lease events and phase 3 removed the miner
+    // collateral events, so indices were renumbered.
     assert_eq!(prior_tail[0] + 1, consensus_mode[0]);
 }
 

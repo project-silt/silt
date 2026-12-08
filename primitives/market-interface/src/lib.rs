@@ -101,7 +101,7 @@ pub trait AlphaLedger<AccountId> {
     fn deposit_free(coldkey: &AccountId, netuid: NetUid, amount: AlphaBalance) -> DispatchResult;
 
     /// Move `amount` of `coldkey`'s stake on `hotkey` to its free alpha, with the same
-    /// validation as the `unstake_alpha` call (locks, collateral, rate limits, minimum stake).
+    /// validation as the `unstake_alpha` call (locks, rate limits, minimum stake).
     fn unstake_to_free(
         coldkey: &AccountId,
         hotkey: &AccountId,

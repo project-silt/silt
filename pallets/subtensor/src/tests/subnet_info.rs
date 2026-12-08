@@ -49,8 +49,6 @@ const EXPECTED_V3_NAMES: &[&[u8]] = &[
     b"miner_emission",
     b"owner_cut_auto_lock_enabled",
     b"min_childkey_take",
-    b"collateral_lock_share",
-    b"collateral_drain_ratio",
     b"epoch_consensus",
     b"gamma_enabled",
 ];

@@ -1752,10 +1752,6 @@ fn pow_register_is_fee_free_and_preserves_burn_price() {
         assert_eq!(SubtensorModule::get_subnetwork_n(netuid), 1);
         assert_eq!(SubtensorModule::get_burn(netuid), burn);
         assert_eq!(Balances::free_balance(coldkey), TaoBalance::ZERO);
-        assert_eq!(
-            MinerCollateral::<Test>::get((netuid, hotkey, coldkey)),
-            None
-        );
         assert_eq!(Owner::<Test>::get(hotkey), coldkey);
         assert_eq!(LastPowRegistrationBlock::<Test>::get(hotkey), Some(1));
     });

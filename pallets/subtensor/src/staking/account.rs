@@ -46,7 +46,6 @@ impl<T: Config> Pallet<T> {
                     || PendingChildKeys::<T>::contains_key(netuid, hotkey)
                     || GammaDeposits::<T>::contains_key(netuid, hotkey)
                     || Services::<T>::contains_key(netuid, hotkey)
-                    || MinerCollateral::<T>::contains_prefix((netuid, hotkey))
                     || HotkeyLock::<T>::contains_key(netuid, hotkey)
                     || DecayingHotkeyLock::<T>::contains_key(netuid, hotkey)
                     || HotkeyRoot::<T>::contains_key(netuid, hotkey)

@@ -110,7 +110,7 @@ pub const MIN_ALPHA_LOW: u16 = 1_639;
 /// stake transfers. Half of [`MAX_STAKING_HOTKEYS`].
 pub const MAX_THIRD_PARTY_STAKING_HOTKEYS: u32 = MAX_STAKING_HOTKEYS / 2;
 /// Longest `StakingHotkeys` list a coldkey may hold in total. Every stake exit walks this
-/// list (lock and collateral availability), so its length is a weight dimension of every
+/// list (lock availability), so its length is a weight dimension of every
 /// unstake-side call; bounding it keeps [`Pallet::staking_hotkeys_walk_bound`] finite. A
 /// coldkey at the cap keeps operating its existing hotkeys and may only add a new one after
 /// consolidating.
@@ -163,14 +163,6 @@ where
     }
 }
 
-/// Maximum number of distinct hotkeys that may hold miner collateral for one
-/// coldkey on a single subnet.
-///
-/// Bounds [`ColdkeyCollateralHotkeys`] so coldkey swaps migrate collateral via
-/// an O(bound) indexed walk instead of scanning unbounded
-/// `StakingHotkeys` / `OwnedHotkeys` association vectors.
-pub const MAX_COLDKEY_COLLATERAL_HOTKEYS: u32 = 32;
-
 /// Maximum number of gamma deposits one coldkey holds on a single subnet.
 pub const MAX_GAMMA_DEPOSITS: u32 = 64;
 
@@ -220,8 +212,8 @@ pub mod pallet {
     use crate::subnets::emission_weights::{EmissionWeightsVec, GammaEmission};
     use crate::weights::WeightInfo;
     use crate::{
-        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_COLDKEY_COLLATERAL_HOTKEYS,
-        MAX_GAMMA_DEPOSITS, MAX_SERVICE_URL_LEN, RateLimitKey,
+        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_GAMMA_DEPOSITS, MAX_SERVICE_URL_LEN,
+        RateLimitKey,
     };
     use frame_support::Twox64Concat;
     use frame_support::{
@@ -552,35 +544,6 @@ pub mod pallet {
         Auto,
     }
 
-    /// Miner registration collateral for a `(hotkey, coldkey)` stake position
-    /// on a subnet.
-    ///
-    /// The locked alpha is real stake owned by that coldkey on the hotkey,
-    /// flagged non-withdrawable. It is released back to free stake at
-    /// `drain_ratio` alpha per alpha of hotkey emission earned (miner
-    /// incentive and validator dividends), survives deregistration, and is
-    /// credited against the collateral requirement at the next registration
-    /// of the same `(hotkey, coldkey)` pair.
-    #[crate::freeze_struct("5819399337dfad56")]
-    #[derive(Encode, Decode, DecodeWithMemTracking, Clone, PartialEq, Eq, Debug, TypeInfo)]
-    pub struct MinerCollateralState {
-        /// Alpha still locked (non-withdrawable) on this stake position.
-        pub locked: AlphaBalance,
-        /// Snapshot of the subnet's drain ratio (k) at the last registration.
-        pub drain_ratio: U64F64,
-        /// Miner-set floor the lock self-maintains around: the drain never
-        /// releases below it, and while `locked` is under it, earned emission
-        /// is captured into the lock until the floor is met. Zero (the
-        /// default) disables the floor and restores pure drain behavior.
-        pub min_locked: AlphaBalance,
-        /// Cumulative hotkey emission (incentive + dividends) earned while
-        /// this collateral entry has existed (saturating). Observability for
-        /// validators: compares lifetime extraction against the bond still at
-        /// risk. Scoped to the entry — it disappears with the entry once the
-        /// lock fully drains with no floor set.
-        pub earned: AlphaBalance,
-    }
-
     /// A coldkey's gamma on one subnet, held at a hotkey.
     #[crate::freeze_struct("adba87f00d4f97af")]
     #[derive(Encode, Decode, DecodeWithMemTracking, Clone, PartialEq, Eq, Debug, TypeInfo)]
@@ -644,35 +607,6 @@ pub mod pallet {
     #[pallet::type_value]
     pub fn DefaultNeuronBurnCost<T: Config>() -> TaoBalance {
         TaoBalance::from(1_000_000_000u64)
-    }
-
-    /// Default miner collateral lock share (p). 0 disables the collateral
-    /// mechanism entirely: the full registration price is burned, matching
-    /// pre-collateral behavior.
-    #[pallet::type_value]
-    pub fn DefaultCollateralLockShare<T: Config>() -> u16 {
-        0
-    }
-
-    /// Maximum settable miner collateral lock share: 95% of the registration
-    /// price (u16-normalized). The burned share must stay strictly positive so
-    /// re-registration always pays a nonzero, floating burn.
-    #[pallet::type_value]
-    pub fn MaxCollateralLockShare<T: Config>() -> u16 {
-        62258 // ~0.95 * u16::MAX
-    }
-
-    /// Default miner collateral drain ratio (k): one alpha of collateral is
-    /// released per alpha of hotkey emission earned.
-    #[pallet::type_value]
-    pub fn DefaultCollateralDrainRatio<T: Config>() -> U64F64 {
-        U64F64::from_num(1)
-    }
-
-    /// Maximum settable miner collateral drain ratio.
-    #[pallet::type_value]
-    pub fn MaxCollateralDrainRatio<T: Config>() -> U64F64 {
-        U64F64::from_num(10)
     }
 
     /// Default value for zero.
@@ -2875,77 +2809,6 @@ pub mod pallet {
     #[pallet::storage]
     pub type BurnIncreaseMult<T> =
         StorageMap<_, Identity, NetUid, U64F64, ValueQuery, DefaultBurnIncreaseMult<T>>;
-
-    /// MAP ( netuid ) --> CollateralLockShare (p)
-    ///
-    /// Share of the registration price locked as miner collateral instead of
-    /// burned, normalized so `u16::MAX` = 100%. 0 (the default) disables
-    /// collateral: the whole registration price is burned as before.
-    #[pallet::storage]
-    pub type CollateralLockShare<T> =
-        StorageMap<_, Identity, NetUid, u16, ValueQuery, DefaultCollateralLockShare<T>>;
-
-    /// MAP ( netuid ) --> CollateralDrainRatio (k)
-    ///
-    /// Alpha of locked collateral released per alpha of hotkey emission
-    /// earned (miner incentive and validator dividends). Snapshot into
-    /// `MinerCollateral` at each registration.
-    #[pallet::storage]
-    pub type CollateralDrainRatio<T> =
-        StorageMap<_, Identity, NetUid, U64F64, ValueQuery, DefaultCollateralDrainRatio<T>>;
-
-    /// NMAP ( netuid, hotkey, coldkey ) --> MinerCollateralState
-    ///
-    /// Standing registration collateral of a `(hotkey, coldkey)` stake
-    /// position on a subnet. Keyed by coldkey so nominators on the same
-    /// hotkey are never charged for the owner's bond. The entry persists
-    /// across deregistration and is only removed when fully drained through
-    /// earned emission.
-    #[pallet::storage]
-    pub type MinerCollateral<T: Config> = StorageNMap<
-        _,
-        (
-            NMapKey<Identity, NetUid>,               // subnet
-            NMapKey<Blake2_128Concat, T::AccountId>, // hot
-            NMapKey<Blake2_128Concat, T::AccountId>, // cold
-        ),
-        MinerCollateralState,
-        OptionQuery,
-    >;
-
-    /// MAP ( netuid, coldkey ) --> total locked miner collateral
-    ///
-    /// O(1) aggregate of `MinerCollateral.locked` across that coldkey's hotkeys
-    /// on the subnet. Kept in sync by collateral credit / settle paths so
-    /// unstake availability checks do not scan `OwnedHotkeys`.
-    #[pallet::storage]
-    pub type ColdkeyMinerCollateral<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Blake2_128Concat,
-        T::AccountId,
-        AlphaBalance,
-        ValueQuery,
-    >;
-
-    /// DMAP ( netuid, coldkey ) --> BoundedVec of hotkeys
-    ///
-    /// Hotkeys with a standing [`MinerCollateral`] row for this coldkey on the
-    /// subnet. Kept in sync by collateral create / remove / swap paths so
-    /// coldkey swaps migrate bonds with a bounded indexed walk (see
-    /// [`MAX_COLDKEY_COLLATERAL_HOTKEYS`]) instead of scanning unbounded
-    /// association vectors.
-    #[pallet::storage]
-    pub type ColdkeyCollateralHotkeys<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Blake2_128Concat,
-        T::AccountId,
-        BoundedVec<T::AccountId, ConstU32<MAX_COLDKEY_COLLATERAL_HOTKEYS>>,
-        ValueQuery,
-    >;
 
     /// The account authorized to submit weights for a validator on one mechanism.
     /// The tuple key is the mechanism storage index and the validator hotkey.

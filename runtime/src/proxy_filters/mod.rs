@@ -949,11 +949,9 @@ mod tests {
         assert_eq!(
             allowed_calls(ProxyType::Staking),
             expected(&[
-                "SubtensorModule::add_collateral",
                 "SubtensorModule::stake_alpha",
                 "SubtensorModule::unstake_alpha",
                 "SubtensorModule::move_stake",
-                "SubtensorModule::set_min_collateral",
                 "OrderBook::cancel_offer",
             ])
         );

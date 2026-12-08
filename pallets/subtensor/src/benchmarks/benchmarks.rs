@@ -232,10 +232,6 @@ mod pallet_benchmarks {
             "burned_register_existing_hot",
             "burned_register_existing_cold",
         );
-        // Worst case: collateral enabled, so the charge also locks the collateral share
-        // (share-pool + MinerCollateral write) rather than only burning. Silt: collateral is
-        // locked from stake the coldkey already holds on the hotkey.
-        CollateralLockShare::<T>::insert(netuid, MaxCollateralLockShare::<T>::get());
         fund_for_registration::<T>(netuid, &coldkey);
         assert_ok!(Subtensor::<T>::create_account_if_non_existent(
             &coldkey, &hotkey
@@ -507,16 +503,6 @@ mod pallet_benchmarks {
             old_coldkey.clone(),
         ));
 
-        // Worst case: migrate the full bounded collateral-hotkey index plus
-        // lineage / aggregate updates that the legacy weight omitted.
-        let locked = AlphaBalance::from(1_000_000_u64);
-        seed_miner_collateral_position::<T>(netuid, &hotkey1, &old_coldkey, locked);
-        for i in 1..MAX_COLDKEY_COLLATERAL_HOTKEYS {
-            let extra_hot: T::AccountId = account("collateral_hot", i, 0);
-            Owner::<T>::insert(&extra_hot, &old_coldkey);
-            seed_miner_collateral_position::<T>(netuid, &extra_hot, &old_coldkey, locked);
-        }
-
         #[extrinsic_call]
         _(RawOrigin::Signed(old_coldkey.clone()), new_coldkey);
 
@@ -560,16 +546,6 @@ mod pallet_benchmarks {
             additional: vec![],
         };
         IdentitiesV2::<T>::insert(&old_coldkey, identity);
-
-        // Worst case: migrate the full bounded collateral-hotkey index plus
-        // lineage / aggregate updates that the legacy weight omitted.
-        let locked = AlphaBalance::from(1_000_000_u64);
-        seed_miner_collateral_position::<T>(netuid, &hotkey1, &old_coldkey, locked);
-        for i in 1..MAX_COLDKEY_COLLATERAL_HOTKEYS {
-            let extra_hot: T::AccountId = account("collateral_hot", i, 0);
-            Owner::<T>::insert(&extra_hot, &old_coldkey);
-            seed_miner_collateral_position::<T>(netuid, &extra_hot, &old_coldkey, locked);
-        }
 
         #[extrinsic_call]
         _(
@@ -863,12 +839,6 @@ mod pallet_benchmarks {
         {
             assert_ok!(Subtensor::<T>::block_step());
         }
-        let hotkey: T::AccountId = account("block_step_hot", 1, 128);
-        let coldkey: T::AccountId = account("block_step_cold", 1, 128);
-        assert!(
-            MinerCollateral::<T>::get((NetUid::from(1), hotkey, coldkey))
-                .is_some_and(|position| position.earned > AlphaBalance::ZERO)
-        );
         let epochs = u16::from(Subtensor::<T>::get_max_epochs_per_block());
         for subnet_index in 1..=128_u16 {
             let netuid = NetUid::from(subnet_index);
@@ -907,9 +877,6 @@ mod pallet_benchmarks {
             original_denominator
         );
         assert!(TotalHotkeyAlpha::<T>::get(&hotkey, netuid) > original_stake);
-        assert!(!MinerCollateral::<T>::contains_key((
-            netuid, hotkey, coldkey
-        )));
     }
 
     #[benchmark]
@@ -1091,7 +1058,7 @@ mod pallet_benchmarks {
         ));
         let amount = AlphaBalance::from(DefaultMinStake::<T>::get().to_u64() * 10);
         seed_stake::<T>(&coldkey, &hotkey, netuid, amount);
-        // Lock and collateral checks walk the signer's staking hotkeys.
+        // Lock checks walk the signer's staking hotkeys.
         add_lock::<T>(&coldkey, netuid);
 
         #[extrinsic_call]
@@ -1226,88 +1193,6 @@ mod pallet_benchmarks {
 
         assert!(!StakingHotkeys::<T>::contains_key(&coldkey));
         assert!(StakingHotkeys::<T>::get(&dest).contains(&dest_hot));
-    }
-
-    #[benchmark]
-    fn add_collateral() {
-        let coldkey: T::AccountId = whitelisted_caller();
-        let hot: T::AccountId = account("A", 0, 1);
-        let netuid = NetUid::from(1);
-
-        SubtokenEnabled::<T>::insert(netuid, true);
-        Subtensor::<T>::init_new_network(netuid, 1);
-        Subtensor::<T>::set_network_registration_allowed(netuid, true);
-
-        let reg_fee = Subtensor::<T>::get_burn(netuid);
-        let collateral_alpha = AlphaBalance::from(u64::from(
-            DefaultMinStake::<T>::get().saturating_mul(10.into()),
-        ));
-        let deposit = reg_fee
-            .saturating_mul(2.into())
-            .saturating_add(TaoBalance::from(collateral_alpha.to_u64()).saturating_mul(2.into()));
-        add_balance_to_coldkey_account::<T>(&coldkey, deposit.into());
-        add_lock::<T>(&coldkey, netuid);
-
-        assert_ok!(Subtensor::<T>::burned_register(
-            RawOrigin::Signed(coldkey.clone()).into(),
-            netuid,
-            hot.clone()
-        ));
-
-        // Worst case: an existing entry must be merged. Silt: there is no pool to buy a
-        // shortfall from, so free stake covers the whole target.
-        let already_locked = AlphaBalance::from(1_000u64);
-        let free_partial = collateral_alpha;
-        Subtensor::<T>::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hot,
-            &coldkey,
-            netuid,
-            free_partial.saturating_add(already_locked),
-        );
-        MinerCollateral::<T>::insert(
-            (netuid, &hot, &coldkey),
-            MinerCollateralState {
-                locked: already_locked,
-                drain_ratio: U64F64::saturating_from_num(1),
-                min_locked: already_locked,
-                earned: AlphaBalance::ZERO,
-            },
-        );
-        ColdkeyMinerCollateral::<T>::insert(netuid, &coldkey, already_locked);
-        ColdkeyCollateralHotkeys::<T>::mutate(netuid, &coldkey, |hotkeys| {
-            let _ = hotkeys.try_push(hot.clone());
-        });
-
-        // Silt: the limit is unused (the shortfall is no longer bought through a pool).
-        let limit_price = TaoBalance::MAX;
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            netuid,
-            hot.clone(),
-            collateral_alpha,
-            limit_price,
-        );
-    }
-
-    #[benchmark]
-    fn set_min_collateral() {
-        let coldkey: T::AccountId = whitelisted_caller();
-        let hot: T::AccountId = account("A", 0, 1);
-        let netuid = NetUid::from(1);
-
-        SubtokenEnabled::<T>::insert(netuid, true);
-        Subtensor::<T>::init_new_network(netuid, 1);
-        let _ = Subtensor::<T>::create_account_if_non_existent(&coldkey, &hot);
-
-        #[extrinsic_call]
-        _(
-            RawOrigin::Signed(coldkey.clone()),
-            netuid,
-            hot.clone(),
-            AlphaBalance::from(1_000_000u64),
-        );
     }
 
     #[benchmark]
@@ -2674,8 +2559,6 @@ mod pallet_benchmarks {
             "register_limit_existing_hot",
             "register_limit_existing_cold",
         );
-        // Match `burned_register`: measure the collateral-enabled payment path.
-        CollateralLockShare::<T>::insert(netuid, MaxCollateralLockShare::<T>::get());
         fund_for_registration::<T>(netuid, &coldkey);
         assert_ok!(Subtensor::<T>::create_account_if_non_existent(
             &coldkey, &hotkey

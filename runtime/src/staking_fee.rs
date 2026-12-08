@@ -44,7 +44,6 @@ pub fn fee_weight_cap_459(call: &RuntimeCall) -> Option<Weight> {
             SubtensorCall::transfer_stake_and_hotkey { .. } => 1_506_000_000,
             SubtensorCall::burn_alpha { .. } => 912_000_000,
             SubtensorCall::recycle_alpha { .. } => 1_133_000_000,
-            SubtensorCall::set_min_collateral { .. } => 281_000_000,
             _ => return None,
         },
         _ => return None,
@@ -570,14 +569,9 @@ mod tests {
                 netuid: NetUid::from(1),
             }),
             RuntimeCall::SubtensorModule(SubtensorCall::burn_alpha {
-                hotkey: other.clone(),
+                hotkey: other,
                 amount: AlphaBalance::new(1),
                 netuid: NetUid::from(1),
-            }),
-            RuntimeCall::SubtensorModule(SubtensorCall::set_min_collateral {
-                netuid: NetUid::from(1),
-                hotkey: other,
-                min_locked: AlphaBalance::new(1),
             }),
         ]
     }

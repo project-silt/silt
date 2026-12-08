@@ -1,5 +1,4 @@
 use super::*;
-pub mod collateral;
 pub mod emission_weights;
 pub mod gamma;
 pub mod mechanism;

@@ -153,8 +153,7 @@ impl<F, OU, M> SubtensorTxFeeHandler<F, OU, M> {
             Some(SubtensorCall::unstake_alpha { hotkey, netuid, .. })
             | Some(SubtensorCall::stake_alpha { hotkey, netuid, .. })
             | Some(SubtensorCall::recycle_alpha { hotkey, netuid, .. })
-            | Some(SubtensorCall::burn_alpha { hotkey, netuid, .. })
-            | Some(SubtensorCall::add_collateral { hotkey, netuid, .. }) => {
+            | Some(SubtensorCall::burn_alpha { hotkey, netuid, .. }) => {
                 Some((*netuid, Some(hotkey.clone())))
             }
             Some(SubtensorCall::move_stake {

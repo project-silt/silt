@@ -123,22 +123,6 @@ pub mod pallet {
             enabled: bool,
         },
 
-        /// Event emitted when the miner collateral lock share is set for a subnet.
-        CollateralLockShareSet {
-            /// The network identifier.
-            netuid: NetUid,
-            /// The new lock share, normalized so `u16::MAX` = 100%.
-            lock_share: u16,
-        },
-
-        /// Event emitted when the miner collateral drain ratio is set for a subnet.
-        CollateralDrainRatioSet {
-            /// The network identifier.
-            netuid: NetUid,
-            /// The new drain ratio (alpha released per alpha of emission earned).
-            drain_ratio: U64F64,
-        },
-
         /// Hashed account registration and authorization were toggled.
         HashedAccountsToggled {
             /// Whether registration and authorization are enabled.
@@ -221,10 +205,6 @@ pub mod pallet {
         POWRegistrationDisabled,
         /// Call is deprecated
         Deprecated,
-        /// The collateral lock share exceeds the settable maximum (95% of the registration price).
-        CollateralLockShareTooHigh,
-        /// The collateral drain ratio must be positive and at most the settable maximum.
-        CollateralDrainRatioOutOfBounds,
         /// GRANDPA changes must take effect at the end of the current block.
         GrandpaChangeDelayMustBeZero,
     }
@@ -2226,97 +2206,9 @@ pub mod pallet {
             Ok(())
         }
 
-        /// Sets the miner collateral lock share (p) for a subnet: the share of
-        /// the registration price that is staked to the registering hotkey and
-        /// locked as collateral instead of burned. Normalized so `u16::MAX` =
-        /// 100%; capped at 95% so the burned share stays positive. 0 disables
-        /// collateral. Callable by root and subnet owner. Applies only to
-        /// future registrations; standing collateral is never re-priced.
-        #[pallet::call_index(98)]
-        #[pallet::weight((<T as pallet::Config>::WeightInfo::sudo_set_collateral_lock_share(), DispatchClass::Operational, Pays::Yes))]
-        pub fn sudo_set_collateral_lock_share(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            lock_share: u16,
-        ) -> DispatchResult {
-            let maybe_owner = pallet_subtensor::Pallet::<T>::ensure_sn_owner_or_root_with_limits(
-                origin,
-                netuid,
-                &[Hyperparameter::CollateralLockShare.into()],
-            )?;
-            pallet_subtensor::Pallet::<T>::ensure_admin_window_open(netuid)?;
+        // Silt: call_index 98 (sudo_set_collateral_lock_share) removed
 
-            ensure!(
-                pallet_subtensor::Pallet::<T>::if_subnet_exist(netuid),
-                Error::<T>::SubnetDoesNotExist
-            );
-            ensure!(!netuid.is_root(), Error::<T>::NotPermittedOnRootSubnet);
-            ensure!(
-                lock_share <= pallet_subtensor::MaxCollateralLockShare::<T>::get(),
-                Error::<T>::CollateralLockShareTooHigh
-            );
-
-            pallet_subtensor::CollateralLockShare::<T>::insert(netuid, lock_share);
-            Self::deposit_event(Event::CollateralLockShareSet { netuid, lock_share });
-            log::debug!("CollateralLockShareSet( netuid: {netuid:?}, lock_share: {lock_share:?} )");
-
-            pallet_subtensor::Pallet::<T>::record_owner_rl(
-                maybe_owner,
-                netuid,
-                &[Hyperparameter::CollateralLockShare.into()],
-            );
-
-            Ok(())
-        }
-
-        /// Sets the miner collateral drain ratio (k) for a subnet: how much
-        /// locked collateral is released per alpha of hotkey emission earned
-        /// (miner incentive and validator dividends).
-        /// Must be positive, at most 10. Callable by root and subnet owner.
-        /// Snapshot per miner at registration; changing it never affects
-        /// already-locked collateral.
-        #[pallet::call_index(99)]
-        #[pallet::weight((<T as pallet::Config>::WeightInfo::sudo_set_collateral_drain_ratio(), DispatchClass::Operational, Pays::Yes))]
-        pub fn sudo_set_collateral_drain_ratio(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            drain_ratio: U64F64,
-        ) -> DispatchResult {
-            let maybe_owner = pallet_subtensor::Pallet::<T>::ensure_sn_owner_or_root_with_limits(
-                origin,
-                netuid,
-                &[Hyperparameter::CollateralDrainRatio.into()],
-            )?;
-            pallet_subtensor::Pallet::<T>::ensure_admin_window_open(netuid)?;
-
-            ensure!(
-                pallet_subtensor::Pallet::<T>::if_subnet_exist(netuid),
-                Error::<T>::SubnetDoesNotExist
-            );
-            ensure!(!netuid.is_root(), Error::<T>::NotPermittedOnRootSubnet);
-            ensure!(
-                drain_ratio > U64F64::from_num(0)
-                    && drain_ratio <= pallet_subtensor::MaxCollateralDrainRatio::<T>::get(),
-                Error::<T>::CollateralDrainRatioOutOfBounds
-            );
-
-            pallet_subtensor::CollateralDrainRatio::<T>::insert(netuid, drain_ratio);
-            Self::deposit_event(Event::CollateralDrainRatioSet {
-                netuid,
-                drain_ratio,
-            });
-            log::debug!(
-                "CollateralDrainRatioSet( netuid: {netuid:?}, drain_ratio: {drain_ratio:?} )"
-            );
-
-            pallet_subtensor::Pallet::<T>::record_owner_rl(
-                maybe_owner,
-                netuid,
-                &[Hyperparameter::CollateralDrainRatio.into()],
-            );
-
-            Ok(())
-        }
+        // Silt: call_index 99 (sudo_set_collateral_drain_ratio) removed
 
         // Silt: call_index 113 (sudo_set_basket_min_trade_tao) removed.
 

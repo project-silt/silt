@@ -2109,8 +2109,9 @@ fn test_reveal_crv3_defers_with_capped_epoch() {
 }
 
 // SKIP_WASM_BUILD=1 cargo test -p pallet-subtensor --lib alpha_dividends -- --nocapture
+// Silt: no miner collateral. The validator take and the nominator share go straight to stake.
 #[test]
-fn test_alpha_dividends_release_collateral_on_full_emission() {
+fn test_alpha_dividends_credit_straight_to_stake() {
     new_test_ext(1).execute_with(|| {
         let owner_ck = U256::from(10);
         let owner_hk = U256::from(11);
@@ -2124,27 +2125,16 @@ fn test_alpha_dividends_release_collateral_on_full_emission() {
         Uids::<Test>::insert(netuid, owner_hk, 1);
         Delegates::<Test>::insert(owner_hk, PerU16::from_parts(u16::MAX / 2));
 
-        let locked: AlphaBalance = 5_000_000u64.into();
-        MinerCollateral::<Test>::insert(
-            (netuid, owner_hk, owner_ck),
-            MinerCollateralState {
-                locked,
-                drain_ratio: U64F64::from_num(1),
-                min_locked: AlphaBalance::ZERO,
-                earned: AlphaBalance::ZERO,
-            },
-        );
-        ColdkeyMinerCollateral::<Test>::insert(netuid, owner_ck, locked);
+        let seeded: AlphaBalance = 5_000_000u64.into();
         SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &owner_hk, &owner_ck, netuid, locked,
+            &owner_hk, &owner_ck, netuid, seeded,
         );
         let stake_before = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &owner_hk, &owner_ck, netuid,
         );
-        let available_before =
-            SubtensorModule::available_to_unstake_from_hotkey(&owner_ck, &owner_hk, netuid);
-        assert_eq!(stake_before, locked);
-        assert_eq!(available_before, AlphaBalance::ZERO);
+        let available_before = SubtensorModule::available_to_unstake(&owner_ck, netuid);
+        assert_eq!(stake_before, seeded);
+        assert_eq!(available_before, seeded);
 
         let dividend: U96F32 = U96F32::from_num(1_000_000u64);
         let mut alpha_dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
@@ -2163,11 +2153,6 @@ fn test_alpha_dividends_release_collateral_on_full_emission() {
             .saturating_sub(alpha_take)
             .saturating_to_num::<u64>()
             .into();
-        let state =
-            MinerCollateral::<Test>::get((netuid, owner_hk, owner_ck)).expect("still locked");
-        let released: AlphaBalance = 1_000_000u64.into();
-        assert_eq!(state.locked, locked.saturating_sub(released));
-        assert_eq!(state.earned, 1_000_000u64.into());
         assert_eq!(
             AlphaDividendsPerSubnet::<Test>::get(netuid, owner_hk),
             nominator
@@ -2176,93 +2161,11 @@ fn test_alpha_dividends_release_collateral_on_full_emission() {
         let stake_after = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &owner_hk, &owner_ck, netuid,
         );
-        let available_after =
-            SubtensorModule::available_to_unstake_from_hotkey(&owner_ck, &owner_hk, netuid);
-
-        // Collateral is already included in stake. Releasing it only reclassifies alpha from
-        // locked to withdrawable; decreasing stake here would destroy alpha because no sale or
-        // payout accompanies the release. Total stake therefore changes only by this dividend.
         let credited_dividend = take.saturating_add(nominator);
         assert_eq!(stake_after, stake_before.saturating_add(credited_dividend));
         assert_eq!(
-            available_after,
-            available_before
-                .saturating_add(credited_dividend)
-                .saturating_add(released)
-        );
-    });
-}
-
-#[test]
-fn test_alpha_dividends_floor_capture_only_from_take() {
-    new_test_ext(1).execute_with(|| {
-        let owner_ck = U256::from(20);
-        let owner_hk = U256::from(21);
-        let sn_owner_ck = U256::from(0);
-        let sn_owner_hk = U256::from(1);
-
-        Owner::<Test>::insert(owner_hk, owner_ck);
-        OwnedHotkeys::<Test>::insert(owner_ck, vec![owner_hk]);
-
-        let netuid = add_dynamic_network(&sn_owner_hk, &sn_owner_ck);
-        Uids::<Test>::insert(netuid, owner_hk, 1);
-        Delegates::<Test>::insert(owner_hk, PerU16::from_parts(u16::MAX / 2));
-
-        let locked: AlphaBalance = 100u64.into();
-        let min_locked: AlphaBalance = 10_000_000u64.into();
-        MinerCollateral::<Test>::insert(
-            (netuid, owner_hk, owner_ck),
-            MinerCollateralState {
-                locked,
-                drain_ratio: U64F64::from_num(1),
-                min_locked,
-                earned: AlphaBalance::ZERO,
-            },
-        );
-        ColdkeyMinerCollateral::<Test>::insert(netuid, owner_ck, locked);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &owner_hk,
-            &owner_ck,
-            netuid,
-            1_000_000u64.into(),
-        );
-        let owner_stake_before = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &owner_hk, &owner_ck, netuid,
-        );
-
-        let dividend: U96F32 = U96F32::from_num(1_000_000u64);
-        let alpha_take = SubtensorModule::get_hotkey_take_float(&owner_hk).saturating_mul(dividend);
-        let take: AlphaBalance = alpha_take.saturating_to_num::<u64>().into();
-        let nominator: AlphaBalance = dividend
-            .saturating_sub(alpha_take)
-            .saturating_to_num::<u64>()
-            .into();
-        let mut alpha_dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
-        alpha_dividends.insert(owner_hk, dividend);
-
-        SubtensorModule::distribute_dividends_and_incentives(
-            netuid,
-            AlphaBalance::ZERO,
-            BTreeMap::new(),
-            alpha_dividends,
-        );
-
-        let state =
-            MinerCollateral::<Test>::get((netuid, owner_hk, owner_ck)).expect("still locked");
-        assert_eq!(state.locked, locked.saturating_add(take));
-        assert_eq!(state.earned, 1_000_000u64.into());
-        assert_eq!(
-            AlphaDividendsPerSubnet::<Test>::get(netuid, owner_hk),
-            nominator
-        );
-
-        let owner_stake_after = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &owner_hk, &owner_ck, netuid,
-        );
-        let gained = owner_stake_after.saturating_sub(owner_stake_before);
-        assert!(
-            gained >= 999_999u64.into() && gained <= 1_000_000u64.into(),
-            "unexpected owner stake gain: {gained:?}"
+            SubtensorModule::available_to_unstake(&owner_ck, netuid),
+            available_before.saturating_add(credited_dividend)
         );
     });
 }

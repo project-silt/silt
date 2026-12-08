@@ -12,7 +12,7 @@ use substrate_fixed::types::I96F32;
 use subtensor_macros::freeze_struct;
 use subtensor_runtime_common::{AlphaBalance, MechId, NetUid, NetUidStorageIndex, TaoBalance};
 
-#[freeze_struct("93460b9b3cbf6d4e")]
+#[freeze_struct("1cf7fcca1e524974")]
 #[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
 pub struct Metagraph<AccountId: TypeInfo + Encode + Decode> {
     // Subnet index
@@ -110,14 +110,9 @@ pub struct Metagraph<AccountId: TypeInfo + Encode + Decode> {
     // Dividend break down.
     tao_dividends_per_hotkey: Vec<(AccountId, Compact<TaoBalance>)>, // List of dividend payouts in tao via root.
     alpha_dividends_per_hotkey: Vec<(AccountId, Compact<AlphaBalance>)>, // List of dividend payout in alpha via subnet.
-
-    // Miner collateral (per UID; zero when the hotkey has no collateral entry).
-    collateral_locked: Vec<Compact<AlphaBalance>>, // Locked collateral per UID
-    collateral_min: Vec<Compact<AlphaBalance>>,    // Miner-set collateral floor per UID
-    collateral_earned: Vec<Compact<AlphaBalance>>, // Lifetime emission earned per UID (since collateral existed)
 }
 
-#[freeze_struct("bb7420226d39c0eb")]
+#[freeze_struct("666efae6644473f8")]
 #[derive(Decode, Encode, PartialEq, Eq, Clone, Debug, TypeInfo)]
 pub struct SelectiveMetagraph<AccountId: TypeInfo + Encode + Decode + Clone> {
     // Subnet index
@@ -220,11 +215,6 @@ pub struct SelectiveMetagraph<AccountId: TypeInfo + Encode + Decode + Clone> {
     validators: Option<Vec<Compact<u16>>>, // List of validators
     // commitments
     commitments: Option<Vec<(AccountId, Vec<Compact<u8>>)>>, // List of commitments
-
-    // Miner collateral (per UID; zero when the hotkey has no collateral entry).
-    collateral_locked: Option<Vec<Compact<AlphaBalance>>>, // Locked collateral per UID
-    collateral_min: Option<Vec<Compact<AlphaBalance>>>,    // Miner-set collateral floor per UID
-    collateral_earned: Option<Vec<Compact<AlphaBalance>>>, // Lifetime emission earned per UID
 }
 
 impl<AccountId> SelectiveMetagraph<AccountId>
@@ -385,15 +375,6 @@ where
             Some(SelectiveMetagraphIndex::Commitments) => {
                 self.commitments = other.commitments.clone()
             }
-            Some(SelectiveMetagraphIndex::CollateralLocked) => {
-                self.collateral_locked = other.collateral_locked.clone()
-            }
-            Some(SelectiveMetagraphIndex::CollateralMin) => {
-                self.collateral_min = other.collateral_min.clone()
-            }
-            Some(SelectiveMetagraphIndex::CollateralEarned) => {
-                self.collateral_earned = other.collateral_earned.clone()
-            }
             None => {}
         };
     }
@@ -479,9 +460,6 @@ where
             alpha_dividends_per_hotkey: None,
             validators: None,
             commitments: None,
-            collateral_locked: None,
-            collateral_min: None,
-            collateral_earned: None,
         }
     }
 }
@@ -561,9 +539,8 @@ pub enum SelectiveMetagraphIndex {
     AlphaDividendsPerHotkey,
     Validators,
     Commitments,
-    CollateralLocked,
-    CollateralMin,
-    CollateralEarned,
+    // Silt: selective indices 74-76 (CollateralLocked, CollateralMin, CollateralEarned)
+    // are retired with miner registration collateral; never reuse them.
 }
 
 /// Evaluate each requested field once without restricting legacy input lengths.
@@ -651,9 +628,7 @@ impl SelectiveMetagraphIndex {
             71 => Some(SelectiveMetagraphIndex::AlphaDividendsPerHotkey),
             72 => Some(SelectiveMetagraphIndex::Validators),
             73 => Some(SelectiveMetagraphIndex::Commitments),
-            74 => Some(SelectiveMetagraphIndex::CollateralLocked),
-            75 => Some(SelectiveMetagraphIndex::CollateralMin),
-            76 => Some(SelectiveMetagraphIndex::CollateralEarned),
+            // Silt: 74-76 (collateral_locked/min/earned) retired.
             _ => None,
         }
     }
@@ -698,8 +673,6 @@ impl<T: Config> Pallet<T> {
         let tao_stake_fl = vec![I64F64::from_num(0); alpha_stake_fl.len()];
 
         let subnet_volume = SubnetVolume::<T>::get(netuid);
-        let (collateral_locked, collateral_min, collateral_earned) =
-            Self::collateral_vectors(netuid);
         Some(Metagraph {
             // Subnet index
             netuid: netuid.into(), // subnet index.
@@ -829,11 +802,6 @@ impl<T: Config> Pallet<T> {
             // Dividend break down.
             tao_dividends_per_hotkey,
             alpha_dividends_per_hotkey,
-
-            // Miner collateral.
-            collateral_locked,
-            collateral_min,
-            collateral_earned,
         })
     }
     pub fn get_all_metagraphs() -> Vec<Option<Metagraph<T::AccountId>>> {
@@ -1473,63 +1441,12 @@ impl<T: Config> Pallet<T> {
             }
             Some(SelectiveMetagraphIndex::Validators) => Self::get_validators(netuid),
             Some(SelectiveMetagraphIndex::Commitments) => Self::get_commitments(netuid),
-            Some(SelectiveMetagraphIndex::CollateralLocked) => {
-                let (locked, _, _) = Self::collateral_vectors(netuid);
-                SelectiveMetagraph {
-                    netuid: netuid.into(),
-                    collateral_locked: Some(locked),
-                    ..Default::default()
-                }
-            }
-            Some(SelectiveMetagraphIndex::CollateralMin) => {
-                let (_, min, _) = Self::collateral_vectors(netuid);
-                SelectiveMetagraph {
-                    netuid: netuid.into(),
-                    collateral_min: Some(min),
-                    ..Default::default()
-                }
-            }
-            Some(SelectiveMetagraphIndex::CollateralEarned) => {
-                let (_, _, earned) = Self::collateral_vectors(netuid);
-                SelectiveMetagraph {
-                    netuid: netuid.into(),
-                    collateral_earned: Some(earned),
-                    ..Default::default()
-                }
-            }
             None => SelectiveMetagraph {
                 // Subnet index
                 netuid: netuid.into(),
                 ..Default::default()
             },
         }
-    }
-
-    /// Per-UID miner-collateral vectors: (locked, floor, lifetime earned).
-    /// Zero entries for hotkeys without a collateral entry.
-    fn collateral_vectors(
-        netuid: NetUid,
-    ) -> (
-        Vec<Compact<AlphaBalance>>,
-        Vec<Compact<AlphaBalance>>,
-        Vec<Compact<AlphaBalance>>,
-    ) {
-        let n: u16 = Self::get_subnetwork_n(netuid);
-        let mut locked_vec: Vec<Compact<AlphaBalance>> = Vec::with_capacity(n as usize);
-        let mut min_vec: Vec<Compact<AlphaBalance>> = Vec::with_capacity(n as usize);
-        let mut earned_vec: Vec<Compact<AlphaBalance>> = Vec::with_capacity(n as usize);
-        for uid in 0..n {
-            let hotkey = Keys::<T>::get(netuid, uid);
-            let coldkey = Owner::<T>::get(&hotkey);
-            let (locked, min_locked, earned) =
-                MinerCollateral::<T>::get((netuid, &hotkey, &coldkey))
-                    .map(|s| (s.locked, s.min_locked, s.earned))
-                    .unwrap_or((AlphaBalance::ZERO, AlphaBalance::ZERO, AlphaBalance::ZERO));
-            locked_vec.push(locked.into());
-            min_vec.push(min_locked.into());
-            earned_vec.push(earned.into());
-        }
-        (locked_vec, min_vec, earned_vec)
     }
 
     fn get_single_selective_mechagraph(
@@ -1669,7 +1586,7 @@ fn selective_graph_getters_preserve_legacy_results_for_long_selections() {
             assert_eq!(get(vec![54; 1_024]), get(vec![54]));
             let repeated = [54, 52, 1, 59, 62, u16::MAX].repeat(128);
             assert_eq!(get(repeated), get(vec![1, 52, 54, 59, 62]));
-            let all = (0..=SelectiveMetagraphIndex::CollateralEarned as u16).collect();
+            let all = (0..=SelectiveMetagraphIndex::Commitments as u16).collect();
             assert!(get(all).is_some());
         }
     });
@@ -1753,9 +1670,6 @@ fn test_selective_metagraph() {
         alpha_dividends_per_hotkey: None,
         validators: None,
         commitments: None,
-        collateral_locked: None,
-        collateral_min: None,
-        collateral_earned: None,
     };
 
     // test init value
