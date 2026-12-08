@@ -4,7 +4,7 @@ use super::mock::*;
 use crate::*;
 use frame_support::{BoundedVec, assert_err, assert_ok};
 use pallet_commitments::{CommitmentInfo, Data};
-use sp_core::{H160, U256};
+use sp_core::U256;
 use sp_runtime::PerU16;
 use subtensor_runtime_common::{AlphaBalance, NetUidStorageIndex};
 
@@ -106,7 +106,6 @@ fn test_replace_neuron() {
 
         let new_hotkey_account_id = U256::from(2);
         let _new_colkey_account_id = U256::from(12345);
-        let evm_address = H160::from_slice(&[1_u8; 20]);
 
         System::set_block_number(block_number);
 
@@ -154,7 +153,6 @@ fn test_replace_neuron() {
                 url: BoundedVec::truncate_from(b"u".to_vec()),
             },
         );
-        SubtensorModule::set_associated_evm_address(netuid, neuron_uid, evm_address, 1);
         assert_ok!(Commitments::set_commitment(
             RuntimeOrigin::signed(hotkey_account_id),
             netuid,
@@ -229,8 +227,6 @@ fn test_replace_neuron() {
             Bonds::<Test>::get(NetUidStorageIndex::from(netuid), neuron_uid),
             vec![]
         );
-        assert_eq!(AssociatedEvmAddress::<Test>::get(netuid, neuron_uid), None);
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_address).is_empty());
         assert!(
             Commitments::commitment_of(netuid, hotkey_account_id).is_none(),
             "deregistered neuron's commitment should be purged"
@@ -249,7 +245,6 @@ fn test_bonds_cleared_on_replace() {
 
         let new_hotkey_account_id = U256::from(2);
         let _new_colkey_account_id = U256::from(12345);
-        let evm_address = H160::from_slice(&[1_u8; 20]);
 
         System::set_block_number(block_number);
 
@@ -263,7 +258,6 @@ fn test_bonds_cleared_on_replace() {
         let neuron_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &hotkey_account_id);
         assert_ok!(neuron_uid);
         let neuron_uid = neuron_uid.unwrap();
-        SubtensorModule::set_associated_evm_address(netuid, neuron_uid, evm_address, 1);
 
         // Set non-default bonds.
         Bonds::<Test>::insert(NetUidStorageIndex::from(netuid), neuron_uid, vec![(0, 1)]);
@@ -295,8 +289,6 @@ fn test_bonds_cleared_on_replace() {
             Bonds::<Test>::get(NetUidStorageIndex::from(netuid), neuron_uid),
             vec![]
         );
-        assert_eq!(AssociatedEvmAddress::<Test>::get(netuid, neuron_uid), None);
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_address).is_empty());
     });
 }
 
@@ -394,7 +386,6 @@ fn test_replace_neuron_multiple_subnets() {
         let coldkey_account_id = U256::from(1234);
 
         let _new_colkey_account_id = U256::from(12345);
-        let evm_address = H160::from_slice(&[1_u8; 20]);
 
         // Make sure the environment is at the expected block.
         System::set_block_number(block_number);
@@ -424,8 +415,6 @@ fn test_replace_neuron_multiple_subnets() {
             &hotkey_account_id
         ));
 
-        SubtensorModule::set_associated_evm_address(netuid, neuron_uid.unwrap(), evm_address, 1);
-
         // Replace the neuron (ONLY on ONE network).
         SubtensorModule::replace_neuron(
             netuid,
@@ -445,12 +434,6 @@ fn test_replace_neuron_multiple_subnets() {
             netuid1,
             &hotkey_account_id
         ));
-
-        assert_eq!(
-            AssociatedEvmAddress::<Test>::get(netuid, neuron_uid.unwrap()),
-            None
-        );
-        assert!(AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_address).is_empty());
     });
 }
 
@@ -481,12 +464,10 @@ fn test_replace_neuron_subnet_owner_not_replaced() {
         let owner_hotkey = U256::from(100);
         let owner_coldkey = U256::from(999);
         let new_hotkey_account_id = U256::from(2);
-        let evm_address = H160::from_slice(&[1_u8; 20]);
 
         let netuid = add_dynamic_network(&owner_hotkey, &owner_coldkey);
         let neuron_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &owner_hotkey)
             .expect("Owner neuron should be registered by add_dynamic_network");
-        SubtensorModule::set_associated_evm_address(netuid, neuron_uid, evm_address, 1);
         let current_block = SubtensorModule::get_current_block_as_u64();
         SubtensorModule::replace_neuron(netuid, neuron_uid, &new_hotkey_account_id, current_block);
 
@@ -501,11 +482,6 @@ fn test_replace_neuron_subnet_owner_not_replaced() {
         let new_key_uid =
             SubtensorModule::get_uid_for_net_and_hotkey(netuid, &new_hotkey_account_id);
         assert_err!(new_key_uid, Error::<Test>::HotKeyNotRegisteredInSubNet,);
-        assert!(AssociatedEvmAddress::<Test>::get(netuid, neuron_uid).is_some());
-        assert_eq!(
-            AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_address).into_inner(),
-            vec![(neuron_uid, 1)]
-        );
     });
 }
 
@@ -515,7 +491,6 @@ fn test_replace_neuron_subnet_owner_not_replaced_if_in_sn_owner_hotkey_map() {
         let owner_hotkey = U256::from(123);
         let owner_coldkey = U256::from(999);
         let other_owner_hotkey = U256::from(456);
-        let evm_address = H160::from_slice(&[1_u8; 20]);
 
         let netuid = add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
@@ -525,8 +500,6 @@ fn test_replace_neuron_subnet_owner_not_replaced_if_in_sn_owner_hotkey_map() {
 
         let owner_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &owner_hotkey)
             .expect("Owner neuron should already be registered by add_dynamic_network");
-
-        SubtensorModule::set_associated_evm_address(netuid, owner_uid, evm_address, 1);
 
         // Register another hotkey for the owner
         register_ok_neuron(netuid, other_owner_hotkey, owner_coldkey, 0);
@@ -547,15 +520,9 @@ fn test_replace_neuron_subnet_owner_not_replaced_if_in_sn_owner_hotkey_map() {
             owner_uid,
             "Owner's first hotkey should remain registered"
         );
-        assert!(AssociatedEvmAddress::<Test>::get(netuid, owner_uid).is_some());
-        assert_eq!(
-            AssociatedUidsByEvmAddress::<Test>::get(netuid, evm_address).into_inner(),
-            vec![(owner_uid, 1)]
-        );
 
         let new_key_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &additional_hotkey_1);
         assert_err!(new_key_uid, Error::<Test>::HotKeyNotRegisteredInSubNet,);
-        SubtensorModule::set_associated_evm_address(netuid, other_owner_uid, evm_address, 1);
 
         // Try to replace the other owner hotkey
         SubtensorModule::replace_neuron(
@@ -566,7 +533,6 @@ fn test_replace_neuron_subnet_owner_not_replaced_if_in_sn_owner_hotkey_map() {
         );
         let still_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &other_owner_hotkey);
         assert_err!(still_uid, Error::<Test>::HotKeyNotRegisteredInSubNet,); // Was replaced
-        assert!(AssociatedEvmAddress::<Test>::get(netuid, other_owner_uid).is_none());
 
         // Re-register this hotkey
         register_ok_neuron(netuid, other_owner_hotkey, owner_coldkey, 0);
@@ -585,7 +551,6 @@ fn test_replace_neuron_subnet_owner_not_replaced_if_in_sn_owner_hotkey_map() {
 
         let new_key_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &additional_hotkey_2);
         assert_ok!(new_key_uid);
-        assert!(AssociatedEvmAddress::<Test>::get(netuid, owner_uid).is_none());
     });
 }
 

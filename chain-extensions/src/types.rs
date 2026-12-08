@@ -12,7 +12,7 @@ pub enum FunctionId {
     AddStakeV1 = 1,
     RemoveStakeV1 = 2,
     UnstakeAllV1 = 3,
-    UnstakeAllAlphaV1 = 4,
+    // Silt: 4 (UnstakeAllAlphaV1) removed with the root network.
     MoveStakeV1 = 5,
     TransferStakeV1 = 6,
     SwapStakeV1 = 7,
@@ -145,7 +145,7 @@ impl From<DispatchError> for Output {
             Some("SameAutoStakeHotkeyAlreadySet") => Output::SameAutoStakeHotkeyAlreadySet,
             Some("InsufficientTaoBalance") => Output::InsufficientBalance,
             Some("InsufficientAlphaBalance") => Output::InsufficientBalance,
-            // Other pallets (e.g. swap, crowdloan) still emit their own
+            // Other pallets (e.g. swap) still emit their own
             // `InsufficientBalance`; keep mapping it to the same ABI code.
             Some("InsufficientBalance") => Output::InsufficientBalance,
             Some("AmountTooLow") => Output::AmountTooLow,

@@ -44,8 +44,8 @@ pub enum ProxyType {
     SubnetLeaseBeneficiary,
     RootClaim,
     BasketTrading,
-    /// Operate a validator hotkey: weights, serving, commitments, EVM-key
-    /// association. Never stake, transfer, or key rotation.
+    /// Operate a validator hotkey: weights, serving, commitments.
+    /// Never stake, transfer, or key rotation.
     Validate,
     /// Submit weights only (set / commit / reveal). A strict subset of
     /// `Validate` for third-party weight setters.
@@ -132,6 +132,11 @@ impl ProxyType {
                 | Self::Governance
                 | Self::RootWeights
                 | Self::GammaSpend
+                // Silt: leasing, the root network and baskets were removed; these
+                // variants keep their encoding but allow nothing.
+                | Self::SubnetLeaseBeneficiary
+                | Self::RootClaim
+                | Self::BasketTrading
         )
     }
 }

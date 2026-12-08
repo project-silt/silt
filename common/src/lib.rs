@@ -17,14 +17,12 @@ pub use sp_io::MultiRemovalResults;
 use subtensor_macros::freeze_struct;
 
 pub use currency::*;
-pub use evm_context::*;
 pub use proxy::*;
 pub use transaction_error::*;
 
 use frame_support::weights::WeightMeter;
 
 mod currency;
-mod evm_context;
 mod proxy;
 mod transaction_error;
 

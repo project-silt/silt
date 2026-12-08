@@ -171,15 +171,6 @@ where
     }
 }
 
-/// Maximum number of UIDs (per subnet) that may be associated with a single EVM address.
-///
-/// This bounds the size of the `AssociatedUidsByEvmAddress` reverse-index value, keeping
-/// `uid_lookup` reads and association writes cheap and their PoV footprint small. Only the
-/// holder of an EVM key's private key can grow its bucket (each association requires a
-/// signature from that key), so this only limits how many of one's own UIDs may point at a
-/// single EVM address.
-pub const MAX_ASSOCIATED_UIDS_PER_EVM_ADDRESS: u32 = 32;
-
 /// Maximum number of distinct hotkeys that may hold miner collateral for one
 /// coldkey on a single subnet.
 ///
@@ -242,8 +233,8 @@ pub mod pallet {
     use crate::subnets::subnet::NetworkRegistrationInfo;
     use crate::weights::WeightInfo;
     use crate::{
-        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_ASSOCIATED_UIDS_PER_EVM_ADDRESS,
-        MAX_COLDKEY_COLLATERAL_HOTKEYS, MAX_GAMMA_DEPOSITS, MAX_SERVICE_URL_LEN, RateLimitKey,
+        DEFAULT_MAX_TIMELOCKED_COMMITS_PER_HOTKEY, MAX_COLDKEY_COLLATERAL_HOTKEYS,
+        MAX_GAMMA_DEPOSITS, MAX_SERVICE_URL_LEN, RateLimitKey,
     };
     use frame_support::Twox64Concat;
     use frame_support::{
@@ -259,7 +250,7 @@ pub mod pallet {
     use pallet_drand::types::RoundNumber;
     use runtime_common::prod_or_fast;
     use share_pool::SafeFloat;
-    use sp_core::{ConstU32, H160, H256};
+    use sp_core::{ConstU32, H256};
     use sp_runtime::PerU16;
     use sp_runtime::traits::{Dispatchable, TrailingZeroInput};
 
@@ -3057,23 +3048,7 @@ pub mod pallet {
 
     // Silt: LastColdkeyHotkeyStakeBlock and RootStakeUnlockInterval (root hold) removed.
 
-    // EVM related storage
-    /// DMAP (netuid, uid) --> (H160, last_block_where_ownership_was_proven)
-    #[pallet::storage]
-    pub type AssociatedEvmAddress<T: Config> =
-        StorageDoubleMap<_, Twox64Concat, NetUid, Twox64Concat, u16, (H160, u64), OptionQuery>;
-
-    /// DMAP (netuid, H160) --> associated UIDs and last block where ownership was proven.
-    #[pallet::storage]
-    pub type AssociatedUidsByEvmAddress<T: Config> = StorageDoubleMap<
-        _,
-        Twox64Concat,
-        NetUid,
-        Twox64Concat,
-        H160,
-        BoundedVec<(u16, u64), ConstU32<MAX_ASSOCIATED_UIDS_PER_EVM_ADDRESS>>,
-        ValueQuery,
-    >;
+    // Silt: AssociatedEvmAddress and AssociatedUidsByEvmAddress removed with EVM support.
 
     /// ITEM ( CommitRevealWeightsVersion )
     #[pallet::storage]

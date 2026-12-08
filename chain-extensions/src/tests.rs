@@ -685,61 +685,6 @@ fn move_stake_limit_success_moves_alpha_between_hotkeys() {
 }
 
 #[test]
-fn unstake_all_alpha_success_moves_stake_to_root() {
-    mock::new_test_ext(1).execute_with(|| {
-        let owner_hotkey = U256::from(4101);
-        let owner_coldkey = U256::from(4102);
-        let coldkey = U256::from(5101);
-        let hotkey = U256::from(5102);
-        let min_stake = DefaultMinStake::<mock::Test>::get();
-        let stake_amount_raw = min_stake.to_u64().saturating_mul(220);
-        let netuid = mock::add_dynamic_network(&owner_hotkey, &owner_coldkey);
-
-        mock::setup_reserves(
-            netuid,
-            stake_amount_raw.saturating_mul(20).into(),
-            AlphaBalance::from(stake_amount_raw.saturating_mul(30)),
-        );
-
-        mock::register_ok_neuron(netuid, hotkey, coldkey, 0);
-        add_balance_to_coldkey_account(&coldkey, (stake_amount_raw + 1_000_000_000).into());
-
-        assert_ok!(pallet_subtensor::Pallet::<mock::Test>::add_stake(
-            RawOrigin::Signed(coldkey).into(),
-            hotkey,
-            netuid,
-            stake_amount_raw.into(),
-        ));
-
-        let expected_weight = unstake_all_exit_weight(
-            pallet_subtensor::Pallet::<mock::Test>::unstake_all_alpha_declared_weight(),
-            &coldkey,
-        );
-
-        let mut env = MockEnv::new(FunctionId::UnstakeAllAlphaV1, coldkey, hotkey.encode())
-            .with_expected_weight(expected_weight);
-
-        let ret = SubtensorChainExtension::<mock::Test>::dispatch(&mut env).unwrap();
-        assert_success(ret);
-        assert_eq!(env.charged_weight(), Some(expected_weight));
-
-        let subnet_alpha =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey, &coldkey, netuid,
-            );
-        assert!(subnet_alpha <= AlphaBalance::from(1_000));
-
-        let root_alpha =
-            pallet_subtensor::Pallet::<mock::Test>::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey,
-                &coldkey,
-                NetUid::ROOT,
-            );
-        assert!(root_alpha > AlphaBalance::ZERO);
-    });
-}
-
-#[test]
 fn add_proxy_success_creates_proxy_relationship() {
     mock::new_test_ext(1).execute_with(|| {
         let delegator = U256::from(6001);

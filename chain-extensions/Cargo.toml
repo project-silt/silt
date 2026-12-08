@@ -30,7 +30,6 @@ pallet-balances.workspace = true
 pallet-scheduler.workspace = true
 pallet-preimage.workspace = true
 pallet-timestamp.workspace = true
-pallet-crowdloan.workspace = true
 pallet-subtensor-utility.workspace = true
 pallet-subtensor-proxy.workspace = true
 pallet-drand.workspace = true
@@ -66,7 +65,6 @@ std = [
 	"pallet-scheduler/std",
 	"pallet-preimage/std",
 	"pallet-timestamp/std",
-	"pallet-crowdloan/std",
 	"pallet-subtensor-utility/std",
 	"pallet-subtensor-proxy/std",
 	"pallet-drand/std",
@@ -83,7 +81,6 @@ runtime-benchmarks = [
 	"pallet-balances/runtime-benchmarks",
 	"pallet-contracts/runtime-benchmarks",
 	"pallet-commitments/runtime-benchmarks",
-	"pallet-crowdloan/runtime-benchmarks",
 	"pallet-drand/runtime-benchmarks",
 	"pallet-preimage/runtime-benchmarks",
 	"pallet-scheduler/runtime-benchmarks",

@@ -11,7 +11,6 @@ frame-system.workspace = true
 log.workspace = true
 pallet-balances = { workspace = true, default-features = false }
 pallet-alpha-assets = { workspace = true, default-features = false }
-pallet-evm.workspace = true
 pallet-subtensor.workspace = true
 pallet-subtensor-swap.workspace = true
 pallet-transaction-payment.workspace = true
@@ -22,7 +21,6 @@ sp-std.workspace = true
 substrate-fixed.workspace = true
 subtensor-runtime-common.workspace = true
 subtensor-swap-interface.workspace = true
-pallet-crowdloan = { workspace = true, default-features = false }
 pallet-drand = { workspace = true, default-features = false }
 pallet-grandpa = { workspace = true, default-features = false, optional = true }
 pallet-preimage = { workspace = true, default-features = false, optional = true }
@@ -32,7 +30,6 @@ pallet-scheduler = { workspace = true, default-features = false, optional = true
 approx.workspace = true
 frame-executive.workspace = true
 pallet-commitments = { workspace = true, default-features = false }
-pallet-evm-chain-id.workspace = true
 scale-info.workspace = true
 sp-consensus-aura.workspace = true
 sp-consensus-grandpa.workspace = true
@@ -55,10 +52,7 @@ std = [
 	"pallet-alpha-assets/std",
 	"pallet-balances/std",
 	"pallet-commitments/std",
-	"pallet-crowdloan/std",
 	"pallet-drand/std",
-	"pallet-evm/std",
-	"pallet-evm-chain-id/std",
 	"pallet-grandpa/std",
 	"pallet-preimage/std",
 	"pallet-scheduler/std",
@@ -86,9 +80,7 @@ runtime-benchmarks = [
 	"pallet-transaction-payment/runtime-benchmarks",
 	"pallet-balances/runtime-benchmarks",
 	"pallet-commitments/runtime-benchmarks",
-	"pallet-crowdloan/runtime-benchmarks",
 	"pallet-drand/runtime-benchmarks",
-	"pallet-evm/runtime-benchmarks",
 	"pallet-grandpa/runtime-benchmarks",
 	"pallet-preimage/runtime-benchmarks",
 	"pallet-scheduler/runtime-benchmarks",

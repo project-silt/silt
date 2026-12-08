@@ -87,10 +87,6 @@ fn master_switch_preserves_registered_ms_state_for_resume() {
         );
         for protected in [&account, &derived.account_id()] {
             assert!(HashedAccounts::is_protected(protected));
-            assert_eq!(
-                EvmAliases::<Test>::get(HashedAccounts::evm_alias(protected)),
-                Some(protected.clone())
-            );
         }
         crate::tests::Enabled::set(true);
         assert_ok!(authorize());
@@ -138,10 +134,6 @@ fn disabling_never_erases_zero_balance_account_protection() {
             &account,
             SecurityFloor::PqRequired
         ));
-        assert_eq!(
-            EvmAliases::<Test>::get(HashedAccounts::evm_alias(&account)),
-            Some(account.clone())
-        );
         assert_eq!(System::providers(&account), 1);
     });
 }
@@ -261,7 +253,6 @@ fn registration_conflicts_and_hook_failures_do_not_leave_partial_state() {
         RejectRegistration::set(false);
         assert_eq!(Balances::reserved_balance(sponsor()), 0);
         assert_eq!(System::providers(&account), 0);
-        assert!(EvmAliases::<Test>::get(HashedAccounts::evm_alias(&account)).is_none());
         Accounts::<Test>::insert(
             &account,
             AccountRecord {
@@ -316,10 +307,6 @@ fn mixed_multisig_requires_a_pq_member_in_every_threshold_and_preserves_address(
         );
         assert!(!HashedAccounts::is_registered(&account));
         assert!(HashedAccounts::mldsa_accounts(&account).is_none());
-        assert_eq!(
-            EvmAliases::<Test>::get(HashedAccounts::evm_alias(&account)),
-            Some(account.clone())
-        );
         assert_ok!(HashedAccounts::register_derived(
             RuntimeOrigin::signed(classical.clone()),
             descriptor
@@ -355,10 +342,6 @@ fn derivative_graph_is_bounded_and_disabled_switch_preserves_all_aliases() {
         );
         crate::tests::Enabled::set(false);
         assert!(HashedAccounts::is_protected(&parent));
-        assert_eq!(
-            EvmAliases::<Test>::get(HashedAccounts::evm_alias(&parent)),
-            Some(parent)
-        );
     });
 }
 

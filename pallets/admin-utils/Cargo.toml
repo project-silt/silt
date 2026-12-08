@@ -28,7 +28,6 @@ pallet-subtensor.workspace = true
 pallet-commitments.workspace = true
 sp-weights.workspace = true
 substrate-fixed.workspace = true
-pallet-evm-chain-id.workspace = true
 pallet-drand.workspace = true
 sp-consensus-grandpa.workspace = true
 subtensor-swap-interface.workspace = true
@@ -45,7 +44,6 @@ pallet-scheduler.workspace = true
 pallet-grandpa.workspace = true
 sp-std.workspace = true
 pallet-subtensor-swap.workspace = true
-pallet-crowdloan.workspace = true
 pallet-preimage.workspace = true
 
 [features]
@@ -59,13 +57,11 @@ std = [
 	"pallet-alpha-assets/std",
 	"pallet-balances/std",
 	"pallet-drand/std",
-	"pallet-evm-chain-id/std",
 	"pallet-grandpa/std",
 	"pallet-scheduler/std",
 	"pallet-subtensor-swap/std",
 	"pallet-subtensor/std",
 	"pallet-commitments/std",
-	"pallet-crowdloan/std",
 	"pallet-preimage/std",
 	"scale-info/std",
 	"sp-consensus-aura/std",
@@ -90,7 +86,6 @@ runtime-benchmarks = [
 	"pallet-scheduler/runtime-benchmarks",
 	"pallet-subtensor/runtime-benchmarks",
 	"pallet-commitments/runtime-benchmarks",
-	"pallet-crowdloan/runtime-benchmarks",
 	"pallet-preimage/runtime-benchmarks",
 	"pallet-subtensor-swap/runtime-benchmarks",
 	"sp-runtime/runtime-benchmarks",
@@ -102,12 +97,10 @@ try-runtime = [
 	"frame-system/try-runtime",
 	"pallet-balances/try-runtime",
 	"pallet-drand/try-runtime",
-	"pallet-evm-chain-id/try-runtime",
 	"pallet-grandpa/try-runtime",
 	"pallet-scheduler/try-runtime",
 	"pallet-subtensor/try-runtime",
 	"pallet-commitments/try-runtime",
-	"pallet-crowdloan/try-runtime",
 	"pallet-preimage/try-runtime",
 	"sp-runtime/try-runtime",
 ]

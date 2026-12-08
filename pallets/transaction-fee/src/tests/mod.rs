@@ -1183,51 +1183,31 @@ fn test_failed_alpha_fee_is_refunded_to_actual_weight() {
 }
 
 /// Spec 469: with the unused fee refunded in TAO, the alpha fee sale must obey the same
-/// exit rules as `remove_stake`: no sale from a subtoken-disabled subnet, no sale of root
-/// stake still inside `RootStakeUnlockInterval`. Otherwise the fee path would be a
-/// fee-free, hold-exempt exit.
-// cargo test --package subtensor-transaction-fee --lib -- tests::test_alpha_fee_sale_obeys_root_hold_and_subtoken --exact --show-output
+/// exit rules as `remove_stake`: no sale from a subtoken-disabled subnet. Otherwise the fee
+/// path would be a fee-free exit. (Silt: the root-stake hold case was removed with root.)
+// cargo test --package subtensor-transaction-fee --lib -- tests::test_alpha_fee_sale_obeys_subtoken --exact --show-output
 #[test]
-fn test_alpha_fee_sale_obeys_root_hold_and_subtoken() {
+fn test_alpha_fee_sale_obeys_subtoken() {
     new_test_ext().execute_with(|| {
         let stake_amount = TAO;
-        let root = NetUid::ROOT;
+        let netuid = NetUid::from(1);
         let coldkey = U256::from(100000);
         let hotkey = U256::from(100001);
-        add_network(root, 10);
+        add_network(netuid, 10);
         pallet_subtensor::Owner::<Test>::insert(hotkey, coldkey);
-        pallet_subtensor::SubtokenEnabled::<Test>::insert(root, true);
-        setup_stake(root, &coldkey, &hotkey, stake_amount);
-        let alpha_vec = vec![(hotkey, root)];
+        pallet_subtensor::SubtokenEnabled::<Test>::insert(netuid, true);
+        setup_stake(netuid, &coldkey, &hotkey, stake_amount);
+        let alpha_vec = vec![(hotkey, netuid)];
         let tao_fee = TaoBalance::from(1_000_000u64);
         let can_pay = || {
             <TransactionFeeHandler<Test> as AlphaFeeHandler<Test>>::can_withdraw_in_alpha(
                 &coldkey, &alpha_vec, tao_fee,
             )
         };
-        assert!(can_pay(), "free root stake pays fees");
+        assert!(can_pay(), "free stake pays fees");
 
-        // Fresh root stake under a non-zero hold: refused at validation and at withdraw.
-        pallet_subtensor::RootStakeUnlockInterval::<Test>::put(1_000);
-        SubtensorModule::touch_root_stake_age(&coldkey, &hotkey);
-        assert!(!can_pay(), "held root stake does not pay fees");
-        assert_err!(
-            <TransactionFeeHandler<Test> as AlphaFeeHandler<Test>>::withdraw_in_alpha(
-                &coldkey, &alpha_vec, tao_fee,
-            ),
-            TransactionValidityError::Invalid(InvalidTransaction::Payment)
-        );
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, root),
-            stake_amount.into(),
-            "nothing sold"
-        );
-        // Once the hold has aged out the position pays again.
-        pallet_subtensor::RootStakeUnlockInterval::<Test>::put(0);
-        assert!(can_pay());
-
-        // A subtoken-disabled subnet cannot pay either.
-        pallet_subtensor::SubtokenEnabled::<Test>::insert(root, false);
+        // A subtoken-disabled subnet cannot pay.
+        pallet_subtensor::SubtokenEnabled::<Test>::insert(netuid, false);
         assert!(!can_pay(), "disabled subtoken does not pay fees");
     });
 }
@@ -1355,84 +1335,6 @@ fn test_unstake_all_fees_alpha() {
         // Unstake all
         let balance_before = Balances::free_balance(sn.coldkey);
         let call = RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_all {
-            hotkey: sn.hotkeys[0],
-        });
-
-        // Dispatch the extrinsic with ChargeTransactionPayment extension
-        // Get invalid payment because we cannot pay fees in multiple alphas
-        let info = call.get_dispatch_info();
-        let ext = pallet_transaction_payment::ChargeTransactionPayment::<Test>::from(0.into());
-        assert_err!(
-            ext.clone().dispatch_transaction(
-                RuntimeOrigin::signed(coldkey).into(),
-                call.clone(),
-                &info,
-                0,
-                0,
-            ),
-            TransactionValidityError::Invalid(InvalidTransaction::Payment),
-        );
-
-        // Give the coldkey TAO balance - now should unstake ok
-        add_balance_to_coldkey_account(&coldkey, 1_000_000_000_u64.into());
-        assert_ok!(ext.dispatch_transaction(
-            RuntimeOrigin::signed(coldkey).into(),
-            call,
-            &info,
-            0,
-            0,
-        ));
-
-        let final_balance = Balances::free_balance(sn.coldkey);
-
-        // Effectively, the fee is paid in TAO in this case because user receives less TAO,
-        // and all Alpha is gone, and it is not measurable in Alpha
-        let actual_fee = balance_before + expected_unstaked_tao.into() - final_balance;
-        assert!(actual_fee > 0.into());
-
-        // Check that all subnets got unstaked
-        for i in 0..10 {
-            let alpha_after = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &sn.hotkeys[0],
-                &sn.coldkey,
-                sn.subnets[i].netuid,
-            );
-            assert_eq!(alpha_after, 0.into());
-        }
-    });
-}
-
-// cargo test --package subtensor-transaction-fee --lib -- tests::test_unstake_all_alpha_fees_alpha --exact --show-output
-#[test]
-fn test_unstake_all_alpha_fees_alpha() {
-    new_test_ext().execute_with(|| {
-        let stake_amount = TAO;
-        let sn = setup_subnets(10, 1);
-        let coldkey = U256::from(100000);
-        for i in 0..10 {
-            setup_stake(sn.subnets[i].netuid, &coldkey, &sn.hotkeys[0], stake_amount);
-        }
-
-        // Simulate stake removal to get how much TAO should we get for unstaked Alpha
-        let mut expected_unstaked_tao = 0;
-        for i in 0..10 {
-            let unstake_amount = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &sn.hotkeys[0],
-                &coldkey,
-                sn.subnets[i].netuid,
-            );
-
-            let (tao, _swap_fee) = mock::swap_alpha_to_tao(sn.subnets[i].netuid, unstake_amount);
-            expected_unstaked_tao += tao;
-        }
-
-        // Forse-set signer balance to ED
-        let current_balance = Balances::free_balance(coldkey);
-        remove_balance_from_coldkey_account(&coldkey, current_balance - ExistentialDeposit::get());
-
-        // Unstake all
-        let balance_before = Balances::free_balance(sn.coldkey);
-        let call = RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_all_alpha {
             hotkey: sn.hotkeys[0],
         });
 

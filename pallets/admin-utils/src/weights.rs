@@ -89,7 +89,6 @@ pub trait WeightInfo {
 	fn sudo_set_coldkey_swap_reannouncement_delay() -> Weight;
 	fn sudo_set_dissolve_network_schedule_duration() -> Weight;
 	fn sudo_set_toggle_transfer() -> Weight;
-	fn sudo_toggle_evm_precompile() -> Weight;
 	fn sudo_set_subnet_moving_alpha() -> Weight;
 	fn sudo_set_ema_price_halving_period() -> Weight;
 	fn sudo_set_alpha_sigmoid_steepness() -> Weight;
@@ -104,13 +103,13 @@ pub trait WeightInfo {
 	fn sudo_trim_to_max_allowed_uids() -> Weight;
     // Dedicated reference benchmarks replace these pre-release fallbacks before promotion.
     fn sudo_set_tao_usd_price_oracle() -> Weight {
-        Self::sudo_set_basket_trading_enabled()
+        Self::sudo_set_hashed_accounts_enabled()
     }
     fn sudo_set_subnet_gamma_enabled() -> Weight {
         Self::sudo_set_yuma3_enabled()
     }
     fn sudo_set_gamma_enabled() -> Weight {
-        Self::sudo_set_basket_trading_enabled()
+        Self::sudo_set_hashed_accounts_enabled()
     }
     fn sudo_set_subnet_emission_weights_v2() -> Weight {
         Self::sudo_set_subnet_emission_weights()
@@ -134,7 +133,6 @@ pub trait WeightInfo {
 	fn sudo_set_network_min_lock_cost() -> Weight;
 	fn sudo_set_subnet_limit() -> Weight;
 	fn sudo_set_lock_reduction_interval() -> Weight;
-	fn sudo_set_evm_chain_id() -> Weight;
 	fn sudo_set_recycle_or_burn() -> Weight;
 	fn sudo_set_ck_burn() -> Weight;
 	fn sudo_set_mechanism_count() -> Weight;
@@ -154,30 +152,17 @@ pub trait WeightInfo {
 	fn sudo_set_owner_cut_auto_lock_enabled() -> Weight;
 	fn sudo_set_collateral_lock_share() -> Weight;
 	fn sudo_set_collateral_drain_ratio() -> Weight;
-	fn sudo_set_basket_concentration_cap() -> Weight;
-	fn sudo_set_basket_trading_enabled() -> Weight;
 	fn sudo_set_hashed_accounts_enabled() -> Weight;
-	fn sudo_set_basket_trading_frozen() -> Weight;
-	fn sudo_set_basket_daily_turnover_cap() -> Weight;
-	fn sudo_set_basket_liquidity_cap() -> Weight;
-	fn sudo_set_basket_trade_max_slippage_bps() -> Weight;
-	fn sudo_set_basket_trade_refill_blocks() -> Weight;
-	fn sudo_set_basket_trade_price_reference() -> Weight;
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_min_trade_tao() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
-	}
-	/// Same root check, single u64 storage write and event as the basket setter.
+	/// Same root check, single storage write and event as the hashed-accounts toggle.
 	/// CI reference benchmarking replaces this shared envelope with measured weights.
 	fn sudo_set_hashed_account_registration_deposit() -> Weight {
-		Self::sudo_set_basket_min_trade_tao()
+		Self::sudo_set_hashed_accounts_enabled()
 	}
 	fn sudo_set_subnet_emission_weights() -> Weight;
-	/// Same root check, single storage write and event as the basket governance setters.
+	/// Same root check, single storage write and event as the hashed-accounts toggle.
 	/// Reference benchmarking replaces this shared envelope with a measured weight.
 	fn sudo_set_subnet_emission_weights_rate_limit() -> Weight {
-		Self::sudo_set_basket_trade_refill_blocks()
+		Self::sudo_set_hashed_accounts_enabled()
 	}
 	/// Conservative additive envelope for channel burn setters, pending reference benchmarks.
 	fn sudo_set_commit_burn() -> Weight { Self::sudo_set_burn_half_life() }
@@ -969,16 +954,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 			.saturating_add(T::DbWeight::get().reads(4_u64))
 			.saturating_add(T::DbWeight::get().writes(1_u64))
 	}
-	/// Storage: `AdminUtils::PrecompileEnable` (r:1 w:0)
-	/// Proof: `AdminUtils::PrecompileEnable` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_toggle_evm_precompile() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `42`
-		//  Estimated: `3507`
-		// Minimum execution time: 6_051_000 picoseconds.
-		Weight::from_parts(6_202_000, 3507)
-			.saturating_add(T::DbWeight::get().reads(1_u64))
-	}
 	/// Storage: `SubtensorModule::SubnetMovingAlpha` (r:0 w:1)
 	/// Proof: `SubtensorModule::SubnetMovingAlpha` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
 	fn sudo_set_subnet_moving_alpha() -> Weight {
@@ -1285,16 +1260,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		Weight::from_parts(4_257_000, 0)
 			.saturating_add(T::DbWeight::get().writes(1_u64))
 	}
-	/// Storage: `EVMChainId::ChainId` (r:0 w:1)
-	/// Proof: `EVMChainId::ChainId` (`max_values`: Some(1), `max_size`: Some(8), added: 503, mode: `MaxEncodedLen`)
-	fn sudo_set_evm_chain_id() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 2_655_000 picoseconds.
-		Weight::from_parts(2_875_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
 	/// Storage: `SubtensorModule::SubnetOwner` (r:1 w:0)
 	/// Proof: `SubtensorModule::SubnetOwner` (`max_values`: None, `max_size`: None, mode: `Measured`)
 	/// Storage: `SubtensorModule::OwnerHyperparamRateLimit` (r:1 w:0)
@@ -1561,61 +1526,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		Weight::from_parts(42_884_000, 4467)
 			.saturating_add(T::DbWeight::get().reads(8_u64))
 			.saturating_add(T::DbWeight::get().writes(2_u64))
-	}
-	/// Storage: `SubtensorModule::BasketConcentrationCap` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketConcentrationCap` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_concentration_cap() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks,
-		// steps 50 / repeat 20): weight 4_916_000, io r 0 w 1.
-		Weight::from_parts(4_916_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketTradingEnabled` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketTradingEnabled` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_trading_enabled() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 3_890_000, io r 0 w 1.
-		Weight::from_parts(3_890_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketTradingFrozen` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketTradingFrozen` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_trading_frozen() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 4_922_000, io r 0 w 1.
-		Weight::from_parts(4_922_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketDailyTurnoverCap` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketDailyTurnoverCap` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_daily_turnover_cap() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 3_841_000, io r 0 w 1.
-		Weight::from_parts(3_841_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketLiquidityCap` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketLiquidityCap` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_liquidity_cap() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 3_893_000, io r 0 w 1.
-		Weight::from_parts(3_893_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_trade_max_slippage_bps() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
-	}
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_trade_refill_blocks() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
-	}
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_trade_price_reference() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
 	}
 	/// Storage: `SubtensorModule::SubnetOwner` (r:1 w:0)
 	/// Proof: `SubtensorModule::SubnetOwner` (`max_values`: None, `max_size`: None, mode: `Measured`)
@@ -2450,16 +2360,6 @@ impl WeightInfo for () {
 			.saturating_add(RocksDbWeight::get().reads(4_u64))
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
 	}
-	/// Storage: `AdminUtils::PrecompileEnable` (r:1 w:0)
-	/// Proof: `AdminUtils::PrecompileEnable` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_toggle_evm_precompile() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `42`
-		//  Estimated: `3507`
-		// Minimum execution time: 6_051_000 picoseconds.
-		Weight::from_parts(6_202_000, 3507)
-			.saturating_add(RocksDbWeight::get().reads(1_u64))
-	}
 	/// Storage: `SubtensorModule::SubnetMovingAlpha` (r:0 w:1)
 	/// Proof: `SubtensorModule::SubnetMovingAlpha` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
 	fn sudo_set_subnet_moving_alpha() -> Weight {
@@ -2766,16 +2666,6 @@ impl WeightInfo for () {
 		Weight::from_parts(4_257_000, 0)
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
 	}
-	/// Storage: `EVMChainId::ChainId` (r:0 w:1)
-	/// Proof: `EVMChainId::ChainId` (`max_values`: Some(1), `max_size`: Some(8), added: 503, mode: `MaxEncodedLen`)
-	fn sudo_set_evm_chain_id() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 2_655_000 picoseconds.
-		Weight::from_parts(2_875_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
 	/// Storage: `SubtensorModule::SubnetOwner` (r:1 w:0)
 	/// Proof: `SubtensorModule::SubnetOwner` (`max_values`: None, `max_size`: None, mode: `Measured`)
 	/// Storage: `SubtensorModule::OwnerHyperparamRateLimit` (r:1 w:0)
@@ -3042,61 +2932,6 @@ impl WeightInfo for () {
 		Weight::from_parts(42_884_000, 4467)
 			.saturating_add(RocksDbWeight::get().reads(8_u64))
 			.saturating_add(RocksDbWeight::get().writes(2_u64))
-	}
-	/// Storage: `SubtensorModule::BasketConcentrationCap` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketConcentrationCap` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_concentration_cap() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks,
-		// steps 50 / repeat 20): weight 4_916_000, io r 0 w 1.
-		Weight::from_parts(4_916_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketTradingEnabled` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketTradingEnabled` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_trading_enabled() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 3_890_000, io r 0 w 1.
-		Weight::from_parts(3_890_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketTradingFrozen` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketTradingFrozen` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_trading_frozen() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 4_922_000, io r 0 w 1.
-		Weight::from_parts(4_922_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketDailyTurnoverCap` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketDailyTurnoverCap` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_daily_turnover_cap() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 3_841_000, io r 0 w 1.
-		Weight::from_parts(3_841_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::BasketLiquidityCap` (r:0 w:1)
-	/// Proof: `SubtensorModule::BasketLiquidityCap` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_basket_liquidity_cap() -> Weight {
-		// Measured on the reference Benchmarking runner (validate-benchmarks run
-		// 34758967315, steps 50 / repeat 20): weight 3_893_000, io r 0 w 1.
-		Weight::from_parts(3_893_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_trade_max_slippage_bps() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
-	}
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_trade_refill_blocks() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
-	}
-	/// Same root check, single storage write and event as the liquidity cap setter.
-	/// CI reference benchmarking replaces this shared envelope with measured weights.
-	fn sudo_set_basket_trade_price_reference() -> Weight {
-		Self::sudo_set_basket_liquidity_cap()
 	}
 	/// Storage: `SubtensorModule::SubnetOwner` (r:1 w:0)
 	/// Proof: `SubtensorModule::SubnetOwner` (`max_values`: None, `max_size`: None, mode: `Measured`)

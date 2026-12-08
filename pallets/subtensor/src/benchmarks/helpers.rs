@@ -690,67 +690,6 @@ pub(super) fn setup_extension_neuron<T: Config>(netuid: NetUid, hotkey: &T::Acco
     Subtensor::<T>::append_neuron(netuid, hotkey, 0);
 }
 
-pub(super) fn benchmark_evm_secret_key() -> libsecp256k1::SecretKey {
-    let seed = [42u8; 32];
-
-    match libsecp256k1::SecretKey::parse(&seed) {
-        Ok(secret_key) => secret_key,
-        Err(_) => panic!("benchmark EVM secret key must be valid"),
-    }
-}
-
-pub(super) fn evm_key_from_secret_key(secret_key: &libsecp256k1::SecretKey) -> H160 {
-    let public_key = libsecp256k1::PublicKey::from_secret_key(secret_key);
-    let uncompressed = public_key.serialize();
-
-    let public_key_without_prefix = match uncompressed.get(1..) {
-        Some(public_key_without_prefix) => public_key_without_prefix,
-        None => panic!("uncompressed secp256k1 public key must contain a prefix byte"),
-    };
-
-    let hashed_public_key = sp_io::hashing::keccak_256(public_key_without_prefix);
-
-    let evm_key_bytes = match hashed_public_key.get(12..) {
-        Some(evm_key_bytes) => evm_key_bytes,
-        None => panic!("keccak256 hash must be 32 bytes"),
-    };
-
-    H160::from_slice(evm_key_bytes)
-}
-
-pub(super) fn signature_for_associate_evm_key<T: Config>(
-    hotkey: &T::AccountId,
-    block_number: u64,
-    secret_key: &libsecp256k1::SecretKey,
-) -> ecdsa::Signature {
-    let block_hash = sp_io::hashing::keccak_256(block_number.encode().as_ref());
-
-    let mut message = hotkey.encode();
-    message.extend_from_slice(&block_hash);
-
-    let message_hash = Subtensor::<T>::hash_message_eip191(message);
-    let secp_message = libsecp256k1::Message::parse(&message_hash);
-
-    let (secp_signature, recovery_id) = libsecp256k1::sign(&secp_message, secret_key);
-
-    let mut signature = [0u8; 65];
-    let serialized_signature = secp_signature.serialize();
-
-    let signature_bytes = match signature.get_mut(..64) {
-        Some(signature_bytes) => signature_bytes,
-        None => panic!("benchmark ECDSA signature buffer must contain 64 signature bytes"),
-    };
-    signature_bytes.copy_from_slice(&serialized_signature);
-
-    let recovery_id_byte = match signature.get_mut(64) {
-        Some(recovery_id_byte) => recovery_id_byte,
-        None => panic!("benchmark ECDSA signature buffer must contain a recovery id byte"),
-    };
-    *recovery_id_byte = recovery_id.serialize();
-
-    ecdsa::Signature::from_raw(signature)
-}
-
 pub(super) fn setup_worst_case_registered_subnet<T: Config>(
     label: &'static str,
     netuid: NetUid,

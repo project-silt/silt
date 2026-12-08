@@ -6,7 +6,6 @@
 
 use core::num::NonZeroU64;
 
-use frame_support::dispatch::DispatchResult;
 use frame_support::pallet_prelude::Zero;
 use frame_support::traits::{Contains, Everything, InsideBoth};
 use frame_support::weights::Weight;
@@ -42,7 +41,6 @@ frame_support::construct_runtime!(
         Preimage: pallet_preimage::{Pallet, Call, Storage, Event<T>} = 10,
         Drand: pallet_drand::{Pallet, Call, Storage, Event<T>} = 11,
         Swap: pallet_subtensor_swap::{Pallet, Call, Storage, Event<T>} = 12,
-        Crowdloan: pallet_crowdloan::{Pallet, Call, Storage, Event<T>} = 13,
         Timestamp: pallet_timestamp::{Pallet, Call, Storage} = 14,
         Contracts: pallet_contracts::{Pallet, Call, Storage, Event<T>} = 15,
         Proxy: pallet_proxy::{Pallet, Call, Storage, Event<T>} = 16,
@@ -155,9 +153,6 @@ impl frame_support::traits::InstanceFilter<RuntimeCall> for subtensor_runtime_co
                         pallet_subtensor::Call::remove_stake_full_limit { .. }
                     )
                     | RuntimeCall::SubtensorModule(pallet_subtensor::Call::unstake_all { .. })
-                    | RuntimeCall::SubtensorModule(
-                        pallet_subtensor::Call::unstake_all_alpha { .. }
-                    )
                     | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_stake { .. })
                     | RuntimeCall::SubtensorModule(pallet_subtensor::Call::swap_stake_limit { .. })
                     | RuntimeCall::SubtensorModule(pallet_subtensor::Call::move_stake { .. })
@@ -350,15 +345,11 @@ parameter_types! {
     pub const InitialColdkeySwapAnnouncementDelay: u64 =  50;
     pub const InitialColdkeySwapReannouncementDelay: u64 = 10;
     pub const InitialDissolveNetworkScheduleDuration: u64 =  5 * 24 * 60 * 60 / 12; // Default as 5 days
-    pub const InitialTaoWeight: u64 = 0; // 0% TAO weight.
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     pub const InitialStartCallDelay: u64 =  7 * 24 * 60 * 60 / 12; // Default as 7 days
     pub const InitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(10_000_000);
     pub const HotkeySwapOnSubnetInterval: u64 = 15; // 15 block, should be bigger than subnet number, then trigger clean up for all subnets
-    pub const MaxContributorsPerLeaseToRemove: u32 = 3;
-    pub const LeaseDividendsDistributionInterval: u32 = 100;
     pub const MaxImmuneUidsPercentage: Percent = Percent::from_percent(80);
-    pub const EvmKeyAssociateRateLimit: u64 = 10;
     pub const SubtensorPalletId: PalletId = PalletId(*b"subtensr");
     pub const BurnAccountId: PalletId = PalletId(*b"burntnsr");
     pub const MaxEpochsPerBlock: u8 = 32;
@@ -432,18 +423,15 @@ impl pallet_subtensor::Config for Test {
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
     type InitialDissolveNetworkScheduleDuration = InitialDissolveNetworkScheduleDuration;
-    type InitialTaoWeight = InitialTaoWeight;
     type InitialEmaPriceHalvingPeriod = InitialEmaPriceHalvingPeriod;
     type InitialStartCallDelay = InitialStartCallDelay;
     type SwapInterface = pallet_subtensor_swap::Pallet<Self>;
     type KeySwapOnSubnetCost = InitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = FakeProxier;
-    type LeaseDividendsDistributionInterval = LeaseDividendsDistributionInterval;
     type GetCommitments = ();
     type MaxImmuneUidsPercentage = MaxImmuneUidsPercentage;
     type CommitmentsInterface = CommitmentsI;
-    type EvmKeyAssociateRateLimit = EvmKeyAssociateRateLimit;
     type AuthorshipProvider = MockAuthorshipProvider;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
@@ -594,54 +582,9 @@ thread_local! {
 pub struct FakeProxier(pub Vec<(U256, U256)>);
 
 impl ProxyInterface<U256> for FakeProxier {
-    fn add_lease_beneficiary_proxy(beneficiary: &AccountId, lease: &AccountId) -> DispatchResult {
-        PROXIES.with_borrow_mut(|proxies| {
-            proxies.0.push((*beneficiary, *lease));
-        });
-        Ok(())
-    }
-
-    fn remove_lease_beneficiary_proxy(
-        beneficiary: &AccountId,
-        lease: &AccountId,
-    ) -> DispatchResult {
-        PROXIES.with_borrow_mut(|proxies| {
-            proxies.0.retain(|(b, l)| b != beneficiary || l != lease);
-        });
-        Ok(())
-    }
-
-    fn has_lease_beneficiary_proxy(lease: &AccountId, beneficiary: &AccountId) -> bool {
-        PROXIES.with_borrow(|proxies| proxies.0.contains(&(*lease, *beneficiary)))
-    }
-
     fn has_delegator_proxies(_delegator: &AccountId) -> bool {
         false
     }
-}
-
-parameter_types! {
-    pub const CrowdloanPalletId: PalletId = PalletId(*b"bt/cloan");
-    pub const MinimumDeposit: u64 = 50;
-    pub const AbsoluteMinimumContribution: u64 = 10;
-    pub const MinimumBlockDuration: u64 = 20;
-    pub const MaximumBlockDuration: u64 = 100;
-    pub const RefundContributorsLimit: u32 = 5;
-    pub const MaxContributors: u32 = 10;
-}
-
-impl pallet_crowdloan::Config for Test {
-    type PalletId = CrowdloanPalletId;
-    type Currency = Balances;
-    type RuntimeCall = RuntimeCall;
-    type WeightInfo = pallet_crowdloan::weights::SubstrateWeight<Test>;
-    type Preimages = Preimage;
-    type MinimumDeposit = MinimumDeposit;
-    type AbsoluteMinimumContribution = AbsoluteMinimumContribution;
-    type MinimumBlockDuration = MinimumBlockDuration;
-    type MaximumBlockDuration = MaximumBlockDuration;
-    type RefundContributorsLimit = RefundContributorsLimit;
-    type MaxContributors = MaxContributors;
 }
 
 mod test_crypto {
