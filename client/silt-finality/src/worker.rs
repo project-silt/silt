@@ -93,6 +93,7 @@ where
     let mut engine_fut = future::poll_fn(move |cx| engine.lock().poll_unpin(cx)).fuse();
     let mut check_ins = Box::pin(run_check_ins(chain.clone(), keystore.clone(), shared.clone())).fuse();
 
+    let mut syncing = false;
     loop {
         let client = chain.client.clone();
         let info = client.info();
@@ -142,6 +143,44 @@ where
             view.last_finalized = info.finalized_number;
         }
         net.send_neighbor();
+
+        // Still syncing (the best block is more than 2 slots old): do not vote yet. Votes
+        // heard now are for older sets and rounds, so the listen-only window below starts
+        // again once the node has caught up. Without this, a node restarted with an empty
+        // database finished its window while syncing, then voted in the current round
+        // before hearing its own earlier votes there, and equivocated.
+        if voter_enabled && !voting.is_empty() {
+            let behind = api
+                .clock(info.best_hash)
+                .ok()
+                .zip(api.slot_duration(info.best_hash).ok())
+                .is_some_and(|(clock, ms)| {
+                    let now_ms = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_millis() as u64)
+                        .unwrap_or(0);
+                    now_ms / ms.max(1) > clock.current_slot.saturating_add(2)
+                });
+            if behind {
+                if !syncing {
+                    log::info!(target: LOG_TARGET, "⏳ Catching up with the chain before voting");
+                }
+                syncing = true;
+                let mut delay = Box::pin(futures_timer::Delay::new(Duration::from_secs(1))).fuse();
+                loop {
+                    futures::select! {
+                        _ = delay => break,
+                        _ = engine_fut => return,
+                        _ = check_ins => {}
+                    }
+                }
+                continue;
+            }
+            if syncing {
+                syncing = false;
+                shared.doppelganger.restart();
+            }
+        }
 
         // Doppelganger check: listen (gossip only) before any local voter may sign. A voter
         // that skipped its votes would otherwise sit in an incomplete round.

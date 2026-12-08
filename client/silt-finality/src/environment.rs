@@ -80,7 +80,7 @@ impl SetInfo {
 /// start, the node only listens; if it sees a seal or vote by one of its own seats that it
 /// did not make, it never signs for that seat.
 pub struct Doppelganger {
-    started: Instant,
+    started: parking_lot::Mutex<Instant>,
     window: Duration,
     skip: bool,
     disabled: RwLock<HashSet<SeatId>>,
@@ -88,14 +88,20 @@ pub struct Doppelganger {
 
 impl Doppelganger {
     pub fn new(window: Duration, skip: bool) -> Self {
-        Self { started: Instant::now(), window, skip, disabled: RwLock::new(HashSet::new()) }
+        Self { started: parking_lot::Mutex::new(Instant::now()), window, skip, disabled: RwLock::new(HashSet::new()) }
+    }
+
+    /// Start the listen-only window again (the node just caught up with the chain: what
+    /// it heard while syncing was about old rounds and slots).
+    pub fn restart(&self) {
+        *self.started.lock() = Instant::now();
     }
 
     pub fn can_sign(&self, seat: SeatId) -> bool {
         if self.disabled.read().contains(&seat) {
             return false;
         }
-        self.skip || self.started.elapsed() >= self.window
+        self.skip || self.started.lock().elapsed() >= self.window
     }
 
     /// A foreign signature by `seat` was seen.
@@ -116,7 +122,7 @@ impl Doppelganger {
         if self.skip {
             return Duration::ZERO;
         }
-        self.window.saturating_sub(self.started.elapsed())
+        self.window.saturating_sub(self.started.lock().elapsed())
     }
 
     pub fn is_disabled(&self, seat: SeatId) -> bool {
