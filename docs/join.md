@@ -2,7 +2,13 @@
 
 Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed **v46** release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. [Live explorer](https://siltapp.io/#explorer) · [Download v46](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux)
 
-**Install v46 before block 300,000 (around December 15, 2026).** At block 300,000 the chain switches to the v46 rules, and nodes on older releases stop following it. If you already mine, keep your payout address and database and switch to v46. See [Upgrade an existing node](#upgrade-an-existing-node).
+**Install v46 before block 300,000 (around December 15, 2026).** At block 300,000 the chain switches to the v46 rules, and nodes on older releases stop following it. Block 300,000 is where the chain installs v46 on itself, so older nodes can't follow it past that block. If you already mine, keep your payout address and database and switch to v46. See [Upgrade an existing node](#upgrade-an-existing-node).
+
+## Use an AI agent
+
+You can have an AI coding agent, such as [Claude Code](https://claude.com/claude-code), walk through these steps with you. It can run the commands, read the output and fix problems as they come up. Point it at [siltnetwork.org/llms.txt](https://siltnetwork.org/llms.txt) first. That file lists Silt's key facts and pages in plain text.
+
+**Never paste a seed phrase, password or key file into an agent**, or into any chat. When a step asks for a password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything you paste can be stored or logged.
 
 ## Key facts
 
@@ -171,4 +177,4 @@ Your address and balance stay the same. If you only use a wallet, you don't need
 
 ## After mining ends
 
-Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. Mined SILT carries over unchanged. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)
+Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. From block 300,000 you can already bond 10 SILT for a [founding seat](roadmap.md#founding-seats-from-block-300000) that carries over to v2. Mined SILT carries over unchanged. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. [The plan](roadmap.md) · [How Silt v2 consensus works](silt-consensus.md)

@@ -4,6 +4,10 @@ Silt is a universal incentive layer for any kind of work. Anyone can create a **
 
 > **Upgrade notice: every node and miner must install v46 before block 300,000** (around December 15, 2026). At block 300,000 the v46 rules switch on, and older nodes stop following the chain. [Download the signed v46 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux) · [How to install it](docs/join.md#upgrade-an-existing-node)
 
+## Use an AI agent
+
+You can have an AI coding agent, such as [Claude Code](https://claude.com/claude-code), walk you through mining or running a node. It can run the commands and fix problems as they come up. Point it at [siltnetwork.org/llms.txt](https://siltnetwork.org/llms.txt) first. That file has Silt's key facts and pages in plain text. **Never paste a seed phrase, password or key file into an agent.** Type secrets yourself at the prompt in your own terminal.
+
 ## Today: a live CPU-mined chain
 
 Mainnet opened on December 4, 2026 with zero SILT. There was no presale and there is no founder allocation. **Anyone can mine** with an ordinary CPU on Linux (x86-64 or ARM64), or with Docker on a Mac or Windows PC. Each block pays 0.25 SILT. **Mining is the only way to get SILT right now.** [Mine SILT, step by step](docs/join.md) · [Live explorer](https://siltapp.io/#explorer)
@@ -12,9 +16,11 @@ Mainnet opened on December 4, 2026 with zero SILT. There was no presale and ther
 
 | Block | Around | What happens |
 | --- | --- | --- |
-| 300,000 | December 15, 2026 | v46 rules switch on. Upgrade before this. |
+| 300,000 | December 15, 2026 | The chain installs v46, and older nodes stop following it. Founding-seat bonds open. |
 | 400,000 | December 19, 2026 | The last mined block. About 100,000 SILT mined in total. |
 | 400,001 | right after | **Silt v2** begins. Mining never resumes. |
+
+**Founding seats:** from block 300,000, anyone can permanently bond 10 SILT. It gives no vote under v46, but carries over as an eligible Silt v2 seat at block 400,001, so v2 starts with many independent seats. A small committee would be cheap to take over.
 
 **v47** (in preparation) is the safety release for the current chain. Mining still ends at 400,000. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. v47 also adds deep-reorg protection and fresh checkpoints for the rest of mining. [The full plan and the reasons behind it](docs/roadmap.md)
 
