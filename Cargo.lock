@@ -10348,6 +10348,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "pallet-silt-orderbook"
+version = "0.1.0"
+dependencies = [
+ "frame-benchmarking",
+ "frame-support",
+ "frame-system",
+ "pallet-balances",
+ "parity-scale-codec",
+ "scale-info",
+ "silt-market-interface",
+ "sp-core",
+ "sp-io",
+ "sp-runtime",
+ "sp-std",
+ "substrate-fixed",
+ "subtensor-macros",
+ "subtensor-runtime-common",
+]
+
+[[package]]
 name = "pallet-skip-feeless-payment"
 version = "16.0.0"
 source = "git+https://github.com/RaoFoundation/polkadot-sdk.git?rev=cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a#cacb4310f20c7cac83eb3ccd8ed5a5ad4212608a"
@@ -16206,6 +16226,33 @@ dependencies = [
  "parity-scale-codec",
  "scale-info",
  "substrate-fixed",
+ "subtensor-runtime-common",
+]
+
+[[package]]
+name = "silt-orderbook-rpc"
+version = "0.1.0"
+dependencies = [
+ "jsonrpsee",
+ "parity-scale-codec",
+ "serde",
+ "serde_json",
+ "silt-orderbook-runtime-api",
+ "sp-api",
+ "sp-blockchain",
+ "sp-runtime",
+ "subtensor-runtime-common",
+]
+
+[[package]]
+name = "silt-orderbook-runtime-api"
+version = "0.1.0"
+dependencies = [
+ "pallet-silt-orderbook",
+ "parity-scale-codec",
+ "silt-market-interface",
+ "sp-api",
+ "sp-std",
  "subtensor-runtime-common",
 ]
 
