@@ -3,7 +3,6 @@ use super::*;
 use frame_benchmarking::v2::*;
 use frame_support::BoundedVec;
 use frame_system::RawOrigin;
-use sp_core::sr25519;
 use sp_std::{vec, vec::Vec};
 
 use chacha20poly1305::{
@@ -16,38 +15,6 @@ use ml_kem::{
 };
 use rand_chacha::{ChaCha20Rng, rand_core::SeedableRng};
 use stp_shield::ShieldedTransaction;
-
-use codec::Encode;
-use sp_consensus_aura::AURA_ENGINE_ID;
-use sp_core::crypto::KeyTypeId;
-use sp_io::crypto::sr25519_generate;
-
-/// Set Aura authorities directly from sr25519 public keys.
-fn set_aura_authorities<T>(pubkeys: &[sr25519::Public])
-where
-    T: pallet::Config + pallet_aura::Config,
-    <T as pallet_aura::Config>::AuthorityId: From<sr25519::Public>,
-{
-    let auths: BoundedVec<
-        <T as pallet_aura::Config>::AuthorityId,
-        <T as pallet_aura::Config>::MaxAuthorities,
-    > = BoundedVec::truncate_from(pubkeys.iter().map(|pk| (*pk).into()).collect());
-    pallet_aura::Authorities::<T>::put(auths);
-}
-
-/// Initialize a block with an Aura pre-runtime digest for the given slot.
-///
-/// Uses `System::initialize` (like real block production) so the digest
-/// survives `commit_db()` in the benchmark framework.
-fn initialize_block_with_slot<T: frame_system::Config>(slot: u64) {
-    let digest = sp_runtime::Digest {
-        logs: vec![sp_runtime::DigestItem::PreRuntime(
-            AURA_ENGINE_ID,
-            slot.encode(),
-        )],
-    };
-    frame_system::Pallet::<T>::initialize(&1u32.into(), &Default::default(), &digest);
-}
 
 /// Build a real max-size encrypted ciphertext (8192 bytes wire format).
 ///
@@ -89,12 +56,7 @@ fn build_max_encrypted_payload(size: usize) -> (Vec<u8>, DecapsulationKey<MlKem7
     (wire, dec_key)
 }
 
-#[benchmarks(
-    where
-        T: pallet_aura::Config,
-        <T as pallet_aura::Config>::AuthorityId: From<sr25519::Public>,
-        <T as pallet::Config>::AuthorityId: From<sr25519::Public>,
-)]
+#[benchmarks]
 mod benches {
     use super::*;
 
@@ -105,17 +67,10 @@ mod benches {
     ///   4. AuthorKeys[alice] ← announced key
     #[benchmark]
     fn announce_next_key() {
-        let alice = sr25519_generate(KeyTypeId(*b"aura"), Some("//Alice".as_bytes().to_vec()));
-        let bob = sr25519_generate(KeyTypeId(*b"aura"), Some("//Bob".as_bytes().to_vec()));
-        let charlie = sr25519_generate(KeyTypeId(*b"aura"), Some("//Charlie".as_bytes().to_vec()));
-
-        // Set Aura authorities directly: [alice, bob, charlie].
-        set_aura_authorities::<T>(&[alice, bob, charlie]);
-
-        // Initialize block with slot 0 digest via System::initialize.
-        // This survives commit_db() unlike deposit_log().
-        // Slot 0 → current=alice(0%3), next_next=charlie(2%3).
-        initialize_block_with_slot::<T>(0);
+        // Silt: the runtime's `FindAuthors` sets up the current author (from the block's
+        // pre-digest) and the next-next author.
+        let (alice_id, charlie_id) = <T as pallet::Config>::FindAuthors::setup_benchmark_authors()
+            .expect("FindAuthors must support benchmarks");
 
         // Pre-populate PendingKey so CurrentKey ← PendingKey writes.
         let old_pending: ShieldEncKey = BoundedVec::truncate_from(vec![0x99; MLKEM768_ENC_KEY_LEN]);
@@ -127,7 +82,6 @@ mod benches {
 
         // Pre-populate AuthorKeys for charlie (next-next) so NextKey gets set.
         let charlie_key: ShieldEncKey = BoundedVec::truncate_from(vec![0x55; MLKEM768_ENC_KEY_LEN]);
-        let charlie_id: <T as pallet::Config>::AuthorityId = charlie.into();
         AuthorKeys::<T>::insert(&charlie_id, charlie_key.clone());
 
         let enc_key: ShieldEncKey = BoundedVec::truncate_from(vec![0x42; MLKEM768_ENC_KEY_LEN]);
@@ -138,7 +92,6 @@ mod benches {
         assert_eq!(CurrentKey::<T>::get(), Some(old_pending));
         assert_eq!(PendingKey::<T>::get(), Some(old_next));
         assert_eq!(NextKey::<T>::get(), Some(charlie_key));
-        let alice_id: <T as pallet::Config>::AuthorityId = alice.into();
         assert_eq!(AuthorKeys::<T>::get(&alice_id), Some(enc_key));
     }
 

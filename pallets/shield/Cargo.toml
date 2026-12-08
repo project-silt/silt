@@ -41,8 +41,6 @@ ml-kem.workspace = true
 chacha20poly1305.workspace = true
 
 # Benchmark-only (optional, activated by runtime-benchmarks feature)
-pallet-aura = { workspace = true, optional = true }
-sp-consensus-aura = { workspace = true, optional = true }
 rand_chacha = { workspace = true, optional = true }
 
 [dev-dependencies]
@@ -50,8 +48,6 @@ stc-shield.workspace = true
 pallet-subtensor-utility.workspace = true
 rand_chacha.workspace = true
 pallet-timestamp.workspace = true
-pallet-aura.workspace = true
-sp-consensus-aura.workspace = true
 sp-keystore.workspace = true
 
 [features]
@@ -73,8 +69,6 @@ std = [
 	"stp-shield/std",
 	"ml-kem/std",
 	"chacha20poly1305/std",
-	"pallet-aura?/std",
-	"sp-consensus-aura?/std",
 	"rand_chacha?/std",
 	"pallet-subtensor-utility/std",
 	"stc-shield/std",
@@ -91,8 +85,6 @@ runtime-benchmarks = [
 	"pallet-subtensor-utility/runtime-benchmarks",
 	"subtensor-runtime-common/runtime-benchmarks",
 	"pallet-timestamp/runtime-benchmarks",
-	"pallet-aura",
-	"sp-consensus-aura",
 	"rand_chacha",
 ]
 
@@ -100,7 +92,6 @@ try-runtime = [
 	"frame-support/try-runtime",
 	"frame-system/try-runtime",
 	"sp-runtime/try-runtime",
-	"pallet-aura/try-runtime",
 	"pallet-subtensor-utility/try-runtime",
 	"pallet-timestamp/try-runtime",
 ]

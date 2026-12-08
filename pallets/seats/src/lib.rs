@@ -316,6 +316,22 @@ pub mod pallet {
         pub initial_seats: Vec<GenesisSeat<T::AccountId>>,
     }
 
+    impl<T: Config> GenesisConfig<T> {
+        /// Every field is at its default (zero or empty).
+        pub fn is_unconfigured(&self) -> bool {
+            self.epoch_length == 0
+                && self.check_in_window == 0
+                && self.probation_windows == 0
+                && self.committee_size == 0
+                && self.cert_note_interval == 0
+                && self.round_period_ms == 0
+                && self.emergency_stall_slots == 0
+                && self.recent_producer_window == 0
+                && self.emergency_key.is_empty()
+                && self.initial_seats.is_empty()
+        }
+    }
+
     #[pallet::genesis_build]
     impl<T: Config> BuildGenesisConfig for GenesisConfig<T> {
         fn build(&self) {
@@ -392,6 +408,8 @@ pub mod pallet {
 
     // ---------------------------------------------------------------- calls
 
+    // Signatures (3,309 bytes) are boxed in calls so `RuntimeCall` stays small (the
+    // encoding is the same).
     #[pallet::call]
     impl<T: Config> Pallet<T> {
         /// Bond exactly `SeatBond` (10 SILT) for one permanent seat with consensus key
@@ -399,7 +417,7 @@ pub mod pallet {
         /// caller, KeyHash)`.
         #[pallet::call_index(0)]
         #[pallet::weight(T::WeightInfo::bond_seat())]
-        pub fn bond_seat(origin: OriginFor<T>, key: ConsensusKey, pop: Signature) -> DispatchResult {
+        pub fn bond_seat(origin: OriginFor<T>, key: ConsensusKey, pop: alloc::boxed::Box<Signature>) -> DispatchResult {
             let who = ensure_signed(origin)?;
             if let Some(seat) = SeatOf::<T>::get(&who) {
                 if Seats::<T>::get(seat).is_some_and(|s| !s.status.is_slashed()) {
@@ -425,7 +443,7 @@ pub mod pallet {
             seat: SeatId,
             window: u32,
             key_gen: KeyGen,
-            signature: Signature,
+            signature: alloc::boxed::Box<Signature>,
         ) -> DispatchResult {
             ensure_none(origin)?;
             Self::validate_check_in(seat, window, key_gen, &signature)?;
@@ -436,7 +454,7 @@ pub mod pallet {
         /// Rotate the seat's consensus key; the new key takes effect next epoch.
         #[pallet::call_index(2)]
         #[pallet::weight(T::WeightInfo::rotate_seat_key())]
-        pub fn rotate_seat_key(origin: OriginFor<T>, key: ConsensusKey, pop: Signature) -> DispatchResult {
+        pub fn rotate_seat_key(origin: OriginFor<T>, key: ConsensusKey, pop: alloc::boxed::Box<Signature>) -> DispatchResult {
             let who = ensure_signed(origin)?;
             let seat_id = SeatOf::<T>::get(&who).ok_or(Error::<T>::SeatNotFound)?;
             let mut seat = Seats::<T>::get(seat_id).ok_or(Error::<T>::SeatNotFound)?;
@@ -503,7 +521,7 @@ pub mod pallet {
         pub fn emergency_redraw(
             origin: OriginFor<T>,
             msg: EmergencyRedraw,
-            signature: Signature,
+            signature: alloc::boxed::Box<Signature>,
         ) -> DispatchResult {
             ensure_none(origin)?;
             Self::check_emergency(&msg, &signature)?;
@@ -687,8 +705,10 @@ impl<T: Config> Pallet<T> {
         };
         Params::<T>::put(params);
         if cfg.initial_seats.is_empty() {
-            // The generated mock genesis test builds an empty config; real chains must not.
-            if cfg!(test) {
+            // An unconfigured (all-default) section is what `RuntimeGenesisConfig::default()`
+            // gives: FRAME's generated genesis test and runtime test externalities. It builds
+            // no seats. A configured `seats` section must name at least one seat.
+            if cfg.is_unconfigured() {
                 return;
             }
             panic!("silt seats: genesis needs at least one initial seat");
@@ -1239,7 +1259,7 @@ impl<T: Config> Pallet<T> {
     }
 
     pub fn submit_check_in(seat: SeatId, window: u32, key_gen: KeyGen, signature: Signature) -> bool {
-        Self::submit(Call::check_in { seat, window, key_gen, signature })
+        Self::submit(Call::check_in { seat, window, key_gen, signature: alloc::boxed::Box::new(signature) })
     }
 
     pub fn submit_block_equivocation_report(proof: BlockEquivocationProof<HeaderFor<T>>) -> bool {

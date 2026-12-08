@@ -4,7 +4,7 @@ use frame_support::{
     assert_err, assert_noop, assert_ok,
     dispatch::{DispatchClass, GetDispatchInfo, Pays},
     sp_runtime::DispatchError,
-    traits::{Currency as _, Hooks},
+    traits::Currency as _,
 };
 use frame_system::Config;
 use pallet_subtensor::{
@@ -14,8 +14,7 @@ use pallet_subtensor::{
     utils::rate_limiting::{Hyperparameter, TransactionType},
     *,
 };
-use sp_consensus_grandpa::AuthorityId as GrandpaId;
-use sp_core::{Get, Pair, U256, ed25519};
+use sp_core::{Get, U256};
 use sp_runtime::PerU16;
 use subtensor_runtime_common::{MechId, NetUid, TaoBalance, Token};
 mod commit_burn;
@@ -1965,67 +1964,6 @@ fn sudo_set_commit_reveal_weights_interval() {
 
         assert!(init_value != to_be_set);
         assert_eq!(SubtensorModule::get_reveal_period(netuid), to_be_set);
-    });
-}
-
-#[test]
-fn test_schedule_grandpa_change() {
-    new_test_ext().execute_with(|| {
-        assert_eq!(Grandpa::grandpa_authorities(), vec![]);
-        pallet_grandpa::CurrentSetId::<Test>::put(3);
-
-        let bob: GrandpaId = ed25519::Pair::from_legacy_string("//Bob", None)
-            .public()
-            .into();
-
-        assert_noop!(
-            AdminUtils::schedule_grandpa_change(
-                RuntimeOrigin::root(),
-                vec![(bob.clone(), 1)],
-                41,
-                None
-            ),
-            crate::Error::<Test>::GrandpaChangeDelayMustBeZero
-        );
-        assert_eq!(Grandpa::current_set_id(), 3);
-
-        assert_ok!(AdminUtils::schedule_grandpa_change(
-            RuntimeOrigin::root(),
-            vec![(bob.clone(), 1)],
-            0,
-            None
-        ));
-
-        assert_eq!(Grandpa::current_set_id(), 4);
-        assert_noop!(
-            AdminUtils::schedule_grandpa_change(
-                RuntimeOrigin::root(),
-                vec![(bob.clone(), 1)],
-                0,
-                None
-            ),
-            pallet_grandpa::Error::<Test>::ChangePending
-        );
-        assert_eq!(Grandpa::current_set_id(), 4);
-
-        Grandpa::on_finalize(System::block_number());
-
-        assert_eq!(Grandpa::grandpa_authorities(), vec![(bob, 1)]);
-        assert_eq!(Grandpa::current_set_id(), 4);
-    });
-}
-
-#[test]
-fn grandpa_set_id_overflow_does_not_schedule_change() {
-    new_test_ext().execute_with(|| {
-        pallet_grandpa::CurrentSetId::<Test>::put(u64::MAX);
-
-        assert_noop!(
-            AdminUtils::schedule_grandpa_change(RuntimeOrigin::root(), Vec::new(), 0, None),
-            sp_runtime::ArithmeticError::Overflow
-        );
-        assert!(!pallet_grandpa::PendingChange::<Test>::exists());
-        assert_eq!(Grandpa::current_set_id(), u64::MAX);
     });
 }
 

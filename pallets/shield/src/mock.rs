@@ -3,10 +3,8 @@ use stp_shield::MLKEM768_ENC_KEY_LEN;
 
 use codec::Decode;
 use frame_support::pallet_prelude::DispatchError;
-use frame_support::traits::{ConstBool, ConstU64};
-use frame_support::{BoundedVec, construct_runtime, derive_impl, parameter_types};
-use sp_consensus_aura::sr25519::AuthorityId as AuraId;
-use sp_core::sr25519;
+use frame_support::traits::ConstU64;
+use frame_support::{BoundedVec, construct_runtime, derive_impl};
 use sp_runtime::{BuildStorage, generic, testing::TestSignature};
 use std::cell::RefCell;
 use stp_shield::ShieldEncKey;
@@ -21,7 +19,6 @@ construct_runtime!(
     pub enum Test {
         System: frame_system = 0,
         Timestamp: pallet_timestamp = 1,
-        Aura: pallet_aura = 2,
         MevShield: pallet_shield = 3,
         Utility: pallet_subtensor_utility = 4,
     }
@@ -29,10 +26,6 @@ construct_runtime!(
 
 const SLOT_DURATION: u64 = 6000;
 
-parameter_types! {
-    pub const SlotDuration: u64 = SLOT_DURATION;
-    pub const MaxAuthorities: u32 = 32;
-}
 
 #[derive_impl(frame_system::config_preludes::TestDefaultConfig)]
 impl frame_system::Config for Test {
@@ -46,14 +39,6 @@ impl pallet_timestamp::Config for Test {
     type WeightInfo = ();
 }
 
-impl pallet_aura::Config for Test {
-    type AuthorityId = AuraId;
-    type DisabledValidators = ();
-    type MaxAuthorities = MaxAuthorities;
-    type AllowMultipleBlocksPerSlot = ConstBool<false>;
-    type SlotDuration = SlotDuration;
-}
-
 impl pallet_subtensor_utility::Config for Test {
     type SafeDerivationWeight = ();
     type DerivedAccountPolicy = ();
@@ -63,29 +48,25 @@ impl pallet_subtensor_utility::Config for Test {
 }
 
 thread_local! {
-    static MOCK_CURRENT: RefCell<Option<AuraId>> = const { RefCell::new(None) };
-    static MOCK_NEXT_NEXT: RefCell<Option<Option<AuraId>>> = const { RefCell::new(None) };
+    static MOCK_CURRENT: RefCell<Option<AuthorId>> = const { RefCell::new(None) };
+    static MOCK_NEXT_NEXT: RefCell<Option<Option<AuthorId>>> = const { RefCell::new(None) };
 }
 
 pub struct MockFindAuthors;
 
 impl pallet_shield::FindAuthors<Test> for MockFindAuthors {
-    fn find_current_author() -> Option<AuraId> {
-        // Thread-local override (unit tests) → Aura fallback (benchmarks).
-        MOCK_CURRENT.with(|c| c.borrow().clone()).or_else(|| {
-            let slot = Aura::current_slot_from_digests()?;
-            let auths = pallet_aura::Authorities::<Test>::get().into_inner();
-            auths.get(*slot as usize % auths.len()).cloned()
-        })
+    fn find_current_author() -> Option<AuthorId> {
+        MOCK_CURRENT.with(|c| *c.borrow())
     }
 
-    fn find_next_next_author() -> Option<AuraId> {
-        if let Some(val) = MOCK_NEXT_NEXT.with(|n| n.borrow().clone()) {
-            return val;
-        }
-        let slot = Aura::current_slot_from_digests()?.checked_add(2)?;
-        let auths = pallet_aura::Authorities::<Test>::get().into_inner();
-        auths.get(slot as usize % auths.len()).cloned()
+    fn find_next_next_author() -> Option<AuthorId> {
+        MOCK_NEXT_NEXT.with(|n| *n.borrow()).flatten()
+    }
+
+    #[cfg(feature = "runtime-benchmarks")]
+    fn setup_benchmark_authors() -> Option<(AuthorId, AuthorId)> {
+        set_authors(Some(author(1)), Some(author(3)));
+        Some((author(1), author(3)))
     }
 }
 
@@ -99,7 +80,7 @@ impl pallet_shield::ExtrinsicDecryptor<RuntimeCall> for MockDecryptor {
 }
 
 impl pallet_shield::Config for Test {
-    type AuthorityId = AuraId;
+    type AuthorityId = AuthorId;
     type FindAuthors = MockFindAuthors;
     type RuntimeCall = RuntimeCall;
     type ExtrinsicDecryptor = MockDecryptor;
@@ -125,12 +106,15 @@ pub fn valid_pk_b() -> ShieldEncKey {
     BoundedVec::truncate_from(vec![0x99; MLKEM768_ENC_KEY_LEN])
 }
 
-/// Create a deterministic `AuraId` from a simple index for tests.
-pub fn author(n: u8) -> AuraId {
-    AuraId::from(sr25519::Public::from_raw([n; 32]))
+/// Authors are Silt seat ids (`u32`) in the runtime; the mock uses the same type.
+pub type AuthorId = u32;
+
+/// A deterministic author id from a simple index for tests.
+pub fn author(n: u8) -> AuthorId {
+    AuthorId::from(n)
 }
 
-pub fn set_authors(current: Option<AuraId>, next_next: Option<AuraId>) {
+pub fn set_authors(current: Option<AuthorId>, next_next: Option<AuthorId>) {
     MOCK_CURRENT.with(|c| *c.borrow_mut() = current);
     MOCK_NEXT_NEXT.with(|n| *n.borrow_mut() = Some(next_next));
 }

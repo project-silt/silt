@@ -4,12 +4,7 @@
 
 use frame_system::pallet_prelude::BlockNumberFor;
 pub use pallet::*;
-// - we could replace it with Vec<(AuthorityId, u64)>, but we would need
-//   `sp_consensus_grandpa` for `AuthorityId` anyway
-// - we could use a type parameter for `AuthorityId`, but there is
-//   no sense for this as GRANDPA's `AuthorityId` is not a parameter -- it's always the same
-use sp_consensus_grandpa::AuthorityList;
-use sp_runtime::{DispatchResult, RuntimeAppPublic, Vec, traits::Member};
+use sp_runtime::Vec;
 
 mod benchmarking;
 pub mod weights;
@@ -40,7 +35,7 @@ pub mod pallet {
         ConsensusMode, EpochConsensus, MAX_BONDS_MOVING_AVERAGE,
         utils::rate_limiting::{Hyperparameter, TransactionType},
     };
-    use sp_runtime::{BoundedVec, PerU16};
+    use sp_runtime::PerU16;
     use substrate_fixed::types::U64F64;
     use subtensor_runtime_common::{MechId, NetUid, TaoBalance, Token};
 
@@ -57,21 +52,8 @@ pub mod pallet {
     /// Configure the pallet by specifying the parameters and types on which it depends.
     #[pallet::config]
     pub trait Config: frame_system::Config + pallet_subtensor::pallet::Config {
-        /// Implementation of the AuraInterface
-        type Aura: crate::AuraInterface<<Self as Config>::AuthorityId, Self::MaxAuthorities>;
-
-        /// Implementation of [`GrandpaInterface`]
-        type Grandpa: crate::GrandpaInterface<Self>;
-
-        /// The identifier type for an authority.
-        type AuthorityId: Member
-            + Parameter
-            + RuntimeAppPublic
-            + MaybeSerializeDeserialize
-            + MaxEncodedLen;
-
-        /// The maximum number of authorities that the pallet can hold.
-        type MaxAuthorities: Get<u32>;
+        // Silt: `Aura`, `Grandpa`, `AuthorityId` and `MaxAuthorities` removed with Aura and
+        // GRANDPA (Silt slots and Silt finality live in `pallet-silt-seats`).
 
         /// Unit of assets
         type Balance: Balance;
@@ -205,8 +187,6 @@ pub mod pallet {
         POWRegistrationDisabled,
         /// Call is deprecated
         Deprecated,
-        /// GRANDPA changes must take effect at the end of the current block.
-        GrandpaChangeDelayMustBeZero,
     }
     // Silt: PrecompileEnum and PrecompileEnable removed with EVM support.
 
@@ -215,24 +195,7 @@ pub mod pallet {
     impl<T: Config> Pallet<T> {
         #![deny(clippy::expect_used)]
 
-        /// The extrinsic sets the new authorities for Aura consensus.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Aura pallet to change the authorities.
-        #[pallet::call_index(0)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::swap_authorities(new_authorities.len() as u32))]
-        pub fn swap_authorities(
-            origin: OriginFor<T>,
-            new_authorities: BoundedVec<<T as Config>::AuthorityId, T::MaxAuthorities>,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-
-            T::Aura::change_authorities(new_authorities.clone());
-
-            log::debug!("Aura authorities changed: {new_authorities:?}");
-
-            // Return a successful DispatchResultWithPostInfo
-            Ok(())
-        }
+        // Silt: call_index 0 (swap_authorities) removed with Aura.
 
         /// The extrinsic sets the default take for the network.
         /// It is only callable by the root account.
@@ -1456,36 +1419,7 @@ pub mod pallet {
 
         // Silt: call_index 58 (sudo_set_evm_chain_id) removed.
 
-        /// A public interface for `pallet_grandpa::Pallet::schedule_grandpa_change`.
-        ///
-        /// Schedule a change in the authorities.
-        ///
-        /// The change is applied at the end of the current block, so `in_blocks` must be 0. This
-        /// keeps the authority set and its set ID consistent in every persisted block state.
-        ///
-        /// If the `forced` parameter is defined, this indicates that the current set has been
-        /// synchronously determined to be offline. The given block number indicates the median
-        /// last finalized block number and it should be used as the canon block when starting the
-        /// new grandpa voter.
-        ///
-        /// No change should be signaled while any change is pending. Returns an error if a change
-        /// is already pending.
-        #[pallet::call_index(59)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::schedule_grandpa_change(next_authorities.len() as u32))]
-        pub fn schedule_grandpa_change(
-            origin: OriginFor<T>,
-            // grandpa ID is always the same type, so we don't need to parametrize it via `Config`
-            next_authorities: AuthorityList,
-            in_blocks: BlockNumberFor<T>,
-            forced: Option<BlockNumberFor<T>>,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            ensure!(
-                in_blocks.is_zero(),
-                Error::<T>::GrandpaChangeDelayMustBeZero
-            );
-            T::Grandpa::schedule_change(next_authorities, in_blocks, forced)
-        }
+        // Silt: call_index 59 (schedule_grandpa_change) removed with GRANDPA.
 
         /// Enable or disable atomic alpha transfers for a given subnet.
         ///
@@ -2626,41 +2560,4 @@ pub mod pallet {
     }
 }
 
-impl<T: Config> sp_runtime::BoundToRuntimeAppPublic for Pallet<T> {
-    type Public = <T as Config>::AuthorityId;
-}
-
-// Interfaces to interact with other pallets
-use sp_runtime::BoundedVec;
-
-pub trait AuraInterface<AuthorityId, MaxAuthorities> {
-    fn change_authorities(new: BoundedVec<AuthorityId, MaxAuthorities>);
-}
-
-impl<A, M> AuraInterface<A, M> for () {
-    fn change_authorities(_: BoundedVec<A, M>) {}
-}
-
-pub trait GrandpaInterface<Runtime>
-where
-    Runtime: frame_system::Config,
-{
-    fn schedule_change(
-        next_authorities: AuthorityList,
-        in_blocks: BlockNumberFor<Runtime>,
-        forced: Option<BlockNumberFor<Runtime>>,
-    ) -> DispatchResult;
-}
-
-impl<R> GrandpaInterface<R> for ()
-where
-    R: frame_system::Config,
-{
-    fn schedule_change(
-        _next_authorities: AuthorityList,
-        _in_blocks: BlockNumberFor<R>,
-        _forced: Option<BlockNumberFor<R>>,
-    ) -> DispatchResult {
-        Ok(())
-    }
-}
+// Silt: `AuraInterface` and `GrandpaInterface` removed with Aura and GRANDPA.

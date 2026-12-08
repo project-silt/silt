@@ -67,8 +67,33 @@ pub mod domain {
 }
 
 /// An ML-DSA-65 signature (3,309 bytes).
-#[derive(Clone, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, TypeInfo, MaxEncodedLen)]
+///
+/// Encoded as the raw 3,309 bytes. Its metadata type describes those bytes as two fixed
+/// arrays (`head: [u8; 2048]`, `tail: [u8; 1261]`, the same encoding), because some clients
+/// reject fixed arrays longer than 2,048 entries.
+#[derive(Clone, PartialEq, Eq, Encode, Decode, DecodeWithMemTracking, MaxEncodedLen)]
 pub struct Signature(pub [u8; SIGNATURE_LEN]);
+
+/// Length of the first metadata array of a [`Signature`].
+pub const SIGNATURE_HEAD_LEN: usize = 2_048;
+
+impl TypeInfo for Signature {
+    type Identity = Self;
+
+    fn type_info() -> scale_info::Type {
+        scale_info::Type::builder()
+            .path(scale_info::Path::new("Signature", module_path!()))
+            .composite(
+                scale_info::build::Fields::named()
+                    .field(|f| f.ty::<[u8; SIGNATURE_HEAD_LEN]>().name("head").type_name("[u8; 2048]"))
+                    .field(|f| {
+                        f.ty::<[u8; SIGNATURE_LEN - SIGNATURE_HEAD_LEN]>()
+                            .name("tail")
+                            .type_name("[u8; 1261]")
+                    }),
+            )
+    }
+}
 
 impl core::fmt::Debug for Signature {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {

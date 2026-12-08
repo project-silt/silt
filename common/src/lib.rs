@@ -174,7 +174,7 @@ pub mod time {
 
     /// This determines the average expected block time that we are targeting. Blocks will be
     /// produced at a minimum duration defined by `SLOT_DURATION`. `SLOT_DURATION` is picked up by
-    /// `pallet_timestamp` which is in turn picked up by `pallet_aura` to implement `fn
+    /// `pallet_timestamp` and by `pallet-silt-seats` (Silt slots) to implement `fn
     /// slot_duration()`.
     ///
     /// Change this to adjust the block time.

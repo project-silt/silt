@@ -6,14 +6,12 @@ use frame_support::{
 };
 use frame_system::{self as system};
 use frame_system::{EnsureRoot, limits};
-use sp_consensus_aura::sr25519::AuthorityId as AuraId;
-use sp_consensus_grandpa::AuthorityList as GrandpaAuthorityList;
 use sp_core::U256;
 use sp_core::{ConstU64, H256};
 use sp_runtime::{
     BuildStorage, KeyTypeId, Perbill, Percent,
     testing::TestXt,
-    traits::{BlakeTwo256, ConstU32, IdentityLookup},
+    traits::{BlakeTwo256, IdentityLookup},
 };
 use sp_std::cmp::Ordering;
 use sp_weights::Weight;
@@ -31,7 +29,7 @@ frame_support::construct_runtime!(
         SubtensorModule: pallet_subtensor::{Pallet, Call, Storage, Event<T>, Error<T>} = 4,
         Scheduler: pallet_scheduler::{Pallet, Call, Storage, Event<T>} = 5,
         Drand: pallet_drand::{Pallet, Call, Storage, Event<T>} = 6,
-        Grandpa: pallet_grandpa = 7,
+        // Silt: Grandpa (7) removed.
         // Silt: phase-2 Swap (9) removed: there are no pools.
         Preimage: pallet_preimage::{Pallet, Call, Storage, Event<T>} = 10,
         CommitmentsPallet: pallet_commitments = 13,
@@ -280,19 +278,6 @@ impl system::Config for Test {
     type Nonce = u64;
 }
 
-impl pallet_grandpa::Config for Test {
-    type RuntimeEvent = RuntimeEvent;
-
-    type KeyOwnerProof = sp_core::Void;
-
-    type WeightInfo = ();
-    type MaxAuthorities = ConstU32<32>;
-    type MaxSetIdSessionEntries = ConstU64<0>;
-    type MaxNominators = ConstU32<20>;
-
-    type EquivocationReportSystem = ();
-}
-
 #[derive_impl(pallet_balances::config_preludes::TestDefaultConfig)]
 impl pallet_balances::Config for Test {
     type MaxLocks = ();
@@ -383,22 +368,6 @@ impl pallet_subtensor::CommitmentsInterface<AccountId> for CommitmentsI {
     fn swap_neuron(_netuid: NetUid, _old_hotkey: &AccountId, _new_hotkey: &AccountId) {}
 }
 
-pub struct GrandpaInterfaceImpl;
-impl crate::GrandpaInterface<Test> for GrandpaInterfaceImpl {
-    fn schedule_change(
-        next_authorities: GrandpaAuthorityList,
-        in_blocks: BlockNumber,
-        forced: Option<BlockNumber>,
-    ) -> sp_runtime::DispatchResult {
-        let next_set_id = Grandpa::current_set_id()
-            .checked_add(1)
-            .ok_or(sp_runtime::ArithmeticError::Overflow)?;
-        Grandpa::schedule_change(next_authorities, in_blocks, forced)?;
-        pallet_grandpa::CurrentSetId::<Test>::put(next_set_id);
-        Ok(())
-    }
-}
-
 parameter_types! {
     pub storage MockRegistrationDeposit: TaoBalance = TaoBalance::new(200_000_000);
 }
@@ -410,10 +379,6 @@ impl crate::RegistrationDepositInterface for MockRegistrationDeposit {
 }
 
 impl crate::Config for Test {
-    type AuthorityId = AuraId;
-    type MaxAuthorities = ConstU32<32>;
-    type Aura = ();
-    type Grandpa = GrandpaInterfaceImpl;
     type Balance = Balance;
     type WeightInfo = ();
     type RegistrationDeposit = MockRegistrationDeposit;

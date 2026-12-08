@@ -60,7 +60,6 @@ pallet-scheduler.workspace = true
 [dev-dependencies]
 pallet-balances = { workspace = true, features = ["std"] }
 pallet-subtensor-proxy.workspace = true
-pallet-aura.workspace = true
 subtensor-runtime-common.workspace = true
 sp-version.workspace = true
 # Substrate
@@ -89,7 +88,6 @@ try-runtime = [
 	"pallet-subtensor-proxy/try-runtime",
 	"pallet-subtensor-utility/try-runtime",
 	"pallet-shield/try-runtime",
-	"pallet-aura/try-runtime",
 ]
 default = ["std"]
 std = [
@@ -117,7 +115,6 @@ std = [
 	"pallet-drand/std",
 	"pallet-subtensor-proxy/std",
 	"pallet-shield/std",
-	"pallet-aura/std",
 	"silt-market-interface/std",
 	"pallet-subtensor-utility/std",
 	"safe-math/std",
