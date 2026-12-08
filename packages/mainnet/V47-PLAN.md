@@ -40,7 +40,39 @@ a 46→47 switch at roughly 350,000, was rejected because:
 - it would mean two chain splits instead of one, and a shorter install window before 400,000;
 - v46 has had essentially no outside uptake: one download of `operator.tar.gz` as of Dec 8.
 
-Consequence: **every node on v46 must move to v47 before block 300,000.** A v46
+### Can v46 nodes stay on the chain? Could the change come on-chain instead?
+
+Lee asked whether v47 could keep v46's block-300,000 switch and deliver the
+zero subsidy later as an on-chain upgrade, with the reorg limit and checkpoints
+as a node-only change that works alongside v46. The facts, from the v46 code:
+
+1. **A v46 node at block 300,000 leaves the chain.** The v46 and v47 bridges
+   install different runtimes, so their state after block 300,000 differs. Each
+   side rejects the other's blocks, and v46 miners would keep extending a separate chain.
+2. **Runtime 46 can't take an on-chain upgrade during mining.** An upgrade is
+   accepted only after the last mined block (`TerminalPow` must exist), in a
+   dedicated validator-stage block. It also needs two of the three steward
+   approvals and a notice of at least 57,600 blocks (about two days). So
+   the earliest an on-chain zero-subsidy upgrade could take effect is a few blocks
+   after 400,001. The founder would be paid subsidy until then, and enacting an
+   upgrade inside an SCP block has never been rehearsed.
+3. **v46 nodes can't follow a spec 47 chain anyway.** Their SCP import recognizes
+   only spec 46. After any runtime upgrade they stop at the first block that runs
+   the new runtime, so every node needs a new release at some point either way.
+4. The reorg limit and checkpoints *are* node-only. A v46-compatible node with
+   just those would work, but it would not stop the subsidy.
+
+**Recommendation: one switch, at block 300,000, with v47 required before then.**
+It is the only option where the full path (bridge, mining, handoff, zero subsidy)
+has been rehearsed end to end. It mints nothing after 400,000, and it needs no
+steward signatures or notice period. The on-chain route would still require
+every node to upgrade (before 400,000), would pay some subsidy, and would hinge
+on an unrehearsed upgrade inside an SCP block. Its only advantage is a softer
+failure: a forgotten v46 node would halt instead of splitting. With
+essentially no outside v46 installs, that doesn't outweigh the risks.
+
+Consequence: **everyone must upgrade: v47 is required before block 300,000,**
+and v46 must not be used. A v46
 node would install spec 46 at 300,000 and follow a different chain from then on.
 That includes Lee's miner and the droplet, which run v46 today.
 
@@ -69,10 +101,11 @@ days.
   the node's own best block. In other words, the canonical block at
   `best − 100` must be an ancestor of the new block. Otherwise the import fails
   with `refusing a reorg deeper than 100 blocks`.
-- Checkpoints still pin old history (61,233, 80,000, 82,000, and now 100,000).
-  Before the release build, add one more about 3,000 blocks below the tip. Cross-check
-  it on the miner, the local observer, the droplet observer and the public history
-  index, as was done for v46.
+- Checkpoints pin old history: 61,233, 80,000 and 82,000, plus 100,000 and 105,000
+  in v47. On Dec 8 the two new hashes matched on three separate nodes: the
+  founding miner, the local Mac observer, and the droplet archive. The droplet
+  was read through the public RPC at `rpc.siltnetwork.org`, whose peer ID differs
+  from both Mac nodes.
 
 **Trade-off Lee should know about.** 100 blocks is only about **5 minutes** at
 3.2 s per block. If a miner is cut off for more than 5 minutes but keeps mining,

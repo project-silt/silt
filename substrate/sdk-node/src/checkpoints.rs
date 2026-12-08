@@ -38,6 +38,9 @@ const MAINNET: &[(u32, &str)] = &[
     (82_000, "babea9693c354c7fe5b153644408bc357e215980a37680e7a7cb7a2430654f60"),
     // v47: confirmed on Dec 8, 2026 against the founding miner and the local observer.
     (100_000, "0641730125f27798879c5df0d3bb5b9fa4985d6c34a66c49ce323581dbc439c6"),
+    // Confirmed on Dec 8, 2026 against the founding miner, the local observer and
+    // the droplet archive behind rpc.siltnetwork.org.
+    (105_000, "135d57232cd89188157e062f02d1980bedd32d61beaac84a099f1bd5813d0ad6"),
 ];
 
 /// Rejects a mainnet block that conflicts with a checkpoint.
