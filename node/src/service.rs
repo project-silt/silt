@@ -5,7 +5,7 @@ mod warp_sync_checkpoint;
 
 use crate::consensus::ConsensusMechanism;
 use futures::{FutureExt, StreamExt as _, channel::mpsc};
-use node_subtensor_runtime::{RuntimeApi, TransactionConverter, opaque::Block};
+use node_subtensor_runtime::{RuntimeApi, opaque::Block};
 use sc_chain_spec::ChainType;
 use sc_client_api::{Backend as BackendT, BlockBackend};
 use sc_consensus::{BasicQueue, BoxBlockImport};
@@ -27,7 +27,6 @@ use sp_runtime::key_types;
 use sp_runtime::traits::{Block as BlockT, NumberFor};
 use stc_shield::{self, MemoryShieldKeystore};
 use std::collections::HashSet;
-use std::path::Path;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{sync::Arc, time::Duration};
@@ -36,10 +35,6 @@ use substrate_prometheus_endpoint::Registry;
 
 use crate::cli::Sealing;
 use crate::client::{FullBackend, FullClient, HostFunctions, RuntimeExecutor};
-use crate::ethereum::{
-    BackendType, EthConfiguration, FrontierBackend, FrontierPartialComponents, StorageOverride,
-    StorageOverrideHandler, db_config_dir, new_frontier_partial, spawn_frontier_tasks,
-};
 
 const LOG_TARGET: &str = "node-service";
 
@@ -83,7 +78,6 @@ pub type BIQ<'a> = Box<
             Arc<FullClient>,
             Arc<FullBackend>,
             &Configuration,
-            &EthConfiguration,
             &TaskManager,
             Option<TelemetryHandle>,
             GrandpaBlockImport,
@@ -95,7 +89,6 @@ pub type BIQ<'a> = Box<
 #[allow(clippy::expect_used)]
 pub fn new_partial(
     config: &Configuration,
-    eth_config: &EthConfiguration,
     build_import_queue: BIQ,
 ) -> Result<
     PartialComponents<
@@ -104,13 +97,7 @@ pub fn new_partial(
         FullSelectChain,
         BasicQueue<Block>,
         TransactionPoolHandle<Block, FullClient>,
-        (
-            Option<Telemetry>,
-            BoxBlockImport<Block>,
-            GrandpaLinkHalf,
-            FrontierBackend,
-            Arc<dyn StorageOverride<Block>>,
-        ),
+        (Option<Telemetry>, BoxBlockImport<Block>, GrandpaLinkHalf),
     >,
     ServiceError,
 > {
@@ -184,36 +171,6 @@ pub fn new_partial(
         skip_block_justifications,
     )?;
 
-    let storage_override = Arc::new(StorageOverrideHandler::<_, _, _>::new(client.clone()));
-    let frontier_backend = match eth_config.frontier_backend_type {
-        BackendType::KeyValue => FrontierBackend::KeyValue(Arc::new(fc_db::kv::Backend::open(
-            Arc::clone(&client),
-            &config.database,
-            &db_config_dir(config),
-        )?)),
-        BackendType::Sql => {
-            let db_path = db_config_dir(config).join("sql");
-            std::fs::create_dir_all(&db_path).expect("failed creating sql db directory");
-            let backend = futures::executor::block_on(fc_db::sql::Backend::new(
-                fc_db::sql::BackendConfig::Sqlite(fc_db::sql::SqliteBackendConfig {
-                    path: Path::new("sqlite:///")
-                        .join(db_path)
-                        .join("frontier.db3")
-                        .to_str()
-                        .unwrap_or(""),
-                    create_if_missing: true,
-                    thread_count: eth_config.frontier_sql_backend_thread_count,
-                    cache_size: eth_config.frontier_sql_backend_cache_size,
-                }),
-                eth_config.frontier_sql_backend_pool_size,
-                std::num::NonZeroU32::new(eth_config.frontier_sql_backend_num_ops_timeout),
-                storage_override.clone(),
-            ))
-            .unwrap_or_else(|err| panic!("failed creating sql backend: {err:?}"));
-            FrontierBackend::Sql(Arc::new(backend))
-        }
-    };
-
     let transaction_pool = Arc::from(
         sc_transaction_pool::Builder::new(
             task_manager.spawn_essential_handle(),
@@ -229,7 +186,6 @@ pub fn new_partial(
         client.clone(),
         backend.clone(),
         config,
-        eth_config,
         &task_manager,
         telemetry.as_ref().map(|x| x.handle()),
         grandpa_block_import,
@@ -244,13 +200,7 @@ pub fn new_partial(
         select_chain,
         import_queue,
         transaction_pool,
-        other: (
-            telemetry,
-            block_import,
-            grandpa_link,
-            frontier_backend,
-            storage_override,
-        ),
+        other: (telemetry, block_import, grandpa_link),
     })
 }
 
@@ -261,18 +211,14 @@ pub fn build_manual_seal_import_queue(
     client: Arc<FullClient>,
     _backend: Arc<FullBackend>,
     config: &Configuration,
-    _eth_config: &EthConfiguration,
     task_manager: &TaskManager,
     _telemetry: Option<TelemetryHandle>,
     grandpa_block_import: GrandpaBlockImport,
     _transaction_pool_handle: Arc<TransactionPoolHandle<Block, FullClient>>,
 ) -> Result<(BasicQueue<Block>, BoxBlockImport<Block>), ServiceError> {
+    let _ = client;
     let conditional_block_import =
-        crate::conditional_evm_block_import::ConditionalEVMBlockImport::new(
-            grandpa_block_import.clone(),
-            fc_consensus::FrontierBlockImport::new(grandpa_block_import.clone(), client.clone()),
-            false,
-        );
+        crate::backfill_block_import::BackfillBlockImport::new(grandpa_block_import, false);
     Ok((
         sc_consensus_manual_seal::import_queue(
             Box::new(conditional_block_import.clone()),
@@ -286,8 +232,7 @@ pub fn build_manual_seal_import_queue(
 /// Builds a new service for a full client.
 #[allow(clippy::expect_used)]
 pub async fn new_full<NB, CM>(
-    mut config: Configuration,
-    eth_config: EthConfiguration,
+    config: Configuration,
     sealing: Option<Sealing>,
     custom_service_signal: Option<Arc<AtomicBool>>,
     skip_history_backfill: bool,
@@ -318,14 +263,8 @@ where
         keystore_container,
         select_chain,
         transaction_pool,
-        other: (mut telemetry, block_import, grandpa_link, frontier_backend, storage_override),
-    } = new_partial(&config, &eth_config, build_import_queue)?;
-
-    let FrontierPartialComponents {
-        filter_pool,
-        fee_history_cache,
-        fee_history_cache_limit,
-    } = new_frontier_partial(&eth_config)?;
+        other: (mut telemetry, block_import, grandpa_link),
+    } = new_partial(&config, build_import_queue)?;
 
     let maybe_registry = config.prometheus_config.as_ref().map(|cfg| &cfg.registry);
     let mut net_config = sc_network::config::FullNetworkConfiguration::<_, _, NB>::new(
@@ -441,55 +380,15 @@ where
             ..Default::default()
         });
     let name = config.network.node_name.clone();
-    let frontier_backend = Arc::new(frontier_backend);
     let enable_grandpa = !config.disable_grandpa && sealing.is_none();
     let prometheus_registry = config.prometheus_registry().cloned();
 
     // Channel for the rpc handler to communicate with the authorship task.
     let (command_sink, commands_stream) = mpsc::channel(1000);
 
-    // Sinks for pubsub notifications.
-    // Everytime a new subscription is created, a new mpsc channel is added to the sink pool.
-    // The MappingSyncWorker sends through the channel on block import and the subscription emits a notification to the subscriber on receiving a message through this channel.
-    // This way we avoid race conditions when using native substrate block import notification stream.
-    let pubsub_notification_sinks: fc_mapping_sync::EthereumBlockNotificationSinks<
-        fc_mapping_sync::EthereumBlockNotification<Block>,
-    > = Default::default();
-    let pubsub_notification_sinks = Arc::new(pubsub_notification_sinks);
-
-    // for ethereum-compatibility rpc.
-    config.rpc.id_provider = Some(Box::new(fc_rpc::EthereumSubIdProvider));
-
     let rpc_builder = {
         let client = client.clone();
         let pool = transaction_pool.clone();
-        let network = network.clone();
-        let sync_service = sync_service.clone();
-
-        let is_authority = role.is_authority();
-        let enable_dev_signer = eth_config.enable_dev_signer;
-        let max_past_logs = eth_config.max_past_logs;
-        let execute_gas_limit_multiplier = eth_config.execute_gas_limit_multiplier;
-        let filter_pool = filter_pool.clone();
-        let frontier_backend = frontier_backend.clone();
-        let pubsub_notification_sinks = pubsub_notification_sinks.clone();
-        let storage_override = storage_override.clone();
-        let fee_history_cache = fee_history_cache.clone();
-        let block_data_cache = Arc::new(fc_rpc::EthBlockDataCacheTask::new(
-            task_manager.spawn_handle(),
-            storage_override.clone(),
-            eth_config.eth_log_block_cache,
-            eth_config.eth_statuses_cache,
-            prometheus_registry.clone(),
-        ));
-
-        let shield_keystore = Arc::new(MemoryShieldKeystore::new());
-        let slot_duration = consensus_mechanism.slot_duration(&client)?;
-        let pending_create_inherent_data_providers = move |_, ()| {
-            let keystore = shield_keystore.clone();
-            async move { CM::pending_create_inherent_data_providers(slot_duration, keystore) }
-        };
-
         let mut rpc_methods = consensus_mechanism.rpc_methods(
             client.clone(),
             keystore_container.keystore(),
@@ -502,31 +401,7 @@ where
                 grandpa_link.shared_authority_set().clone(),
             )?);
         }
-        Box::new(move |subscription_task_executor| {
-            let eth_deps = crate::rpc::EthDeps {
-                client: client.clone(),
-                pool: pool.clone(),
-                graph: pool.clone(),
-                converter: Some(TransactionConverter::<Block>::default()),
-                is_authority,
-                enable_dev_signer,
-                network: network.clone(),
-                sync: sync_service.clone(),
-                frontier_backend: match &*frontier_backend {
-                    fc_db::Backend::KeyValue(b) => b.clone(),
-                    fc_db::Backend::Sql(b) => b.clone(),
-                },
-                storage_override: storage_override.clone(),
-                block_data_cache: block_data_cache.clone(),
-                filter_pool: filter_pool.clone(),
-                max_past_logs,
-                fee_history_cache: fee_history_cache.clone(),
-                fee_history_cache_limit,
-                execute_gas_limit_multiplier,
-                forced_parent_hashes: None,
-                pending_create_inherent_data_providers: pending_create_inherent_data_providers
-                    .clone(),
-            };
+        Box::new(move |_subscription_task_executor| {
             let deps = crate::rpc::FullDeps {
                 client: client.clone(),
                 pool: pool.clone(),
@@ -535,16 +410,8 @@ where
                 } else {
                     None
                 },
-                eth: eth_deps,
             };
-            crate::rpc::create_full(
-                deps,
-                subscription_task_executor,
-                pubsub_notification_sinks.clone(),
-                CM::frontier_consensus_data_provider(client.clone())?,
-                rpc_methods.as_slice(),
-            )
-            .map_err(Into::into)
+            crate::rpc::create_full(deps, rpc_methods.as_slice()).map_err(Into::into)
         })
     };
 
@@ -562,20 +429,6 @@ where
         sync_service: sync_service.clone(),
         telemetry: telemetry.as_mut(),
     })?;
-
-    spawn_frontier_tasks(
-        &task_manager,
-        client.clone(),
-        backend,
-        frontier_backend,
-        filter_pool,
-        storage_override,
-        fee_history_cache,
-        fee_history_cache_limit,
-        sync_service.clone(),
-        pubsub_notification_sinks,
-    )
-    .await;
 
     if role.is_authority() {
         // manual-seal authorship — use a fixed keystore so the single-validator dev
@@ -700,7 +553,6 @@ where
 
 pub async fn build_full<CM: ConsensusMechanism>(
     config: Configuration,
-    eth_config: EthConfiguration,
     sealing: Option<Sealing>,
     custom_service_signal: Option<Arc<AtomicBool>>,
     skip_history_backfill: bool,
@@ -710,7 +562,6 @@ pub async fn build_full<CM: ConsensusMechanism>(
         sc_network::config::NetworkBackendType::Libp2p => {
             new_full::<sc_network::NetworkWorker<_, _>, CM>(
                 config,
-                eth_config,
                 sealing,
                 custom_service_signal,
                 skip_history_backfill,
@@ -721,7 +572,6 @@ pub async fn build_full<CM: ConsensusMechanism>(
         sc_network::config::NetworkBackendType::Litep2p => {
             new_full::<sc_network::Litep2pNetworkBackend, CM>(
                 config,
-                eth_config,
                 sealing,
                 custom_service_signal,
                 skip_history_backfill,
@@ -734,7 +584,6 @@ pub async fn build_full<CM: ConsensusMechanism>(
 
 pub fn new_chain_ops<CM: ConsensusMechanism>(
     config: &mut Configuration,
-    eth_config: &EthConfiguration,
     skip_history_backfill: bool,
 ) -> Result<
     (
@@ -742,7 +591,6 @@ pub fn new_chain_ops<CM: ConsensusMechanism>(
         Arc<FullBackend>,
         BasicQueue<Block>,
         TaskManager,
-        FrontierBackend,
     ),
     ServiceError,
 > {
@@ -753,14 +601,12 @@ pub fn new_chain_ops<CM: ConsensusMechanism>(
         backend,
         import_queue,
         task_manager,
-        other,
         ..
     } = new_partial(
         config,
-        eth_config,
         consensus_mechanism.build_biq(skip_history_backfill)?,
     )?;
-    Ok((client, backend, import_queue, task_manager, other.3))
+    Ok((client, backend, import_queue, task_manager))
 }
 
 type SealStream = std::pin::Pin<

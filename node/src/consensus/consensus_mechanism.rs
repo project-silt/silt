@@ -89,17 +89,6 @@ pub trait ConsensusMechanism {
         shield_keystore: ShieldKeystorePtr,
     ) -> Result<Self::InherentDataProviders, Box<dyn std::error::Error + Send + Sync>>;
 
-    /// Creates IDPs for the consensus mechanism for pending blocks.
-    fn pending_create_inherent_data_providers(
-        slot_duration: SlotDuration,
-        shield_keystore: ShieldKeystorePtr,
-    ) -> Result<Self::InherentDataProviders, Box<dyn std::error::Error + Send + Sync>>;
-
-    /// Creates the frontier consensus data provider with this mechanism.
-    fn frontier_consensus_data_provider(
-        client: Arc<FullClient>,
-    ) -> Result<Box<dyn fc_rpc::pending::ConsensusDataProvider<Block>>, sp_blockchain::Error>;
-
     /// Starts authoring process for the consensus mechanism.
     fn start_authoring<C, SC, I, PF, SO, L, CIDP, BS, Error>(
         self,

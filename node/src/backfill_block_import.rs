@@ -1,43 +1,42 @@
+//! Block import wrapper that can skip historical gap backfill.
+//!
+//! Silt: this replaces the former `ConditionalEVMBlockImport`. The Frontier
+//! branch was removed with EVM support; only the history-backfill switch remains.
+
 use sc_consensus::{BlockCheckParams, BlockImport, BlockImportParams, ImportResult};
 use sp_consensus::{BlockOrigin, Error as ConsensusError};
-use sp_runtime::traits::{Block as BlockT, Header};
+use sp_runtime::traits::Block as BlockT;
 use std::marker::PhantomData;
 
-pub struct ConditionalEVMBlockImport<B: BlockT, I, F> {
+pub struct BackfillBlockImport<B: BlockT, I> {
     inner: I,
-    frontier_block_import: F,
     skip_history_backfill: bool,
     _marker: PhantomData<B>,
 }
 
-impl<B, I, F> Clone for ConditionalEVMBlockImport<B, I, F>
+impl<B, I> Clone for BackfillBlockImport<B, I>
 where
     B: BlockT,
     I: Clone + BlockImport<B>,
-    F: Clone + BlockImport<B>,
 {
     fn clone(&self) -> Self {
-        ConditionalEVMBlockImport {
+        BackfillBlockImport {
             inner: self.inner.clone(),
-            frontier_block_import: self.frontier_block_import.clone(),
             skip_history_backfill: self.skip_history_backfill,
             _marker: PhantomData,
         }
     }
 }
 
-impl<B, I, F> ConditionalEVMBlockImport<B, I, F>
+impl<B, I> BackfillBlockImport<B, I>
 where
     B: BlockT,
     I: BlockImport<B>,
     I::Error: Into<ConsensusError>,
-    F: BlockImport<B>,
-    F::Error: Into<ConsensusError>,
 {
-    pub fn new(inner: I, frontier_block_import: F, skip_history_backfill: bool) -> Self {
+    pub fn new(inner: I, skip_history_backfill: bool) -> Self {
         Self {
             inner,
-            frontier_block_import,
             skip_history_backfill,
             _marker: PhantomData,
         }
@@ -45,13 +44,11 @@ where
 }
 
 #[async_trait::async_trait]
-impl<B, I, F> BlockImport<B> for ConditionalEVMBlockImport<B, I, F>
+impl<B, I> BlockImport<B> for BackfillBlockImport<B, I>
 where
     B: BlockT,
     I: BlockImport<B> + Send + Sync,
     I::Error: Into<ConsensusError>,
-    F: BlockImport<B> + Send + Sync,
-    F::Error: Into<ConsensusError>,
 {
     type Error = ConsensusError;
 
@@ -70,14 +67,6 @@ where
             // `build-patched-spec` just defaults this setting to `skip`.
             block.create_gap = false;
         }
-        // 4345556 - mainnet runtime upgrade block with Frontier
-        if *block.header.number() < 4345557u32.into() {
-            self.inner.import_block(block).await.map_err(Into::into)
-        } else {
-            self.frontier_block_import
-                .import_block(block)
-                .await
-                .map_err(Into::into)
-        }
+        self.inner.import_block(block).await.map_err(Into::into)
     }
 }

@@ -1,7 +1,7 @@
 use crate::{NORMAL_DISPATCH_BASE_PRIORITY, OPERATIONAL_DISPATCH_PRIORITY, Weight};
 use codec::{Decode, DecodeWithMemTracking, Encode};
 use frame_election_provider_support::private::sp_arithmetic::traits::SaturatedConversion;
-use frame_support::dispatch::{DispatchClass, DispatchInfo, Pays, PostDispatchInfo};
+use frame_support::dispatch::{DispatchClass, DispatchInfo, PostDispatchInfo};
 use frame_support::pallet_prelude::TypeInfo;
 use frame_support::traits::{Get, IsSubType, IsType};
 use pallet_subtensor_proxy as pallet_proxy;
@@ -54,11 +54,6 @@ pub fn fee_dispatch_info(info: &DispatchInfo, discount: Weight) -> DispatchInfo 
         call_weight: info.call_weight.saturating_sub(discount),
         ..*info
     }
-}
-
-/// Calls whose execution fee is replaced by gas after dispatch.
-pub trait GasPaidExecution<Call> {
-    fn gas_paid_execution(call: &Call) -> bool;
 }
 
 #[freeze_struct("84732a1b48b3e34f")]
@@ -242,9 +237,7 @@ where
     RuntimeCallOf<T>: Dispatchable<Info = DispatchInfo, PostInfo = PostDispatchInfo>
         + IsSubType<pallet_proxy::Call<T>>
         + IsSubType<pallet_utility::Call<T>>,
-    T: ColdkeyFeeCallFilter<RuntimeCallOf<T>>
-        + FeeWeightDiscount<RuntimeCallOf<T>>
-        + GasPaidExecution<RuntimeCallOf<T>>,
+    T: ColdkeyFeeCallFilter<RuntimeCallOf<T>> + FeeWeightDiscount<RuntimeCallOf<T>>,
     BalanceOf<T>: Zero + Send + Sync,
     RuntimeOriginOf<T>: AsSystemOriginSigner<AccountIdOf<T>>
         + Clone
@@ -253,7 +246,7 @@ where
     const IDENTIFIER: &'static str = "ChargeTransactionPaymentWrapper";
     type Implicit = ();
     type Val = Val<T>;
-    type Pre = (Pre<T>, Weight, Weight, Option<Weight>);
+    type Pre = (Pre<T>, Weight, Weight);
 
     fn weight(&self, call: &RuntimeCallOf<T>) -> Weight {
         // Three proxy consent reads (including a final batch lookup), plus margin. The margin
@@ -337,10 +330,8 @@ where
     ) -> Result<Self::Pre, TransactionValidityError> {
         let discount = T::fee_weight_discount(call, info);
         let fee_info = fee_dispatch_info(info, discount);
-        // EVM gas covers execution, not native account authorization.
-        let retained = (AUTHORIZED && T::gas_paid_execution(call)).then_some(info.extension_weight);
         let pre = self.inner.prepare(val, origin, call, &fee_info, len)?;
-        Ok((pre, discount, T::fee_refund_discount(call), retained))
+        Ok((pre, discount, T::fee_refund_discount(call)))
     }
 
     fn metadata() -> Vec<TransactionExtensionMetadata> {
@@ -354,8 +345,8 @@ where
         len: usize,
         result: &DispatchResult,
     ) -> Result<Weight, TransactionValidityError> {
-        let (pre, discount, refund_discount, retained) = pre;
-        let mut fee_info = fee_dispatch_info(info, discount);
+        let (pre, discount, refund_discount) = pre;
+        let fee_info = fee_dispatch_info(info, discount);
         // Cap the fee at its discounted declaration, retaining normal refunds when
         // actual work costs less. Do not modify the execution post-info: CheckWeight
         // must still see the full scan, including work beyond four hotkeys.
@@ -364,7 +355,7 @@ where
         // it to extension charges or turn an allowance cap into a flat subsidy.
         let actual_discount =
             refund_discount.min(actual_weight.saturating_sub(info.extension_weight));
-        let mut fee_post_info = PostDispatchInfo {
+        let fee_post_info = PostDispatchInfo {
             actual_weight: Some(
                 actual_weight
                     .saturating_sub(actual_discount)
@@ -372,20 +363,6 @@ where
             ),
             pays_fee: post_info.pays_fee,
         };
-        if post_info.pays_fee == Pays::No
-            && let Some(weight) = retained
-        {
-            // Gas replaces EVM execution weight, not the native envelope or its
-            // authentication. Retain base/length/extension fees, but never bill
-            // the gas-backed call weight twice. Execution post-info is untouched.
-            fee_info.call_weight = Weight::zero();
-            fee_info.extension_weight = weight;
-            fee_info.pays_fee = Pays::Yes;
-            fee_post_info = PostDispatchInfo {
-                actual_weight: Some(weight),
-                pays_fee: Pays::Yes,
-            };
-        }
         ChargeTransactionPayment::<T>::post_dispatch_details(
             pre,
             &fee_info,

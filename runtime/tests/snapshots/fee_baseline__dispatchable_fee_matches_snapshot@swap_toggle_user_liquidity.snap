@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: swap_toggle_user_liquidity
-expression: fee
----
-42567

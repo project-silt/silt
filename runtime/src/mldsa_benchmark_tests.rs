@@ -91,8 +91,6 @@ fn sponsored_derived_benchmark_decodes_near_limit_envelope_and_checks_maximum_gr
 
 #[test]
 fn protected_child_benchmarks_start_from_valid_maximum_parent_graph() {
-    use pallet_evm::AddressMapping;
-    use pallet_subtensor::{GammaBalances, SubnetLimit};
     for pure in [false, true] {
         ext().execute_with(|| {
             let marker = AccountId::new([94; 32]);
@@ -118,46 +116,6 @@ fn protected_child_benchmarks_start_from_valid_maximum_parent_graph() {
             let record = DerivedAuthorities::<Runtime>::get(&child).unwrap();
             assert_eq!((record.depth, record.nodes), (16, 1024));
             assert_eq!(record.pq_dependencies.as_slice(), &[parent]);
-            let backing = pallet_evm::HashedAddressMapping::<BlakeTwo256>::into_account_id(
-                H160::from(HashedAccounts::evm_alias(&child)),
-            );
-            for netuid in 0..=SubnetLimit::<Runtime>::get() {
-                let netuid = NetUid::from(netuid);
-                assert_eq!(
-                    (
-                        GammaBalances::<Runtime>::get(netuid, &backing),
-                        GammaBalances::<Runtime>::get(netuid, &child)
-                    ),
-                    (GammaBalance::ZERO, GammaBalance::from(1))
-                );
-            }
         });
-    }
-}
-
-#[test]
-fn mixed_order_benchmark_fixtures_execute_with_real_runtime_policies() {
-    for netted in [false, true] {
-        // Mixed, maximum mixed and all-account-approved corners. Every order's fulfilled
-        // status is asserted by the actual benchmark verification function.
-        for (n, p) in [
-            (8, 1),
-            (8, 8),
-            (LimitOrdersMaxOrdersPerBatch::get(), 1),
-            (LimitOrdersMaxOrdersPerBatch::get(), 8),
-        ] {
-            let mut ext = ext();
-            ext.register_extension(sp_keystore::KeystoreExt::new(
-                sp_keystore::testing::MemoryKeystore::new(),
-            ));
-            ext.execute_with(|| {
-                System::set_block_number(1);
-                assert_ok!(
-                    pallet_limit_orders::benchmarking::verify_mixed_order_fixture::<Runtime>(
-                        n, p, netted
-                    )
-                );
-            });
-        }
     }
 }

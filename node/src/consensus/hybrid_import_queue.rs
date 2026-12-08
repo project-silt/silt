@@ -1,7 +1,6 @@
+use crate::backfill_block_import::BackfillBlockImport;
 use crate::client::FullClient;
-use crate::conditional_evm_block_import::ConditionalEVMBlockImport;
 use crate::service::GrandpaBlockImport;
-use fc_consensus::FrontierBlockImport;
 use node_subtensor_runtime::opaque::Block;
 use sc_client_api::AuxStore;
 use sc_client_api::BlockOf;
@@ -48,20 +47,8 @@ use substrate_prometheus_endpoint::Registry;
 /// `BlockImport` implementations that supports importing both Aura and Babe blocks.
 #[derive(Clone)]
 pub struct HybridBlockImport {
-    inner_aura: ConditionalEVMBlockImport<
-        Block,
-        GrandpaBlockImport,
-        FrontierBlockImport<Block, GrandpaBlockImport, FullClient>,
-    >,
-    inner_babe: ConditionalEVMBlockImport<
-        Block,
-        BabeBlockImport<Block, FullClient, GrandpaBlockImport>,
-        FrontierBlockImport<
-            Block,
-            BabeBlockImport<Block, FullClient, GrandpaBlockImport>,
-            FullClient,
-        >,
-    >,
+    inner_aura: BackfillBlockImport<Block, GrandpaBlockImport>,
+    inner_babe: BackfillBlockImport<Block, BabeBlockImport<Block, FullClient, GrandpaBlockImport>>,
     babe_link: BabeLink<Block>,
     client: Arc<FullClient>,
 }
@@ -73,11 +60,8 @@ impl HybridBlockImport {
         babe_config: BabeConfiguration,
         skip_history_backfill: bool,
     ) -> Self {
-        let inner_aura = ConditionalEVMBlockImport::new(
-            grandpa_block_import.clone(),
-            FrontierBlockImport::new(grandpa_block_import.clone(), client.clone()),
-            skip_history_backfill,
-        );
+        let inner_aura =
+            BackfillBlockImport::new(grandpa_block_import.clone(), skip_history_backfill);
 
         #[allow(clippy::expect_used)]
         let (babe_import, babe_link) = sc_consensus_babe::block_import(
@@ -87,11 +71,7 @@ impl HybridBlockImport {
         )
         .expect("Failed to create Babe block_import");
 
-        let inner_babe = ConditionalEVMBlockImport::new(
-            babe_import.clone(),
-            FrontierBlockImport::new(babe_import.clone(), client.clone()),
-            skip_history_backfill,
-        );
+        let inner_babe = BackfillBlockImport::new(babe_import.clone(), skip_history_backfill);
 
         HybridBlockImport {
             inner_aura,

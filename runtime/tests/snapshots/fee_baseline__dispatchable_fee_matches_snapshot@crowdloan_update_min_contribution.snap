@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: crowdloan_update_min_contribution
-expression: fee
----
-82966

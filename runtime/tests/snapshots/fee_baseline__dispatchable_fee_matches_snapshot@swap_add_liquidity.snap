@@ -1,6 +1,0 @@
----
-source: runtime/tests/fee_baseline.rs
-description: swap_add_liquidity
-expression: fee
----
-42562

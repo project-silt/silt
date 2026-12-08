@@ -152,8 +152,5 @@ fn localnet_genesis(
         "sudo": {
             "key": Some(get_account_id_from_seed::<sr25519::Public>("Alice"))
         },
-        "evmChainId": {
-            "chainId": 42,
-        },
     })
 }

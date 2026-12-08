@@ -98,33 +98,3 @@ impl pallet_shield::weights::WeightInfo for Shield {
         <pallet_shield::weights::SubstrateWeight<Runtime> as pallet_shield::weights::WeightInfo>::set_max_extrinsic_weight()
     }
 }
-pub struct Orders;
-impl pallet_limit_orders::weights::WeightInfo for Orders {
-    fn authorize_order() -> Weight {
-        crate::hashed_auth::TestVerificationWeight::get()
-    }
-    fn execute_authenticated_orders(_n: u32, _proofs: u32) -> Weight {
-        crate::hashed_auth::TestVerificationWeight::get()
-    }
-    fn execute_authenticated_batched_orders(_n: u32, _proofs: u32) -> Weight {
-        crate::hashed_auth::TestVerificationWeight::get()
-    }
-    fn cancel_authenticated_order() -> Weight {
-        crate::hashed_auth::TestVerificationWeight::get()
-    }
-    fn cancel_order() -> Weight {
-        <pallet_limit_orders::weights::SubstrateWeight<Runtime> as pallet_limit_orders::weights::WeightInfo>::cancel_order()
-    }
-    fn set_pallet_status() -> Weight {
-        <pallet_limit_orders::weights::SubstrateWeight<Runtime> as pallet_limit_orders::weights::WeightInfo>::set_pallet_status()
-    }
-    fn execute_orders(n: u32) -> Weight {
-        <pallet_limit_orders::weights::SubstrateWeight<Runtime> as pallet_limit_orders::weights::WeightInfo>::execute_orders(n)
-    }
-    fn execute_batched_orders(n: u32) -> Weight {
-        <pallet_limit_orders::weights::SubstrateWeight<Runtime> as pallet_limit_orders::weights::WeightInfo>::execute_batched_orders(n)
-    }
-    fn prune_linked_output() -> Weight {
-        <pallet_limit_orders::weights::SubstrateWeight<Runtime> as pallet_limit_orders::weights::WeightInfo>::prune_linked_output()
-    }
-}

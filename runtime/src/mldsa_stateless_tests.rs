@@ -1,6 +1,6 @@
 //! Registrationless fixed-key MS uses ordinary origins and durable native nonces.
 use super::*;
-use pallet_hashed_accounts::{AuthenticationKind, DerivedAuthorities, EvmAliases};
+use pallet_hashed_accounts::{AuthenticationKind, DerivedAuthorities};
 
 pub(crate) struct Wallet {
     pub(crate) seed: [u8; 32],
@@ -79,9 +79,6 @@ fn assert_registrationless(account: &AccountId) {
     assert!(!MlDsaAccounts::<Runtime>::contains_key(account));
     assert!(HashedAccounts::accounts(account).is_none());
     assert!(!DerivedAuthorities::<Runtime>::contains_key(account));
-    assert!(!EvmAliases::<Runtime>::contains_key(
-        HashedAccounts::evm_alias(account)
-    ));
     assert_eq!(
         HashedAccounts::authentication_kind(account),
         AuthenticationKind::Ordinary
@@ -144,7 +141,7 @@ fn dispatch_failure_consumes_nonce_but_invalid_proof_does_not() {
         let tx = wallet.sign(transfer(&AccountId::new([84; 32]), u64::MAX));
         let mut invalid = tx.clone();
         let UncheckedExtrinsic::Legacy(ref mut legacy) = invalid;
-        legacy.0.function = call();
+        legacy.function = call();
         let balance = Balances::free_balance(&wallet.account);
         assert!(Executive::apply_extrinsic(invalid).is_err());
         assert_eq!(System::account_nonce(&wallet.account), 0);
@@ -476,9 +473,6 @@ fn ordinary_derivative_and_pure_proxy_creation_need_no_protected_registration() 
             })
             .unwrap();
         assert!(!DerivedAuthorities::<Runtime>::contains_key(&pure));
-        assert!(!EvmAliases::<Runtime>::contains_key(
-            HashedAccounts::evm_alias(&pure)
-        ));
         assert_eq!(Proxy::proxies(pure).0[0].delegate, wallet.account);
         assert!(!MlDsaAccounts::<Runtime>::contains_key(&wallet.account));
     });
@@ -594,9 +588,6 @@ fn safe_ms_derivative_and_pure_proxy_use_full_width_authority() {
         assert_eq!(delegates[0].delegate, wallet.account);
         assert_eq!(Balances::reserved_balance(&wallet.account), deposit);
         assert!(!DerivedAuthorities::<Runtime>::contains_key(&pure));
-        assert!(!EvmAliases::<Runtime>::contains_key(
-            HashedAccounts::evm_alias(&pure)
-        ));
         fund(&pure);
         assert_ok!(
             Executive::apply_extrinsic(wallet.sign(RuntimeCall::Proxy(
@@ -649,60 +640,6 @@ fn safe_ms_derivative_and_pure_proxy_use_full_width_authority() {
 }
 
 #[test]
-fn native_evm_keeps_ordinary_separate_backing_balance_and_nonce() {
-    use pallet_evm::{AddressMapping, FeeCalculator};
-    use sp_core::{H160, U256};
-    ext().execute_with(|| {
-        setup();
-        let wallet = Wallet::new(98);
-        fund(&wallet.account);
-        let source = H160::from_slice(&AsRef::<[u8; 32]>::as_ref(&wallet.account)[..20]);
-        let backing = evm_origin::HashedAddressMapping::into_account_id(source);
-        assert_eq!(
-            backing,
-            pallet_evm::HashedAddressMapping::<sp_runtime::traits::BlakeTwo256>::into_account_id(
-                source
-            )
-        );
-        assert_ne!(backing, wallet.account);
-        // Ordinary native funding of the historical EVM backing address.
-        assert_ok!(
-            Executive::apply_extrinsic(wallet.sign(transfer(&backing, 10_000_000_000))).unwrap()
-        );
-        assert_eq!(System::account_nonce(&wallet.account), 1);
-        assert_eq!(EVM::account_basic(&source).0.nonce, U256::zero());
-        let target = H160::repeat_byte(0x42);
-        let destination = evm_origin::HashedAddressMapping::into_account_id(target);
-        let before = Balances::free_balance(&backing);
-        pallet_evm::DisableWhitelistCheck::<Runtime>::put(true);
-        assert_ok!(
-            Executive::apply_extrinsic(wallet.sign(RuntimeCall::EVM(pallet_evm::Call::call {
-                source,
-                target,
-                input: vec![],
-                value: U256::from(1_000_000_000_u64) * U256::from(EVM_TO_SUBSTRATE_DECIMALS),
-                gas_limit: 100_000,
-                max_fee_per_gas: <Runtime as pallet_evm::Config>::FeeCalculator::min_gas_price().0,
-                max_priority_fee_per_gas: None,
-                nonce: Some(U256::zero()),
-                access_list: vec![],
-                authorization_list: vec![],
-            },)))
-            .unwrap()
-        );
-        assert_eq!(
-            Balances::free_balance(destination),
-            TaoBalance::new(1_000_000_000)
-        );
-        assert!(Balances::free_balance(&backing) < before - TaoBalance::new(1_000_000_000));
-        assert_eq!(System::account_nonce(&wallet.account), 2);
-        assert_eq!(EVM::account_basic(&source).0.nonce, U256::one());
-        assert!(evm_origin::HashedAddressMapping::is_ethereum_authority_allowed(source));
-        assert_registrationless(&wallet.account);
-    });
-}
-
-#[test]
 fn rotating_profile_still_requires_registration_and_keeps_generation_state() {
     with_profiles(|| {
         setup();
@@ -715,15 +652,12 @@ fn rotating_profile_still_requires_registration_and_keeps_generation_state() {
         assert_eq!(Balances::free_balance(&account), before);
         assert_eq!(System::account_nonce(&account), 0);
         let account = register(99);
-        let alias = HashedAccounts::evm_alias(&account);
-        assert_eq!(EvmAliases::<Runtime>::get(alias), Some(account.clone()));
         assert_ok!(Executive::apply_extrinsic(sign(99, call())).unwrap());
         assert_eq!(
             MlDsaAccounts::<Runtime>::get(&account).unwrap().generation,
             1
         );
         assert_eq!(System::account_nonce(&account), 2);
-        assert_eq!(EvmAliases::<Runtime>::get(alias), Some(account.clone()));
         assert!(HashedAccounts::is_protected(&account));
     });
 }
@@ -743,7 +677,7 @@ fn fixed_pq_enforces_mandatory_block_length_and_admits_zero_tao_proxy_and_hotkey
             remark: vec![0u8; max_len],
         }));
         let UncheckedExtrinsic::Legacy(ref mut legacy) = oversized;
-        let Preamble::Signed(Address::Raw(raw), _, _) = &mut legacy.0.preamble else {
+        let Preamble::Signed(Address::Raw(raw), _, _) = &mut legacy.preamble else {
             panic!("raw fixed ML-DSA signer");
         };
         raw[100] ^= 0xff;

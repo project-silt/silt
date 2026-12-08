@@ -101,23 +101,10 @@ frame-benchmarking.workspace = true
 frame-benchmarking-cli.workspace = true
 pallet-subtensor.workspace = true
 
-# Needed for Frontier
-fc-mapping-sync.workspace = true
-fc-storage.workspace = true
-fc-babe.workspace = true
 sc-consensus-manual-seal.workspace = true
 sc-network-sync.workspace = true
 substrate-prometheus-endpoint.workspace = true
 
-# Frontier
-fc-db.workspace = true
-fc-consensus.workspace = true
-fc-api.workspace = true
-fc-rpc = { workspace = true, features = ["rpc-binary-search-estimate"] }
-fc-rpc-core.workspace = true
-fp-rpc.workspace = true
-fc-aura.workspace = true
-fp-consensus.workspace = true
 num-traits = { workspace = true, features = ["std"] }
 
 # Mev Shield
@@ -153,13 +140,10 @@ substrate-build-script-utils.workspace = true
 [features]
 rocksdb = [
 	"sc-service/rocksdb",
-	"fc-db/rocksdb",
-	"fc-mapping-sync/rocksdb",
-	"fc-rpc/rocksdb",
 	"frame-benchmarking-cli/rocksdb",
 	"sc-cli/rocksdb",
 ]
-default = ["rocksdb", "sql", "txpool"]
+default = ["rocksdb"]
 # Use tikv-jemallocator as the global allocator in the release binary (off by default).
 # See the `tikv-jemallocator` dependency note and issue #2724.
 jemalloc-allocator = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
@@ -168,8 +152,6 @@ fast-runtime = [
 	"subtensor-runtime-common/fast-runtime",
 	"pallet-subtensor/fast-runtime",
 ]
-sql = ["fc-db/sql", "fc-mapping-sync/sql"]
-txpool = ["fc-rpc/txpool", "fc-rpc-core/txpool"]
 
 # Dependencies that are only required if runtime benchmarking should be build.
 runtime-benchmarks = [

@@ -13,10 +13,8 @@ use core::num::NonZeroU64;
 pub mod check_mortality;
 pub mod check_nonce;
 pub mod check_nonzero_sender;
-pub mod evm_origin;
 mod fee_filters;
 pub mod hashed_auth;
-mod hashed_evm_runner;
 pub mod hashed_extrinsic;
 mod hashed_owner;
 #[cfg(test)]
@@ -33,10 +31,8 @@ extern crate alloc;
 
 use alloc::collections::BTreeMap;
 use codec::{Compact, Decode, Encode};
-use ethereum::AuthorizationList;
 use frame_support::{
     PalletId,
-    dispatch::DispatchResult,
     genesis_builder_helper::{build_state, get_preset},
     pallet_prelude::Get,
     traits::{Contains, InsideBoth, LinearStoragePrice, fungible::HoldConsideration},
@@ -68,18 +64,13 @@ use sp_consensus_aura::sr25519::AuthorityId as AuraId;
 use sp_consensus_babe::BabeConfiguration;
 use sp_consensus_babe::BabeEpochConfiguration;
 use sp_core::{
-    H160, H256, OpaqueMetadata, U256,
+    OpaqueMetadata,
     crypto::{ByteArray, KeyTypeId},
 };
 use sp_runtime::{
-    AccountId32, ApplyExtrinsicResult, ConsensusEngineId, Cow, Percent, generic, impl_opaque_keys,
-    traits::{
-        AccountIdConversion, AccountIdLookup, BlakeTwo256, Block as BlockT, DispatchInfoOf,
-        Dispatchable, ExtrinsicCall, One, PostDispatchInfoOf, UniqueSaturatedInto, Verify,
-    },
-    transaction_validity::{
-        TransactionPriority, TransactionSource, TransactionValidity, TransactionValidityError,
-    },
+    AccountId32, ApplyExtrinsicResult, Cow, Percent, generic, impl_opaque_keys,
+    traits::{AccountIdLookup, BlakeTwo256, Block as BlockT, ExtrinsicCall, One, Verify},
+    transaction_validity::{TransactionPriority, TransactionSource, TransactionValidity},
 };
 use sp_std::cmp::Ordering;
 use sp_std::prelude::*;
@@ -88,7 +79,6 @@ use sp_version::NativeVersion;
 use sp_version::RuntimeVersion;
 use stp_shield::ShieldedTransaction;
 use substrate_fixed::types::U64F64;
-use subtensor_precompiles::Precompiles;
 use subtensor_runtime_common::{AlphaBalance, AuthorshipInfo, TaoBalance, time::*, *};
 use subtensor_swap_interface::{Order, SwapHandler};
 
@@ -115,20 +105,9 @@ use pallet_transaction_payment::{ConstFeeMultiplier, Multiplier};
 #[cfg(any(feature = "std", test))]
 pub use sp_runtime::BuildStorage;
 pub use sp_runtime::{Perbill, Permill};
-use subtensor_transaction_fee::{
-    SubtensorEvmFeeHandler, SubtensorTxFeeHandler, TransactionFeeHandler,
-};
-
-use core::marker::PhantomData;
+use subtensor_transaction_fee::{SubtensorTxFeeHandler, TransactionFeeHandler};
 
 use scale_info::TypeInfo;
-
-// Frontier
-use fp_rpc::TransactionStatus;
-use pallet_ethereum::{Call::transact, PostLogContent, Transaction as EthereumTransaction};
-use pallet_evm::{
-    Account as EVMAccount, BalanceConverter, EvmBalance, FeeCalculator, Runner, SubstrateBalance,
-};
 
 // Drand
 impl pallet_drand::Config for Runtime {
@@ -375,7 +354,8 @@ impl frame_system::Config for Runtime {
     // What to do if a new account is created.
     type OnNewAccount = ();
     // What to do if an account is fully reaped from the system.
-    type OnKilledAccount = LimitOrders;
+    // Silt: limit orders removed; nothing to clean up on reaping.
+    type OnKilledAccount = ();
     // The data to be stored in an account.
     type AccountData = pallet_balances::AccountData<Balance>;
     // Weight information for the extrinsics of this pallet.
@@ -399,7 +379,6 @@ impl frame_system::Config for Runtime {
         pallet_subtensor::CheckRateLimits<Runtime>,
         pallet_subtensor::CheckDelegateTake<Runtime>,
         pallet_subtensor::CheckServingEndpoints<Runtime>,
-        pallet_subtensor::CheckEvmKeyAssociation<Runtime>,
     );
 }
 
@@ -673,38 +652,6 @@ impl pallet_proxy::Config for Runtime {
 
 pub struct Proxier;
 impl ProxyInterface<AccountId> for Proxier {
-    fn add_lease_beneficiary_proxy(lease: &AccountId, beneficiary: &AccountId) -> DispatchResult {
-        pallet_proxy::Pallet::<Runtime>::add_proxy_delegate(
-            lease,
-            beneficiary.clone(),
-            ProxyType::SubnetLeaseBeneficiary,
-            0,
-        )
-    }
-
-    fn remove_lease_beneficiary_proxy(
-        lease: &AccountId,
-        beneficiary: &AccountId,
-    ) -> DispatchResult {
-        pallet_proxy::Pallet::<Runtime>::remove_proxy_delegate(
-            lease,
-            beneficiary.clone(),
-            ProxyType::SubnetLeaseBeneficiary,
-            0,
-        )
-    }
-
-    fn has_lease_beneficiary_proxy(lease: &AccountId, beneficiary: &AccountId) -> bool {
-        pallet_proxy::Proxies::<Runtime>::get(lease)
-            .0
-            .iter()
-            .any(|proxy| {
-                proxy.delegate == *beneficiary
-                    && proxy.proxy_type == ProxyType::SubnetLeaseBeneficiary
-                    && proxy.delay == 0
-            })
-    }
-
     fn has_delegator_proxies(delegator: &AccountId) -> bool {
         !pallet_proxy::Proxies::<Runtime>::get(delegator)
             .0
@@ -713,107 +660,6 @@ impl ProxyInterface<AccountId> for Proxier {
 }
 
 pub struct CommitmentsI;
-
-#[test]
-#[allow(clippy::unwrap_used)]
-fn lease_recovery_rolls_back_real_proxy_storage_on_a_late_failure() {
-    use frame_support::{assert_noop, assert_ok};
-    use pallet_subtensor::{
-        Lock, SubnetLeaseShares, SubnetLeases, SubnetUidToLeaseId, staking::lock::LockState,
-        subnets::leasing::SubnetLease,
-    };
-    use sp_runtime::{BuildStorage, Percent};
-    use substrate_fixed::types::U64F64;
-
-    let old = AccountId::new([81; 32]);
-    let new = AccountId::new([82; 32]);
-    let lease_coldkey = AccountId::new([83; 32]);
-    let lease_hotkey = AccountId::new([84; 32]);
-    let netuid = subtensor_runtime_common::NetUid::from(1);
-    let storage = RuntimeGenesisConfig {
-        balances: pallet_balances::GenesisConfig {
-            balances: vec![(lease_coldkey.clone(), 100_000_000_000u64.into())],
-            dev_accounts: None,
-        },
-        ..Default::default()
-    }
-    .build_storage()
-    .unwrap();
-    sp_io::TestExternalities::new(storage).execute_with(|| {
-        System::set_block_number(1);
-        SubnetLeases::<Runtime>::insert(
-            0,
-            SubnetLease {
-                beneficiary: old.clone(),
-                coldkey: lease_coldkey.clone(),
-                hotkey: lease_hotkey.clone(),
-                emissions_share: Percent::from_percent(30),
-                end_block: None,
-                netuid,
-                cost: 0u64.into(),
-            },
-        );
-        SubnetUidToLeaseId::<Runtime>::insert(netuid, 0);
-        SubnetLeaseShares::<Runtime>::insert(0, &old, U64F64::from_num(1));
-        assert_ok!(Proxier::add_lease_beneficiary_proxy(&lease_coldkey, &old));
-        SubtensorModule::insert_lock_state(
-            &new,
-            netuid,
-            &lease_hotkey,
-            LockState {
-                locked_mass: 1_000u64.into(),
-                conviction: U64F64::from_num(0),
-                last_update: 1,
-            },
-        );
-        assert_noop!(
-            SubtensorModule::do_swap_coldkey(&old, &new),
-            pallet_subtensor::Error::<Runtime>::ActiveLockExists
-        );
-        assert!(
-            Proxy::find_proxy(
-                &lease_coldkey,
-                &old,
-                Some(ProxyType::SubnetLeaseBeneficiary)
-            )
-            .is_ok()
-        );
-        assert!(
-            Proxy::find_proxy(
-                &lease_coldkey,
-                &new,
-                Some(ProxyType::SubnetLeaseBeneficiary)
-            )
-            .is_err()
-        );
-        assert_eq!(
-            SubnetLeaseShares::<Runtime>::get(0, &old),
-            U64F64::from_num(1)
-        );
-        assert!(!SubnetLeaseShares::<Runtime>::contains_key(0, &new));
-        assert_eq!(SubnetLeases::<Runtime>::get(0).unwrap().beneficiary, old);
-
-        Lock::<Runtime>::remove((&new, netuid, &lease_hotkey));
-        assert_ok!(SubtensorModule::do_swap_coldkey(&old, &new));
-        assert!(
-            Proxy::find_proxy(
-                &lease_coldkey,
-                &old,
-                Some(ProxyType::SubnetLeaseBeneficiary)
-            )
-            .is_err()
-        );
-        assert!(
-            Proxy::find_proxy(
-                &lease_coldkey,
-                &new,
-                Some(ProxyType::SubnetLeaseBeneficiary)
-            )
-            .is_ok()
-        );
-        assert_eq!(SubnetLeases::<Runtime>::get(0).unwrap().beneficiary, new);
-    });
-}
 
 impl CommitmentsInterface<AccountId> for CommitmentsI {
     fn purge_netuid(
@@ -998,8 +844,6 @@ pub const INITIAL_SUBNET_TEMPO: u16 = prod_or_fast!(360, 10);
 // 30 days at 12 seconds per block = 216000
 pub const INITIAL_CHILDKEY_TAKE_RATELIMIT: u64 = prod_or_fast!(216000, 5);
 
-pub const EVM_KEY_ASSOCIATE_RATELIMIT: u64 = prod_or_fast!(7200, 1); // 24 * 60 * 60 / 12; // 1 day
-
 // Configure the pallet subtensor.
 parameter_types! {
     pub const SubtensorInitialRho: u16 = 10;
@@ -1065,15 +909,12 @@ parameter_types! {
     pub const InitialColdkeySwapAnnouncementDelay: BlockNumber = prod_or_fast!(5 * 24 * 60 * 60 / 12, 50); // 5 days
     pub const InitialColdkeySwapReannouncementDelay: BlockNumber = prod_or_fast!(24 * 60 * 60 / 12, 10); // 1 day
     pub const InitialDissolveNetworkScheduleDuration: BlockNumber = 5 * 24 * 60 * 60 / 12; // 5 days
-    pub const SubtensorInitialTaoWeight: u64 = 971_718_665_099_567_868; // ~5.27% TAO weight.
     pub const InitialEmaPriceHalvingPeriod: u64 = 201_600_u64; // 4 weeks
     // 0 days
     pub const InitialStartCallDelay: u64 = 0;
     pub const SubtensorInitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(1_000_000); // 0.001 TAO
     pub const HotkeySwapOnSubnetInterval : BlockNumber = prod_or_fast!(24 * 60 * 60 / 12, 1); // 1 day
-    pub const LeaseDividendsDistributionInterval: BlockNumber = 100; // 100 blocks
     pub const MaxImmuneUidsPercentage: Percent = Percent::from_percent(80);
-    pub const EvmKeyAssociateRateLimit: u64 = EVM_KEY_ASSOCIATE_RATELIMIT;
     pub const SubtensorPalletId: PalletId = PalletId(*b"subtensr");
     pub const BurnAccountId: PalletId = PalletId(*b"burntnsr");
     pub const SubtensorMaxEpochsPerBlock: u8 = prod_or_fast!(2, 32);
@@ -1142,7 +983,6 @@ impl pallet_subtensor::Config for Runtime {
     type AlphaLow = InitialAlphaLow;
     type LiquidAlphaOn = InitialLiquidAlphaOn;
     type Yuma3On = InitialYuma3On;
-    type InitialTaoWeight = SubtensorInitialTaoWeight;
     type Preimages = Preimage;
     type InitialColdkeySwapAnnouncementDelay = InitialColdkeySwapAnnouncementDelay;
     type InitialColdkeySwapReannouncementDelay = InitialColdkeySwapReannouncementDelay;
@@ -1153,12 +993,10 @@ impl pallet_subtensor::Config for Runtime {
     type KeySwapOnSubnetCost = SubtensorInitialKeySwapOnSubnetCost;
     type HotkeySwapOnSubnetInterval = HotkeySwapOnSubnetInterval;
     type ProxyInterface = Proxier;
-    type LeaseDividendsDistributionInterval = LeaseDividendsDistributionInterval;
     type GetCommitments = GetCommitmentsStruct;
     type MaxImmuneUidsPercentage = MaxImmuneUidsPercentage;
     type CommitmentsInterface = CommitmentsI;
     type AlphaAssets = AlphaAssets;
-    type EvmKeyAssociateRateLimit = EvmKeyAssociateRateLimit;
     type AuthorshipProvider = BlockAuthorFromAura<Aura>;
     type SubtensorPalletId = SubtensorPalletId;
     type BurnAccountId = BurnAccountId;
@@ -1247,382 +1085,10 @@ impl pallet_admin_utils::Config for Runtime {
     type RegistrationDeposit = WalletRegistrationDeposit;
 }
 
-/// Define the ChainId
-/// EVM Chain ID will be set by sudo transaction for each chain
-///     Mainnet Finney: 0x03C4 - Unicode for lowercase tau
-///     TestNet Finney: 0x03B1 - Unicode for lowercase alpha
-impl pallet_evm_chain_id::Config for Runtime {}
-
-pub struct ConfigurableChainId;
-
-impl Get<u64> for ConfigurableChainId {
-    fn get() -> u64 {
-        pallet_evm_chain_id::ChainId::<Runtime>::get()
-    }
-}
-
-pub struct FindAuthorTruncated<F>(PhantomData<F>);
-impl<F: FindAuthor<u32>> FindAuthor<H160> for FindAuthorTruncated<F> {
-    fn find_author<'a, I>(digests: I) -> Option<H160>
-    where
-        I: 'a + IntoIterator<Item = (ConsensusEngineId, &'a [u8])>,
-    {
-        if let Some(author_index) = F::find_author(digests) {
-            pallet_aura::Authorities::<Runtime>::get()
-                .get(author_index as usize)
-                .and_then(|authority_id| {
-                    let raw_vec = authority_id.to_raw_vec();
-                    raw_vec.get(4..24).map(H160::from_slice)
-                })
-        } else {
-            None
-        }
-    }
-}
-
-const BLOCK_GAS_LIMIT: u64 = 75_000_000;
 pub const NORMAL_DISPATCH_BASE_PRIORITY: TransactionPriority = 1;
 pub const OPERATIONAL_DISPATCH_PRIORITY: TransactionPriority = 10_000_000_000;
-// const EVM_TRANSACTION_BASE_PRIORITY: TransactionPriority = NORMAL_DISPATCH_BASE_PRIORITY;
 
-/// `WeightPerGas` is an approximate ratio of the amount of Weight per Gas.
-///
-fn weight_per_gas() -> Weight {
-    (NORMAL_DISPATCH_RATIO * MAXIMUM_BLOCK_WEIGHT)
-        .checked_div(BLOCK_GAS_LIMIT)
-        .unwrap_or_default()
-}
-
-parameter_types! {
-    pub BlockGasLimit: U256 = U256::from(BLOCK_GAS_LIMIT);
-    pub const GasLimitPovSizeRatio: u64 = 0;
-    pub PrecompilesValue: Precompiles<Runtime> = Precompiles::<Runtime>::new();
-    pub WeightPerGas: Weight = weight_per_gas();
-}
-
-/// The difference between EVM decimals and Substrate decimals.
-/// Substrate balances has 9 decimals, while EVM has 18, so the
-/// difference factor is 9 decimals, or 10^9
-const EVM_TO_SUBSTRATE_DECIMALS: u64 = 1_000_000_000_u64;
-
-pub struct SubtensorEvmBalanceConverter;
-
-impl BalanceConverter for SubtensorEvmBalanceConverter {
-    /// Convert from Substrate balance (TaoBalance) to EVM balance (U256)
-    fn into_evm_balance(value: SubstrateBalance) -> Option<EvmBalance> {
-        let value = value.into_u256();
-        if let Some(evm_value) = value.checked_mul(U256::from(EVM_TO_SUBSTRATE_DECIMALS)) {
-            // Ensure the result fits within the maximum U256 value
-            if evm_value <= U256::MAX {
-                Some(EvmBalance::new(evm_value))
-            } else {
-                // Log value too large
-                log::debug!(
-                    "SubtensorEvmBalanceConverter::into_evm_balance( {value:?} ) larger than U256::MAX"
-                );
-                None
-            }
-        } else {
-            // Log overflow
-            log::debug!("SubtensorEvmBalanceConverter::into_evm_balance( {value:?} ) overflow");
-            None
-        }
-    }
-
-    /// Convert from EVM balance (U256) to Substrate balance (TaoBalance)
-    fn into_substrate_balance(value: EvmBalance) -> Option<SubstrateBalance> {
-        let value = value.into_u256();
-        if let Some(substrate_value) = value.checked_div(U256::from(EVM_TO_SUBSTRATE_DECIMALS)) {
-            // Ensure the result fits within the TAO balance type (u64)
-            if substrate_value <= U256::from(u64::MAX) {
-                Some(SubstrateBalance::new(substrate_value))
-            } else {
-                // Log value too large
-                log::debug!(
-                    "SubtensorEvmBalanceConverter::into_substrate_balance( {value:?} ) larger than u64::MAX"
-                );
-                None
-            }
-        } else {
-            // Log overflow
-            log::debug!(
-                "SubtensorEvmBalanceConverter::into_substrate_balance( {value:?} ) overflow"
-            );
-            None
-        }
-    }
-}
-
-impl pallet_evm::Config for Runtime {
-    type FeeCalculator = BaseFee;
-    type GasWeightMapping = pallet_evm::FixedGasWeightMapping<Self>;
-    type WeightPerGas = WeightPerGas;
-    type BlockHashMapping = pallet_ethereum::EthereumBlockHashMapping<Self>;
-    type CallOrigin = evm_origin::EnsureAddressTruncatedNonZero;
-    type WithdrawOrigin = evm_origin::EnsureAddressTruncatedNonZero;
-    type AddressMapping = evm_origin::HashedAddressMapping;
-    type Currency = Balances;
-    type PrecompilesType = Precompiles<Runtime>;
-    type PrecompilesValue = PrecompilesValue;
-    type ChainId = ConfigurableChainId;
-    type BlockGasLimit = BlockGasLimit;
-    type Runner = hashed_evm_runner::HashedEvmRunner;
-    type OnChargeTransaction = SubtensorEvmFeeHandler<Balances, TransactionFeeHandler<Runtime>>;
-    type OnCreate = ();
-    type FindAuthor = FindAuthorTruncated<Aura>;
-    type GasLimitPovSizeRatio = GasLimitPovSizeRatio;
-    type Timestamp = Timestamp;
-    type WeightInfo = evm_origin::EvmWeights;
-    type BalanceConverter = SubtensorEvmBalanceConverter;
-    type AccountProvider = pallet_evm::NoncePreservingAccountProvider<Self>;
-    type GasLimitStorageGrowthRatio = ();
-    type CreateOriginFilter = ();
-    type CreateInnerOriginFilter = ();
-}
-
-parameter_types! {
-    pub const PostBlockAndTxnHashes: PostLogContent = PostLogContent::BlockAndTxnHashes;
-}
-
-// Required for the IntermediateStateRoot
-impl sp_core::Get<sp_version::RuntimeVersion> for Runtime {
-    fn get() -> sp_version::RuntimeVersion {
-        VERSION
-    }
-}
-
-impl pallet_ethereum::Config for Runtime {
-    type StateRoot = pallet_ethereum::IntermediateStateRoot<Self>;
-    type PostLogContent = PostBlockAndTxnHashes;
-    type ExtraDataLength = ConstU32<30>;
-}
-
-parameter_types! {
-    pub BoundDivision: U256 = U256::from(1024);
-}
-
-parameter_types! {
-    // 10 gwei = 10 rao per gas. Spec 467 halved this from 20 gwei. With the 50% ideal
-    // threshold below, quiet blocks settle at half of this value (5 gwei).
-    pub DefaultBaseFeePerGas: U256 = U256::from(10_000_000_000_u128);
-    pub DefaultElasticity: Permill = Permill::from_parts(125_000);
-}
-pub struct BaseFeeThreshold;
-impl pallet_base_fee::BaseFeeThreshold for BaseFeeThreshold {
-    fn lower() -> Permill {
-        Permill::zero()
-    }
-    fn ideal() -> Permill {
-        Permill::from_parts(500_000)
-    }
-    fn upper() -> Permill {
-        Permill::from_parts(1_000_000)
-    }
-}
-impl pallet_base_fee::Config for Runtime {
-    type Threshold = BaseFeeThreshold;
-    type DefaultBaseFeePerGas = DefaultBaseFeePerGas;
-    type DefaultElasticity = DefaultElasticity;
-}
-
-#[derive(Clone)]
-pub struct TransactionConverter<B>(PhantomData<B>);
-
-impl<B> Default for TransactionConverter<B> {
-    fn default() -> Self {
-        Self(PhantomData)
-    }
-}
-
-#[allow(clippy::expect_used)]
-impl<B: BlockT> fp_rpc::ConvertTransaction<<B as BlockT>::Extrinsic> for TransactionConverter<B> {
-    fn convert_transaction(
-        &self,
-        transaction: pallet_ethereum::Transaction,
-    ) -> <B as BlockT>::Extrinsic {
-        let extrinsic = UncheckedExtrinsic::new_bare(
-            pallet_ethereum::Call::<Runtime>::transact { transaction }.into(),
-        );
-        let encoded = extrinsic.encode();
-        <B as BlockT>::Extrinsic::decode(&mut &encoded[..])
-            .expect("Encoded extrinsic is always valid")
-    }
-}
-
-impl fp_self_contained::SelfContainedCall for RuntimeCall {
-    type SignedInfo = H160;
-
-    fn is_self_contained(&self) -> bool {
-        match self {
-            RuntimeCall::Ethereum(call) => call.is_self_contained(),
-            _ => false,
-        }
-    }
-
-    fn check_self_contained(&self) -> Option<Result<Self::SignedInfo, TransactionValidityError>> {
-        match self {
-            RuntimeCall::Ethereum(call) => call.check_self_contained(),
-            _ => None,
-        }
-    }
-
-    fn validate_self_contained(
-        &self,
-        info: &Self::SignedInfo,
-        dispatch_info: &DispatchInfoOf<RuntimeCall>,
-        len: usize,
-    ) -> Option<TransactionValidity> {
-        match self {
-            RuntimeCall::Ethereum(call) => call.validate_self_contained(info, dispatch_info, len),
-            _ => None,
-        }
-    }
-
-    fn pre_dispatch_self_contained(
-        &self,
-        info: &Self::SignedInfo,
-        dispatch_info: &DispatchInfoOf<RuntimeCall>,
-        len: usize,
-    ) -> Option<Result<(), TransactionValidityError>> {
-        match self {
-            RuntimeCall::Ethereum(call) => {
-                call.pre_dispatch_self_contained(info, dispatch_info, len)
-            }
-            _ => None,
-        }
-    }
-
-    fn apply_self_contained(
-        self,
-        info: Self::SignedInfo,
-    ) -> Option<sp_runtime::DispatchResultWithInfo<PostDispatchInfoOf<Self>>> {
-        match self {
-            RuntimeCall::Ethereum(pallet_ethereum::Call::transact { transaction }) => Some(
-                RuntimeCall::Ethereum(pallet_ethereum::Call::transact { transaction }).dispatch(
-                    RuntimeOrigin::from(pallet_ethereum::RawOrigin::EthereumTransaction(info)),
-                ),
-            ),
-            _ => None,
-        }
-    }
-}
-
-// Crowdloan
-parameter_types! {
-    pub const CrowdloanPalletId: PalletId = PalletId(*b"bt/cloan");
-    pub const MinimumDeposit: Balance = TaoBalance::new(10_000_000_000); // 10 TAO
-    pub const AbsoluteMinimumContribution: Balance = TaoBalance::new(100_000_000); // 0.1 TAO
-    // 7 days minimum (7 * 24 * 60 * 60 / 12)
-    pub const MinimumBlockDuration: BlockNumber = prod_or_fast!(50400, 50);
-    // 60 days maximum (60 * 24 * 60 * 60 / 12)
-    pub const MaximumBlockDuration: BlockNumber = prod_or_fast!(432000, 20000);
-    pub const RefundContributorsLimit: u32 = 50;
-    pub const MaxContributors: u32 = 500;
-}
-
-impl pallet_crowdloan::Config for Runtime {
-    type PalletId = CrowdloanPalletId;
-    type RuntimeCall = RuntimeCall;
-    type Currency = Balances;
-    type WeightInfo = pallet_crowdloan::weights::SubstrateWeight<Runtime>;
-    type Preimages = Preimage;
-    type MinimumDeposit = MinimumDeposit;
-    type AbsoluteMinimumContribution = AbsoluteMinimumContribution;
-    type MinimumBlockDuration = MinimumBlockDuration;
-    type MaximumBlockDuration = MaximumBlockDuration;
-    type RefundContributorsLimit = RefundContributorsLimit;
-    type MaxContributors = MaxContributors;
-}
-
-// Limit Orders
-parameter_types! {
-    pub const LimitOrdersPalletId: PalletId = PalletId(*b"bt/limit");
-    pub const LimitOrdersMaxOrdersPerBatch: u32 = 100;
-    /// Provider records stay drawable for 180 days.
-    pub const LimitOrdersLinkedOutputTtl: u64 = 180 * 24 * 60 * 60 * 1000;
-}
-
-pub struct LimitOrdersPalletHotkey;
-impl Get<AccountId> for LimitOrdersPalletHotkey {
-    fn get() -> AccountId {
-        PalletId(*b"bt/lmhky").into_account_truncating()
-    }
-}
-
-#[cfg(feature = "runtime-benchmarks")]
-pub struct LimitOrdersUnixTime;
-
-#[cfg(feature = "runtime-benchmarks")]
-impl frame_support::traits::UnixTime for LimitOrdersUnixTime {
-    fn now() -> core::time::Duration {
-        core::time::Duration::from_millis(pallet_timestamp::Pallet::<Runtime>::get())
-    }
-}
-
-pub struct LimitOrderSignerFilter;
-pub struct AuthenticatedLimitOrderSignerFilter;
-impl frame_support::traits::Contains<AccountId> for AuthenticatedLimitOrderSignerFilter {
-    fn contains(signer: &AccountId) -> bool {
-        !pallet_subtensor::ColdkeySwapAnnouncements::<Runtime>::contains_key(signer)
-            && !pallet_subtensor::ColdkeySwapDisputes::<Runtime>::contains_key(signer)
-    }
-}
-
-impl frame_support::traits::Contains<AccountId> for LimitOrderSignerFilter {
-    fn contains(signer: &AccountId) -> bool {
-        // The current order envelope only supports classical signatures. Never let
-        // that separate authorization path bypass a registered Hashed's policy.
-        !HashedAccounts::is_protected(signer)
-            && !pallet_subtensor::ColdkeySwapAnnouncements::<Runtime>::contains_key(signer)
-            && !pallet_subtensor::ColdkeySwapDisputes::<Runtime>::contains_key(signer)
-    }
-}
-
-#[test]
-fn limit_order_signers_are_blocked_during_recovery_or_dispute() {
-    use frame_support::traits::Contains;
-    sp_io::TestExternalities::default().execute_with(|| {
-        let signer = AccountId::new([71; 32]);
-        assert!(LimitOrderSignerFilter::contains(&signer));
-        pallet_subtensor::ColdkeySwapAnnouncements::<Runtime>::insert(&signer, (0, Hash::zero()));
-        assert!(!LimitOrderSignerFilter::contains(&signer));
-        pallet_subtensor::ColdkeySwapDisputes::<Runtime>::insert(&signer, 0);
-        assert!(!LimitOrderSignerFilter::contains(&signer));
-        pallet_subtensor::ColdkeySwapAnnouncements::<Runtime>::remove(&signer);
-        assert!(!LimitOrderSignerFilter::contains(&signer));
-        pallet_subtensor::ColdkeySwapDisputes::<Runtime>::remove(&signer);
-        assert!(LimitOrderSignerFilter::contains(&signer));
-        frame_support::assert_ok!(SubtensorModule::reset_coldkey_swap_keep_locked(
-            RuntimeOrigin::root(),
-            signer.clone()
-        ));
-        assert!(!LimitOrderSignerFilter::contains(&signer));
-        frame_support::assert_ok!(SubtensorModule::reset_coldkey_swap(
-            RuntimeOrigin::root(),
-            signer.clone()
-        ));
-        assert!(LimitOrderSignerFilter::contains(&signer));
-    });
-}
-
-impl pallet_limit_orders::Config for Runtime {
-    type SwapInterface = SubtensorModule;
-    type OrderSignerFilter = LimitOrderSignerFilter;
-    type AuthenticatedOrderSignerFilter = AuthenticatedLimitOrderSignerFilter;
-    #[cfg(feature = "runtime-benchmarks")]
-    type TimeProvider = LimitOrdersUnixTime;
-    #[cfg(not(feature = "runtime-benchmarks"))]
-    type TimeProvider = Timestamp;
-    type MaxOrdersPerBatch = LimitOrdersMaxOrdersPerBatch;
-    type PalletId = LimitOrdersPalletId;
-    type PalletHotkey = LimitOrdersPalletHotkey;
-    #[cfg(not(test))]
-    type WeightInfo = pallet_limit_orders::weights::SubstrateWeight<Runtime>;
-    #[cfg(test)]
-    type WeightInfo = mldsa_test_weights::Orders;
-    type ChainId = ConfigurableChainId;
-    type LinkedOutputTtl = LimitOrdersLinkedOutputTtl;
-}
+// Silt: Frontier/EVM configuration (EVM, Ethereum, EVMChainId, BaseFee) removed.
 
 fn contracts_schedule<T: pallet_contracts::Config>() -> pallet_contracts::Schedule<T> {
     pallet_contracts::Schedule {
@@ -1743,20 +1209,20 @@ construct_runtime!(
         AdminUtils: pallet_admin_utils = 19,
         SafeMode: pallet_safe_mode = 20,
 
-        // Frontier
-        Ethereum: pallet_ethereum = 21,
-        EVM: pallet_evm = 22,
-        EVMChainId: pallet_evm_chain_id = 23,
+        // Silt: Frontier/EVM removed.
+        // pallet_ethereum (Ethereum) was 21
+        // pallet_evm (EVM) was 22
+        // pallet_evm_chain_id (EVMChainId) was 23
         // pallet_dynamic_fee was 24
-        BaseFee: pallet_base_fee = 25,
+        // pallet_base_fee (BaseFee) was 25
 
         Drand: pallet_drand = 26,
-        Crowdloan: pallet_crowdloan = 27,
+        // Silt: pallet_crowdloan (Crowdloan) was 27
         Swap: pallet_subtensor_swap = 28,
         Contracts: pallet_contracts = 29,
         MevShield: pallet_shield = 30,
         AlphaAssets: pallet_alpha_assets = 31,
-        LimitOrders: pallet_limit_orders = 32,
+        // Silt: pallet_limit_orders (LimitOrders) was 32
         HashedAccounts: pallet_hashed_accounts = 33,
     }
 );
@@ -1801,18 +1267,6 @@ type Migrations = (
     pallet_subtensor::migrations::migrate_init_total_issuance::initialise_total_issuance::Migration<
         Runtime,
     >,
-    // Seed frozen per-fund display baselines (index splice) from the SDK table for funds
-    // that predate on-chain stamping. Lives here rather than in the pallet hook so
-    // try-runtime validates its pre/post-upgrade invariants against real network state.
-    pallet_subtensor::migrations::migrate_stamp_beta_baselines::stamp_beta_baselines::Migration<
-        Runtime,
-    >,
-    // Mint the historical root dividend shortfall into the root subnet account and raise
-    // SubnetTAO[0] / TotalStake to match root holdings, so every root staker can exit.
-    // One-shot, guarded by HasMigrationRun; try-runtime checks the reconciliation invariants.
-    pallet_subtensor::migrations::migrate_fix_root_pot_shortfall::fix_root_pot_shortfall::Migration<
-        Runtime,
-    >,
     // Set TotalStake to the sum of SubnetTAO over live subnets (issue #3156). One-shot,
     // guarded by HasMigrationRun; try-runtime checks the sum and that issuance is untouched.
     pallet_subtensor::migrations::migrate_resync_total_stake::resync_total_stake::Migration<
@@ -1830,21 +1284,6 @@ type Migrations = (
     pallet_subtensor::migrations::migrate_reconcile_share_pools::reconcile_share_pools_v2::Migration<
         Runtime,
     >,
-    // Remove the root weight vector design: clear Weights[ROOT], kill the
-    // set_root_weights gate, and carry the 1/16 concentration cap over to
-    // BasketConcentrationCap (now a swap_basket guardrail only). Funds have no target
-    // composition: dividends accumulate in place and deposits mirror the holdings; only
-    // swap_basket changes composition. Lives here so try-runtime checks the cleanup and
-    // the cap carry-over against real network state.
-    pallet_subtensor::migrations::migrate_remove_root_weights::remove_root_weights::Migration<
-        Runtime,
-    >,
-    // Spec 468: turn validator-directed basket trading on (`BasketTradingEnabled = true`),
-    // one-shot and stamped in HasMigrationRun so `sudo_set_basket_trading_enabled(false)`
-    // stays a durable emergency off. Already-on chains (devnet, testnet) only get the stamp.
-    pallet_subtensor::migrations::migrate_enable_basket_trading::enable_basket_trading::Migration<
-        Runtime,
-    >,
     // Spec 468: TotalStake drifted 26.516982241 TAO below the sum of live SubnetTAO when
     // subnet 108 dissolved on finney (block 9111229; the conversion of fund holdings
     // subtracted it twice, fixed in `convert_basket_holding_to_root`). Second one-shot
@@ -1859,13 +1298,6 @@ type Migrations = (
     // what the last pre-upgrade block did. One-shot, stamped in HasMigrationRun;
     // try-runtime checks every seeded vector.
     pallet_subtensor::migrations::migrate_seed_subnet_emission_weights::seed_subnet_emission_weights::Migration<
-        Runtime,
-    >,
-    // Spec 481: root is paid its live baseline share off the top of the validator slot
-    // every block, so spec 480's per-subnet frozen `SubnetTaoWeight` has no reader. Clear
-    // any entries written while 480 ran (testnet). One-shot, stamped in HasMigrationRun;
-    // try-runtime checks the map is empty and reports subnets off the default split.
-    pallet_subtensor::migrations::migrate_remove_subnet_tao_weight::remove_subnet_tao_weight::Migration<
         Runtime,
     >,
     // Spec 484: backfill the reporting-only lifecycle map from the active subnet set and
@@ -1912,12 +1344,10 @@ mod benches {
         [pallet_admin_utils, AdminUtils]
         [pallet_subtensor, SubtensorModule]
         [pallet_drand, Drand]
-        [pallet_crowdloan, Crowdloan]
         [pallet_subtensor_swap, Swap]
         [pallet_shield, MevShield]
         [pallet_subtensor_proxy, Proxy]
         [pallet_subtensor_utility, Utility]
-        [pallet_limit_orders, LimitOrders]
         [pallet_hashed_accounts, HashedAccounts]
     );
 }
@@ -2168,267 +1598,6 @@ impl_runtime_apis! {
         }
         fn query_length_to_fee(length: u32) -> Balance {
             TransactionPayment::length_to_fee(length)
-        }
-    }
-
-    impl fp_rpc::EthereumRuntimeRPCApi<Block> for Runtime {
-        fn chain_id() -> u64 {
-            <Runtime as pallet_evm::Config>::ChainId::get()
-        }
-
-        fn account_basic(address: H160) -> EVMAccount {
-            let (account, _) = pallet_evm::Pallet::<Runtime>::account_basic(&address);
-            account
-        }
-
-        fn gas_price() -> U256 {
-            let (gas_price, _) = <Runtime as pallet_evm::Config>::FeeCalculator::min_gas_price();
-            gas_price
-        }
-
-        fn account_code_at(address: H160) -> Vec<u8> {
-            pallet_evm::AccountCodes::<Runtime>::get(address)
-        }
-
-        fn author() -> H160 {
-            <pallet_evm::Pallet<Runtime>>::find_author()
-        }
-
-        fn storage_at(address: H160, index: U256) -> H256 {
-            let index_hash = H256::from_slice(&index.to_big_endian());
-            pallet_evm::AccountStorages::<Runtime>::get(address, index_hash)
-        }
-
-        fn call(
-            from: H160,
-            to: H160,
-            data: Vec<u8>,
-            value: U256,
-            gas_limit: U256,
-            max_fee_per_gas: Option<U256>,
-            max_priority_fee_per_gas: Option<U256>,
-            nonce: Option<U256>,
-            estimate: bool,
-            access_list: Option<Vec<(H160, Vec<H256>)>>,
-            authorization_list: Option<AuthorizationList>,
-        ) -> Result<pallet_evm::CallInfo, sp_runtime::DispatchError> {
-            use pallet_evm::GasWeightMapping as _;
-
-            let config = if estimate {
-                let mut config = <Runtime as pallet_evm::Config>::config().clone();
-                config.estimate = true;
-                Some(config)
-            } else {
-                None
-            };
-
-                    // Estimated encoded transaction size must be based on the heaviest transaction
-                    // type (EIP1559Transaction) to be compatible with all transaction types.
-                    let mut estimated_transaction_len = data.len() +
-                        // pallet ethereum index: 1
-                        // transact call index: 1
-                        // Transaction enum variant: 1
-                        // chain_id 8 bytes
-                        // nonce: 32
-                        // max_priority_fee_per_gas: 32
-                        // max_fee_per_gas: 32
-                        // gas_limit: 32
-                        // action: 21 (enum varianrt + call address)
-                        // value: 32
-                        // access_list: 1 (empty vec size)
-                        // 65 bytes signature
-                        258;
-
-                    if access_list.is_some() {
-                        estimated_transaction_len += access_list.encoded_size();
-                    }
-
-
-                    let gas_limit = if gas_limit > U256::from(u64::MAX) {
-                        u64::MAX
-                    } else {
-                        gas_limit.low_u64()
-                    };
-            let without_base_extrinsic_weight = true;
-
-            let (weight_limit, proof_size_base_cost) =
-                match <Runtime as pallet_evm::Config>::GasWeightMapping::gas_to_weight(
-                    gas_limit,
-                    without_base_extrinsic_weight
-                ) {
-                    weight_limit if weight_limit.proof_size() > 0 => {
-                        (Some(weight_limit), Some(estimated_transaction_len as u64))
-                    }
-                    _ => (None, None),
-                };
-
-            <Runtime as pallet_evm::Config>::Runner::call(
-                from,
-                to,
-                data,
-                value,
-                gas_limit.unique_saturated_into(),
-                max_fee_per_gas,
-                max_priority_fee_per_gas,
-                nonce,
-                access_list.unwrap_or_default(),
-                authorization_list.unwrap_or_default(),
-                false,
-                true,
-                weight_limit,
-                proof_size_base_cost,
-                config.as_ref().unwrap_or(<Runtime as pallet_evm::Config>::config()),
-            ).map_err(|err| err.error.into())
-        }
-
-        fn create(
-            from: H160,
-            data: Vec<u8>,
-            value: U256,
-            gas_limit: U256,
-            max_fee_per_gas: Option<U256>,
-            max_priority_fee_per_gas: Option<U256>,
-            nonce: Option<U256>,
-            estimate: bool,
-            access_list: Option<Vec<(H160, Vec<H256>)>>,
-            authorization_list: Option<AuthorizationList>,
-        ) -> Result<pallet_evm::CreateInfo, sp_runtime::DispatchError> {
-            use pallet_evm::GasWeightMapping as _;
-
-            let config = if estimate {
-                let mut config = <Runtime as pallet_evm::Config>::config().clone();
-                config.estimate = true;
-                Some(config)
-            } else {
-                None
-            };
-
-
-            let mut estimated_transaction_len = data.len() +
-                // from: 20
-                // value: 32
-                // gas_limit: 32
-                // nonce: 32
-                // 1 byte transaction action variant
-                // chain id 8 bytes
-                // 65 bytes signature
-                190;
-
-            if max_fee_per_gas.is_some() {
-                estimated_transaction_len += 32;
-            }
-            if max_priority_fee_per_gas.is_some() {
-                estimated_transaction_len += 32;
-            }
-            if access_list.is_some() {
-                estimated_transaction_len += access_list.encoded_size();
-            }
-
-
-            let gas_limit = if gas_limit > U256::from(u64::MAX) {
-                u64::MAX
-            } else {
-                gas_limit.low_u64()
-            };
-            let without_base_extrinsic_weight = true;
-
-            let (weight_limit, proof_size_base_cost) =
-                match <Runtime as pallet_evm::Config>::GasWeightMapping::gas_to_weight(
-                    gas_limit,
-                    without_base_extrinsic_weight
-                ) {
-                    weight_limit if weight_limit.proof_size() > 0 => {
-                        (Some(weight_limit), Some(estimated_transaction_len as u64))
-                    }
-                    _ => (None, None),
-                };
-
-            let whitelist = pallet_evm::WhitelistedCreators::<Runtime>::get();
-            let whitelist_disabled = pallet_evm::DisableWhitelistCheck::<Runtime>::get();
-            <Runtime as pallet_evm::Config>::Runner::create(
-                from,
-                data,
-                value,
-                gas_limit.unique_saturated_into(),
-                max_fee_per_gas,
-                max_priority_fee_per_gas,
-                nonce,
-                access_list.unwrap_or_default(),
-                whitelist,
-                whitelist_disabled,
-                authorization_list.unwrap_or_default(),
-                false,
-                true,
-                weight_limit,
-                proof_size_base_cost,
-                config.as_ref().unwrap_or(<Runtime as pallet_evm::Config>::config()),
-            ).map_err(|err| err.error.into())
-        }
-
-        fn current_transaction_statuses() -> Option<Vec<TransactionStatus>> {
-            pallet_ethereum::CurrentTransactionStatuses::<Runtime>::get()
-        }
-
-        fn current_block() -> Option<pallet_ethereum::Block> {
-            pallet_ethereum::CurrentBlock::<Runtime>::get()
-        }
-
-        fn current_receipts() -> Option<Vec<pallet_ethereum::Receipt>> {
-            pallet_ethereum::CurrentReceipts::<Runtime>::get()
-        }
-
-        fn current_all() -> (
-            Option<pallet_ethereum::Block>,
-            Option<Vec<pallet_ethereum::Receipt>>,
-            Option<Vec<TransactionStatus>>
-        ) {
-            (
-                pallet_ethereum::CurrentBlock::<Runtime>::get(),
-                pallet_ethereum::CurrentReceipts::<Runtime>::get(),
-                pallet_ethereum::CurrentTransactionStatuses::<Runtime>::get()
-            )
-        }
-
-        fn extrinsic_filter(
-            xts: Vec<<Block as BlockT>::Extrinsic>,
-        ) -> Vec<EthereumTransaction> {
-            xts.into_iter().filter_map(|xt| match xt.into_call() {
-                RuntimeCall::Ethereum(transact { transaction }) => Some(transaction),
-                _ => None
-            }).collect::<Vec<EthereumTransaction>>()
-        }
-
-        fn elasticity() -> Option<Permill> {
-            Some(pallet_base_fee::Elasticity::<Runtime>::get())
-        }
-
-        fn gas_limit_multiplier_support() {}
-
-        fn pending_block(
-            xts: Vec<<Block as BlockT>::Extrinsic>,
-        ) -> (Option<pallet_ethereum::Block>, Option<Vec<TransactionStatus>>) {
-            for ext in xts.into_iter() {
-                let _ = Executive::apply_extrinsic(ext);
-            }
-
-            Ethereum::on_finalize(System::block_number() + 1);
-
-            (
-                pallet_ethereum::CurrentBlock::<Runtime>::get(),
-                pallet_ethereum::CurrentTransactionStatuses::<Runtime>::get()
-            )
-        }
-
-        fn initialize_pending_block(header: &<Block as BlockT>::Header) {
-            Executive::initialize_block(header);
-        }
-    }
-
-    impl fp_rpc::ConvertTransactionRuntimeApi<Block> for Runtime {
-        fn convert_transaction(transaction: EthereumTransaction) -> <Block as BlockT>::Extrinsic {
-            UncheckedExtrinsic::new_bare(
-                pallet_ethereum::Call::<Runtime>::transact { transaction }.into(),
-            )
         }
     }
 
@@ -2755,64 +1924,6 @@ impl_runtime_apis! {
         }
     }
 
-    #[api_version(5)]
-    impl subtensor_custom_rpc_runtime_api::BetaBasketRuntimeApi<Block> for Runtime {
-        fn get_root_basket_owed(coldkey: AccountId32) -> TaoBalance {
-            SubtensorModule::get_root_basket_owed_tao(&coldkey)
-        }
-        fn get_basket_payout(hotkey: AccountId32, coldkey: AccountId32) -> TaoBalance {
-            SubtensorModule::get_basket_payout_tao(&hotkey, &coldkey).into()
-        }
-        fn get_validator_basket_nav(hotkey: AccountId32) -> TaoBalance {
-            SubtensorModule::get_validator_basket_nav_tao(&hotkey)
-        }
-        fn get_validator_basket(hotkey: AccountId32) -> Vec<(NetUid, AlphaBalance, TaoBalance)> {
-            SubtensorModule::get_validator_basket(&hotkey)
-        }
-        fn get_root_basket_total_nav() -> TaoBalance {
-            SubtensorModule::get_root_basket_total_nav_tao()
-        }
-        fn get_validator_basket_summary(hotkey: AccountId32) -> pallet_subtensor::rpc_info::basket_info::BasketSummary<AccountId32> {
-            SubtensorModule::get_validator_basket_summary(&hotkey)
-        }
-        fn get_all_validator_baskets() -> Vec<pallet_subtensor::rpc_info::basket_info::BasketSummary<AccountId32>> {
-            SubtensorModule::get_all_validator_baskets()
-        }
-        fn get_root_basket_positions(coldkey: AccountId32) -> Vec<(AccountId32, u64, TaoBalance)> {
-            SubtensorModule::get_root_basket_positions(&coldkey)
-        }
-        fn get_basket_position(hotkey: AccountId32, coldkey: AccountId32) -> Option<pallet_subtensor::rpc_info::basket_info::BasketPosition<AccountId32>> {
-            SubtensorModule::get_basket_position(&hotkey, &coldkey)
-        }
-        fn get_root_basket_portfolio(coldkey: AccountId32) -> Vec<pallet_subtensor::rpc_info::basket_info::BasketPosition<AccountId32>> {
-            SubtensorModule::get_root_basket_portfolio(&coldkey)
-        }
-        fn get_beta_pricing(hotkey: AccountId32) -> Option<pallet_subtensor::rpc_info::basket_info::BetaPricing<AccountId32>> {
-            SubtensorModule::get_beta_pricing(&hotkey)
-        }
-        fn get_all_beta_pricing(start_after: Option<AccountId32>, limit: u32) -> pallet_subtensor::rpc_info::basket_info::BetaPricingPage<AccountId32> {
-            SubtensorModule::get_all_beta_pricing(start_after, limit)
-        }
-        fn get_beta_index() -> (U64F64, U64F64) {
-            SubtensorModule::get_beta_index_levels()
-        }
-        fn get_beta_position(hotkey: AccountId32, coldkey: AccountId32) -> Option<pallet_subtensor::rpc_info::basket_info::BetaPosition<AccountId32>> {
-            SubtensorModule::get_beta_position(&hotkey, &coldkey)
-        }
-        fn get_beta_portfolio(coldkey: AccountId32) -> Vec<pallet_subtensor::rpc_info::basket_info::BetaPosition<AccountId32>> {
-            SubtensorModule::get_beta_portfolio(&coldkey)
-        }
-        fn get_basket_trading_status(hotkey: AccountId32) -> pallet_subtensor::rpc_info::basket_info::BasketTradingStatus {
-            SubtensorModule::get_basket_trading_status(&hotkey)
-        }
-        fn get_basket_claim_preview(hotkey: AccountId32, coldkey: AccountId32) -> Option<pallet_subtensor::rpc_info::basket_info::BasketClaimPreview<AccountId32>> {
-            SubtensorModule::get_basket_claim_preview(&hotkey, &coldkey)
-        }
-        fn get_root_basket_claim_previews(coldkey: AccountId32) -> Vec<pallet_subtensor::rpc_info::basket_info::BasketClaimPreview<AccountId32>> {
-            SubtensorModule::get_root_basket_claim_previews(&coldkey)
-        }
-    }
-
     #[api_version(3)]
     impl subtensor_custom_rpc_runtime_api::GammaRuntimeApi<Block> for Runtime {
         fn get_gamma_deposit(netuid: NetUid, hotkey: AccountId32) -> Option<pallet_subtensor::rpc_info::gamma_info::GammaDepositInfo<AccountId32>> {
@@ -3014,78 +2125,3 @@ fn check_whitelist() {
     // System Events
     assert!(whitelist.contains("26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7"));
 }
-
-#[test]
-fn test_into_substrate_balance_valid() {
-    // Valid conversion within u64 range
-    let evm_balance: EvmBalance = 1_000_000_000_000_000_000u128.into(); // 1 TAO in EVM
-    let expected_substrate_balance: SubstrateBalance = 1_000_000_000u128.into(); // 1 TAO in Substrate
-
-    let result = SubtensorEvmBalanceConverter::into_substrate_balance(evm_balance);
-    assert_eq!(result, Some(expected_substrate_balance));
-}
-
-#[test]
-fn test_into_substrate_balance_large_value() {
-    // Maximum valid balance for u64
-    let evm_balance = EvmBalance::new(U256::from(u64::MAX) * U256::from(EVM_TO_SUBSTRATE_DECIMALS)); // Max u64 TAO in EVM
-    let expected_substrate_balance = SubstrateBalance::new(U256::from(u64::MAX));
-
-    let result = SubtensorEvmBalanceConverter::into_substrate_balance(evm_balance);
-    assert_eq!(result, Some(expected_substrate_balance));
-}
-
-#[test]
-fn test_into_substrate_balance_exceeds_u64() {
-    // EVM balance that exceeds u64 after conversion
-    let evm_balance = EvmBalance::new(
-        (U256::from(u64::MAX) + U256::from(1)) * U256::from(EVM_TO_SUBSTRATE_DECIMALS),
-    );
-
-    let result = SubtensorEvmBalanceConverter::into_substrate_balance(evm_balance);
-    assert_eq!(result, None); // Exceeds u64, should return None
-}
-
-#[test]
-fn test_into_substrate_balance_precision_loss() {
-    // EVM balance with precision loss
-    let evm_balance = EvmBalance::new(U256::from(1_000_000_000_123_456_789u128)); // 1 TAO + extra precision in EVM
-    let expected_substrate_balance = SubstrateBalance::new(U256::from(1_000_000_000u128)); // Truncated to 1 TAO in Substrate
-
-    let result = SubtensorEvmBalanceConverter::into_substrate_balance(evm_balance);
-    assert_eq!(result, Some(expected_substrate_balance));
-}
-
-#[test]
-fn test_into_substrate_balance_zero_value() {
-    // Zero balance should convert to zero
-    let evm_balance = EvmBalance::new(U256::from(0));
-    let expected_substrate_balance = SubstrateBalance::new(U256::from(0));
-
-    let result = SubtensorEvmBalanceConverter::into_substrate_balance(evm_balance);
-    assert_eq!(result, Some(expected_substrate_balance));
-}
-
-#[test]
-fn test_into_evm_balance_valid() {
-    // Valid conversion from Substrate to EVM
-    let substrate_balance: SubstrateBalance = 1_000_000_000u128.into(); // 1 TAO in Substrate
-    let expected_evm_balance = EvmBalance::new(U256::from(1_000_000_000_000_000_000u128)); // 1 TAO in EVM
-
-    let result = SubtensorEvmBalanceConverter::into_evm_balance(substrate_balance);
-    assert_eq!(result, Some(expected_evm_balance));
-}
-
-#[test]
-fn test_into_evm_balance_overflow() {
-    // Substrate balance larger than u64::MAX but valid within U256
-    let substrate_balance = SubstrateBalance::new(U256::from(u64::MAX) + U256::from(1)); // Large balance
-    let expected_evm_balance =
-        EvmBalance::new(substrate_balance.into_u256() * U256::from(EVM_TO_SUBSTRATE_DECIMALS));
-
-    let result = SubtensorEvmBalanceConverter::into_evm_balance(substrate_balance);
-    assert_eq!(result, Some(expected_evm_balance)); // Should return the scaled value
-}
-
-#[cfg(test)]
-mod evm_mapping_meter_tests;

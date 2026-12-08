@@ -40,7 +40,7 @@ fn weight_to_fee_charges_a_quarter_rao_per_thousand_ref_time() {
     let fee =
         |ref_time: u64| LinearWeightToFee::weight_to_fee(&Weight::from_parts(ref_time, u64::MAX));
     assert_eq!(fee(0), TaoBalance::new(0));
-    // One EVM gas maps to 40_000 ref_time: 10 rao, the same as the 10 gwei default gas price.
+    // 40_000 ref_time costs 10 rao.
     assert_eq!(fee(40_000), TaoBalance::new(10));
     assert_eq!(fee(1_000_000_000), TaoBalance::new(250_000));
     // `transfer_keep_alive` call weight on 467: 56_012.75 rounds to nearest.

@@ -1,7 +1,6 @@
 use crate::{
     client::{FullBackend, FullClient},
     consensus::{AuraConsensus, BabeConsensus},
-    ethereum::{EthConfiguration, FrontierBackend},
     service::new_chain_ops,
 };
 use node_subtensor_runtime::opaque::Block;
@@ -32,9 +31,6 @@ pub struct Cli {
     /// TODO: Remove this after the Babe transition has settled.
     #[arg(long, value_enum, ignore_case = true, default_value_t=SupportedConsensusMechanism::default())]
     pub initial_consensus: SupportedConsensusMechanism,
-
-    #[command(flatten)]
-    pub eth: EthConfiguration,
 
     /// Control historical gap-backfill during initial/catch-up sync.
     ///
@@ -228,7 +224,6 @@ impl SupportedConsensusMechanism {
     pub fn new_chain_ops(
         &self,
         config: &mut Configuration,
-        eth_config: &EthConfiguration,
         skip_history_backfill: bool,
     ) -> Result<
         (
@@ -236,16 +231,15 @@ impl SupportedConsensusMechanism {
             Arc<FullBackend>,
             BasicQueue<Block>,
             TaskManager,
-            FrontierBackend,
         ),
         sc_service::Error,
     > {
         match self {
             SupportedConsensusMechanism::Aura => {
-                new_chain_ops::<AuraConsensus>(config, eth_config, skip_history_backfill)
+                new_chain_ops::<AuraConsensus>(config, skip_history_backfill)
             }
             SupportedConsensusMechanism::Babe => {
-                new_chain_ops::<BabeConsensus>(config, eth_config, skip_history_backfill)
+                new_chain_ops::<BabeConsensus>(config, skip_history_backfill)
             }
         }
     }
