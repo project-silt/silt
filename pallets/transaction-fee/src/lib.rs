@@ -79,10 +79,12 @@ impl WeightToFeePolynomial for LinearLengthToFee {
     }
 }
 
-/// Deduct the transaction fee from the Subtensor Pallet TotalIssuance when charging the transaction
-/// fee.
-pub struct TransactionFeeHandler<T>(core::marker::PhantomData<T>);
-impl<T> Default for TransactionFeeHandler<T> {
+/// Silt: hands every charged fee and tip to `S`, the seat reward pot
+/// (`pallet_silt_seats::RewardSink` in the runtime). Fees are no longer burned, so
+/// `pallet_subtensor::TotalIssuance` is unchanged. With `S = ()` the credit is dropped
+/// (burned) and `TotalIssuance` is lowered to match (tests that have no pot).
+pub struct TransactionFeeHandler<T, S = ()>(core::marker::PhantomData<(T, S)>);
+impl<T, S> Default for TransactionFeeHandler<T, S> {
     fn default() -> Self {
         Self(core::marker::PhantomData)
     }
@@ -94,17 +96,22 @@ type BalancesImbalanceOf<T> = FungibleImbalance<
     IncreaseIssuance<AccountIdOf<T>, pallet_balances::Pallet<T>>,
 >;
 
-impl<T> OnUnbalanced<BalancesImbalanceOf<T>> for TransactionFeeHandler<T>
+impl<T, S> OnUnbalanced<BalancesImbalanceOf<T>> for TransactionFeeHandler<T, S>
 where
     T: frame_system::Config + pallet_balances::Config + pallet_subtensor::Config,
     <T as pallet_balances::Config>::Balance: Into<TaoBalance> + Copy,
+    S: OnUnbalanced<BalancesImbalanceOf<T>> + 'static,
 {
     fn on_nonzero_unbalanced(imbalance: BalancesImbalanceOf<T>) {
-        let amount = imbalance.peek().into();
-        pallet_subtensor::TotalIssuance::<T>::mutate(|total| {
-            *total = total.saturating_sub(amount);
-        });
-        drop(imbalance);
+        if core::any::TypeId::of::<S>() == core::any::TypeId::of::<()>() {
+            let amount = imbalance.peek().into();
+            pallet_subtensor::TotalIssuance::<T>::mutate(|total| {
+                *total = total.saturating_sub(amount);
+            });
+            drop(imbalance);
+        } else {
+            S::on_unbalanced(imbalance);
+        }
     }
 }
 

@@ -1,0 +1,1414 @@
+#![allow(
+    clippy::arithmetic_side_effects,
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
+
+use crate::{mock::*, *};
+use frame_support::{
+    assert_err, assert_ok,
+    traits::{
+        GetCallName, OnUnbalanced,
+        fungible::{Balanced, Inspect, InspectHold},
+    },
+    unsigned::ValidateUnsigned,
+};
+use sp_runtime::{
+    Digest,
+    traits::{BlakeTwo256, Header as _},
+    transaction_validity::TransactionSource,
+};
+use sp_silt_consensus::{
+    BlockEquivocationProof, EmergencyRedraw, SiltPreDigest, Signer, VoteEquivocationProof,
+    VoteMessage, context, threshold,
+};
+
+type Header = sp_runtime::generic::Header<u64, BlakeTwo256>;
+
+const S0: u64 = 1_000;
+
+fn genesis_hash() -> H256 {
+    GenesisHash::<Test>::get()
+}
+
+/// Produce block #1 at slot `S0`.
+fn start() {
+    produce_at(S0);
+}
+
+fn new_signer(tag: &str) -> Signer {
+    Signer::from_seed(sp_silt_consensus::dev_seed(tag))
+}
+
+fn pop(s: &Signer, who: AccountId) -> Signature {
+    let kh = s.key_hash();
+    s.sign(context::SEAT_POP, &sp_silt_consensus::pop_payload(&genesis_hash(), &who, &kh))
+}
+
+fn bond(who: AccountId, s: &Signer) -> SeatId {
+    assert_ok!(SiltSeats::bond_seat(RuntimeOrigin::signed(who), s.public(), pop(s, who)));
+    let seat = SeatOf::<Test>::get(who).unwrap();
+    remember_seed(seat, 0, *seed_of(s));
+    seat
+}
+
+thread_local! {
+    static SIGNER_SEEDS: std::cell::RefCell<Vec<(H256, [u8; 32])>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn seed_of(s: &Signer) -> &'static [u8; 32] {
+    let kh = s.key_hash();
+    let seed = SIGNER_SEEDS.with(|v| v.borrow().iter().find(|(k, _)| *k == kh).map(|(_, s)| *s));
+    Box::leak(Box::new(seed.expect("signer made with mk_signer")))
+}
+
+fn mk_signer(tag: &str) -> Signer {
+    let seed = sp_silt_consensus::dev_seed(tag);
+    let s = Signer::from_seed(seed);
+    SIGNER_SEEDS.with(|v| v.borrow_mut().push((s.key_hash(), seed)));
+    s
+}
+
+fn check_in_sig(seat: SeatId, window: u32, kg: u16) -> Signature {
+    signer(seat, kg).sign(
+        context::CHECK_IN,
+        &sp_silt_consensus::check_in_payload(&genesis_hash(), seat, window, kg),
+    )
+}
+
+fn do_check_in(seat: SeatId, window: u32) -> DispatchResult {
+    let kg = Seats::<Test>::get(seat).unwrap().key_gen;
+    SiltSeats::check_in(RuntimeOrigin::none(), seat, window, kg, check_in_sig(seat, window, kg))
+}
+
+fn now_window() -> u32 {
+    SiltSeats::window_of(CurrentSlot::<Test>::get())
+}
+
+/// Produce blocks until the current window is `w` (every slot filled).
+fn run_to_window(w: u32) {
+    let window = Params::<Test>::get().check_in_window;
+    let target = S0 + u64::from(w) * window;
+    let mut s = last_slot() + 1;
+    while s <= target {
+        produce_at(s);
+        s += 1;
+    }
+}
+
+/// Produce blocks until the first block of epoch `e` has been produced.
+fn run_to_epoch(e: u64) {
+    let len = Params::<Test>::get().epoch_length;
+    let target = S0 + e * len;
+    let mut s = last_slot() + 1;
+    while s <= target {
+        produce_at(s);
+        s += 1;
+    }
+}
+
+/// Like [`run_to_epoch`], but `seats` check in at every new window on the way.
+fn run_to_epoch_checking(e: u64, seats: &[SeatId]) {
+    let len = Params::<Test>::get().epoch_length;
+    let target = S0 + e * len;
+    let mut s = last_slot() + 1;
+    while s < target {
+        produce_at(s);
+        let w = now_window();
+        for seat in seats {
+            if LastCheckInWindow::<Test>::get(seat).is_none_or(|l| l < w) {
+                assert_ok!(do_check_in(*seat, w));
+            }
+        }
+        s += 1;
+    }
+    produce_at(target);
+}
+
+fn status(seat: SeatId) -> SeatStatus {
+    Seats::<Test>::get(seat).unwrap().status
+}
+
+/// Bond a seat for `who` and run it through probation until it is `Ready`.
+fn bond_and_probate(who: AccountId, tag: &str) -> SeatId {
+    let s = mk_signer(tag);
+    let seat = bond(who, &s);
+    let w0 = now_window();
+    for i in 0..4u32 {
+        if i > 0 {
+            run_to_window(w0 + i);
+        }
+        assert_ok!(do_check_in(seat, w0 + i));
+    }
+    assert!(matches!(status(seat), SeatStatus::Ready { .. }));
+    seat
+}
+
+// ------------------------------------------------------------------ bond
+
+#[test]
+fn bond_holds_exactly_10_silt() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("b1");
+        let free_before = Balances::balance(&50);
+        let seat = bond(50, &s);
+        assert_eq!(Balances::balance_on_hold(&HoldReason::SeatBond.into(), &50), BOND);
+        assert_eq!(Balances::balance(&50), free_before - BOND);
+        assert_eq!(status(seat), SeatStatus::Probation { streak: 0, last_window: None });
+        assert!(events().iter().any(|e| matches!(e, Event::SeatBonded { seat: s2, .. } if *s2 == seat)));
+    });
+}
+
+#[test]
+fn second_seat_same_account_fails() {
+    new_test_ext().execute_with(|| {
+        start();
+        bond(50, &mk_signer("a"));
+        let s2 = mk_signer("b");
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(50), s2.public(), pop(&s2, 50)),
+            Error::<Test>::AlreadyHasSeat
+        );
+    });
+}
+
+#[test]
+fn key_reuse_fails() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("a");
+        bond(50, &s);
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(51), s.public(), pop(&s, 51)),
+            Error::<Test>::KeyInUse
+        );
+    });
+}
+
+#[test]
+fn banned_key_fails() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("a");
+        let seat = bond(50, &s);
+        SiltSeats::slash(seat, EquivocationKind::Block);
+        // The key is banned even though KeyOwner still knows it.
+        assert!(BannedKeys::<Test>::contains_key(s.key_hash()));
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(51), s.public(), pop(&s, 51)),
+            Error::<Test>::KeyBanned
+        );
+    });
+}
+
+#[test]
+fn bad_pop_fails() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("a");
+        // A proof made for another account.
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(50), s.public(), pop(&s, 51)),
+            Error::<Test>::BadProofOfPossession
+        );
+    });
+}
+
+#[test]
+fn wrong_key_length_fails() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("a");
+        let mut k = s.public();
+        k.public.truncate(100);
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(50), k, pop(&s, 50)),
+            Error::<Test>::BadKeyLength
+        );
+        let mut k = s.public();
+        k.scheme = 7;
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(50), k, pop(&s, 50)),
+            Error::<Test>::BadKeyScheme
+        );
+    });
+}
+
+#[test]
+fn insufficient_balance_fails() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("poor");
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(9_999), s.public(), pop(&s, 9_999)),
+            Error::<Test>::InsufficientBalance
+        );
+    });
+}
+
+#[test]
+fn no_unbond_call_exists() {
+    let names = <Call<Test> as GetCallName>::get_call_names();
+    assert!(names.iter().all(|n| !n.contains("unbond") && !n.contains("set_") && !n.contains("sudo")));
+    assert_eq!(names.len(), 7);
+}
+
+// ------------------------------------------------------------------ probation
+
+#[test]
+fn four_consecutive_windows_make_ready() {
+    new_test_ext().execute_with(|| {
+        start();
+        let seat = bond_and_probate(50, "p");
+        assert!(events().iter().any(|e| matches!(e, Event::SeatReady { seat: s } if *s == seat)));
+    });
+}
+
+#[test]
+fn gap_resets_streak() {
+    new_test_ext().execute_with(|| {
+        start();
+        let seat = bond(50, &mk_signer("g"));
+        let w = now_window();
+        assert_ok!(do_check_in(seat, w));
+        run_to_window(w + 1);
+        assert_ok!(do_check_in(seat, w + 1));
+        run_to_window(w + 3); // skip w + 2
+        assert_ok!(do_check_in(seat, w + 3));
+        assert_eq!(status(seat), SeatStatus::Probation { streak: 1, last_window: Some(w + 3) });
+    });
+}
+
+#[test]
+fn one_check_in_per_window() {
+    new_test_ext().execute_with(|| {
+        start();
+        let seat = bond(50, &mk_signer("o"));
+        let w = now_window();
+        assert_ok!(do_check_in(seat, w));
+        assert_err!(do_check_in(seat, w), Error::<Test>::AlreadyCheckedIn);
+        // The next window is allowed early, but only once.
+        assert_ok!(do_check_in(seat, w + 1));
+        assert_err!(do_check_in(seat, w + 1), Error::<Test>::AlreadyCheckedIn);
+    });
+}
+
+#[test]
+fn stale_window_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        let seat = bond(50, &mk_signer("s"));
+        run_to_window(3);
+        assert_err!(do_check_in(seat, 1), Error::<Test>::WrongWindow);
+        assert_err!(do_check_in(seat, 5), Error::<Test>::WrongWindow);
+        let kg = 0;
+        let bad = check_in_sig(seat, 4, kg);
+        assert_err!(
+            SiltSeats::check_in(RuntimeOrigin::none(), seat, 3, kg, bad),
+            Error::<Test>::BadSignature
+        );
+    });
+}
+
+#[test]
+fn check_in_validate_unsigned_tags() {
+    new_test_ext().execute_with(|| {
+        start();
+        let seat = bond(50, &mk_signer("t"));
+        let w = now_window();
+        let call = Call::check_in { seat, window: w, key_gen: 0, signature: check_in_sig(seat, w, 0) };
+        let v = SiltSeats::validate_unsigned(TransactionSource::External, &call).unwrap();
+        assert_eq!(v.priority, CHECK_IN_PRIORITY);
+        assert_eq!(v.provides, vec![("silt/check-in", (seat, w)).encode()]);
+        assert!(v.longevity >= 1 && v.longevity <= 6);
+        let bad = Call::check_in { seat, window: w, key_gen: 0, signature: check_in_sig(seat, w + 1, 0) };
+        assert!(SiltSeats::validate_unsigned(TransactionSource::External, &bad).is_err());
+    });
+}
+
+// ------------------------------------------------------------------ admission
+
+#[test]
+fn cap_is_max_tenth_or_four() {
+    for (e, cap) in [(0, 4), (1, 4), (39, 4), (40, 4), (41, 4), (50, 5), (1_000, 100)] {
+        assert_eq!(SiltSeats::admission_cap(e), cap, "E = {e}");
+    }
+}
+
+#[test]
+fn fifo_order() {
+    ExtBuilder { epoch: 40, ..Default::default() }.build().execute_with(|| {
+        start();
+        let seats: Vec<SeatId> = (0..6).map(|i| bond(50 + i, &mk_signer(&format!("f{i}")))).collect();
+        let w0 = now_window();
+        for k in 0..4u32 {
+            if k > 0 {
+                run_to_window(w0 + k);
+            }
+            // Check in in reverse order on the last window so queue order is reversed.
+            let order: Vec<SeatId> = if k == 3 { seats.iter().rev().copied().collect() } else { seats.clone() };
+            for s in order {
+                assert_ok!(do_check_in(s, w0 + k));
+            }
+        }
+        run_to_epoch_checking(1, &seats);
+        let admitted: Vec<SeatId> = events()
+            .iter()
+            .filter_map(|e| match e { Event::SeatAdmitted { seat, .. } => Some(*seat), _ => None })
+            .collect();
+        // Cap = max(4/10, 4) = 4, in queue (FIFO) order.
+        assert_eq!(admitted, vec![seats[5], seats[4], seats[3], seats[2]]);
+        assert_eq!(EligibleCount::<Test>::get(), 8);
+    });
+}
+
+#[test]
+fn queued_offline_seat_returns_to_probation() {
+    ExtBuilder { epoch: 60, ..Default::default() }.build().execute_with(|| {
+        start();
+        let seat = bond_and_probate(50, "q");
+        // Stay silent for more than 2 windows before the epoch starts.
+        run_to_epoch(1);
+        assert_eq!(status(seat), SeatStatus::Probation { streak: 0, last_window: None });
+        assert!(events().iter().any(|e| matches!(e, Event::SeatReturnedToProbation { .. })));
+    });
+}
+
+#[test]
+fn admissions_span_blocks_at_64() {
+    new_test_ext().execute_with(|| {
+        start();
+        // 100 queued seats, cap 100: two blocks needed.
+        for i in 0..100u32 {
+            let owner = 1_000 + u64::from(i);
+            let seat = NextSeatId::<Test>::get();
+            NextSeatId::<Test>::put(seat + 1);
+            Seats::<Test>::insert(seat, Seat {
+                owner,
+                key_gen: 0,
+                pending_key_gen: None,
+                status: SeatStatus::Ready { queued_at: i },
+                bonded_at: 0,
+                missed_led_slots: 0,
+                missed_vote_sets: 0,
+            });
+            SeatKeys::<Test>::insert(seat, 0, key_of(seat_seed(1)));
+            ReadyQueue::<Test>::insert(i, seat);
+            LastCheckInWindow::<Test>::insert(seat, now_window());
+        }
+        ReadyTail::<Test>::put(100);
+        AdmissionCap::<Test>::put(100);
+        AdmittedThisEpoch::<Test>::put(0);
+        AdmissionsOpen::<Test>::put(true);
+        SiltSeats::process_admissions();
+        assert_eq!(AdmittedThisEpoch::<Test>::get(), 64);
+        SiltSeats::process_admissions();
+        assert_eq!(AdmittedThisEpoch::<Test>::get(), 100);
+        assert_eq!(EligibleCount::<Test>::get(), 104);
+    });
+}
+
+// ------------------------------------------------------------------ leader
+
+#[test]
+fn leader_is_deterministic() {
+    new_test_ext().execute_with(|| {
+        start();
+        let a: Vec<_> = (S0..S0 + 50).map(|s| SiltSeats::slot_leader(s).unwrap().0).collect();
+        let b: Vec<_> = (S0..S0 + 50).map(|s| SiltSeats::slot_leader(s).unwrap().0).collect();
+        assert_eq!(a, b);
+        // All four seats lead something.
+        for seat in 0..4 {
+            assert!(a.contains(&seat));
+        }
+    });
+}
+
+#[test]
+fn leader_uses_parent_state() {
+    ExtBuilder { epoch: 40, ..Default::default() }.build().execute_with(|| {
+        start();
+        let seat = bond_and_probate(50, "lp");
+        // The first block of epoch 1 admits `seat`, but its leader is computed before that.
+        let first = S0 + 40;
+        let mut s = last_slot() + 1;
+        while s < first {
+            produce_at(s);
+            let w = now_window();
+            if LastCheckInWindow::<Test>::get(seat).is_none_or(|l| l < w) {
+                assert_ok!(do_check_in(seat, w));
+            }
+            s += 1;
+        }
+        let leader_before = SiltSeats::slot_leader(first).unwrap().0;
+        assert_ne!(leader_before, seat);
+        produce_at(first); // would panic if the runtime used post-admission state
+        assert!(status(seat).is_active());
+    });
+}
+
+#[test]
+fn seed_from_last_noted() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 10);
+        let c = cert_for(0, 5, &[0, 1, 2, 3]);
+        open_block(S0 + 10);
+        assert_ok!(SiltSeats::note_finality(RuntimeOrigin::none(), c));
+        finish_block();
+        run_to_epoch(1);
+        let noted = LastNoted::<Test>::get().1;
+        assert_eq!(EpochSeeds::<Test>::get(2).unwrap(), SiltSeats::epoch_seed(2, &noted));
+        assert_eq!(EpochSeeds::<Test>::get(1).unwrap(), SiltSeats::epoch_seed(1, &genesis_hash()));
+    });
+}
+
+#[test]
+fn skipped_epoch_seed() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_at(S0 + 1);
+        // Jump to epoch 3 (epochs 1 and 2 had no blocks).
+        let slot = S0 + 3 * 20 + 1;
+        let derived = SiltSeats::seed_for(3);
+        produce_at(slot);
+        assert_eq!(EpochSeeds::<Test>::get(3), Some(derived));
+        assert_eq!(CurrentEpoch::<Test>::get(), 3);
+        // A later block of the same epoch sees the same leaders.
+        assert!(EpochSeeds::<Test>::get(4).is_some());
+        assert_eq!(SiltSeats::seed_for(3), derived);
+    });
+}
+
+fn chi2(counts: &[u64], expected: f64) -> f64 {
+    counts.iter().map(|c| (*c as f64 - expected).powi(2) / expected).sum()
+}
+
+#[test]
+fn distribution_is_uniform() {
+    ExtBuilder { seats: 150, committee: 150, ..Default::default() }.build().execute_with(|| {
+        start();
+        let mut counts = vec![0u64; 150];
+        let slots = 120_000u64;
+        for s in S0..S0 + slots {
+            counts[SiltSeats::slot_leader(s).unwrap().0 as usize] += 1;
+        }
+        let x = chi2(&counts, slots as f64 / 150.0);
+        // 149 degrees of freedom: p = 0.01 at about 191.
+        assert!(x < 191.0, "chi2 = {x}");
+    });
+}
+
+#[test]
+#[should_panic(expected = "block author is not the slot leader")]
+fn wrong_author_block_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        let leader = SiltSeats::slot_leader(S0 + 1).unwrap().0;
+        produce_by(S0 + 1, (leader + 1) % 4, 0);
+    });
+}
+
+#[test]
+#[should_panic(expected = "slot must increase")]
+fn same_slot_twice_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_at(S0);
+    });
+}
+
+// ------------------------------------------------------------------ inactivity
+
+/// Produce blocks over `slots`, skipping the slots led by `skip`.
+fn produce_skipping(slots: std::ops::Range<u64>, skip: SeatId) -> u32 {
+    let mut skipped = 0;
+    for s in slots {
+        if SiltSeats::slot_leader(s).unwrap().0 == skip {
+            skipped += 1;
+            continue;
+        }
+        produce_at(s);
+    }
+    skipped
+}
+
+#[test]
+fn three_missed_led_slots_inactive() {
+    new_test_ext().execute_with(|| {
+        start();
+        let mut s = S0 + 1;
+        let mut missed = 0;
+        while missed < 3 {
+            if SiltSeats::slot_leader(s).unwrap().0 == 2 {
+                missed += 1;
+            } else if missed > 0 || true {
+                produce_at(s);
+            }
+            s += 1;
+        }
+        // The third miss is counted by the next block.
+        while SiltSeats::slot_leader(s).unwrap().0 == 2 {
+            s += 1;
+        }
+        produce_at(s);
+        assert!(matches!(status(2), SeatStatus::Inactive { .. }));
+        assert_eq!(EligibleCount::<Test>::get(), 3);
+        assert!(events().iter().any(|e| matches!(e, Event::SeatInactive { seat: 2, reason: InactiveReason::MissedSlots })));
+    });
+}
+
+#[test]
+fn author_resets_counter() {
+    new_test_ext().execute_with(|| {
+        start();
+        let mut s = S0 + 1;
+        let mut missed = 0;
+        while missed < 2 {
+            if SiltSeats::slot_leader(s).unwrap().0 == 1 {
+                missed += 1;
+            } else {
+                produce_at(s);
+            }
+            s += 1;
+        }
+        while SiltSeats::slot_leader(s).unwrap().0 != 1 {
+            produce_at(s);
+            s += 1;
+        }
+        assert_eq!(Seats::<Test>::get(1).unwrap().missed_led_slots, 2);
+        produce_at(s); // seat 1 authors
+        assert_eq!(Seats::<Test>::get(1).unwrap().missed_led_slots, 0);
+    });
+}
+
+#[test]
+fn skipped_slots_capped_at_64() {
+    ExtBuilder { seats: 200, committee: 4, epoch: 100_000, ..Default::default() }.build().execute_with(|| {
+        start();
+        produce_at(S0 + 500);
+        let total: u32 = (0..200u32).map(|s| u32::from(Seats::<Test>::get(s).unwrap().missed_led_slots)).sum();
+        // Only the last 64 skipped slots count (minus any led by the author itself).
+        assert!(total <= 64 && total >= 60, "total = {total}");
+    });
+}
+
+/// Produce a block at the next slot that notes `cert`.
+fn note(cert: FinalityCertificate) -> DispatchResult {
+    let s = last_slot() + 1;
+    open_block(s);
+    let r = SiltSeats::note_finality(RuntimeOrigin::none(), cert);
+    finish_block();
+    r
+}
+
+/// Finalize the current pending change with all members of the current set except `skip`.
+fn finalize_pending(skip: &[SeatId]) {
+    let (_, at) = PendingChange::<Test>::get().expect("pending");
+    let set = CurrentSetId::<Test>::get();
+    let members: Vec<SeatId> = Committee::<Test>::get(set).unwrap().iter().map(|m| m.0).filter(|m| !skip.contains(m)).collect();
+    let number = (at as u64).max(LastNoted::<Test>::get().0 as u64 + 1) as u32;
+    assert_ok!(note(cert_for(set, number, &members)));
+}
+
+#[test]
+fn missed_vote_sets_two_inactive() {
+    new_test_ext().execute_with(|| {
+        start();
+        // Set 0 = all 4 seats. Seat 3 never signs.
+        run_to_epoch(1);
+        finalize_pending(&[3]); // set 0 noted without 3, enacts set 1
+        assert_eq!(CurrentSetId::<Test>::get(), 1);
+        assert_eq!(Seats::<Test>::get(3).unwrap().missed_vote_sets, 1);
+        run_to_epoch(2);
+        finalize_pending(&[3]);
+        assert_eq!(CurrentSetId::<Test>::get(), 2);
+        assert!(matches!(status(3), SeatStatus::Inactive { .. }));
+        assert_eq!(Seats::<Test>::get(0).unwrap().missed_vote_sets, 0);
+    });
+}
+
+#[test]
+fn stalled_set_punishes_nobody() {
+    new_test_ext().execute_with(|| {
+        start();
+        run_to_epoch(1);
+        // Set 0 never noted a certificate; set 1 is pending. Enact set 1 by a cert of set 1.
+        let (set1, at) = PendingChange::<Test>::get().unwrap();
+        let members: Vec<SeatId> = Committee::<Test>::get(set1).unwrap().iter().map(|m| m.0).collect();
+        assert_ok!(note(cert_for(set1, at, &members)));
+        assert_eq!(CurrentSetId::<Test>::get(), set1);
+        for s in 0..4 {
+            assert_eq!(Seats::<Test>::get(s).unwrap().missed_vote_sets, 0);
+        }
+    });
+}
+
+#[test]
+fn last_eligible_never_inactive() {
+    ExtBuilder { seats: 2, committee: 2, ..Default::default() }.build().execute_with(|| {
+        start();
+        assert!(SiltSeats::deactivate(0, InactiveReason::MissedSlots));
+        assert!(!SiltSeats::deactivate(1, InactiveReason::MissedSlots));
+        assert!(status(1).is_active());
+        assert_eq!(EligibleCount::<Test>::get(), 1);
+    });
+}
+
+#[test]
+fn inactive_check_in_requeues() {
+    new_test_ext().execute_with(|| {
+        start();
+        assert!(SiltSeats::deactivate(2, InactiveReason::MissedVotes));
+        assert_ok!(do_check_in(2, now_window()));
+        assert!(matches!(status(2), SeatStatus::Ready { .. }));
+        run_to_epoch_checking(1, &[2]);
+        assert!(status(2).is_active());
+    });
+}
+
+// ------------------------------------------------------------------ committee
+
+#[test]
+fn draw_size_min_committee_eligible() {
+    ExtBuilder { seats: 3, committee: 4, ..Default::default() }.build().execute_with(|| {
+        assert_eq!(Committee::<Test>::get(0).unwrap().len(), 3);
+    });
+    ExtBuilder { seats: 10, committee: 4, ..Default::default() }.build().execute_with(|| {
+        let c = Committee::<Test>::get(0).unwrap();
+        assert_eq!(c.len(), 4);
+        let mut sorted = c.clone().into_inner();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted.len(), 4);
+        assert_eq!(sorted, c.into_inner());
+    });
+}
+
+#[test]
+fn draw_is_uniform() {
+    ExtBuilder { seats: 150, committee: 16, ..Default::default() }.build().execute_with(|| {
+        let mut counts = vec![0u64; 150];
+        let draws = 2_000u64;
+        for i in 0..draws {
+            let seed = sp_io::hashing::blake2_256(&i.encode());
+            for (s, _) in SiltSeats::draw_committee(150, &seed) {
+                counts[s as usize] += 1;
+            }
+        }
+        let x = chi2(&counts, (draws * 16) as f64 / 150.0);
+        assert!(x < 191.0, "chi2 = {x}");
+    });
+}
+
+#[test]
+fn no_redraw_while_pending() {
+    new_test_ext().execute_with(|| {
+        start();
+        run_to_epoch(1);
+        assert_eq!(PendingChange::<Test>::get().unwrap().0, 1);
+        run_to_epoch(2);
+        assert_eq!(PendingChange::<Test>::get().unwrap().0, 1);
+        assert!(Committee::<Test>::get(2).is_none());
+    });
+}
+
+#[test]
+fn threshold_values() {
+    assert_eq!([1, 4, 16, 150].map(threshold), [1, 3, 11, 101]);
+}
+
+#[test]
+fn committee_log_in_header() {
+    new_test_ext().execute_with(|| {
+        start();
+        run_to_epoch(1);
+        let digest = System::digest();
+        let log = sp_silt_consensus::find_consensus_log(digest.logs()).unwrap();
+        let members = SiltSeats::committee(1).unwrap();
+        assert_eq!(log, sp_silt_consensus::ConsensusLog::ScheduledChange {
+            set_id: 1,
+            committee_root: sp_silt_consensus::committee_root(&members),
+            size: 4
+        });
+    });
+}
+
+// ------------------------------------------------------------------ note_finality
+
+#[test]
+fn valid_cert_101_of_150() {
+    ExtBuilder { seats: 150, committee: 150, ..Default::default() }.build().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 5);
+        let signers: Vec<SeatId> = (0..101).collect();
+        assert_ok!(note(cert_for(0, 3, &signers)));
+        assert_eq!(LastNoted::<Test>::get().0, 3);
+        let signers: Vec<SeatId> = (0..100).collect();
+        assert_err!(note_open(cert_for(0, 4, &signers)), Error::<Test>::CertBelowThreshold);
+    });
+}
+
+/// Dispatch in a fresh open block without finishing it (for `assert_err!`).
+fn note_open(cert: FinalityCertificate) -> DispatchResult {
+    SiltSeats::note_finality(RuntimeOrigin::none(), cert)
+}
+
+#[test]
+fn duplicate_signer_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 5);
+        let mut c = cert_for(0, 3, &[0, 1, 2]);
+        c.precommits.push(c.precommits[0].clone());
+        assert_err!(note_open(c), Error::<Test>::CertDuplicateSigner);
+    });
+}
+
+#[test]
+fn non_member_rejected() {
+    ExtBuilder { seats: 6, committee: 4, ..Default::default() }.build().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 5);
+        let members: Vec<SeatId> = Committee::<Test>::get(0).unwrap().iter().map(|m| m.0).collect();
+        let outsider = (0..6).find(|s| !members.contains(s)).unwrap();
+        let mut c = cert_for(0, 3, &members);
+        c.precommits.push(precommit(outsider, 0, 0, 1, System::block_hash(3u64), 3));
+        assert_err!(note_open(c), Error::<Test>::CertNonMember);
+    });
+}
+
+#[test]
+fn descendant_precommits_count() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 6);
+        let mut c = cert_for(0, 3, &[0, 1]);
+        c.precommits.push(precommit(2, 0, 0, 1, System::block_hash(4u64), 4));
+        assert_ok!(note(c));
+    });
+}
+
+#[test]
+fn other_fork_precommits_ignored() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 6);
+        let mut c = cert_for(0, 3, &[0, 1]);
+        c.precommits.push(precommit(2, 0, 0, 1, H256::repeat_byte(9), 4));
+        assert_err!(note_open(c.clone()), Error::<Test>::CertBelowThreshold);
+        c.precommits.push(precommit(3, 0, 0, 1, System::block_hash(3u64), 3));
+        assert_ok!(note(c));
+    });
+}
+
+#[test]
+fn wrong_set_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 6);
+        let mut c = cert_for(0, 3, &[0, 1, 2]);
+        c.set_id = 5;
+        assert_err!(note_open(c), Error::<Test>::CertWrongSet);
+    });
+}
+
+#[test]
+fn new_set_cert_enacts_pending() {
+    new_test_ext().execute_with(|| {
+        start();
+        run_to_epoch(1);
+        let (set1, at) = PendingChange::<Test>::get().unwrap();
+        let members: Vec<SeatId> = Committee::<Test>::get(set1).unwrap().iter().map(|m| m.0).collect();
+        // A set-1 certificate below the change block is not accepted.
+        let below = cert_for(set1, at - 1, &members);
+        assert_err!(note_open(below), Error::<Test>::CertWrongSet);
+        assert_ok!(note(cert_for(set1, at, &members)));
+        assert_eq!(CurrentSetId::<Test>::get(), set1);
+        assert!(PendingChange::<Test>::get().is_none());
+    });
+}
+
+#[test]
+fn too_old_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 6);
+        assert_ok!(note(cert_for(0, 4, &[0, 1, 2])));
+        assert_err!(note_open(cert_for(0, 3, &[0, 1, 2])), Error::<Test>::CertNotNewer);
+        // Not an ancestor: the current block itself.
+        let n = System::block_number() as u32;
+        let mut c = cert_for(0, n - 1, &[0, 1, 2]);
+        c.target_number = n + 1;
+        assert_err!(note_open(c), Error::<Test>::CertNotAncestor);
+    });
+}
+
+#[test]
+fn participation_bits() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 6);
+        assert_ok!(note(cert_for(0, 3, &[0, 1, 2])));
+        assert_eq!(SetParticipation::<Test>::get(0).unwrap().into_inner(), vec![0b0111]);
+        assert_ok!(note(cert_for(0, 4, &[1, 2, 3])));
+        assert_eq!(SetParticipation::<Test>::get(0).unwrap().into_inner(), vec![0b1111]);
+        assert_eq!(SetCertCount::<Test>::get(0), 2);
+    });
+}
+
+#[test]
+fn create_inherent_skips_invalid() {
+    use frame_support::inherent::ProvideInherent;
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 6);
+        let mut data = sp_inherents::InherentData::new();
+        data.put_data(sp_silt_consensus::INHERENT_IDENTIFIER, &cert_for(0, 3, &[0])).unwrap();
+        assert!(SiltSeats::create_inherent(&data).is_none());
+        let mut data = sp_inherents::InherentData::new();
+        data.put_data(sp_silt_consensus::INHERENT_IDENTIFIER, &cert_for(0, 3, &[0, 1, 2])).unwrap();
+        assert!(SiltSeats::create_inherent(&data).is_some());
+    });
+}
+
+// ------------------------------------------------------------------ equivocation
+
+fn sealed(seat: SeatId, kg: u16, slot: u64, extra: u8) -> Header {
+    let mut h = Header::new(
+        7,
+        H256::repeat_byte(extra),
+        H256::zero(),
+        parent_hash(),
+        Digest::default(),
+    );
+    h.digest_mut().push(SiltPreDigest { slot, seat, key_gen: kg }.to_digest_item());
+    let sig = signer(seat, kg).sign(
+        context::SEAL,
+        &sp_silt_consensus::seal_payload(&genesis_hash(), &h.hash()),
+    );
+    h.digest_mut().push(sp_silt_consensus::seal_item(&sig));
+    h
+}
+
+fn block_proof(seat: SeatId, kg: u16) -> BlockEquivocationProof<Header> {
+    BlockEquivocationProof { slot: 77, seat, key_gen: kg, first: sealed(seat, kg, 77, 1), second: sealed(seat, kg, 77, 2) }
+}
+
+fn total_issuance() -> u64 {
+    Balances::total_issuance()
+}
+
+#[test]
+fn block_equivocation_burns_bond() {
+    new_test_ext().execute_with(|| {
+        start();
+        let before = total_issuance();
+        let reporter_before = Balances::balance(&100);
+        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(1, 0))));
+        assert_eq!(total_issuance(), before - BOND);
+        assert_eq!(BURNED.with(|b| *b.borrow()), BOND);
+        assert!(matches!(status(1), SeatStatus::Slashed { .. }));
+        assert_eq!(EligibleCount::<Test>::get(), 3);
+        assert!(SeatOf::<Test>::get(2).is_none());
+        assert_eq!(Balances::balance_on_hold(&HoldReason::SeatBond.into(), &2), 0);
+        assert_eq!(Balances::balance(&100), reporter_before);
+        // It never leads again.
+        for s in S0..S0 + 200 {
+            assert_ne!(SiltSeats::slot_leader(s).unwrap().0, 1);
+        }
+    });
+}
+
+fn vote_proof(seat: SeatId, set: u64, round: u64) -> VoteEquivocationProof {
+    let sign = |m: VoteMessage, r: u64| {
+        signer(seat, 0).sign(context::FINALITY_VOTE, &sp_silt_consensus::vote_payload(&genesis_hash(), set, r, &m))
+    };
+    let a = VoteMessage::Precommit(H256::repeat_byte(1), 5);
+    let b = VoteMessage::Precommit(H256::repeat_byte(2), 5);
+    VoteEquivocationProof { set_id: set, round, seat, first: (a, sign(a, round)), second: (b, sign(b, round)) }
+}
+
+#[test]
+fn vote_equivocation_burns_bond() {
+    new_test_ext().execute_with(|| {
+        start();
+        let before = total_issuance();
+        assert_ok!(SiltSeats::report_vote_equivocation(RuntimeOrigin::none(), Box::new(vote_proof(2, 0, 4))));
+        assert_eq!(total_issuance(), before - BOND);
+        assert!(matches!(status(2), SeatStatus::Slashed { .. }));
+        assert!(events().iter().any(|e| matches!(e, Event::SeatSlashed { seat: 2, kind: EquivocationKind::Vote, .. })));
+    });
+}
+
+#[test]
+fn same_header_twice_not_equivocation() {
+    new_test_ext().execute_with(|| {
+        start();
+        let h = sealed(1, 0, 77, 1);
+        let p = BlockEquivocationProof { slot: 77, seat: 1, key_gen: 0, first: h.clone(), second: h };
+        assert_err!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(p)), Error::<Test>::InvalidProof);
+    });
+}
+
+#[test]
+fn different_rounds_not_equivocation() {
+    new_test_ext().execute_with(|| {
+        start();
+        let mut p = vote_proof(2, 0, 4);
+        let other = vote_proof(2, 0, 5);
+        p.second = other.second; // signed for round 5
+        assert_err!(SiltSeats::report_vote_equivocation(RuntimeOrigin::none(), Box::new(p)), Error::<Test>::InvalidProof);
+    });
+}
+
+#[test]
+fn report_after_slash_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(1, 0))));
+        assert_err!(
+            SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(1, 0))),
+            Error::<Test>::AlreadySlashed
+        );
+        assert!(SiltSeats::validate_unsigned(TransactionSource::External, &Call::report_vote_equivocation { proof: Box::new(vote_proof(1, 0, 1)) }).is_err());
+    });
+}
+
+#[test]
+fn equivocation_report_tags() {
+    new_test_ext().execute_with(|| {
+        start();
+        let v = SiltSeats::validate_unsigned(TransactionSource::External, &Call::report_block_equivocation { proof: Box::new(block_proof(1, 0)) }).unwrap();
+        assert_eq!(v.provides, vec![("silt/equivocation", 1u32).encode()]);
+        assert_eq!(v.longevity, 64);
+    });
+}
+
+#[test]
+fn old_key_gen_proof_works() {
+    new_test_ext().execute_with(|| {
+        start();
+        // Seat 0 (owner 1) rotates; the old generation still proves equivocation.
+        let s = mk_signer("rot0");
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s.public(), pop(&s, 1)));
+        remember_seed(0, 1, *seed_of(&s));
+        run_to_epoch(1);
+        assert_eq!(Seats::<Test>::get(0).unwrap().key_gen, 1);
+        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(0, 0))));
+        assert!(BannedKeys::<Test>::contains_key(s.key_hash()));
+    });
+}
+
+#[test]
+fn no_reporter_reward() {
+    new_test_ext().execute_with(|| {
+        start();
+        let issuance = total_issuance();
+        let others: Vec<u64> = (1..=300).map(|a| Balances::balance(&a)).collect();
+        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(3, 0))));
+        let after: Vec<u64> = (1..=300).map(|a| Balances::balance(&a)).collect();
+        assert_eq!(others, after); // free balances unchanged (the bond was held)
+        assert_eq!(total_issuance(), issuance - BOND);
+    });
+}
+
+#[test]
+fn slashed_account_can_rebond_with_new_key() {
+    new_test_ext().execute_with(|| {
+        start();
+        assert_ok!(SiltSeats::report_block_equivocation(RuntimeOrigin::none(), Box::new(block_proof(0, 0))));
+        let old = signer(0, 0);
+        assert_err!(
+            SiltSeats::bond_seat(RuntimeOrigin::signed(1), old.public(), pop(&old, 1)),
+            Error::<Test>::KeyBanned
+        );
+        let s = mk_signer("new-key");
+        let seat = bond(1, &s);
+        assert_eq!(seat, 4);
+        assert_eq!(Balances::balance_on_hold(&HoldReason::SeatBond.into(), &1), BOND);
+    });
+}
+
+// ------------------------------------------------------------------ emergency
+
+fn redraw_msg() -> (EmergencyRedraw, Signature) {
+    let (num, hash, _) = LastNoted::<Test>::get();
+    let nonce = EmergencyNonce::<Test>::get();
+    let msg = EmergencyRedraw { nonce, finalized_number: num, finalized_hash: hash };
+    let sig = emergency_signer().sign(
+        context::EMERGENCY_REDRAW,
+        &sp_silt_consensus::emergency_payload(&genesis_hash(), nonce, num, &hash),
+    );
+    (msg, sig)
+}
+
+fn redraw() -> DispatchResult {
+    let (msg, sig) = redraw_msg();
+    SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg, sig)
+}
+
+#[test]
+fn rejected_before_stall() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 49);
+        assert_err!(redraw(), Error::<Test>::NotStalled);
+    });
+}
+
+#[test]
+fn accepted_after_stall() {
+    ExtBuilder { seats: 6, committee: 4, epoch: 1_000, ..Default::default() }.build().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 51);
+        assert_ok!(redraw());
+        let (set, enact_at, _) = PendingForced::<Test>::get().unwrap();
+        assert_eq!(set, 1);
+        assert_eq!(enact_at, System::block_number() as u32 + FORCED_CHANGE_DELAY);
+        let log = sp_silt_consensus::find_consensus_log(System::digest().logs()).unwrap();
+        assert!(matches!(log, sp_silt_consensus::ConsensusLog::ForcedChange { set_id: 1, .. }));
+        produce_range(S0 + 51, S0 + 61);
+        assert_eq!(CurrentSetId::<Test>::get(), 1);
+        assert!(PendingForced::<Test>::get().is_none());
+        assert_eq!(LastForced::<Test>::get().unwrap().0, 1);
+    });
+}
+
+#[test]
+fn bad_nonce_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 51);
+        let (mut msg, sig) = redraw_msg();
+        msg.nonce = 3;
+        assert_err!(SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg, sig), Error::<Test>::BadNonce);
+        let (msg, _) = redraw_msg();
+        let wrong = new_signer("not-emergency").sign(context::EMERGENCY_REDRAW, b"x");
+        assert_err!(SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg, wrong), Error::<Test>::BadEmergencySignature);
+    });
+}
+
+#[test]
+fn replay_rejected() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 51);
+        let (msg, sig) = redraw_msg();
+        assert_ok!(SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg.clone(), sig.clone()));
+        let r = SiltSeats::emergency_redraw(RuntimeOrigin::none(), msg, sig);
+        assert!(r == Err(Error::<Test>::BadNonce.into()) || r == Err(Error::<Test>::NotStalled.into()));
+    });
+}
+
+#[test]
+fn second_redraw_needs_new_stall() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 51);
+        assert_ok!(redraw());
+        produce_range(S0 + 51, S0 + 90);
+        assert_err!(redraw(), Error::<Test>::NotStalled);
+        produce_range(S0 + 90, S0 + 102);
+        assert_ok!(redraw());
+        assert_eq!(EmergencyNonce::<Test>::get(), 2);
+    });
+}
+
+#[test]
+fn committee_only_recent_producers() {
+    ExtBuilder { seats: 8, committee: 8, epoch: 1_000, recent: 20, ..Default::default() }.build().execute_with(|| {
+        start();
+        // Seats 5, 6 and 7 stop producing: their slots are empty from here on. Keep the
+        // stall short of making them inactive by resetting their counters.
+        let mut s = S0 + 1;
+        while s < S0 + 60 {
+            let l = SiltSeats::slot_leader(s).unwrap().0;
+            if l < 5 {
+                produce_at(s);
+            }
+            for x in 5..8 {
+                Seats::<Test>::mutate(x, |seat| seat.as_mut().unwrap().missed_led_slots = 0);
+            }
+            s += 1;
+        }
+        assert_ok!(redraw());
+        let (set, _, _) = PendingForced::<Test>::get().unwrap();
+        let members: Vec<SeatId> = Committee::<Test>::get(set).unwrap().iter().map(|m| m.0).collect();
+        assert!(!members.is_empty());
+        for m in &members {
+            assert!(*m < 5, "member {m} did not produce recently");
+        }
+    });
+}
+
+#[test]
+fn no_other_effect() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 51);
+        let before: std::collections::BTreeMap<Vec<u8>, Vec<u8>> = storage_snapshot();
+        let issuance = total_issuance();
+        open_block(S0 + 51);
+        let before_call = storage_snapshot();
+        assert_ok!(redraw());
+        let after = storage_snapshot();
+        finish_block();
+        let _ = before;
+        assert_eq!(total_issuance(), issuance + 0);
+        let changed: Vec<Vec<u8>> = after
+            .iter()
+            .filter(|(k, v)| before_call.get(*k) != Some(*v))
+            .map(|(k, _)| k.clone())
+            .chain(before_call.keys().filter(|k| !after.contains_key(*k)).cloned())
+            .collect();
+        let allowed = [
+            storage_prefix(b"Committee"),
+            storage_prefix(b"PendingForced"),
+            storage_prefix(b"PendingChange"),
+            storage_prefix(b"EmergencyNonce"),
+            storage_prefix(b"LastEmergencySlot"),
+        ];
+        let system = sp_io::hashing::twox_128(b"System");
+        for k in changed {
+            if k.starts_with(&system) {
+                continue; // events, digest (the consensus log)
+            }
+            assert!(allowed.iter().any(|p| k.starts_with(p)), "unexpected change at {}", hex(&k));
+        }
+    });
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn storage_prefix(item: &[u8]) -> Vec<u8> {
+    let mut p = sp_io::hashing::twox_128(b"SiltSeats").to_vec();
+    p.extend_from_slice(&sp_io::hashing::twox_128(item));
+    p
+}
+
+fn storage_snapshot() -> std::collections::BTreeMap<Vec<u8>, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut key = Vec::new();
+    while let Some(next) = sp_io::storage::next_key(&key) {
+        if let Some(v) = sp_io::storage::get(&next) {
+            out.insert(next.clone(), v.to_vec());
+        }
+        key = next;
+    }
+    out
+}
+
+// ------------------------------------------------------------------ rewards
+
+fn route(amount: u64) {
+    RewardSink::<Test>::on_unbalanced(Balances::issue(amount));
+}
+
+fn pot() -> u64 {
+    Balances::balance(&SiltSeats::pot_account())
+}
+
+fn conserved() -> bool {
+    TotalRouted::<Test>::get() == TotalPaid::<Test>::get() + pot() - ED
+}
+
+#[test]
+fn split_equal_among_seen() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 19);
+        route(4_000);
+        let before: Vec<u64> = (1..=4).map(|a| Balances::balance(&a)).collect();
+        run_to_epoch(1);
+        let after: Vec<u64> = (1..=4).map(|a| Balances::balance(&a)).collect();
+        for i in 0..4 {
+            assert_eq!(after[i] - before[i], 1_000, "seat {i}");
+        }
+        assert!(conserved());
+    });
+}
+
+#[test]
+fn fees_go_to_pot() {
+    new_test_ext().execute_with(|| {
+        start();
+        let issuance = total_issuance();
+        route(123);
+        assert_eq!(EpochPot::<Test>::get(0), 123);
+        assert_eq!(pot(), ED + 123);
+        assert_eq!(total_issuance(), issuance + 123);
+    });
+}
+
+#[test]
+fn dust_carries_forward() {
+    ExtBuilder { seats: 3, committee: 3, ..Default::default() }.build().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 19);
+        route(1_001);
+        run_to_epoch(1);
+        // 1,001 / 3 = 333, dust 2.
+        assert!(events().iter().any(|e| matches!(e, Event::EpochRewarded { epoch: 0, seats: 3, per_seat: 333, dust: 2 })));
+        assert_eq!(EpochPot::<Test>::get(1), 2);
+        assert!(conserved());
+    });
+}
+
+#[test]
+fn zero_active_rolls_pot() {
+    new_test_ext().execute_with(|| {
+        start();
+        // Clear the active list of epoch 0 by hand (nobody seen).
+        let _ = EpochActive::<Test>::clear_prefix(0, 100, None);
+        EpochActiveCount::<Test>::remove(0);
+        for s in 0..4 {
+            LastSeenEpoch::<Test>::remove(s);
+        }
+        route(500);
+        SiltSeats::queue_payout(0, 1);
+        CurrentEpoch::<Test>::put(1);
+        SiltSeats::process_payouts();
+        assert_eq!(EpochPot::<Test>::get(1), 500);
+        assert!(conserved());
+    });
+}
+
+#[test]
+fn slashed_skipped() {
+    new_test_ext().execute_with(|| {
+        start();
+        produce_range(S0 + 1, S0 + 19);
+        route(4_000);
+        SiltSeats::slash(1, EquivocationKind::Block);
+        let b2 = Balances::balance(&2);
+        run_to_epoch(1);
+        assert_eq!(Balances::balance(&2), b2);
+        assert!(EpochPot::<Test>::get(2) >= 1_000 || EpochPot::<Test>::get(1) >= 1_000);
+        assert!(conserved());
+    });
+}
+
+#[test]
+fn batched_payout_256() {
+    ExtBuilder { seats: 300, committee: 4, epoch: 20, ..Default::default() }.build().execute_with(|| {
+        start();
+        for s in 0..300 {
+            SiltSeats::mark_seen(s, 0);
+        }
+        route(300_000);
+        run_to_epoch(1);
+        // First block of epoch 1 pays 256; the next pays the rest.
+        assert!(PayoutCursor::<Test>::get().is_some_and(|(e, idx, _)| e == 0 && idx == 256));
+        produce_at(last_slot() + 1);
+        assert!(PayoutCursor::<Test>::get().is_none());
+        assert_eq!(TotalPaid::<Test>::get(), 300_000);
+        assert!(conserved());
+    });
+}
+
+#[test]
+fn conservation_invariant() {
+    use proptest::prelude::*;
+    let mut runner = proptest::test_runner::TestRunner::new(proptest::test_runner::Config {
+        cases: 12,
+        ..Default::default()
+    });
+    runner
+        .run(&proptest::collection::vec((0u8..4, 0u64..10_000, 1u64..4), 20..80), |ops| {
+            new_test_ext().execute_with(|| {
+                start();
+                for (op, amount, gap) in ops {
+                    match op {
+                        0 | 1 => {
+                            let s = last_slot() + gap;
+                            produce_at(s);
+                        }
+                        2 => route(amount),
+                        _ => {
+                            let seat = (amount % 4) as u32;
+                            if EligibleCount::<Test>::get() > 1 {
+                                SiltSeats::slash(seat, EquivocationKind::Vote);
+                            }
+                        }
+                    }
+                    prop_assert!(conserved());
+                }
+                Ok(())
+            })
+        })
+        .unwrap();
+}
+
+// ------------------------------------------------------------------ keys
+
+#[test]
+fn rotation_next_epoch() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("r1");
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s.public(), pop(&s, 1)));
+        remember_seed(0, 1, *seed_of(&s));
+        assert_eq!(Seats::<Test>::get(0).unwrap().key_gen, 0);
+        assert_eq!(Seats::<Test>::get(0).unwrap().pending_key_gen, Some((1, 1)));
+        run_to_epoch(1);
+        assert_eq!(Seats::<Test>::get(0).unwrap().key_gen, 1);
+        // Blocks keep flowing with the new key generation.
+        produce_range(last_slot() + 1, last_slot() + 20);
+    });
+}
+
+#[test]
+fn rotation_cooldown() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("c1");
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s.public(), pop(&s, 1)));
+        let s2 = mk_signer("c2");
+        assert_err!(
+            SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s2.public(), pop(&s2, 1)),
+            Error::<Test>::RotationPending
+        );
+        remember_seed(0, 1, *seed_of(&s));
+        run_to_epoch(1);
+        assert_err!(
+            SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s2.public(), pop(&s2, 1)),
+            Error::<Test>::RotationCooldown
+        );
+        run_to_epoch(2);
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s2.public(), pop(&s2, 1)));
+    });
+}
+
+#[test]
+fn committee_keeps_drawn_key_gen() {
+    new_test_ext().execute_with(|| {
+        start();
+        let s = mk_signer("k1");
+        assert_ok!(SiltSeats::rotate_seat_key(RuntimeOrigin::signed(1), s.public(), pop(&s, 1)));
+        remember_seed(0, 1, *seed_of(&s));
+        // Set 0 was drawn with generation 0.
+        run_to_epoch(1);
+        let c0 = Committee::<Test>::get(0).unwrap();
+        assert!(c0.contains(&(0, 0)));
+        let keyed = SiltSeats::committee(0).unwrap();
+        assert_eq!(keyed.iter().find(|m| m.0 == 0).unwrap().2, signer(0, 0).public());
+        // Set 1 (drawn at the start of epoch 1, after the rotation) uses generation 1.
+        assert!(Committee::<Test>::get(1).unwrap().contains(&(0, 1)));
+    });
+}
+
+#[test]
+fn timestamp_must_match_slot() {
+    use frame_support::traits::OnTimestampSet;
+    new_test_ext().execute_with(|| {
+        open_block(S0);
+        SiltSeats::on_timestamp_set(S0 * SLOT_MS + 5);
+        let r = std::panic::catch_unwind(|| SiltSeats::on_timestamp_set((S0 + 1) * SLOT_MS));
+        assert!(r.is_err());
+    });
+}
