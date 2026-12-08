@@ -604,5 +604,4 @@ mod tests {
             assert_eq!(SubtensorModule::get_coldkey_balance(&cold), before);
         });
     }
-
 }
