@@ -68,7 +68,7 @@ fn shared_null_epoch_matches_reference_for_every_mechanism_count_and_population(
                         scrambled_row(len, u16::from(mechanism)),
                     );
                 }
-                let outcome = assert_equivalent(netuid, 1_000_000_007, 600_000_011, 400_000_003);
+                let outcome = assert_equivalent(netuid, 1_000_000_007, 1_000_000_014);
                 assert_eq!(outcome.emissions.len(), usize::from(n));
                 assert_eq!(paid(&outcome), (1_000_000_007, 1_000_000_014));
                 for mechanism in 0..mechanisms {
@@ -104,7 +104,7 @@ fn shared_null_epoch_matches_reference_for_empty_and_masked_rows() {
         // Rows of other UIDs must not count.
         Weights::<Test>::insert(mechanism_index(netuid, 0), 38, row(&[1, 2, 3]));
 
-        let outcome = assert_equivalent(netuid, 6_000_007, 3_000_001, 999_983);
+        let outcome = assert_equivalent(netuid, 6_000_007, 3_999_984);
         for mechanism in 0..5 {
             assert!(!paid_by_weights(&outcome, mechanism), "{mechanism}");
         }
@@ -149,7 +149,7 @@ fn shared_null_epoch_matches_reference_for_stake_shapes() {
                         );
                     }
                 }
-                let outcome = assert_equivalent(netuid, 70_001, 20_003, 10_007);
+                let outcome = assert_equivalent(netuid, 70_001, 30_010);
                 let permits = &outcome.storage.validator_permit;
                 assert_eq!(
                     permits.iter().position(|permit| *permit),
@@ -198,7 +198,7 @@ fn shared_null_epoch_matches_reference_for_inactive_validators() {
         BlockAtRegistration::<Test>::insert(netuid, 1, 0);
         BlockAtRegistration::<Test>::insert(netuid, 2, 0);
 
-        let outcome = assert_equivalent(netuid, 10_000, 5_000, 2_500);
+        let outcome = assert_equivalent(netuid, 10_000, 7_500);
         // A UID is active when it is active on at least one mechanism.
         let active = &outcome.storage.active;
         assert!(active[3] && active[0] && active[4]);
@@ -288,7 +288,7 @@ fn shared_null_epoch_matches_reference_for_delegated_mechanism_weight_setters() 
             }
         }
         System::set_block_number(60);
-        let outcome = assert_equivalent(netuid, 1_000_000, 400_000, 100_000);
+        let outcome = assert_equivalent(netuid, 1_000_000, 500_000);
         for mechanism in 0..15 {
             assert!(paid_by_weights(&outcome, mechanism), "{mechanism}");
         }
@@ -376,7 +376,7 @@ fn shared_null_epoch_matches_reference_with_commit_reveal() {
         SubtensorModule::replace_neuron(netuid, 9, &U256::from(500_009), 45);
         System::set_block_number(50);
         SubnetEpochIndex::<Test>::insert(netuid, epoch + 1);
-        assert_equivalent(netuid, 9_000_000, 600_000, 400_000);
+        assert_equivalent(netuid, 9_000_000, 1_000_000);
 
         // The delegate reveals on mechanism 1: the row changes and the commit is gone.
         assert_ok!(SubtensorModule::reveal_mechanism_weights_for(
@@ -393,12 +393,12 @@ fn shared_null_epoch_matches_reference_with_commit_reveal() {
             Weights::<Test>::get(mechanism_index(netuid, 1), 0),
             vec![(2, 9), (3, 8), (4, 7)]
         );
-        let outcome = assert_equivalent(netuid, 9_000_000, 600_000, 400_000);
+        let outcome = assert_equivalent(netuid, 9_000_000, 1_000_000);
         assert_eq!(paid(&outcome), (9_000_000, 1_000_000));
 
         // Later epochs: the remaining commits expire.
         SubnetEpochIndex::<Test>::insert(netuid, epoch + 5);
-        assert_equivalent(netuid, 9_000_000, 600_000, 400_000);
+        assert_equivalent(netuid, 9_000_000, 1_000_000);
     });
 }
 
@@ -450,7 +450,7 @@ fn shared_null_epoch_matches_reference_for_oversized_legacy_rows() {
         Weights::<Test>::insert(mechanism_index(netuid, 5), 0, oversized);
         SubtensorModule::set_last_update_for_uid(mechanism_index(netuid, 5), 0, 1);
 
-        let outcome = assert_equivalent(netuid, 123_456_789, 55_555, 44_444);
+        let outcome = assert_equivalent(netuid, 123_456_789, 99_999);
         for mechanism in [0u8, 1, 3, 5, 15] {
             assert!(paid_by_weights(&outcome, mechanism), "{mechanism}");
         }
@@ -502,7 +502,7 @@ fn shared_null_epoch_matches_reference_for_emission_splits_and_extreme_budgets()
                             vec![(1, u16::MAX), (2, 1), (3, 30_000 + u16::from(mechanism))],
                         );
                     }
-                    assert_equivalent(netuid, miner, local, root);
+                    assert_equivalent(netuid, miner, local.saturating_add(root));
                 });
             }
         }
@@ -528,7 +528,7 @@ fn shared_null_epoch_matches_reference_when_sums_reach_the_largest_balance() {
             }
             // Every pool holds the largest balance: the dividend budget of each mechanism,
             // the dividends of UID 3 and its miner payout plus dividends all reach the cap.
-            let outcome = assert_equivalent(netuid, u64::MAX, u64::MAX, u64::MAX);
+            let outcome = assert_equivalent(netuid, u64::MAX, u64::MAX);
             let (_, miner, validator) = outcome
                 .emissions
                 .iter()
@@ -565,7 +565,7 @@ fn shared_null_epoch_matches_reference_for_owner_self_weight_and_stake_threshold
                         vec![(6, 50), (1, 10 + u16::from(mechanism))],
                     );
                 }
-                let outcome = assert_equivalent(netuid, 50_000, 20_000, 10_000);
+                let outcome = assert_equivalent(netuid, 50_000, 30_000);
                 let self_weight = outcome.storage.incentive[0][6] != PerU16::zero();
                 assert_eq!(self_weight, owner == Some(6));
             });
@@ -638,7 +638,7 @@ fn shared_null_epoch_matches_reference_for_inconsistent_storage() {
                 SubtensorModule::set_commit_reveal_weights_enabled(netuid, commit_reveal);
                 corrupt(netuid);
                 println!("{name}, commit reveal {commit_reveal}");
-                assert_equivalent(netuid, 1_000, 500, 250);
+                assert_equivalent(netuid, 1_000, 750);
             });
         }
     }
@@ -665,7 +665,7 @@ fn shared_null_epoch_matches_reference_above_the_storage_index_range() {
                     vec![(1, 5), (2, 6)],
                 );
             }
-            let outcome = assert_equivalent(netuid, 1_000, 500, 250);
+            let outcome = assert_equivalent(netuid, 1_000, 750);
             // At the largest netuid, every mechanism has the same saturated storage index.
             if u16::from(netuid) < u16::MAX {
                 // A row counts only where the update vector holds the validator's block.
@@ -694,7 +694,7 @@ fn shared_null_epoch_matches_reference_with_voting_power_tracking() {
             VotingPower::<Test>::insert(netuid, hotkey(7), 3_000u64);
             VotingPower::<Test>::insert(netuid, U256::from(5), 40u64);
             TotalVotingPower::<Test>::insert(netuid, 3_640u64);
-            let outcome = assert_equivalent(netuid, 1_000, 500, 250);
+            let outcome = assert_equivalent(netuid, 1_000, 750);
             let holders: Vec<U256> = outcome
                 .storage
                 .voting_power
@@ -756,7 +756,6 @@ fn yuma_epoch_still_runs_the_per_mechanism_path() {
                 netuid,
                 budgets.0.into(),
                 budgets.1.into(),
-                budgets.2.into(),
             )
         });
         let entry_point = outcome_of(netuid, || {
@@ -764,7 +763,6 @@ fn yuma_epoch_still_runs_the_per_mechanism_path() {
                 netuid,
                 budgets.0.into(),
                 budgets.1.into(),
-                budgets.2.into(),
             )
         });
         assert_eq!(entry_point, per_mechanism);
@@ -845,13 +843,12 @@ fn shared_null_epoch_matches_reference_across_consecutive_epochs() {
                 rng.range(0, 3_000_000_000),
                 rng.range(0, 1_000_000_000),
             );
-            assert_equivalent(netuid, budgets.0, budgets.1, budgets.2);
+            assert_equivalent(netuid, budgets.0, budgets.1.saturating_add(budgets.2));
             // The real epoch and its settlement produce the state of the next round.
             SubtensorModule::distribute_emission(
                 netuid,
                 budgets.0.into(),
-                budgets.1.into(),
-                budgets.2.into(),
+                budgets.1.saturating_add(budgets.2).into(),
                 0u64.into(),
             );
             SubnetEpochIndex::<Test>::mutate(netuid, |index| *index += 1);

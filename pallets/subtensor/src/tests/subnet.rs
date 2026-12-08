@@ -516,24 +516,6 @@ fn test_subtoken_enable_reject_trading_before_enable() {
             stake_bal
         );
 
-        // For unstake_all_alpha, the result is AmountTooLow because no re-staking happens.
-        crate::assert_noop_ignore_postinfo!(
-            SubtensorModule::unstake_all_alpha(
-                RuntimeOrigin::signed(coldkey_account_id),
-                hotkey_account_id
-            ),
-            Error::<Test>::AmountTooLow
-        );
-        // Check that the stake is still the same
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-                &hotkey_account_id,
-                &coldkey_account_id,
-                netuid
-            ),
-            stake_bal
-        );
-
         SubtensorModule::remove_stake_limit(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_id,
@@ -718,7 +700,7 @@ fn test_subtoken_enable_trading_ok_with_enable() {
             unstake_amount,
         ));
 
-        assert_ok!(SubtensorModule::unstake_all_alpha(
+        assert_ok!(SubtensorModule::unstake_all(
             RuntimeOrigin::signed(coldkey_account_id),
             hotkey_account_id,
         ));

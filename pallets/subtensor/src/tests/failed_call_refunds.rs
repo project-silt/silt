@@ -12,10 +12,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::mock::*;
-use crate::tests::claim_root::register_on_root;
 use crate::weights::WeightInfo;
 use crate::*;
-use frame_support::assert_ok;
 use frame_support::dispatch::{DispatchResultWithPostInfo, GetDispatchInfo};
 use frame_support::weights::Weight;
 use sp_core::U256;
@@ -195,79 +193,7 @@ fn every_stake_exit_reports_actual_weight_on_failure() {
     });
 }
 
-/// v468 defect 2, the cheapest lever: `unstake_all` on a hotkey that does not exist fails
-/// at its first guard and used to keep half a block. It now pays the base plus its walk.
-#[test]
-fn failed_unstake_all_refunds_the_envelope() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let ghost = U256::from(99);
-        add_dynamic_network(&U256::from(1002), &U256::from(1001));
-        for (result, call) in [
-            (
-                SubtensorModule::unstake_all(RuntimeOrigin::signed(coldkey), ghost),
-                RuntimeCall::SubtensorModule(crate::Call::unstake_all { hotkey: ghost }),
-            ),
-            (
-                SubtensorModule::unstake_all_alpha(RuntimeOrigin::signed(coldkey), ghost),
-                RuntimeCall::SubtensorModule(crate::Call::unstake_all_alpha { hotkey: ghost }),
-            ),
-        ] {
-            let actual = failed_weight(result, Error::<Test>::HotKeyAccountNotExists);
-            let envelope = declared(call);
-            assert!(actual.all_lt(envelope), "{actual:?} < {envelope:?}");
-            // No leg ran and no subnet was scanned: the fixed base plus nothing else.
-            assert!(
-                actual.ref_time() <= <Test as Config>::WeightInfo::unstake_all_alpha().ref_time()
-            );
-        }
-    });
-}
-
 // ------------------------------------------------------------ basket calls ---
-
-#[test]
-fn refused_stake_into_basket_pays_its_prechecks() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-        let _ = SubtensorModule::create_account_if_non_existent(&coldkey, &hotkey);
-        add_balance_to_coldkey_account(&coldkey, TaoBalance::from(1_000_000_000_u64));
-        // Not registered on root: refused before any write.
-        let actual = failed_weight(
-            SubtensorModule::stake_into_basket(
-                RuntimeOrigin::signed(coldkey),
-                hotkey,
-                TaoBalance::from(100_000_000_u64),
-            ),
-            Error::<Test>::HotKeyNotRegisteredInSubNet,
-        );
-        assert_eq!(actual, SubtensorModule::stake_into_basket_precheck_weight());
-        assert!(actual.all_lt(SubtensorModule::stake_into_basket_declared_weight()));
-    });
-}
-
-#[test]
-fn refused_swap_basket_pays_its_prechecks() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-        BasketTradingEnabled::<Test>::put(false);
-        let actual = failed_weight(
-            SubtensorModule::swap_basket(
-                RuntimeOrigin::signed(coldkey),
-                hotkey,
-                NetUid::from(1),
-                NetUid::from(2),
-                AlphaBalance::from(1_u64),
-                0,
-            ),
-            Error::<Test>::BasketTradingDisabled,
-        );
-        assert_eq!(actual, SubtensorModule::swap_basket_precheck_weight());
-        assert!(actual.all_lt(SubtensorModule::swap_basket_declared_weight()));
-    });
-}
 
 // ---------------------------------------------------------- swap_hotkey* ---
 
@@ -316,48 +242,6 @@ fn refused_single_subnet_swap_hotkey_pays_its_prechecks() {
                 ))
             );
         }
-    });
-}
-
-/// The longest single-subnet refusal: a root swap that passes every ownership, collateral
-/// and membership check and is refused by the last clean-root rule (`RootClaimed` residue).
-/// It performs about fourteen single reads; the fixed pre-check figure covers them all.
-#[test]
-fn late_clean_root_refusal_is_charged_every_precheck_read() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(3);
-        let old_hotkey = U256::from(1);
-        let new_hotkey = U256::from(2);
-        NetworksAdded::<Test>::insert(NetUid::ROOT, true);
-        TotalNetworks::<Test>::put(1);
-        Owner::<Test>::insert(old_hotkey, coldkey);
-        Owner::<Test>::insert(new_hotkey, coldkey);
-        add_balance_to_coldkey_account(&coldkey, TaoBalance::from(10_000_000_000_u64));
-        // Every earlier rule passes; only the legacy claim residue on the new hotkey fails.
-        RootClaimed::<Test>::insert((NetUid::ROOT, new_hotkey, U256::from(9)), 1u128);
-        let root = Some(NetUid::ROOT);
-        let actual = failed_weight(
-            SubtensorModule::swap_hotkey_v2(
-                RuntimeOrigin::signed(coldkey),
-                old_hotkey,
-                new_hotkey,
-                root,
-                true,
-            ),
-            Error::<Test>::NewHotKeyNotCleanForRootSwap,
-        );
-        assert_eq!(
-            actual,
-            SubtensorModule::swap_hotkey_precheck_weight(&old_hotkey, &root)
-        );
-        // Subnet, owners ×2 each, account, collateral, membership, seed state, BasketRate,
-        // BasketShares, root stake, RootClaimable, RootClaimed: fourteen reads.
-        assert!(actual.all_gte(<Test as frame_system::Config>::DbWeight::get().reads(14)));
-        assert!(
-            actual.ref_time()
-                < SubtensorModule::swap_hotkey_v2_dispatch_weight(&old_hotkey, &root, true)
-                    .ref_time()
-        );
     });
 }
 
@@ -596,25 +480,3 @@ fn registration_refused_after_the_prune_search_keeps_the_declaration() {
 }
 
 // ------------------------------------------------------------------ smoke ---
-
-/// The success path is unchanged: a root-registered validator's fund still reports its
-/// real row count after a successful deposit.
-#[test]
-fn successful_stake_into_basket_still_reports_actual_weight() {
-    new_test_ext(1).execute_with(|| {
-        let coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-        let _ = SubtensorModule::create_account_if_non_existent(&coldkey, &hotkey);
-        register_on_root(&hotkey, 0);
-        add_balance_to_coldkey_account(&coldkey, TaoBalance::from(10_000_000_000_u64));
-        let post = SubtensorModule::stake_into_basket(
-            RuntimeOrigin::signed(coldkey),
-            hotkey,
-            TaoBalance::from(1_000_000_000_u64),
-        )
-        .expect("deposit succeeds");
-        assert_ok!(Ok::<(), ()>(()));
-        let actual = post.actual_weight.expect("actual weight reported");
-        assert!(actual.all_lt(SubtensorModule::stake_into_basket_declared_weight()));
-    });
-}

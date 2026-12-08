@@ -51,49 +51,6 @@ fn test_parent_cap_activation_is_atomic_and_allows_updates_and_removals() {
 }
 
 #[test]
-fn test_parent_cap_competing_pending_updates_and_auto_parenting() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        let child = U256::from(1_000);
-        add_network(netuid, 13, 0);
-        SubnetOwnerHotkey::<Test>::insert(netuid, child);
-        for parent in 1..=99u64 {
-            SubtensorModule::persist_pending_chidren_ok(
-                netuid,
-                &U256::from(parent),
-                &vec![(1, child)],
-            );
-        }
-        // Both proposals are prepared against the same 99-parent state.
-        let first = SubtensorModule::load_relations_from_pending(
-            U256::from(100),
-            &vec![(1, child)],
-            netuid,
-        )
-        .unwrap();
-        let second = SubtensorModule::load_relations_from_pending(
-            U256::from(101),
-            &vec![(1, child)],
-            netuid,
-        )
-        .unwrap();
-        let mut weight = frame_support::weights::Weight::zero();
-        assert_ok!(SubtensorModule::persist_child_parent_relations(
-            first,
-            netuid,
-            &mut weight
-        ));
-        assert_noop!(
-            SubtensorModule::persist_child_parent_relations(second, netuid, &mut weight),
-            sp_runtime::DispatchError::Other("TooManyParents")
-        );
-        SubtensorModule::do_set_subnet_owners_for_root_validator(&U256::from(102));
-        assert!(ChildKeys::<Test>::get(U256::from(102), netuid).is_empty());
-        assert_eq!(ParentKeys::<Test>::get(child, netuid).len(), 100);
-    });
-}
-
-#[test]
 fn test_parent_cap_failed_hotkey_swap_rolls_back_relations() {
     new_test_ext(1).execute_with(|| {
         let netuid = NetUid::from(1);
@@ -2866,7 +2823,7 @@ fn test_childkey_set_weights_single_parent() {
 
         // Check the child has less stake than required
         assert!(
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&child, netuid).0
+            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&child, netuid)
                 < SubtensorModule::get_stake_threshold()
         );
 
@@ -2889,7 +2846,7 @@ fn test_childkey_set_weights_single_parent() {
 
         // Check if the stake for the child is above
         assert!(
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&child, netuid).0
+            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&child, netuid)
                 >= SubtensorModule::get_stake_threshold()
         );
 
@@ -2950,7 +2907,7 @@ fn test_set_weights_no_parent() {
 
         // Check the stake weight
         let curr_stake_weight =
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&hotkey, netuid).0;
+            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&hotkey, netuid);
 
         // Set the min stake very high, above the stake weight of the key
         SubtensorModule::set_stake_threshold(
@@ -2986,7 +2943,7 @@ fn test_set_weights_no_parent() {
 
         // Check if the stake for the hotkey is above
         let new_stake_weight =
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&hotkey, netuid).0;
+            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&hotkey, netuid);
         let new_stake_threshold = SubtensorModule::get_stake_threshold();
         assert!(
             new_stake_weight >= new_stake_threshold,
@@ -3266,7 +3223,6 @@ fn test_parent_child_chain_emission() {
         ChildkeyTake::<Test>::insert(hotkey_c, netuid, PerU16::from_parts(chk_take_u16));
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         let emission = SubtensorModule::get_block_emission();
 
@@ -3462,7 +3418,6 @@ fn test_parent_child_chain_epoch() {
         ChildkeyTake::<Test>::insert(hotkey_c, netuid, PerU16::from_parts(chk_take_u16));
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         let hardcoded_emission = I96F32::from_num(1_000_000); // 1 million (adjust as needed)
 
@@ -3604,7 +3559,6 @@ fn test_dividend_distribution_with_children() {
         ChildkeyTake::<Test>::insert(hotkey_c, netuid, PerU16::from_parts(chk_take_u16));
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         let hardcoded_emission: I96F32 = I96F32::from_num(1_000_000); // 1 million (adjust as needed)
 
@@ -4107,7 +4061,6 @@ fn test_dividend_distribution_with_children_same_coldkey_owner() {
         ChildkeyTake::<Test>::insert(hotkey_b, netuid, PerU16::from_parts(chk_take_u16));
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         let hardcoded_emission: I96F32 = I96F32::from_num(1_000_000); // 1 million (adjust as needed)
 
@@ -4440,619 +4393,6 @@ fn test_set_child_keys_no_start_call_sets_immediately() {
         assert_eq!(
             ChildKeys::<Test>::get(hotkey, netuid),
             vec![(proportion1, child1), (proportion2, child2)]
-        );
-    });
-}
-
-// Test that the subnet owner can always set weights (owner bypass in check_weights_min_stake)
-// and that do_set_root_validators_for_subnet correctly creates parent-child relationships.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_root_children_enable_subnet_owner_set_weights --exact --show-output --nocapture
-#[test]
-fn test_root_children_enable_subnet_owner_set_weights() {
-    new_test_ext(1).execute_with(|| {
-        // --- Setup accounts ---
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-
-        let root_val_coldkey_1 = U256::from(100);
-        let root_val_hotkey_1 = U256::from(101);
-        let root_val_coldkey_2 = U256::from(200);
-        let root_val_hotkey_2 = U256::from(201);
-
-        // --- Create root network and subnet ---
-        add_network(NetUid::ROOT, 1, 0);
-        let netuid =
-            add_dynamic_network_disable_commit_reveal(&subnet_owner_hotkey, &subnet_owner_coldkey);
-
-        // --- Register root validators on a subnet first (required before root_register) ---
-        register_ok_neuron(netuid, root_val_hotkey_1, root_val_coldkey_1, 0);
-        register_ok_neuron(netuid, root_val_hotkey_2, root_val_coldkey_2, 0);
-
-        // --- Register root validators on root network ---
-        root_register_ok(root_val_hotkey_1, root_val_coldkey_1);
-        root_register_ok(root_val_hotkey_2, root_val_coldkey_2);
-
-        // --- Add stake for root validators on root and the subnet ---
-        let root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_1,
-            &root_val_coldkey_1,
-            NetUid::ROOT,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_1,
-            &root_val_coldkey_1,
-            netuid,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_2,
-            &root_val_coldkey_2,
-            NetUid::ROOT,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_2,
-            &root_val_coldkey_2,
-            netuid,
-            root_stake,
-        );
-
-        SubtensorModule::set_weights_set_rate_limit(netuid, 0);
-
-        let version_key = SubtensorModule::get_weights_version_key(netuid);
-        let uids: Vec<u16> = vec![0];
-        let values: Vec<u16> = vec![u16::MAX];
-
-        // Subnet owner can set weights with default (zero) stake threshold.
-        assert!(
-            SubtensorModule::check_weights_min_stake(&subnet_owner_hotkey, netuid),
-            "Subnet owner should pass the min stake check with default threshold"
-        );
-        assert_ok!(SubtensorModule::set_weights(
-            RuntimeOrigin::signed(subnet_owner_hotkey),
-            netuid,
-            uids.clone(),
-            values.clone(),
-            version_key
-        ));
-
-        // Subnet owner can still set weights after raising the stake threshold (owner bypass).
-        SubtensorModule::set_stake_threshold(500_000_000u64);
-        assert!(
-            SubtensorModule::check_weights_min_stake(&subnet_owner_hotkey, netuid),
-            "Subnet owner should pass the min stake check even with high threshold"
-        );
-        assert_ok!(SubtensorModule::set_weights(
-            RuntimeOrigin::signed(subnet_owner_hotkey),
-            netuid,
-            uids.clone(),
-            values.clone(),
-            version_key
-        ));
-
-        // --- Verify do_set_root_validators_for_subnet creates parent-child relationships ---
-        assert_ok!(SubtensorModule::do_set_root_validators_for_subnet(netuid));
-
-        // Each root validator should have the subnet owner hotkey as a child on netuid
-        let children_1 = SubtensorModule::get_children(&root_val_hotkey_1, netuid);
-        assert_eq!(
-            children_1,
-            vec![(u64::MAX, subnet_owner_hotkey)],
-            "Root validator 1 should have subnet owner as child"
-        );
-        let children_2 = SubtensorModule::get_children(&root_val_hotkey_2, netuid);
-        assert_eq!(
-            children_2,
-            vec![(u64::MAX, subnet_owner_hotkey)],
-            "Root validator 2 should have subnet owner as child"
-        );
-
-        // Subnet owner should have both root validators as parents
-        let parents = SubtensorModule::get_parents(&subnet_owner_hotkey, netuid);
-        assert_eq!(parents.len(), 2, "Subnet owner should have 2 parents");
-    });
-}
-
-// Test that register_network automatically sets root validators as parents of the
-// subnet owner, enabling the owner to set weights. Since SubtokenEnabled is false
-// for a new subnet (start_call hasn't executed yet), child keys are applied immediately.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_register_network_schedules_root_validators --exact --show-output --nocapture
-#[test]
-fn test_register_network_schedules_root_validators() {
-    new_test_ext(1).execute_with(|| {
-        // --- Setup root network and root validators ---
-        let root_val_coldkey_1 = U256::from(100);
-        let root_val_hotkey_1 = U256::from(101);
-        let root_val_coldkey_2 = U256::from(200);
-        let root_val_hotkey_2 = U256::from(201);
-
-        add_network(NetUid::ROOT, 1, 0);
-
-        // Root validators need to be registered on some subnet before root_register.
-        // Create a bootstrap subnet for that purpose.
-        let bootstrap_netuid = NetUid::from(1);
-        add_network(bootstrap_netuid, 1, 0);
-        register_ok_neuron(bootstrap_netuid, root_val_hotkey_1, root_val_coldkey_1, 0);
-        register_ok_neuron(bootstrap_netuid, root_val_hotkey_2, root_val_coldkey_2, 0);
-
-        root_register_ok(root_val_hotkey_1, root_val_coldkey_1);
-        root_register_ok(root_val_hotkey_2, root_val_coldkey_2);
-
-        // Give root validators significant stake on root and bootstrap subnet
-        let root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_1,
-            &root_val_coldkey_1,
-            NetUid::ROOT,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_2,
-            &root_val_coldkey_2,
-            NetUid::ROOT,
-            root_stake,
-        );
-
-        // --- Set a high stake threshold ---
-        let high_threshold = 500_000_000u64;
-        SubtensorModule::set_stake_threshold(high_threshold);
-
-        // --- Register a new subnet (this should automatically call do_set_root_validators_for_subnet) ---
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-        let lock_cost = SubtensorModule::get_network_lock_cost();
-        add_balance_to_coldkey_account(
-            &subnet_owner_coldkey,
-            lock_cost.saturating_add(ExistentialDeposit::get()),
-        );
-        TotalIssuance::<Test>::mutate(|total| {
-            *total = total.saturating_add(lock_cost);
-        });
-        assert_ok!(SubtensorModule::register_network(
-            RuntimeOrigin::signed(subnet_owner_coldkey),
-            subnet_owner_hotkey,
-        ));
-
-        // Determine the netuid that was just created
-        let netuid: NetUid = (TotalNetworks::<Test>::get().saturating_sub(1)).into();
-        assert_eq!(
-            SubnetOwnerHotkey::<Test>::get(netuid),
-            subnet_owner_hotkey,
-            "Subnet owner hotkey should be set"
-        );
-
-        // Root validators need stake on the new subnet for child stake inheritance to work
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_1,
-            &root_val_coldkey_1,
-            netuid,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_2,
-            &root_val_coldkey_2,
-            netuid,
-            root_stake,
-        );
-
-        // --- Verify child keys were applied immediately (SubtokenEnabled is false for new subnets) ---
-        let children_1 = SubtensorModule::get_children(&root_val_hotkey_1, netuid);
-        assert_eq!(
-            children_1,
-            vec![(u64::MAX, subnet_owner_hotkey)],
-            "Root validator 1 should have subnet owner as child"
-        );
-        let children_2 = SubtensorModule::get_children(&root_val_hotkey_2, netuid);
-        assert_eq!(
-            children_2,
-            vec![(u64::MAX, subnet_owner_hotkey)],
-            "Root validator 2 should have subnet owner as child"
-        );
-
-        // --- Verify subnet owner can now set weights ---
-        SubtensorModule::set_weights_set_rate_limit(netuid, 0);
-        SubtensorModule::set_commit_reveal_weights_enabled(netuid, false);
-        let version_key = SubtensorModule::get_weights_version_key(netuid);
-
-        assert!(
-            SubtensorModule::check_weights_min_stake(&subnet_owner_hotkey, netuid),
-            "Subnet owner should have enough inherited stake to set weights"
-        );
-        assert_ok!(SubtensorModule::set_weights(
-            RuntimeOrigin::signed(subnet_owner_hotkey),
-            netuid,
-            vec![0],
-            vec![u16::MAX],
-            version_key
-        ));
-    });
-}
-
-// Test that register_network automatically sets root validators as parents of the
-// subnet owner, only if AutoParentDelegationEnabled is enabled (default).
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_register_network_schedules_root_validators_auto_parent_delegation_flag --exact --show-output --nocapture
-#[test]
-fn test_register_network_schedules_root_validators_auto_parent_delegation_flag() {
-    new_test_ext(1).execute_with(|| {
-        // --- Setup root network and root validators ---
-        let root_val_coldkey_1 = U256::from(100);
-        let root_val_hotkey_1 = U256::from(101);
-        let root_val_coldkey_2 = U256::from(200);
-        let root_val_hotkey_2 = U256::from(201);
-
-        add_network(NetUid::ROOT, 1, 0);
-
-        // Root validators need to be registered on some subnet before root_register.
-        // Create a bootstrap subnet for that purpose.
-        let bootstrap_netuid = NetUid::from(1);
-        add_network(bootstrap_netuid, 1, 0);
-        register_ok_neuron(bootstrap_netuid, root_val_hotkey_1, root_val_coldkey_1, 0);
-        register_ok_neuron(bootstrap_netuid, root_val_hotkey_2, root_val_coldkey_2, 0);
-
-        root_register_ok(root_val_hotkey_1, root_val_coldkey_1);
-        root_register_ok(root_val_hotkey_2, root_val_coldkey_2);
-
-        // Give root validators significant stake on root and bootstrap subnet
-        let root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_1,
-            &root_val_coldkey_1,
-            NetUid::ROOT,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_2,
-            &root_val_coldkey_2,
-            NetUid::ROOT,
-            root_stake,
-        );
-
-        // --- Set a high stake threshold ---
-        let high_threshold = 500_000_000u64;
-        SubtensorModule::set_stake_threshold(high_threshold);
-
-        // --- Register a new subnet (this should automatically call do_set_root_validators_for_subnet) ---
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-        let lock_cost = SubtensorModule::get_network_lock_cost();
-        add_balance_to_coldkey_account(&subnet_owner_coldkey, lock_cost.saturating_add(ExistentialDeposit::get()));
-        TotalIssuance::<Test>::mutate(|total| {
-            *total = total.saturating_add(lock_cost);
-        });
-
-        assert_ok!(SubtensorModule::set_auto_parent_delegation_enabled(
-            RuntimeOrigin::signed(root_val_coldkey_1),
-            root_val_hotkey_1,
-            false,
-        ));
-
-        assert_ok!(SubtensorModule::register_network(
-            RuntimeOrigin::signed(subnet_owner_coldkey),
-            subnet_owner_hotkey,
-        ));
-
-        // Determine the netuid that was just created
-        let netuid: NetUid = (TotalNetworks::<Test>::get().saturating_sub(1)).into();
-        assert_eq!(
-            SubnetOwnerHotkey::<Test>::get(netuid),
-            subnet_owner_hotkey,
-            "Subnet owner hotkey should be set"
-        );
-
-        // Root validators need stake on the new subnet for child stake inheritance to work
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_1,
-            &root_val_coldkey_1,
-            netuid,
-            root_stake,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &root_val_hotkey_2,
-            &root_val_coldkey_2,
-            netuid,
-            root_stake,
-        );
-
-        // --- Verify child keys were applied immediately (SubtokenEnabled is false for new subnets) ---
-        let children_1 = SubtensorModule::get_children(&root_val_hotkey_1, netuid);
-        assert_eq!(
-            children_1,
-            vec![],
-            "Root validator 1 not have subnet owner as a child because AutoParentDelegationEnabled is false"
-        );
-        let children_2 = SubtensorModule::get_children(&root_val_hotkey_2, netuid);
-        assert_eq!(
-            children_2,
-            vec![(u64::MAX, subnet_owner_hotkey)],
-            "Root validator 2 should have subnet owner as child"
-        );
-
-        // --- Verify subnet owner can now set weights ---
-        SubtensorModule::set_weights_set_rate_limit(netuid, 0);
-        SubtensorModule::set_commit_reveal_weights_enabled(netuid, false);
-        let version_key = SubtensorModule::get_weights_version_key(netuid);
-
-        assert!(
-            SubtensorModule::check_weights_min_stake(&subnet_owner_hotkey, netuid),
-            "Subnet owner should have enough inherited stake to set weights"
-        );
-        assert_ok!(SubtensorModule::set_weights(
-            RuntimeOrigin::signed(subnet_owner_hotkey),
-            netuid,
-            vec![0],
-            vec![u16::MAX],
-            version_key
-        ));
-    });
-}
-
-// Root registration auto-childkeys the new validator to every existing
-// subnet owner (the reverse of register_network, which childkeys existing
-// root validators to the new owner).
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_root_register_auto_childkeys_to_every_subnet_owner --exact --show-output --nocapture
-#[test]
-fn test_root_register_auto_childkeys_to_every_subnet_owner() {
-    new_test_ext(1).execute_with(|| {
-        add_network(NetUid::ROOT, 1, 0);
-
-        let owner1_cold = U256::from(1001);
-        let owner1_hot = U256::from(1002);
-        let owner2_cold = U256::from(2001);
-        let owner2_hot = U256::from(2002);
-        let val_cold = U256::from(3001);
-        let val_hot = U256::from(3002);
-
-        let netuid1 = add_dynamic_network(&owner1_hot, &owner1_cold);
-        let netuid2 = add_dynamic_network(&owner2_hot, &owner2_cold);
-
-        register_ok_neuron(netuid1, val_hot, val_cold, 0);
-        root_register_ok(val_hot, val_cold);
-
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid1),
-            vec![(u64::MAX, owner1_hot)],
-            "new root validator should childkey to owner of subnet 1"
-        );
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid2),
-            vec![(u64::MAX, owner2_hot)],
-            "new root validator should childkey to owner of subnet 2"
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&owner1_hot, netuid1),
-            vec![(u64::MAX, val_hot)],
-            "owner 1 should list the new root validator as parent"
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&owner2_hot, netuid2),
-            vec![(u64::MAX, val_hot)],
-            "owner 2 should list the new root validator as parent"
-        );
-    });
-}
-
-#[test]
-fn test_root_register_requires_hotkey_ownership() {
-    new_test_ext(1).execute_with(|| {
-        add_network(NetUid::ROOT, 1, 0);
-        SubtensorModule::set_max_registrations_per_block(NetUid::ROOT, 10);
-        SubtensorModule::set_target_registrations_per_interval(NetUid::ROOT, 10);
-
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let val_cold = U256::from(3001);
-        let val_hot = U256::from(3002);
-        let other_cold = U256::from(4001);
-        let fresh_hot = U256::from(4002);
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-        register_ok_neuron(netuid, val_hot, val_cold, 0);
-        SubtensorModule::set_burn(NetUid::ROOT, TaoBalance::from(1_000));
-        add_balance_to_coldkey_account(&other_cold, TaoBalance::from(1_000_000_000));
-
-        // Check all storage stays unchanged, including balances, registration
-        // counters, delegate state, and both sides of auto-parent relationships.
-        assert_noop!(
-            SubtensorModule::root_register(RuntimeOrigin::signed(other_cold), val_hot)
-                .map_err(|error| error.error),
-            Error::<Test>::NonAssociatedColdKey
-        );
-
-        // The existing owner can still register and receive auto-parent edges.
-        root_register_ok(val_hot, val_cold);
-        assert!(Uids::<Test>::contains_key(NetUid::ROOT, val_hot));
-        assert_eq!(Owner::<Test>::get(val_hot), val_cold);
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid),
-            vec![(u64::MAX, owner_hot)]
-        );
-
-        // A new hotkey is paired with the signer before ownership is checked.
-        assert!(!Owner::<Test>::contains_key(fresh_hot));
-        root_register_ok(fresh_hot, other_cold);
-        assert!(Uids::<Test>::contains_key(NetUid::ROOT, fresh_hot));
-        assert_eq!(Owner::<Test>::get(fresh_hot), other_cold);
-    });
-}
-
-// Root prune must drop the protocol auto-parent edges so ParentKeys
-// on owners do not grow with senate churn.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_root_prune_clears_auto_parent_edges --exact --show-output --nocapture
-#[test]
-fn test_root_prune_clears_auto_parent_edges() {
-    new_test_ext(1).execute_with(|| {
-        add_network(NetUid::ROOT, 1, 0);
-        SubtensorModule::set_max_allowed_uids(NetUid::ROOT, 1);
-        SubtensorModule::set_max_registrations_per_block(NetUid::ROOT, 10);
-        SubtensorModule::set_target_registrations_per_interval(NetUid::ROOT, 10);
-        SubtensorModule::set_immunity_period(NetUid::ROOT, 0);
-
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let old_cold = U256::from(3001);
-        let old_hot = U256::from(3002);
-        let new_cold = U256::from(4001);
-        let new_hot = U256::from(4002);
-
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-        register_ok_neuron(netuid, old_hot, old_cold, 0);
-        register_ok_neuron(netuid, new_hot, new_cold, 0);
-
-        root_register_ok(old_hot, old_cold);
-        assert_eq!(
-            SubtensorModule::get_children(&old_hot, netuid),
-            vec![(u64::MAX, owner_hot)]
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&owner_hot, netuid),
-            vec![(u64::MAX, old_hot)]
-        );
-
-        root_register_ok(new_hot, new_cold);
-        assert!(
-            !Uids::<Test>::contains_key(NetUid::ROOT, old_hot),
-            "old validator must be pruned"
-        );
-        assert_eq!(
-            SubtensorModule::get_children(&old_hot, netuid),
-            vec![],
-            "pruned validator must lose the protocol auto-parent edge"
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&owner_hot, netuid),
-            vec![(u64::MAX, new_hot)],
-            "owner parent list must drop the pruned validator"
-        );
-    });
-}
-
-// Lock takeover / owner-hotkey change must retarget protocol edges so
-// the former owner does not keep inherited stake, and prune still
-// clears the edge after that rotation.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_auto_parent_retargets_on_owner_hotkey_change --exact --show-output --nocapture
-#[test]
-fn test_auto_parent_retargets_on_owner_hotkey_change() {
-    new_test_ext(1).execute_with(|| {
-        add_network(NetUid::ROOT, 1, 0);
-        SubtensorModule::set_max_allowed_uids(NetUid::ROOT, 1);
-        SubtensorModule::set_max_registrations_per_block(NetUid::ROOT, 10);
-        SubtensorModule::set_target_registrations_per_interval(NetUid::ROOT, 10);
-        SubtensorModule::set_immunity_period(NetUid::ROOT, 0);
-
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let king_cold = U256::from(2001);
-        let king_hot = U256::from(2002);
-        let val_cold = U256::from(3001);
-        let val_hot = U256::from(3002);
-        let incoming_cold = U256::from(4001);
-        let incoming_hot = U256::from(4002);
-
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-        register_ok_neuron(netuid, val_hot, val_cold, 0);
-        register_ok_neuron(netuid, incoming_hot, incoming_cold, 0);
-        register_ok_neuron(netuid, king_hot, king_cold, 0);
-
-        root_register_ok(val_hot, val_cold);
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid),
-            vec![(u64::MAX, owner_hot)]
-        );
-
-        assert_ok!(SubtensorModule::set_subnet_owner_hotkey(netuid, &king_hot));
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid),
-            vec![(u64::MAX, king_hot)],
-            "protocol edge must follow the new owner hotkey"
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&owner_hot, netuid),
-            vec![],
-            "former owner must drop the protocol parent row"
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&king_hot, netuid),
-            vec![(u64::MAX, val_hot)]
-        );
-
-        root_register_ok(incoming_hot, incoming_cold);
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid),
-            vec![],
-            "prune after owner rotation must still clear the protocol edge"
-        );
-        assert_eq!(
-            SubtensorModule::get_parents(&king_hot, netuid),
-            vec![(u64::MAX, incoming_hot)]
-        );
-    });
-}
-
-// Opt-out must work before root registration, otherwise auto-CK on
-// root_register cannot be refused.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_root_register_respects_auto_parent_delegation_opt_out --exact --show-output --nocapture
-#[test]
-fn test_root_register_respects_auto_parent_delegation_opt_out() {
-    new_test_ext(1).execute_with(|| {
-        add_network(NetUid::ROOT, 1, 0);
-
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let val_cold = U256::from(3001);
-        let val_hot = U256::from(3002);
-
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-        register_ok_neuron(netuid, val_hot, val_cold, 0);
-
-        assert_ok!(SubtensorModule::set_auto_parent_delegation_enabled(
-            RuntimeOrigin::signed(val_cold),
-            val_hot,
-            false,
-        ));
-
-        root_register_ok(val_hot, val_cold);
-
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid),
-            vec![],
-            "opted-out root validator must not be auto-childkeyed"
-        );
-    });
-}
-
-// Auto-CK on root register must not overwrite children the validator
-// already set on a subnet.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::children::test_root_register_does_not_overwrite_existing_children --exact --show-output --nocapture
-#[test]
-fn test_root_register_does_not_overwrite_existing_children() {
-    new_test_ext(1).execute_with(|| {
-        add_network(NetUid::ROOT, 1, 0);
-
-        let owner_cold = U256::from(1001);
-        let owner_hot = U256::from(1002);
-        let val_cold = U256::from(3001);
-        let val_hot = U256::from(3002);
-        let custom_child = U256::from(4002);
-
-        let netuid = add_dynamic_network(&owner_hot, &owner_cold);
-        register_ok_neuron(netuid, val_hot, val_cold, 0);
-        register_ok_neuron(netuid, custom_child, val_cold, 0);
-
-        let custom_proportion = 1_000u64;
-        mock_set_children(
-            &val_cold,
-            &val_hot,
-            netuid,
-            &[(custom_proportion, custom_child)],
-        );
-
-        root_register_ok(val_hot, val_cold);
-
-        assert_eq!(
-            SubtensorModule::get_children(&val_hot, netuid),
-            vec![(custom_proportion, custom_child)],
-            "existing children must survive root registration"
         );
     });
 }

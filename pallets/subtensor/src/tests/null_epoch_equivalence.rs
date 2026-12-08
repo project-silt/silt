@@ -125,17 +125,14 @@ fn reference_terms(
     netuid: NetUid,
     miner_budget: AlphaBalance,
     local_dividend_budget: AlphaBalance,
-    root_budget: AlphaBalance,
 ) -> BTreeMap<U256, EpochTerms> {
-    let rao_emission = capped_sum(capped_sum(miner_budget, local_dividend_budget), root_budget);
+    let rao_emission = capped_sum(miner_budget, local_dividend_budget);
     let miners = SubtensorModule::split_emissions(netuid, miner_budget);
     let local_dividends = SubtensorModule::split_emissions(netuid, local_dividend_budget);
-    let roots = SubtensorModule::split_emissions(netuid, root_budget);
     let emissions: Vec<AlphaBalance> = miners
         .iter()
         .zip(&local_dividends)
-        .zip(&roots)
-        .map(|((miner, local), root)| capped_sum(capped_sum(*miner, *local), *root))
+        .map(|(miner, local)| capped_sum(*miner, *local))
         .collect();
     let fixed = |amount: AlphaBalance| U64F64::from_num(u64::from(amount));
     emissions
@@ -148,13 +145,12 @@ fn reference_terms(
                 .get(sub_id_usize)
                 .copied()
                 .unwrap_or_default();
-            let root = roots.get(sub_id_usize).copied().unwrap_or_default();
             let epoch_output = SubtensorModule::epoch_mechanism_with_budgets(
                 netuid,
                 MechId::from(sub_id_u8),
                 sub_emission,
                 mining_budget,
-                capped_sum(local, root),
+                local,
                 capped_sum(mining_budget, local),
             );
             // The first mechanism has full weight in an epoch without emission.
@@ -208,27 +204,17 @@ fn reference_terms(
 
 /// Runs the per-mechanism reference and the shared path on the current state and asserts
 /// that they leave the same emissions, events and storage. Returns what they leave.
-fn assert_equivalent(netuid: NetUid, miner: u64, local: u64, root: u64) -> Outcome {
+fn assert_equivalent(netuid: NetUid, miner: u64, local: u64) -> Outcome {
     assert_eq!(
         SubtensorModule::get_epoch_consensus(netuid),
         EpochConsensus::Null
     );
     let reference = outcome_of(netuid, || {
-        SubtensorModule::epoch_per_mechanism_with_budgets(
-            netuid,
-            miner.into(),
-            local.into(),
-            root.into(),
-        )
+        SubtensorModule::epoch_per_mechanism_with_budgets(netuid, miner.into(), local.into())
     });
     // The production entry point: it must select the shared path for a Null subnet.
     let shared = outcome_of(netuid, || {
-        SubtensorModule::epoch_with_mechanism_budgets(
-            netuid,
-            miner.into(),
-            local.into(),
-            root.into(),
-        )
+        SubtensorModule::epoch_with_mechanism_budgets(netuid, miner.into(), local.into())
     });
     assert_eq!(shared.emissions, reference.emissions, "returned emissions");
     assert_eq!(shared.events, reference.events, "events");
@@ -236,10 +222,9 @@ fn assert_equivalent(netuid: NetUid, miner: u64, local: u64, root: u64) -> Outco
     assert_eq!(shared.root, reference.root, "state root");
 
     // Every field of the subnet-level terms, including those that no storage item holds.
-    let reference_terms = reference_terms(netuid, miner.into(), local.into(), root.into());
-    let shared_terms = rolled_back(|| {
-        SubtensorModule::null_epoch_terms(netuid, miner.into(), local.into(), root.into())
-    });
+    let reference_terms = reference_terms(netuid, miner.into(), local.into());
+    let shared_terms =
+        rolled_back(|| SubtensorModule::null_epoch_terms(netuid, miner.into(), local.into()));
     assert_eq!(
         format!("{shared_terms:?}"),
         format!("{reference_terms:?}"),

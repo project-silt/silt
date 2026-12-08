@@ -758,14 +758,11 @@ fn test_disassociate_hotkey() {
             SubtensorModule::disassociate_hotkey(RuntimeOrigin::signed(other_coldkey), hotkey),
             Error::<Test>::NonAssociatedColdKey
         );
-        AutoParentDelegationEnabled::<Test>::insert(hotkey, false);
-
         assert_ok!(SubtensorModule::disassociate_hotkey(
             RuntimeOrigin::signed(coldkey),
             hotkey
         ));
         assert!(!SubtensorModule::hotkey_account_exists(&hotkey));
-        assert!(!AutoParentDelegationEnabled::<Test>::contains_key(hotkey));
         assert!(!OwnedHotkeys::<Test>::contains_key(coldkey));
         assert!(!StakingHotkeys::<Test>::contains_key(coldkey));
         System::assert_last_event(Event::HotkeyDisassociated { coldkey, hotkey }.into());
@@ -805,12 +802,6 @@ fn test_disassociate_hotkey_refuses_while_in_use() {
         |hot, _, netuid| ChildkeyTake::<Test>::insert(hot, netuid, PerU16::from_percent(10)),
         |hot, cold, netuid| PendingChildKeys::<Test>::insert(netuid, hot, (vec![(1, cold)], 10)),
         |hot, _, _| Delegates::<Test>::insert(hot, PerU16::zero()),
-        |hot, _, _| BasketShares::<Test>::insert(hot, 1),
-        // A former root staker's watermark outlives the last fund share.
-        |hot, cold, _| BasketClaimed::<Test>::insert(hot, cold, 1),
-        |hot, _, _| BasketDepositedTao::<Test>::insert(hot, TaoBalance::from(1)),
-        |hot, _, _| BasketRedeemedTao::<Test>::insert(hot, TaoBalance::from(1)),
-        |hot, _, netuid| PendingBasketDeposits::<Test>::insert(hot, netuid, AlphaBalance::from(1)),
         |hot, cold, netuid| AutoStakeDestinationColdkeys::<Test>::insert(hot, netuid, vec![cold]),
         |hot, cold, netuid| HotkeyRoot::<Test>::insert(netuid, hot, cold),
         |hot, cold, netuid| HotkeySuccessor::<Test>::insert(netuid, hot, cold),
@@ -1254,8 +1245,6 @@ fn test_disassociated_hotkey_passes_nothing_to_the_next_owner() {
         ));
         assert_eq!(Owner::<Test>::get(hotkey), next_owner);
         assert!(AutoStakeDestination::<Test>::iter_values().all(|dest| dest != hotkey));
-        assert!(BasketClaimed::<Test>::iter_prefix(hotkey).next().is_none());
-        assert!(RootClaimable::<Test>::get(hotkey).is_empty());
         assert_eq!(SubtensorModule::hotkey_root(netuid, &hotkey), hotkey);
         assert_eq!(SubtensorModule::hotkey_lineage_tip(netuid, &hotkey), hotkey);
     });

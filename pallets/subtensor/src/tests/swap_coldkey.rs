@@ -1690,18 +1690,19 @@ fn test_do_swap_coldkey_effect_on_delegations() {
         let owner = U256::from(1);
         let coldkey = U256::from(4);
         let delegate = U256::from(2);
-        let netuid = NetUid::from(0); // Stake to 0
-        let netuid2 = NetUid::from(1); // Stake to 1
+        // Silt: no root subnet; use two ordinary subnets.
+        let netuid = NetUid::from(2);
+        let netuid2 = NetUid::from(1);
         let stake = DefaultMinStake::<Test>::get() * 10.into();
         let reserve = u64::from(stake) * 1000;
 
         mock::setup_reserves(netuid, reserve.into(), reserve.into());
         mock::setup_reserves(netuid2, reserve.into(), reserve.into());
 
-        add_network(netuid, 13, 0); // root
+        add_network(netuid, 13, 0);
         add_network(netuid2, 13, 0);
 
-        root_register_ok(delegate, owner); // register on root
+        register_ok_neuron(netuid, delegate, owner, 0);
         register_ok_neuron(netuid2, delegate, owner, 0);
         add_balance_to_coldkey_account(&coldkey, stake * 10.into());
 
@@ -3181,10 +3182,6 @@ fn test_merge_swap_sums_overlapping_alpha_and_unions_hotkeys() {
             old_only,
         );
 
-        // Overlapping basket watermarks must sum (anti double-claim).
-        BasketClaimed::<Test>::insert(shared_hotkey, old, 40_i128);
-        BasketClaimed::<Test>::insert(shared_hotkey, dest, 25_i128);
-
         assert_ok!(SubtensorModule::do_swap_coldkey(&old, &dest));
 
         assert_eq!(
@@ -3211,8 +3208,6 @@ fn test_merge_swap_sums_overlapping_alpha_and_unions_hotkeys() {
             )
             .is_zero()
         );
-        assert_eq!(BasketClaimed::<Test>::get(shared_hotkey, dest), 65_i128);
-        assert_eq!(BasketClaimed::<Test>::get(shared_hotkey, old), 0_i128);
 
         let staking = StakingHotkeys::<Test>::get(dest);
         assert!(staking.contains(&shared_hotkey));
@@ -4348,40 +4343,6 @@ fn test_announced_swap_preserves_announcement_when_dest_opts_out_after_announce(
         // clear, not silently burned by a destination grief.
         assert!(ColdkeySwapAnnouncements::<Test>::contains_key(who));
         assert_eq!(Owner::<Test>::get(who_hot), who);
-    });
-}
-
-#[test]
-fn test_merge_swap_basket_claimed_overflow_fails_closed() {
-    new_test_ext(1).execute_with(|| {
-        let old = U256::from(1);
-        let dest = U256::from(2);
-        let old_hot = U256::from(10);
-        let dest_hot = U256::from(11);
-        let fund_hot = U256::from(12);
-
-        assert_ok!(SubtensorModule::create_account_if_non_existent(
-            &old, &old_hot
-        ));
-        assert_ok!(SubtensorModule::create_account_if_non_existent(
-            &dest, &dest_hot
-        ));
-
-        // Claim-only associations so the swap visits the shared fund watermark.
-        HotkeySwapBasketCredits::<Test>::insert(old, fund_hot, ());
-        HotkeySwapBasketCredits::<Test>::insert(dest, fund_hot, ());
-        BasketClaimed::<Test>::insert(fund_hot, old, i128::MAX);
-        BasketClaimed::<Test>::insert(fund_hot, dest, 1_i128);
-
-        assert_err!(
-            SubtensorModule::do_swap_coldkey(&old, &dest),
-            DispatchError::Arithmetic(sp_runtime::ArithmeticError::Overflow)
-        );
-        // Rolled back: both watermarks remain, no silent saturate.
-        assert_eq!(BasketClaimed::<Test>::get(fund_hot, old), i128::MAX);
-        assert_eq!(BasketClaimed::<Test>::get(fund_hot, dest), 1_i128);
-        assert!(HotkeySwapBasketCredits::<Test>::contains_key(old, fund_hot));
-        assert_eq!(Owner::<Test>::get(old_hot), old);
     });
 }
 

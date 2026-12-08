@@ -96,7 +96,6 @@ fn random_case(rng: &mut Rng, shape: Shape) -> Case {
     SubtensorModule::set_epoch_consensus(netuid, EpochConsensus::Null);
     SubtensorModule::set_max_allowed_validators(netuid, 1);
     ActivityCutoffFactorMilli::<Test>::insert(netuid, rng.pick(&[1_000u32, 13_889, 50_000]));
-    SubtensorModule::set_tao_weight(rng.pick(&[0u64, u64::MAX / 6, u64::MAX / 2, u64::MAX]));
     LastEpochBlock::<Test>::insert(netuid, block - rng.below(2 * u64::from(tempo)).min(block));
     let cutoff = SubtensorModule::get_activity_cutoff_blocks(netuid);
 
@@ -215,7 +214,7 @@ fn random_case(rng: &mut Rng, shape: Shape) -> Case {
     });
 
     // The validator that the epoch will elect, unless the owner below changes a suspension.
-    let (stakes, _, _) = SubtensorModule::get_null_stake_weights_for_network(netuid);
+    let stakes = SubtensorModule::get_null_stake_weights_for_network(netuid);
     let validator = SubtensorModule::null_validator_winner(&stakes).unwrap_or(0) as u16;
     SubnetOwnerHotkey::<Test>::insert(
         netuid,
@@ -394,8 +393,11 @@ fn run_random_cases(seeds: core::ops::Range<u64>, shape: Shape) -> Coverage {
                 "seed {seed}: netuid {:?}, {} UIDs, {} mechanisms, budgets {:?}",
                 case.netuid, case.uids, case.mechanisms, case.budgets
             );
-            let outcome =
-                assert_equivalent(case.netuid, case.budgets.0, case.budgets.1, case.budgets.2);
+            let outcome = assert_equivalent(
+                case.netuid,
+                case.budgets.0,
+                case.budgets.1.saturating_add(case.budgets.2),
+            );
             coverage.cases += 1;
             coverage.multi_mechanism += u32::from(case.mechanisms > 1);
             coverage.unstaked += u32::from(case.uids > 0 && paid(&outcome).1 == 0);

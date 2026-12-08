@@ -8,7 +8,6 @@ use sp_core::{Get, U256};
 use sp_runtime::PerU16;
 use sp_runtime::traits::{DispatchTransaction, Dispatchable};
 use sp_runtime::transaction_validity::InvalidTransaction;
-use std::collections::BTreeSet;
 use substrate_fixed::types::{U64F64, U96F32};
 use subtensor_runtime_common::TaoBalance;
 use subtensor_swap_interface::SwapHandler;
@@ -676,7 +675,6 @@ fn test_swap_stake_max_caps_to_live_origin() {
         let other_owner_coldkey = U256::from(2001);
         let other_owner_hotkey = U256::from(2002);
         let destination_netuid = add_dynamic_network(&other_owner_hotkey, &other_owner_coldkey);
-        SubtensorModule::set_tao_weight(u64::MAX);
 
         assert_ok!(SubtensorModule::swap_stake(
             RuntimeOrigin::signed(coldkey),
@@ -707,7 +705,6 @@ fn test_swap_stake_limit_max_caps_to_live_origin() {
         let other_owner_coldkey = U256::from(2001);
         let other_owner_hotkey = U256::from(2002);
         let destination_netuid = add_dynamic_network(&other_owner_hotkey, &other_owner_coldkey);
-        SubtensorModule::set_tao_weight(u64::MAX);
 
         // A zero relative limit price accepts any fill, so the whole position moves.
         assert_ok!(SubtensorModule::swap_stake_limit(
@@ -2725,44 +2722,6 @@ fn test_transfer_stake_within_subnet_refuses_to_credit_undebited_alpha() {
 }
 
 #[test]
-fn test_transfer_stake_rejects_beta_escrow_destination() {
-    new_test_ext(1).execute_with(|| {
-        let subnet_owner_coldkey = U256::from(1001);
-        let subnet_owner_hotkey = U256::from(1002);
-        let netuid = add_dynamic_network(&subnet_owner_hotkey, &subnet_owner_coldkey);
-
-        let origin_coldkey = U256::from(1);
-        let hotkey = U256::from(2);
-        let stake_amount = DefaultMinStake::<Test>::get();
-
-        let _ = SubtensorModule::create_account_if_non_existent(&origin_coldkey, &hotkey);
-        add_balance_to_coldkey_account(&origin_coldkey, stake_amount);
-        SubtensorModule::stake_into_subnet(
-            &hotkey,
-            &origin_coldkey,
-            netuid,
-            stake_amount,
-            <Test as Config>::SwapInterface::max_price(),
-            false,
-        )
-        .unwrap();
-
-        let escrow = SubtensorModule::get_beta_escrow_account_id();
-        assert_noop!(
-            SubtensorModule::do_transfer_stake(
-                RuntimeOrigin::signed(origin_coldkey),
-                escrow,
-                hotkey,
-                netuid,
-                netuid,
-                1.into(),
-            ),
-            Error::<Test>::CannotUseSystemAccount
-        );
-    });
-}
-
-#[test]
 fn test_transfer_stake_doesnt_limit_destination_coldkey() {
     new_test_ext(1).execute_with(|| {
         let subnet_owner_coldkey = U256::from(1001);
@@ -3021,12 +2980,5 @@ fn test_third_party_transfers_cannot_grow_staking_hotkeys_without_bound() {
             StakingHotkeys::<Test>::get(victim).len() as u64,
             cap.saturating_add(1)
         );
-
-        // The coldkey-wide root claim is still within its admission budget.
-        assert!(cap < MAX_ROOT_CLAIM_WORK as u64);
-        assert_ok!(SubtensorModule::claim_root(
-            RuntimeOrigin::signed(victim),
-            BTreeSet::new()
-        ));
     });
 }

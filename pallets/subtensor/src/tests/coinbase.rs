@@ -27,19 +27,6 @@ fn close(value: u64, target: u64, eps: u64) {
     )
 }
 
-/// Seed a large root stake with full TAO weight so that
-/// `root_proportion = tao_weight / (tao_weight + alpha_issuance)` is ~1.
-/// This keeps the alpha-injection cap (`root_proportion * alpha_emission`) from
-/// spuriously binding for small per-subnet emissions, preserving the liquidity
-/// injection behavior these tests were written for.
-fn set_full_injection_root_stake() {
-    SubnetTAO::<Test>::insert(
-        NetUid::ROOT,
-        TaoBalance::from(1_000_000_000_000_000_000_u64),
-    );
-    SubtensorModule::set_tao_weight(u64::MAX);
-}
-
 // SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_hotkey_take --exact --show-output --nocapture
 #[test]
 fn test_hotkey_take() {
@@ -82,7 +69,6 @@ fn test_dividend_distribution_does_not_store_zero_last_epoch_alpha() {
             AlphaBalance::ZERO,
             BTreeMap::new(),
             alpha_dividends,
-            BTreeMap::new(),
         );
 
         assert!(!TotalHotkeyAlphaLastEpoch::<Test>::contains_key(
@@ -106,8 +92,6 @@ fn test_coinbase_tao_issuance_base() {
         SubnetEmissionEnabled::<Test>::insert(netuid, true);
         // Price-based emission shares require a non-zero moving price.
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(1));
-        // Keep root_proportion ~1 so the injection cap does not bind.
-        set_full_injection_root_stake();
         let total_issuance_before = TotalIssuance::<Test>::get();
         let tao_in_before = SubnetTAO::<Test>::get(netuid);
         let total_stake_before = TotalStake::<Test>::get();
@@ -296,10 +280,6 @@ fn test_sudo_set_subnet_emission_enabled_multiple_subnets_multiple_toggles() {
         add_network(netuid2, 1, 0);
         add_network(netuid3, 1, 0);
 
-        // Keep root_proportion ~1 so TAO-side emission is injected (populating
-        // SubnetTaoInEmission) rather than routed entirely to chain buys.
-        set_full_injection_root_stake();
-
         let assert_emission_storage = |expected1: u64, expected2: u64, expected3: u64| {
             assert_abs_diff_eq!(
                 SubnetTaoInEmission::<Test>::get(netuid1),
@@ -410,8 +390,6 @@ fn test_coinbase_tao_issuance_different_prices() {
         SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(0.2));
         // Pin to q-mass (quantile) mode; this test asserts quantile gate math.
         EmissionBarRank::<Test>::set(0);
-        // Keep root_proportion ~1 so the injection cap does not bind.
-        set_full_injection_root_stake();
 
         // Assert initial TAO reserves.
         assert_eq!(SubnetTAO::<Test>::get(netuid1), initial_tao.into());
@@ -720,8 +698,6 @@ fn test_coinbase_alpha_issuance_base() {
         SubnetAlphaIn::<Test>::insert(netuid1, AlphaBalance::from(initial));
         SubnetTAO::<Test>::insert(netuid2, TaoBalance::from(initial));
         SubnetAlphaIn::<Test>::insert(netuid2, AlphaBalance::from(initial));
-        // Keep root_proportion ~1 so the injection cap does not bind.
-        set_full_injection_root_stake();
         // Check initial
         SubtensorModule::run_coinbase(emission_credit);
         // tao_in = 500_000
@@ -766,8 +742,6 @@ fn test_coinbase_alpha_issuance_different() {
         SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(2));
         // Pin to q-mass (quantile) mode; this test asserts quantile gate math.
         EmissionBarRank::<Test>::set(0);
-        // Keep root_proportion ~1 so the injection cap does not bind.
-        set_full_injection_root_stake();
         // Run coinbase
         SubtensorModule::run_coinbase(emission_credit);
         // Linear shares are 1/3 and 2/3; the emission gate (q = 0.61, h = 3)
@@ -811,8 +785,6 @@ fn test_coinbase_alpha_issuance_with_cap_trigger() {
         // Set subnet prices.
         SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(1));
         SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(2));
-        // Keep root_proportion ~1 so the injection cap binds at alpha_emission.
-        set_full_injection_root_stake();
         // Run coinbase
         SubtensorModule::run_coinbase(emission_credit);
         // alpha_in is capped at the injection cap, so injected alpha stays below
@@ -941,21 +913,14 @@ fn test_pending_emission() {
         LastEpochBlock::<Test>::insert(netuid, 0);
         System::set_block_number(10);
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
-        SubnetTAO::<Test>::insert(NetUid::ROOT, TaoBalance::from(1_000_000_000)); // Add root weight.
         System::set_block_number(12);
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
         SubtensorModule::set_tempo_unchecked(netuid, 10000); // Large number (dont drain)
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.0
 
         // Set moving price > 1.0
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(2));
 
-        // Make sure we are root selling, so we have root alpha divs.
-        let root_sell_flag = SubtensorModule::get_network_root_sell_flag(&[netuid]);
-        assert!(root_sell_flag, "Root sell flag should be true");
-
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
-        // 1 TAO / ( 1 + 3 ) = 0.25 * 1 / 2 = 125000000
 
         assert_abs_diff_eq!(
             u64::from(PendingServerEmission::<Test>::get(netuid)),
@@ -963,17 +928,12 @@ fn test_pending_emission() {
             epsilon = 1
         ); // 1 / 2.
 
+        // Silt: no root carve-out; validators get the whole other half.
         assert_abs_diff_eq!(
             u64::from(PendingValidatorEmission::<Test>::get(netuid)),
-            500_000_000 - 125000000,
+            500_000_000,
             epsilon = 1
-        ); // 1 / 2 - swapped.
-
-        assert_abs_diff_eq!(
-            u64::from(PendingRootAlphaDivs::<Test>::get(netuid)),
-            125000000,
-            epsilon = 1
-        ); // 1 / 2 * 0.25 --> (from root_prop)
+        ); // 1 / 2.
     });
 }
 
@@ -983,7 +943,6 @@ fn test_drain_base() {
     new_test_ext(1).execute_with(|| {
         SubtensorModule::distribute_emission(
             0.into(),
-            AlphaBalance::ZERO,
             AlphaBalance::ZERO,
             AlphaBalance::ZERO,
             AlphaBalance::ZERO,
@@ -999,7 +958,6 @@ fn test_drain_base_with_subnet() {
         add_network(netuid, 1, 0);
         SubtensorModule::distribute_emission(
             netuid,
-            AlphaBalance::ZERO,
             AlphaBalance::ZERO,
             AlphaBalance::ZERO,
             AlphaBalance::ZERO,
@@ -1027,7 +985,6 @@ fn test_drain_base_with_subnet_with_single_staker_not_registered() {
             netuid,
             pending_alpha.saturating_div(2.into()).into(),
             pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
             AlphaBalance::ZERO,
         );
         let stake_after =
@@ -1058,7 +1015,6 @@ fn test_drain_base_with_subnet_with_single_staker_registered() {
             pending_alpha.saturating_div(2.into()).into(),
             pending_alpha.saturating_div(2.into()).into(),
             AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
         );
         let stake_after =
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
@@ -1067,57 +1023,6 @@ fn test_drain_base_with_subnet_with_single_staker_registered() {
             stake_after.into(),
             10,
         ); // Registered gets all emission.
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_drain_base_with_subnet_with_single_staker_registered_root_weight --exact --show-output --nocapture
-#[test]
-fn test_drain_base_with_subnet_with_single_staker_registered_root_weight() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        let hotkey = U256::from(1);
-        let coldkey = U256::from(2);
-        let stake_before = AlphaBalance::from(1_000_000_000);
-        // register_ok_neuron(root, hotkey, coldkey, 0);
-        register_ok_neuron(netuid, hotkey, coldkey, 0);
-        Delegates::<Test>::insert(hotkey, PerU16::zero());
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.0
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        let pending_root_alpha = AlphaBalance::from(1_000_000_000);
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), TaoBalance::ZERO);
-        SubtensorModule::distribute_emission(
-            netuid,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_root_alpha,
-            AlphaBalance::ZERO,
-        );
-        let stake_after =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey, &coldkey, netuid);
-        let root_after = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        close(
-            (stake_before + pending_alpha).into(),
-            stake_after.into(),
-            10,
-        ); // Registered gets all alpha emission.
-        close(stake_before.to_u64(), root_after.into(), 10); // Registered doesn't get tao immediately
     });
 }
 
@@ -1151,7 +1056,6 @@ fn test_drain_base_with_subnet_with_two_stakers_registered() {
             pending_alpha.saturating_div(2.into()).into(),
             pending_alpha.saturating_div(2.into()).into(),
             AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
         );
         let stake_after1 =
             SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey1, &coldkey, netuid);
@@ -1167,249 +1071,6 @@ fn test_drain_base_with_subnet_with_two_stakers_registered() {
             stake_after2.into(),
             10,
         ); // Registered gets 1/2 emission.
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_drain_base_with_subnet_with_two_stakers_registered_and_root --exact --show-output --nocapture
-#[test]
-fn test_drain_base_with_subnet_with_two_stakers_registered_and_root() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        let hotkey1 = U256::from(1);
-        let hotkey2 = U256::from(2);
-        let coldkey = U256::from(3);
-        let stake_before = AlphaBalance::from(1_000_000_000);
-        register_ok_neuron(netuid, hotkey1, coldkey, 0);
-        register_ok_neuron(netuid, hotkey2, coldkey, 0);
-        Delegates::<Test>::insert(hotkey1, PerU16::zero());
-        Delegates::<Test>::insert(hotkey2, PerU16::zero());
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.0
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before,
-        );
-        let pending_tao = TaoBalance::from(1_000_000_000);
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), TaoBalance::ZERO);
-        SubtensorModule::distribute_emission(
-            netuid,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-        let stake_after1 =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey1, &coldkey, netuid);
-        let root_after1 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        let stake_after2 =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey2, &coldkey, netuid);
-        let root_after2 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        close(
-            (stake_before + pending_alpha / 2.into()).into(),
-            stake_after1.into(),
-            10,
-        ); // Registered gets 1/2 emission
-        close(
-            (stake_before + pending_alpha / 2.into()).into(),
-            stake_after2.into(),
-            10,
-        ); // Registered gets 1/2 emission.
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_drain_base_with_subnet_with_two_stakers_registered_and_root_different_amounts --exact --show-output --nocapture
-#[test]
-fn test_drain_base_with_subnet_with_two_stakers_registered_and_root_different_amounts() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        let hotkey1 = U256::from(1);
-        let hotkey2 = U256::from(2);
-        let coldkey = U256::from(3);
-        let stake_before = AlphaBalance::from(1_000_000_000);
-        Delegates::<Test>::insert(hotkey1, PerU16::zero());
-        Delegates::<Test>::insert(hotkey2, PerU16::zero());
-        register_ok_neuron(netuid, hotkey1, coldkey, 0);
-        register_ok_neuron(netuid, hotkey2, coldkey, 0);
-        // Root-registered: root-basket credit requires a root UID.
-        Uids::<Test>::insert(NetUid::ROOT, hotkey1, 0u16);
-        Uids::<Test>::insert(NetUid::ROOT, hotkey2, 1u16);
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.0
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before * 2.into(), // Hotkey 1 has twice as much root weight.
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before,
-        );
-        let pending_tao = TaoBalance::from(1_000_000_000);
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), TaoBalance::ZERO);
-        SubtensorModule::distribute_emission(
-            netuid,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-        let stake_after1 =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey1, &coldkey, netuid);
-        let root_after1 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        let stake_after2 =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey2, &coldkey, netuid);
-        let root_after2 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        let expected_stake = I96F32::from_num(stake_before)
-            + (I96F32::from_num(pending_alpha) * I96F32::from_num(1.0 / 2.0));
-        assert_abs_diff_eq!(
-            expected_stake.to_num::<u64>(),
-            stake_after1.into(),
-            epsilon = 10
-        ); // Registered gets 50% of alpha emission
-        let expected_stake2 = I96F32::from_num(stake_before)
-            + I96F32::from_num(pending_alpha) * I96F32::from_num(1.0 / 2.0);
-        assert_abs_diff_eq!(
-            expected_stake2.to_num::<u64>(),
-            stake_after2.into(),
-            epsilon = 10
-        ); // Registered gets 50% emission
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_drain_base_with_subnet_with_two_stakers_registered_and_root_different_amounts_half_tao_weight --exact --show-output --nocapture
-#[test]
-fn test_drain_base_with_subnet_with_two_stakers_registered_and_root_different_amounts_half_tao_weight()
- {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        let hotkey1 = U256::from(1);
-        let hotkey2 = U256::from(2);
-        let coldkey = U256::from(3);
-        let stake_before = AlphaBalance::from(1_000_000_000);
-        Delegates::<Test>::insert(hotkey1, PerU16::zero());
-        Delegates::<Test>::insert(hotkey2, PerU16::zero());
-        register_ok_neuron(netuid, hotkey1, coldkey, 0);
-        register_ok_neuron(netuid, hotkey2, coldkey, 0);
-        // Root-registered: root-basket credit requires a root UID.
-        Uids::<Test>::insert(NetUid::ROOT, hotkey1, 0u16);
-        Uids::<Test>::insert(NetUid::ROOT, hotkey2, 1u16);
-        SubtensorModule::set_tao_weight(u64::MAX / 2); // Set TAO weight to 0.5
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before * 2.into(), // Hotkey 1 has twice as much root weight.
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            netuid,
-            stake_before,
-        );
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            NetUid::ROOT,
-            stake_before,
-        );
-        let pending_tao = TaoBalance::from(1_000_000_000);
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), TaoBalance::ZERO);
-        SubtensorModule::distribute_emission(
-            netuid,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-        let stake_after1 =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey1, &coldkey, netuid);
-        let root_after1 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey1,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        let stake_after2 =
-            SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(&hotkey2, &coldkey, netuid);
-        let root_after2 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &hotkey2,
-            &coldkey,
-            NetUid::ROOT,
-        );
-        let expected_stake = I96F32::from_num(stake_before)
-            + I96F32::from_num(pending_alpha) * I96F32::from_num(1.0 / 2.0);
-        assert_abs_diff_eq!(
-            expected_stake.to_num::<u64>(),
-            u64::from(stake_after1),
-            epsilon = 10
-        );
-        let expected_stake2 = I96F32::from_num(stake_before)
-            + I96F32::from_num(pending_alpha) * I96F32::from_num(1.0 / 2.0);
-        assert_abs_diff_eq!(
-            expected_stake2.to_num::<u64>(),
-            u64::from(stake_after2),
-            epsilon = 10
-        );
     });
 }
 
@@ -1442,7 +1103,6 @@ fn test_drain_alpha_childkey_parentkey() {
             pending_alpha.saturating_div(2.into()).into(),
             pending_alpha.saturating_div(2.into()).into(),
             AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
         );
         let parent_stake_after = SubtensorModule::get_stake_for_hotkey_on_subnet(&parent, netuid);
         let child_stake_after = SubtensorModule::get_stake_for_hotkey_on_subnet(&child, netuid);
@@ -1458,512 +1118,6 @@ fn test_drain_alpha_childkey_parentkey() {
         close(expected.to_num::<u64>(), parent_stake_after.into(), 10_000);
         let expected = I96F32::from_num(u64::from(pending_alpha)) / I96F32::from_num(10);
         close(expected.to_num::<u64>(), child_stake_after.into(), 10_000);
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_get_root_children --exact --show-output --nocapture
-#[test]
-fn test_get_root_children() {
-    new_test_ext(1).execute_with(|| {
-        // Init netuid 1
-        let alpha = NetUid::from(1);
-        add_network(NetUid::ROOT, 1, 0);
-        add_network(alpha, 1, 0);
-
-        // Set TAO weight to 1.
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.
-
-        // Create keys.
-        let cold = U256::from(0);
-        let alice = U256::from(1);
-        let bob = U256::from(2);
-
-        // Register Alice and Bob to the root network and alpha subnet.
-        register_ok_neuron(alpha, alice, cold, 0);
-        register_ok_neuron(alpha, bob, cold, 0);
-        root_register_ok(alice, cold);
-        root_register_ok(bob, cold);
-
-        // Add stake for Alice and Bob on root.
-        let alice_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        let bob_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-
-        // Add stake for Alice and Bob on netuid.
-        let alice_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold,
-            alpha,
-            alice_alpha_stake,
-        );
-        let bob_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold,
-            alpha,
-            bob_alpha_stake,
-        );
-
-        // Set Bob as 100% child of Alice on root.
-        // mock_set_children_no_epochs( NetUid::ROOT, &alice, &[(u64::MAX, bob)]);
-        mock_set_children_no_epochs(alpha, &alice, &[(u64::MAX, bob)]);
-
-        // Assert Alice and Bob stake on root and netuid
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&alice, NetUid::ROOT),
-            alice_root_stake
-        );
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&bob, NetUid::ROOT),
-            bob_root_stake
-        );
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&alice, alpha),
-            alice_alpha_stake
-        );
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&bob, alpha),
-            bob_alpha_stake
-        );
-
-        // Assert Alice and Bob inherited stakes
-        assert_eq!(
-            SubtensorModule::get_inherited_for_hotkey_on_subnet(&alice, NetUid::ROOT),
-            alice_root_stake
-        );
-        assert_eq!(
-            SubtensorModule::get_inherited_for_hotkey_on_subnet(&alice, alpha),
-            0.into()
-        );
-        assert_eq!(
-            SubtensorModule::get_inherited_for_hotkey_on_subnet(&bob, NetUid::ROOT),
-            bob_root_stake
-        );
-        assert_eq!(
-            SubtensorModule::get_inherited_for_hotkey_on_subnet(&bob, alpha),
-            bob_alpha_stake + alice_alpha_stake
-        );
-
-        // Assert Alice and Bob TAO inherited stakes
-        assert_eq!(
-            SubtensorModule::get_tao_inherited_for_hotkey_on_subnet(&alice, alpha),
-            TaoBalance::ZERO
-        );
-        assert_eq!(
-            SubtensorModule::get_tao_inherited_for_hotkey_on_subnet(&bob, alpha),
-            u64::from(bob_root_stake + alice_root_stake).into()
-        );
-
-        // Get Alice stake amounts on subnet alpha.
-        let (alice_total, alice_alpha, alice_tao): (I64F64, I64F64, I64F64) =
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&alice, alpha);
-        assert_eq!(alice_total, I64F64::from_num(0));
-
-        // Get Bob stake amounts on subnet alpha.
-        let (bob_total, bob_alpha, bob_tao): (I64F64, I64F64, I64F64) =
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&bob, alpha);
-        assert_eq!(
-            bob_total,
-            I64F64::from_num(u64::from(bob_root_stake * 4.into()))
-        );
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_get_root_children_drain --exact --show-output --nocapture
-#[test]
-fn test_get_root_children_drain() {
-    new_test_ext(1).execute_with(|| {
-        // Init netuid 1
-        let alpha = NetUid::from(1);
-        add_network(NetUid::ROOT, 1, 0);
-        add_network(alpha, 1, 0);
-        SubtensorModule::set_ck_burn(0);
-        // Set TAO weight to 1.
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.
-        // Create keys.
-        let cold_alice = U256::from(0);
-        let cold_bob = U256::from(1);
-        let alice = U256::from(2);
-        let bob = U256::from(3);
-        // Register Alice and Bob to the root network and alpha subnet.
-        register_ok_neuron(alpha, alice, cold_alice, 0);
-        register_ok_neuron(alpha, bob, cold_bob, 0);
-        root_register_ok(alice, cold_alice);
-        root_register_ok(bob, cold_bob);
-        // Add stake for Alice and Bob on root.
-        let alice_root_stake = 1_000_000_000;
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            NetUid::ROOT,
-            alice_root_stake.into(),
-        );
-        let bob_root_stake = 1_000_000_000;
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            NetUid::ROOT,
-            bob_root_stake.into(),
-        );
-        // Add stake for Alice and Bob on netuid.
-        let alice_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            alpha,
-            alice_alpha_stake,
-        );
-        let bob_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            alpha,
-            bob_alpha_stake,
-        );
-        // Set Bob as 100% child of Alice on root.
-        mock_set_children_no_epochs(alpha, &alice, &[(u64::MAX, bob)]);
-        // Set Bob childkey take to zero.
-        ChildkeyTake::<Test>::insert(bob, alpha, PerU16::zero());
-        Delegates::<Test>::insert(alice, PerU16::zero());
-        Delegates::<Test>::insert(bob, PerU16::zero());
-
-        // Get Alice stake amounts on subnet alpha.
-        let (alice_total, alice_alpha, alice_tao): (I64F64, I64F64, I64F64) =
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&alice, alpha);
-        assert_eq!(alice_total, I64F64::from_num(0));
-
-        // Get Bob stake amounts on subnet alpha.
-        let (bob_total, bob_alpha, bob_tao): (I64F64, I64F64, I64F64) =
-            SubtensorModule::get_stake_weights_for_hotkey_on_subnet(&bob, alpha);
-        assert_eq!(bob_total, I64F64::from_num(4_u64 * bob_root_stake));
-
-        // Lets drain
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::distribute_emission(
-            alpha,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-
-        // Alice and Bob both made half of the dividends.
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&alice, alpha),
-            alice_alpha_stake + pending_alpha / 2.into()
-        );
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&bob, alpha),
-            bob_alpha_stake + pending_alpha / 2.into()
-        );
-
-        // There should be no TAO on the root subnet.
-        assert_eq!(SubnetTAO::<Test>::get(NetUid::ROOT), TaoBalance::ZERO);
-
-        // Lets drain
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        let pending_root1 = TaoBalance::from(1_000_000_000);
-        SubtensorModule::distribute_emission(
-            alpha,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-
-        // Alice and Bob both made half of the dividends.
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&alice, NetUid::ROOT),
-            AlphaBalance::from(alice_root_stake)
-        );
-        assert_eq!(
-            SubtensorModule::get_stake_for_hotkey_on_subnet(&bob, NetUid::ROOT),
-            AlphaBalance::from(bob_root_stake)
-        );
-
-        // Lets change the take value. (Bob is greedy.)
-        ChildkeyTake::<Test>::insert(bob, alpha, PerU16::from_parts(u16::MAX));
-
-        // Lets drain
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        let pending_root2 = TaoBalance::from(1_000_000_000);
-        SubtensorModule::distribute_emission(
-            alpha,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-
-        // Alice makes nothing
-        assert_eq!(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, alice),
-            AlphaBalance::ZERO
-        );
-        // Bob makes it all.
-        assert_abs_diff_eq!(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, bob),
-            pending_alpha,
-            epsilon = 1.into()
-        );
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_get_root_children_drain_half_proportion --exact --show-output --nocapture
-#[test]
-fn test_get_root_children_drain_half_proportion() {
-    new_test_ext(1).execute_with(|| {
-        // Init netuid 1
-        let alpha = NetUid::from(1);
-        add_network(NetUid::ROOT, 1, 0);
-        add_network(alpha, 1, 0);
-        SubtensorModule::set_ck_burn(0);
-        // Set TAO weight to 1.
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.
-        // Create keys.
-        let cold_alice = U256::from(0);
-        let cold_bob = U256::from(1);
-        let alice = U256::from(2);
-        let bob = U256::from(3);
-        // Register Alice and Bob to the root network and alpha subnet.
-        register_ok_neuron(alpha, alice, cold_alice, 0);
-        register_ok_neuron(alpha, bob, cold_bob, 0);
-        root_register_ok(alice, cold_alice);
-        root_register_ok(bob, cold_bob);
-        // Add stake for Alice and Bob on root.
-        let alice_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        let bob_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        // Add stake for Alice and Bob on netuid.
-        let alice_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            alpha,
-            alice_alpha_stake,
-        );
-        let bob_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            alpha,
-            bob_alpha_stake,
-        );
-        // Set Bob as 100% child of Alice on root.
-        mock_set_children_no_epochs(alpha, &alice, &[(u64::MAX / 2, bob)]);
-
-        // Set Bob childkey take to zero.
-        ChildkeyTake::<Test>::insert(bob, alpha, PerU16::zero());
-        Delegates::<Test>::insert(alice, PerU16::zero());
-        Delegates::<Test>::insert(bob, PerU16::zero());
-
-        // Lets drain!
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::distribute_emission(
-            alpha,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-
-        // Alice and Bob make the same amount.
-        close(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, alice).into(),
-            (pending_alpha / 2.into()).into(),
-            10,
-        );
-        close(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, bob).into(),
-            (pending_alpha / 2.into()).into(),
-            10,
-        );
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_get_root_children_drain_with_take --exact --show-output --nocapture
-#[test]
-fn test_get_root_children_drain_with_take() {
-    new_test_ext(1).execute_with(|| {
-        // Init netuid 1
-        let alpha = NetUid::from(1);
-        add_network(NetUid::ROOT, 1, 0);
-        add_network(alpha, 1, 0);
-        // Set TAO weight to 1.
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.
-        // Create keys.
-        let cold_alice = U256::from(0);
-        let cold_bob = U256::from(1);
-        let alice = U256::from(2);
-        let bob = U256::from(3);
-        // Register Alice and Bob to the root network and alpha subnet.
-        register_ok_neuron(alpha, alice, cold_alice, 0);
-        register_ok_neuron(alpha, bob, cold_bob, 0);
-        root_register_ok(alice, cold_alice);
-        root_register_ok(bob, cold_bob);
-        // Add stake for Alice and Bob on root.
-        let alice_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        let bob_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        // Add stake for Alice and Bob on netuid.
-        let alice_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            alpha,
-            alice_alpha_stake,
-        );
-        let bob_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            alpha,
-            bob_alpha_stake,
-        );
-        // Set Bob as 100% child of Alice on root.
-        ChildkeyTake::<Test>::insert(bob, alpha, PerU16::from_parts(u16::MAX));
-        mock_set_children_no_epochs(alpha, &alice, &[(u64::MAX, bob)]);
-        // Set Bob validator take to zero.
-        Delegates::<Test>::insert(alice, PerU16::zero());
-        Delegates::<Test>::insert(bob, PerU16::zero());
-
-        // Lets drain!
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::distribute_emission(
-            alpha,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-
-        // Bob makes it all.
-        close(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, alice).into(),
-            0,
-            10,
-        );
-        close(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, bob).into(),
-            pending_alpha.into(),
-            10,
-        );
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_get_root_children_drain_with_half_take --exact --show-output --nocapture
-#[test]
-fn test_get_root_children_drain_with_half_take() {
-    new_test_ext(1).execute_with(|| {
-        // Init netuid 1
-        let alpha = NetUid::from(1);
-        add_network(NetUid::ROOT, 1, 0);
-        add_network(alpha, 1, 0);
-        // Set TAO weight to 1.
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.
-        SubtensorModule::set_ck_burn(0);
-        // Create keys.
-        let cold_alice = U256::from(0);
-        let cold_bob = U256::from(1);
-        let alice = U256::from(2);
-        let bob = U256::from(3);
-        // Register Alice and Bob to the root network and alpha subnet.
-        register_ok_neuron(alpha, alice, cold_alice, 0);
-        register_ok_neuron(alpha, bob, cold_bob, 0);
-        root_register_ok(alice, cold_alice);
-        root_register_ok(bob, cold_bob);
-        // Add stake for Alice and Bob on root.
-        let alice_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        let bob_root_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            NetUid::ROOT,
-            alice_root_stake,
-        );
-        // Add stake for Alice and Bob on netuid.
-        let alice_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &alice,
-            &cold_alice,
-            alpha,
-            alice_alpha_stake,
-        );
-        let bob_alpha_stake = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::increase_stake_for_hotkey_and_coldkey_on_subnet(
-            &bob,
-            &cold_bob,
-            alpha,
-            bob_alpha_stake,
-        );
-        // Set Bob as 100% child of Alice on root.
-        ChildkeyTake::<Test>::insert(bob, alpha, PerU16::from_parts(u16::MAX / 2));
-        mock_set_children_no_epochs(alpha, &alice, &[(u64::MAX, bob)]);
-        // Set Bob childkey take to zero.
-        Delegates::<Test>::insert(alice, PerU16::zero());
-        Delegates::<Test>::insert(bob, PerU16::zero());
-
-        // Lets drain!
-        let pending_alpha = AlphaBalance::from(1_000_000_000);
-        SubtensorModule::distribute_emission(
-            alpha,
-            pending_alpha.saturating_div(2.into()).into(),
-            pending_alpha.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
-        );
-
-        // Alice and Bob make the same amount.
-        close(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, alice).into(),
-            (pending_alpha / 4.into()).into(),
-            10000,
-        );
-        close(
-            AlphaDividendsPerSubnet::<Test>::get(alpha, bob).into(),
-            3 * u64::from(pending_alpha / 4.into()),
-            10000,
-        );
     });
 }
 
@@ -2048,7 +1202,7 @@ fn test_get_root_children_drain_with_half_take() {
 
 //         // Lets drain!
 //         let pending_alpha = AlphaBalance::from(1_000_000_000);
-//         SubtensorModule::distribute_emission(alpha, pending_alpha, 0, 0.into(), 0.into());
+//         SubtensorModule::distribute_emission(alpha, pending_alpha, 0, 0.into());
 
 //         // Alice and Bob make the same amount.
 //         close(
@@ -2102,7 +1256,6 @@ fn test_incentive_to_subnet_owner_is_burned() {
             netuid,
             owner_cut,
             incentives,
-            BTreeMap::new(),
             BTreeMap::new(),
         );
 
@@ -2165,7 +1318,6 @@ fn test_incentive_to_subnet_owners_hotkey_is_burned() {
             netuid,
             owner_cut,
             incentives,
-            BTreeMap::new(),
             BTreeMap::new(),
         );
 
@@ -2240,7 +1392,6 @@ fn test_burn_key_sorting() {
             owner_cut,
             incentives,
             BTreeMap::new(),
-            BTreeMap::new(),
         );
 
         // SN owner is burned
@@ -2264,257 +1415,23 @@ fn test_burn_key_sorting() {
 #[test]
 fn test_calculate_dividend_distribution_totals() {
     new_test_ext(1).execute_with(|| {
-        let mut stake_map: BTreeMap<U256, (AlphaBalance, AlphaBalance)> = BTreeMap::new();
         let mut dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
 
         let pending_validator_alpha = AlphaBalance::from(183_123_567_452_u64);
-        let pending_root_alpha = AlphaBalance::from(837_120_949_872_u64);
-        let tao_weight: U96F32 = U96F32::from_num(0.18); // 18%
-
         let hotkeys = [U256::from(0), U256::from(1)];
-        // Root dividends only accrue to root-registered hotkeys.
-        Uids::<Test>::insert(NetUid::ROOT, hotkeys[0], 0u16);
-        Uids::<Test>::insert(NetUid::ROOT, hotkeys[1], 1u16);
-
-        // Stake map and dividends shouldn't matter for this test.
-        stake_map.insert(hotkeys[0], (4_859_302.into(), 2_342_352.into()));
-        stake_map.insert(hotkeys[1], (23_423.into(), 859_273.into()));
         dividends.insert(hotkeys[0], 77_783_738_u64.into());
         dividends.insert(hotkeys[1], 19_283_940_u64.into());
 
-        let (alpha_dividends, root_alpha_dividends) =
-            SubtensorModule::calculate_dividend_distribution(
-                pending_validator_alpha,
-                pending_root_alpha,
-                tao_weight,
-                stake_map,
-                dividends,
-            );
+        // Silt: no root dividends; the validator budget is split by alpha dividends only.
+        let alpha_dividends =
+            SubtensorModule::calculate_dividend_distribution(pending_validator_alpha, dividends);
 
-        // Verify the total of each dividends type is close to the inputs.
         let total_alpha_dividends = alpha_dividends.values().sum::<U96F32>();
-        let total_root_alpha_dividends = root_alpha_dividends.values().sum::<U96F32>();
-
         assert_abs_diff_eq!(
             total_alpha_dividends.to_num::<u64>(),
             u64::from(pending_validator_alpha),
             epsilon = 1_000
         );
-        assert_abs_diff_eq!(
-            total_root_alpha_dividends.to_num::<u64>(),
-            pending_root_alpha.to_u64(),
-            epsilon = 1_000
-        );
-    });
-}
-
-#[test]
-fn test_calculate_dividend_distribution_total_only_tao() {
-    new_test_ext(1).execute_with(|| {
-        let mut stake_map: BTreeMap<U256, (AlphaBalance, AlphaBalance)> = BTreeMap::new();
-        let mut dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
-
-        let pending_validator_alpha = AlphaBalance::ZERO;
-        let pending_root_alpha = AlphaBalance::from(837_120_949_872_u64);
-        let tao_weight: U96F32 = U96F32::from_num(0.18); // 18%
-
-        let hotkeys = [U256::from(0), U256::from(1)];
-        // Root dividends only accrue to root-registered hotkeys.
-        Uids::<Test>::insert(NetUid::ROOT, hotkeys[0], 0u16);
-        Uids::<Test>::insert(NetUid::ROOT, hotkeys[1], 1u16);
-
-        // Stake map and dividends shouldn't matter for this test.
-        stake_map.insert(hotkeys[0], (4_859_302.into(), 2_342_352.into()));
-        stake_map.insert(hotkeys[1], (23_423.into(), 859_273.into()));
-        dividends.insert(hotkeys[0], 77_783_738_u64.into());
-        dividends.insert(hotkeys[1], 19_283_940_u64.into());
-
-        let (alpha_dividends, root_alpha_dividends) =
-            SubtensorModule::calculate_dividend_distribution(
-                pending_validator_alpha,
-                pending_root_alpha,
-                tao_weight,
-                stake_map,
-                dividends,
-            );
-
-        // Verify the total of each dividends type is close to the inputs.
-        let total_alpha_dividends = alpha_dividends.values().sum::<U96F32>();
-        let total_root_alpha_dividends = root_alpha_dividends.values().sum::<U96F32>();
-
-        assert_abs_diff_eq!(
-            total_alpha_dividends.to_num::<u64>(),
-            u64::from(pending_validator_alpha),
-            epsilon = 1_000
-        );
-        assert_abs_diff_eq!(
-            total_root_alpha_dividends.to_num::<u64>(),
-            pending_root_alpha.to_u64(),
-            epsilon = 1_000
-        );
-    });
-}
-
-#[test]
-fn test_calculate_dividend_distribution_total_no_tao_weight() {
-    new_test_ext(1).execute_with(|| {
-        let mut stake_map: BTreeMap<U256, (AlphaBalance, AlphaBalance)> = BTreeMap::new();
-        let mut dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
-
-        let pending_validator_alpha = AlphaBalance::from(183_123_567_452_u64);
-        let pending_tao = TaoBalance::ZERO; // If tao weight is 0, then only alpha dividends should be input.
-        let tao_weight: U96F32 = U96F32::from_num(0.0); // 0%
-
-        let hotkeys = [U256::from(0), U256::from(1)];
-
-        // Stake map and dividends shouldn't matter for this test.
-        stake_map.insert(hotkeys[0], (4_859_302.into(), 2_342_352.into()));
-        stake_map.insert(hotkeys[1], (23_423.into(), 859_273.into()));
-        dividends.insert(hotkeys[0], 77_783_738_u64.into());
-        dividends.insert(hotkeys[1], 19_283_940_u64.into());
-
-        let (alpha_dividends, tao_dividends) = SubtensorModule::calculate_dividend_distribution(
-            pending_validator_alpha,
-            //   pending_tao,
-            AlphaBalance::ZERO,
-            tao_weight,
-            stake_map,
-            dividends,
-        );
-
-        // Verify the total of each dividends type is close to the inputs.
-        let total_alpha_dividends = alpha_dividends.values().sum::<U96F32>();
-        let total_tao_dividends = tao_dividends.values().sum::<U96F32>();
-
-        assert_abs_diff_eq!(
-            total_alpha_dividends.to_num::<u64>(),
-            u64::from(pending_validator_alpha),
-            epsilon = 1_000
-        );
-        assert_abs_diff_eq!(
-            total_tao_dividends.to_num::<u64>(),
-            pending_tao.to_u64(),
-            epsilon = 1_000
-        );
-    });
-}
-
-#[test]
-fn test_calculate_dividend_distribution_total_only_alpha() {
-    new_test_ext(1).execute_with(|| {
-        let mut stake_map: BTreeMap<U256, (AlphaBalance, AlphaBalance)> = BTreeMap::new();
-        let mut dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
-
-        let pending_validator_alpha = AlphaBalance::from(183_123_567_452_u64);
-        let pending_tao = TaoBalance::ZERO;
-        let tao_weight: U96F32 = U96F32::from_num(0.18); // 18%
-
-        let hotkeys = [U256::from(0), U256::from(1)];
-
-        // Stake map and dividends shouldn't matter for this test.
-        stake_map.insert(hotkeys[0], (4_859_302.into(), 2_342_352.into()));
-        stake_map.insert(hotkeys[1], (23_423.into(), 859_273.into()));
-        dividends.insert(hotkeys[0], 77_783_738_u64.into());
-        dividends.insert(hotkeys[1], 19_283_940_u64.into());
-
-        let (alpha_dividends, tao_dividends) = SubtensorModule::calculate_dividend_distribution(
-            pending_validator_alpha,
-            //   pending_tao,
-            AlphaBalance::ZERO,
-            tao_weight,
-            stake_map,
-            dividends,
-        );
-
-        // Verify the total of each dividends type is close to the inputs.
-        let total_alpha_dividends = alpha_dividends.values().sum::<U96F32>();
-        let total_tao_dividends = tao_dividends.values().sum::<U96F32>();
-
-        assert_abs_diff_eq!(
-            total_alpha_dividends.to_num::<u64>(),
-            u64::from(pending_validator_alpha),
-            epsilon = 1_000
-        );
-        assert_abs_diff_eq!(
-            total_tao_dividends.to_num::<u64>(),
-            pending_tao.to_u64(),
-            epsilon = 1_000
-        );
-    });
-}
-
-/// Thin ALPHA + large root stake, hotkey not on root: ALPHA must only claim
-/// `alpha / (alpha + root*tao_weight)` of the dividend — never the whole thing.
-#[test]
-fn test_calculate_dividend_distribution_no_root_uid_does_not_divert_to_alpha() {
-    new_test_ext(1).execute_with(|| {
-        let mut stake_map: BTreeMap<U256, (AlphaBalance, AlphaBalance)> = BTreeMap::new();
-        let mut dividends: BTreeMap<U256, U96F32> = BTreeMap::new();
-
-        let pending_validator_alpha = AlphaBalance::from(1_000_000_000_u64);
-        let pending_root_alpha = AlphaBalance::from(1_000_000_000_u64);
-        let tao_weight: U96F32 = U96F32::from_num(0.18);
-
-        // ~2α / ~4083.7τ root → ~735 weighted root → ~737 eff (Finney-shaped).
-        let thin = U256::from(1);
-        let alpha_stake: u64 = 2_000_000_000;
-        let root_stake: u64 = 4_083_700_000_000;
-        stake_map.insert(thin, (alpha_stake.into(), root_stake.into()));
-        dividends.insert(thin, U96F32::from_num(1_000_000_000_u64));
-        // Intentionally no root UID for `thin`.
-
-        // Peer with only ALPHA and a root UID, same epoch dividend — baseline.
-        let peer = U256::from(2);
-        Uids::<Test>::insert(NetUid::ROOT, peer, 0u16);
-        stake_map.insert(peer, (alpha_stake.into(), 0.into()));
-        dividends.insert(peer, U96F32::from_num(1_000_000_000_u64));
-
-        let (alpha_dividends, root_alpha_dividends) =
-            SubtensorModule::calculate_dividend_distribution(
-                pending_validator_alpha,
-                pending_root_alpha,
-                tao_weight,
-                stake_map,
-                dividends,
-            );
-
-        let thin_alpha = alpha_dividends
-            .get(&thin)
-            .copied()
-            .unwrap_or(U96F32::from_num(0));
-        let peer_alpha = alpha_dividends
-            .get(&peer)
-            .copied()
-            .unwrap_or(U96F32::from_num(0));
-        let thin_root = root_alpha_dividends
-            .get(&thin)
-            .copied()
-            .unwrap_or(U96F32::from_num(0));
-
-        // No root UID ⇒ no root-basket credit.
-        assert_eq!(thin_root.to_num::<u64>(), 0);
-
-        // ALPHA claim is the alpha fraction of eff, not ~50% of the validator pool.
-        let weighted_root = U96F32::from_num(root_stake) * tao_weight;
-        let eff = U96F32::from_num(alpha_stake) + weighted_root;
-        let alpha_frac = U96F32::from_num(alpha_stake) / eff;
-        // peer has alpha_prop=1, thin has alpha_prop=alpha_frac; same D ⇒ shares.
-        let expected_thin_share = alpha_frac / (alpha_frac + U96F32::from_num(1));
-        let expected_thin_alpha =
-            U96F32::from_num(pending_validator_alpha.to_u64()) * expected_thin_share;
-
-        assert_abs_diff_eq!(
-            thin_alpha.to_num::<u64>(),
-            expected_thin_alpha.to_num::<u64>(),
-            epsilon = 1_000
-        );
-        // Must be far below the pre-fix diversion (~half the pool).
-        assert!(
-            thin_alpha.to_num::<u64>() < pending_validator_alpha.to_u64() / 20,
-            "thin α got {} — still diverting ineligible root into ALPHA",
-            thin_alpha.to_num::<u64>()
-        );
-        assert!(peer_alpha > thin_alpha);
     });
 }
 
@@ -2539,21 +1456,15 @@ fn test_calculate_dividend_and_incentive_distribution() {
 
         let pending_alpha = AlphaBalance::from(123_456_789);
         let pending_validator_alpha = pending_alpha / 2.into(); // Pay half to validators.
-        let pending_tao = TaoBalance::ZERO;
-        let pending_swapped = 0; // Only alpha output.
-        let tao_weight: U96F32 = U96F32::from_num(0.0); // 0%
 
         // Hotkey, Incentive, Dividend
         let hotkey_emission = vec![(hotkey, pending_alpha / 2.into(), pending_alpha / 2.into())];
 
-        let (incentives, (alpha_dividends, tao_dividends)) =
+        let (incentives, alpha_dividends) =
             SubtensorModule::calculate_dividend_and_incentive_distribution(
                 netuid,
-                //   pending_tao,
-                AlphaBalance::ZERO,
                 pending_validator_alpha,
                 hotkey_emission,
-                tao_weight,
             );
 
         let incentives_total = incentives.values().copied().map(u64::from).sum::<u64>();
@@ -2588,20 +1499,15 @@ fn test_calculate_dividend_and_incentive_distribution_all_to_validators() {
 
         let pending_alpha = AlphaBalance::from(123_456_789);
         let pending_validator_alpha = pending_alpha; // Pay all to validators.
-        let pending_tao = TaoBalance::ZERO;
-        let tao_weight: U96F32 = U96F32::from_num(0.0); // 0%
 
         // Hotkey, Incentive, Dividend
         let hotkey_emission = vec![(hotkey, 0.into(), pending_alpha)];
 
-        let (incentives, (alpha_dividends, tao_dividends)) =
+        let (incentives, alpha_dividends) =
             SubtensorModule::calculate_dividend_and_incentive_distribution(
                 netuid,
-                //   pending_tao,
-                AlphaBalance::ZERO,
                 pending_validator_alpha,
                 hotkey_emission,
-                tao_weight,
             );
 
         let incentives_total = incentives.values().copied().map(u64::from).sum::<u64>();
@@ -2757,7 +1663,6 @@ fn test_distribute_emission_no_miners_all_drained() {
         );
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         // Set the emission to be 1 million.
         let emission = AlphaBalance::from(1_000_000);
@@ -2766,7 +1671,6 @@ fn test_distribute_emission_no_miners_all_drained() {
             netuid,
             emission.saturating_div(2.into()).into(),
             emission.saturating_div(2.into()).into(),
-            AlphaBalance::ZERO,
             AlphaBalance::ZERO,
         );
 
@@ -2813,7 +1717,6 @@ fn test_distribute_emission_zero_emission() {
         );
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         run_to_block_no_epoch(netuid, 50);
 
@@ -2843,7 +1746,6 @@ fn test_distribute_emission_zero_emission() {
         // Set the emission to be ZERO.
         SubtensorModule::distribute_emission(
             netuid,
-            AlphaBalance::ZERO,
             AlphaBalance::ZERO,
             AlphaBalance::ZERO,
             AlphaBalance::ZERO,
@@ -2917,7 +1819,6 @@ fn test_run_coinbase_not_started() {
         );
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         run_to_block_no_epoch(netuid, 30);
 
@@ -3016,7 +1917,6 @@ fn test_run_coinbase_not_started_start_after() {
         );
 
         // Set the weight of root TAO to be 0%, so only alpha is effective.
-        SubtensorModule::set_tao_weight(0);
 
         run_to_block_no_epoch(netuid, 30);
 
@@ -3116,7 +2016,6 @@ fn test_drain_alpha_childkey_parentkey_with_burn() {
             pending_alpha.saturating_div(2.into()).into(),
             pending_alpha.saturating_div(2.into()).into(),
             AlphaBalance::ZERO,
-            AlphaBalance::ZERO,
         );
         let parent_stake_after = SubtensorModule::get_stake_for_hotkey_on_subnet(&parent, netuid);
         let child_stake_after = SubtensorModule::get_stake_for_hotkey_on_subnet(&child, netuid);
@@ -3198,7 +2097,6 @@ fn test_incentive_is_autostaked_to_owner_destination() {
             AlphaBalance::ZERO, // owner_cut
             incentives,
             BTreeMap::new(), // alpha_dividends
-            BTreeMap::new(), // tao_dividends
         );
 
         // Expect the stake to land on the destination hotkey (not the original miner hotkey)
@@ -3244,7 +2142,6 @@ fn test_incentive_goes_to_hotkey_when_no_autostake_destination() {
             AlphaBalance::ZERO, // owner_cut
             incentives,
             BTreeMap::new(), // alpha_dividends
-            BTreeMap::new(), // tao_dividends
         );
 
         // With no autostake destination, the incentive should be staked to the original hotkey
@@ -3281,375 +2178,6 @@ fn test_zero_shares_zero_emission() {
         // Netuid 1 is cut off by lower limit, all emission goes to netuid2
         assert_eq!(SubnetAlphaIn::<Test>::get(netuid1), initial.into());
         assert_eq!(SubnetAlphaIn::<Test>::get(netuid2), initial.into());
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_mining_emission_distribution_with_no_root_sell --exact --show-output --nocapture
-#[test]
-fn test_mining_emission_distribution_with_no_root_sell() {
-    new_test_ext(1).execute_with(|| {
-        let validator_coldkey = U256::from(1);
-        let validator_hotkey = U256::from(2);
-        let validator_miner_coldkey = U256::from(3);
-        let validator_miner_hotkey = U256::from(4);
-        let miner_coldkey = U256::from(5);
-        let miner_hotkey = U256::from(6);
-        let netuid = NetUid::from(1);
-        let subnet_tempo = 10;
-        let stake: u64 = 100_000_000_000;
-        let root_stake: u64 = 200_000_000_000; // 200 TAO
-
-        // Create root network
-        SubtensorModule::set_tao_weight(0); // Start tao weight at 0
-        SubtokenEnabled::<Test>::insert(NetUid::ROOT, true);
-        NetworksAdded::<Test>::insert(NetUid::ROOT, true);
-
-        // Add network, register hotkeys, and setup network parameters
-        add_network(netuid, subnet_tempo, 0);
-        SubnetMechanism::<Test>::insert(netuid, 1); // Set mechanism to 1
-
-        // Setup large LPs to prevent slippage
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000_000_000_000_u64));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000_000_000_000_u64));
-
-        register_ok_neuron(netuid, validator_hotkey, validator_coldkey, 0);
-        register_ok_neuron(netuid, validator_miner_hotkey, validator_miner_coldkey, 1);
-        register_ok_neuron(netuid, miner_hotkey, miner_coldkey, 2);
-        add_balance_to_coldkey_account(
-            &validator_coldkey,
-            TaoBalance::from(stake) + ExistentialDeposit::get(),
-        );
-        add_balance_to_coldkey_account(
-            &validator_miner_coldkey,
-            TaoBalance::from(stake) + ExistentialDeposit::get(),
-        );
-        add_balance_to_coldkey_account(
-            &miner_coldkey,
-            TaoBalance::from(stake) + ExistentialDeposit::get(),
-        );
-        SubtensorModule::set_weights_set_rate_limit(netuid, 0);
-        step_block(subnet_tempo);
-        set_subnet_owner_cut_for_test(netuid, u16::MAX / 10);
-        // There are two validators and three neurons
-        MaxAllowedUids::<Test>::set(netuid, 3);
-        SubtensorModule::set_max_allowed_validators(netuid, 2);
-
-        // Setup stakes:
-        //   Stake from validator
-        //   Stake from valiminer
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_coldkey),
-            validator_hotkey,
-            netuid,
-            stake.into()
-        ));
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_miner_coldkey),
-            validator_miner_hotkey,
-            netuid,
-            stake.into()
-        ));
-
-        // Setup YUMA so that it creates emissions
-        Weights::<Test>::insert(NetUidStorageIndex::from(netuid), 0, vec![(1, 0xFFFF)]);
-        Weights::<Test>::insert(NetUidStorageIndex::from(netuid), 1, vec![(2, 0xFFFF)]);
-        BlockAtRegistration::<Test>::set(netuid, 0, 1);
-        BlockAtRegistration::<Test>::set(netuid, 1, 1);
-        BlockAtRegistration::<Test>::set(netuid, 2, 1);
-        LastUpdate::<Test>::set(NetUidStorageIndex::from(netuid), vec![2, 2, 2]);
-        Kappa::<Test>::set(netuid, u16::MAX / 5);
-        ActivityCutoff::<Test>::set(netuid, u16::MAX); // makes all stake active
-        ValidatorPermit::<Test>::insert(netuid, vec![true, true, false]);
-
-        // Run run_coinbase until emissions are drained
-        step_block(subnet_tempo);
-
-        // Add stake to validator so it has root stake
-        add_balance_to_coldkey_account(&validator_coldkey, root_stake.into());
-        // init root
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_coldkey),
-            validator_hotkey,
-            NetUid::ROOT,
-            root_stake.into()
-        ));
-        // Set tao weight non zero
-        SubtensorModule::set_tao_weight(u64::MAX / 10);
-
-        // Make root sell NOT happen
-        // set price very low, e.g. a lot of alpha in
-        let alpha = AlphaBalance::from(1_000_000_000_000_000_000_u64);
-        SubnetAlphaIn::<Test>::insert(netuid, alpha);
-
-        // Make sure we ARE NOT root selling, so we do not have root alpha divs.
-        let root_sell_flag = SubtensorModule::get_network_root_sell_flag(&[netuid]);
-        assert!(!root_sell_flag, "Root sell flag should be false");
-
-        // Run run_coinbase until emissions are drained
-        step_block(subnet_tempo);
-
-        let old_root_alpha_divs = PendingRootAlphaDivs::<Test>::get(netuid);
-        let per_block_emission = SubtensorModule::get_block_emission_for_issuance(
-            SubtensorModule::get_alpha_issuance(netuid).into(),
-        )
-        .unwrap_or(0);
-
-        // step by one block
-        step_block(1);
-        // Verify that root alpha divs
-        let new_root_alpha_divs = PendingRootAlphaDivs::<Test>::get(netuid);
-        // Check that we are indeed NOT root selling, i.e. that root alpha divs are NOT increasing
-        assert_eq!(
-            new_root_alpha_divs, old_root_alpha_divs,
-            "Root alpha divs should not increase"
-        );
-        // Check root divs are zero
-        assert_eq!(
-            new_root_alpha_divs,
-            AlphaBalance::ZERO,
-            "Root alpha divs should be zero"
-        );
-        step_block(1);
-        // Drain to a clean epoch boundary so accumulation starts fresh.
-        step_epochs(1, netuid);
-        let miner_stake_before_epoch = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &miner_hotkey,
-            &miner_coldkey,
-            netuid,
-        );
-        // Run again but with some root stake
-        step_block(subnet_tempo - 1);
-        assert_abs_diff_eq!(
-            PendingServerEmission::<Test>::get(netuid).to_u64(),
-            U96F32::saturating_from_num(per_block_emission)
-                .saturating_mul(U96F32::saturating_from_num((subnet_tempo - 1) as u64))
-                .saturating_mul(U96F32::saturating_from_num(0.5)) // miner cut
-                .saturating_mul(U96F32::saturating_from_num(0.90))
-                .saturating_to_num::<u64>(),
-            epsilon = 100_000_u64.into()
-        );
-        step_block(1);
-        assert!(
-            BlocksSinceLastStep::<Test>::get(netuid) == 0,
-            "Blocks since last step should be 0"
-        );
-
-        let miner_uid = Uids::<Test>::get(netuid, miner_hotkey).unwrap_or(0);
-        log::info!("Miner uid: {miner_uid:?}");
-        let miner_incentive: AlphaBalance = {
-            let miner_incentive = Incentive::<Test>::get(NetUidStorageIndex::from(netuid))
-                .get(miner_uid as usize)
-                .copied();
-
-            assert!(miner_incentive.is_some());
-
-            (miner_incentive.unwrap_or_default().deconstruct() as u64).into()
-        };
-        log::info!("Miner incentive: {miner_incentive:?}");
-
-        // Miner emissions
-        let miner_emission_1: u64 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &miner_hotkey,
-            &miner_coldkey,
-            netuid,
-        )
-        .to_u64()
-            - miner_stake_before_epoch.to_u64();
-
-        assert_abs_diff_eq!(
-            Incentive::<Test>::get(NetUidStorageIndex::from(netuid))
-                .iter()
-                .map(|p| p.deconstruct())
-                .sum::<u16>(),
-            u16::MAX,
-            epsilon = 10
-        );
-
-        assert_abs_diff_eq!(
-            miner_emission_1,
-            U96F32::saturating_from_num(miner_incentive)
-                .saturating_div(u16::MAX.into())
-                .saturating_mul(U96F32::saturating_from_num(per_block_emission))
-                .saturating_mul(U96F32::saturating_from_num(subnet_tempo))
-                .saturating_mul(U96F32::saturating_from_num(0.45)) // miner cut
-                .saturating_to_num::<u64>(),
-            epsilon = 1_000_000_u64
-        );
-    });
-}
-
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_mining_emission_distribution_with_root_sell --exact --show-output --nocapture
-#[test]
-fn test_mining_emission_distribution_with_root_sell() {
-    new_test_ext(1).execute_with(|| {
-        let validator_coldkey = U256::from(1);
-        let validator_hotkey = U256::from(2);
-        let validator_miner_coldkey = U256::from(3);
-        let validator_miner_hotkey = U256::from(4);
-        let miner_coldkey = U256::from(5);
-        let miner_hotkey = U256::from(6);
-        let subnet_tempo = 10;
-        let stake: u64 = 100_000_000_000;
-        let root_stake: u64 = 200_000_000_000; // 200 TAO
-
-        // Create root network
-        SubtensorModule::set_tao_weight(0); // Start tao weight at 0
-        SubtokenEnabled::<Test>::insert(NetUid::ROOT, true);
-        NetworksAdded::<Test>::insert(NetUid::ROOT, true);
-
-        // Add network, register hotkeys, and setup network parameters
-        let owner_hotkey = U256::from(10);
-        let owner_coldkey = U256::from(11);
-        let netuid = add_dynamic_network(&owner_hotkey, &owner_coldkey);
-        // Period is `tempo`; `tempo = 2` keeps a one-block gap between epochs so
-        // pending root-alpha-divs can be observed accumulating before a drain.
-        Tempo::<Test>::insert(netuid, 2);
-        FirstEmissionBlockNumber::<Test>::insert(netuid, 0);
-
-        // Setup large LPs to prevent slippage
-        SubnetTAO::<Test>::insert(netuid, TaoBalance::from(1_000_000_000_000_000_u64));
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(1_000_000_000_000_000_u64));
-
-        register_ok_neuron(netuid, validator_hotkey, validator_coldkey, 0);
-        register_ok_neuron(netuid, validator_miner_hotkey, validator_miner_coldkey, 1);
-        register_ok_neuron(netuid, miner_hotkey, miner_coldkey, 2);
-        add_balance_to_coldkey_account(
-            &validator_coldkey,
-            TaoBalance::from(stake) + ExistentialDeposit::get(),
-        );
-        add_balance_to_coldkey_account(
-            &validator_miner_coldkey,
-            TaoBalance::from(stake) + ExistentialDeposit::get(),
-        );
-        add_balance_to_coldkey_account(
-            &miner_coldkey,
-            TaoBalance::from(stake) + ExistentialDeposit::get(),
-        );
-        SubtensorModule::set_weights_set_rate_limit(netuid, 0);
-        step_block(subnet_tempo);
-        set_subnet_owner_cut_for_test(netuid, u16::MAX / 10);
-        // There are two validators and three neurons
-        MaxAllowedUids::<Test>::set(netuid, 3);
-        SubtensorModule::set_max_allowed_validators(netuid, 2);
-
-        // Setup stakes:
-        //   Stake from validator
-        //   Stake from valiminer
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_coldkey),
-            validator_hotkey,
-            netuid,
-            stake.into()
-        ));
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_miner_coldkey),
-            validator_miner_hotkey,
-            netuid,
-            stake.into()
-        ));
-
-        // Setup YUMA so that it creates emissions
-        Weights::<Test>::insert(NetUidStorageIndex::from(netuid), 0, vec![(1, 0xFFFF)]);
-        Weights::<Test>::insert(NetUidStorageIndex::from(netuid), 1, vec![(2, 0xFFFF)]);
-        BlockAtRegistration::<Test>::set(netuid, 0, 1);
-        BlockAtRegistration::<Test>::set(netuid, 1, 1);
-        BlockAtRegistration::<Test>::set(netuid, 2, 1);
-        LastUpdate::<Test>::set(NetUidStorageIndex::from(netuid), vec![2, 2, 2]);
-        Kappa::<Test>::set(netuid, u16::MAX / 5);
-        ActivityCutoff::<Test>::set(netuid, u16::MAX); // makes all stake active
-        ValidatorPermit::<Test>::insert(netuid, vec![true, true, false]);
-
-        // Run run_coinbase until emissions are drained
-        step_block(subnet_tempo);
-
-        // Add stake to validator so it has root stake
-        add_balance_to_coldkey_account(&validator_coldkey, root_stake.into());
-        // init root
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_coldkey),
-            validator_hotkey,
-            NetUid::ROOT,
-            root_stake.into()
-        ));
-        // Set tao weight non zero
-        SubtensorModule::set_tao_weight(u64::MAX / 10);
-
-        // Make root sell happen
-        // Set moving price > 1.0
-        // Set price > 1.0
-        let alpha = AlphaBalance::from(100_000_000_000_000_u64);
-        SubnetAlphaIn::<Test>::insert(netuid, alpha);
-
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(2));
-
-        // Make sure we are root selling, so we have root alpha divs.
-        let root_sell_flag = SubtensorModule::get_network_root_sell_flag(&[netuid]);
-        assert!(root_sell_flag, "Root sell flag should be true");
-
-        // Run run_coinbase until emissions are drained
-        step_block(subnet_tempo);
-
-        LastEpochBlock::<Test>::insert(netuid, SubtensorModule::get_current_block_as_u64());
-        let old_root_alpha_divs = PendingRootAlphaDivs::<Test>::get(netuid);
-        let miner_stake_before_epoch = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &miner_hotkey,
-            &miner_coldkey,
-            netuid,
-        );
-
-        // step by one block
-        step_block(1);
-        // Verify root alpha divs
-        let new_root_alpha_divs = PendingRootAlphaDivs::<Test>::get(netuid);
-        // Check that we ARE root selling, i.e. that root alpha divs are changing
-        assert_ne!(
-            new_root_alpha_divs, old_root_alpha_divs,
-            "Root alpha divs should be changing"
-        );
-        assert!(
-            new_root_alpha_divs > AlphaBalance::ZERO,
-            "Root alpha divs should be greater than 0"
-        );
-
-        // Run again but with some root stake
-        step_block(subnet_tempo - 1);
-
-        let miner_uid = Uids::<Test>::get(netuid, miner_hotkey).unwrap_or(0);
-        let miner_incentive: AlphaBalance = {
-            let miner_incentive = Incentive::<Test>::get(NetUidStorageIndex::from(netuid))
-                .get(miner_uid as usize)
-                .copied();
-
-            assert!(miner_incentive.is_some());
-
-            (miner_incentive.unwrap_or_default().deconstruct() as u64).into()
-        };
-        log::info!("Miner incentive: {miner_incentive:?}");
-
-        let per_block_emission = SubtensorModule::get_block_emission_for_issuance(
-            SubtensorModule::get_alpha_issuance(netuid).into(),
-        )
-        .unwrap_or(0);
-
-        // Miner emissions
-        let miner_emission_1: u64 = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
-            &miner_hotkey,
-            &miner_coldkey,
-            netuid,
-        )
-        .to_u64()
-            - miner_stake_before_epoch.to_u64();
-
-        assert_abs_diff_eq!(
-            miner_emission_1,
-            U96F32::saturating_from_num(miner_incentive)
-                .saturating_div(u16::MAX.into())
-                .saturating_mul(U96F32::saturating_from_num(per_block_emission))
-                .saturating_mul(U96F32::saturating_from_num(subnet_tempo))
-                .saturating_mul(U96F32::saturating_from_num(0.45)) // miner cut
-                .saturating_to_num::<u64>(),
-            epsilon = 1_000_000_u64
-        );
     });
 }
 
@@ -3738,11 +2266,8 @@ fn test_coinbase_subnet_terms_with_alpha_in_gt_alpha_emission() {
 
         let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
 
-        // The injection cap is root_proportion * alpha_emission. Seed root stake so
-        // root_proportion is well-defined and the cap is positive.
-        set_full_injection_root_stake();
-        let root_prop: U96F32 = SubtensorModule::root_proportion(netuid0);
-        let injection_cap: U96F32 = root_prop.saturating_mul(alpha_emission);
+        // Silt: the injection cap is one block's alpha emission.
+        let injection_cap: U96F32 = alpha_emission;
 
         let (tao_in, alpha_in, alpha_out, excess_tao) =
             SubtensorModule::get_subnet_terms(&subnet_emissions);
@@ -3757,7 +2282,7 @@ fn test_coinbase_subnet_terms_with_alpha_in_gt_alpha_emission() {
             epsilon = 0.01
         );
 
-        // alpha_in should be capped at root_proportion * alpha_emission
+        // alpha_in should be capped at alpha_emission
         assert_abs_diff_eq!(
             alpha_in[&netuid0].to_num::<f64>(),
             injection_cap.to_num::<f64>(),
@@ -3806,11 +2331,8 @@ fn test_coinbase_subnet_terms_with_alpha_in_lte_alpha_emission() {
 
         let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
 
-        // The injection cap is root_proportion * alpha_emission. Seed root stake so
-        // the cap is large enough that raw alpha_in stays under it (no excess).
-        set_full_injection_root_stake();
-        let root_prop: U96F32 = SubtensorModule::root_proportion(netuid0);
-        let injection_cap: U96F32 = root_prop.saturating_mul(alpha_emission);
+        // Silt: the injection cap is one block's alpha emission.
+        let injection_cap: U96F32 = alpha_emission;
 
         let (tao_in, alpha_in, alpha_out, excess_tao) =
             SubtensorModule::get_subnet_terms(&subnet_emissions);
@@ -4119,24 +2641,17 @@ fn test_coinbase_drain_pending_gets_counters_and_resets_them() {
 
         let pending_server_em = AlphaBalance::from(123434534);
         let pending_validator_em = AlphaBalance::from(111111);
-        let pending_root = AlphaBalance::from(12222222);
         let pending_owner_cut = AlphaBalance::from(12345678);
 
         PendingServerEmission::<Test>::insert(netuid0, pending_server_em);
         PendingValidatorEmission::<Test>::insert(netuid0, pending_validator_em);
-        PendingRootAlphaDivs::<Test>::insert(netuid0, pending_root);
         PendingOwnerCut::<Test>::insert(netuid0, pending_owner_cut);
 
         let emissions_to_distribute = SubtensorModule::drain_pending(&[netuid0], block_number);
         assert_eq!(emissions_to_distribute.len(), 1);
         assert_eq!(
             emissions_to_distribute[&netuid0],
-            (
-                pending_server_em,
-                pending_validator_em,
-                pending_root,
-                pending_owner_cut
-            )
+            (pending_server_em, pending_validator_em, pending_owner_cut)
         );
 
         // Check that the pending emissions are reset
@@ -4148,57 +2663,12 @@ fn test_coinbase_drain_pending_gets_counters_and_resets_them() {
             PendingValidatorEmission::<Test>::get(netuid0),
             AlphaBalance::ZERO
         );
-        assert_eq!(
-            PendingRootAlphaDivs::<Test>::get(netuid0),
-            AlphaBalance::ZERO
-        );
         assert_eq!(PendingOwnerCut::<Test>::get(netuid0), AlphaBalance::ZERO);
     });
 }
 
 #[test]
-fn test_coinbase_keeps_root_dividends_in_the_epoch_that_earned_them_during_seed() {
-    use crate::migrations::migrate_seed_beta_basket::{
-        kickoff_seed_beta_basket_v2, migrate_seed_beta_basket_v2,
-    };
-
-    new_test_ext(1).execute_with(|| {
-        let netuid = add_dynamic_network(&U256::from(1), &U256::from(2));
-        Tempo::<Test>::insert(netuid, 100);
-        LastEpochBlock::<Test>::insert(netuid, 0);
-        let pending_root = AlphaBalance::from(12_222_222);
-        PendingRootAlphaDivs::<Test>::insert(netuid, pending_root);
-        kickoff_seed_beta_basket_v2::<Test>();
-
-        let during_seed = SubtensorModule::drain_pending(&[netuid], 102);
-        assert_eq!(during_seed.len(), 1);
-        assert_eq!(
-            during_seed[&netuid].2, pending_root,
-            "the epoch must calculate the hotkeys that earned its root dividend"
-        );
-        assert_eq!(
-            PendingRootAlphaDivs::<Test>::get(netuid),
-            AlphaBalance::ZERO,
-            "the subnet-wide ledger must not aggregate rewards across epochs"
-        );
-
-        migrate_seed_beta_basket_v2::<Test>();
-        assert!(HasMigrationRun::<Test>::get(
-            b"migrate_seed_beta_basket_v2".to_vec()
-        ));
-        assert!(SubtensorModule::should_run_epoch(netuid, 203));
-
-        let after_seed = SubtensorModule::drain_pending(&[netuid], 203);
-        assert_eq!(after_seed[&netuid].2, AlphaBalance::ZERO);
-        assert_eq!(
-            PendingRootAlphaDivs::<Test>::get(netuid),
-            AlphaBalance::ZERO
-        );
-    });
-}
-
-#[test]
-fn test_coinbase_emit_to_subnets_with_no_root_sell() {
+fn test_coinbase_emit_to_subnets_splits_pending_emission() {
     new_test_ext(1).execute_with(|| {
         let zero = U96F32::saturating_from_num(0);
         let netuid0 = add_dynamic_network(&U256::from(1), &U256::from(2));
@@ -4214,9 +2684,6 @@ fn test_coinbase_emit_to_subnets_with_no_root_sell() {
 
         let tao_emission = U96F32::saturating_from_num(12345678);
         let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
-
-        // NO root sell
-        let root_sell_flag = false;
 
         let alpha_emission = U96F32::saturating_from_num(
             SubtensorModule::get_block_emission_for_issuance(
@@ -4232,7 +2699,7 @@ fn test_coinbase_emit_to_subnets_with_no_root_sell() {
 
         // ==== Run the emit to subnets =====
         let credit = SubtensorModule::mint_tao(12345678.into());
-        SubtensorModule::emit_to_subnets(&[netuid0], &subnet_emissions, credit, root_sell_flag);
+        SubtensorModule::emit_to_subnets(&[netuid0], &subnet_emissions, credit);
 
         // Find the owner cut expected
         let owner_cut: U96F32 = SubtensorModule::get_float_subnet_owner_emission_cut(netuid0);
@@ -4241,31 +2708,12 @@ fn test_coinbase_emit_to_subnets_with_no_root_sell() {
         log::info!("alpha_emission: {alpha_emission:?}");
         log::info!("owner_cut: {owner_cut:?}");
 
-        let alpha_issuance: U96F32 =
-            U96F32::saturating_from_num(SubtensorModule::get_alpha_issuance(netuid0));
-        let root_tao: U96F32 = U96F32::saturating_from_num(SubnetTAO::<Test>::get(NetUid::ROOT));
-        let tao_weight: U96F32 = root_tao.saturating_mul(SubtensorModule::get_tao_weight());
-        let root_prop: U96F32 = tao_weight
-            .checked_div(tao_weight.saturating_add(alpha_issuance))
-            .unwrap_or(U96F32::min_value());
-        // Expect root alpha divs to be root prop * alpha emission
-        let expected_root_alpha_divs: AlphaBalance = AlphaBalance::from(
-            root_prop
-                .saturating_mul(alpha_emission)
-                .saturating_to_num::<u64>(),
-        );
-
         // ===== Check that the pending emissions are set correctly =====
         // Owner cut is as expected
         assert_abs_diff_eq!(
             PendingOwnerCut::<Test>::get(netuid0).to_u64(),
             owner_cut_expected.saturating_to_num::<u64>(),
             epsilon = 200_u64
-        );
-        // NO root sell, so no root alpha divs
-        assert_eq!(
-            PendingRootAlphaDivs::<Test>::get(netuid0),
-            AlphaBalance::ZERO
         );
         // Should be alpha_emission minus the owner cut,
         assert_abs_diff_eq!(
@@ -4276,106 +2724,12 @@ fn test_coinbase_emit_to_subnets_with_no_root_sell() {
                 .saturating_to_num::<u64>(),
             epsilon = 200_u64
         );
-        // We ALWAYS deduct the root alpha divs
+        // Silt: no root carve-out; validators get the other half.
         assert_abs_diff_eq!(
             PendingValidatorEmission::<Test>::get(netuid0).to_u64(),
             alpha_emission
                 .saturating_sub(owner_cut_expected)
                 .saturating_div(U96F32::saturating_from_num(2))
-                .saturating_sub(expected_root_alpha_divs.to_u64().into())
-                .saturating_to_num::<u64>(),
-            epsilon = 200_u64
-        );
-    });
-}
-
-#[test]
-fn test_coinbase_emit_to_subnets_with_root_sell() {
-    new_test_ext(1).execute_with(|| {
-        let zero = U96F32::saturating_from_num(0);
-        let netuid0 = add_dynamic_network(&U256::from(1), &U256::from(2));
-        // Set owner cut to ~10%
-        set_subnet_owner_cut_for_test(netuid0, u16::MAX / 10);
-        mock::setup_reserves(
-            netuid0,
-            TaoBalance::from(1_000_000_000_000_000_u64),
-            AlphaBalance::from(1_000_000_000_000_000_u64),
-        );
-        // Initialize swap
-        Swap::maybe_initialize_palswap(netuid0, None);
-
-        let tao_emission = U96F32::saturating_from_num(12345678);
-        let subnet_emissions = BTreeMap::from([(netuid0, tao_emission)]);
-
-        // NO root sell
-        let root_sell_flag = true;
-
-        let alpha_emission: U96F32 = U96F32::saturating_from_num(
-            SubtensorModule::get_block_emission_for_issuance(
-                SubtensorModule::get_alpha_issuance(netuid0).into(),
-            )
-            .unwrap_or(0),
-        );
-        let price: U96F32 = U96F32::saturating_from_num(Swap::current_alpha_price(netuid0));
-        let (tao_in, alpha_in, alpha_out, excess_tao) =
-            SubtensorModule::get_subnet_terms(&subnet_emissions);
-        // Based on the price, we should have NO excess TAO
-        assert!(tao_emission / price <= alpha_emission);
-
-        // ==== Run the emit to subnets =====
-        let credit = SubtensorModule::mint_tao(12345678.into());
-        SubtensorModule::emit_to_subnets(&[netuid0], &subnet_emissions, credit, root_sell_flag);
-
-        // Find the owner cut expected
-        let owner_cut: U96F32 = SubtensorModule::get_float_subnet_owner_emission_cut(netuid0);
-        let owner_cut_expected: U96F32 = owner_cut.saturating_mul(alpha_emission);
-        log::info!("owner_cut_expected: {owner_cut_expected:?}");
-        log::info!("alpha_emission: {alpha_emission:?}");
-        log::info!("owner_cut: {owner_cut:?}");
-
-        let alpha_issuance: U96F32 =
-            U96F32::saturating_from_num(SubtensorModule::get_alpha_issuance(netuid0));
-        let root_tao: U96F32 = U96F32::saturating_from_num(SubnetTAO::<Test>::get(NetUid::ROOT));
-        let tao_weight: U96F32 = root_tao.saturating_mul(SubtensorModule::get_tao_weight());
-        let root_prop: U96F32 = tao_weight
-            .checked_div(tao_weight.saturating_add(alpha_issuance))
-            .unwrap_or(U96F32::min_value());
-        // Expect root alpha divs to be root prop * alpha emission
-        let expected_root_alpha_divs: AlphaBalance = AlphaBalance::from(
-            root_prop
-                .saturating_mul(alpha_emission)
-                .saturating_to_num::<u64>(),
-        );
-
-        // ===== Check that the pending emissions are set correctly =====
-        // Owner cut is as expected
-        assert_abs_diff_eq!(
-            PendingOwnerCut::<Test>::get(netuid0).to_u64(),
-            owner_cut_expected.saturating_to_num::<u64>(),
-            epsilon = 200_u64
-        );
-        // YES root sell, so we have root alpha divs
-        assert_abs_diff_eq!(
-            PendingRootAlphaDivs::<Test>::get(netuid0).to_u64(),
-            expected_root_alpha_divs.to_u64(),
-            epsilon = 200_u64
-        );
-        // Should be alpha_emission minus the owner cut
-        assert_abs_diff_eq!(
-            PendingServerEmission::<Test>::get(netuid0).to_u64(),
-            alpha_emission
-                .saturating_sub(owner_cut_expected)
-                .saturating_div(U96F32::saturating_from_num(2))
-                .saturating_to_num::<u64>(),
-            epsilon = 200_u64
-        );
-        // Validator emission is also minus root alpha divs
-        assert_abs_diff_eq!(
-            PendingValidatorEmission::<Test>::get(netuid0).to_u64(),
-            alpha_emission
-                .saturating_sub(owner_cut_expected)
-                .saturating_div(U96F32::saturating_from_num(2))
-                .saturating_sub(expected_root_alpha_divs.to_u64().into())
                 .saturating_to_num::<u64>(),
             epsilon = 200_u64
         );
@@ -4508,12 +2862,6 @@ fn test_pending_emission_start_call_not_done() {
         let validator_hotkey = U256::from(2);
         let subnet_tempo = 10;
         let stake: u64 = 100_000_000_000;
-        let root_stake: u64 = 200_000_000_000; // 200 TAO
-
-        // Create root network
-        NetworksAdded::<Test>::insert(NetUid::ROOT, true);
-        // enabled root
-        SubtokenEnabled::<Test>::insert(NetUid::ROOT, true);
 
         // Add network, register hotkeys, and setup network parameters
         let owner_hotkey = U256::from(10);
@@ -4535,19 +2883,6 @@ fn test_pending_emission_start_call_not_done() {
         MaxAllowedUids::<Test>::set(netuid, 3);
         SubtensorModule::set_max_allowed_validators(netuid, 2);
 
-        // Add stake to validator so it has root stake
-        add_balance_to_coldkey_account(&validator_coldkey, root_stake.into());
-        // init root
-        assert_ok!(SubtensorModule::add_stake(
-            RuntimeOrigin::signed(validator_coldkey),
-            validator_hotkey,
-            NetUid::ROOT,
-            root_stake.into()
-        ));
-        // Set tao weight non zero
-        SubtensorModule::set_tao_weight(u64::MAX / 10);
-
-        // Make root sell happen
         // Set moving price > 1.0
         // Set price > 1.0
         let tao = TaoBalance::from(10_000_000_000_u64);
@@ -4556,10 +2891,6 @@ fn test_pending_emission_start_call_not_done() {
         SubnetAlphaIn::<Test>::insert(netuid, alpha);
 
         SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(2));
-
-        // Make sure we are root selling, so we have root alpha divs.
-        let root_sell_flag = SubtensorModule::get_network_root_sell_flag(&[netuid]);
-        assert!(root_sell_flag, "Root sell flag should be true");
 
         // !!! Check that the subnet FirstEmissionBlockNumber is None -- no entry
         assert!(FirstEmissionBlockNumber::<Test>::get(netuid).is_none());
@@ -4576,71 +2907,6 @@ fn test_pending_emission_start_call_not_done() {
             PendingValidatorEmission::<Test>::get(netuid),
             AlphaBalance::ZERO
         );
-        assert_eq!(
-            PendingRootAlphaDivs::<Test>::get(netuid),
-            AlphaBalance::ZERO
-        );
-    });
-}
-
-#[test]
-fn test_root_prop_filled_on_block_step() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey = U256::from(10);
-        let coldkey = U256::from(11);
-        let netuid1 = add_dynamic_network(&hotkey, &coldkey);
-        let netuid2 = add_dynamic_network(&hotkey, &coldkey);
-
-        SubnetTAO::<Test>::insert(NetUid::ROOT, TaoBalance::from(1_000_000_000_000u64));
-        SubtensorModule::set_tao_weight(u64::MAX); // Set TAO weight to 1.0
-
-        let tao_reserve = TaoBalance::from(50_000_000_000_u64);
-        let alpha_in = AlphaBalance::from(100_000_000_000_u64);
-        SubnetTAO::<Test>::insert(netuid1, tao_reserve);
-        SubnetAlphaIn::<Test>::insert(netuid1, alpha_in);
-        SubnetTAO::<Test>::insert(netuid2, tao_reserve);
-        SubnetAlphaIn::<Test>::insert(netuid2, alpha_in);
-
-        assert!(!RootProp::<Test>::contains_key(netuid1));
-        assert!(!RootProp::<Test>::contains_key(netuid2));
-
-        run_to_block(2);
-
-        assert!(RootProp::<Test>::get(netuid1) > U96F32::from_num(0));
-        assert!(RootProp::<Test>::get(netuid2) > U96F32::from_num(0));
-    });
-}
-
-#[test]
-fn test_root_proportion() {
-    new_test_ext(1).execute_with(|| {
-        let hotkey = U256::from(10);
-        let coldkey = U256::from(11);
-        let netuid = add_dynamic_network(&hotkey, &coldkey);
-
-        let root_tao_reserve = 1_000_000_000_000u64;
-        SubnetTAO::<Test>::insert(NetUid::ROOT, TaoBalance::from(root_tao_reserve));
-
-        let tao_weight = 3_320_413_933_267_719_290u64;
-        SubtensorModule::set_tao_weight(tao_weight);
-
-        let alpha_in = 100_000_000_000u64;
-        SubnetAlphaIn::<Test>::insert(netuid, AlphaBalance::from(alpha_in));
-
-        let actual_root_proportion = SubtensorModule::root_proportion(netuid);
-        let expected_root_prop = {
-            let tao_weight = SubtensorModule::get_tao_weight();
-            let root_tao = U96F32::from_num(root_tao_reserve);
-            let alpha_in = {
-                let alpha: u64 = SubtensorModule::get_alpha_issuance(netuid).into();
-
-                U96F32::from_num(alpha)
-            };
-
-            tao_weight * root_tao / (tao_weight * root_tao + alpha_in)
-        };
-
-        assert_eq!(actual_root_proportion, expected_root_prop);
     });
 }
 
@@ -4651,17 +2917,14 @@ fn test_get_subnet_terms_alpha_emissions_cap() {
         let owner_coldkey = U256::from(11);
         let netuid = add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        // The injection cap is now root_proportion * alpha_emission. Seed root stake
-        // so root_proportion is well-defined, and derive the cap from the live values.
-        set_full_injection_root_stake();
         let alpha_emission_i: U96F32 = U96F32::saturating_from_num(
             SubtensorModule::get_block_emission_for_issuance(
                 SubtensorModule::get_alpha_issuance(netuid).into(),
             )
             .unwrap_or(0),
         );
-        let injection_cap: U96F32 =
-            SubtensorModule::root_proportion(netuid).saturating_mul(alpha_emission_i);
+        // Silt: the injection cap is one block's alpha emission.
+        let injection_cap: U96F32 = alpha_emission_i;
 
         // price = 1.0, alpha_in_i (== emissions1) <= alpha_injection_cap (not capped)
         let emissions1 = U96F32::from_num(100_000_000);
@@ -4966,7 +3229,6 @@ fn test_alpha_dividends_release_collateral_on_full_emission() {
             AlphaBalance::ZERO,
             BTreeMap::new(),
             alpha_dividends,
-            BTreeMap::new(),
         );
 
         let alpha_take = SubtensorModule::get_hotkey_take_float(&owner_hk).saturating_mul(dividend);
@@ -5057,7 +3319,6 @@ fn test_alpha_dividends_floor_capture_only_from_take() {
             AlphaBalance::ZERO,
             BTreeMap::new(),
             alpha_dividends,
-            BTreeMap::new(),
         );
 
         let state =
@@ -5109,7 +3370,6 @@ fn test_nominator_dividends_to_memberless_pool_go_to_owner() {
             AlphaBalance::ZERO,
             BTreeMap::new(),
             alpha_dividends,
-            BTreeMap::new(),
         );
 
         // The dividend is owned by the hotkey's owner and the pool now has members.
@@ -5162,7 +3422,6 @@ fn test_nominator_dividends_to_memberless_pool_go_to_owner() {
             AlphaBalance::ZERO,
             BTreeMap::new(),
             alpha_dividends,
-            BTreeMap::new(),
         );
         let depositor_after = SubtensorModule::get_stake_for_hotkey_and_coldkey_on_subnet(
             &validator_hk,

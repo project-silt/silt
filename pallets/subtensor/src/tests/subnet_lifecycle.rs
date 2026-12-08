@@ -140,8 +140,8 @@ fn reporting_cursor_hides_paid_hotkeys_and_keeps_unpaid_hotkeys() {
 
         // Every stake-bearing reporting family accepts the dissolving subnet, while their
         // shared reporting helper zeros the paid UID and preserves the unpaid UID.
-        let (total_stake, alpha_stake, _) =
-            SubtensorModule::get_reported_stake_weights_for_network(netuid);
+        // Silt: stake weight is alpha only.
+        let alpha_stake = SubtensorModule::get_reported_stake_weights_for_network(netuid);
         let paid_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &paid.1).unwrap();
         let unpaid_uid = SubtensorModule::get_uid_for_net_and_hotkey(netuid, &unpaid.1).unwrap();
         assert_eq!(
@@ -154,11 +154,6 @@ fn reporting_cursor_hides_paid_hotkeys_and_keeps_unpaid_hotkeys() {
             alpha_stake[usize::from(unpaid_uid)],
             I64F64::saturating_from_num(unpaid.2),
             "the unpaid child must not inherit its paid parent's settled alpha"
-        );
-        assert_eq!(
-            total_stake[usize::from(unpaid_uid)],
-            I64F64::saturating_from_num(unpaid.2),
-            "total stake must be derived from the filtered alpha component"
         );
         assert!(SubtensorModule::get_dynamic_info(netuid).is_some());
         assert!(SubtensorModule::get_metagraph(netuid).is_some());
