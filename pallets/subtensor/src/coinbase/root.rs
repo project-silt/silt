@@ -16,7 +16,6 @@
 // DEALINGS IN THE SOFTWARE.
 
 use super::*;
-use crate::staking::BasketFlushWork;
 use crate::weights::WeightInfo;
 use safe_math::*;
 use substrate_fixed::types::{I64F64, U64F64};
@@ -100,23 +99,7 @@ impl<T: Config> Pallet<T> {
         base = base.saturating_add(
             T::DbWeight::get().reads(u64::from(validators).saturating_mul(10).saturating_add(4)),
         );
-        let Some(uid) = Self::get_root_neuron_to_prune() else {
-            return (base, Weight::zero());
-        };
-        let hotkey = Keys::<T>::get(NetUid::ROOT, uid);
-        // Include the bounded queue inspection even if it finds no pending credits.
-        // No new execution/proof constants: reuse the existing single-hotkey envelope.
-        base = base.saturating_add(
-            T::DbWeight::get().reads(
-                u64::from(crate::MAX_ROOT_CLAIM_WORK)
-                    .saturating_add(1)
-                    .saturating_mul(2),
-            ),
-        );
-        (
-            base,
-            Self::root_pending_dividend_weight_for(&hotkey, true).saturating_mul(2),
-        )
+        (base, Weight::zero())
     }
 
     /// Registers a user's hotkey to the root network.
@@ -139,16 +122,8 @@ impl<T: Config> Pallet<T> {
     /// # Returns
     /// * `DispatchResult`: A result type indicating success or failure of the registration.
     ///
-    pub fn do_root_register(origin: OriginFor<T>, hotkey: T::AccountId) -> DispatchResult {
-        Self::do_root_register_with_flush_work(origin, hotkey, &mut BasketFlushWork::default())
-    }
-
     #[frame_support::transactional]
-    pub(crate) fn do_root_register_with_flush_work(
-        origin: OriginFor<T>,
-        hotkey: T::AccountId,
-        flush_work: &mut BasketFlushWork,
-    ) -> DispatchResult {
+    pub fn do_root_register(origin: OriginFor<T>, hotkey: T::AccountId) -> DispatchResult {
         // --- 0. Get the unique identifier (UID) for the root network.
         let current_block_number: u64 = Self::get_current_block_as_u64();
         ensure!(
@@ -234,14 +209,8 @@ impl<T: Config> Pallet<T> {
             }
             Some((lowest_uid, replaced_hotkey)) => {
                 ensure!(
-                    Self::replace_neuron_with_flush_work(
-                        NetUid::ROOT,
-                        lowest_uid,
-                        &hotkey,
-                        current_block_number,
-                        flush_work
-                    ),
-                    Error::<T>::BasketDepositPending
+                    Self::replace_neuron(NetUid::ROOT, lowest_uid, &hotkey, current_block_number),
+                    Error::<T>::NoNeuronIdAvailable
                 );
                 log::debug!(
                     "replace neuron: {replaced_hotkey:?} with {hotkey:?} on uid {lowest_uid:?}"

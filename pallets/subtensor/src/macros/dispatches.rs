@@ -11,9 +11,7 @@ mod dispatches {
     use sp_core::ecdsa::Signature;
     use sp_runtime::{Percent, Saturating, traits::Hash};
 
-    use crate::MAX_BASKET_SWAP_LEGS;
     use crate::MAX_CRV3_COMMIT_SIZE_BYTES;
-    use crate::MAX_ROOT_CLAIM_THRESHOLD;
     use crate::swap::swap_coldkey::ColdkeySwapPolicyImportMode;
     /// Dispatchable functions allow users to interact with the pallet and invoke state changes.
     /// These functions materialize as "extrinsics", which are often compared to transactions.
@@ -843,9 +841,7 @@ mod dispatches {
             hotkey: T::AccountId,
         ) -> DispatchResultWithPostInfo {
             let (base, _) = Self::root_register_weight_parts();
-            let mut work = crate::staking::BasketFlushWork::default();
-            let result = Self::do_root_register_with_flush_work(origin, hotkey, &mut work);
-            Self::with_actual_weight(result, base.saturating_add(Self::basket_flush_weight(work)))
+            Self::with_actual_weight(Self::do_root_register(origin, hotkey), base)
         }
 
         /// User register a new subnetwork via burning token
@@ -1096,7 +1092,6 @@ mod dispatches {
             netuid: NetUid,
         ) -> DispatchResult {
             ensure_root(origin)?;
-            Self::ensure_beta_basket_seed_idle()?;
             Self::do_dissolve_network(netuid)
         }
 
@@ -2048,343 +2043,24 @@ mod dispatches {
         #[pallet::weight(<T as Config>::WeightInfo::root_dissolve_network())]
         pub fn root_dissolve_network(origin: OriginFor<T>, netuid: NetUid) -> DispatchResult {
             ensure_root(origin)?;
-            Self::ensure_beta_basket_seed_idle()?;
             Self::do_dissolve_network(netuid)
         }
 
-        /// Claims the root emissions for a coldkey across every validator it root-stakes to.
-        ///
-        /// Redemption is fund-level: for each validator, the staker's accrued entitlement is
-        /// paid as their pro-rata fraction of the basket's full-liquidation NAV and staked on
-        /// root. The corresponding alpha fraction is sold; any concavity surplus over the
-        /// NAV-priced entitlement remains in the basket as root TAO for the other holders. The
-        /// `subnets` argument is retained for call-data compatibility with pre-basket clients;
-        /// it is ignored — baskets have no per-subnet claim selection.
-        ///
-        /// Prefer [`Pallet::claim_root_with_hotkey`] to claim a single validator.
-        ///
-        /// Dust rows are not sold (see [`Pallet::claim_root_with_hotkey`]); the claimant's
-        /// slice of them stays in the fund. A claim that is admitted and then fails is
-        /// charged the work it did, not the declared envelope; a claim refused at admission
-        /// keeps the envelope.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        /// * `subnets`: Ignored. Kept so old clients' encoded call data still decodes.
-        ///
-        /// # Events
-        /// * `RootClaimed`: On successfully claiming the root emissions for a coldkey.
-        /// * `BasketClaimDustSkipped`: Per fund whose dust rows were left unsold.
-        ///
-        /// # Errors
-        /// * `RootClaimTooHeavy`: More hotkeys or fund rows than one claim may walk.
-        #[pallet::call_index(121)]
-        #[pallet::weight(
-            Pallet::<T>::root_claim_declared_weight()
-        )]
-        pub fn claim_root(
-            origin: OriginFor<T>,
-            subnets: BTreeSet<NetUid>,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey: T::AccountId = ensure_signed(origin)?;
-            let _ = subnets; // ignored: basket claims are fund-level, not per-subnet
+        // Silt: call_index 121 (claim_root) removed
 
-            let staking_hotkeys = StakingHotkeys::<T>::get(&coldkey);
-            let staking_count = u32::try_from(staking_hotkeys.len()).unwrap_or(u32::MAX);
-            let credit_count = HotkeySwapBasketCredits::<T>::iter_key_prefix(&coldkey)
-                .take(
-                    Self::root_claim_declared_work()
-                        .saturating_sub(staking_count)
-                        .saturating_add(1) as usize,
-                )
-                .count() as u32;
-            let selection_scanned = staking_count.saturating_add(credit_count);
-            // Admission failures keep the declared envelope: the admission scan's cost is
-            // not precisely metered, so refunding it could under-charge. Only a claim that
-            // was admitted and then failed is billed for the work it actually did.
-            ensure!(
-                selection_scanned <= Self::root_claim_declared_work(),
-                Error::<T>::RootClaimTooHeavy
-            );
-            let hotkeys = Self::root_claim_hotkeys(&coldkey, staking_hotkeys);
-            ensure!(
-                Self::root_claim_fits_declared_budget(&hotkeys),
-                Error::<T>::RootClaimTooHeavy
-            );
-            let hotkey_count = hotkeys.len() as u32;
-            let admitted = Self::root_claim_admission_weight(
-                selection_scanned.saturating_add(Self::root_claim_declared_work()),
-            );
-            let outcome = Self::do_root_claim_tracked(coldkey.clone(), hotkeys).map_err(
-                |(done, error)| {
-                    Self::fail_with_weight(
-                        error,
-                        Self::root_claim_actual_weight(hotkey_count, selection_scanned, &done)
-                            .saturating_add(admitted),
-                    )
-                },
-            )?;
-            Self::maybe_add_coldkey_index(&coldkey);
+        // Silt: call_index 148 (claim_root_with_hotkey) removed
 
-            let weight = Self::root_claim_actual_weight(hotkey_count, selection_scanned, &outcome);
-            Ok((Some(weight), Pays::Yes).into())
-        }
+        // Silt: call_index 147 (stake_into_basket) removed
 
-        /// Claims the root emissions for a coldkey on one validator hotkey.
-        ///
-        /// Redemption is fund-level for that validator: the staker's accrued entitlement is
-        /// paid as their pro-rata fraction of the basket's full-liquidation NAV and staked on
-        /// root. The corresponding alpha fraction is sold; any concavity surplus over the
-        /// NAV-priced entitlement remains in the basket as root TAO for the other holders.
-        /// Other validators' accrued yield is left untouched.
-        ///
-        /// Dust rows are not sold: a fund row worth less than
-        /// `min(BasketClaimRowDustCapTao, BasketClaimRowDustBps × anchored NAV)`, or one
-        /// whose slice for this claimant is worth less than `BasketClaimSliceDustTao`, is
-        /// skipped when that slice is also worth at most `BasketClaimForfeitCapTao` (all at
-        /// the anchored mark, which decides dust only). The claim burns the full
-        /// entitlement, so the claimant's slice of a skipped row — never more than the cap
-        /// at the anchored mark — is left to the remaining holders (`BasketClaimDustSkipped`
-        /// reports it). A claim
-        /// that is admitted and then fails is charged the work it did, not the declared
-        /// envelope; a claim refused at admission keeps the envelope.
-        ///
-        /// The declared weight follows the fund: it is sized from the validator's stored
-        /// basket rows and queued dividend credits
-        /// ([`Pallet::root_claim_hotkey_declared_weight_for`]), up to a fund of
-        /// [`crate::MAX_ROOT_CLAIM_HOTKEY_WORK`] claim units. A batch or proxy computes it
-        /// before any inner call runs, so a claim is refused when a `swap_basket` buy or a
-        /// hotkey swap gave the same fund a new row earlier in the same transaction. Send
-        /// that claim in a later transaction.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        /// * `hotkey`: The validator whose basket entitlement to redeem.
-        ///
-        /// # Events
-        /// * `RootClaimed`: On successfully claiming the root emissions for this coldkey+hotkey.
-        /// * `BasketClaimDustSkipped`: When the claim left dust rows unsold.
-        ///
-        /// # Errors
-        /// * `RootClaimTooHeavy`: The fund has more rows (stored, or to be opened by queued
-        ///   credits) than one claim may walk, or it got a new row from a trade or a hotkey
-        ///   swap earlier in the same transaction.
-        #[pallet::call_index(148)]
-        #[pallet::weight(
-            Pallet::<T>::root_claim_hotkey_declared_weight_for(&hotkey)
-        )]
-        pub fn claim_root_with_hotkey(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey: T::AccountId = ensure_signed(origin)?;
-            // Admission failures keep the declared envelope (see `claim_root`).
-            // The declaration was sized before this transaction ran. It does not cover a
-            // row that a trade or a key swap added to the fund since then.
-            ensure!(
-                !Self::basket_rows_opened_in_current_transaction(&hotkey),
-                Error::<T>::RootClaimTooHeavy
-            );
-            // The count of the fund that sized the declaration. A fund above the limit
-            // has none.
-            let Some(work) = Self::root_claim_hotkey_work(&hotkey) else {
-                return Err(Error::<T>::RootClaimTooHeavy.into());
-            };
+        // Silt: call_index 150 (swap_basket) removed
 
-            // The counts of the fund are work of this call, also when the claim fails.
-            // The work counters of the claim do not count them.
-            let sizing = Self::root_claim_hotkey_sizing_weight(work.rows, work.queued);
-            let admitted =
-                Self::root_claim_admission_weight(Self::root_claim_hotkey_declared_work())
-                    .max(sizing);
-            // The claim starts with the settlement of the claimant's deferred-dividend
-            // debts. The work counters of the claim do not count it.
-            let settlement =
-                Self::root_claim_debt_settlement_weight(Self::root_claim_debts(&hotkey, &coldkey));
-            let outcome = Self::do_root_claim_tracked(coldkey.clone(), vec![hotkey]).map_err(
-                |(done, error)| {
-                    Self::fail_with_weight(
-                        error,
-                        Self::root_claim_actual_weight(1, 0, &done)
-                            .saturating_add(admitted)
-                            .saturating_add(settlement),
-                    )
-                },
-            )?;
-            Self::maybe_add_coldkey_index(&coldkey);
-
-            let weight = Self::root_claim_actual_weight(1, 0, &outcome)
-                .saturating_add(settlement)
-                .saturating_add(sizing);
-            Ok((Some(weight), Pays::Yes).into())
-        }
-
-        /// Stakes TAO from the caller's balance directly into a validator's basket.
-        ///
-        /// The TAO enters by the fund's current holdings: it is split pro-rata across
-        /// every holding by realizable value and buys each one, so the deposit acquires
-        /// the exposure the fund already has and stays symmetric with claims (which
-        /// redeem pro-rata of every holding). A deposit into a fund with no holdings is
-        /// held as the fund's root (TAO cash) slot. Inflows never change a fund's
-        /// composition; only the validator's [`Pallet::swap_basket`] trades do. The
-        /// caller is credited a fund entitlement at the fund's pre-buy realizable NAV,
-        /// priced against the realizable value the deposit added — the depositor bears
-        /// their own entry slippage and swap fees.
-        /// The credited entitlement is redeemable through
-        /// [`Pallet::claim_root_with_hotkey`] (or coldkey-wide [`Pallet::claim_root`]);
-        /// it does not require or affect root stake, and it does not change any
-        /// staker's dividend accrual.
-        ///
-        /// # Arguments
-        /// * `origin`: The signature of the caller's coldkey.
-        /// * `hotkey`: The root-registered validator whose basket to deposit into.
-        /// * `amount_staked`: TAO to take from the caller's balance and deploy.
-        ///
-        /// # Events
-        /// * `BasketStakedIn`: On success, with the TAO taken, the realizable value added,
-        ///   and the entitlement credited.
-        ///
-        /// # Errors
-        /// * `HotKeyAccountNotExists`: The hotkey is not a registered account.
-        /// * `HotKeyNotRegisteredInSubNet`: The hotkey is not registered on root.
-        /// * `AmountTooLow`: Below the minimum stake, the deposit's realizable value
-        ///   rounds to zero entitlement, or a holding cannot be priced (or would receive
-        ///   a zero-TAO slice) so the deposit cannot buy every position its shares claim.
-        /// * `NotEnoughBalanceToStake`: The caller cannot cover `amount_staked`.
-        #[pallet::call_index(147)]
-        // Declared weight is a cap sized for 256 mirrored holdings as deployment slots
-        // (each slot costs a balance transfer + swap + escrow write; each holding two NAV
-        // sim-swap valuations plus a quantity-coverage lookup) plus a hotkey-specific pending
-        // dividend settlement allowance; actual weight is computed from real slot, holding,
-        // and flush counts and refunded post-dispatch, mirroring `claim_root`.
-        #[pallet::weight((Pallet::<T>::stake_into_basket_declared_weight_for(&hotkey), DispatchClass::Normal, Pays::Yes))]
-        pub fn stake_into_basket(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            amount_staked: TaoBalance,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey: T::AccountId = ensure_signed(origin)?;
-            let weight = Self::do_stake_into_basket_tracked(coldkey, hotkey, amount_staked)
-                .map_err(|(done, error)| Self::fail_with_weight(error, done))?;
-            Ok((Some(weight), Pays::Yes).into())
-        }
-
-        /// --- Rebalances a root validator's beta basket: sells `amount` of the fund's
-        /// `origin_netuid` holding for TAO and buys `destination_netuid` with it. Either
-        /// side may be root (netuid 0), the fund's TAO cash slot. Fund shares and staker
-        /// entitlements are unchanged; only the fund's composition moves.
-        ///
-        /// Guardrails: each AMM leg must fill fully within the configured
-        /// `BasketTradeMaxSlippageBps` of its `BasketTradePriceReference` (5% from spot by
-        /// default; legacy strictest-of-EMAs-and-spot is available); the TAO through the
-        /// middle is taken from the fund's turnover bucket (`BasketDailyTurnoverCap` of NAV,
-        /// refilling over `BasketTradeRefillBlocks`); the destination holding may not
-        /// end above `BasketLiquidityCap` of the destination pool's alpha reserve, nor above
-        /// `BasketConcentrationCap` of NAV. Trading must be enabled network-wide and not frozen for
-        /// the hotkey by governance. On top of the protocol band the caller may set its own
-        /// floor: the buy leg must credit at least `min_amount_out` or the trade rolls back.
-        ///
-        /// # Arguments
-        /// * `origin`: Signed by the coldkey that owns `hotkey` (or its `BasketTrading` proxy).
-        /// * `hotkey`: The root-registered validator whose basket to rebalance.
-        /// * `origin_netuid`: Subnet to sell out of (root = the TAO slot).
-        /// * `destination_netuid`: Subnet to buy into (root = the TAO slot).
-        /// * `amount`: Alpha of `origin_netuid` to sell (TAO at 1:1 when origin is root).
-        /// * `min_amount_out`: Least amount the buy leg must credit to the destination
-        ///   holding, in `destination_netuid` alpha (rao of TAO when the destination is
-        ///   root), after fees. `0` sets no floor; the configured protocol band still applies.
-        ///
-        /// # Events
-        /// * `BasketSwapped`: On success, with the amounts on both legs.
-        ///
-        /// # Errors
-        /// * `BasketTradingDisabled`, `BasketTradingFrozen`: Gated off.
-        /// * `BasketSameSubnet`: Origin equals destination.
-        /// * `NonAssociatedColdKey`: Caller does not own `hotkey`.
-        /// * `HotKeyNotRegisteredInSubNet`: `hotkey` is not on root.
-        /// * `NotEnoughStakeToWithdraw`: The fund holds less than `amount` on origin.
-        /// * `SlippageTooHigh`: A leg could not fill within the configured price band.
-        /// * `BasketMinOutNotMet`: The buy leg credited less than `min_amount_out`.
-        /// * `BasketTurnoverBudgetExceeded`: The trade exceeds what the fund's turnover bucket holds.
-        /// * `BasketLiquidityCapExceeded`: The destination holding would exceed the liquidity cap.
-        /// * `BasketConcentrationCapExceeded`: The destination would exceed the concentration cap.
-        #[pallet::call_index(150)]
-        // Declared weight is a cap sized for 256 holdings (one NAV sim-swap sweep, two
-        // post-trade re-quotes, and two AMM legs) plus a hotkey-specific pending dividend
-        // settlement allowance; actual weight is computed from the real holding count and
-        // flush work and refunded post-dispatch, mirroring `stake_into_basket` / `claim_root`.
-        #[pallet::weight((Pallet::<T>::swap_basket_declared_weight_for(&hotkey), DispatchClass::Normal, Pays::Yes))]
-        pub fn swap_basket(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            origin_netuid: NetUid,
-            destination_netuid: NetUid,
-            amount: AlphaBalance,
-            min_amount_out: u64,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey: T::AccountId = ensure_signed(origin)?;
-            let weight = Self::do_swap_basket_tracked(
-                coldkey,
-                hotkey,
-                origin_netuid,
-                destination_netuid,
-                amount.to_u64(),
-                min_amount_out,
-            )
-            .map_err(|(done, error)| Self::fail_with_weight(error, done))?;
-            Ok((Some(weight), Pays::Yes).into())
-        }
-
-        /// Rebalance several legs of one validator basket atomically.
-        ///
-        /// Pending dividend deposits are flushed once and the basket is valued once. Each
-        /// leg then applies the same ownership, availability, slippage, turnover, liquidity,
-        /// concentration, and caller-floor checks as [`Pallet::swap_basket`]. A failed leg
-        /// rolls back every trade leg in this call; the preceding dividend flush remains
-        /// settled, matching the failure behavior of the single-leg call.
-        ///
-        /// Each tuple is `(origin_netuid, destination_netuid, amount, min_amount_out)`.
-        #[pallet::call_index(151)]
-        #[pallet::weight((Pallet::<T>::swap_basket_many_declared_weight_for(&hotkey, legs.len() as u32), DispatchClass::Normal, Pays::Yes))]
-        pub fn swap_basket_many(
-            origin: OriginFor<T>,
-            hotkey: T::AccountId,
-            legs: BoundedVec<(NetUid, NetUid, AlphaBalance, u64), ConstU32<MAX_BASKET_SWAP_LEGS>>,
-        ) -> DispatchResultWithPostInfo {
-            let coldkey: T::AccountId = ensure_signed(origin)?;
-            let weight = Self::do_swap_basket_many_tracked(coldkey, hotkey, legs.as_slice())
-                .map_err(|(done, error)| Self::fail_with_weight(error, done))?;
-            Ok((Some(weight), Pays::Yes).into())
-        }
+        // Silt: call_index 151 (swap_basket_many) removed
 
         // Call indices 122 (`set_root_claim_type`) and 123 (`sudo_set_num_root_claims`) are
         // retired: basket redemption is always a full swap to root TAO (no per-coldkey claim
         // type), and there is no auto-claim scheduler to configure. Do not reuse these indices.
 
-        /// --- Sets the root claim dust threshold (sudo). Basket redemption is fund-level, so
-        /// only the `NetUid::ROOT` entry is meaningful; other netuids are rejected.
-        #[pallet::call_index(124)]
-        #[pallet::weight(<T as crate::pallet::Config>::WeightInfo::sudo_set_root_claim_threshold())]
-        pub fn sudo_set_root_claim_threshold(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            new_value: u64,
-        ) -> DispatchResult {
-            Self::ensure_subnet_owner_or_root(origin, netuid)?;
-
-            // Claims only ever consult the ROOT entry; accepting other netuids would silently
-            // store an inert value.
-            ensure!(netuid.is_root(), Error::<T>::InvalidRootClaimThreshold);
-
-            ensure!(
-                new_value <= I96F32::from(MAX_ROOT_CLAIM_THRESHOLD),
-                Error::<T>::InvalidRootClaimThreshold
-            );
-
-            RootClaimableThreshold::<T>::set(netuid, new_value.into());
-
-            Ok(())
-        }
+        // Silt: call_index 124 (sudo_set_root_claim_threshold) removed
 
         /// Announces a coldkey swap using the BlakeTwo256 hash of the new coldkey.
         ///

@@ -2,8 +2,7 @@
 //!
 //! Scan authoritative share rows, rather than the incomplete StakingHotkeys index or
 //! a snapshot list. Zero and retired share rows also keep an association alive under
-//! staking_hotkey_must_remain. Nonzero basket watermarks need the index independently
-//! of alpha. Run after conversion and the existing destructive cleanup have finished.
+//! staking_hotkey_must_remain. Run after conversion and the existing destructive cleanup have finished.
 
 use super::*;
 use codec::{Decode, DecodeWithMemTracking, Encode};
@@ -22,7 +21,7 @@ const MAX_ROWS_PER_BLOCK: usize = 64;
 
 #[derive(Encode, Decode, DecodeWithMemTracking, Clone, PartialEq, Eq, Debug, TypeInfo, Default)]
 pub struct RestoreProgress {
-    /// 0: AlphaV2; 1: BasketClaimed; 2: complete.
+    /// 0: AlphaV2; 1: retired (was BasketClaimed, Silt removed baskets); 2: complete.
     pub phase: u8,
     pub after: Option<Vec<u8>>,
     pub scanned: u64,
@@ -105,14 +104,7 @@ pub fn continue_restore<T: Config>(limit: Weight) -> Weight {
                 (hotkey, coldkey, raw, true)
             })
         } else {
-            let mut iter = match &progress.after {
-                Some(after) => BasketClaimed::<T>::iter_from(after.clone()),
-                None => BasketClaimed::<T>::iter(),
-            };
-            iter.next().map(|(hotkey, coldkey, claimed)| {
-                let raw = BasketClaimed::<T>::hashed_key_for(&hotkey, &coldkey);
-                (hotkey, coldkey, raw, claimed != 0)
-            })
+            None
         };
         used.saturating_accrue(T::DbWeight::get().reads(2));
         let Some((hotkey, coldkey, raw, must_remain)) = next else {

@@ -90,10 +90,7 @@ impl<T: Config> Pallet<T> {
                 };
 
                 match status.phase {
-                    DissolveCleanupPhase::SubnetBasketHoldingsToRoot
-                    | DissolveCleanupPhase::SubnetRootDividendsRootClaimable
-                    | DissolveCleanupPhase::SubnetRootDividendsRootClaimed
-                    | DissolveCleanupPhase::AlphaInOutStakesGetTotalAlphaValue => true,
+                    DissolveCleanupPhase::AlphaInOutStakesGetTotalAlphaValue => true,
                     DissolveCleanupPhase::AlphaInOutStakesSettleStakes => {
                         let Some(last_key) = status.last_key else {
                             return true;
@@ -110,7 +107,6 @@ impl<T: Config> Pallet<T> {
                     | DissolveCleanupPhase::NetworkIsNetworkMember
                     | DissolveCleanupPhase::NetworkParameters
                     | DissolveCleanupPhase::NetworkMapParameters
-                    | DissolveCleanupPhase::NetworkUpdateWeightsOnRoot
                     | DissolveCleanupPhase::NetworkChildkeyTake
                     | DissolveCleanupPhase::NetworkChildkeys
                     | DissolveCleanupPhase::NetworkParentkeys
@@ -119,7 +115,6 @@ impl<T: Config> Pallet<T> {
                     | DissolveCleanupPhase::NetworkTransactionKeyLastBlock
                     | DissolveCleanupPhase::NetworkLock
                     | DissolveCleanupPhase::NetworkDecayingLock
-                    | DissolveCleanupPhase::NetworkPendingBasketDeposits
                     | DissolveCleanupPhase::NetworkAlphaAssetCounters => false,
                 }
             }
@@ -280,13 +275,6 @@ impl<T: Config> Pallet<T> {
             } else {
                 return Err(Error::<T>::SubnetLimitReached.into());
             }
-        }
-
-        // A registration that needs to prune must fail as a registration before it locks funds
-        // or mutates either network. During the seed, removing the old subnet would stop its
-        // epochs and strand the deferred PendingRootAlphaDivs backlog.
-        if prune_netuid.is_some() {
-            Self::ensure_beta_basket_seed_idle()?;
         }
 
         // --- 6. Calculate and lock the required tokens.

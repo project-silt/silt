@@ -52,7 +52,6 @@ pub fn migrate_reset_unactive_sn<T: Config>() -> Weight {
         // Reset the subnet as it shouldn't have any emissions
         PendingServerEmission::<T>::remove(*netuid);
         PendingValidatorEmission::<T>::remove(*netuid);
-        PendingRootAlphaDivs::<T>::remove(*netuid);
         PendingOwnerCut::<T>::remove(*netuid);
         SubnetTaoInEmission::<T>::remove(*netuid);
         SubnetAlphaInEmission::<T>::remove(*netuid);

@@ -24,7 +24,7 @@ use sp_runtime::{
 };
 use sp_std::{marker::PhantomData, vec::Vec};
 use subtensor_macros::freeze_struct;
-use subtensor_runtime_common::{CustomTransactionError, Token};
+use subtensor_runtime_common::CustomTransactionError;
 
 type CallOf<T> = <T as frame_system::Config>::RuntimeCall;
 type OriginOf<T> = <T as frame_system::Config>::RuntimeOrigin;
@@ -103,7 +103,6 @@ impl<T: Config + Send + Sync + TypeInfo> SubtensorTransactionExtension<T> {
         };
 
         CheckColdkeySwap::<T>::check(who, call)?;
-        Self::check_basket_calls(who, call)?;
         Self::check_call_guards(who, call)
     }
 
@@ -303,120 +302,6 @@ impl<T: Config + Send + Sync + TypeInfo> SubtensorTransactionExtension<T> {
         Ok(false)
     }
 
-    /// Validate basket trades nested in wrappers that can dispatch calls from a signed origin.
-    ///
-    /// Transaction extensions run only for the outer extrinsic. Walking these calls here keeps a
-    /// dust trade from reaching dispatch (and charging the outer fee) through Utility or Proxy.
-    fn check_basket_calls(who: &T::AccountId, call: &CallOf<T>) -> Result<(), Error<T>>
-    where
-        T: pallet_proxy::Config + pallet_utility::Config,
-        CallOf<T>: IsSubType<Call<T>>
-            + IsSubType<pallet_proxy::Call<T>>
-            + IsSubType<pallet_utility::Call<T>>,
-    {
-        let mut pending = Vec::from([(who.clone(), call)]);
-
-        while let Some((effective_signer, call)) = pending.pop() {
-            let subtensor_call: Option<&Call<T>> = call.is_sub_type();
-            match subtensor_call {
-                Some(Call::swap_basket {
-                    hotkey,
-                    origin_netuid,
-                    destination_netuid,
-                    amount,
-                    ..
-                }) => {
-                    Pallet::<T>::check_swap_basket(
-                        &effective_signer,
-                        hotkey,
-                        *origin_netuid,
-                        *destination_netuid,
-                        amount.to_u64(),
-                    )?;
-                    Pallet::<T>::ensure_basket_trade_economic(*origin_netuid, amount.to_u64())?;
-                    continue;
-                }
-                Some(Call::swap_basket_many { hotkey, legs }) => {
-                    ensure!(!legs.is_empty(), Error::<T>::BasketSwapBatchEmpty);
-                    for (origin_netuid, destination_netuid, amount, _) in legs {
-                        Pallet::<T>::check_swap_basket(
-                            &effective_signer,
-                            hotkey,
-                            *origin_netuid,
-                            *destination_netuid,
-                            amount.to_u64(),
-                        )?;
-                        Pallet::<T>::ensure_basket_trade_economic(*origin_netuid, amount.to_u64())?;
-                    }
-                    continue;
-                }
-                _ => {}
-            }
-
-            let utility_call: Option<&pallet_utility::Call<T>> = call.is_sub_type();
-            match utility_call {
-                Some(
-                    pallet_utility::Call::batch { calls }
-                    | pallet_utility::Call::batch_all { calls }
-                    | pallet_utility::Call::force_batch { calls },
-                ) => {
-                    pending.extend(calls.iter().map(|inner| {
-                        let inner: &CallOf<T> = inner.into_ref();
-                        (effective_signer.clone(), inner)
-                    }));
-                    continue;
-                }
-                Some(pallet_utility::Call::as_derivative { index, call })
-                | Some(pallet_utility::Call::as_protected_derivative { index, call }) => {
-                    let derivative = pallet_utility::Pallet::<T>::derivative_account_id(
-                        effective_signer,
-                        *index,
-                    )
-                    .map_err(|_| Error::<T>::NonAssociatedColdKey)?;
-                    let inner: &CallOf<T> = call.as_ref().into_ref();
-                    pending.push((derivative, inner));
-                    continue;
-                }
-                Some(pallet_utility::Call::as_safe_derivative { index, call }) => {
-                    let derivative = pallet_utility::Pallet::<T>::safe_derivative_account_id(
-                        effective_signer,
-                        *index,
-                    )
-                    .map_err(|_| Error::<T>::NonAssociatedColdKey)?;
-                    let inner: &CallOf<T> = call.as_ref().into_ref();
-                    pending.push((derivative, inner));
-                    continue;
-                }
-                Some(pallet_utility::Call::if_else { main, fallback }) => {
-                    let main: &CallOf<T> = main.as_ref().into_ref();
-                    let fallback: &CallOf<T> = fallback.as_ref().into_ref();
-                    pending.push((effective_signer.clone(), main));
-                    pending.push((effective_signer, fallback));
-                    continue;
-                }
-                _ => {}
-            }
-
-            let proxy_call: Option<&pallet_proxy::Call<T>> = call.is_sub_type();
-            match proxy_call {
-                Some(pallet_proxy::Call::proxy {
-                    real, call: inner, ..
-                })
-                | Some(pallet_proxy::Call::proxy_announced {
-                    real, call: inner, ..
-                }) => {
-                    let real = LookupOf::<T>::lookup(real.clone())
-                        .map_err(|_| Error::<T>::NonAssociatedColdKey)?;
-                    let inner: &CallOf<T> = inner.as_ref().into_ref();
-                    pending.push((real, inner));
-                }
-                _ => {}
-            }
-        }
-
-        Ok(())
-    }
-
     fn commitment_weight(call: &CallOf<T>) -> Weight
     where
         T: pallet_commitments::Config,
@@ -431,77 +316,6 @@ impl<T: Config + Send + Sync + TypeInfo> SubtensorTransactionExtension<T> {
         } else {
             Weight::zero()
         }
-    }
-
-    fn basket_trade_weight(call: &CallOf<T>) -> Weight
-    where
-        T: pallet_proxy::Config + pallet_utility::Config,
-        CallOf<T>: IsSubType<Call<T>>
-            + IsSubType<pallet_proxy::Call<T>>
-            + IsSubType<pallet_utility::Call<T>>,
-    {
-        let mut weight = Weight::zero();
-        let mut pending = Vec::from([call]);
-
-        while let Some(call) = pending.pop() {
-            let subtensor_call: Option<&Call<T>> = call.is_sub_type();
-            match subtensor_call {
-                Some(Call::swap_basket { .. }) => {
-                    weight = weight.saturating_add(Pallet::<T>::swap_basket_validation_weight());
-                    continue;
-                }
-                Some(Call::swap_basket_many { legs, .. }) => {
-                    weight = weight.saturating_add(
-                        Pallet::<T>::swap_basket_validation_weight()
-                            .saturating_mul(legs.len() as u64),
-                    );
-                    continue;
-                }
-                _ => {}
-            }
-
-            let utility_call: Option<&pallet_utility::Call<T>> = call.is_sub_type();
-            match utility_call {
-                Some(
-                    pallet_utility::Call::batch { calls }
-                    | pallet_utility::Call::batch_all { calls }
-                    | pallet_utility::Call::force_batch { calls },
-                ) => {
-                    pending.extend(calls.iter().map(|inner| inner.into_ref()));
-                    continue;
-                }
-                Some(pallet_utility::Call::as_derivative { call, .. })
-                | Some(pallet_utility::Call::as_protected_derivative { call, .. }) => {
-                    pending.push(call.as_ref().into_ref());
-                    continue;
-                }
-                Some(pallet_utility::Call::as_safe_derivative { call, .. }) => {
-                    // Validation resolves this effective signer independently of
-                    // the later dispatch; charge that bounded derivation too.
-                    weight = weight
-                        .saturating_add(<T as pallet_utility::Config>::SafeDerivationWeight::get());
-                    pending.push(call.as_ref().into_ref());
-                    continue;
-                }
-                Some(pallet_utility::Call::if_else { main, fallback }) => {
-                    pending.push(main.as_ref().into_ref());
-                    pending.push(fallback.as_ref().into_ref());
-                    continue;
-                }
-                _ => {}
-            }
-
-            let proxy_call: Option<&pallet_proxy::Call<T>> = call.is_sub_type();
-            match proxy_call {
-                Some(pallet_proxy::Call::proxy { call, .. })
-                | Some(pallet_proxy::Call::proxy_announced { call, .. }) => {
-                    pending.push(call.as_ref().into_ref());
-                }
-                _ => {}
-            }
-        }
-
-        weight
     }
 
     fn pow_registration_tag(call: &CallOf<T>) -> Option<Vec<u8>>
@@ -655,9 +469,7 @@ where
     type Pre = ();
 
     fn weight(&self, call: &CallOf<T>) -> Weight {
-        Self::call_guards_weight(call)
-            .saturating_add(Self::basket_trade_weight(call))
-            .saturating_add(Self::fee_free_wrapped_weight(call))
+        Self::call_guards_weight(call).saturating_add(Self::fee_free_wrapped_weight(call))
     }
 
     fn validate(
@@ -759,53 +571,6 @@ mod tests {
             .saturating_add(SubtensorTransactionExtension::<Test>::commitment_weight(
                 call,
             ))
-    }
-
-    #[test]
-    fn basket_validation_uses_safe_and_protected_derivative_signers() {
-        new_test_ext(1).execute_with(|| {
-            crate::BasketTradingEnabled::<Test>::put(true);
-            let parent = U256::from(1);
-            let hotkey = U256::from(2);
-            let basket = RuntimeCall::SubtensorModule(crate::Call::swap_basket {
-                hotkey,
-                origin_netuid: NetUid::from(0),
-                destination_netuid: NetUid::from(1),
-                amount: 1_000_000_000u64.into(),
-                min_amount_out: 0,
-            });
-            for safe in [false, true] {
-                let child = if safe {
-                    pallet_subtensor_utility::Pallet::<Test>::safe_derivative_account_id(parent, 7)
-                } else {
-                    pallet_subtensor_utility::Pallet::<Test>::derivative_account_id(parent, 7)
-                }
-                .unwrap();
-                crate::Owner::<Test>::insert(hotkey, child);
-                let wrapped = RuntimeCall::Utility(if safe {
-                    pallet_subtensor_utility::Call::as_safe_derivative {
-                        index: 7,
-                        call: Box::new(basket.clone()),
-                    }
-                } else {
-                    pallet_subtensor_utility::Call::as_protected_derivative {
-                        index: 7,
-                        call: Box::new(basket.clone()),
-                    }
-                });
-                // Correct effective ownership reaches the following root-UID
-                // check. Using the outer parent would fail ownership instead.
-                assert_eq!(
-                    validate_signed(parent, &wrapped).unwrap_err(),
-                    CustomTransactionError::UidNotFound.into(),
-                );
-                crate::Owner::<Test>::insert(hotkey, parent);
-                assert_eq!(
-                    validate_signed(parent, &wrapped).unwrap_err(),
-                    CustomTransactionError::NonAssociatedColdKey.into(),
-                );
-            }
-        });
     }
 
     #[test]

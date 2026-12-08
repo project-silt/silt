@@ -105,54 +105,15 @@ pub const MAX_BONDS_MOVING_AVERAGE: u64 = 975_000;
 /// Smallest u16 alpha encoding that is not below `1 - MAX_BONDS_MOVING_AVERAGE / 1_000_000`.
 pub const MIN_ALPHA_LOW: u16 = 1_639;
 
-pub const MAX_ROOT_CLAIM_THRESHOLD: u64 = 10_000_000;
-
-/// Benchmark and admission ceiling for coldkey-wide root claims and scans
-/// (`Linear<1, N>`). Weight calculation cannot inspect the signer, so this path
-/// reserves the full envelope and refunds unused weight after dispatch.
-pub const MAX_ROOT_CLAIM_WORK: u32 = 256;
-/// Largest single-hotkey claim, in claim units: one validator, 256 non-root subnet slots,
-/// and the root/TAO slot. A single-hotkey claim declares the weight of its own fund
-/// ([`Pallet::root_claim_hotkey_declared_weight_for`]); this is the admission ceiling and
-/// the size of the largest declaration. A full fund stays claimable while the subnet limit
-/// is at most this value minus two, so raise both in the same runtime upgrade.
-pub const MAX_ROOT_CLAIM_HOTKEY_WORK: u32 = 258;
-/// Smallest single-hotkey claim declaration, in claim units. It is the number of units the
-/// runtime bills a root claim for (`ROOT_CLAIM_FEE_ALLOWANCE`), so the fee quoted before
-/// dispatch does not depend on the size of the fund.
-pub const MIN_ROOT_CLAIM_HOTKEY_WORK: u32 = 4;
-/// Most times that one transaction counts the rows and the queued credits of one fund for
-/// the weight of a single-hotkey claim. A transaction counts a fund one time and keeps
-/// the count ([`BasketRowsCountedAt`]). The first transaction of a block is the exception:
-/// the block executive computes its weight before it marks the inherents as applied, and
-/// a count from that moment is not kept. That transaction counts the fund once more.
-pub const ROOT_CLAIM_HOTKEY_COUNTS: u32 = 2;
-/// Reads of the kept count and of the same-transaction guard that the weight of one
-/// single-hotkey claim covers. The weight of the call is computed by the block executive,
-/// by the fee logic (in validation and in preparation; two times each for a call in a
-/// batch or a proxy), and by each batch or proxy that holds the call. Each of these is
-/// one read of the kept count. The claim reads the kept count and the guard one time
-/// each. A claim in a batch in a proxy makes nine of these reads. Only two of them go to
-/// the database: the first read of the kept count, and the read of the guard. The others
-/// find the kept count in the storage overlay of the block, also in a deeper nest. Each
-/// lookup also reads three values of the system pallet (the inherents flag, the extrinsic
-/// index and the block number); the block wrote them, so they are in the overlay too.
-///
-/// A hotkey without a fund has no kept count. Each computation of its weight then reads
-/// that there is no kept count and probes the end of each map of the fund. Its weight has
-/// those reads this number of times.
-pub const ROOT_CLAIM_HOTKEY_COUNT_READS: u32 = 10;
 /// Longest `StakingHotkeys` list a third party may leave behind on a coldkey through
-/// stake transfers. Half the root-claim admission budget, so a coldkey with up to as many
-/// hotkeys of its own still passes the coldkey-wide `claim_root` gate.
-pub const MAX_THIRD_PARTY_STAKING_HOTKEYS: u32 = MAX_ROOT_CLAIM_WORK / 2;
+/// stake transfers. Half of [`MAX_STAKING_HOTKEYS`].
+pub const MAX_THIRD_PARTY_STAKING_HOTKEYS: u32 = MAX_STAKING_HOTKEYS / 2;
 /// Longest `StakingHotkeys` list a coldkey may hold in total. Every stake exit walks this
 /// list (lock and collateral availability), so its length is a weight dimension of every
-/// unstake-side call; bounding it keeps [`Pallet::staking_hotkeys_walk_bound`] finite. Equal
-/// to the root-claim admission budget, so any coldkey that can stake can also claim
-/// coldkey-wide. A coldkey at the cap keeps operating its existing hotkeys and may only add
-/// a new one after consolidating.
-pub const MAX_STAKING_HOTKEYS: u32 = MAX_ROOT_CLAIM_WORK;
+/// unstake-side call; bounding it keeps [`Pallet::staking_hotkeys_walk_bound`] finite. A
+/// coldkey at the cap keeps operating its existing hotkeys and may only add a new one after
+/// consolidating.
+pub const MAX_STAKING_HOTKEYS: u32 = 256;
 /// Storage reads one `StakingHotkeys` entry costs on an unstake-side call: the position quote
 /// (legacy and current share rows, pool value, both denominator maps, epoch) taken twice
 /// (validation and the debit path).
@@ -187,76 +148,6 @@ pub const MAX_COLDKEY_SWAP_REGISTRATION_QUEUE_SCAN: u32 = 256;
 /// walk of ~568 subnets cannot be submitted. 16 legs is ~1.5e12 — half the
 /// normal class — and remaining positions stay for a later call.
 pub const MAX_UNSTAKE_ALL_LEGS: u32 = 16;
-
-/// Default [`BasketConcentrationCap`]: the largest u16-normalized share of a fund's NAV a
-/// single holding may reach through a `swap_basket` buy. `u16::MAX / 16 + 1` (= 4096) is
-/// the smallest cap that admits a 16-way equal split, so a traded fund must spread across
-/// at least 16 holdings.
-pub const DEFAULT_BASKET_CONCENTRATION_CAP: u16 = u16::MAX / 16 + 1;
-
-/// Default [`BasketDailyTurnoverCap`]: the `swap_basket` turnover bucket holds 10% of fund
-/// NAV (u16-normalized).
-pub const DEFAULT_BASKET_DAILY_TURNOVER_CAP: u16 = u16::MAX / 10;
-
-/// Default [`BasketTradeRefillBlocks`]: an empty `swap_basket` turnover bucket refills
-/// completely in one day at 12-second blocks. The bucket refills continuously, so at any
-/// instant at most one full budget can be spent.
-pub const DEFAULT_BASKET_TRADE_REFILL_BLOCKS: u64 = 7200;
-
-/// Legacy test-only spelling retained for protected tests whose arithmetic must not change.
-/// Runtime code reads [`BasketTradeRefillBlocks`] instead.
-#[cfg(test)]
-pub const BASKET_TRADE_REFILL_BLOCKS: u64 = DEFAULT_BASKET_TRADE_REFILL_BLOCKS;
-
-/// Most legs accepted by one [`Pallet::swap_basket_many`] call. The call values the
-/// basket and flushes queued dividends once, then updates the two affected marks after
-/// each leg. This bound keeps encoded calls plus dispatch and transaction-validation
-/// weights below the normal-class maximum extrinsic weight.
-pub const MAX_BASKET_SWAP_LEGS: u32 = 64;
-
-/// Default [`BasketLiquidityCap`]: a fund's holding on a subnet may not exceed 10% of that
-/// subnet's alpha reserve after a `swap_basket` buy (u16-normalized).
-pub const DEFAULT_BASKET_LIQUIDITY_CAP: u16 = u16::MAX / 10;
-
-/// Default [`BasketClaimRowDustCapTao`]: the row-dust floor of a root claim is at most 1 TAO.
-/// A claim does not sell a fund row whose whole holding is worth less than
-/// `min(cap, bps × anchored NAV)` at the anchored mark ([`Pallet::anchored_basket_holding_value`]);
-/// the claimant's slice of such a row stays in the fund for the remaining holders (see
-/// [`Pallet::root_claim_for_hotkey`]).
-pub const DEFAULT_BASKET_CLAIM_ROW_DUST_CAP_TAO: u64 = 1_000_000_000;
-
-/// Default [`BasketClaimRowDustBps`]: the row-dust floor is 0.1% of the fund's anchored NAV
-/// (10 basis points), capped at [`DEFAULT_BASKET_CLAIM_ROW_DUST_CAP_TAO`]. Relative so a
-/// small validator's fund — where every row may be under 1 TAO — still redeems its rows.
-pub const DEFAULT_BASKET_CLAIM_ROW_DUST_BPS: u16 = 10;
-
-/// Default [`BasketClaimSliceDustTao`]: a root claim does not sell a fund row when the
-/// claimant's own slice of it is worth less than 0.0001 TAO at the anchored mark. The slice
-/// is forfeited to the fund, so the floor is set where the forfeit is rounding-sized: on
-/// finney's claim flow it removes about a fifth of the swaps while a median claim leaves
-/// under 1% of its value behind (a 0.001 TAO floor would remove half the swaps but leave 12%).
-pub const DEFAULT_BASKET_CLAIM_SLICE_DUST_TAO: u64 = 100_000;
-
-/// Default [`BasketClaimForfeitCapTao`]: whatever rule marks a row as dust, a claim skips it
-/// only if the claimant's own slice of it is worth at most 0.01 TAO at the anchored mark.
-/// This is the hard bound on what any one skipped slice can leave in the fund; a bigger slice
-/// of a small row is sold as before.
-pub const DEFAULT_BASKET_CLAIM_FORFEIT_CAP_TAO: u64 = 10_000_000;
-
-/// Default [`BasketTradeMaxSlippageBps`]: preserve the pre-upgrade 2% band around the
-/// strictest slow-EMA, fast-EMA, and spot reference. Governance can opt into a 5% band
-/// and [`BasketTradePriceReference::SpotOnly`] separately.
-/// Applied to the sell leg as a floor and the buy leg as a ceiling via the AMM `price_limit`;
-/// a leg that cannot fill fully within the bound fails.
-pub const DEFAULT_BASKET_TRADE_MAX_SLIPPAGE_BPS: u16 = 200;
-
-/// Maximum basket NAV impact of out-of-band prices on dividend share minting (0.1%).
-/// The configured per-pool trade band defines which prices require an anchored comparison.
-pub const BASKET_DIVIDEND_PRICE_IMPACT_BPS: u64 = 10;
-
-/// Gross incoming-dividend and combined mint-ratio impact budget (2%). This preserves
-/// the existing price-band tolerance at the batch level while allowing small outliers.
-pub const BASKET_DIVIDEND_MINT_IMPACT_BPS: u64 = 200;
 
 /// Half-life, in blocks, of the fast subnet price EMA ([`SubnetFastMovingPrice`]) that
 /// anchors `swap_basket` price bounds: 600 blocks (about two hours at 12s blocks). Short
@@ -371,8 +262,6 @@ pub mod pallet {
     use sp_core::{ConstU32, H160, H256};
     use sp_runtime::PerU16;
     use sp_runtime::traits::{Dispatchable, TrailingZeroInput};
-    use sp_std::collections::btree_map::BTreeMap;
-    use sp_std::collections::btree_set::BTreeSet;
 
     use sp_std::collections::vec_deque::VecDeque;
     use sp_std::vec;
@@ -690,33 +579,6 @@ pub mod pallet {
         Auto,
     }
 
-    /// Selects the price reference used to bound validator basket trade legs.
-    #[derive(
-        Encode,
-        Decode,
-        DecodeWithMemTracking,
-        Default,
-        TypeInfo,
-        Clone,
-        Copy,
-        PartialEq,
-        Eq,
-        Debug,
-        MaxEncodedLen,
-    )]
-    pub enum BasketTradePriceReference {
-        /// Measure both the sell floor and buy ceiling from the current spot price only.
-        /// Governance must select this mode explicitly; unlike the default, it does not
-        /// retain the fast-EMA bound on chained same-block price manipulation.
-        #[codec(index = 0)]
-        SpotOnly,
-        /// Default legacy mode: sell floor from `max(slow EMA, fast EMA, spot)` and buy
-        /// ceiling from `min(slow EMA, fast EMA, spot)`. Missing or zero EMAs refuse the trade.
-        #[default]
-        #[codec(index = 1)]
-        StrictestEmaAndSpot,
-    }
-
     /// Miner registration collateral for a `(hotkey, coldkey)` stake position
     /// on a subnet.
     ///
@@ -782,103 +644,6 @@ pub mod pallet {
         pub fed_at: u64,
     }
 
-    /// A beta-basket fund's frozen display baseline, stamped once at the fund's first
-    /// share mint (its "first sighting") and never rewritten.
-    ///
-    /// Raw beta prices (`spot NAV / shares`) carry arbitrary historical baselines, so
-    /// levels are not comparable across funds of different ages. The baseline splices
-    /// every fund onto two common index lines at birth — the way a new share class of a
-    /// fund launches at the master fund's current NAV rather than at $1:
-    ///
-    /// * display (bag) price = `raw_price / price_divisor` — starts at the basket
-    ///   index level of the stamp block (both sides marked at realizable quotes, so
-    ///   a stamp cannot be poisoned by a spot-price push);
-    /// * total-return stake price = `tr_splice * BasketTwr` — the wealth of τ1 staked
-    ///   at the stamp block under the claim-and-restake convention, compounding only
-    ///   with dividends actually minted to stakers since then, each locked at its
-    ///   deposit-time pricing.
-    ///
-    /// See `staking/beta_pricing.rs` for the index and pricing math built on this.
-    #[crate::freeze_struct("e48f71fa685b45cf")]
-    #[derive(
-        Encode, Decode, DecodeWithMemTracking, Clone, Copy, PartialEq, Eq, Debug, TypeInfo,
-    )]
-    pub struct BetaBaselineOf {
-        /// Divisor splicing the raw beta price onto the basket index: the fund's raw
-        /// price at the stamp block over the index level at that block.
-        pub price_divisor: U64F64,
-        /// The fund's `BasketRate` at the stamp block. The pending-entitlement mark
-        /// (`staker_yield`) only counts rate accrued past this, so pre-period (e.g.
-        /// migration-seeded legacy) history is excluded from every fund's figure the
-        /// same way.
-        pub rate0: I96F32,
-        /// Splice factor for the staker total-return series: `tr_splice * BasketTwr`
-        /// is the fund's stake price. Stamped as the stake-index level at the stamp
-        /// block divided by the fund's TWR at that block (dividends can predate a
-        /// deferred stamp), so the stake price starts exactly on the index line. The
-        /// seed migration additionally folds the fund's pre-upgrade entitlement into
-        /// this factor (see `migrate_stamp_beta_baselines`).
-        pub tr_splice: U64F64,
-        /// Block at which this baseline was stamped.
-        pub first_block: u64,
-    }
-
-    /// A published beta-index snapshot: the chained `(bag, stake)` index levels, marked at
-    /// realizable quotes. Each completed sweep pass multiplies the previous levels by the
-    /// prior-NAV-weighted mean of per-fund price relatives, so capital flows never move
-    /// the index — only fund returns do. Baseline stamps and the pricing runtime APIs
-    /// splice onto / read the latest snapshot instead of sweeping inline, which is what
-    /// keeps their work bounded (see `advance_beta_index_sweep`).
-    #[crate::freeze_struct("dab9adbdbe9f4ef4")]
-    #[derive(
-        Encode, Decode, DecodeWithMemTracking, Clone, Copy, PartialEq, Eq, Debug, TypeInfo,
-    )]
-    pub struct BetaIndexSnapshotOf {
-        /// Chained NAV-weighted display-price index level (realizable mark).
-        pub bag_level: U64F64,
-        /// Chained NAV-weighted total-return stake index level.
-        pub stake_level: U64F64,
-        /// Block at which the sweep that produced these levels completed.
-        pub block: u64,
-    }
-
-    /// One fund's sample from the last completed index-sweep pass: the start-of-period
-    /// state the next pass chains against. The fund's next price relative is
-    /// `display_now / display`, weighted by `nav` (start-of-period size), so deposits and
-    /// redemptions between passes change the *weight* but never fabricate a return.
-    /// Scoped to one fund life, like `BetaBaseline`: moved on hotkey swap and removed on
-    /// retirement, so a revived fund never chains across lives.
-    #[crate::freeze_struct("9adef5cfda198dd3")]
-    #[derive(
-        Encode, Decode, DecodeWithMemTracking, Clone, Copy, PartialEq, Eq, Debug, TypeInfo,
-    )]
-    pub struct BetaIndexFundSampleOf {
-        /// Realizable NAV (rao) at the sample; the fund's weight in the next relative.
-        pub nav: u64,
-        /// Display price at the sample (denominator of the next bag relative).
-        pub display: U64F64,
-        /// Total-return stake price at the sample (denominator of the next stake relative).
-        pub stake: U64F64,
-    }
-
-    /// In-progress state of the paged beta-index sweep: partial sums of the chained-index
-    /// relatives plus the raw storage key to resume iteration from. One bounded page
-    /// advances per block; when the pass completes, the previous snapshot levels are
-    /// multiplied by the aggregate relatives and published as a [`BetaIndexSnapshotOf`].
-    #[crate::freeze_struct("9b6150dad57406fa")]
-    #[derive(Encode, Decode, DecodeWithMemTracking, Clone, PartialEq, Eq, Debug, TypeInfo)]
-    pub struct BetaIndexSweepOf {
-        /// Raw storage key of the last `BetaBaseline` entry processed; empty means the
-        /// pass starts from the top of the map.
-        pub cursor: Vec<u8>,
-        /// Σ previous-pass nav (rao) across funds with samples at both ends of the period.
-        pub weight_sum: u128,
-        /// Σ previous nav × (display now / display previous) so far.
-        pub rel_bag_sum: U64F64,
-        /// Σ previous nav × (stake now / stake previous) so far.
-        pub rel_stake_sum: U64F64,
-    }
-
     // ============================
     // ==== Staking + Accounts ====
     // ============================
@@ -934,14 +699,6 @@ pub mod pallet {
     #[pallet::type_value]
     pub fn MaxCollateralDrainRatio<T: Config>() -> U64F64 {
         U64F64::from_num(10)
-    }
-
-    /// Default minimum root claim amount.
-    /// This is the minimum amount of root claim that can be made.
-    /// Any amount less than this will not be claimed.
-    #[pallet::type_value]
-    pub fn DefaultMinRootClaimAmount<T: Config>() -> I96F32 {
-        500_000u64.into()
     }
 
     /// Default value for zero.
@@ -1624,12 +1381,6 @@ pub mod pallet {
         U96F32::saturating_from_num(0.0)
     }
 
-    /// Default subnet root claimable
-    #[pallet::type_value]
-    pub fn DefaultRootClaimable<T: Config>() -> BTreeMap<NetUid, I96F32> {
-        Default::default()
-    }
-
     /// Default value for Share Pool variables
     #[pallet::type_value]
     pub fn DefaultSharePoolZero<T: Config>() -> U64F64 {
@@ -1839,20 +1590,6 @@ pub mod pallet {
     pub type AccountFlags<T: Config> =
         StorageMap<_, Blake2_128Concat, T::AccountId, u128, ValueQuery>;
 
-    /// Claim-only fund associations created when a root swap leaves a staker's stake
-    /// behind. These never grow StakingHotkeys or the work of a stake exit. Claims and
-    /// coldkey swaps bound their selection before admitting work.
-    #[pallet::storage]
-    pub type HotkeySwapBasketCredits<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Blake2_128Concat,
-        T::AccountId,
-        (),
-        OptionQuery,
-    >;
-
     /// MAP ( hot ) --> take | Returns the hotkey delegation take. And signals that this key is open for delegation
     #[pallet::storage]
     pub type Delegates<T: Config> =
@@ -1935,118 +1672,6 @@ pub mod pallet {
         ValueQuery,
         DefaultZeroAlpha<T>,
     >;
-
-    /// DMAP ( netuid, hotkey ) --> u64 | Last root alpha dividend this hotkey got on tempo.
-    #[pallet::storage]
-    pub type RootAlphaDividendsPerSubnet<T: Config> = StorageDoubleMap<
-        _,
-        Identity,
-        NetUid,
-        Blake2_128Concat,
-        T::AccountId,
-        AlphaBalance,
-        ValueQuery,
-        DefaultZeroAlpha<T>,
-    >;
-
-    /// DMAP ( hotkey, netuid ) --> alpha | Root dividend credits waiting to enter the
-    /// validator's beta basket. Epochs enqueue here instead of depositing inline (a deposit
-    /// prices a share mint against the fund's full NAV — one AMM quote per holding — so
-    /// running one per validator inside the epoch made epoch blocks scale with
-    /// `validators x holdings`). Credits merge per (hotkey, origin subnet) and are flushed
-    /// as a single batched deposit per hotkey: by the one-hotkey-per-block round-robin
-    /// drain (`flush_pending_basket_deposits_block`), or eagerly whenever the hotkey's claimant
-    /// base or basket is touched (claims, basket stakes, root stake changes, hotkey swaps),
-    /// so stake added after an epoch can never capture dividends earned before it arrived.
-    /// Credits whose spot value is below `RootClaimableThreshold[ROOT]` stay queued and
-    /// keep merging until they are worth a deposit, which is what keeps dust from ever
-    /// becoming a basket holding row. Hotkeys deregistered from root have their remaining
-    /// queued credits recycled and purged (pending only — basket holdings are untouched).
-    #[pallet::storage]
-    pub type PendingBasketDeposits<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Identity,
-        NetUid,
-        AlphaBalance,
-        ValueQuery,
-        DefaultZeroAlpha<T>,
-    >;
-
-    /// ITEM ( raw storage key ) | Round-robin cursor of the per-block pending-basket-deposit
-    /// flush over [`PendingBasketDeposits`]: the drain flushes one hotkey per block and
-    /// resumes here, so every queued hotkey gets its turn even when some entries are
-    /// deferred dust that stays in the map after its hotkey's visit.
-    #[pallet::storage]
-    pub type PendingBasketFlushCursor<T: Config> = StorageValue<_, Vec<u8>, OptionQuery>;
-
-    /// Alpha-per-root-stake entitlement for a dividend batch whose valuation is deferred.
-    #[pallet::storage]
-    pub type DeferredBasketRates<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Identity,
-        NetUid,
-        crate::staking::DeferredBasketState,
-        OptionQuery,
-    >;
-
-    /// Monotone identifier, retained across subnet reuse and pending-batch completion.
-    #[pallet::storage]
-    pub type DeferredBasketGeneration<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, u64, ValueQuery>;
-
-    /// Stake-change corrections. One bounded row per coldkey, like BasketClaimed.
-    #[pallet::storage]
-    pub type DeferredBasketDebts<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Blake2_128Concat,
-        T::AccountId,
-        frame_support::BoundedBTreeMap<
-            NetUid,
-            crate::staking::DeferredBasketDebt,
-            ConstU32<{ crate::MAX_ROOT_CLAIM_WORK }>,
-        >,
-        ValueQuery,
-    >;
-
-    /// Final share/alpha conversion retained only until all stake-change corrections use it.
-    #[pallet::storage]
-    pub type DeferredBasketConversions<T: Config> = StorageNMap<
-        _,
-        (
-            NMapKey<Blake2_128Concat, T::AccountId>,
-            NMapKey<Identity, NetUid>,
-            NMapKey<Identity, u64>,
-        ),
-        crate::staking::DeferredBasketConversion,
-        OptionQuery,
-    >;
-
-    /// TAO-per-root-stake accumulator for deferred credits sold during subnet dissolution.
-    #[pallet::storage]
-    pub type DeferredBasketCashRate<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, I64F64, ValueQuery>;
-
-    #[pallet::storage]
-    pub type DeferredBasketCashClaimed<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Blake2_128Concat,
-        T::AccountId,
-        i128,
-        ValueQuery,
-    >;
-
-    /// Sold deferred dividends held in the root reserves, outside the basket NAV.
-    #[pallet::storage]
-    pub type DeferredBasketCashReserve<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, u64, ValueQuery>;
 
     // Coinbase
     /// ITEM ( global_block_emission )
@@ -2153,11 +1778,6 @@ pub mod pallet {
     /// MAP ( netuid ) --> excess_tao | Returns the excess TAO swapped (chain buys) into this subnet on the last block.
     #[pallet::storage]
     pub type SubnetExcessTao<T: Config> =
-        StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
-
-    /// MAP ( netuid ) --> root_sell_tao | Returns the TAO received from root dividend sells on this subnet on the last block.
-    #[pallet::storage]
-    pub type SubnetRootSellTao<T: Config> =
         StorageMap<_, Identity, NetUid, TaoBalance, ValueQuery, DefaultZeroTao<T>>;
 
     /// MAP ( netuid ) --> alpha_supply_in_pool | Returns the amount of alpha in the pool.
@@ -2785,11 +2405,6 @@ pub mod pallet {
     /// MAP ( netuid ) --> pending_validator_emission
     #[pallet::storage]
     pub type PendingValidatorEmission<T> =
-        StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
-
-    /// MAP ( netuid ) --> pending_root_alpha_emission
-    #[pallet::storage]
-    pub type PendingRootAlphaDivs<T> =
         StorageMap<_, Identity, NetUid, AlphaBalance, ValueQuery, DefaultZeroAlpha<T>>;
 
     /// MAP ( netuid ) --> pending_owner_cut
@@ -3491,423 +3106,6 @@ pub mod pallet {
     #[pallet::storage]
     pub type RootStakeUnlockInterval<T> = StorageValue<_, u64, ValueQuery>;
 
-    /// Master switch for `swap_basket` (validator-directed basket rebalancing). Defaults to
-    /// OFF. Flipped on via `AdminUtils::sudo_set_basket_trading_enabled`. Gates only the
-    /// trade path: deposits, claims, dividend accrual, and all read paths are unaffected.
-    #[pallet::storage]
-    pub type BasketTradingEnabled<T> = StorageValue<_, bool, ValueQuery>;
-
-    /// --- SET ( validator_hotkey ) --> basket trading frozen for this fund.
-    ///
-    /// Per-fund kill switch set by governance (`AdminUtils::sudo_set_basket_trading_frozen`),
-    /// e.g. after a suspected key compromise. A frozen fund still accepts deposits and pays
-    /// claims; only `swap_basket` is refused. Follows the fund on hotkey swap.
-    #[pallet::storage]
-    pub type BasketTradingFrozen<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, (), OptionQuery>;
-
-    #[pallet::type_value]
-    /// Default daily turnover budget for basket trading: a bucket of 10% of fund NAV that
-    /// refills over one day (u16-normalized; 6553/65535).
-    pub fn DefaultBasketDailyTurnoverCap<T: Config>() -> u16 {
-        crate::DEFAULT_BASKET_DAILY_TURNOVER_CAP
-    }
-
-    /// --- ITEM --> capacity of a fund's `swap_basket` turnover bucket as a u16-normalized
-    /// share of the fund's NAV (`u16::MAX` = 100%). The bucket refills continuously over
-    /// [`BasketTradeRefillBlocks`], so at most one capacity can be pushed through the fund
-    /// at any instant. Each leg is also bounded by [`BasketTradeMaxSlippageBps`] around the
-    /// reference selected by [`BasketTradePriceReferenceMode`]. Set via
-    /// `AdminUtils::sudo_set_basket_daily_turnover_cap`.
-    #[pallet::storage]
-    pub type BasketDailyTurnoverCap<T: Config> =
-        StorageValue<_, u16, ValueQuery, DefaultBasketDailyTurnoverCap<T>>;
-
-    #[pallet::type_value]
-    /// Default maximum deviation of a basket trade leg from its price reference: 2%.
-    pub fn DefaultBasketTradeMaxSlippageBps<T: Config>() -> u16 {
-        crate::DEFAULT_BASKET_TRADE_MAX_SLIPPAGE_BPS
-    }
-
-    /// Maximum `swap_basket` leg price deviation from its selected reference, in basis
-    /// points (`10_000` = 100%). Defaults to 2% around the strictest EMA/spot reference.
-    /// Set via `AdminUtils::sudo_set_basket_trade_max_slippage_bps`.
-    #[pallet::storage]
-    pub type BasketTradeMaxSlippageBps<T: Config> =
-        StorageValue<_, u16, ValueQuery, DefaultBasketTradeMaxSlippageBps<T>>;
-
-    #[pallet::type_value]
-    /// Default full turnover-bucket refill period: 7200 blocks.
-    pub fn DefaultBasketTradeRefillBlocks<T: Config>() -> u64 {
-        crate::DEFAULT_BASKET_TRADE_REFILL_BLOCKS
-    }
-
-    /// Blocks for an empty `swap_basket` turnover bucket to refill completely and for
-    /// destination-pool flow usage to decay to zero. Defaults to 7200 blocks. Set via
-    /// `AdminUtils::sudo_set_basket_trade_refill_blocks`; zero is rejected.
-    #[pallet::storage]
-    pub type BasketTradeRefillBlocks<T: Config> =
-        StorageValue<_, u64, ValueQuery, DefaultBasketTradeRefillBlocks<T>>;
-
-    #[pallet::type_value]
-    /// Default basket trade price reference: preserve the strictest EMA/spot behavior.
-    pub fn DefaultBasketTradePriceReference<T: Config>() -> BasketTradePriceReference {
-        BasketTradePriceReference::StrictestEmaAndSpot
-    }
-
-    /// Price reference for `swap_basket` leg bounds. Defaults to the strictest of slow EMA,
-    /// fast EMA, and spot. Governance can select `SpotOnly` through
-    /// `AdminUtils::sudo_set_basket_trade_price_reference`.
-    #[pallet::storage]
-    pub type BasketTradePriceReferenceMode<T: Config> =
-        StorageValue<_, BasketTradePriceReference, ValueQuery, DefaultBasketTradePriceReference<T>>;
-
-    #[pallet::type_value]
-    /// Default minimum basket trade value: 0.5 TAO, in rao.
-    pub fn DefaultBasketMinTradeTao<T: Config>() -> u64 {
-        crate::MIN_BASKET_TRADE_TAO
-    }
-
-    /// Minimum TAO value, in rao, through the middle of each basket trade leg.
-    /// Defaults to 0.5 TAO. Set via `AdminUtils::sudo_set_basket_min_trade_tao`.
-    /// The effective minimum is also bounded below by `DefaultMinStake`.
-    #[pallet::storage]
-    pub type BasketMinTradeTao<T: Config> =
-        StorageValue<_, u64, ValueQuery, DefaultBasketMinTradeTao<T>>;
-
-    #[pallet::type_value]
-    /// Default liquidity cap for basket trading: a holding may not exceed 10% of the
-    /// destination pool's alpha reserve (u16-normalized; 6553/65535).
-    pub fn DefaultBasketLiquidityCap<T: Config>() -> u16 {
-        crate::DEFAULT_BASKET_LIQUIDITY_CAP
-    }
-
-    /// --- ITEM --> max share of a subnet's alpha reserve (`SubnetAlphaIn`) a fund may hold
-    /// on that subnet after a `swap_basket` buy (u16-normalized, `u16::MAX` = 100%).
-    ///
-    /// The concentration cap ([`BasketConcentrationCap`]) marks holdings at realizable value, which
-    /// is bounded by the pool's TAO reserve, so on a thin pool a fund could keep buying while
-    /// counterparties sell back into its own price support and the realizable share never
-    /// grows. This cap bounds the fund's exposure to any one pool's liquidity instead: with
-    /// cap `L` the value at risk on a pool with TAO reserve `R` is about `R × L² / (1 + L)`
-    /// (≈ 1% of `R` at 10%). Set via `AdminUtils::sudo_set_basket_liquidity_cap`.
-    #[pallet::storage]
-    pub type BasketLiquidityCap<T: Config> =
-        StorageValue<_, u16, ValueQuery, DefaultBasketLiquidityCap<T>>;
-
-    #[pallet::type_value]
-    /// Default cap of the row-dust floor for root claims: 1 TAO (in rao).
-    pub fn DefaultBasketClaimRowDustCapTao<T: Config>() -> u64 {
-        crate::DEFAULT_BASKET_CLAIM_ROW_DUST_CAP_TAO
-    }
-
-    /// --- ITEM --> cap, in rao, of the row-dust floor of a root claim. A claim skips a fund
-    /// row entirely when the fund's whole holding on that subnet is worth less than
-    /// `min(this cap, BasketClaimRowDustBps × anchored NAV)` at the anchored mark: the row is
-    /// neither sold nor paid, and the claimant's slice of it (below the floor by
-    /// construction) stays in the fund for the remaining holders. `0` disables the row skip.
-    /// Set via `AdminUtils::sudo_set_basket_claim_dust`.
-    #[pallet::storage]
-    pub type BasketClaimRowDustCapTao<T: Config> =
-        StorageValue<_, u64, ValueQuery, DefaultBasketClaimRowDustCapTao<T>>;
-
-    #[pallet::type_value]
-    /// Default relative row-dust floor for root claims: 10 bps (0.1%) of guarded NAV.
-    pub fn DefaultBasketClaimRowDustBps<T: Config>() -> u16 {
-        crate::DEFAULT_BASKET_CLAIM_ROW_DUST_BPS
-    }
-
-    /// --- ITEM --> relative part of the row-dust floor, in basis points of the fund's
-    /// anchored NAV (see [`BasketClaimRowDustCapTao`]). Keeps the floor proportionate for
-    /// small funds. `0` disables the row skip. Set via `AdminUtils::sudo_set_basket_claim_dust`.
-    #[pallet::storage]
-    pub type BasketClaimRowDustBps<T: Config> =
-        StorageValue<_, u16, ValueQuery, DefaultBasketClaimRowDustBps<T>>;
-
-    #[pallet::type_value]
-    /// Default slice-dust floor for root claims: 0.0001 TAO (in rao).
-    pub fn DefaultBasketClaimSliceDustTao<T: Config>() -> u64 {
-        crate::DEFAULT_BASKET_CLAIM_SLICE_DUST_TAO
-    }
-
-    /// --- ITEM --> rao value below which a root claim skips a fund row for this claimant:
-    /// when the claimant's pro-rata slice of the row is worth less than this at the anchored
-    /// mark, the row is neither sold nor paid and the slice stays in the fund for the
-    /// remaining holders. `0` disables the skip. Set via
-    /// `AdminUtils::sudo_set_basket_claim_dust`.
-    #[pallet::storage]
-    pub type BasketClaimSliceDustTao<T: Config> =
-        StorageValue<_, u64, ValueQuery, DefaultBasketClaimSliceDustTao<T>>;
-
-    #[pallet::type_value]
-    /// Default forfeit cap for root-claim dust skips: 0.01 TAO (in rao).
-    pub fn DefaultBasketClaimForfeitCapTao<T: Config>() -> u64 {
-        crate::DEFAULT_BASKET_CLAIM_FORFEIT_CAP_TAO
-    }
-
-    /// --- ITEM --> rao value a claimant's slice of a row may be worth, at the anchored
-    /// mark, and still be skipped by either dust rule. A row the rules mark as dust whose
-    /// slice for this claimant is worth more than this is sold as before, so no single
-    /// skipped slice ever leaves more than this in the fund. `0` turns every skip off (a
-    /// slice can only be skipped if it is worth nothing). Set via
-    /// `AdminUtils::sudo_set_basket_claim_dust`.
-    #[pallet::storage]
-    pub type BasketClaimForfeitCapTao<T: Config> =
-        StorageValue<_, u64, ValueQuery, DefaultBasketClaimForfeitCapTao<T>>;
-
-    /// --- MAP ( validator_hotkey ) --> `(tao_available, last_refill_block)` of the fund's
-    /// `swap_basket` turnover bucket. A missing row is a full bucket (a new fund starts full).
-    /// On each trade the bucket is refilled for the blocks elapsed since `last_refill_block`
-    /// at `budget / BasketTradeRefillBlocks` per block, clamped to one budget (NAV at
-    /// that moment), then the TAO through the middle of the swap is taken out. Follows the
-    /// fund on hotkey swap (lower level, later refill block).
-    #[pallet::storage]
-    pub type BasketTradeBucket<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, (u64, u64), OptionQuery>;
-
-    /// --- MAP ( validator_hotkey ) --> `(block, extrinsic_index)` of the last transaction
-    /// in which the fund got a row that its single-hotkey claim weight had not counted: by
-    /// a `swap_basket` buy, a hotkey swap, or a coldkey swap into the escrow account.
-    /// `claim_root_with_hotkey` declares its weight from the fund's rows before the
-    /// transaction runs, so a claim later in that same transaction is refused
-    /// (`RootClaimTooHeavy`). A hotkey swap removes the record of the old hotkey.
-    #[pallet::storage]
-    pub type BasketRowsOpenedAt<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, (u64, u32), OptionQuery>;
-
-    /// --- MAP ( validator_hotkey ) --> `(block, extrinsic_index, count)`: the rows and the
-    /// queued dividend credits of the fund, as the transaction `(block, extrinsic_index)`
-    /// counted them for the weight of `claim_root_with_hotkey`. `count` is `None` for a
-    /// fund above the limit of one claim. The weight of that call is computed several
-    /// times in one transaction: by the block executive, by the fee logic, and by each
-    /// batch or proxy that holds the call. The first of them counts the fund and writes
-    /// this record. The others, and the claim, read it. A record of an earlier
-    /// transaction has no effect. Only a hotkey whose fund has a row or a queued credit
-    /// gets a record, and a hotkey swap removes it: at most one entry for each fund.
-    #[pallet::storage]
-    pub type BasketRowsCountedAt<T: Config> = StorageMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        (u64, u32, Option<crate::staking::RootClaimHotkeyWork>),
-        OptionQuery,
-    >;
-
-    /// --- MAP ( validator_hotkey, netuid ) --> `(alpha_bought, last_block)` of
-    /// destination-pool flow used by `swap_basket` in the current refill window.
-    ///
-    /// The standing-position liquidity cap resets when the fund sells the holding
-    /// back to zero. This map does not: it accumulates alpha bought into `netuid`
-    /// and decays to zero over [`BasketTradeRefillBlocks`], so
-    /// accumulate/unwind cycles cannot spend the turnover budget as band slack.
-    /// Follows the fund on hotkey swap (higher used, later block).
-    #[pallet::storage]
-    pub type BasketLiquidityUsed<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Identity,
-        NetUid,
-        (u64, u64),
-        OptionQuery,
-    >;
-
-    #[pallet::type_value]
-    /// Default concentration cap for a single basket holding: 1/16 of fund NAV
-    /// (u16-normalized; 4096/65535 admits exactly 16 equal holdings).
-    pub fn DefaultBasketConcentrationCap<T: Config>() -> u16 {
-        crate::DEFAULT_BASKET_CONCENTRATION_CAP
-    }
-
-    /// --- ITEM --> max share of a fund's NAV one holding may reach through a `swap_basket`
-    /// buy, u16-normalized (`u16::MAX` = 100%). Holdings are marked at realizable value. A
-    /// cap of 1/16 forces a traded fund to spread across at least 16 holdings, so trading
-    /// cannot recreate single-subnet concentration. Only buys are checked: a holding that
-    /// grows past the cap through price appreciation or in-place dividends is left alone
-    /// (it can be sold down, not topped up). Skipped at check time while fewer subnets
-    /// exist than the cap demands (young chains, tests). Set via
-    /// `AdminUtils::sudo_set_basket_concentration_cap`.
-    #[pallet::storage]
-    pub type BasketConcentrationCap<T: Config> =
-        StorageValue<_, u16, ValueQuery, DefaultBasketConcentrationCap<T>>;
-
-    #[pallet::storage] // --- MAP(netuid ) --> Root claim threshold
-    /// Basket redemption is fund-level (not per-subnet), so only the `NetUid::ROOT` entry is
-    /// consulted: a claim below `RootClaimableThreshold[ROOT]` TAO is skipped as dust. Other
-    /// entries are inert.
-    pub type RootClaimableThreshold<T: Config> =
-        StorageMap<_, Blake2_128Concat, NetUid, I96F32, ValueQuery, DefaultMinRootClaimAmount<T>>;
-
-    /// --- MAP ( hot ) --> MAP(netuid ) --> claimable_dividends | LEGACY per-subnet root
-    /// claimable rates. Superseded by the unified [`BasketRate`]; only read (and drained) by
-    /// `migrate_seed_beta_basket`. Do not use in runtime logic.
-    #[pallet::storage]
-    pub type RootClaimable<T: Config> = StorageMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        BTreeMap<NetUid, I96F32>,
-        ValueQuery,
-        DefaultRootClaimable<T>,
-    >;
-
-    /// LEGACY per-subnet claimed watermarks. Superseded by the unified [`BasketClaimed`]; only
-    /// read (and drained) by `migrate_seed_beta_basket`. Do not use in runtime logic.
-    #[pallet::storage]
-    pub type RootClaimed<T: Config> = StorageNMap<
-        _,
-        (
-            NMapKey<Identity, NetUid>,               // subnet
-            NMapKey<Blake2_128Concat, T::AccountId>, // hot
-            NMapKey<Blake2_128Concat, T::AccountId>, // cold
-        ),
-        u128,
-        ValueQuery,
-    >;
-
-    /// --- MAP ( validator_hotkey ) --> total outstanding basket fund shares `P`.
-    ///
-    /// A validator's beta basket is a single fund: its holdings are the escrow stake positions
-    /// `(hotkey, escrow, netuid)` across subnets (the root slot is the fund's TAO/cash position),
-    /// and its net asset value `N` is the realizable (slippage-aware) TAO value of those
-    /// holdings. Stakers' entitlements are denominated in *fund shares*, never in any particular
-    /// subnet's alpha: dividend deposits mint `value_added * P / N` shares, where `value_added`
-    /// is the realizable NAV the deposit actually added, and redemption pays the staker's owed
-    /// share fraction `owed / P` of every holding, sold pro-rata. Direct `stake_into_basket`
-    /// deposits additionally cap that NAV-priced mint by the fraction of every existing holding
-    /// actually acquired, so their proportional redemption cannot sell more units than they
-    /// bought. Their shares are credited through the signed [`BasketClaimed`] watermark. Because
-    /// entitlement is decoupled from composition, holdings can be rebalanced (validator-directed
-    /// trading, dissolution conversions) without touching any staker's claim.
-    #[pallet::storage]
-    pub type BasketShares<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, u64, ValueQuery, DefaultZeroU64<T>>;
-
-    /// --- MAP ( validator_hotkey ) --> cumulative fund-shares-per-root-stake accumulator.
-    ///
-    /// Each dividend deposit increments this by `minted_shares / total_root_stake`. A staker's
-    /// gross entitlement is `BasketRate * root_stake`; net owed subtracts their
-    /// [`BasketClaimed`] watermark. Stake additions/removals rebase the watermark by
-    /// `rate * delta` so changing root stake never retroactively grants or removes accrued
-    /// claimable.
-    #[pallet::storage]
-    pub type BasketRate<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, I96F32, ValueQuery, DefaultZeroI96F32<T>>;
-
-    /// --- MAP ( validator_hotkey ) --> the fund's frozen display baseline (see
-    /// [`BetaBaselineOf`]).
-    ///
-    /// Stamped once at the fund's first share mint (or seeded from the frozen SDK table by
-    /// `migrate_stamp_beta_baselines` for funds that predate on-chain stamping) and never
-    /// rewritten, so the spliced display/stake prices stay continuous for the fund's whole
-    /// life. Scoped to one fund *life*: follows the fund on hotkey swap, and is retired
-    /// when the last share is claimed or a dust revival starts a new life (see
-    /// `retire_beta_display_state`), so an entry exists only while the fund has
-    /// outstanding shares. Also absent for funds born before this storage existed that
-    /// have not minted since; such funds price provisionally at the live index level
-    /// until their next mint stamps them.
-    #[pallet::storage]
-    pub type BetaBaseline<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, BetaBaselineOf, OptionQuery>;
-
-    /// --- MAP ( validator_hotkey ) --> the fund's staker total-return accumulator.
-    ///
-    /// The one canonical root-staker return series. Starts at 1.0 and multiplies by
-    /// `1 + stakers_value / total_root_stake` on every dividend share mint — the value that
-    /// deposit actually added per rao of claimant root stake, locked in at the deposit's own
-    /// (realizable) pricing. Flows never move it; only dividends do. The staker return of
-    /// τ1 staked over any window (claim-and-restake convention) is `Twr(t1) / Twr(t0) - 1`,
-    /// so any two archive samples agree for every consumer. Everything staker-facing
-    /// derives from it: `stake_price` is this accumulator spliced onto the stake index
-    /// (`tr_splice × Twr`), and the index chains its relatives. The rate-delta figure
-    /// `(BasketRate - rate0) * price` is *not* an alternative return series — it is the
-    /// pending-entitlement mark (`staker_yield`), which re-values all accrued β at today's
-    /// price. Accumulates from the upgrade that introduced it; earlier history lives in the
-    /// seeded `tr_splice` (see `migrate_stamp_beta_baselines`). Like [`BetaBaseline`],
-    /// scoped to one fund life: moves on hotkey swap and is retired when the fund drains or
-    /// a dust revival starts a new life.
-    #[pallet::storage]
-    pub type BasketTwr<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, U64F64, ValueQuery, DefaultOneU64F64<T>>;
-
-    /// --- ITEM --> the latest published beta-index snapshot (see [`BetaIndexSnapshotOf`]).
-    ///
-    /// Refreshed by the paged background sweep in block processing; read by baseline stamps
-    /// so no state-changing path ever sweeps every fund inline. Absent until the first
-    /// pass after genesis (or the runtime upgrade that introduced it) completes; stamps
-    /// simply wait for the next mint while it is absent.
-    #[pallet::storage]
-    pub type BetaIndexSnapshot<T: Config> = StorageValue<_, BetaIndexSnapshotOf, OptionQuery>;
-
-    /// --- ITEM --> in-progress paged beta-index sweep (see [`BetaIndexSweepOf`]).
-    ///
-    /// Present only mid-pass. `advance_beta_index_sweep` processes one strictly bounded
-    /// page per block and clears this on completion.
-    #[pallet::storage]
-    pub type BetaIndexSweep<T: Config> = StorageValue<_, BetaIndexSweepOf, OptionQuery>;
-
-    /// --- MAP ( validator_hotkey ) --> the fund's last completed index-sweep sample
-    /// (see [`BetaIndexFundSampleOf`]).
-    ///
-    /// Written by the sweep as it visits each fund (the current pass's sample replaces the
-    /// previous pass's in the same visit) and consumed as the start-of-period state of the
-    /// next pass's price relative. Removed when the fund becomes unpriceable, retires, or
-    /// starts a new life, so no relative ever chains across a gap in the fund's history.
-    #[pallet::storage]
-    pub type BetaIndexFundSample<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, BetaIndexFundSampleOf, OptionQuery>;
-
-    /// --- DMAP ( validator_hotkey, staker_coldkey ) --> fund shares already claimed (watermark).
-    ///
-    /// Signed on purpose, for two reasons. First, stake-change rebasing
-    /// (`claimed ± rate * delta`) must be exact in both directions: with an unsigned floor,
-    /// unstaking root before claiming would clip the rebase at zero, silently forfeiting the
-    /// staker's accrued entitlement and permanently stranding the matching shares (and their
-    /// escrow value) in the fund. Second, this map doubles as the grant ledger for direct
-    /// deposits: `stake_into_basket` credits its minted shares by *decrementing* the watermark
-    /// (`owed = rate * root_stake - claimed`), so a persistent negative value is an intentional
-    /// unconditional share grant, not a rebasing artifact.
-    #[pallet::storage]
-    pub type BasketClaimed<T: Config> = StorageDoubleMap<
-        _,
-        Blake2_128Concat,
-        T::AccountId,
-        Blake2_128Concat,
-        T::AccountId,
-        i128,
-        ValueQuery,
-    >;
-
-    /// --- MAP ( validator_hotkey ) --> lifetime realizable TAO value deposited into the basket.
-    ///
-    /// Cumulative sum of every deposit's `value_added`: the realizable NAV the deposit actually
-    /// added (net of buy slippage and fees), deliberately less than the raw TAO deployed. Both
-    /// dividend deposits and direct `stake_into_basket` deposits accumulate here, and dividend
-    /// deposits add their full `value_added` even though only the stakers' attribution fraction
-    /// mints shares. Together with [`BasketRedeemedTao`] this makes lifetime fund performance
-    /// (`(NAV + redeemed) / deposited`) and deposit-rate metrics computable from two storage
-    /// reads, with no event indexing. Follows the fund across hotkey swaps.
-    #[pallet::storage]
-    pub type BasketDepositedTao<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, TaoBalance, ValueQuery>;
-
-    /// --- MAP ( validator_hotkey ) --> lifetime TAO redeemed (claimed) out of the basket.
-    ///
-    /// Cumulative sum of every claim's realized payout. See [`BasketDepositedTao`].
-    #[pallet::storage]
-    pub type BasketRedeemedTao<T: Config> =
-        StorageMap<_, Blake2_128Concat, T::AccountId, TaoBalance, ValueQuery>;
-
-    #[pallet::storage] // --- MAP ( u64 ) --> coldkey | Maps coldkeys that have stake to an index
-    pub type StakingColdkeysByIndex<T: Config> =
-        StorageMap<_, Identity, u64, T::AccountId, OptionQuery>;
-
-    #[pallet::storage] // --- MAP ( coldkey ) --> index | Maps index that have stake to a coldkey
-    pub type StakingColdkeys<T: Config> = StorageMap<_, Identity, T::AccountId, u64, OptionQuery>;
-
-    #[pallet::storage] // --- Value --> num_staking_coldkeys
-    pub type NumStakingColdkeys<T: Config> = StorageValue<_, u64, ValueQuery, DefaultZeroU64<T>>;
-
     // EVM related storage
     /// DMAP (netuid, uid) --> (H160, last_block_where_ownership_was_proven)
     #[pallet::storage]
@@ -4595,9 +3793,3 @@ pub trait CommitmentsInterface<AccountId> {
 
     fn swap_neuron(netuid: NetUid, old_hotkey: &AccountId, new_hotkey: &AccountId);
 }
-
-/// Default minimum TAO value through the middle of a `swap_basket` trade. The call costs
-/// about 0.006 TAO at current fee calibration, so admitting every few blocks' worth of a
-/// refilling turnover bucket can spend more on transaction fees than it rebalances. Half a TAO
-/// keeps the trade well above its fee while still allowing modest funds to rebalance incrementally.
-pub const MIN_BASKET_TRADE_TAO: u64 = 500_000_000;

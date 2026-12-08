@@ -7,10 +7,6 @@ use subtensor_swap_interface::SwapHandler;
 /// Enum for the dissolve cleanup phase.
 #[derive(Encode, Decode, TypeInfo, Clone, PartialEq, Eq, Debug, DecodeWithMemTracking)]
 pub enum DissolveCleanupPhase {
-    /// Phase 1.1: Remove root dividend claimable entries for the subnet.
-    SubnetRootDividendsRootClaimable,
-    /// Phase 1.2: Remove root dividend claimed entries for the subnet.
-    SubnetRootDividendsRootClaimed,
     /// Phase 2.1: Get the total alpha value for the subnet.
     AlphaInOutStakesGetTotalAlphaValue,
     /// Phase 2.2: Destroy alpha in and out stakes for the subnet.
@@ -35,10 +31,6 @@ pub enum DissolveCleanupPhase {
     NetworkParameters,
     /// Phase 5.3: Remove map-backed subnet storage (keys, axons, per-mechanism weights, etc.).
     NetworkMapParameters,
-    /// Phase 5.4: Retired no-op (root basket weight vectors were removed with
-    /// `set_root_weights`; `Weights[ROOT]` is empty). Kept so in-flight cleanup
-    /// discriminants stay stable; the hook advances straight to childkey takes.
-    NetworkUpdateWeightsOnRoot,
     /// Phase 5.5: Remove childkey take entries for this netuid.
     NetworkChildkeyTake,
     /// Phase 5.6: Remove child key bindings for this netuid.
@@ -55,20 +47,6 @@ pub enum DissolveCleanupPhase {
     NetworkLock,
     /// Phase 5.12: Remove decaying lock entries for this netuid.
     NetworkDecayingLock,
-    /// Phase 0: Convert each validator's beta-basket holding on this subnet into the fund's
-    /// root (TAO) slot. Must finish before stake / protocol-liquidity teardown so the AMM and
-    /// escrow alpha still exist. Appended (not inserted) so in-flight cleanup discriminants stay
-    /// stable; new dissolves start here via [`Default`].
-    SubnetBasketHoldingsToRoot,
-    /// Phase 5.13: Recycle and drop queued [`PendingBasketDeposits`] credits originating
-    /// from this netuid. Without this, a stale credit (dust can sit queued indefinitely)
-    /// would survive dissolution and — once a new subnet reuses the netuid, making
-    /// `if_subnet_exist` true again — deposit the old subnet's alpha against the new
-    /// subnet's pool. Credits are recycled (issuance conservation) rather than silently
-    /// deleted. Must complete before cleanup finishes because netuid reuse is only
-    /// possible after that. Appended (not inserted) so in-flight cleanup discriminants
-    /// stay stable.
-    NetworkPendingBasketDeposits,
     /// Phase 5.14: Clear generation-scoped alpha-asset counters after every operation
     /// that can recycle alpha has completed. Appended so existing in-flight cleanup
     /// discriminants remain stable.
@@ -77,7 +55,7 @@ pub enum DissolveCleanupPhase {
 
 impl Default for DissolveCleanupPhase {
     fn default() -> Self {
-        Self::SubnetBasketHoldingsToRoot
+        Self::AlphaInOutStakesGetTotalAlphaValue
     }
 }
 
@@ -87,10 +65,7 @@ impl DissolveCleanupPhase {
     /// phase up to and including it still needs `SubnetOwnerCutAccrued`.
     pub fn lock_refund_pending(&self) -> bool {
         match self {
-            Self::SubnetBasketHoldingsToRoot
-            | Self::SubnetRootDividendsRootClaimable
-            | Self::SubnetRootDividendsRootClaimed
-            | Self::AlphaInOutStakesGetTotalAlphaValue
+            Self::AlphaInOutStakesGetTotalAlphaValue
             | Self::AlphaInOutStakesSettleStakes
             | Self::AlphaInOutStakesAlpha
             | Self::AlphaInOutStakesHotkeyTotals
@@ -102,7 +77,6 @@ impl DissolveCleanupPhase {
             | Self::NetworkIsNetworkMember
             | Self::NetworkParameters
             | Self::NetworkMapParameters
-            | Self::NetworkUpdateWeightsOnRoot
             | Self::NetworkChildkeyTake
             | Self::NetworkChildkeys
             | Self::NetworkParentkeys
@@ -111,7 +85,6 @@ impl DissolveCleanupPhase {
             | Self::NetworkTransactionKeyLastBlock
             | Self::NetworkLock
             | Self::NetworkDecayingLock
-            | Self::NetworkPendingBasketDeposits
             | Self::NetworkAlphaAssetCounters => false,
         }
     }
@@ -181,9 +154,6 @@ impl<T: Config> Pallet<T> {
             !dissolved_networks.contains(&netuid),
             Error::<T>::NetworkDissolveAlreadyQueued
         );
-
-        // Basket holdings are converted to each fund's root slot in the metered
-        // `SubnetBasketHoldingsToRoot` cleanup phase (before stake / AMM teardown).
 
         // Just remove the network from the added networks, it is used to check if the network is existed.
         NetworksAdded::<T>::remove(netuid);
@@ -398,7 +368,6 @@ impl<T: Config> Pallet<T> {
         SubnetProtocolFlow::<T>::remove(netuid);
         SubnetEmaProtocolFlow::<T>::remove(netuid);
         SubnetExcessTao::<T>::remove(netuid);
-        SubnetRootSellTao::<T>::remove(netuid);
         TokenSymbol::<T>::remove(netuid);
         SubnetMechanism::<T>::remove(netuid);
         SubnetOwnerHotkey::<T>::remove(netuid);
@@ -411,7 +380,6 @@ impl<T: Config> Pallet<T> {
         PendingValidatorEmission::<T>::remove(netuid);
         PendingServerEmission::<T>::remove(netuid);
         PendingGammaEmission::<T>::remove(netuid);
-        PendingRootAlphaDivs::<T>::remove(netuid);
         PendingOwnerCut::<T>::remove(netuid);
         MinerBurned::<T>::remove(netuid);
         BlocksSinceLastStep::<T>::remove(netuid);
@@ -634,33 +602,6 @@ impl<T: Config> Pallet<T> {
         )
     }
 
-    pub fn remove_network_pending_basket_deposits(
-        netuid: NetUid,
-        weight_meter: &mut WeightMeter,
-        last_key: Option<Vec<u8>>,
-    ) -> (bool, Option<Vec<u8>>) {
-        let iter = match last_key {
-            Some(raw_key) => PendingBasketDeposits::<T>::iter_from(raw_key),
-            None => PendingBasketDeposits::<T>::iter(),
-        };
-
-        // Recycle + remove: three writes typical (PendingBasketDeposits remove, AlphaAssets
-        // recycle, and SubnetAlphaOut when it still exists). Charge the upper bound.
-        let (read_all, last_item) = Self::remove_storage_entries_for_netuid(
-            weight_meter,
-            iter,
-            |(_, nu, _)| *nu == netuid,
-            |(hot, _, alpha)| (hot, alpha),
-            |(hot, alpha)| Self::drop_pending_basket_deposit(hot, netuid, *alpha),
-            3,
-        );
-
-        (
-            read_all,
-            last_item.map(|(hot, nu, _)| PendingBasketDeposits::<T>::hashed_key_for(&hot, nu)),
-        )
-    }
-
     pub fn remove_network_transaction_key_last_block(
         netuid: NetUid,
         weight_meter: &mut WeightMeter,
@@ -766,48 +707,6 @@ impl<T: Config> Pallet<T> {
             );
 
             let done = match &status.phase {
-                DissolveCleanupPhase::SubnetBasketHoldingsToRoot => {
-                    let (done, new_key) = Self::convert_subnet_basket_holdings_to_root(
-                        netuid,
-                        weight_meter,
-                        status.last_key.clone(),
-                    );
-
-                    if done {
-                        status.set_phase(DissolveCleanupPhase::SubnetRootDividendsRootClaimable);
-                        status.last_key = None;
-                    } else {
-                        status.last_key = new_key;
-                    }
-                    done
-                }
-
-                DissolveCleanupPhase::SubnetRootDividendsRootClaimable => {
-                    let (done, new_key) = Self::clean_up_root_claimable_for_subnet(
-                        netuid,
-                        weight_meter,
-                        status.last_key.clone(),
-                    );
-
-                    if done {
-                        status.set_phase(DissolveCleanupPhase::SubnetRootDividendsRootClaimed);
-                        status.last_key = None;
-                    } else {
-                        status.last_key = new_key;
-                    }
-                    done
-                }
-
-                DissolveCleanupPhase::SubnetRootDividendsRootClaimed => {
-                    let done = Self::clean_up_root_claimed_for_subnet(netuid, weight_meter);
-
-                    if done {
-                        status.set_phase(DissolveCleanupPhase::AlphaInOutStakesGetTotalAlphaValue);
-                        status.last_key = None;
-                    }
-                    done
-                }
-
                 DissolveCleanupPhase::AlphaInOutStakesGetTotalAlphaValue => {
                     let (done, new_key) = Self::destroy_alpha_in_out_stakes_get_total_alpha_value(
                         netuid,
@@ -958,16 +857,10 @@ impl<T: Config> Pallet<T> {
                     let done = Self::remove_network_map_parameters(netuid, weight_meter);
 
                     if done {
-                        status.set_phase(DissolveCleanupPhase::NetworkUpdateWeightsOnRoot);
+                        status.set_phase(DissolveCleanupPhase::NetworkChildkeyTake);
                         status.last_key = None;
                     }
                     done
-                }
-                DissolveCleanupPhase::NetworkUpdateWeightsOnRoot => {
-                    // Retired phase: root basket weight vectors no longer exist.
-                    status.set_phase(DissolveCleanupPhase::NetworkChildkeyTake);
-                    status.last_key = None;
-                    true
                 }
                 DissolveCleanupPhase::NetworkChildkeyTake => {
                     let (done, new_key) = Self::remove_network_childkey_take(
@@ -1072,21 +965,6 @@ impl<T: Config> Pallet<T> {
                 }
                 DissolveCleanupPhase::NetworkDecayingLock => {
                     let (done, new_key) = Self::remove_network_decaying_lock(
-                        netuid,
-                        weight_meter,
-                        status.last_key.clone(),
-                    );
-
-                    if done {
-                        status.set_phase(DissolveCleanupPhase::NetworkPendingBasketDeposits);
-                        status.last_key = None;
-                    } else {
-                        status.last_key = new_key;
-                    }
-                    done
-                }
-                DissolveCleanupPhase::NetworkPendingBasketDeposits => {
-                    let (done, new_key) = Self::remove_network_pending_basket_deposits(
                         netuid,
                         weight_meter,
                         status.last_key.clone(),
