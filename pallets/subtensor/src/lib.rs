@@ -22,6 +22,7 @@ use scale_info::TypeInfo;
 use sp_core::Get;
 use sp_runtime::{DispatchError, PerU16, Perbill};
 use sp_std::marker::PhantomData;
+use subtensor_runtime_common::time::{DAYS, HOURS};
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance, Token};
 
 // ============================
@@ -144,8 +145,8 @@ pub const NETWORK_BURN_FLOOR: u64 = 1_000_000_000;
 pub const MAX_UNSTAKE_ALL_LEGS: u32 = 16;
 
 /// Half-life, in blocks, of the rise of [`SubnetGammaPrice`] toward the alpha price (the
-/// order book's TWAP): 600 blocks (about two hours at 12s blocks).
-pub const BASKET_FAST_EMA_HALF_LIFE_BLOCKS: u64 = 600;
+/// order book's TWAP): two hours.
+pub const BASKET_FAST_EMA_HALF_LIFE_BLOCKS: u64 = 2 * HOURS as u64;
 
 pub struct SubtensorDustRemoval<T>(PhantomData<T>);
 impl<T> frame_support::traits::OnUnbalanced<pallet_balances::CreditOf<T, ()>>
@@ -183,14 +184,14 @@ pub const MAX_THIRD_PARTY_GAMMA_DEPOSITS: u32 = MAX_GAMMA_DEPOSITS / 2;
 pub const MAX_COLDKEY_SWAP_GAMMA_DEPOSITS: u32 = 128;
 
 /// Blocks over which a daily spend cap refills in full: one day.
-pub const GAMMA_REFILL_BLOCKS: u64 = 7200;
+pub const GAMMA_REFILL_BLOCKS: u64 = DAYS as u64;
 
 /// Smallest gamma a mint or transfer credits, and a spend, move, deposit or withdrawal takes, or
 /// a move, deposit, withdrawal or transfer leaves, unless it empties its source: 0.1 gamma.
 pub const MIN_GAMMA_AMOUNT: u64 = 100_000_000;
 
 /// Oldest TAO/USD feed, in blocks, a mint accepts: one hour.
-pub const TAO_USD_PRICE_MAX_AGE: u64 = 300;
+pub const TAO_USD_PRICE_MAX_AGE: u64 = HOURS as u64;
 
 /// Largest rise per block of the accepted TAO/USD price toward the feed: about 2% per hour.
 pub const TAO_USD_PRICE_MAX_STEP: Perbill = Perbill::from_parts(66_000);
@@ -239,6 +240,7 @@ pub mod pallet {
     use sp_core::{ConstU32, H256};
     use sp_runtime::PerU16;
     use sp_runtime::traits::{Dispatchable, TrailingZeroInput};
+    use subtensor_runtime_common::time::{DAYS, MINUTES};
 
     use sp_std::collections::vec_deque::VecDeque;
     use sp_std::vec;
@@ -622,13 +624,14 @@ pub mod pallet {
     /// The Max Burn HalfLife Settable
     #[pallet::type_value]
     pub fn MaxBurnHalfLife<T: Config>() -> u16 {
-        36_100
+        // Silt: 36_100 blocks (~5 days at 12 s) does not fit a u16 at 3 s blocks; capped.
+        u16::MAX
     }
 
     /// Default burn half-life (in blocks) for subnet registration price decay.
     #[pallet::type_value]
     pub fn DefaultBurnHalfLife<T: Config>() -> u16 {
-        360
+        72 * MINUTES as u16
     }
 
     /// Default multiplier applied to the burn price after a successful registration.
@@ -982,7 +985,7 @@ pub mod pallet {
     /// Default value for weights set rate limit.
     #[pallet::type_value]
     pub fn DefaultWeightsSetRateLimit<T: Config>() -> u64 {
-        100
+        20 * MINUTES as u64
     }
 
     /// Default maximum Yuma timelocked commits per hotkey, mechanism, and epoch.
@@ -1030,7 +1033,7 @@ pub mod pallet {
     /// Rate limit for set max allowed UIDs
     #[pallet::type_value]
     pub fn MaxUidsTrimmingRateLimit<T: Config>() -> u64 {
-        prod_or_fast!(30 * 7200, 1)
+        prod_or_fast!(30 * DAYS as u64, 1)
     }
 
     /// Default immunity period.
@@ -1256,7 +1259,7 @@ pub mod pallet {
     /// Default value for applying pending items (e.g. childkeys).
     #[pallet::type_value]
     pub fn DefaultPendingCooldown<T: Config>() -> u64 {
-        prod_or_fast!(7_200, 15)
+        prod_or_fast!(DAYS as u64, 15)
     }
 
     /// Default minimum stake.
@@ -1287,13 +1290,13 @@ pub mod pallet {
     /// Default value for minimum activity cutoff
     #[pallet::type_value]
     pub fn DefaultMinActivityCutoff<T: Config>() -> u16 {
-        360
+        MIN_TEMPO
     }
 
     /// Default value for setting subnet owner hotkey rate limit
     #[pallet::type_value]
     pub fn DefaultSetSNOwnerHotkeyRateLimit<T: Config>() -> u64 {
-        50400
+        7 * DAYS as u64
     }
 
     /// Default last Alpha map key for iteration
@@ -1305,7 +1308,8 @@ pub mod pallet {
     /// Default number of terminal blocks in a tempo during which admin operations are prohibited
     #[pallet::type_value]
     pub fn DefaultAdminFreezeWindow<T: Config>() -> u16 {
-        10
+        // Silt: 2 minutes (10 blocks at 12 s).
+        2 * MINUTES as u16
     }
 
     /// Default number of tempos for owner hyperparameter update rate limit
@@ -1862,16 +1866,16 @@ pub mod pallet {
     pub type OwnerCutAutoLockEnabled<T: Config> =
         StorageMap<_, Identity, NetUid, bool, ValueQuery, DefaultOwnerCutAutoLockEnabled<T>>;
 
-    /// Default unlock timescale: 50% lock back in ~90 days.
+    /// Default unlock timescale: 50% lock back in ~90 days (934_866 blocks at 12 s).
     #[pallet::type_value]
     pub fn DefaultUnlockRate<T: Config>() -> u64 {
-        934_866
+        4 * 934_866
     }
 
-    /// Default maturity timescale: 50% conviction in ~90 days.
+    /// Default maturity timescale: 50% conviction in ~90 days (934_866 blocks at 12 s).
     #[pallet::type_value]
     pub fn DefaultMaturityRate<T: Config>() -> u64 {
-        934_866
+        4 * 934_866
     }
 
     /// ITEM( maturity_rate ) | Decay timescale in blocks for lock conviction.
@@ -2022,16 +2026,19 @@ pub mod pallet {
     #[pallet::storage]
     pub type Tempo<T> = StorageMap<_, Identity, NetUid, u16, ValueQuery, DefaultTempo<T>>;
 
-    /// Lower bound for owner-set tempo. Also the fixed cooldown for `sudo_set_tempo`.
-    pub const MIN_TEMPO: u16 = 360;
-    /// Upper bound for owner-set tempo (≈ 7 days at 12 s/block).
-    pub const MAX_TEMPO: u16 = 50_400;
+    /// Lower bound for owner-set tempo: 72 minutes. Also the fixed cooldown for
+    /// `sudo_set_tempo`.
+    pub const MIN_TEMPO: u16 = 72 * MINUTES as u16;
+    /// Upper bound for owner-set tempo. Silt: 7 days (50_400 blocks at 12 s) does not fit a
+    /// u16 at 3 s blocks, so it is `u16::MAX` (~54.6 hours).
+    pub const MAX_TEMPO: u16 = u16::MAX;
     /// Lower bound for activity-cutoff factor (per-mille). 1_000 = one full tempo.
     pub const MIN_ACTIVITY_CUTOFF_FACTOR_MILLI: u32 = 1_000;
     /// Upper bound for activity-cutoff factor (per-mille). 50_000 = 50 tempos.
     pub const MAX_ACTIVITY_CUTOFF_FACTOR_MILLI: u32 = 50_000;
     /// Default activity-cutoff factor (per-mille). 13_889 ≈ legacy 5000-block cutoff
-    /// at default tempo 360 (`13_889 * 360 / 1000 = 5_000`, exact via ceiling rounding).
+    /// tempos (~16.7 hours) at any block time; at the default tempo 1_440 it is 20_000
+    /// blocks (`13_889 * 1_440 / 1000`, rounded up).
     pub const INITIAL_ACTIVITY_CUTOFF_FACTOR_MILLI: u32 = 13_889;
 
     /// Default value for activity-cutoff factor (per-mille).
@@ -2826,13 +2833,13 @@ pub mod pallet {
     /// ITEM (Rate limit for mechanism count updates)
     #[pallet::type_value]
     pub fn MechanismCountSetRateLimit<T: Config>() -> u64 {
-        prod_or_fast!(7_200, 1)
+        prod_or_fast!(DAYS as u64, 1)
     }
 
     /// ITEM (Rate limit for mechanism emission distribution updates)
     #[pallet::type_value]
     pub fn MechanismEmissionRateLimit<T: Config>() -> u64 {
-        prod_or_fast!(7_200, 1)
+        prod_or_fast!(DAYS as u64, 1)
     }
 
     /// ITEM (Rate limit for subnet emission weight vector updates: once per default
@@ -2840,7 +2847,7 @@ pub mod pallet {
     /// allowed.)
     #[pallet::type_value]
     pub fn DefaultSubnetEmissionWeightsRateLimit<T: Config>() -> u64 {
-        prod_or_fast!(360, 1)
+        prod_or_fast!(MIN_TEMPO as u64, 1)
     }
 
     /// Blocks an owner must wait between subnet emission weight vector updates.

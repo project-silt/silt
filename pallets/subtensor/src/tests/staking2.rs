@@ -788,14 +788,15 @@ fn test_disassociate_hotkey_invalidates_incoming_pending_child_delegation() {
         assert!(ParentKeys::<Test>::get(child_hot, netuid).is_empty());
 
         // A fresh delegation scheduled after the ownership handoff activates normally.
-        System::set_block_number(400);
+        // After the SetChildren rate limit (30 minutes) since block 200.
+        System::set_block_number(800);
         assert_ok!(SubtensorModule::do_schedule_children(
             RuntimeOrigin::signed(parent_cold),
             parent_hot,
             netuid,
             vec![(u64::MAX, child_hot)],
         ));
-        System::set_block_number(412);
+        System::set_block_number(812);
         SubtensorModule::do_set_pending_children(netuid);
         assert_eq!(
             ChildKeys::<Test>::get(parent_hot, netuid),

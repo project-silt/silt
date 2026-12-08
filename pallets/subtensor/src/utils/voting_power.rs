@@ -3,9 +3,9 @@ use crate::epoch::run_epoch::EpochTerms;
 use alloc::collections::BTreeMap;
 use subtensor_runtime_common::{AlphaBalance, NetUid};
 
-/// 14 days in blocks (assuming ~12 second blocks)
-/// 14 * 24 * 60 * 60 / 12 = 100800 blocks
-pub const VOTING_POWER_DISABLE_GRACE_PERIOD_BLOCKS: u64 = 100800;
+/// 14 days in blocks.
+pub const VOTING_POWER_DISABLE_GRACE_PERIOD_BLOCKS: u64 =
+    14 * subtensor_runtime_common::time::DAYS as u64;
 
 /// Maximum alpha value (1.0 represented as u64 with 18 decimals)
 pub const MAX_VOTING_POWER_EMA_ALPHA: u64 = 1_000_000_000_000_000_000;

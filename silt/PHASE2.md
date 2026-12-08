@@ -1,6 +1,6 @@
 # Silt fork of Subtensor: phase 2 (no pools, native order book)
 
-Status: implemented (2A and 2B). The sections below the spec record what was built.
+Status: implemented (2A, 2B and 2C). The sections below the spec record what was built.
 
 `silt/DESIGN.md` is binding and overrides both this spec and Subtensor's behaviour. If they
 conflict, DESIGN.md wins. This spec was revised on 2026-12-08 to follow it.
@@ -182,10 +182,11 @@ The order and swap traits (`SwapHandler`, `SwapEngine`, `Order`, `SwapResult`) a
 
 These DESIGN.md items are tracked for later phases:
 - Removing gamma.
-- Paying fees by selling alpha into funded bids.
 - Owner splits (41/41/18 default), task payouts and UIDs beyond 256.
-- The SILT and alpha caps and halvings.
 - Post-quantum-only accounts.
+
+(Paying fees by selling alpha into funded bids, and the SILT and alpha caps and halvings,
+were done in 2C.)
 
 These are also out of scope for phase 2:
 
@@ -385,12 +386,12 @@ Phase 2B is section 4: the order-book pallet, wired into the runtime and node. T
    for the target subnet's alpha through two pools. The fast-moving-price bounds on that sale
    are gone. `sim_mint_gamma` returns `NoAlphaPool`.
 4. `move_stake_limit` (149) is removed, not kept as a same-subnet call.
-5. Not yet accepted: `SubnetEmissionEnabled` and the SILT flow storage (`SubnetTaoFlow`) are
-   kept. Registration burns no longer record a flow.
+5. (2C: superseded. The SILT flow storage is deleted; `SubnetEmissionEnabled` is kept but
+   inert, see 21.)
 6. A small nomination cleared below the nominator minimum moves to the nominator's free alpha
    instead of being sold. With no price (oracle 0), nothing is cleared.
-7. The `CheckNonce` exemption for signers who hold only alpha stake is kept. Such a signer
-   still cannot pay a fee, because fees are SILT only.
+7. The `CheckNonce` exemption for signers who hold only alpha is kept. (2C: it now also
+   covers free alpha, and such a signer can pay by selling alpha into bids.)
 8. The fee-baseline snapshots for the removed calls are deleted. (2B: the new calls 179-181
    now have snapshots.)
 
@@ -405,8 +406,8 @@ Phase 2B:
 11. The deposit is held when the offer is placed, before matching, and released if the offer
     does not rest. An account needs the deposit even for an offer that fills at once.
 12. `MaxOffersPerAccount` is checked when an offer is placed, even if it then fills at once.
-13. The oracle's mid needs both a bid and an ask. A one-sided book prices at 0.
-14. Self-trades are allowed (Stellar rejects them with `CROSS_SELF`). They conserve funds.
+13. (2C: superseded. The oracle is the TWAP; there is no mid price.)
+14. (2C: superseded. Self-trades are prevented by expiring the resting offer.)
 15. `stake_to` on a sell or `from_hotkey` on a buy is rejected with `ArgumentNotForSide`.
 16. `cancel_offer` works when the subnet is not tradable, so escrow can always be withdrawn.
 17. A sell with `from_hotkey` unstakes into free alpha first. Cancelling it returns free alpha;
@@ -415,6 +416,45 @@ Phase 2B:
     (pallet-subtensor's coldkey-swap, rate-limit and other checks) adds its weight to every
     call's declared weight. The order book's post-dispatch weight reports only its own work
     (base plus crossings), as other pallets that return an actual weight do.
+
+Phase 2C:
+
+19. `LastTradePrice` is replaced by `PriceCumulative.last_price` (the same value, kept in the
+    TWAP accumulator). `last_trade_price` still reads it, for display only.
+20. The TWAP window starts at the oldest checkpoint in the ring that is no older than
+    `interval × count` blocks. Until the ring is full the window is shorter. With no trade in
+    the window the TWAP is the last trade price.
+21. `SubnetEmissionEnabled` and its setter (94) are kept for wire compatibility, but the flag
+    no longer changes anything: SILT never goes to subnets, and alpha follows the halving
+    schedule whatever the flag says.
+22. `NetworkBurnDecayInterval` stays a root-settable storage value. Its runtime default is
+    Silt's `DECAY_BLOCKS` (9_600). Test mocks keep 2.
+23. `SiltMinted` starts at 0 at genesis even when `SiltHeightOffset` is set. The history
+    migration must set it to mainnet's minted total.
+24. A fee sale skips the seller's own bids instead of cancelling them (normal matching
+    cancels the resting offer). The skipped bids still count toward the 8 crossings.
+25. Gamma still steps toward the alpha price; it now reads the TWAP.
+26. A fee paid from stake unstakes with the `unstake_alpha` rules, so it takes at least the
+    minimum stake amount (`DefaultMinStake`, 0.002 alpha), or the whole position if that is
+    smaller. It unstakes `min(stake, max(need / floor + 8, min))`; what the sale does not use
+    stays with the payer as free alpha.
+27. The fee-sale work (up to 4 sources × 8 crossings) is not added to the declared weight of
+    every transaction. It runs only when SILT is short, and a failure is an invalid
+    transaction, not an included one.
+28. `MaxFeeCrossings` and the 20% slippage are constants in `pallets/transaction-fee`
+    (`MAX_FEE_CROSSINGS`, `MAX_FEE_SLIPPAGE`), not runtime parameters.
+29. `MAX_TEMPO` cannot be 7 days at 3 s (201_600 blocks does not fit the u16 tempo), so it is
+    `u16::MAX` (65_535 blocks, about 54.6 hours). `MaxBurnHalfLife` is capped at `u16::MAX`
+    for the same reason (36_100 blocks at 12 s would be 144_400).
+30. `MaxRegistrationsPerBlock` (1) is a count per block, so at 3 s blocks it allows four times
+    as many registrations per hour. The difficulty `AdjustmentInterval` is rescaled
+    (100 → 400 blocks) so the target registrations per interval keep their hourly rate.
+31. The block weight copies Silt's compute limit (2.5 s, 75% normal) but not its 16 MiB proof
+    size, which stays unlimited as upstream. This is a solo chain with no proof-of-validity,
+    and pallet-subtensor's measured `block_step` hook envelope alone declares about 37.7 MB of
+    proof: with a 16 MiB limit the protected `block_step_budget` regression fails and no
+    transaction fits in a block. The 32-crossing order-book worst case fits the normal class,
+    so `MaxCrossingsPerCall` stays 32.
 
 ## Verification (2026-12-08)
 
@@ -605,3 +645,200 @@ C5 constants (ERA, INITIAL_SUBSIDY, DECAY_BLOCKS) are already in 3 s blocks and 
   `TwapCheckpointInterval` becomes 1_200 blocks.
 - **Node:** slot and authoring proportions follow the runtime slot duration. The dev chain
   must produce blocks about every 3 s.
+
+## Implemented (2C)
+
+Commits on `silt/phase2-orderbook`: C1 `e8abd16d8`, C2+C5 `0bc25d6ec`, C3 `9a7b423d9`, C6
+(3-second blocks) after it.
+
+### C1. TWAP oracle and self-trade prevention
+
+- Order book (`pallets/orderbook`):
+  - Config: `TwapCheckpointInterval` (runtime 1_200 blocks = 1 h after C6; was 300 at 12 s)
+    and `TwapCheckpointCount` (24).
+  - Storage added: `PriceCumulative` (netuid → `PriceAccumulator { cum, last_block,
+    last_price }`) and `TwapCheckpoints` (netuid → ring of `TwapCheckpoint { block, cum }`).
+    Storage removed: `LastTradePrice`.
+  - Events added: `SelfTradePrevented { taker_offer, cancelled_offer }`;
+    `CloseReason::SelfTrade`.
+  - Matching: a resting offer of the taker's own account is cancelled (expire maker) and
+    matching goes on; it counts as a crossing.
+  - `AlphaPriceOracle::alpha_price` is the TWAP (Q64.64 cumulative of the last trade price,
+    Uniswap v2 style; a trade counts from the next block). No trade → 0. The mid-price
+    fallback is gone.
+- pallet-subtensor:
+  - Storage removed: `SubnetMovingPrice`, `SubnetFastMovingPrice`, `SubnetMovingAlpha`,
+    `EMAPriceHalvingBlocks`. Config removed: `InitialEmaPriceHalvingPeriod`.
+  - Every price reader uses `T::PriceOracle::alpha_price` (the TWAP).
+- admin-utils calls removed: 63 `sudo_set_subnet_moving_alpha`, 65
+  `sudo_set_ema_price_halving_period`.
+
+Remaining price readers (all read the TWAP):
+
+| Reader | Consensus-relevant |
+|---|---|
+| `get_total_stake_for_hotkey` (childkey `StakeThreshold`: set, recheck, pending children) | yes: dividend routing |
+| `alpha_value_in_tao`, `get_total_stake_for_coldkey` | yes, through the callers above |
+| `clear_small_nomination_if_required` (nominator minimum) | yes |
+| Gamma: `update_gamma_price`, `get_median_subnet_alpha_price` (at registration), gamma mint price minimum | yes |
+| Registration collateral (`collateral.rs`, 2 places) | yes |
+| `transfer_stake` / `move_stake` `tao_equivalent` | no: event value only |
+| Fee-sale floor (C3, `fee_price_floor`) | yes: fee payment |
+| RPC `dynamic_info` / `metagraph` `moving_price` | no |
+| Chain extension `GetAlphaPriceV1` | no: contract read |
+| `last_trade_price` / `orderbook_lastPrice` | no: display |
+
+### C2 + C5. No price in emissions; block-height halvings
+
+- SILT never goes to subnets. The whole SILT block credit goes to `SiltEmissionSink`; the
+  runtime's interim sink (`SiltEmissionToBlockAuthor`) pays the Aura block author.
+- Storage removed: `SubnetTaoFlow`, `SubnetEmaTaoFlow`, `NetTaoFlowEnabled`,
+  `SubnetProtocolFlow`, `SubnetEmaProtocolFlow`, `TaoFlowCutoff`, `FlowNormExponent`,
+  `EmissionBarQuantile`, `EmissionBarRank`, `EmissionGateExponent`, `EmissionGateBar`,
+  `FlowEmaSmoothingFactor`, `FlowHalfLife`, `MinerBurned`, `TotalSupply`, `BlockEmission`.
+  Migrations removed: `migrate_init_tao_flow`, `migrate_reset_emission_gate_bar`.
+- Storage added: `SiltHeightOffset` (genesis `silt_height_offset`, default 0), `SiltMinted`,
+  `AlphaMinted` (netuid → u64).
+- admin-utils calls removed: 81 `sudo_set_tao_flow_cutoff`, 82
+  `sudo_set_tao_flow_normalization_exponent`, 83 `sudo_set_tao_flow_smoothing_factor`, 91
+  `sudo_set_net_tao_flow_enabled`, 100 `sudo_set_emission_bar_quantile`, 101
+  `sudo_set_emission_gate_exponent`, 102 `sudo_set_emission_bar_rank`.
+- Constants (`pallets/subtensor/src/coinbase/halving.rs`, copied from the Silt runtime):
+
+  | Constant | Value |
+  |---|---|
+  | `GRAIN_UNIT` | 1_000_000_000 |
+  | `INITIAL_SUBSIDY` | 250_000_000 (0.25 per block) |
+  | `ERA` | 42_000_000 blocks |
+  | `MAX_ISSUED_GRAINS` | 21_000_000 × 10^9 |
+  | `DECAY_BLOCKS` | 9_600 |
+
+  - `subsidy(h) = INITIAL_SUBSIDY >> ((h − 1) / ERA)`, 0 at h = 0 and once the shift runs out.
+  - `issued_through(h)` = the sum over eras; `issued_through(u32::MAX)` =
+    20_999_999_454_000_000.
+  - `mintable(h, minted) = min(subsidy(h), min(issued_through(h), cap) − minted)`.
+  - SILT height = block + `SiltHeightOffset`; alpha height = subnet age = block −
+    `NetworkRegisteredAt` + 1.
+- Subnet registration price: Silt's `registration_price`,
+  `max(2·paid − paid·elapsed / DECAY_BLOCKS, floor)`, with `NetworkBurnDecayInterval`
+  defaulting to `DECAY_BLOCKS` in the runtime.
+
+### C3. Fees paid by selling alpha
+
+- `silt-market-interface`: `FeeMarket::sell_alpha_for_silt(seller, netuid, source,
+  silt_needed, max_crossings, price_floor) -> (alpha_sold, silt_received)` and `AlphaSource
+  { Free, Stake(hotkey) }`. `()` is a market that always fails.
+- Order book: implements `FeeMarket`. Event added: `FeePaidWithAlpha { who, netuid,
+  alpha_sold, silt_received }`; error added: `FeeNotCovered`; constant `FEE_SALE_OFFER_ID`
+  (`u64::MAX`, the `taker_offer_id` of a fee sale's `Trade` events).
+- `pallets/transaction-fee`: `SubtensorTxFeeHandler<F, OU, M = ()>`; the runtime uses
+  `M = OrderBook`. Depends on the interface crate only. Constants: `MAX_FEE_CROSSINGS` 8,
+  `MAX_FEE_SLIPPAGE` 20% (`fee_price_floor(twap) = twap × 0.8`), `MAX_FEE_SOURCES` 4.
+  - SILT first. If spendable SILT is short, the shortfall (plus the existential deposit for
+    an account with no SILT) is raised by selling alpha, then the fee is withdrawn.
+  - Sources: the call's subnet (`unstake_alpha`, `stake_alpha`, `recycle_alpha`,
+    `burn_alpha`, `add_collateral`, `move_stake`, `transfer_stake`,
+    `transfer_stake_and_hotkey`, `transfer_alpha`): free alpha, then stake on the call's
+    hotkey. Otherwise free alpha, the largest balance first.
+  - No TWAP → no fee market on that subnet. Nothing covers the fee → `Payment`, no state
+    change. Validation runs the same sale in a rolled-back layer.
+- `CheckNonce`: the reference-less exemption now covers free alpha too. A signer that cannot
+  pay is rejected in validation, so it never reaches dispatch.
+
+### C6. 3-second blocks
+
+- `MILLISECS_PER_BLOCK` = `prod_or_fast!(3000, 250)`, so `SLOT_DURATION` = 3_000,
+  `MINUTES` = 20, `HOURS` = 1_200, `DAYS` = 28_800. The node reads the slot duration from
+  the runtime (Aura `slot_duration()` and `SLOT_DURATION`), so no node change was needed.
+- Block weight: `MAXIMUM_BLOCK_WEIGHT` = 2_500 ms ref time (was 4 s), proof unlimited
+  (deviation 31); normal ratio 75%. The order-book worst case (32 crossings) fits a normal
+  transaction, so `MaxCrossingsPerCall` stays 32.
+
+Rescaled to keep their wall-clock duration (old → new, blocks):
+
+| Constant | Old | New | Duration |
+|---|---|---|---|
+| `INITIAL_SUBNET_TEMPO` (runtime) | 360 | 1_440 (`72 * MINUTES`) | 72 min |
+| `MIN_TEMPO` | 360 | 1_440 | 72 min |
+| `MAX_TEMPO` | 50_400 | 65_535 (`u16::MAX`) | 7 days → ~54.6 h (deviation 29) |
+| `DefaultSubnetEmissionWeightsRateLimit` | 360 | 1_440 (`MIN_TEMPO`) | 72 min |
+| `DefaultMinActivityCutoff` | 360 | 1_440 (`MIN_TEMPO`) | 72 min |
+| `SubtensorInitialActivityCutoff` | 5_000 | 20_000 | ~16.7 h |
+| `SubtensorInitialImmunityPeriod` | 4_096 | 16_384 | ~13.65 h |
+| `DefaultBurnHalfLife` | 360 | 1_440 | 72 min |
+| `MaxBurnHalfLife` | 36_100 | 65_535 (`u16::MAX`) | ~5 days → ~54.6 h (deviation 29) |
+| `SubtensorInitialAdjustmentInterval` | 100 | 400 (`20 * MINUTES`) | 20 min |
+| `DefaultWeightsSetRateLimit` | 100 | 400 | 20 min |
+| `SubtensorInitialServingRateLimit` | 50 | 200 (`10 * MINUTES`) | 10 min |
+| `SubtensorInitialTxRateLimit` | 1_000 | 4_000 | ~3.3 h |
+| `SubtensorInitialTxDelegateTakeRateLimit` | 216_000 | 864_000 (`30 * DAYS`) | 30 days |
+| `INITIAL_CHILDKEY_TAKE_RATELIMIT` | 216_000 | 864_000 | 30 days |
+| `SetChildren` rate limit | 150 | 600 (`30 * MINUTES`) | 30 min |
+| `InitialColdkeySwapAnnouncementDelay` | 36_000 | 144_000 (`5 * DAYS`) | 5 days |
+| `InitialColdkeySwapReannouncementDelay` | 7_200 | 28_800 (`DAYS`) | 1 day |
+| `HotkeySwapOnSubnetInterval` | 7_200 | 28_800 | 1 day |
+| `DefaultPendingCooldown` (and `DefaultPendingChildKeyCooldown`) | 7_200 | 28_800 | 1 day |
+| `MechanismCountSetRateLimit`, `MechanismEmissionRateLimit` | 7_200 | 28_800 | 1 day |
+| `MaxUidsTrimmingRateLimit` | 216_000 | 864_000 | 30 days |
+| `DefaultSetSNOwnerHotkeyRateLimit` | 50_400 | 201_600 (`7 * DAYS`) | 7 days |
+| `DefaultAdminFreezeWindow` | 10 | 40 (`2 * MINUTES`) | 2 min |
+| `DefaultUnlockRate`, `DefaultMaturityRate` (decay timescales) | 934_866 | 3_739_464 | 50% in ~90 days |
+| `GAMMA_REFILL_BLOCKS` | 7_200 | 28_800 | 1 day |
+| `TAO_USD_PRICE_MAX_AGE` | 300 | 1_200 | 1 h |
+| `BASKET_FAST_EMA_HALF_LIFE_BLOCKS` (gamma price) | 600 | 2_400 | 2 h |
+| `VOTING_POWER_DISABLE_GRACE_PERIOD_BLOCKS` | 100_800 | 403_200 | 14 days |
+| `ONE_YEAR` (locks) | 2_629_800 | 10_519_200 | 365.25 days |
+| `epochs_per_day` (delegate info RPC) | 7_200 / tempo | `DAYS` / tempo | 1 day |
+| `BlockHashCount` | 2_400 | 9_600 (`8 * HOURS`) | 8 h |
+| `RootEnterDuration` / `RootExtendDuration` (safe mode) | 7_200 / 3_600 | 28_800 / 14_400 | 24 h / 12 h |
+| `EPOCH_DURATION_IN_SLOTS` (BABE, staged) | 4 × `HOURS` | same formula: 4_800 | 4 h |
+| Shield `DEFAULT_EXTRINSIC_LIFETIME` | 10 | 40 (`2 * MINUTES`) | 2 min |
+| Shield `ShieldAnnounceAtMs` / `GraceMs` / `DecryptWindowMs` (ms in a slot) | 7_000 / 2_000 / 3_000 | 1_750 / 500 / 750 | same fractions of the slot |
+| `OrderBookTwapCheckpointInterval` | 300 | 1_200 (`HOURS`) | 1 h |
+
+Deliberately unchanged:
+
+| Constant | Value | Reason |
+|---|---|---|
+| `ERA`, `INITIAL_SUBSIDY`, `DECAY_BLOCKS`, `MAX_ISSUED_GRAINS` | 42M, 0.25, 9_600, 21M | copied from Silt, already in 3 s blocks |
+| `OrderBookTwapCheckpointCount` | 24 | a count (24 × 1 h) |
+| `SubtensorMaxEpochsPerBlock` | 2 | a count per block |
+| `SubtensorInitialMaxRegistrationsPerBlock` | 1 | a count per block (deviation 30) |
+| `SubtensorInitialTargetRegistrationsPerInterval` | 2 | a count per interval (the interval is rescaled) |
+| `INITIAL_ACTIVITY_CUTOFF_FACTOR_MILLI`, min/max factors | 13_889, 1_000, 50_000 | in tempos, and tempos are rescaled |
+| Commit-reveal `DefaultRevealPeriodEpochs`, `MIN/MAX_COMMIT_REVEAL_PEROIDS` | 1, 1, 100 | in epochs (tempos) |
+| `DefaultOwnerHyperparamRateLimit`, `WeightsVersionKeyRateLimit` | tempos | in tempos |
+| `AddStakeBurn` rate limit, `TempoUpdate` rate limit | one tempo, `MIN_TEMPO` | follow the tempo |
+| `SubtensorInitialBondsMovingAverage` | 900_000 | per epoch, not per block |
+| drand `MAX_KEPT_PULSES` | 216_000 | counts drand pulses (3 s quicknet), not blocks |
+| Proxy `MaxPending` | 75 | a count of announcements |
+| `SubtensorInitialNetworkBurnDecayInterval` | `DECAY_BLOCKS` | Silt-copied (C5) |
+| `migrate_transfer_ownership_to_foundation` (13 × 7_200) | — | a past migration |
+| Node `--sync-timeout-sec` 7_200 | seconds | not blocks |
+| Shield `DEFAULT_ON_INITIALIZE_WEIGHT` | 0.5 s | weight, still fits a 2.5 s block |
+| Test mocks (`InitialTempo` 360 etc.) | — | test fixtures, not runtime values |
+
+### Verification (2C, 2026-12-08)
+
+- `cargo fmt --all` and `cargo check --workspace --tests` (SKIP_WASM_BUILD=1) are clean.
+- Tests:
+
+  | Crate | Result |
+  |---|---|
+  | pallet-subtensor (lib) | 1470 passed, 5 ignored (1575 with runtime-benchmarks) |
+  | pallet-silt-orderbook | 43 passed (46 with benchmarks) |
+  | subtensor-transaction-fee | 6 passed |
+  | silt-market-interface | 5 passed |
+  | pallet-admin-utils | 104 passed (190 with benchmarks) |
+  | pallet-shield | 51 passed (59 with benchmarks) |
+  | subtensor-chain-extensions | 26 passed |
+  | runtime lib | 188 passed |
+  | runtime fee_baseline | 256 passed |
+  | runtime `fees_in_alpha` (new) | 8 passed |
+  | runtime `block_time` (new) | 5 passed |
+  | other runtime integration tests | all pass, including `block_step_budget` |
+
+- Not done: the release/wasm build and a live dev-chain run, so "blocks every 3 s" is checked
+  through the runtime constants and the node reading the runtime's slot duration, not on a
+  running node.
+

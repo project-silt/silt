@@ -181,12 +181,12 @@ impl pallet_hashed_accounts::Config for Runtime {
 parameter_types! {
     /// Milliseconds per slot; use the chain’s configured slot duration.
     pub const ShieldSlotMs: u64 = SLOT_DURATION;
-    /// Emit the *next* ephemeral public key event at 7s.
-    pub const ShieldAnnounceAtMs: u64 = 7_000;
-    /// Old key remains accepted until 9s (2s grace).
-    pub const ShieldGraceMs: u64 = 2_000;
-    /// Last 3s of the slot reserved for decrypt+execute.
-    pub const ShieldDecryptWindowMs: u64 = 3_000;
+    /// Emit the *next* ephemeral public key event 7/12 into the slot (7 s of a 12 s slot).
+    pub const ShieldAnnounceAtMs: u64 = SLOT_DURATION * 7 / 12;
+    /// Old key remains accepted for another 2/12 of the slot (grace).
+    pub const ShieldGraceMs: u64 = SLOT_DURATION * 2 / 12;
+    /// The last 3/12 of the slot reserved for decrypt+execute.
+    pub const ShieldDecryptWindowMs: u64 = SLOT_DURATION * 3 / 12;
 }
 
 impl<C> frame_system::offchain::CreateTransactionBase<C> for Runtime
@@ -261,8 +261,17 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     system_version: 1,
 };
 
-pub const MAXIMUM_BLOCK_WEIGHT: Weight =
-    Weight::from_parts(4u64 * WEIGHT_REF_TIME_PER_SECOND, u64::MAX);
+/// Silt: the compute limit of the Silt runtime (`BLOCK_LIMIT`): 2.5 s in a 3 s block, 75% of
+/// it for normal transactions.
+///
+/// The proof-size dimension stays unlimited (as upstream), not Silt's 16 MiB: this is a solo
+/// chain with no proof-of-validity, and pallet-subtensor's measured `block_step` hook envelope
+/// alone declares about 37.7 MB of proof, so a 16 MiB limit would leave no room for any
+/// transaction (see PHASE2.md, deviations).
+pub const MAXIMUM_BLOCK_WEIGHT: Weight = Weight::from_parts(
+    2_500 * frame_support::weights::constants::WEIGHT_REF_TIME_PER_MILLIS,
+    u64::MAX,
+);
 
 // The version information used to identify this runtime when compiled natively.
 #[cfg(feature = "std")]
@@ -276,9 +285,9 @@ pub fn native_version() -> NativeVersion {
 const NORMAL_DISPATCH_RATIO: Perbill = Perbill::from_percent(75);
 
 parameter_types! {
-    pub const BlockHashCount: BlockNumber = 2400;
+    // Silt: 8 hours of block hashes (2_400 blocks at 12 s).
+    pub const BlockHashCount: BlockNumber = 8 * HOURS;
     pub const Version: RuntimeVersion = VERSION;
-    // We allow for 2 seconds of compute with a 6 second average block time.
     pub BlockWeights: frame_system::limits::BlockWeights =
         frame_system::limits::BlockWeights::with_sensible_defaults(
             MAXIMUM_BLOCK_WEIGHT,
@@ -448,9 +457,9 @@ parameter_types! {
     pub const DisallowPermissionlessEnterDuration: BlockNumber = 0;
     pub const DisallowPermissionlessExtendDuration: BlockNumber = 0;
 
-    pub const RootEnterDuration: BlockNumber = 5 * 60 * 24; // 24 hours
+    pub const RootEnterDuration: BlockNumber = DAYS; // 24 hours
 
-    pub const RootExtendDuration: BlockNumber = 5 * 60 * 12; // 12 hours
+    pub const RootExtendDuration: BlockNumber = 12 * HOURS; // 12 hours
 
     pub const DisallowPermissionlessEntering: Option<Balance> = None;
     pub const DisallowPermissionlessExtending: Option<Balance> = None;
@@ -828,10 +837,11 @@ impl pallet_commitments::GetTempoInterface for Runtime {
     }
 }
 
-pub const INITIAL_SUBNET_TEMPO: u16 = prod_or_fast!(360, 10);
+/// Silt: 72 minutes (360 blocks at 12 s, 1_440 at 3 s).
+pub const INITIAL_SUBNET_TEMPO: u16 = prod_or_fast!(72 * MINUTES as u16, 10);
 
-// 30 days at 12 seconds per block = 216000
-pub const INITIAL_CHILDKEY_TAKE_RATELIMIT: u64 = prod_or_fast!(216000, 5);
+/// 30 days.
+pub const INITIAL_CHILDKEY_TAKE_RATELIMIT: u64 = prod_or_fast!(30 * DAYS as u64, 5);
 
 // Configure the pallet subtensor.
 parameter_types! {
@@ -847,11 +857,11 @@ parameter_types! {
     pub const SubtensorInitialMaxAllowedValidators: u16 = 128;
     pub const SubtensorInitialTempo: u16 = INITIAL_SUBNET_TEMPO;
     pub const SubtensorInitialDifficulty: u64 = 10_000_000;
-    pub const SubtensorInitialAdjustmentInterval: u16 = 100;
+    pub const SubtensorInitialAdjustmentInterval: u16 = 20 * MINUTES as u16; // 20 minutes
     pub const SubtensorInitialAdjustmentAlpha: u64 = 0; // no weight to previous value.
     pub const SubtensorInitialTargetRegistrationsPerInterval: u16 = 2;
-    pub const SubtensorInitialImmunityPeriod: u16 = 4096;
-    pub const SubtensorInitialActivityCutoff: u16 = 5000;
+    pub const SubtensorInitialImmunityPeriod: u16 = 4 * 4096; // ~13.65 hours (4_096 blocks at 12 s)
+    pub const SubtensorInitialActivityCutoff: u16 = 4 * 5000; // ~16.7 hours (5_000 blocks at 12 s)
     pub const SubtensorInitialMaxRegistrationsPerBlock: u16 = 1;
     pub const SubtensorInitialPruningScore : u16 = u16::MAX;
     pub const SubtensorInitialBondsMovingAverage: u64 = 900_000;
@@ -865,7 +875,7 @@ parameter_types! {
     pub const SubtensorInitialWeightsVersionKey: u64 = 0;
     pub const SubtensorInitialMinDifficulty: u64 = 10_000_000;
     pub const SubtensorInitialMaxDifficulty: u64 = u64::MAX / 4;
-    pub const SubtensorInitialServingRateLimit: u64 = 50;
+    pub const SubtensorInitialServingRateLimit: u64 = 10 * MINUTES as u64; // 10 minutes
     pub const SubtensorInitialBurn: TaoBalance = TaoBalance::new(100_000_000); // 0.1 tao
     pub const SubtensorInitialMinBurn: TaoBalance = TaoBalance::new(500_000); // 500k RAO
     pub const SubtensorInitialMinStake: TaoBalance = TaoBalance::new(2_000_000); // 0.002 tao
@@ -879,8 +889,8 @@ parameter_types! {
         pallet_subtensor::MIN_ACTIVITY_CUTOFF_FACTOR_MILLI;
     pub const SubtensorMaxActivityCutoffFactorMilli: u32 =
         pallet_subtensor::MAX_ACTIVITY_CUTOFF_FACTOR_MILLI;
-    pub const SubtensorInitialTxRateLimit: u64 = 1000;
-    pub const SubtensorInitialTxDelegateTakeRateLimit: u64 = 216000; // 30 days at 12 seconds per block
+    pub const SubtensorInitialTxRateLimit: u64 = 4 * 1000; // ~3.3 hours (1_000 blocks at 12 s)
+    pub const SubtensorInitialTxDelegateTakeRateLimit: u64 = 30 * DAYS as u64; // 30 days
     pub const SubtensorInitialTxChildKeyTakeRateLimit: u64 = INITIAL_CHILDKEY_TAKE_RATELIMIT;
     pub const SubtensorInitialRAORecycledForRegistration: TaoBalance = TaoBalance::ZERO; // 0 rao
     pub const SubtensorInitialRequiredStakePercentage: u64 = 1; // 1 percent of total stake
@@ -895,12 +905,12 @@ parameter_types! {
     pub const InitialAlphaLow: u16 = 45875; // Represents 0.7 as per the production default
     pub const InitialLiquidAlphaOn: bool = false; // Default value for LiquidAlphaOn
     pub const InitialYuma3On: bool = false; // Default value for Yuma3On
-    pub const InitialColdkeySwapAnnouncementDelay: BlockNumber = prod_or_fast!(5 * 24 * 60 * 60 / 12, 50); // 5 days
-    pub const InitialColdkeySwapReannouncementDelay: BlockNumber = prod_or_fast!(24 * 60 * 60 / 12, 10); // 1 day
+    pub const InitialColdkeySwapAnnouncementDelay: BlockNumber = prod_or_fast!(5 * DAYS, 50); // 5 days
+    pub const InitialColdkeySwapReannouncementDelay: BlockNumber = prod_or_fast!(DAYS, 10); // 1 day
     // 0 days
     pub const InitialStartCallDelay: u64 = 0;
     pub const SubtensorInitialKeySwapOnSubnetCost: TaoBalance = TaoBalance::new(1_000_000); // 0.001 TAO
-    pub const HotkeySwapOnSubnetInterval : BlockNumber = prod_or_fast!(24 * 60 * 60 / 12, 1); // 1 day
+    pub const HotkeySwapOnSubnetInterval : BlockNumber = prod_or_fast!(DAYS, 1); // 1 day
     pub const MaxImmuneUidsPercentage: Percent = Percent::from_percent(80);
     pub const SubtensorPalletId: PalletId = PalletId(*b"subtensr");
     pub const BurnAccountId: PalletId = PalletId(*b"burntnsr");
@@ -1006,7 +1016,7 @@ parameter_types! {
     /// Refundable deposit per open offer: 0.01 SILT.
     pub const OrderBookOfferDeposit: Balance = TaoBalance::new(10_000_000);
     /// One TWAP checkpoint every 300 blocks (about an hour at 12 s).
-    pub const OrderBookTwapCheckpointInterval: u64 = 300;
+    pub const OrderBookTwapCheckpointInterval: u64 = HOURS as u64; // 1_200 blocks
     /// 24 checkpoints: the TWAP window is up to 7,200 blocks (about 24 hours).
     pub const OrderBookTwapCheckpointCount: u32 = 24;
 }

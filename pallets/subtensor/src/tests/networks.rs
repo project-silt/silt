@@ -110,9 +110,10 @@ fn test_registration_ok() {
 fn test_tempo_greater_than_weight_set_rate_limit() {
     new_test_ext(1).execute_with(|| {
         let netuid = register_subnet(1, 2);
-        let tempo = SubtensorModule::get_tempo(netuid);
+        // Silt: the default weights rate limit (20 minutes) fits in the shortest tempo an
+        // owner may set (72 minutes). The mock's own InitialTempo is a test fixture.
         let weights_set_rate_limit = SubtensorModule::get_weights_set_rate_limit(netuid);
-        assert!(tempo as u64 >= weights_set_rate_limit);
+        assert!(u64::from(crate::MIN_TEMPO) >= weights_set_rate_limit);
     })
 }
 
