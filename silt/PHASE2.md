@@ -572,3 +572,36 @@ They are not chosen here.
     - SILT and alpha issue 4× slower in wall-clock time.
   - Left unchanged until Lee decides: switch the fork to 3 s, or rescale the constants
     (keeping SILT's mainnet-height mapping exact).
+
+### C6. 3-second blocks (Lee's decision, 2026-12-08)
+The fork switches from 12 s to Silt's 3 s target (`sdk.rs TARGET_MS`, `slots.rs SLOT_MS`). The
+C5 constants (ERA, INITIAL_SUBSIDY, DECAY_BLOCKS) are already in 3 s blocks and stay unchanged.
+
+- **Block time:** `MILLISECS_PER_BLOCK` (and so `SLOT_DURATION`) becomes `prod_or_fast!(3000, 250)`
+  in `common/src/lib.rs`. `MINUTES`, `HOURS` and `DAYS` follow automatically.
+- **Block weight:** copied from Silt's `sdk/weights.rs BLOCK_LIMIT`, which is 2.5 s ref time
+  and a 16 MiB proof size, with a 75% normal ratio. This replaces the 4 s
+  `MAXIMUM_BLOCK_WEIGHT` that went with 12 s blocks.
+  - The fork's hand-estimated weights must still fit.
+  - The order-book worst case, `MaxCrossingsPerCall` (32), must fit in one block's normal
+    class. If it doesn't, lower the constant and record the change as a deviation.
+- **Wall-clock durations are kept.** Every upstream constant that stands for a real-world
+  duration is rescaled to the same duration at 3 s. Where possible it is derived from
+  `MINUTES`, `HOURS` or `DAYS`, not written as a literal. This covers:
+  - the default tempo (360 blocks = 72 min → 1_440);
+  - the immunity periods;
+  - rate limits (including literals such as `216000` and `24*60*60/12`);
+  - the coldkey-swap and hotkey-swap delays;
+  - commit-reveal and drand periods given in blocks;
+  - activity cutoffs;
+  - the BABE epoch;
+  - the take and delegation intervals;
+  - the defaults in `pallets/subtensor/src/lib.rs` and in the runtime `parameter_types`.
+- **Counts are not rescaled.** Quantities that count events rather than time stay as they
+  are, for example registrations per interval and max epochs per block.
+- **Silt-copied constants are not rescaled.** Each rescaled and each deliberately unchanged
+  constant is listed in "Implemented (2C)".
+- **Order-book TWAP (C1):** the checkpoint interval and count keep 1 h × 24 h, so
+  `TwapCheckpointInterval` becomes 1_200 blocks.
+- **Node:** slot and authoring proportions follow the runtime slot duration. The dev chain
+  must produce blocks about every 3 s.
