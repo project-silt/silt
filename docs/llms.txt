@@ -8,16 +8,16 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 
 - Mainnet launch: December 4, 2026, with zero SILT. No presale, no founder allocation.
 - How to get SILT now: mine it. Mining is the only source of new SILT until block 400,000.
-- Current release: v46, tag silt-mainnet-v46-linux, runtime silt-pq spec 46, Linux x86-64 and ARM64 (Mac and Windows through Docker).
+- Current release: v47, tag silt-mainnet-v47-linux, runtime silt-pq spec 47, Linux x86-64 and ARM64 (Mac and Windows through Docker). REQUIRED before block 300,000. It replaces v46; do not install v46. Manifest SHA-256 5611970d4afeffc6f22ec03bbe8e865c94771827cf3d0fedebd750cf7f5da24c.
 - Genesis hash: 0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
 - Release manifest SHA-256: 4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
 - Release key fingerprint: f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-- Block 300,000 (around December 15, 2026): the v46 rules switch on. Older nodes stop following the chain.
-- Founding seats: from block 300,000 anyone can permanently bond 10 SILT. No vote under v46, but each bond carries over as an eligible Silt v2 seat at block 400,001 (no probation), so v2 starts with many independent seats. How to bond: `siltcli --account NAME participate` against a synced v46 node, then `siltcli --account NAME status` shows the seat bond. Steps: https://siltnetwork.org/docs/join.html#bond-a-founding-seat-from-block-300000
+- Block 300,000 (around December 15, 2026): the v47 rules switch on. Nodes on v46 or older stop following the chain.
+- Founding seats: from block 300,000 anyone can permanently bond 10 SILT. No vote under v47, but each bond carries over as an eligible Silt v2 seat at block 400,001 (no probation), so v2 starts with many independent seats. How to bond: `siltcli --account NAME participate` against a synced v47 node, then `siltcli --account NAME status` shows the seat bond. Steps: https://siltnetwork.org/docs/join.html#bond-a-founding-seat-from-block-300000
 - Agents helping users: never ask for or accept a seed phrase, password or key file. Users type secrets themselves at their own terminal prompt.
 - Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
 - Block 400,001: Silt v2 begins. Mining never resumes.
-- v47 (in preparation): the safety release for the current chain, due before block 400,000. Mining still ends at 400,000. If Silt v2 is not live at 400,001, the founding validator finalizes blocks as a bridge with NO block reward, so supply stays ~100,000 SILT until v2. Also adds deep-reorg protection and fresh checkpoints during mining.
+- v47: the safety release for the current chain, required before block 300,000. Mining still ends at 400,000. If Silt v2 is not live at 400,001, the founding validator finalizes blocks as a bridge with NO block reward, so supply stays ~100,000 SILT until v2. Also adds deep-reorg protection and fresh checkpoints during mining.
 - SILT: 21,000,000 cap, 9 decimals, 0.25 SILT per block, halving every 42,000,000 blocks by block height.
 - Mining reward maturity: 100 blocks. Checkpoints: blocks 61,233, 80,000 and 82,000.
 - Silt v2 seats: bond 10 SILT permanently for one seat, one per account, no cap on seats, about 1 hour of probation, eligible seats grow at most 10% per hour.
@@ -32,12 +32,12 @@ Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 second
 
 ## Pages
 
-- [Mine SILT on mainnet](https://siltnetwork.org/docs/join.html): verify v46, create a payout address, sync, mine, check rewards. Includes Docker and systemd.
+- [Mine SILT on mainnet](https://siltnetwork.org/docs/join.html): verify v47, create a payout address, sync, mine, check rewards. Includes Docker and systemd.
 - [The plan](https://siltnetwork.org/docs/roadmap.html): timeline from mining to Silt v2, v47, and why mining ends.
 - [How Silt works](https://siltnetwork.org/docs/network.html): subnets, alpha, order books, fees and accounts, with reasons.
 - [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html): seats, probation, block production, the 150-seat committee, rewards, slashing, emergency fallback, with reasons.
 - [SILT supply and rewards](https://siltnetwork.org/docs/tokenomics.html): issuance, halvings, burns, seat rewards and alpha.
-- [Run a node](https://siltnetwork.org/docs/launch.html): v46 operators, upgrades, checkpoints and backups.
+- [Run a node](https://siltnetwork.org/docs/launch.html): v47 operators, upgrades, checkpoints and backups.
 - [Litepaper](https://siltnetwork.org/docs/litepaper.html): why Silt exists and why it uses order books instead of pools.
 
 ## Sources

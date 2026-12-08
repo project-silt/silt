@@ -35,7 +35,7 @@
 <tbody>
 <tr>
 <td>Current release</td>
-<td>v46 (<code>silt-mainnet-v46-linux</code>), runtime <code>silt-pq</code> spec 46, source commit <code>36a10339f2d50b22ee6be32064044894ca36cdeb</code></td>
+<td>v47 (<code>silt-mainnet-v47-linux</code>), runtime <code>silt-pq</code> spec 47, source commit <code>f6e9248b1289ce44056b0a1a029842596264f07a</code>. Required before block 300,000. It replaces v46.</td>
 </tr>
 <tr>
 <td>Platforms</td>
@@ -63,7 +63,7 @@
 </tr>
 <tr>
 <td>Checkpoints</td>
-<td>Blocks 61,233, 80,000 and 82,000</td>
+<td>Blocks 61,233, 80,000, 82,000, 100,000 and 105,000. Reorganizations deeper than 100 blocks are refused.</td>
 </tr>
 </tbody>
 </table>
@@ -71,12 +71,12 @@
 <ul>
 <li><strong>Observer.</strong> Follows and checks the chain and serves RPC on your machine. Start the launcher without <code>--mine-to</code>.</li>
 <li><strong>Miner.</strong> An observer that also mines until block 400,000. Add <code>--mine-to ADDRESS</code>.</li>
-<li><strong>Founding validator.</strong> In v46, only the founding validator votes after block 400,001. Joining is closed until a later upgrade. In v46, <code>--join</code> and new bonds don't add a voter.</li>
-<li><strong>Founding seat.</strong> From block 300,000, any account can permanently bond 10 SILT. It gives no vote under v46, but carries over as an eligible Silt v2 seat at block 400,001. Bond with <code>siltcli participate</code> against a synced v46 node. <a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a> · <a href="roadmap.html#founding-seats-from-block-300000">Why founding seats</a></li>
+<li><strong>Founding validator.</strong> In v47, only the founding validator votes after block 400,001. Joining is closed until a later upgrade. In v47, <code>--join</code> and new bonds don't add a voter.</li>
+<li><strong>Founding seat.</strong> From block 300,000, any account can permanently bond 10 SILT. It gives no vote under v47, but carries over as an eligible Silt v2 seat at block 400,001. Bond with <code>siltcli participate</code> against a synced v47 node. <a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a> · <a href="roadmap.html#founding-seats-from-block-300000">Why founding seats</a></li>
 </ul>
 <p><strong>The founding validator bonds the same way.</strong> Its account must already be on the v46 roster. From block 300,000 it bonds 10 SILT with <code>siltcli participate</code>, like any founding seat, and its node keeps running with the founding key. Joining stays closed, so after block 400,001 it is the only voter until Silt v2. This flow was rehearsed on a local copy of the chain running the real v46 runtime: the founder and an ordinary account both bonded, the founder finalized past block 400,012, and the ordinary bond stayed recorded with no vote.</p>
-<p><strong>Why is joining closed in v46?</strong> An audit found that, with joining open, a single newcomer could stall finality on the current chain permanently. Closing it keeps the handoff safe. Open participation arrives with Silt v2's seats, which were designed for it. <a href="silt-consensus.html">Silt v2 consensus</a></p>
-<h2 id="what-v46-does-at-each-height">What v46 does at each height</h2>
+<p><strong>Why is joining closed in v47?</strong> An audit found that, with joining open, a single newcomer could stall finality on the current chain permanently. Closing it keeps the handoff safe. Open participation arrives with Silt v2's seats, which were designed for it. <a href="silt-consensus.html">Silt v2 consensus</a></p>
+<h2 id="what-v47-does-at-each-height">What v47 does at each height</h2>
 <table>
 <thead>
 <tr>
@@ -91,7 +91,7 @@
 </tr>
 <tr>
 <td>300,000</td>
-<td>The bridge: the chain installs the v46 runtime. Nodes on older releases stop following the chain here.</td>
+<td>The bridge: the chain installs the v47 runtime. Nodes on v46 or older stop following the chain here.</td>
 </tr>
 <tr>
 <td>400,000</td>
@@ -99,26 +99,27 @@
 </tr>
 <tr>
 <td>400,001 onward</td>
-<td>Blocks are finalized by validators instead of being mined, on the same database. The plan is for Silt v2 to take over here. If v2 isn't live yet, v47 (in preparation) has the founding validator finalize as a bridge with no block reward. <a href="roadmap.html">The plan</a></td>
+<td>Blocks are finalized by validators instead of being mined, on the same database. The plan is for Silt v2 to take over here. If v2 isn't live yet, the founding validator finalizes as a bridge with no block reward, so supply stays at 100,000 SILT. <a href="roadmap.html">The plan</a></td>
 </tr>
 </tbody>
 </table>
 <h2 id="upgrade-an-older-node">Upgrade an older node</h2>
 <ol>
-<li>Verify the v46 release as in <a href="join.html#step-1-download-and-verify-the-release">Step 1 of the mining guide</a>.</li>
+<li>Verify the v47 release as in <a href="join.html#step-1-download-and-verify-the-release">Step 1 of the mining guide</a>.</li>
 <li>Stop your old node cleanly. Keep its database.</li>
-<li>Start v46 with the same database folder: <code>python3 artifacts/run-scp-node.py --base-path &quot;$OLD_DB&quot; --state &quot;$STATE&quot;</code>. Add <code>--mine-to</code> with your existing address if you mine.</li>
+<li>Start v47 with the same database folder: <code>python3 artifacts/run-scp-node.py --base-path &quot;$OLD_DB&quot; --state &quot;$STATE&quot;</code>. Add <code>--mine-to</code> with your existing address if you mine.</li>
 <li>Check that the genesis hash and peer count are right, as shown in <a href="join.html#step-3-sync-the-chain">Step 3</a>.</li>
 </ol>
 <p>If you move a database to a new machine and the node is a bootnode, keep its network identity so others can still reach it.</p>
-<h2 id="mined-history-checkpoints">Mined-history checkpoints</h2>
-<p>v46 rejects any chain that disagrees with blocks 61,233, 80,000 and 82,000.</p>
-<p><strong>Why?</strong> In proof of work, the chain with the most work wins. Someone with a lot of rented CPU could mine a longer chain in private and publish it, which would erase blocks and rewards that everyone else considered settled. Checkpoints make the history up to those heights final for every v46 node.</p>
+<h2 id="mined-history-checkpoints-and-the-reorg-limit">Mined-history checkpoints and the reorg limit</h2>
+<p>v47 rejects any chain that disagrees with blocks 61,233, 80,000, 82,000, 100,000 and 105,000. It also refuses any branch that would replace more than its last 100 blocks.</p>
+<p><strong>Why?</strong> In proof of work, the chain with the most work wins. Someone with a lot of rented CPU could mine a longer chain in private and publish it, which would erase blocks and rewards that everyone else considered settled. Checkpoints make the history up to those heights final for every v47 node, and the reorg limit caps how much recent history a private chain could replace.</p>
+<p><strong>If your node was cut off.</strong> 100 blocks is about 5 minutes. A node that was cut off for longer while it kept mining, or while it followed a small group of peers, can end up on its own branch, and it will then refuse the network's branch. To recover, stop it and run <code>silt-sdk-node revert --chain &lt;spec&gt; --base-path &lt;db&gt; &lt;N&gt;</code>, with N larger than the number of blocks it added on its own. Then start it again. It resyncs from peers.</p>
 <h2 id="restarts-and-backups">Restarts and backups</h2>
 <p>The launcher restarts the node if it crashes. Keep <code>--base-path</code> and <code>--state</code> on persistent storage and use the same folders each time. To back up, stop the node, copy both folders together, then start it again. A fresh node can always resync from peers, so the database is a convenience, not a secret. Your wallet key is the thing that must be backed up. <a href="join.html#step-2-get-a-payout-address">Wallet backups</a></p>
 <h2 id="how-upgrades-are-approved">How upgrades are approved</h2>
-<p>The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. That is how block 300,000 installs v46. Node releases are signed separately by the release key. Before installing one, check its signature and manifest hash. <a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux" target="_blank" rel="noopener" aria-description="Opens in a new tab">v46 release notes</a></p>
+<p>The chain's rules (its runtime) change only through signed upgrades. Two of three steward keys must approve the exact runtime code, and the upgrade activates at a fixed height announced in advance. Block 300,000 is the exception: during mining, the signed node release itself carries the new runtime and installs it at that height, which is why every node must run v47 before then. Node releases are signed by the release key. Before installing one, check its signature and manifest hash. <a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux" target="_blank" rel="noopener" aria-description="Opens in a new tab">v47 release notes</a></p>
 <p><strong>Why stewards?</strong> An unscheduled or unsigned change to the rules would be a way to take over the chain. Requiring a signed, published, scheduled upgrade gives every operator time to check the code and decide before it runs.</p>
 <h2 id="history">History</h2>
 <p>Mainnet's genesis, its original launch procedure and the founding release (v1) are kept for reference. <a href="https://github.com/project-silt/silt/blob/182fb6f6ba62049ae593bd4d335210d4679f2ebf/docs/launch.md" target="_blank" rel="noopener" aria-description="Opens in a new tab">Original launch procedure</a> · <a href="https://github.com/project-silt/silt/releases" target="_blank" rel="noopener" aria-description="Opens in a new tab">All releases</a></p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#use-an-ai-agent">Use an AI agent</a><a href="#key-facts">Key facts</a><a href="#kinds-of-node">Kinds of node</a><a href="#what-v46-does-at-each-height">What v46 does at each height</a><a href="#upgrade-an-older-node">Upgrade an older node</a><a href="#mined-history-checkpoints">Mined-history checkpoints</a><a href="#restarts-and-backups">Restarts and backups</a><a href="#how-upgrades-are-approved">How upgrades are approved</a><a href="#history">History</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#use-an-ai-agent">Use an AI agent</a><a href="#key-facts">Key facts</a><a href="#kinds-of-node">Kinds of node</a><a href="#what-v47-does-at-each-height">What v47 does at each height</a><a href="#upgrade-an-older-node">Upgrade an older node</a><a href="#mined-history-checkpoints-and-the-reorg-limit">Mined-history checkpoints and the reorg limit</a><a href="#restarts-and-backups">Restarts and backups</a><a href="#how-upgrades-are-approved">How upgrades are approved</a><a href="#history">History</a></aside></div></body></html>

@@ -1,8 +1,8 @@
 # Mine SILT on mainnet
 
-Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed **v46** release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. [Live explorer](https://siltapp.io/#explorer) · [Download v46](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux)
+Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed **v47** release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. [Live explorer](https://siltapp.io/#explorer) · [Download v47](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux)
 
-**Install v46 before block 300,000 (around December 15, 2026).** At block 300,000 the chain switches to the v46 rules, and nodes on older releases stop following it. Block 300,000 is where the chain installs v46 on itself, so older nodes can't follow it past that block. If you already mine, keep your payout address and database and switch to v46. See [Upgrade an existing node](#upgrade-an-existing-node).
+**v47 is required before block 300,000 (around December 15, 2026).** Block 300,000 is where the chain installs the v47 rules on itself. Nodes on v46 or older can't follow it past that block. Don't install v46. If you already mine, keep your payout address and database and switch to v47. See [Upgrade an existing node](#upgrade-an-existing-node).
 
 ## Use an AI agent
 
@@ -14,10 +14,10 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 
 | Item | Value |
 | --- | --- |
-| Release | v46, tag `silt-mainnet-v46-linux`, runtime `silt-pq` spec 46 |
+| Release | v47, tag `silt-mainnet-v47-linux`, runtime `silt-pq` spec 47. Required before block 300,000. |
 | Platforms | Linux x86-64 and Linux ARM64 (native programs). Mac and Windows through Docker. |
 | Genesis hash | `0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b` |
-| Release manifest SHA-256 | `4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2` |
+| Release manifest SHA-256 | `5611970d4afeffc6f22ec03bbe8e865c94771827cf3d0fedebd750cf7f5da24c` |
 | Release key fingerprint | `f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f` |
 | Block reward | 0.25 SILT per mined block, spendable after 100 more blocks |
 | Block target | 3 seconds on average |
@@ -36,15 +36,15 @@ You can have an AI coding agent, such as [Claude Code](https://claude.com/claude
 
 ## Step 1: download and verify the release
 
-Work in a new, empty folder. These commands download the four release files and the verification script from the exact v46 source commit. They then check the release signature twice: before and after unpacking.
+Work in a new, empty folder. These commands download the four release files and the verification script from the exact v47 source commit. They then check the release signature twice: before and after unpacking.
 
 ```sh
 mkdir -p ~/silt/release && cd ~/silt/release
-R=https://github.com/project-silt/silt/releases/download/silt-mainnet-v46-linux
+R=https://github.com/project-silt/silt/releases/download/silt-mainnet-v47-linux
 for f in release.json release.sig release-public.pem operator.tar.gz; do curl -fLO "$R/$f"; done
 curl -fL --create-dirs -o packages/mainnet/sign-scp-release.py \
-  https://raw.githubusercontent.com/project-silt/silt/36a10339f2d50b22ee6be32064044894ca36cdeb/packages/mainnet/sign-scp-release.py
-M=4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
+  https://raw.githubusercontent.com/project-silt/silt/f6e9248b1289ce44056b0a1a029842596264f07a/packages/mainnet/sign-scp-release.py
+M=5611970d4afeffc6f22ec03bbe8e865c94771827cf3d0fedebd750cf7f5da24c
 python3 packages/mainnet/sign-scp-release.py verify-archive "$M" --bundle "$PWD"
 tar -xzf operator.tar.gz
 python3 packages/mainnet/sign-scp-release.py verify "$M" --bundle "$PWD"
@@ -141,7 +141,7 @@ Then run `sudo systemctl enable --now silt-miner`, and `journalctl -u silt-miner
 
 Paste your address into **Accounts** on Siltapp. It shows each block you mined, the 0.25 SILT reward and the height at which it unlocks. A reward becomes spendable 100 blocks after the block that earned it. [Siltapp accounts](https://siltapp.io/#accounts)
 
-**Why the 100-block wait?** Two miners sometimes find a block at nearly the same moment. The network keeps one and drops the other. The wait means a reward becomes spendable only once its block is safely buried. v46 also has fixed checkpoints at blocks 61,233, 80,000 and 82,000, so the history before them can never be replaced.
+**Why the 100-block wait?** Two miners sometimes find a block at nearly the same moment. The network keeps one and drops the other. The wait means a reward becomes spendable only once its block is safely buried. v47 also has fixed checkpoints at blocks 61,233, 80,000, 82,000, 100,000 and 105,000, and refuses reorganizations deeper than 100 blocks, so the history before them can never be replaced.
 
 ## Bond a founding seat (from block 300,000)
 
@@ -149,11 +149,11 @@ From block 300,000, you can permanently bond 10 SILT for a **founding seat**. Un
 
 **Before you start:**
 
-- The [explorer](https://siltapp.io/#explorer) shows block 300,000 or later, and your v46 node (Step 3) is synced.
+- The [explorer](https://siltapp.io/#explorer) shows block 300,000 or later, and your v47 node (Step 3) is synced.
 - The account holds at least **10.0001 SILT spendable**: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).
 - **The bond is permanent.** The 10 SILT can never be withdrawn or moved, and each account can bond only once.
 
-These steps run siltcli from source next to your v46 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.
+These steps run siltcli from source next to your v47 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.
 
 **1. Get siltcli** at the reviewed commit. It needs Python 3.9 or later and `git`.
 
@@ -227,7 +227,7 @@ The container doesn't need any published ports to mine. To sync before mining, s
 
 ## Upgrade an existing node
 
-If you mined on an earlier release, stop that node cleanly and keep its database. Verify v46 as in Step 1. Then start v46 with the **same** database folder and the **same** payout address:
+If you mined on an earlier release, including v46, stop that node cleanly and keep its database. Verify v47 as in Step 1. Then start v47 with the **same** database folder and the **same** payout address:
 
 ```sh
 python3 artifacts/run-scp-node.py --base-path "$YOUR_EXISTING_DB" --state ~/silt/state --mine-to "$YOUR_ADDRESS"

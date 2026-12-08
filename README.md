@@ -2,7 +2,7 @@
 
 Silt is a universal incentive layer for any kind of work. Anyone can create a **subnet** that pays people for a task in its own token, called **alpha**. A shared blockchain secures accounts, checks payouts and settles trades. **SILT**, the native token, pays the people who secure that chain, and every alpha trades against it on an order book. Silt is inspired by and built on Bittensor's Subtensor, and its order book is modelled on Stellar's. [Read the litepaper](OVERVIEW.md)
 
-> **Upgrade notice: every node and miner must install v46 before block 300,000** (around December 15, 2026). At block 300,000 the v46 rules switch on, and older nodes stop following the chain. [Download the signed v46 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux) · [How to install it](docs/join.md#upgrade-an-existing-node)
+> **Upgrade notice: v47 is required before block 300,000** (around December 15, 2026). Every node and miner must install it. v47 replaces v46: a node still on v46 or older at block 300,000 stops following the chain. Don't install v46. [Download the signed v47 release](https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux) · [How to install it](docs/join.md#upgrade-an-existing-node)
 
 ## Use an AI agent
 
@@ -16,13 +16,13 @@ Mainnet opened on December 4, 2026 with zero SILT. There was no presale and ther
 
 | Block | Around | What happens |
 | --- | --- | --- |
-| 300,000 | December 15, 2026 | The chain installs v46, and older nodes stop following it. Founding-seat bonds open. |
+| 300,000 | December 15, 2026 | The chain installs v47. Nodes on v46 or older stop following it. Founding-seat bonds open. |
 | 400,000 | December 19, 2026 | The last mined block. About 100,000 SILT mined in total. |
 | 400,001 | right after | **Silt v2** begins. Mining never resumes. |
 
-**Founding seats:** from block 300,000, anyone can permanently bond 10 SILT. It gives no vote under v46, but carries over as an eligible Silt v2 seat at block 400,001, so v2 starts with many independent seats. A small committee would be cheap to take over.
+**Founding seats:** from block 300,000, anyone can permanently bond 10 SILT. It gives no vote under v47, but carries over as an eligible Silt v2 seat at block 400,001, so v2 starts with many independent seats. A small committee would be cheap to take over.
 
-**v47** (in preparation) is the safety release for the current chain. Mining still ends at 400,000. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at about 100,000 SILT until v2 arrives. v47 also adds deep-reorg protection and fresh checkpoints for the rest of mining. [The full plan and the reasons behind it](docs/roadmap.md)
+**v47** is the safety release for the current chain, required before block 300,000. Mining still ends at 400,000, when supply reaches 100,000 SILT. If Silt v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge, with no block reward paid, so supply stays at 100,000 SILT until v2 arrives. v47 also refuses reorganizations deeper than 100 blocks and adds checkpoints at blocks 100,000 and 105,000. [The full plan and the reasons behind it](docs/roadmap.md)
 
 ## Silt v2
 

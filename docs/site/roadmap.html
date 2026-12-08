@@ -39,7 +39,7 @@
 <tr>
 <td>300,000</td>
 <td>December 15, 2026</td>
-<td>The v46 rules switch on. Nodes on older releases stop following the chain. <strong>Upgrade before this block.</strong> Founding-seat bonds open.</td>
+<td>The v47 rules switch on. Nodes on v46 or older stop following the chain. <strong>Install v47 before this block.</strong> Founding-seat bonds open.</td>
 </tr>
 <tr>
 <td>400,000</td>
@@ -54,14 +54,14 @@
 </tbody>
 </table>
 <p>The current height is on the <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">explorer</a>. If miners slow down or speed up, difficulty adjusts every 16 blocks to pull the average back to 3 seconds, so the dates move only a little.</p>
-<h2 id="now-mine-with-v46">Now: mine with v46</h2>
-<p><strong>Why by block 300,000?</strong> At block 300,000 the chain installs the v46 rules on itself, and a node running older software can't follow those rules, so it stops at that block.</p>
-<p>v46 is the release everyone should run today. It adds Linux x86-64 builds alongside ARM64, so most PCs and cloud servers can mine. It also adds fixed checkpoints at blocks 61,233, 80,000 and 82,000, so nobody can replace mined history with a private chain. <a href="join.html">Mine SILT step by step</a></p>
+<h2 id="now-mine-with-v47">Now: mine with v47</h2>
+<p><strong>Why by block 300,000?</strong> At block 300,000 the chain installs the v47 rules on itself, and a node running older software, including v46, can't follow those rules, so it leaves the chain at that block.</p>
+<p>v47 is the release everyone should run today. It replaces v46, which was never activated. It runs on Linux x86-64 and ARM64, so most PCs and cloud servers can mine. It has fixed checkpoints at blocks 61,233, 80,000, 82,000, 100,000 and 105,000, and it refuses any reorganization deeper than 100 blocks, so nobody can replace mined history with a private chain. <a href="join.html">Mine SILT step by step</a></p>
 <h2 id="founding-seats-from-block-300000">Founding seats (from block 300,000)</h2>
-<p>From block 300,000, anyone can permanently bond 10 SILT on the current chain. Under v46 the bond gives no vote: only the founding validator finalizes blocks. But every bond made under v46 <strong>carries over as a Silt v2 seat at block 400,001</strong>. It starts eligible: it can produce blocks and be drawn for the committee from v2's first block, without waiting through probation or the hourly growth limit. As in v2, the bond is permanent and one account holds at most one seat.</p>
+<p>From block 300,000, anyone can permanently bond 10 SILT on the current chain. Under v47 the bond gives no vote: only the founding validator finalizes blocks. But every bond made under v47 <strong>carries over as a Silt v2 seat at block 400,001</strong>. It starts eligible: it can produce blocks and be drawn for the committee from v2's first block, without waiting through probation or the hourly growth limit. As in v2, the bond is permanent and one account holds at most one seat.</p>
 <p><strong>Why?</strong> Silt v2 is secure because its 150-seat committee is drawn at random from many independent seats. A chain that starts with only a handful of seats has a tiny committee, and a tiny committee is cheap to take over. With 5 seats, an attacker who controls 2 can stall finality and one who controls 4 can finalize anything. Seats can only be added at about 10% an hour, so growing from a handful to 150 seats would take about a day. Founding seats let v2 start with many independent seats from its first block.</p>
 <p><strong>What you need:</strong> 10.0001 SILT of spendable (matured) balance: 10 SILT for the bond plus a 0.0001 SILT fee. The bond can never be withdrawn.</p>
-<p><strong>How to bond:</strong> once the chain passes block 300,000, run <code>siltcli --account miner participate</code> against your synced v46 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and <code>siltcli --account miner status</code> then shows <code>Seat bond  10 SILT, bonded at block …</code>. <a href="join.html#bond-a-founding-seat-from-block-300000">Step-by-step bonding instructions</a></p>
+<p><strong>How to bond:</strong> once the chain passes block 300,000, run <code>siltcli --account miner participate</code> against your synced v47 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and <code>siltcli --account miner status</code> then shows <code>Seat bond  10 SILT, bonded at block …</code>. <a href="join.html#bond-a-founding-seat-from-block-300000">Step-by-step bonding instructions</a></p>
 <h2 id="at-block-400000-mining-ends">At block 400,000: mining ends</h2>
 <p><strong>Why end mining at all?</strong> Proof of work was chosen to hand out the first coins fairly: anyone with a CPU could earn them, with no presale and no founder allocation. It is a poor long-term way to secure a small chain. Whoever rents the most CPU can rewrite recent blocks, and energy goes into hashing instead of useful work. Once enough SILT is spread among many holders, bonded seats can secure the chain more cheaply and give faster, final confirmations.</p>
 <p><strong>Why a fixed height?</strong> Everyone can see exactly when mining ends, from the first block. Nobody can extend mining for their own benefit, and miners can plan around a known end.</p>
@@ -108,16 +108,16 @@
 </tr>
 </tbody>
 </table>
-<h2 id="v47-the-safety-release-in-preparation">v47: the safety release (in preparation)</h2>
-<p>v47 is the safety release for the current chain. It is <strong>in preparation</strong> and must ship before block 400,000. It does three things:</p>
+<h2 id="v47-the-safety-release-required-before-block-300000">v47: the safety release (required before block 300,000)</h2>
+<p>v47 is the safety release for the current chain. <strong>Every node and miner must install it before block 300,000.</strong> The zero block reward after mining is a change to the chain's rules, and on this chain new rules arrive only with a node release at a fixed height. So v47 takes v46's place at block 300,000 instead of arriving later. It does three things:</p>
 <ul>
 <li><strong>Mining ends at block 400,000, as planned.</strong> Nothing about the cutoff changes.</li>
 <li><strong>A bridge if Silt v2 is late.</strong> If v2 isn't live at block 400,001, the founding validator finalizes blocks as a bridge until it is. <strong>No block reward is paid during the bridge</strong>, so the supply stays at about 100,000 SILT until v2 takes over. Silt v2 then arrives as an upgrade that keeps all history.</li>
-<li><strong>Stronger protection during the rest of mining.</strong> v47 adds protection against deep reorganizations (attempts to replace many recent blocks with a privately mined chain) and fresh checkpoints on top of v46's checkpoints at 61,233, 80,000 and 82,000.</li>
+<li><strong>Stronger protection during the rest of mining.</strong> v47 refuses deep reorganizations (attempts to replace more than the last 100 blocks with a privately mined chain) and adds checkpoints at 100,000 and 105,000 to those at 61,233, 80,000 and 82,000.</li>
 </ul>
 <p><strong>Why no reward during the bridge?</strong> The bridge relies on a single founding validator. Paying it the block subsidy would hand new SILT to one party, which goes against the fair, mined start. With no reward, nobody gains from the bridge lasting longer than necessary.</p>
 <p><strong>Why have a safety release?</strong> Switching consensus is the riskiest moment in a chain's life. A fixed deadline shouldn't force untested code into production. With v47 in place, the deadline is never a reason to rush v2.</p>
-<p>The exact checkpoint heights and install steps will be published with v47's signed release. Watch the <a href="https://github.com/project-silt/silt/releases" target="_blank" rel="noopener" aria-description="Opens in a new tab">releases page</a>.</p>
+<p><a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v47-linux" target="_blank" rel="noopener" aria-description="Opens in a new tab">Signed v47 release</a> · <a href="join.html">Install steps</a> · <a href="https://github.com/project-silt/silt/blob/main/packages/mainnet/V47-PLAN.md" target="_blank" rel="noopener" aria-description="Opens in a new tab">The detailed plan</a></p>
 <h2 id="what-this-means-for-you">What this means for you</h2>
 <table>
 <thead>
@@ -129,7 +129,7 @@
 <tbody>
 <tr>
 <td>A miner</td>
-<td>Install v46 before block 300,000 and keep mining until 400,000. <a href="join.html">Mining guide</a></td>
+<td>Install v47 before block 300,000 and keep mining until 400,000. <a href="join.html">Mining guide</a></td>
 </tr>
 <tr>
 <td>A SILT holder</td>
@@ -149,4 +149,4 @@
 </tr>
 </tbody>
 </table>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#timeline">Timeline</a><a href="#now-mine-with-v46">Now: mine with v46</a><a href="#founding-seats-from-block-300000">Founding seats (from block 300,000)</a><a href="#at-block-400000-mining-ends">At block 400,000: mining ends</a><a href="#at-block-400001-silt-v2">At block 400,001: Silt v2</a><a href="#v47-the-safety-release-in-preparation">v47: the safety release (in preparation)</a><a href="#what-this-means-for-you">What this means for you</a></aside></div></body></html>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#timeline">Timeline</a><a href="#now-mine-with-v47">Now: mine with v47</a><a href="#founding-seats-from-block-300000">Founding seats (from block 300,000)</a><a href="#at-block-400000-mining-ends">At block 400,000: mining ends</a><a href="#at-block-400001-silt-v2">At block 400,001: Silt v2</a><a href="#v47-the-safety-release-required-before-block-300000">v47: the safety release (required before block 300,000)</a><a href="#what-this-means-for-you">What this means for you</a></aside></div></body></html>
