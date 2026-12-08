@@ -4,9 +4,16 @@
 
 **Where Silt is today:** mainnet is a live CPU-mined chain. Anyone can mine SILT on Linux (x86-64 or ARM64) or through Docker with the signed v46 release. Mining ends at block 400,000, after about 100,000 SILT. Silt v2, a fork of Bittensor's Subtensor with open seats and a 150-seat finality committee, takes over at block 400,001. The only way to get SILT now is to mine it.
 
+## Use an AI agent
+
+FYI: you can have an AI coding agent, such as [Claude Code](https://claude.com/claude-code), work through these guides with you. It can run the commands, read the output and fix problems as they come up. Point it at [siltnetwork.org/llms.txt](https://siltnetwork.org/llms.txt) first.
+
+**Never paste a seed phrase, password or key file into an agent**, or into any chat. When a step asks for a password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything you paste can be stored or logged.
+
 ## Start here
 
 - [Mine SILT on mainnet, step by step](join.md)
+- [Bond a founding seat (from block 300,000)](join.md#bond-a-founding-seat-from-block-300000)
 - [The plan: from mining to Silt v2](roadmap.md)
 - [How Silt works, and why](network.md)
 - [Silt v2 consensus: seats and the finality committee](silt-consensus.md)

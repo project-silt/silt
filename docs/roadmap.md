@@ -25,7 +25,9 @@ From block 300,000, anyone can permanently bond 10 SILT on the current chain. Un
 
 **Why?** Silt v2 is secure because its 150-seat committee is drawn at random from many independent seats. A chain that starts with only a handful of seats has a tiny committee, and a tiny committee is cheap to take over. With 5 seats, an attacker who controls 2 can stall finality and one who controls 4 can finalize anything. Seats can only be added at about 10% an hour, so growing from a handful to 150 seats would take about a day. Founding seats let v2 start with many independent seats from its first block.
 
-**What you need:** 10 SILT of spendable (matured) balance plus a small fee. The bond can never be withdrawn. Step-by-step bonding instructions will be published in the [mining guide](join.md) when bonding opens at block 300,000.
+**What you need:** 10.0001 SILT of spendable (matured) balance: 10 SILT for the bond plus a 0.0001 SILT fee. The bond can never be withdrawn.
+
+**How to bond:** once the chain passes block 300,000, run `siltcli --account miner participate` against your synced v46 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and `siltcli --account miner status` then shows `Seat bond  10 SILT, bonded at block …`. [Step-by-step bonding instructions](join.md#bond-a-founding-seat-from-block-300000)
 
 ## At block 400,000: mining ends
 

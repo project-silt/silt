@@ -360,7 +360,7 @@ def format_status(report):
             lines.append(f"Free balance  {silt_amount(acct['freeGrains'])}")
             if "attendanceBondedAt" in acct:
                 bonded_at = acct["attendanceBondedAt"]
-                lines.append(f"SCP attendance  Bonded at block {bonded_at}" if bonded_at is not None else "SCP attendance  Not enrolled")
+                lines.append(f"Seat bond  10 SILT, bonded at block {bonded_at}" if bonded_at is not None else "Seat bond  None")
             if acct["bondedGrains"] or acct["nominatedGrains"]:
                 lines.append(f"Legacy bond {silt_amount(acct['bondedGrains'])}   Nominations {silt_amount(acct['nominatedGrains'])}")
             if acct["immatureGrains"]:

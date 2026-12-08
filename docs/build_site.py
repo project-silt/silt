@@ -311,6 +311,15 @@ def main():
              ("browser-wallet","Use Silt Wallet","Create or restore an account, stake and trade in the browser.")]
     tiles = ''.join(f'<a class="card" href="{slug}.html">{icon(slug)}<h3>{label}</h3><p>{desc}</p></a>' for slug,label,desc in cards)
     home = '''<section class="hero"><div><h1>Silt documentation</h1><p>Silt mainnet is a live CPU-mined chain. Anyone can mine SILT today on Linux (x86-64 or ARM64) or with Docker, and mining is the only way to get SILT right now. Mining ends at block 400,000, after about 100,000 SILT. At block 400,001 Silt v2 takes over: a fork of Bittensor’s Subtensor in which anyone can bond 10 SILT for a seat, and a randomly drawn committee of 150 seats finalizes blocks.</p><a class="cta" href="join.html">Mine SILT</a> <a class="cta" href="roadmap.html">The plan</a></div><div class="strata" aria-hidden="true"></div></section>'''
+    home += ('<h2 class="section-title">Bond a founding seat</h2><p>From block 300,000, any account can permanently bond 10 SILT with '
+             '<code>siltcli participate</code>. The bond gives no vote under v46 but carries over as an eligible Silt v2 seat at block 400,001. '
+             '<a href="join.html#bond-a-founding-seat-from-block-300000">How to bond</a></p>'
+             '<h2 class="section-title">Use an AI agent</h2><p>FYI: you can have an AI coding agent, such as '
+             '<a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, work through these guides with you. It can run the commands, '
+             'read the output and fix problems as they come up. Point it at <a href="llms.txt">llms.txt</a> first.</p>'
+             '<p><strong>Never paste a seed phrase, password or key file into an agent</strong>, or into any chat. When a step asks for a '
+             'password, type it yourself at the prompt in your own terminal. An agent never needs your secrets to help, and anything '
+             'you paste can be stored or logged.</p>')
     home += '<h2 class="section-title">Explore the network</h2><div class="cards">'+tiles+'</div>'
     (SITE / "index.html").write_text(frame("index","Overview",home))
     expected = set(links.values()) | {"llms.txt", "notices.html","repository.html","silt.svg","docs.js","mac-cli-release.js","docs.css","theme.js","search-index.js","index.html"}
