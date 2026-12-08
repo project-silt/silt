@@ -257,9 +257,6 @@ mod config {
         /// Coldkey swap reannouncement delay.
         #[pallet::constant]
         type InitialColdkeySwapReannouncementDelay: Get<BlockNumberFor<Self>>;
-        /// Initial EMA price halving period
-        #[pallet::constant]
-        type InitialEmaPriceHalvingPeriod: Get<u64>;
         /// Delay after which a new subnet can dispatch start call extrinsic.
         #[pallet::constant]
         type InitialStartCallDelay: Get<u64>;

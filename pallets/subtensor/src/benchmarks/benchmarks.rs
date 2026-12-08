@@ -1254,9 +1254,6 @@ mod pallet_benchmarks {
             hot.clone()
         ));
 
-        // Moving price ≈ 1 so shortfall alpha maps 1:1 into TAO for the buy.
-        SubnetMovingPrice::<T>::insert(netuid, I96F32::from_num(1));
-
         // Worst case: an existing entry must be merged. Silt: there is no pool to buy a
         // shortfall from, so free stake covers the whole target.
         let already_locked = AlphaBalance::from(1_000u64);

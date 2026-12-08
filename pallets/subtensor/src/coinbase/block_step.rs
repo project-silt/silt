@@ -18,8 +18,8 @@ impl<T: Config + pallet_drand::Config> Pallet<T> {
         // --- 4. Run emission through network. A Null epoch reports its own weight,
         // which depends on the subnet's mechanism and UID counts.
         let null_epoch_weight = Self::run_coinbase_weighing_null_epochs(block_emission);
-        // --- 5. Update moving prices AFTER using them for emissions.
-        Self::update_moving_prices();
+        // --- 5. Step the gamma prices toward the alpha price (the order book's TWAP).
+        Self::update_gamma_prices();
         // Silt: root proportion (RootProp) removed with root.
         // --- 6. Set pending children on the epoch; but only after the coinbase has been run.
         Self::try_set_pending_children(block_number);
@@ -38,17 +38,13 @@ impl<T: Config + pallet_drand::Config> Pallet<T> {
             }
         }
     }
-    pub fn update_moving_prices() {
-        let netuids = Self::get_all_subnet_netuids();
-        // Price anchors protect basket valuation and trading even when a subnet is not
-        // currently eligible for emission (for example, registration was disabled). Keep
-        // every live dynamic subnet's EMA moving so governance cannot freeze its anchor.
-        for netuid in netuids.iter().copied() {
-            if !netuid.is_root() && SubnetMechanism::<T>::get(netuid) == 1 {
-                Self::update_moving_price(netuid);
-            }
-        }
-        for netuid in netuids.into_iter().filter(|netuid| !netuid.is_root()) {
+    /// Silt: the price EMAs are gone (phase 2C); only the gamma marks still step, toward
+    /// the order book's TWAP.
+    pub fn update_gamma_prices() {
+        for netuid in Self::get_all_subnet_netuids()
+            .into_iter()
+            .filter(|netuid| !netuid.is_root())
+        {
             Self::update_gamma_price(netuid);
         }
     }

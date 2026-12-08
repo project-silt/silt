@@ -65,6 +65,10 @@ pub const MAX_OFFERS: u32 = 5;
 pub const MIN_OFFER: u64 = 10;
 /// Per-offer deposit used by the tests.
 pub const DEPOSIT: u64 = 100;
+/// Blocks between TWAP checkpoints in the tests.
+pub const TWAP_INTERVAL: u64 = 10;
+/// TWAP checkpoints kept in the tests (a 40-block window).
+pub const TWAP_COUNT: u32 = 4;
 
 parameter_types! {
     pub const OfferDeposit: TaoBalance = TaoBalance::new(DEPOSIT);
@@ -78,6 +82,8 @@ impl pallet_silt_orderbook::Config for Test {
     type MaxOffersPerAccount = ConstU32<MAX_OFFERS>;
     type MinOfferAmount = ConstU64<MIN_OFFER>;
     type OfferDeposit = OfferDeposit;
+    type TwapCheckpointInterval = ConstU64<TWAP_INTERVAL>;
+    type TwapCheckpointCount = ConstU32<TWAP_COUNT>;
     type WeightInfo = ();
     #[cfg(feature = "runtime-benchmarks")]
     type BenchmarkHelper = MockLedger;

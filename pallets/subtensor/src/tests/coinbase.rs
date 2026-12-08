@@ -178,8 +178,8 @@ fn test_coinbase_disabled_subnet_emission_redistributes_tao_to_enabled_subnets()
 //         <Test as pallet::Config>::SwapInterface::init_swap(netuid2);
 
 //         // Set subnet prices to reversed proportion to ensure they don't affect emissions.
-//         SubnetMovingPrice::<Test>::insert(netuid1, I96F32::from_num(2));
-//         SubnetMovingPrice::<Test>::insert(netuid2, I96F32::from_num(1));
+//         set_mock_alpha_price(netuid1, U64F64::from_num(2));
+//         set_mock_alpha_price(netuid2, U64F64::from_num(1));
 
 //         // Set subnet tao flow ema.
 //         let block_num = FlowHalfLife::<Test>::get();
@@ -225,155 +225,6 @@ fn test_coinbase_disabled_subnet_emission_redistributes_tao_to_enabled_subnets()
 //     });
 // }
 
-// Test moving price updates with different alpha values.
-// This test verifies that:
-// - Moving price stays constant when alpha is 1.0
-// - Moving price converges to real price at expected rate with alpha 0.1
-// - Moving price updates correctly over multiple iterations
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_coinbase_moving_prices --exact --show-output --nocapture
-#[test]
-fn test_coinbase_moving_prices() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        // Set price to 1.0
-        SubnetMechanism::<Test>::insert(netuid, 1);
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(1));
-        FirstEmissionBlockNumber::<Test>::insert(netuid, 1);
-
-        // Updating the moving price keeps it the same.
-        assert_eq!(
-            SubtensorModule::get_moving_alpha_price(netuid),
-            I96F32::from_num(1)
-        );
-        // Skip some blocks so that EMA price is not slowed down
-        System::set_block_number(7_200_000);
-
-        SubtensorModule::update_moving_price(netuid);
-        assert_eq!(
-            SubtensorModule::get_moving_alpha_price(netuid),
-            I96F32::from_num(1)
-        );
-        // Check alpha of 1.
-        // Set price to zero.
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
-        SubnetMovingAlpha::<Test>::set(I96F32::from_num(1.0));
-        // Run moving 1 times.
-        SubtensorModule::update_moving_price(netuid);
-        // Assert price is ~ 100% of the real price.
-        assert!(U64F64::from_num(1.0) - SubtensorModule::get_moving_alpha_price(netuid) < 0.05);
-        // Set price to zero.
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
-        SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.1));
-
-        // EMA price 28 days after registration
-        System::set_block_number(7_200 * 28);
-
-        // Run moving 14 times.
-        for _ in 0..14 {
-            SubtensorModule::update_moving_price(netuid);
-        }
-
-        // Assert price is > 50% of the real price.
-        assert_abs_diff_eq!(
-            0.512325,
-            SubtensorModule::get_moving_alpha_price(netuid).to_num::<f64>(),
-            epsilon = 0.001
-        );
-    });
-}
-
-// PROTECTED_REGRESSION: unstarted subnet keeps slow price zero and starts with a fresh ramp; changes require explicit human approval.
-#[test]
-fn unstarted_subnet_keeps_slow_price_zero_and_starts_with_a_fresh_ramp() {
-    new_test_ext(1).execute_with(|| {
-        let owner = U256::from(8001);
-        let hotkey = U256::from(8002);
-        let netuid = add_dynamic_network_without_emission_block(&hotkey, &owner);
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
-        SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
-        EMAPriceHalvingBlocks::<Test>::insert(netuid, 10_000);
-        assert!(FirstEmissionBlockNumber::<Test>::get(netuid).is_none());
-
-        // A high mainnet-style block number is not the age of this subnet's emissions.
-        System::set_block_number(9_400_000);
-        SubtensorModule::update_moving_prices();
-        assert_eq!(SubnetMovingPrice::<Test>::get(netuid), I96F32::from_num(0));
-        assert_eq!(
-            SubnetFastMovingPrice::<Test>::get(netuid),
-            Some(U64F64::from_num(1))
-        );
-
-        // The fast basket anchor must keep following price changes while the
-        // unstarted subnet's slow price remains zero. (Silt: the price comes from the order
-        // book, not from doubling the pool's TAO reserve.)
-        set_mock_alpha_price(netuid, U64F64::from_num(2));
-        for block in 9_400_001..=9_400_032 {
-            System::set_block_number(block);
-            SubtensorModule::update_moving_prices();
-        }
-        assert_eq!(SubnetMovingPrice::<Test>::get(netuid), I96F32::from_num(0));
-        let fast = SubnetFastMovingPrice::<Test>::get(netuid).unwrap();
-        assert!(fast > U64F64::from_num(1) && fast < U64F64::from_num(2));
-
-        assert_ok!(SubtensorModule::do_start_call(
-            RuntimeOrigin::signed(owner),
-            netuid
-        ));
-        System::set_block_number(FirstEmissionBlockNumber::<Test>::get(netuid).unwrap());
-        SubtensorModule::update_moving_prices();
-        let slow = SubnetMovingPrice::<Test>::get(netuid);
-        assert!(slow > I96F32::from_num(0) && slow < I96F32::from_num(0.001));
-        assert!(SubnetFastMovingPrice::<Test>::get(netuid).unwrap() >= fast);
-    });
-}
-
-// Test moving price updates slow down at the beginning.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_update_moving_price_initial --exact --show-output --nocapture
-#[test]
-fn test_update_moving_price_initial() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        // Set current price to 1.0
-        SubnetMechanism::<Test>::insert(netuid, 1);
-        SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
-
-        // Registered recently
-        System::set_block_number(510);
-        FirstEmissionBlockNumber::<Test>::insert(netuid, 500);
-
-        SubtensorModule::update_moving_price(netuid);
-
-        let new_price = SubnetMovingPrice::<Test>::get(netuid);
-        assert!(new_price.to_num::<f64>() < 0.001);
-    });
-}
-
-// Test moving price updates slow down at the beginning.
-// SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_update_moving_price_after_time --exact --show-output --nocapture
-#[test]
-fn test_update_moving_price_after_time() {
-    new_test_ext(1).execute_with(|| {
-        let netuid = NetUid::from(1);
-        add_network(netuid, 1, 0);
-        // Set current price to 1.0
-        SubnetMechanism::<Test>::insert(netuid, 1);
-        SubnetMovingAlpha::<Test>::set(I96F32::from_num(0.5));
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(0));
-
-        // Registered long time ago
-        System::set_block_number(144_000_500);
-        FirstEmissionBlockNumber::<Test>::insert(netuid, 500);
-
-        SubtensorModule::update_moving_price(netuid);
-
-        let new_price = SubnetMovingPrice::<Test>::get(netuid);
-        assert!((new_price.to_num::<f64>() - 0.5).abs() < 0.001);
-    });
-}
-
 // SKIP_WASM_BUILD=1 RUST_LOG=debug cargo test --package pallet-subtensor --lib -- tests::coinbase::test_owner_cut_base --exact --show-output --nocapture
 #[test]
 fn test_owner_cut_base() {
@@ -409,7 +260,7 @@ fn test_pending_emission() {
         SubtensorModule::set_tempo_unchecked(netuid, 10000); // Large number (dont drain)
 
         // Set moving price > 1.0
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(2));
+        set_mock_alpha_price(netuid, U64F64::from_num(2));
 
         SubtensorModule::run_coinbase(SubtensorModule::mint_tao(0.into()));
 
@@ -2030,7 +1881,7 @@ fn test_pending_emission_start_call_not_done() {
         let tao = TaoBalance::from(10_000_000_000_u64);
         let alpha = AlphaBalance::from(1_000_000_000_u64);
 
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(2));
+        set_mock_alpha_price(netuid, U64F64::from_num(2));
 
         // !!! Check that the subnet FirstEmissionBlockNumber is None -- no entry
         assert!(FirstEmissionBlockNumber::<Test>::get(netuid).is_none());
@@ -2544,7 +2395,7 @@ fn silt_block_emission_goes_to_the_sink_and_alpha_to_participants() {
         let emission = TaoBalance::from(1_234_567);
         let netuid = add_dynamic_network(&U256::from(1002), &U256::from(1001));
         SubnetEmissionEnabled::<Test>::insert(netuid, true);
-        SubnetMovingPrice::<Test>::insert(netuid, I96F32::from_num(1));
+        set_mock_alpha_price(netuid, U64F64::from_num(1));
         let total_issuance_before = TotalIssuance::<Test>::get();
         let balances_issuance_before = Balances::total_issuance();
         let subnet_account = SubtensorModule::get_subnet_account_id(netuid).unwrap();

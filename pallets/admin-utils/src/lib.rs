@@ -1575,26 +1575,7 @@ pub mod pallet {
 
         // Silt: call_index 62 (sudo_toggle_evm_precompile) removed.
 
-        ///
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the call, which must be the root account.
-        /// * `alpha`: The new moving alpha value for the SubnetMovingAlpha.
-        ///
-        /// # Errors
-        /// * `BadOrigin`: If the caller is not the root account.
-        ///
-        /// # Weight
-        /// Weight is handled by the `#[pallet::weight]` attribute.
-        #[pallet::call_index(63)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_subnet_moving_alpha())]
-        pub fn sudo_set_subnet_moving_alpha(origin: OriginFor<T>, alpha: I96F32) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::SubnetMovingAlpha::<T>::set(alpha);
-
-            log::debug!("SubnetMovingAlphaSet( alpha: {alpha:?} )");
-            Ok(())
-        }
+        // Silt: call_index 63 (sudo_set_subnet_moving_alpha) removed (phase 2C: the price EMA is gone, the oracle is the order book's TWAP).
 
         // Deprecated for sudo_set_sn_owner_hotkey
         // #[pallet::call_index(64)]
@@ -1608,32 +1589,7 @@ pub mod pallet {
         //     pallet_subtensor::Pallet::<T>::do_set_sn_owner_hotkey(origin, netuid, &hotkey)
         // }
 
-        ///
-        ///
-        /// # Arguments
-        /// * `origin`: The origin of the call, which must be the root account.
-        /// * `ema_alpha_period`: Number of blocks for EMA price to halve
-        ///
-        /// # Errors
-        /// * `BadOrigin`: If the caller is not the root account.
-        ///
-        /// # Weight
-        /// Weight is handled by the `#[pallet::weight]` attribute.
-        #[pallet::call_index(65)]
-        #[pallet::weight(<T as pallet::Config>::WeightInfo::sudo_set_ema_price_halving_period())]
-        pub fn sudo_set_ema_price_halving_period(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            ema_halving: u64,
-        ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::EMAPriceHalvingBlocks::<T>::set(netuid, ema_halving);
-
-            log::debug!(
-                "EMAPriceHalvingBlocks( netuid: {netuid:?}, ema_halving: {ema_halving:?} )"
-            );
-            Ok(())
-        }
+        // Silt: call_index 65 (sudo_set_ema_price_halving_period) removed (phase 2C: the price EMA is gone, the oracle is the order book's TWAP).
 
         ///
         ///

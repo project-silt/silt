@@ -21,6 +21,8 @@ Only the design is borrowed; no Stellar code is used. See `silt/NOTICE.md`.
 | `MaxOffersPerAccount` | 64 open offers |
 | `MinOfferAmount` | 1,000,000 rao (0.001 SILT for a buy, 0.001 alpha for a sell) |
 | `OfferDeposit` | 10,000,000 rao (0.01 SILT) per open offer, refunded when it closes |
+| `TwapCheckpointInterval` | 300 blocks between TWAP checkpoints |
+| `TwapCheckpointCount` | 24 checkpoints (a TWAP window of up to 24 intervals) |
 | Proxy type | `Trading` (23): place, update and cancel offers |
 
 ## Calls
@@ -68,7 +70,11 @@ the subnet is not tradable, so funds can always be withdrawn.
   with limit 3 that meets an ask at 2 pays 2.
 - **Crossing.** A buy at `a` crosses an ask at `b` when `b <= a`, checked exactly by
   cross-multiplication (`b.n * a.d <= a.n * b.d`, in u64).
-- **Self-trades are allowed.** They move funds between the same account's escrow and balance.
+- **No self-trades ("expire maker").** When an incoming offer reaches a resting offer of the
+  same owner, the resting offer is cancelled and refunded (`OfferClosed` with reason
+  `SelfTrade`, plus `SelfTradePrevented { taker_offer, cancelled_offer }`) and matching goes
+  on. It counts as one crossing. Stellar fails such an operation with `opCROSS_SELF`; Silt
+  cancels the resting offer because orders fill partially.
 
 ## Partial fills
 
@@ -132,15 +138,30 @@ dust from the start is rejected with `AmountTooLow`.
 The pallet implements `AlphaPriceOracle` for pallet-subtensor (`PriceOracle = OrderBook` in the
 runtime):
 
-1. the last trade price on the subnet;
-2. with no trade yet, the mid of the best bid and the best ask (both must exist);
-3. otherwise 0.
+`alpha_price(netuid)` is a **time-weighted average price (TWAP)** of the last trade price, in
+the style of Uniswap v2:
+
+- `PriceCumulative` holds `{ cum, last_block, last_price }`. `cum` grows by `last_price ×
+  blocks elapsed` (the price as a Q64.64 number, wrapping `u128`), with the last trade price
+  held constant between trades. A trade only counts from the next block on, so a trade in the
+  last block of a window moves the TWAP by one block's worth at most.
+- `TwapCheckpoints` keeps a ring of the running sum: one at the market's first trade, then
+  one at every `TwapCheckpointInterval` boundary the market passes, at most
+  `TwapCheckpointCount`.
+- `twap = (cum_now − cum_at_oldest_checkpoint_in_window) / blocks between them`, over the
+  longest window available up to `TwapCheckpointInterval × TwapCheckpointCount` blocks. If no
+  trade happened in the whole window, it is the last trade price.
+- With no trade ever (or in the block of the first trade) it is 0. Book quotes are never
+  used: they cost nothing to place.
+
+`last_trade_price` (and the `orderbook_lastPrice` RPC) is for display only; no consensus
+code reads it.
 
 ## Events
 
 `OfferPlaced`, `OfferUpdated`, `Trade` (maker, taker, price, alpha, silt, `staked_to`),
-`OfferPartiallyFilled`, and `OfferClosed { reason: Filled | Cancelled | Dust | CrossingLimit,
-refunded }`.
+`OfferPartiallyFilled`, `OfferClosed { reason: Filled | Cancelled | Dust | CrossingLimit |
+SelfTrade, refunded }` and `SelfTradePrevented { taker_offer, cancelled_offer }`.
 
 ## Storage
 
@@ -150,7 +171,8 @@ refunded }`.
 | `Book` | `(netuid, side)` → 24-byte key → offer id. Key = 16-byte big-endian sort price `floor(n*2^64/d)` (inverted for bids) + 8-byte big-endian `seq`. `Identity` hasher, so iteration is price-time order. |
 | `AccountOffers` | owner → open offer ids (bounded by `MaxOffersPerAccount`) |
 | `NextOfferId` | the next offer id and priority sequence |
-| `LastTradePrice` | netuid → `Price` |
+| `PriceCumulative` | netuid → `PriceAccumulator { cum, last_block, last_price }` (TWAP accumulator; `last_price` is the last trade price) |
+| `TwapCheckpoints` | netuid → ring of `TwapCheckpoint { block, cum }`, oldest first (at most `TwapCheckpointCount`) |
 
 ## RPC (node) and runtime API
 

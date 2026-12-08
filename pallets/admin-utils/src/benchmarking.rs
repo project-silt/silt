@@ -712,24 +712,6 @@ mod benchmarks {
     }
 
     #[benchmark]
-    fn sudo_set_subnet_moving_alpha() {
-        #[extrinsic_call]
-        _(RawOrigin::Root, 100u64.into());
-    }
-
-    #[benchmark]
-    fn sudo_set_ema_price_halving_period() {
-        let netuid = NetUid::from(1);
-
-        pallet_subtensor::Pallet::<T>::init_new_network(
-            netuid, 1u16, // tempo
-        );
-
-        #[extrinsic_call]
-        _(RawOrigin::Root, netuid, 100u64);
-    }
-
-    #[benchmark]
     fn sudo_set_alpha_sigmoid_steepness() {
         let netuid = NetUid::from(1);
         pallet_subtensor::Pallet::<T>::set_admin_freeze_window(0);

@@ -143,11 +143,8 @@ pub const NETWORK_BURN_FLOOR: u64 = 1_000_000_000;
 /// normal class — and remaining positions stay for a later call.
 pub const MAX_UNSTAKE_ALL_LEGS: u32 = 16;
 
-/// Half-life, in blocks, of the fast subnet price EMA ([`SubnetFastMovingPrice`]) that
-/// anchors `swap_basket` price bounds: 600 blocks (about two hours at 12s blocks). Short
-/// enough that honest trading self-heals after a real price move within hours; long enough
-/// that pulling the anchor toward a manipulated price requires holding that price — and
-/// the capital behind it — against arbitrage for several half-lives.
+/// Half-life, in blocks, of the rise of [`SubnetGammaPrice`] toward the alpha price (the
+/// order book's TWAP): 600 blocks (about two hours at 12s blocks).
 pub const BASKET_FAST_EMA_HALF_LIFE_BLOCKS: u64 = 600;
 
 pub struct SubtensorDustRemoval<T>(PhantomData<T>);
@@ -839,12 +836,6 @@ pub mod pallet {
         0
     }
 
-    /// Default EMA price halving blocks
-    #[pallet::type_value]
-    pub fn DefaultEMAPriceMovingBlocks<T: Config>() -> u64 {
-        T::InitialEmaPriceHalvingPeriod::get()
-    }
-
     /// Default registrations this block.
     #[pallet::type_value]
     pub fn DefaultBurn<T: Config>() -> TaoBalance {
@@ -1297,19 +1288,6 @@ pub mod pallet {
     }
 
     /// Default moving alpha for the moving price.
-    #[pallet::type_value]
-    pub fn DefaultMovingAlpha<T: Config>() -> I96F32 {
-        // Moving average take 30 days to reach 50% of the price
-        // and 3.5 months to reach 90%.
-        I96F32::saturating_from_num(0.000003)
-    }
-
-    /// Default subnet moving price.
-    #[pallet::type_value]
-    pub fn DefaultMovingPrice<T: Config>() -> I96F32 {
-        I96F32::saturating_from_num(0.0)
-    }
-
     /// Default value for Share Pool variables
     #[pallet::type_value]
     pub fn DefaultSharePoolZero<T: Config>() -> U64F64 {
@@ -1619,23 +1597,9 @@ pub mod pallet {
 
     // Silt: phase-2 `TotalStake` (SILT in pools) removed: there are no pools.
 
-    /// ITEM ( moving_alpha ) -- subnet moving alpha.
-    #[pallet::storage]
-    pub type SubnetMovingAlpha<T> = StorageValue<_, I96F32, ValueQuery, DefaultMovingAlpha<T>>;
-
-    /// MAP ( netuid ) --> moving_price | The subnet moving price.
-    #[pallet::storage]
-    pub type SubnetMovingPrice<T: Config> =
-        StorageMap<_, Identity, NetUid, I96F32, ValueQuery, DefaultMovingPrice<T>>;
-
-    /// MAP ( netuid ) --> fast moving price | A fast EMA of the subnet's spot price
-    /// (TAO per alpha, unclamped) with a [`BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] half-life,
-    /// updated once per block right after [`SubnetMovingPrice`] from the spot at the end of
-    /// the previous block, so no extrinsic in the current block can move it. It is an
-    /// emission-independent valuation anchor (used by gamma).
-    #[pallet::storage]
-    pub type SubnetFastMovingPrice<T: Config> =
-        StorageMap<_, Identity, NetUid, U64F64, OptionQuery>;
+    // Silt: phase-2C price EMAs `SubnetMovingAlpha`, `SubnetMovingPrice` and
+    // `SubnetFastMovingPrice` removed. Every price reader uses the order book's TWAP
+    // (`Config::PriceOracle::alpha_price`).
 
     /// MAP ( netuid ) --> total_volume | The total amount of TAO bought and sold since the start of the network.
     #[pallet::storage]
@@ -2517,10 +2481,7 @@ pub mod pallet {
     pub type RegistrationsThisBlock<T> =
         StorageMap<_, Identity, NetUid, u16, ValueQuery, DefaultRegistrationsThisBlock<T>>;
 
-    /// MAP ( netuid ) --> Halving time of average moving price.
-    #[pallet::storage]
-    pub type EMAPriceHalvingBlocks<T> =
-        StorageMap<_, Identity, NetUid, u64, ValueQuery, DefaultEMAPriceMovingBlocks<T>>;
+    // Silt: phase-2C `EMAPriceHalvingBlocks` removed with the price EMA.
 
     /// MAP ( netuid ) --> global_RAO_recycled_for_registration
     #[pallet::storage]
@@ -3248,8 +3209,9 @@ pub mod pallet {
     >;
 
     /// MAP ( netuid ) --> gamma_price | The highest price a subnet's alpha mints gamma at: set to the
-    /// median subnet alpha price at registration, each block it falls to the spot price at once
-    /// and rises toward it by [`SubnetFastMovingPrice`]'s weight of the gap, at most of itself.
+    /// median subnet alpha price at registration, each block it falls to the alpha price (the
+    /// order book's TWAP) at once and rises toward it by a
+    /// [`BASKET_FAST_EMA_HALF_LIFE_BLOCKS`] half-life weight of the gap, at most of itself.
     #[pallet::storage]
     pub type SubnetGammaPrice<T: Config> = StorageMap<_, Identity, NetUid, U64F64, ValueQuery>;
 

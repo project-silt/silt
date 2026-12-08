@@ -15,6 +15,10 @@
 //!   for hitting the limit.
 //! - Integer math, rounding in favour of the resting offer, exact conservation of SILT and
 //!   alpha in every trade.
+//! - Self-trade prevention: an incoming offer never trades with an offer of the same owner.
+//!   The resting offer is cancelled instead ("expire maker") and matching goes on.
+//! - The price oracle is a time-weighted average of the last trade price (Uniswap-v2 style
+//!   accumulator with a ring of checkpoints), never the spot price or the book.
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;
@@ -42,6 +46,7 @@ use frame_support::{
     },
 };
 use silt_market_interface::{AlphaLedger, AlphaPriceOracle, Price, Side};
+use sp_runtime::traits::UniqueSaturatedInto;
 use sp_std::vec::Vec;
 use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::{AlphaBalance, NetUid, TaoBalance};
@@ -108,6 +113,15 @@ pub mod pallet {
         #[pallet::constant]
         type OfferDeposit: Get<TaoBalance>;
 
+        /// Blocks between two TWAP checkpoints.
+        #[pallet::constant]
+        type TwapCheckpointInterval: Get<u64>;
+
+        /// TWAP checkpoints kept per market. The TWAP window is at most
+        /// `TwapCheckpointInterval * TwapCheckpointCount` blocks.
+        #[pallet::constant]
+        type TwapCheckpointCount: Get<u32>;
+
         /// Weight information for extrinsics in this pallet.
         type WeightInfo: WeightInfo;
 
@@ -141,9 +155,23 @@ pub mod pallet {
     #[pallet::storage]
     pub type NextOfferId<T: Config> = StorageValue<_, u64, ValueQuery>;
 
-    /// The price of the last trade on each market.
+    /// Each market's TWAP accumulator: the running sum of the last trade price over blocks,
+    /// and the last trade price. Absent until the market's first trade.
     #[pallet::storage]
-    pub type LastTradePrice<T: Config> = StorageMap<_, Twox64Concat, NetUid, Price, OptionQuery>;
+    pub type PriceCumulative<T: Config> =
+        StorageMap<_, Twox64Concat, NetUid, PriceAccumulator, OptionQuery>;
+
+    /// Each market's TWAP checkpoints, oldest first: one at the first trade, then one at
+    /// every `TwapCheckpointInterval` boundary the market passes, at most
+    /// `TwapCheckpointCount` (the oldest drops off).
+    #[pallet::storage]
+    pub type TwapCheckpoints<T: Config> = StorageMap<
+        _,
+        Twox64Concat,
+        NetUid,
+        BoundedVec<TwapCheckpoint, T::TwapCheckpointCount>,
+        ValueQuery,
+    >;
 
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
@@ -206,6 +234,13 @@ pub mod pallet {
             side: Side,
             reason: CloseReason,
             refunded: u64,
+        },
+        /// An incoming offer reached a resting offer of the same owner. The resting offer
+        /// was cancelled (see `OfferClosed` with `CloseReason::SelfTrade`) and matching went
+        /// on, so no self-trade happened.
+        SelfTradePrevented {
+            taker_offer: u64,
+            cancelled_offer: u64,
         },
     }
 
@@ -711,6 +746,17 @@ impl<T: Config> Pallet<T> {
                 break;
             }
             crossings = crossings.saturating_add(1);
+            if maker.owner == taker.owner {
+                // Self-trade prevention ("expire maker"): cancel the resting offer and go
+                // on. It counts as a crossing.
+                Book::<T>::remove(book, key);
+                Self::close(&maker, CloseReason::SelfTrade)?;
+                Self::deposit_event(Event::SelfTradePrevented {
+                    taker_offer: taker.id,
+                    cancelled_offer: maker.id,
+                });
+                continue;
+            }
             let Some(fill) = compute_fill(taker.side, taker.amount, maker.amount, maker.price)
             else {
                 // The taker's remainder is too small for even one rao at the best price; it
@@ -772,7 +818,7 @@ impl<T: Config> Pallet<T> {
         taker.amount = taker.amount.saturating_sub(taker_spent);
         maker.amount = maker.amount.saturating_sub(maker_spent);
 
-        LastTradePrice::<T>::insert(netuid, maker.price);
+        Self::record_trade(netuid, maker.price);
         Self::deposit_event(Event::Trade {
             netuid,
             price: maker.price,
@@ -839,34 +885,121 @@ impl<T: Config> Pallet<T> {
             .collect()
     }
 
-    /// The last trade price on `netuid`.
+    /// The last trade price on `netuid` (for display; the oracle is [`Self::twap`]).
     pub fn last_price(netuid: NetUid) -> Option<Price> {
-        LastTradePrice::<T>::get(netuid)
+        PriceCumulative::<T>::get(netuid).map(|acc| acc.last_price)
+    }
+
+    // ----- TWAP -----
+
+    fn now() -> u64 {
+        frame_system::Pallet::<T>::block_number().unique_saturated_into()
+    }
+
+    /// Record a trade at `price` in the TWAP accumulator. The running sum first catches up
+    /// to this block with the previous price, so a trade only counts from the next block
+    /// on: the last trade of a block sets the price that the following blocks accumulate.
+    fn record_trade(netuid: NetUid, price: Price) {
+        let now = Self::now();
+        let acc = match PriceCumulative::<T>::get(netuid) {
+            None => {
+                Self::push_checkpoint(netuid, TwapCheckpoint { block: now, cum: 0 });
+                PriceAccumulator {
+                    cum: 0,
+                    last_block: now,
+                    last_price: price,
+                }
+            }
+            Some(mut acc) => {
+                if now > acc.last_block {
+                    Self::write_checkpoints(netuid, &acc, now);
+                    acc.cum = acc.cum_at(now);
+                    acc.last_block = now;
+                }
+                acc.last_price = price;
+                acc
+            }
+        };
+        PriceCumulative::<T>::insert(netuid, acc);
+    }
+
+    /// Write the checkpoints for the interval boundaries in `(acc.last_block, now]` (only
+    /// the last `TwapCheckpointCount` of them; older ones would drop off anyway).
+    fn write_checkpoints(netuid: NetUid, acc: &PriceAccumulator, now: u64) {
+        let interval = T::TwapCheckpointInterval::get().max(1);
+        let count = u64::from(T::TwapCheckpointCount::get());
+        let first = (acc.last_block / interval).saturating_add(1);
+        let last = now / interval;
+        if last < first || count == 0 {
+            return;
+        }
+        let first = first.max(last.saturating_add(1).saturating_sub(count));
+        for k in first..=last {
+            let block = k.saturating_mul(interval);
+            Self::push_checkpoint(
+                netuid,
+                TwapCheckpoint {
+                    block,
+                    cum: acc.cum_at(block),
+                },
+            );
+        }
+    }
+
+    fn push_checkpoint(netuid: NetUid, checkpoint: TwapCheckpoint) {
+        TwapCheckpoints::<T>::mutate(netuid, |ring| {
+            if ring.is_full() && !ring.is_empty() {
+                ring.remove(0);
+            }
+            // Cannot fail after the removal above (a zero-capacity ring keeps nothing).
+            let _ = ring.try_push(checkpoint);
+        });
+    }
+
+    /// The time-weighted average of the last trade price on `netuid`, in SILT per alpha,
+    /// over the longest window available up to `TwapCheckpointInterval *
+    /// TwapCheckpointCount` blocks ending now. 0 before the first trade, and in the block
+    /// of the first trade (an empty window).
+    pub fn twap(netuid: NetUid) -> U64F64 {
+        let zero = U64F64::from_num(0);
+        let Some(acc) = PriceCumulative::<T>::get(netuid) else {
+            return zero;
+        };
+        let now = Self::now().max(acc.last_block);
+        let window = T::TwapCheckpointInterval::get()
+            .saturating_mul(u64::from(T::TwapCheckpointCount::get()));
+        let earliest = now.saturating_sub(window);
+        let (start_block, start_cum) = if acc.last_block <= earliest {
+            // No trade in the window: the last price held throughout.
+            (earliest, acc.cum_at(earliest))
+        } else {
+            TwapCheckpoints::<T>::get(netuid)
+                .iter()
+                .find(|c| c.block >= earliest && c.block < acc.last_block)
+                .map(|c| (c.block, c.cum))
+                .unwrap_or((acc.last_block, acc.cum))
+        };
+        let blocks = now.saturating_sub(start_block);
+        if blocks == 0 {
+            return zero;
+        }
+        let avg = acc
+            .cum_at(now)
+            .wrapping_sub(start_cum)
+            .checked_div(u128::from(blocks))
+            .unwrap_or_default();
+        U64F64::from_bits(avg)
     }
 }
 
 impl<T: Config> AlphaPriceOracle for Pallet<T> {
-    /// The last trade price; with no trade yet, the mid of the best bid and best ask (both
-    /// must exist); otherwise 0.
+    /// The TWAP ([`Pallet::twap`]). Book quotes are never used: they cost nothing to place.
     fn alpha_price(netuid: NetUid) -> U64F64 {
-        if let Some(price) = LastTradePrice::<T>::get(netuid) {
-            return price.to_fixed();
-        }
-        match (
-            Self::best_offer(netuid, Side::Buy),
-            Self::best_offer(netuid, Side::Sell),
-        ) {
-            (Some(bid), Some(ask)) => bid
-                .price
-                .to_fixed()
-                .saturating_add(ask.price.to_fixed())
-                .checked_div(U64F64::from_num(2))
-                .unwrap_or_else(|| U64F64::from_num(0)),
-            _ => U64F64::from_num(0),
-        }
+        Self::twap(netuid)
     }
 
+    /// For display only: consensus code reads `alpha_price`.
     fn last_trade_price(netuid: NetUid) -> Option<Price> {
-        LastTradePrice::<T>::get(netuid)
+        Self::last_price(netuid)
     }
 }

@@ -670,8 +670,6 @@ call_filter_group!(
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_nominator_min_required_stake),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_tx_delegate_take_rate_limit),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_min_delegate_take),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subnet_moving_alpha),
-        RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_ema_price_halving_period),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_subtoken_enabled),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_commit_reveal_version),
         RuntimeCall::AdminUtils(AdminUtilsCall::sudo_set_ck_burn),

@@ -305,8 +305,6 @@ fn quoted_fee_rao(call: &RuntimeCall) -> u64 {
 #[case::admin_utils_schedule_grandpa_change(RuntimeCall::AdminUtils(pallet_admin_utils::Call::schedule_grandpa_change { next_authorities: vec![(sp_core::ed25519::Public::from_raw([1u8; 32]).into(), 1)], in_blocks: 1, forced: None }))]
 #[case::admin_utils_sudo_set_toggle_transfer(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_toggle_transfer { netuid: NetUid::from(1u16), toggle: false }))]
 #[case::admin_utils_sudo_set_recycle_or_burn(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_recycle_or_burn { netuid: NetUid::from(1u16), recycle_or_burn: pallet_subtensor::RecycleOrBurnEnum::Burn }))]
-#[case::admin_utils_sudo_set_subnet_moving_alpha(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_subnet_moving_alpha { alpha: substrate_fixed::types::I96F32::from_bits(1) }))]
-#[case::admin_utils_sudo_set_ema_price_halving_period(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_ema_price_halving_period { netuid: NetUid::from(1u16), ema_halving: 1 }))]
 #[case::admin_utils_sudo_set_alpha_sigmoid_steepness(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_alpha_sigmoid_steepness { netuid: NetUid::from(1u16), steepness: 1 }))]
 #[case::admin_utils_sudo_set_yuma3_enabled(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_yuma3_enabled { netuid: NetUid::from(1u16), enabled: false }))]
 #[case::admin_utils_sudo_set_bonds_reset_enabled(RuntimeCall::AdminUtils(pallet_admin_utils::Call::sudo_set_bonds_reset_enabled { netuid: NetUid::from(1u16), enabled: false }))]

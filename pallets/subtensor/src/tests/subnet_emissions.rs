@@ -162,8 +162,8 @@ fn get_shares_scales_by_miner_burn_before_gate() {
         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-        SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
         MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(0.25));
         MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(0.75));
 
@@ -190,8 +190,8 @@ fn get_shares_full_miner_burn_gets_zero() {
         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-        SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
         MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(1.0));
         MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(0.0));
 
@@ -209,8 +209,8 @@ fn get_shares_all_full_miner_burn_falls_back_to_price_shares() {
         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
         let n2 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-        SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
         MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(1.0));
         MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(1.0));
 
@@ -246,7 +246,7 @@ fn emission_gate_one_subnet_full_share() {
         let n1 = add_dynamic_network(&owner_hotkey, &owner_coldkey);
 
         System::set_block_number(0);
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
         MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(0.0));
 
         let shares = SubtensorModule::get_shares(&[n1]);
@@ -276,8 +276,8 @@ fn emission_gate_concentrates_1_to_2_price_split() {
         EmissionBarRank::<Test>::set(0);
 
         System::set_block_number(0);
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-        SubnetMovingPrice::<Test>::insert(n2, i96f32(2.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+        set_mock_alpha_price(n2, U64F64::saturating_from_num(2.0));
         MinerBurned::<Test>::insert(n1, U96F32::saturating_from_num(0.0));
         MinerBurned::<Test>::insert(n2, U96F32::saturating_from_num(0.0));
 
@@ -343,9 +343,9 @@ fn emission_gate_bar_update_cadence() {
 
         System::set_block_number(0);
         // Shares 0.7, 0.2, 0.1. q = 0.61 crosses on the first → theta = 0.7.
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(7.0));
-        SubnetMovingPrice::<Test>::insert(n2, i96f32(2.0));
-        SubnetMovingPrice::<Test>::insert(n3, i96f32(1.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(7.0));
+        set_mock_alpha_price(n2, U64F64::saturating_from_num(2.0));
+        set_mock_alpha_price(n3, U64F64::saturating_from_num(1.0));
         for n in [n1, n2, n3] {
             MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
         }
@@ -355,9 +355,9 @@ fn emission_gate_bar_update_cadence() {
         assert_abs_diff_eq!(bar_head, 0.7_f64, epsilon = 1e-9);
 
         // Flatten to equal thirds. Mid-interval: bar sticky at 0.6.
-        SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-        SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
-        SubnetMovingPrice::<Test>::insert(n3, i96f32(1.0));
+        set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+        set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
+        set_mock_alpha_price(n3, U64F64::saturating_from_num(1.0));
         System::set_block_number(179);
         let _ = SubtensorModule::get_shares(&[n1, n2, n3]);
         assert_abs_diff_eq!(
@@ -401,7 +401,7 @@ fn emission_bar_rank_selects_nth_largest_share() {
 
         System::set_block_number(0);
         for (i, n) in nets.iter().enumerate() {
-            SubnetMovingPrice::<Test>::insert(n, i96f32((5 - i) as f64));
+            set_mock_alpha_price(*n, U64F64::saturating_from_num((5 - i) as f64));
             MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
         }
 
@@ -429,7 +429,7 @@ fn emission_bar_rank_ignores_zero_shares() {
 
         System::set_block_number(0);
         for (n, price) in nets.iter().zip([3.0, 2.0, 0.0, 1.0]) {
-            SubnetMovingPrice::<Test>::insert(n, i96f32(price));
+            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
             MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
         }
 
@@ -457,7 +457,7 @@ fn emission_bar_rank_ties_at_bar() {
 
         System::set_block_number(0);
         for (n, price) in nets.iter().zip([3.0, 2.0, 2.0, 1.0]) {
-            SubnetMovingPrice::<Test>::insert(n, i96f32(price));
+            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
             MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
         }
 
@@ -487,7 +487,7 @@ fn emission_bar_rank_fewer_subnets_than_rank_falls_back_to_smallest() {
 
         System::set_block_number(0);
         for (n, price) in nets.iter().zip([5.0, 3.0, 2.0]) {
-            SubnetMovingPrice::<Test>::insert(n, i96f32(price));
+            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
             MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
         }
 
@@ -527,7 +527,7 @@ fn set_emission_bar_rank_updates_and_forces_recompute() {
 
         System::set_block_number(0);
         for (n, price) in nets.iter().zip([5.0, 3.0, 2.0]) {
-            SubnetMovingPrice::<Test>::insert(n, i96f32(price));
+            set_mock_alpha_price(*n, U64F64::saturating_from_num(price));
             MinerBurned::<Test>::insert(n, U96F32::saturating_from_num(0.0));
         }
 
@@ -695,8 +695,8 @@ fn set_emission_bar_rank_updates_and_forces_recompute() {
 /// Helper to (re)seed EMA price & flow at the *current* block.
 fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: f64, flow2: f64) {
     let now = frame_system::Pallet::<Test>::block_number();
-    SubnetMovingPrice::<Test>::insert(n1, i96f32(price1));
-    SubnetMovingPrice::<Test>::insert(n2, i96f32(price2));
+    set_mock_alpha_price(n1, U64F64::saturating_from_num(price1));
+    set_mock_alpha_price(n2, U64F64::saturating_from_num(price2));
     SubnetEmaTaoFlow::<Test>::insert(n1, (now, i64f64(flow1)));
     SubnetEmaTaoFlow::<Test>::insert(n2, (now, i64f64(flow2)));
 }
@@ -720,8 +720,8 @@ fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: 
 //         TaoFlowCutoff::<Test>::set(I64F64::from_num(0));
 
 //         // Equal EMA prices so price side doesn't bias
-//         SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-//         SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
 
 //         // Set flows: n1 negative, n2 positive
 //         let now = frame_system::Pallet::<Test>::block_number();
@@ -760,8 +760,8 @@ fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: 
 //         TaoFlowCutoff::<Test>::set(I64F64::from_num(0));
 
 //         // Equal EMA prices so price side doesn't bias
-//         SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-//         SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
 
 //         // Set flows
 //         let now = frame_system::Pallet::<Test>::block_number();
@@ -796,8 +796,8 @@ fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: 
 //         TaoFlowCutoff::<Test>::set(I64F64::from_num(2_000));
 
 //         // Equal EMA prices so price side doesn't bias
-//         SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-//         SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
 
 //         // Set flows
 //         let now = frame_system::Pallet::<Test>::block_number();
@@ -835,8 +835,8 @@ fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: 
 //                 TaoFlowCutoff::<Test>::set(I64F64::from_num(2_000));
 
 //                 // Equal EMA prices (price side doesn't bias)
-//                 SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-//                 SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
+//                 set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+//                 set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
 
 //                 // Set flows
 //                 let now = frame_system::Pallet::<Test>::block_number();
@@ -876,9 +876,9 @@ fn seed_price_and_flow(n1: NetUid, n2: NetUid, price1: f64, price2: f64, flow1: 
 //         TaoFlowCutoff::<Test>::set(I64F64::from_num(-1000.0));
 
 //         // Equal EMA prices so price side doesn't bias
-//         SubnetMovingPrice::<Test>::insert(n1, i96f32(1.0));
-//         SubnetMovingPrice::<Test>::insert(n2, i96f32(1.0));
-//         SubnetMovingPrice::<Test>::insert(n3, i96f32(1.0));
+//         set_mock_alpha_price(n1, U64F64::saturating_from_num(1.0));
+//         set_mock_alpha_price(n2, U64F64::saturating_from_num(1.0));
+//         set_mock_alpha_price(n3, U64F64::saturating_from_num(1.0));
 
 //         // Set flows
 //         let now = frame_system::Pallet::<Test>::block_number();

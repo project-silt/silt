@@ -1,6 +1,7 @@
 use super::*;
 use alloc::collections::BTreeMap;
 use safe_math::FixedExt;
+use silt_market_interface::AlphaPriceOracle;
 use substrate_fixed::transcendental::{exp, ln};
 use substrate_fixed::types::{I32F32, I64F64, U64F64, U96F32};
 
@@ -514,7 +515,7 @@ impl<T: Config> Pallet<T> {
         // Get sum of alpha moving prices
         let total_moving_prices = subnets_to_emit_to
             .iter()
-            .map(|netuid| U64F64::saturating_from_num(Self::get_moving_alpha_price(*netuid)))
+            .map(|netuid| U64F64::saturating_from_num(T::PriceOracle::alpha_price(*netuid)))
             .fold(U64F64::saturating_from_num(0.0), |acc, ema| {
                 acc.saturating_add(ema)
             });
@@ -525,7 +526,7 @@ impl<T: Config> Pallet<T> {
             .iter()
             .map(|netuid| {
                 let moving_price =
-                    U64F64::saturating_from_num(Self::get_moving_alpha_price(*netuid));
+                    U64F64::saturating_from_num(T::PriceOracle::alpha_price(*netuid));
                 log::debug!("moving_price_i: {moving_price:?}");
 
                 let share = moving_price

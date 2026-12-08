@@ -1,4 +1,5 @@
 use super::*;
+use silt_market_interface::AlphaPriceOracle;
 extern crate alloc;
 use codec::Compact;
 use frame_support::pallet_prelude::{Decode, Encode};
@@ -69,7 +70,8 @@ impl<T: Config> Pallet<T> {
             subnet_volume: SubnetVolume::<T>::get(netuid).into(),
             network_registered_at: NetworkRegisteredAt::<T>::get(netuid).into(),
             subnet_identity: SubnetIdentitiesV3::<T>::get(netuid),
-            moving_price: SubnetMovingPrice::<T>::get(netuid),
+            // Silt: phase-2C the order book's TWAP (the price EMA is gone).
+            moving_price: I96F32::saturating_from_num(T::PriceOracle::alpha_price(netuid)),
         })
     }
     pub fn get_all_dynamic_info() -> Vec<Option<DynamicInfo<T::AccountId>>> {

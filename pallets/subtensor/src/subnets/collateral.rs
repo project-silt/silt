@@ -24,6 +24,7 @@ use substrate_fixed::types::U64F64;
 use subtensor_runtime_common::NetUid;
 
 use super::*;
+use silt_market_interface::AlphaPriceOracle;
 
 /// Accounting result shared with additive consumers of the registration payment path.
 pub struct RegistrationPayment {
@@ -232,12 +233,11 @@ impl<T: Config> Pallet<T> {
             return TaoBalance::ZERO;
         }
 
-        // Value the standing lock at the subnet's moving-average price rather
-        // than instantaneous spot: a returning miner could otherwise pump spot
-        // in the same block to inflate the credit and re-register while
-        // under-collateralized. The EMA resists single-block manipulation.
+        // Value the standing lock at the order book's TWAP rather than the last trade: a
+        // returning miner could otherwise move the price in the same block to inflate the
+        // credit and re-register while under-collateralized.
         let locked_alpha = Self::get_miner_collateral_locked(netuid, hotkey, coldkey);
-        let alpha_price: U64F64 = Self::get_moving_alpha_price(netuid);
+        let alpha_price: U64F64 = T::PriceOracle::alpha_price(netuid);
         let locked_value_tao: u64 = U64F64::saturating_from_num(locked_alpha.to_u64())
             .saturating_mul(alpha_price)
             .saturating_to_num();
@@ -245,11 +245,11 @@ impl<T: Config> Pallet<T> {
         TaoBalance::from(requirement_tao.saturating_sub(locked_value_tao))
     }
 
-    /// Alpha that a collateral top-up of `topup` SILT locks: `topup` at the subnet's
-    /// moving-average price. Zero when the subnet has no price: without a market there is
-    /// no way to value alpha, so no collateral is taken (Silt deviation, see PHASE2.md).
+    /// Alpha that a collateral top-up of `topup` SILT locks: `topup` at the order book's
+    /// TWAP. Zero when the subnet has no price: without a market there is no way to value
+    /// alpha, so no collateral is taken (Silt deviation, see PHASE2.md).
     pub fn collateral_topup_alpha(netuid: NetUid, topup: TaoBalance) -> AlphaBalance {
-        let alpha_price: U64F64 = Self::get_moving_alpha_price(netuid);
+        let alpha_price: U64F64 = T::PriceOracle::alpha_price(netuid);
         if topup.is_zero() || alpha_price == U64F64::saturating_from_num(0) {
             return AlphaBalance::ZERO;
         }

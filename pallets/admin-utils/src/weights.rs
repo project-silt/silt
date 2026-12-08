@@ -88,8 +88,6 @@ pub trait WeightInfo {
 	fn sudo_set_coldkey_swap_announcement_delay() -> Weight;
 	fn sudo_set_coldkey_swap_reannouncement_delay() -> Weight;
 	fn sudo_set_toggle_transfer() -> Weight;
-	fn sudo_set_subnet_moving_alpha() -> Weight;
-	fn sudo_set_ema_price_halving_period() -> Weight;
 	fn sudo_set_alpha_sigmoid_steepness() -> Weight;
 	fn sudo_set_yuma3_enabled() -> Weight;
 	fn sudo_set_bonds_reset_enabled() -> Weight;
@@ -937,26 +935,6 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		// Minimum execution time: 27_180_000 picoseconds.
 		Weight::from_parts(28_282_000, 4280)
 			.saturating_add(T::DbWeight::get().reads(4_u64))
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::SubnetMovingAlpha` (r:0 w:1)
-	/// Proof: `SubtensorModule::SubnetMovingAlpha` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_subnet_moving_alpha() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 2_875_000 picoseconds.
-		Weight::from_parts(2_985_000, 0)
-			.saturating_add(T::DbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::EMAPriceHalvingBlocks` (r:0 w:1)
-	/// Proof: `SubtensorModule::EMAPriceHalvingBlocks` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_set_ema_price_halving_period() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_877_000 picoseconds.
-		Weight::from_parts(4_238_000, 0)
 			.saturating_add(T::DbWeight::get().writes(1_u64))
 	}
 	/// Storage: `SubtensorModule::Tempo` (r:1 w:0)
@@ -2293,26 +2271,6 @@ impl WeightInfo for () {
 		// Minimum execution time: 27_180_000 picoseconds.
 		Weight::from_parts(28_282_000, 4280)
 			.saturating_add(RocksDbWeight::get().reads(4_u64))
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::SubnetMovingAlpha` (r:0 w:1)
-	/// Proof: `SubtensorModule::SubnetMovingAlpha` (`max_values`: Some(1), `max_size`: None, mode: `Measured`)
-	fn sudo_set_subnet_moving_alpha() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 2_875_000 picoseconds.
-		Weight::from_parts(2_985_000, 0)
-			.saturating_add(RocksDbWeight::get().writes(1_u64))
-	}
-	/// Storage: `SubtensorModule::EMAPriceHalvingBlocks` (r:0 w:1)
-	/// Proof: `SubtensorModule::EMAPriceHalvingBlocks` (`max_values`: None, `max_size`: None, mode: `Measured`)
-	fn sudo_set_ema_price_halving_period() -> Weight {
-		// Proof Size summary in bytes:
-		//  Measured:  `0`
-		//  Estimated: `0`
-		// Minimum execution time: 3_877_000 picoseconds.
-		Weight::from_parts(4_238_000, 0)
 			.saturating_add(RocksDbWeight::get().writes(1_u64))
 	}
 	/// Storage: `SubtensorModule::Tempo` (r:1 w:0)
