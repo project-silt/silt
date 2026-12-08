@@ -838,7 +838,8 @@ Deliberately unchanged:
   | runtime `block_time` (new) | 5 passed |
   | other runtime integration tests | all pass, including `block_step_budget` |
 
-- Not done: the release/wasm build and a live dev-chain run, so "blocks every 3 s" is checked
-  through the runtime constants and the node reading the runtime's slot duration, not on a
-  running node.
-
+- `silt/dc.sh "cargo build --release -p node-subtensor"` (JOBS=2) is clean. Runtime wasm
+  `node_subtensor_runtime.compact.compressed.wasm` sha256
+  `f2295d902d11181da175177e8cb22f4d1ca23df910f8181861eb1d40972d1bc8`.
+- Dev chain (`--dev --one --tmp`) imports a block every 3 s (blocks #9–#14 at 08:17:15, :18,
+  :21, :24, :27, :30). `orderbook_book(1)` returns an empty book.
