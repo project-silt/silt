@@ -46,3 +46,13 @@ Built on Subtensor's shape (Aura-style block production + GRANDPA-style finality
 - **Emergency fallback:** if nothing is finalized for a long time (for example 24 hours of slots), one offline emergency key held by Lee may sign a "re-draw the committee from seats that produced blocks recently" message. It is accepted only in that stalled state and can do nothing else.
 - **Size budget:** about 0.6 GB/day of signatures with ML-DSA-65 at 150 seats; less with Falcon. Measure it.
 - **Tests required before this ships:** silent voters, a flood of new seats, network partitions, double-signing, a stall with emergency re-draw, and a long run on a multi-node local network.
+
+## Founding seats: import v46 bonds (Lee, Dec 8)
+- From mainnet block 300,000 (the v46 bridge), anyone can permanently bond 10 SILT on the current chain (`BondScpParticipation`; the bond height is in `ScpBondedAt`). Under v46 the bond gives no vote: only the founding validator finalizes.
+- **The v2 migration must import every v46 bond as an eligible seat** at the switch (block 400,001): the 10 SILT stays bonded, the bonding account owns the seat, and the seat starts Active. It skips probation and is not counted against the per-epoch growth cap. The bond stays permanent, exactly as a v2 bond.
+- One seat per account still holds. A v46 bond can't be withdrawn before or during the migration.
+- Open point for the migration spec: the seat's consensus key. Use the account's scheduled v46 voting key if it has one (ML-DSA-65). Otherwise the seat must register a seat key before it can lead or vote. Until then it counts as inactive under the normal rules, and its bond stays.
+- Why: v2 security comes from drawing the 150-seat committee at random from many independent seats. A chain that starts with a handful of seats has a tiny committee that is cheap to take over: with 5 seats, 2 can stall finality and 4 can finalize anything. Because growth is capped at about 10% per hour, a small start would take about a day to reach 150 seats. Founding seats let v2 start with many independent seats from its first block.
+
+## Documentation rule (Lee, Dec 8)
+- User-facing docs must explain **why** for every decision in this file, not only what it is: for example why seats are equal, why the committee has 150 seats, why subnets are permanent, why there are no pools, and why halvings go by block height. Write them so both people and AI agents can read them.
