@@ -1,11 +1,13 @@
-# Silt release work
+# Silt roadmap
 
-The [release review](docs/review.md) records current evidence and outstanding launch conditions. The [mainnet guide](docs/launch.md) is the operator procedure.
+The full plan, with dates and reasons, is in the handbook: [The plan: from mining to Silt v2](docs/roadmap.md).
 
-| Milestone | What completes it |
-| --- | --- |
-| Publish a verifiable release | Operators can verify the node, runtime, clients and raw genesis against an independently authenticated release key. |
-| Open mining | Independent machines use the same raw genesis, can discover peers and agree on mined blocks. A miner can recover its spending account and spend a mature reward. |
-| Prepare SCP | Specify the initial trust configuration, migration of existing bonds and nominations, and per-block participation proofs. Release compatible nodes and clients and rehearse the cutoff and loss of quorum. |
-| Switch permanently to SCP | Block 400,000 ends mining. Confirm that 400,001 finalizes only through SCP, the chain waits without quorum, and eligible accounts share the full block subsidy. [Consensus and validator rewards](docs/tokenomics.md) |
-| Onboard subnets | A new team can register a subnet, perform and score work, verify its payout, then spend or unstake alpha. [Bittensor subnet migration](docs/bittensor-pilot.md) |
+| Milestone | Block | Status |
+| --- | --- | --- |
+| Mainnet opens with zero SILT and CPU mining | 0 (December 4, 2026) | Done |
+| Signed v46 release for Linux x86-64 and ARM64, with mined-history checkpoints | | Done |
+| v46 rules switch on. Older nodes stop following the chain. | 300,000 (around December 15) | Scheduled |
+| Last mined block, about 100,000 SILT mined in total | 400,000 (around December 19) | Scheduled |
+| v47 safety release: a safe handoff even if Silt v2 is late | before 400,000 | Planned |
+| Silt v2: a Subtensor fork with seats, a 150-seat finality committee, order books and permanent subnets | 400,001 | In development |
+| Subnet registration opens | with Silt v2 | Planned |

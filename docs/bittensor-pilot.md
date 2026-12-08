@@ -2,7 +2,7 @@
 
 Port one task before inviting miners. Keep the miner’s job handler, the validator’s scoring rule and the data they exchange. Replace the code that discovers participants, publishes endpoints and sends weights. The new subnet receives its own Silt netuid, roster and alpha token. Each participant starts with a new Silt account. Their Finney balances, stake, UIDs and keys stay on Finney.
 
-During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Subnet registration hasn’t launched on mainnet yet. The practice network in this guide uses the founding NPoS software. Mainnet’s planned transition is to SCP. The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://localnet.siltapp.io/#subnets/recorded/SN1)
+During mainnet’s proof-of-work phase, run the pilot on a disposable local Silt network. Subnet registration hasn’t launched on mainnet yet. The practice network in this guide uses Silt's founding software. Mainnet moves to Silt v2, a fork of Subtensor itself, at block 400,001, so subnet code written for Bittensor maps over closely. [The plan](roadmap.md) The Stocktensor example records a completed local migration, from forecasts and grades to all four payouts. [Run the local example](#reproduce-the-stocktensor-run) · [Explore its recorded epoch](https://localnet.siltapp.io/#subnets/recorded/SN1)
 
 ## Start here with your own subnet
 
@@ -112,7 +112,7 @@ Stocktensor’s HTTP requests, responses and audit bundle retain their upstream 
 
 ### Reproduce the Stocktensor run
 
-From a clone of the [Silt repository](https://github.com/project-silt/silt), install Docker, Rust and Python 3.12. The host needs the transport wallet package to create disposable Stocktensor keys. The upstream miner, validator and v11 SDK run inside Docker. The script creates fresh accounts, shortens the mining period, waits for four elected chain validators and an observer to finalize NPoS, then funds a separate subnet owner.
+From a clone of the [Silt repository](https://github.com/project-silt/silt), install Docker, Rust and Python 3.12. The host needs the transport wallet package to create disposable Stocktensor keys. The upstream miner, validator and v11 SDK run inside Docker. The script creates fresh accounts, shortens the mining period, waits for four elected chain validators and an observer to finalize the first block, then funds a separate subnet owner.
 
 ```sh
 demo_dir=$(mktemp -d)
@@ -134,7 +134,7 @@ The run checks canonical block hashes, balances, custody and grade receipts whil
 
 ### What the participants earned
 
-Four chain validators and an observer finalized the first NPoS block at height 33 on this disposable network. The owner then registered STOCK for 1 SILT and paid a separate 0.001 SILT fee. The upstream validator graded three signed forecasts. Its Silt weight transaction finalized at height 64. The period settled at height 70 and issued 2.5 STOCK.
+Four chain validators and an observer finalized the first block at height 33 on this disposable network. The owner then registered STOCK for 1 SILT and paid a separate 0.001 SILT fee. The upstream validator graded three signed forecasts. Its Silt weight transaction finalized at height 64. The period settled at height 70 and issued 2.5 STOCK.
 
 | Participant | Change at settlement |
 | --- | ---: |

@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Silt v2 consensus: seats and the finality committee · Silt Docs</title>
+<link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=5"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
+<a class="skip" href="#main">Skip to content</a><header><a class="brand" href="https://siltnetwork.org/" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
+<div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
+<a class="paper" href="litepaper.html">Litepaper</a>
+<fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="silt-consensus.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>Silt v2 consensus: seats and the finality committee</div><article><h1 id="silt-v2-consensus-seats-and-the-finality-committee">Silt v2 consensus: seats and the finality committee</h1>
+<p>From block 400,001, Silt is secured by <strong>seats</strong> instead of miners. Anyone can bond 10 SILT to take a seat. Seats take turns producing blocks, and a randomly drawn <strong>committee of 150 seats</strong> finalizes them. Every active seat gets an equal share of the block rewards. All consensus signatures are post-quantum.</p>
+<p>The design follows the shape of Subtensor, which Silt v2 is built on. Blocks are produced Aura-style, one leader per slot, and finalized GRANDPA-style. Silt changes who may take part (anyone with a seat) and which keys they sign with (ML-DSA-65). This page gives each rule and the reason for it. <a href="roadmap.html">The plan and timeline</a></p>
+<h2 id="key-facts">Key facts</h2>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seat bond</td>
+<td>10 SILT, permanent. One seat per account.</td>
+</tr>
+<tr>
+<td>Number of seats</td>
+<td>No limit</td>
+</tr>
+<tr>
+<td>Probation for a new seat</td>
+<td>About 1 hour of check-ins before it can produce blocks or be drawn</td>
+</tr>
+<tr>
+<td>Growth limit</td>
+<td>Eligible seats grow by at most 10% per hour (at least 4 per hour)</td>
+</tr>
+<tr>
+<td>Block time</td>
+<td>3 seconds, one leader per slot</td>
+</tr>
+<tr>
+<td>Finality committee</td>
+<td>150 seats, drawn at random every epoch (about 1 hour)</td>
+</tr>
+<tr>
+<td>Finality threshold</td>
+<td>101 of 150 votes (more than two-thirds). While fewer than 150 seats are eligible, all of them form the committee, with the same more-than-two-thirds rule.</td>
+</tr>
+<tr>
+<td>Rewards</td>
+<td>Block subsidy plus all fees, split equally among the seats active that epoch</td>
+</tr>
+<tr>
+<td>Double-signing</td>
+<td>The 10 SILT bond is burned and the seat is removed</td>
+</tr>
+<tr>
+<td>Signatures</td>
+<td>ML-DSA-65 (FIPS 204) for block seals, votes, check-ins and seat keys</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>In development. See <a href="roadmap.html">the plan</a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="seats">Seats</h2>
+<p><strong>Anyone can bond 10 SILT for one seat, and there is no limit on the number of seats.</strong> Nobody approves new seats, and nobody has to collect votes from token holders. If you can run a node and hold 10 SILT, you can take part.</p>
+<p><strong>Why equal seats?</strong> Each seat has the same chance to produce a block, the same chance to be drawn for the committee and the same share of rewards. Extra SILT in the account buys nothing. In stake-weighted systems, the largest holders earn the most and gain the most influence, so power tends to concentrate over time. Equal seats reward running a node rather than holding a large balance. A wealthy operator can still run many seats, but only by bonding 10 SILT and running a live node for each one. The cost is linear and visible, and every seat must actually stay online to earn.</p>
+<p><strong>Why 10 SILT?</strong> It is small enough that an early miner could earn it in about 40 blocks, so taking part isn't reserved for large holders. It is large enough that creating thousands of fake seats costs real money. It is also the penalty for double-signing, so it has to hurt.</p>
+<p><strong>Why is the bond permanent?</strong> A bond that can be withdrawn can be pulled out just before misbehaving, which leaves nothing to punish. A permanent bond also shows long-term commitment. If a seat goes quiet, the bond stays, and the seat can come back by checking in again.</p>
+<p><strong>Why one seat per account?</strong> It keeps the accounting simple. One account maps to one seat, one key and one reward share. An operator who wants more seats uses more accounts, each with its own bond.</p>
+<h2 id="joining-probation-and-the-growth-limit">Joining: probation and the growth limit</h2>
+<p>A new seat must stay online and check in for about an hour before it can produce blocks or be drawn for the committee. After probation, seats are admitted in order, and the number of eligible seats can grow by at most 10% per hour. It can always grow by at least 4 per hour, so a small network can still grow.</p>
+<p><strong>Why?</strong> Without these rules, an attacker with enough SILT could bond thousands of seats at once and immediately make up most of the next committee. Probation proves a seat is really online. The growth limit means any takeover would take many hours of steady, visible growth, giving everyone else time to notice and respond.</p>
+<h2 id="block-production">Block production</h2>
+<p>Time is divided into 3-second slots. For each slot, one leader is picked from the eligible seats using a deterministic draw seeded from the last finalized block. The leader builds the block and signs it with one post-quantum signature. If the leader is offline, the slot stays empty and the next leader continues. Nodes follow the longest chain built on top of the latest finalized block.</p>
+<p><strong>Why seed from the finalized block?</strong> Finalized blocks can't change. If the seed came from recent, unfinalized blocks, a leader could try many versions of its block to steer future draws toward itself.</p>
+<p><strong>Why 3 seconds?</strong> Silt has run at a 3-second target since its first mined block, and the halving schedule is counted in blocks. Keeping the same pace keeps the issuance schedule on the same calendar.</p>
+<h2 id="finality-the-150-seat-committee">Finality: the 150-seat committee</h2>
+<p>Producing a block doesn't make it final. Every epoch (about an hour), 150 seats are drawn at random from the eligible seats to form the finality committee. The committee votes GRANDPA-style. When 101 of the 150 agree on a block, that block and all blocks before it are final and can never be reversed.</p>
+<p><strong>Why separate production from finality?</strong> The chain keeps producing blocks and including transactions even if finality stalls for a while. When enough voters return, the committee finalizes the whole backlog at once. A temporary outage slows confirmations but doesn't stop the chain.</p>
+<p><strong>Why a committee instead of every seat?</strong> Seats are unlimited, but every vote costs bandwidth and storage. Post-quantum signatures are large: an ML-DSA-65 signature is about 3.3 KB, compared with 64 bytes for a classical one. If every seat voted on every round, costs would grow without bound. A fixed committee keeps them flat however many seats join.</p>
+<p><strong>Why 150?</strong> It is large enough that a random draw is very unlikely to favour an attacker, and small enough to keep votes affordable. To stop finality, an attacker needs more than a third of the committee (50 seats). With 10% of all seats, the chance of drawing 50 is about 1 in 10^14. With 20%, it is about 1 in 11,000 per draw. Even then, the attacker can only pause finality while blocks keep coming. To finalize a false block, it would need 101 seats. With 30% of all seats, the chance of that is about 1 in 10^20.</p>
+<p><strong>Why 101?</strong> Agreement from more than two-thirds of a group means any two agreeing groups overlap in more than a third of its members. So as long as fewer than a third are dishonest, two conflicting blocks can never both be finalized. This is the standard threshold for Byzantine fault-tolerant agreement.</p>
+<p><strong>Why redraw every hour?</strong> A committee that stays the same for a long time is an easier target for bribes or attacks. Hourly draws also spread voting work fairly across all seats.</p>
+<h2 id="inactivity-and-double-signing">Inactivity and double-signing</h2>
+<p>A seat that misses its block slots or its committee votes for a set period becomes <strong>inactive</strong>. It isn't picked to lead or drawn for the committee, and it earns nothing until it checks in again. Its bond stays.</p>
+<p>A seat that signs two different blocks for the same slot, or two conflicting finality votes, can be caught with a proof. Anyone can submit the proof. The seat's 10 SILT bond is <strong>burned</strong> and the seat is removed for good.</p>
+<p><strong>Why punish only double-signing?</strong> Going offline is usually an accident, such as a power cut or a bad update. Inactivity already stops the rewards, and that is enough. Signing two conflicting things is the actual attack on safety, it is never an accident with correct software, and it can be proven. Burning the bond (instead of giving it to the reporter) stops an operator from reporting itself to recover part of the penalty.</p>
+<h2 id="rewards">Rewards</h2>
+<p>Each block's SILT subsidy, plus all transaction fees, goes into a pot for the epoch. At the end of the epoch, the pot is split <strong>equally</strong> among every seat that was active during it. SILT emission pays only for chain security. None of it goes to subnets.</p>
+<p><strong>Why split equally instead of paying the block author?</strong> Paying whoever produces a block makes income lumpy and rewards fighting over slots. A seat that votes on the committee does as much security work as one that produces blocks. An equal split among active seats pays everyone who keeps the chain safe, and makes a seat's income predictable.</p>
+<p><strong>Why give fees to seats instead of burning them?</strong> As the subsidy halves over the years, fees must eventually pay for security. Sending them to seats from the start keeps that incentive in place.</p>
+<h2 id="post-quantum-keys">Post-quantum keys</h2>
+<p>Block seals, finality votes, check-ins and seat keys all use <strong>ML-DSA-65</strong>, the post-quantum signature standardized as FIPS 204. Silt accounts already use it. No classical sr25519 or ed25519 keys are used in consensus. Each key records its scheme, so a smaller signature such as FN-DSA (Falcon-512) can be added by a later upgrade once it is standardized and well tested.</p>
+<p><strong>Why?</strong> A large enough quantum computer could forge classical signatures. In consensus, that would mean forging blocks or votes, which breaks the chain whatever the account keys use. Silt aims to be quantum-resistant end to end.</p>
+<p><strong>What it costs:</strong> the design budget is 0.6 GB of signature data per day. The current estimate for a full 150-seat committee is about 0.16 GB per day stored, in the worst case. The real figure will be measured on a long multi-node test before release.</p>
+<h2 id="emergency-fallback">Emergency fallback</h2>
+<p>If nothing is finalized for 24 hours, one offline emergency key, held by the founder, may sign a single kind of message. It tells the chain to redraw the committee from seats that produced blocks in the last 2 hours. The chain accepts the message only in that stalled state, at most once per 24 hours of stall. The key can't move funds, change seats, change any setting or do anything else. It can be changed only by a chain upgrade.</p>
+<p><strong>Why?</strong> If most of a committee disappears at once, for example because of a network split or a bad release, GRANDPA-style finality can't continue on its own. The fallback is a narrow, visible way to restart it with seats that are provably online. It is a trust assumption, so its powers are as small as possible and the rules are public.</p>
+<h2 id="tests-before-release">Tests before release</h2>
+<p>Silt v2 consensus ships only after these pass: silent voters, a sudden flood of new seats, network partitions, double-signing, a stall followed by an emergency redraw, and a long run on a multi-node local network.</p>
+<h2 id="why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</h2>
+<p>Earlier Silt plans used the Stellar Consensus Protocol (SCP) after mining. Silt v2 doesn't. SCP asks each validator to choose which other validators it trusts. That works well for Stellar's known institutions, but it is hard to combine with open entry, where anyone can join without being trusted by name, and with equal rewards. An audit of the earlier design also found that an open validator set could let a single newcomer stall the chain. So v46 closes validator joining at the handoff. Silt v2 uses a random committee with a fixed threshold instead. That model is well understood and fits open seats. Silt still credits Stellar for the design of its order book. <a href="alpha-markets.html">How the order book works</a></p>
+<h2 id="credits">Credits</h2>
+<p>Silt v2 is a fork of <a href="https://github.com/opentensor/subtensor" target="_blank" rel="noopener" aria-description="Opens in a new tab">Subtensor</a> by the Opentensor Foundation (Apache-2.0). Block production follows the shape of Aura, and finality uses the <code>finality-grandpa</code> voter from Parity's <a href="https://github.com/paritytech/polkadot-sdk" target="_blank" rel="noopener" aria-description="Opens in a new tab">polkadot-sdk</a>. The doppelganger check, which stops a node from signing if its key is already active elsewhere, follows an idea from Ethereum consensus clients.</p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#seats">Seats</a><a href="#joining-probation-and-the-growth-limit">Joining: probation and the growth limit</a><a href="#block-production">Block production</a><a href="#finality-the-150-seat-committee">Finality: the 150-seat committee</a><a href="#inactivity-and-double-signing">Inactivity and double-signing</a><a href="#rewards">Rewards</a><a href="#post-quantum-keys">Post-quantum keys</a><a href="#emergency-fallback">Emergency fallback</a><a href="#tests-before-release">Tests before release</a><a href="#why-not-the-stellar-consensus-protocol">Why not the Stellar Consensus Protocol?</a><a href="#credits">Credits</a></aside></div></body></html>

@@ -1,0 +1,50 @@
+# Silt
+
+> Silt is a universal incentive layer: a blockchain where anyone can create a subnet that pays people for a kind of work in its own token (alpha). SILT is the native token. It pays for chain security and is the quote currency for every alpha. Mainnet is a live CPU proof-of-work chain until block 400,000. From block 400,001, Silt v2 (a fork of Bittensor's Subtensor) runs with open 10-SILT seats and a 150-seat finality committee.
+
+Facts as of December 8, 2026. Heights are fixed. Dates are estimates at 3 seconds per block.
+
+## Key facts
+
+- Mainnet launch: December 4, 2026, with zero SILT. No presale, no founder allocation.
+- How to get SILT now: mine it. Mining is the only source of new SILT until block 400,000.
+- Current release: v46, tag silt-mainnet-v46-linux, runtime silt-pq spec 46, Linux x86-64 and ARM64 (Mac and Windows through Docker).
+- Genesis hash: 0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
+- Release manifest SHA-256: 4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
+- Release key fingerprint: f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
+- Block 300,000 (around December 15, 2026): the v46 rules switch on. Older nodes stop following the chain.
+- Block 400,000 (around December 19, 2026): the last mined block. About 100,000 SILT mined in total (400,000 x 0.25).
+- Block 400,001: Silt v2 begins. Mining never resumes.
+- v47: the safety release for the current chain. It keeps the handoff safe if Silt v2 is not ready by block 400,001.
+- SILT: 21,000,000 cap, 9 decimals, 0.25 SILT per block, halving every 42,000,000 blocks by block height.
+- Mining reward maturity: 100 blocks. Checkpoints: blocks 61,233, 80,000 and 82,000.
+- Silt v2 seats: bond 10 SILT permanently for one seat, one per account, no cap on seats, about 1 hour of probation, eligible seats grow at most 10% per hour.
+- Silt v2 finality: a committee of 150 seats drawn at random every epoch (about 1 hour). 101 of 150 votes finalize, GRANDPA-style. Block production continues if finality stalls.
+- Silt v2 rewards: each epoch's subsidy plus all fees, split equally among active seats. Double-signing burns the 10 SILT bond.
+- Silt v2 keys: ML-DSA-65 (FIPS 204) for accounts and consensus. No EVM.
+- Subnets: permanent (never removed, unlimited). Registration burns SILT: 1 SILT first, doubling per registration, decaying back to 1.
+- Alpha: one per subnet, 21,000,000 cap, own halving schedule from registration. Held free or staked (staked by default). Default split: 41% miners, 41% validators, 18% owner.
+- Trading: no liquidity pools. One order book per alpha against SILT, modelled on Stellar's SDEX. Partial fills. No trading fee.
+- Fees: in SILT, or by selling alpha into funded bids if the account holds no SILT.
+- Status of Silt v2: in development, not yet public. The strip, no-pools order book and permanent subnets are done and tested locally. The seat consensus is specified and in development. The migration and clients are still to do.
+
+## Pages
+
+- [Mine SILT on mainnet](https://siltnetwork.org/docs/join.html): verify v46, create a payout address, sync, mine, check rewards. Includes Docker and systemd.
+- [The plan](https://siltnetwork.org/docs/roadmap.html): timeline from mining to Silt v2, v47, and why mining ends.
+- [How Silt works](https://siltnetwork.org/docs/network.html): subnets, alpha, order books, fees and accounts, with reasons.
+- [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html): seats, probation, block production, the 150-seat committee, rewards, slashing, emergency fallback, with reasons.
+- [SILT supply and rewards](https://siltnetwork.org/docs/tokenomics.html): issuance, halvings, burns, seat rewards and alpha.
+- [Run a node](https://siltnetwork.org/docs/launch.html): v46 operators, upgrades, checkpoints and backups.
+- [Litepaper](https://siltnetwork.org/docs/litepaper.html): why Silt exists and why it uses order books instead of pools.
+
+## Sources
+
+- Releases: https://github.com/project-silt/silt/releases
+- Source: https://github.com/project-silt/silt
+- Explorer: https://siltapp.io/#explorer
+- Public RPC: https://rpc.siltnetwork.org/ and wss://rpc.siltnetwork.org/ws
+
+## Credits
+
+Bittensor and Subtensor (Opentensor Foundation, Apache-2.0); Stellar (order book design, no code copied); Parity Technologies (Substrate, Aura, GRANDPA).

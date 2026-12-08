@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Join Silt mainnet · Silt Docs</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mine SILT on mainnet · Silt Docs</title>
 <link rel="icon" href="silt.svg" type="image/svg+xml"><script src="theme.js?v=3"></script><link rel="stylesheet" href="docs.css?v=5"><script defer src="search-index.js"></script><script defer src="docs.js?v=2"></script></head><body>
 <a class="skip" href="#main">Skip to content</a><header><a class="brand" href="https://siltnetwork.org/" aria-label="Silt homepage"><img src="silt.svg" width="33" height="33" alt="">Silt</a><span class="brand-sub">Documentation</span>
 <div class="search"><label for="search" class="sr">Search documentation</label><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="results"><kbd>/</kbd><span id="search-status" class="sr" role="status"></span><div id="results" hidden></div></div>
@@ -19,124 +19,166 @@
   </label>
 </fieldset>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button></header>
-<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Join mainnet</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT tokenomics</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Nodes &amp; mainnet launch</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>Join Silt mainnet</div><article><h1 id="join-silt-mainnet">Join Silt mainnet</h1>
-<p>Silt mainnet opened for proof-of-work mining on December 4, 2026. Anyone can follow its blocks and look up a public receiving address in Siltapp. To sync or mine, the signed v2 release includes a Linux ARM64 Docker node and command-line wallet. It runs on Linux ARM64 and on Apple Silicon through Docker Desktop. <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">Explore mainnet blocks</a> · <a href="https://siltapp.io/#accounts" target="_blank" rel="noopener" aria-description="Opens in a new tab">Look up an account</a> · <a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v2-pq-linux-arm64" target="_blank" rel="noopener" aria-description="Opens in a new tab">Download the signed node</a></p>
-<h2 id="network-details">Network details</h2>
+<div class="layout"><nav id="nav" aria-label="Documentation"><a href="index.html" class="home-nav">Documentation home</a><a class="nav-litepaper" href="litepaper.html">Litepaper</a><p class="nav-group">Start here</p><a href="join.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 12h13m-5-5 5 5-5 5 M17 4h4v16h-4"/></svg>Mine SILT</a><a href="roadmap.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4v16 M4 5h12l-2 3 2 3H4 M8 20h12"/></svg>The plan</a><a href="network.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>How Silt works</a><a href="silt-consensus.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 18h5l5-5h8 M3 13h5l5-5h8 M3 8h5l5-5h8"/></svg>Silt v2 consensus</a><a href="tokenomics.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h5v5h6v4h7 M3 19h18"/></svg>SILT supply</a><a href="launch.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 16l6-6 4 4 6-9 M15 5h5v5"/></svg>Run a node</a><p class="nav-group">Use Silt</p><a href="siltcli.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h18v14H3z M6 9l3 3-3 3 M12 15h5"/></svg>siltcli</a><a href="browser-wallet.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 6h15v4 M3 8h17v12H3z M15 12h6v4h-6z"/></svg>Browser wallet</a><a href="alpha-markets.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M5 5v14 M3 10h4v5H3z M12 3v18 M10 7h4v5h-4z M19 6v13 M17 11h4v4h-4z"/></svg>Alpha Market</a><p class="nav-group">Build a subnet</p><a href="subnet-guide.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 15h5v5H3z M16 15h5v5h-5z M9 3h6v5H9z M12 8v3H5.5v4 M12 11h6.5v4"/></svg>Subnet participants</a><a href="bittensor-pilot.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M3 5h7v6H3z M14 14h7v6h-7z M7 11v6h7 M11 14l3 3-3 3"/></svg>Bring a Bittensor subnet</a><a href="developers.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>RPC &amp; extrinsics</a><p class="nav-group">Protocol</p><a href="review.html" ><svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M4 4h15v16H4z M7 9l2 2 4-5 M7 16h8"/></svg>Audit &amp; readiness</a></nav><main id="main" tabindex="-1"><div class="crumb"><a href="https://siltnetwork.org/">Silt homepage</a><span aria-hidden="true">/</span><a href="index.html">Docs</a><span aria-hidden="true">/</span>Mine SILT on mainnet</div><article><h1 id="mine-silt-on-mainnet">Mine SILT on mainnet</h1>
+<p>Silt mainnet has been live since December 4, 2026. It is a CPU proof-of-work chain, and anyone can mine. You need a Linux computer (x86-64 or ARM64), or Docker on a Mac or Windows PC, and the signed <strong>v46</strong> release. There was no presale and there is no founder allocation. Until block 400,000, mining is the only way new SILT is created. <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">Live explorer</a> · <a href="https://github.com/project-silt/silt/releases/tag/silt-mainnet-v46-linux" target="_blank" rel="noopener" aria-description="Opens in a new tab">Download v46</a></p>
+<p><strong>Install v46 before block 300,000 (around December 15, 2026).</strong> At block 300,000 the chain switches to the v46 rules, and nodes on older releases stop following it. If you already mine, keep your payout address and database and switch to v46. See <a href="#upgrade-an-existing-node">Upgrade an existing node</a>.</p>
+<h2 id="key-facts">Key facts</h2>
 <table>
 <thead>
 <tr>
-<th>Setting</th>
-<th>Mainnet</th>
+<th>Item</th>
+<th>Value</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Genesis block hash</td>
+<td>Release</td>
+<td>v46, tag <code>silt-mainnet-v46-linux</code>, runtime <code>silt-pq</code> spec 46</td>
+</tr>
+<tr>
+<td>Platforms</td>
+<td>Linux x86-64 and Linux ARM64 (native programs). Mac and Windows through Docker.</td>
+</tr>
+<tr>
+<td>Genesis hash</td>
 <td><code>0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b</code></td>
 </tr>
 <tr>
-<td>Scheduled public release</td>
-<td>December 4, 2026 at 19:50 UTC (1:50 p.m. Chicago time)</td>
+<td>Release manifest SHA-256</td>
+<td><code>4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2</code></td>
 </tr>
 <tr>
-<td>Earliest mining time</td>
-<td>December 4, 2026 at 19:30 UTC</td>
+<td>Release key fingerprint</td>
+<td><code>f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f</code></td>
 </tr>
 <tr>
-<td>Wallet HTTPS RPC</td>
-<td><code>https://rpc.siltnetwork.org/</code></td>
+<td>Block reward</td>
+<td>0.25 SILT per mined block, spendable after 100 more blocks</td>
 </tr>
 <tr>
-<td>Explorer WebSocket</td>
-<td><code>wss://rpc.siltnetwork.org/ws</code></td>
+<td>Block target</td>
+<td>3 seconds on average</td>
 </tr>
 <tr>
-<td>Founding bootnode</td>
-<td><code>/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J</code></td>
+<td>Last mined block</td>
+<td>400,000. Mining stops there permanently.</td>
 </tr>
 <tr>
-<td>Archive observer bootnode</td>
-<td><code>/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT</code></td>
+<td>Peer port</td>
+<td>TCP 30333. Outbound access is enough to mine.</td>
+</tr>
+<tr>
+<td>Local RPC</td>
+<td><code>http://127.0.0.1:9944</code></td>
+</tr>
+<tr>
+<td>Public RPC</td>
+<td><code>https://rpc.siltnetwork.org/</code> and <code>wss://rpc.siltnetwork.org/ws</code></td>
+</tr>
+<tr>
+<td>Bootnodes (built into the release)</td>
+<td><code>/dns4/boot.siltnetwork.org/tcp/30333/p2p/QmWao7WASL63Z55Bq6L5mW9tMKPRsH2eqH6g2s6kMLQH6J</code> and <code>/ip4/137.184.226.45/tcp/30334/p2p/QmXbeofBrb87FKdTiBygpMG8iFkh8epYLcrFfVmcFTYLVT</code></td>
 </tr>
 </tbody>
 </table>
-<p>Polkadot.js Apps can also inspect a block, its extrinsics and events through the public WebSocket. <a href="https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.siltnetwork.org%2Fws#/explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">Open the Polkadot.js explorer</a></p>
-<p>Mining starts with a subsidy of <strong>0.25 SILT</strong> per accepted block. A miner can spend a block reward after <strong>100 additional blocks</strong>. The founder initially holds all three upgrade steward accounts. Two steward approvals are required for a runtime upgrade. The genesis allocates zero SILT. <a href="tokenomics.html">Issuance and handoff</a></p>
-<p>Block zero includes a founding inscription. Its text is preserved in <code>genesis-report.json</code> and can be read from an archival node with the storage key recorded there. The passage was sourced from <a href="https://x.com/erick_miller/status/2128402722705813755" target="_blank" rel="noopener" aria-description="Opens in a new tab">a post by @erick_miller</a>.</p>
-<h2 id="download-and-verify">Download and verify</h2>
-<p>On an Apple Silicon Mac, the standalone CLI can create an account offline or check your balance through the public mainnet endpoint. Follow the CLI guide to verify and install the signed wheel. <a href="siltcli.html#install-and-create-an-account">Install siltcli on Apple Silicon</a></p>
-<p>To sync a node or mine, use Docker, Node.js 26 with ML-DSA-65 support, Python 3.12 or later, <code>curl</code> and <code>jq</code>. From a trusted channel, confirm the full release-key fingerprint and the genesis hash with an operator you know. Keep the fingerprint for future releases.</p>
-<pre><code class="language-text">f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A Linux machine (x86-64 or ARM64) with Python 3.9 or later, <code>curl</code> and <code>tar</code>. On a Mac or Windows PC, install Docker Desktop and follow <a href="#mine-with-docker-mac-or-windows">Mine with Docker</a>.</li>
+<li>OpenSSL 3.5 or later to check the release signature. It is the first OpenSSL version that supports ML-DSA-65, the post-quantum signature Silt uses. Debian 13 includes it. On an older system, run the check inside a <code>debian:trixie-slim</code> container.</li>
+<li>Disk space for a full copy of the chain's history. It keeps growing as the chain does.</li>
+<li>One CPU core per node. A node mines on one thread. More hashing power gives a better chance of winning each block.</li>
+</ul>
+<h2 id="step-1-download-and-verify-the-release">Step 1: download and verify the release</h2>
+<p>Work in a new, empty folder. These commands download the four release files and the verification script from the exact v46 source commit. They then check the release signature twice: before and after unpacking.</p>
+<pre><code class="language-sh">mkdir -p ~/silt/release &amp;&amp; cd ~/silt/release
+R=https://github.com/project-silt/silt/releases/download/silt-mainnet-v46-linux
+for f in release.json release.sig release-public.pem operator.tar.gz; do curl -fLO &quot;$R/$f&quot;; done
+curl -fL --create-dirs -o packages/mainnet/sign-scp-release.py \
+  https://raw.githubusercontent.com/project-silt/silt/36a10339f2d50b22ee6be32064044894ca36cdeb/packages/mainnet/sign-scp-release.py
+M=4c893ca956022d939d4ddddd73a7a975bf031eda32567c76bfd966f0dc420fe2
+python3 packages/mainnet/sign-scp-release.py verify-archive &quot;$M&quot; --bundle &quot;$PWD&quot;
+tar -xzf operator.tar.gz
+python3 packages/mainnet/sign-scp-release.py verify &quot;$M&quot; --bundle &quot;$PWD&quot;
 </code></pre>
-<p>Start in an empty directory that you own. Run the commands in order in one terminal. The verifier below is pinned to the reviewed source commit. If you already have an authenticated copy, use it.</p>
-<pre><code class="language-sh">RELEASE=silt-mainnet-v2-pq-linux-arm64
-GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
-PIN=f0dc3f1501c613848a95a58f9f47e10e823f700362b638d9bd172ce37bac690f
-curl -fLO &quot;https://github.com/project-silt/silt/releases/download/$RELEASE/$RELEASE.tar.gz&quot;
-python3 -m tarfile --filter data -e &quot;$RELEASE.tar.gz&quot; .
-curl -fLo release-verifier.mjs https://raw.githubusercontent.com/project-silt/silt/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/packages/silt-testnet/release_manifest.mjs
-node release-verifier.mjs verify --mainnet-genesis \
-  --bundle downloads/artifacts --manifest downloads/release.json \
-  --signature downloads/release.sig --public-key downloads/release-public.pem \
-  --pin &quot;$PIN&quot; --release &quot;$RELEASE&quot; --expected-genesis &quot;$GENESIS&quot;
+<p>Both checks must end with <code>SIGNATURE VERIFIED</code>. Keep the script in <code>packages/mainnet/</code> as shown, because it looks for its default paths relative to that folder. The release key fingerprint above is built into the script. Before you rely on it, compare it with a copy from someone you trust.</p>
+<p>If your OpenSSL is older than 3.5, run the same commands (from <code>R=</code> on) inside a container started from <code>~/silt/release</code> with <code>docker run --rm -it -v &quot;$PWD:/r&quot; -w /r debian:trixie-slim bash</code>. First run <code>apt-get update &amp;&amp; apt-get install -y curl python3 openssl ca-certificates</code>.</p>
+<p><strong>Why verify?</strong> The node program decides which chain you follow and where your rewards go. A tampered download could mine for someone else or follow a fake chain. The signature proves the files came from the Silt release key. The manifest hash proves they are exactly the files that were reviewed.</p>
+<h2 id="step-2-get-a-payout-address">Step 2: get a payout address</h2>
+<p>Your rewards go to a Silt address. If you already have one from Silt Wallet, siltcli or an earlier miner, use it and skip this step. Mining needs only the public address. The private key never has to be on the mining machine.</p>
+<p>To make a new encrypted key with the tool included in the release:</p>
+<pre><code class="language-sh">mkdir -p -m 700 ~/silt/keys
+python3 -c 'import getpass, json; print(json.dumps({&quot;password&quot;: getpass.getpass(&quot;New wallet password: &quot;)}))' \
+  | artifacts/bin/silt-wallet keygen-encrypted ~/silt/keys/miner.key
+artifacts/bin/silt-wallet address ~/silt/keys/miner.key
 </code></pre>
-<p>Look for <code>Verified silt-mainnet-v2-pq-linux-arm64</code> and the block-zero hash above before loading the node. For the browser wallet alone, download the latest signed Silt Wallet ZIP. Follow its signature and checksum instructions, extract it, then select the folder containing <code>manifest.json</code> under <strong>Load unpacked</strong> in Chrome. <a href="https://github.com/project-silt/wallet/releases/latest" target="_blank" rel="noopener" aria-description="Opens in a new tab">Silt Wallet releases</a> · <a href="browser-wallet.html">Wallet setup and backups</a></p>
-<h2 id="sync-an-observer">Sync an observer</h2>
-<p>During mining, start an observer to check that your machine can join the public network. The signed release supports syncing and mining now. Joining the planned SCP phase will require compatible node software and the initial validator trust configuration. <a href="tokenomics.html#what-triggers-the-switch">Planned handoff</a></p>
-<p>The signed chain specification supplies two bootnodes. On first start your node creates an ML-DSA-65 peer identity. Node connections require TLS 1.3 with X25519MLKEM768. Peer discovery runs over those connections automatically. Either one can supply the chain history. If the founding node is offline, you can still sync from the archive observer. During proof of work, new blocks require an active miner.</p>
-<pre><code class="language-sh">docker image load --input downloads/artifacts/operator.tar
-SILT_IMAGE=$(jq -er .operatorImageId downloads/artifacts/genesis-report.json)
-docker image inspect &quot;$SILT_IMAGE&quot; --format '{{.Id}}'
-ARTIFACTS=&quot;$PWD/downloads/artifacts&quot;
-SILT_DATA=&quot;$HOME/silt-mainnet-participant&quot;
-umask 077
-mkdir -p &quot;$SILT_DATA/node&quot; &quot;$SILT_DATA/wallet&quot;
-start_silt_peer() {
-  docker run -d --name silt-peer --restart unless-stopped --stop-timeout 45 \
-    --user &quot;$(id -u):$(id -g)&quot; -e HOME=/state \
-    --mount &quot;type=bind,src=$SILT_DATA/node,dst=/state&quot; \
-    --mount &quot;type=bind,src=$ARTIFACTS,dst=/release,readonly&quot; \
-    &quot;$SILT_IMAGE&quot; silt-sdk-node \
-    --chain /release/silt-mainnet.raw.json --base-path /state \
-    --database paritydb --sync full --state-pruning archive --blocks-pruning archive \
-    --no-mdns --no-telemetry --rpc-methods safe &quot;$@&quot;
-}
-start_silt_peer
+<p>The last command prints your address, which starts with <code>5</code>. Check that you remember the password:</p>
+<pre><code class="language-sh">python3 -c 'import getpass, json; print(json.dumps({&quot;password&quot;: getpass.getpass(&quot;Wallet password: &quot;)}))' \
+  | artifacts/bin/silt-wallet verify-backup ~/silt/keys/miner.key
 </code></pre>
-<p>Check your local node. Its block-zero hash must match the network hash, and it should have at least one peer. Wait for <code>isSyncing</code> to turn false and compare its height with the public explorer. If the peer count stays at zero, check outbound TCP access to the founding peer on port 30333 or the archive observer on port 30334.</p>
-<pre><code class="language-sh">rpc() {
-  docker exec silt-peer python3 -c '
-import json, sys, urllib.request
-body = json.dumps(dict(jsonrpc=&quot;2.0&quot;, id=1, method=sys.argv[1], params=json.loads(sys.argv[2])))
-request = urllib.request.Request(&quot;http://127.0.0.1:9944&quot;, data=body.encode(), headers={&quot;Content-Type&quot;: &quot;application/json&quot;})
-print(json.dumps(json.load(urllib.request.urlopen(request, timeout=10))[&quot;result&quot;]))' &quot;$1&quot; &quot;$2&quot; | jq -er .
-}
-rpc chain_getBlockHash '[0]'
-rpc system_health '[]'
-rpc chain_getHeader '[]'
+<p>Copy <code>~/silt/keys/miner.key</code> to offline storage. Anyone with the file and the password can spend your SILT. Without both, nobody can, including the Silt team. Silt keys use ML-DSA-65, a post-quantum signature, so a Bittensor or Polkadot key won't work here. <a href="siltcli.html">Use siltcli instead</a> · <a href="browser-wallet.html">Use the browser wallet instead</a></p>
+<h2 id="step-3-sync-the-chain">Step 3: sync the chain</h2>
+<p>Start the node without mining first. It catches up with the network before it spends any effort on blocks.</p>
+<pre><code class="language-sh">cd ~/silt/release
+python3 artifacts/run-scp-node.py --base-path ~/silt/node --state ~/silt/state
 </code></pre>
-<h2 id="mine-to-your-own-wallet">Mine to your own wallet</h2>
-<p>You can supply an existing Silt receiving address. To create a new encrypted wallet in a private directory on your machine, run the following command. Back up the complete <code>wallet/accounts/miner</code> directory and check that its encrypted backup opens with your saved password. <a href="siltcli.html">Wallet recovery</a></p>
-<pre><code class="language-sh">docker run --rm -it --network none --user &quot;$(id -u):$(id -g)&quot; \
-  --mount &quot;type=bind,src=$SILT_DATA/wallet,dst=/wallet&quot; &quot;$SILT_IMAGE&quot; \
-  siltcli --home /wallet --account miner wallet create
+<p>The node finds peers through the bootnodes built into the release and prints <code>Syncing … target=#…</code> lines. Check it from a second terminal:</p>
+<pre><code class="language-sh">python3 - &lt;&lt;'EOF'
+import json, urllib.request
+def rpc(method, params=[]):
+    body = json.dumps({&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;method&quot;: method, &quot;params&quot;: params}).encode()
+    req = urllib.request.Request(&quot;http://127.0.0.1:9944&quot;, body, {&quot;Content-Type&quot;: &quot;application/json&quot;})
+    return json.load(urllib.request.urlopen(req, timeout=10))[&quot;result&quot;]
+print(&quot;genesis:&quot;, rpc(&quot;chain_getBlockHash&quot;, [0]))
+print(&quot;health: &quot;, rpc(&quot;system_health&quot;))
+print(&quot;sync:   &quot;, rpc(&quot;system_syncState&quot;))
+EOF
 </code></pre>
-<p>If you created the wallet above, read its public address into <code>PAYOUT</code>. For an existing wallet, set <code>PAYOUT</code> to its full Silt receiving address instead.</p>
-<pre><code class="language-sh">PAYOUT=$(docker run --rm --network none --user &quot;$(id -u):$(id -g)&quot; \
-  --mount &quot;type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly&quot; &quot;$SILT_IMAGE&quot; \
-  siltcli --home /wallet --account miner --json wallet show | jq -er .address)
-echo &quot;$PAYOUT&quot;
+<p>The genesis must be <code>0x3ba972a4…ac3b0b</code>, and <code>peers</code> should be at least 1. Wait until <code>isSyncing</code> is <code>false</code> and <code>currentBlock</code> matches the <a href="https://siltapp.io/#explorer" target="_blank" rel="noopener" aria-description="Opens in a new tab">explorer</a>. A new node usually syncs a few hundred blocks per second. If <code>peers</code> stays at 0, allow outbound TCP to ports 30333 and 30334.</p>
+<h2 id="step-4-start-mining">Step 4: start mining</h2>
+<p>Stop the node with Ctrl-C, then start it again with the same folders and your address:</p>
+<pre><code class="language-sh">PAYOUT=5...your address...
+python3 artifacts/run-scp-node.py --base-path ~/silt/node --state ~/silt/state --mine-to &quot;$PAYOUT&quot;
 </code></pre>
-<p>Compare that address with the one you backed up. Stop the observer and reopen the same database with mining enabled. The encrypted wallet stays outside the miner. The commands require a matching genesis and a connected, synchronized observer.</p>
-<pre><code class="language-sh">test -n &quot;$PAYOUT&quot; &amp;&amp; test &quot;$(rpc chain_getBlockHash '[0]')&quot; = &quot;$GENESIS&quot; &amp;&amp; \
-  rpc system_health '[]' | jq -e '.peers &gt; 0 and .isSyncing == false' &gt;/dev/null &amp;&amp; \
-  docker stop -t 45 silt-peer &amp;&amp; docker rm silt-peer &amp;&amp; start_silt_peer --mine-to &quot;$PAYOUT&quot;
+<p>The node now tries proofs of work continuously. It stops mining by itself after block 400,000. Use the same <code>--base-path</code> and <code>--state</code> folders each time you restart.</p>
+<p>To keep it running after you log out, use a service manager. Here is a systemd example. Replace <code>you</code> with your user name:</p>
+<pre><code class="language-ini"># /etc/systemd/system/silt-miner.service
+[Unit]
+Description=Silt miner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=you
+WorkingDirectory=/home/you/silt/release
+ExecStart=/usr/bin/python3 artifacts/run-scp-node.py --base-path /home/you/silt/node --state /home/you/silt/state --mine-to 5...your address...
+Restart=on-failure
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
 </code></pre>
-<p>Use <code>docker logs --tail 20 silt-peer</code> to see recent activity. If you used the CLI wallet above, check your balance in a second terminal with the same variables set.</p>
-<pre><code class="language-sh">docker run --rm --network container:silt-peer --user &quot;$(id -u):$(id -g)&quot; \
-  --mount &quot;type=bind,src=$SILT_DATA/wallet,dst=/wallet,readonly&quot; &quot;$SILT_IMAGE&quot; \
-  siltcli --home /wallet --account miner --genesis &quot;$GENESIS&quot; status
+<p>Then run <code>sudo systemctl enable --now silt-miner</code>, and <code>journalctl -u silt-miner -f</code> to watch it.</p>
+<h2 id="step-5-check-your-rewards">Step 5: check your rewards</h2>
+<p>Paste your address into <strong>Accounts</strong> on Siltapp. It shows each block you mined, the 0.25 SILT reward and the height at which it unlocks. A reward becomes spendable 100 blocks after the block that earned it. <a href="https://siltapp.io/#accounts" target="_blank" rel="noopener" aria-description="Opens in a new tab">Siltapp accounts</a></p>
+<p><strong>Why the 100-block wait?</strong> Two miners sometimes find a block at nearly the same moment. The network keeps one and drops the other. The wait means a reward becomes spendable only once its block is safely buried. v46 also has fixed checkpoints at blocks 61,233, 80,000 and 82,000, so the history before them can never be replaced.</p>
+<h2 id="mine-with-docker-mac-or-windows">Mine with Docker (Mac or Windows)</h2>
+<p>The release contains Linux programs. On a Mac (Apple Silicon or Intel) or a Windows PC, run them in a Linux container. Do Step 1 first, using the container command in that step if you need it, and keep the unpacked <code>~/silt/release</code> folder. To create a payout address, open a shell from that folder:</p>
+<pre><code class="language-sh">docker run --rm -it -v &quot;$PWD:/silt:ro&quot; -v &quot;$HOME/silt/keys:/keys&quot; -w /silt python:3.12-slim bash
 </code></pre>
-<p>To check a payout in a browser, paste the miner’s public receiving address into <strong>Accounts</strong> in Siltapp. Its history shows the mined block, the credited amount and the unlock height. The first block earned 0.25 SILT, which became spendable at block 101. Before a checkpoint is finalized, the mining history can change. <a href="https://siltapp.io/#accounts" target="_blank" rel="noopener" aria-description="Opens in a new tab">Account history</a> · <a href="https://siltapp.io/#explorer/1" target="_blank" rel="noopener" aria-description="Opens in a new tab">The first mined block</a></p>
-<p><strong>After mining.</strong> Under the planned upgrade, block 400,000 is the final mined block and 400,001 is the first SCP block, regardless of validator count. A single configured validator can finalize alone. If the network loses quorum, the chain waits. Anyone would be able to bond 10 SILT permanently and run a node for an equal share of each block’s subsidy when their participation is verified. The founding node and CLI still implement the earlier NPoS election. <a href="tokenomics.html#how-votes-and-block-rewards-work">SCP rewards and participation</a></p>
-</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#network-details">Network details</a><a href="#download-and-verify">Download and verify</a><a href="#sync-an-observer">Sync an observer</a><a href="#mine-to-your-own-wallet">Mine to your own wallet</a></aside></div></body></html>
+<p>Inside it, run the Step 2 commands with <code>/keys/miner.key</code> in place of <code>~/silt/keys/miner.key</code>, then type <code>exit</code>. The key file stays in <code>~/silt/keys</code> on your computer.</p>
+<p>Then start the miner. Its database lives in a Docker volume called <code>silt-data</code>.</p>
+<pre><code class="language-sh">PAYOUT=5...your address...
+docker run -d --name silt-miner --restart unless-stopped --stop-timeout 60 \
+  -v &quot;$PWD:/silt:ro&quot; -v silt-data:/data python:3.12-slim \
+  python3 /silt/artifacts/run-scp-node.py --base-path /data/node --state /data/state --mine-to &quot;$PAYOUT&quot;
+docker logs -f silt-miner
+</code></pre>
+<p>The container doesn't need any published ports to mine. To sync before mining, start it once without <code>--mine-to</code> and wait until the logs show it has caught up. Then run <code>docker rm -f silt-miner</code> and start it again with <code>--mine-to</code>. The volume keeps the database.</p>
+<h2 id="upgrade-an-existing-node">Upgrade an existing node</h2>
+<p>If you mined on an earlier release, stop that node cleanly and keep its database. Verify v46 as in Step 1. Then start v46 with the <strong>same</strong> database folder and the <strong>same</strong> payout address:</p>
+<pre><code class="language-sh">python3 artifacts/run-scp-node.py --base-path &quot;$YOUR_EXISTING_DB&quot; --state ~/silt/state --mine-to &quot;$YOUR_ADDRESS&quot;
+</code></pre>
+<p>Your address and balance stay the same. If you only use a wallet, you don't need to do anything.</p>
+<h2 id="after-mining-ends">After mining ends</h2>
+<p>Block 400,000 is the last mined block. From block 400,001, Silt v2 takes over: bonded seats produce and finalize blocks instead of miners. Anyone with 10 SILT can take a seat and share the block rewards. Mined SILT carries over unchanged. <a href="roadmap.html">The plan</a> · <a href="silt-consensus.html">How Silt v2 consensus works</a></p>
+</article><footer><a href="notices.html">Licenses and notices</a></footer></main><aside class="toc"><p>On this page</p><a href="#key-facts">Key facts</a><a href="#what-you-need">What you need</a><a href="#step-1-download-and-verify-the-release">Step 1: download and verify the release</a><a href="#step-2-get-a-payout-address">Step 2: get a payout address</a><a href="#step-3-sync-the-chain">Step 3: sync the chain</a><a href="#step-4-start-mining">Step 4: start mining</a><a href="#step-5-check-your-rewards">Step 5: check your rewards</a><a href="#mine-with-docker-mac-or-windows">Mine with Docker (Mac or Windows)</a><a href="#upgrade-an-existing-node">Upgrade an existing node</a><a href="#after-mining-ends">After mining ends</a></aside></div></body></html>

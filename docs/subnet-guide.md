@@ -1,6 +1,8 @@
 # Subnet participation and rewards
 
-Mainnet is open for mining. Subnet registration hasn’t launched on mainnet yet. To follow this guide, start a local Silt network on your computer and use test funds. [Set up a local network with Docker](../packages/silt-testnet/PERSONAL-LOCALNET.md)
+Mainnet is open for mining. Subnet registration opens with Silt v2 at block 400,001. To follow this guide now, start a local Silt network on your computer and use test funds. [Set up a local network with Docker](../packages/silt-testnet/PERSONAL-LOCALNET.md)
+
+**Practice network.** This guide runs on a local network using Silt's founding software, which is what you can run today. Silt v2, the mainnet software from block 400,001, keeps the same ideas (subnets, alpha, staking and an order book per alpha) but differs in some details. Pools never existed on Silt, registration burns SILT, subnets are permanent, and seats replace validator elections. [How Silt v2 works](network.md)
 
 A subnet defines a task and pays people to do it in its own token, called alpha. A research group could ask miners to predict a result on held-out data and ask validators to compare their predictions with measurements. The group writes the miner software, grading rule and work protocol. Silt records registrations, scores and alpha balances and settles rewards under the chosen rules. Participants share the chain's security.
 
@@ -12,7 +14,7 @@ For a team that already runs a Bittensor subnet, start with one existing job and
 | Subnet miner | Performs the task and sends results by the subnet's work protocol | Miner incentives in that subnet's alpha |
 | Subnet validator | Evaluates miners and signs eligible weight updates | A share of validator dividends in that subnet's alpha |
 | Subnet staker | Delegates already-held alpha to a subnet validator | A share of that validator's dividends after commission |
-| Chain miner or chain validator | Mines PoW blocks during launch. Under the planned SCP upgrade, runs a node with a permanent 10 SILT bond per reward account. | The winning miner earns SILT. Under SCP, accounts with verified participation share each block’s subsidy equally. |
+| Chain miner or seat | Mines blocks until block 400,000. From block 400,001, runs a node with a permanent 10 SILT seat bond. | The winning miner earns SILT. In Silt v2, active seats share each epoch's subsidy and fees equally. |
 
 The same person can hold several roles. Running a chain node alone does not perform subnet work. Each subnet publishes how a miner obtains assignments, submits answers and finds the software its validators use.
 
@@ -32,7 +34,7 @@ Grades are public by default. The owner of an editable subnet can enable **commi
 
 ## Start an epoch subnet
 
-During proof-of-work mining you can prepare your task and grading rules. On a local chain running the founding release, registration opens after the first finalized NPoS block. [Network launch](launch.md)
+During mining you can prepare your task and grading rules. On a local chain running the founding software, registration opens after the first finalized block. On mainnet it opens with Silt v2. [The plan](roadmap.md)
 
 The owner chooses an unused alpha ticker, and the chain assigns the subnet its next permanent number, called a **netuid**. Run `./siltcli subnets list` to see the number and ticker together. Teams moving from Bittensor receive their Silt number at registration.
 
