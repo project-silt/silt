@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Start a 6-node Silt network in Docker: containers silt-p3-n1 … silt-p3-n6 on network
+# silt-p3, each holding 4 seats (//Node{i}-Seat{j}). Only containers and networks named
+# silt-p3* are ever created or removed by these scripts.
+#
+# Usage: up.sh [chain] [extra node args...]
+#   chain: silt-local-fast (default) or silt-local-long
+# Env: NODES="1 2 3 4 5 6" (which nodes to start), SEATS_<i>="Node1-Seat1 …" (override a
+#      node's seats), EXTRA_<i>="--flag" (extra args for one node), MEM=1g, CPUS=1,
+#      PERSIST=1 (keep each node's database and vote journal in the Docker volume
+#      silt-p3-data-n<i> across restarts, as a real node does; default: a restart starts
+#      from an empty database, the harder case).
+set -euo pipefail
+cd "$(dirname "$0")"
+CHAIN="${1:-silt-local-fast}"; shift || true
+IMAGE="${IMAGE:-silt-subtensor-toolchain:1.89}"
+NODES="${NODES:-1 2 3 4 5 6}"
+MEM="${MEM:-1g}"; CPUS="${CPUS:-1}"
+BIN=/target/release/node-subtensor
+STATE="$PWD/state"
+mkdir -p "$STATE"
+
+docker network inspect silt-p3 >/dev/null 2>&1 || docker network create silt-p3 >/dev/null
+
+# Raw chain spec, built once per chain.
+if [ ! -s "$STATE/$CHAIN.json" ]; then
+  docker run --rm -v silt-subtensor-target:/target:ro "$IMAGE" \
+    $BIN build-spec --chain "$CHAIN" --raw --disable-default-bootnode 2>/dev/null > "$STATE/$CHAIN.json"
+fi
+
+# Fixed node keys so peer ids are stable: node i uses 32 bytes of 0x0i.
+node_key() { printf '%064x' "$1"; }
+peer_id() {
+  docker run --rm -v silt-subtensor-target:/target:ro "$IMAGE" sh -c \
+    "printf '$(node_key "$1")' > /tmp/k && $BIN key inspect-node-key --file /tmp/k"
+}
+BOOT_ID="$(cat "$STATE/peer-1" 2>/dev/null || true)"
+if [ -z "$BOOT_ID" ]; then BOOT_ID="$(peer_id 1)"; echo "$BOOT_ID" > "$STATE/peer-1"; fi
+
+for i in $NODES; do
+  name="silt-p3-n$i"
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  seats_var="SEATS_$i"; extra_var="EXTRA_$i"
+  seats="${!seats_var:-Node$i-Seat1 Node$i-Seat2 Node$i-Seat3 Node$i-Seat4}"
+  extra="${!extra_var:-}"
+  inserts=""
+  for s in $seats; do
+    inserts="$inserts $BIN seat-key insert-dev --seat-keystore-path /data/seat-keys --name $s >/dev/null &&"
+  done
+  docker run -d --name "$name" --network silt-p3 --hostname "$name" -m "$MEM" --cpus "$CPUS" \
+    -p "127.0.0.1:$((29940 + i)):9944" -p "127.0.0.1:$((29610 + i)):9615" \
+    -v silt-subtensor-target:/target:ro -v "$STATE:/state:ro" ${PERSIST:+-v "silt-p3-data-n$i:/data"} \
+    --entrypoint sh "$IMAGE" -c "mkdir -p /data && $inserts exec $BIN \
+      --chain /state/$CHAIN.json --base-path /data --validator --name n$i \
+      --node-key $(node_key "$i") --seat-keystore-path /data/seat-keys \
+      --bootnodes /dns4/silt-p3-n1/tcp/30333/p2p/$BOOT_ID \
+      --rpc-external --rpc-methods unsafe --rpc-cors all --prometheus-external \
+      --no-telemetry --sync full $extra $*" >/dev/null
+  echo "started $name (seats: $seats)"
+done

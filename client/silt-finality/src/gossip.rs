@@ -55,6 +55,8 @@ pub struct GossipValidator {
     /// Highest commit target accepted per set: a commit that finalizes nothing newer is
     /// dropped (not verified, not forwarded).
     best_commit: Mutex<(SetId, u32)>,
+    /// First round heard per set by this process (see the vote doppelganger rule).
+    first_vote_round: Mutex<HashMap<SetId, u64>>,
 }
 
 const NULL_TOPIC: H256 = H256::zero();
@@ -69,6 +71,7 @@ impl GossipValidator {
             last_catch_up_request: Mutex::new(None),
             inbound,
             best_commit: Mutex::new((0, 0)),
+            first_vote_round: Mutex::new(HashMap::new()),
         }
     }
 
@@ -202,12 +205,20 @@ impl<B: BlockT<Hash = H256>> Validator<B> for GossipValidator {
                 // is usually our own vote from before a restart that lost the journal, and
                 // it still counts. Only a vote that conflicts with one we did sign proves
                 // another live node runs the key.
+                //
+                // A vote from before our restart can only be for a round that was already
+                // under way when this process first heard the set; a later round (more
+                // than one past the first heard) began after we started, so an unsigned
+                // vote there comes from another live node.
+                let first = *self.first_vote_round.lock().entry(*set_id).or_insert(*round);
                 if self.own_seats.read().contains(id) {
                     use crate::journal::Recorded;
-                    if self.shared.journal.record(*set_id, *id, *round, message.phase(), message.target())
-                        == Recorded::Conflict
-                    {
-                        self.shared.doppelganger.seen_foreign(*id, "conflicting finality vote");
+                    match self.shared.journal.record(*set_id, *id, *round, message.phase(), message.target()) {
+                        Recorded::Conflict => self.shared.doppelganger.seen_foreign(*id, "conflicting finality vote"),
+                        Recorded::New if *round > first.saturating_add(1) => {
+                            self.shared.doppelganger.seen_foreign(*id, "finality vote")
+                        }
+                        _ => {}
                     }
                 }
                 ValidationResult::ProcessAndKeep(round_topic(*set_id, *round))
