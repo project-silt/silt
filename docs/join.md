@@ -149,11 +149,11 @@ From block 300,000, you can permanently bond 10 SILT for a **founding seat**. Un
 
 **Before you start:**
 
-- The [explorer](https://siltapp.io/#explorer) shows block 300,000 or later, and your v46 node (Step 3) is synced.
+- The [explorer](https://siltapp.io/#explorer) shows block 300,000 or later, and your v47 node (Step 3) is synced.
 - The account holds at least **10.0001 SILT spendable**: 10 SILT for the bond plus a 0.0001 SILT fee. Mining rewards count once they have matured (100 blocks).
 - **The bond is permanent.** The 10 SILT can never be withdrawn or moved, and each account can bond only once.
 
-These steps run siltcli from source next to your v46 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.
+These steps run siltcli from source next to your v47 node. They were tested on local copies of the chain running the real v46 and v47 runtimes. A packaged siltcli for macOS and Linux will follow.
 
 **1. Get siltcli** at the reviewed commit. It needs Python 3.9 or later and `git`.
 

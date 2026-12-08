@@ -27,7 +27,7 @@ From block 300,000, anyone can permanently bond 10 SILT on the current chain. Un
 
 **What you need:** 10.0001 SILT of spendable (matured) balance: 10 SILT for the bond plus a 0.0001 SILT fee. The bond can never be withdrawn.
 
-**How to bond:** once the chain passes block 300,000, run `siltcli --account miner participate` against your synced v46 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and `siltcli --account miner status` then shows `Seat bond  10 SILT, bonded at block …`. [Step-by-step bonding instructions](join.md#bond-a-founding-seat-from-block-300000)
+**How to bond:** once the chain passes block 300,000, run `siltcli --account miner participate` against your synced v47 node and type your wallet password yourself. siltcli shows the 10 SILT bond and fee before you confirm, and `siltcli --account miner status` then shows `Seat bond  10 SILT, bonded at block …`. [Step-by-step bonding instructions](join.md#bond-a-founding-seat-from-block-300000)
 
 ## At block 400,000: mining ends
 
