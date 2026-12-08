@@ -1,8 +1,10 @@
 [package]
-name = "subtensor-swap-interface"
+name = "silt-market-interface"
+description = "Silt: interfaces between pallet-subtensor (alpha ledger) and the native order book"
 publish = false
 version = "0.1.0"
 edition.workspace = true
+license = "Apache-2.0"
 
 [dependencies]
 codec = { workspace = true, features = ["derive"] }
@@ -10,7 +12,6 @@ frame-support.workspace = true
 scale-info.workspace = true
 substrate-fixed.workspace = true
 subtensor-runtime-common.workspace = true
-subtensor-macros.workspace = true
 
 [lints]
 workspace = true
