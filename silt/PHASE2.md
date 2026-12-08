@@ -1,6 +1,6 @@
 # Silt fork of Subtensor: phase 2 (no pools, native order book)
 
-Status: design spec. The implementation sections are filled in as the work lands.
+Status: implemented (2A and 2B). The sections below the spec record what was built.
 
 `silt/DESIGN.md` is binding and overrides both this spec and Subtensor's behaviour. If they
 conflict, DESIGN.md wins. This spec was revised on 2026-12-08 to follow it.
@@ -22,7 +22,8 @@ Stellar's ledger by the Stellar Development Foundation (stellar-core is Apache-2
 - Matching at the resting (maker) offer's price.
 - Price-time priority.
 - Rounding that favours the resting offer.
-- A per-call work limit that fails the operation instead of partially executing.
+- A per-call work limit. Stellar fails the operation at the limit; Silt fills partially instead
+  (section 4).
 - A refundable per-offer reserve.
 
 No Stellar code is copied: this is a reimplementation of the design in Rust/FRAME. See
@@ -314,6 +315,64 @@ sets `NetworkBurnDecayInterval`.
     and `set_min_collateral`.
   - The Transfer and SmallTransfer proxies allow `transfer_alpha`.
 
+## Implemented (2B)
+
+Phase 2B is section 4: the order-book pallet, wired into the runtime and node. The pallet's
+`README.md` (`pallets/orderbook/README.md`) is the reference for users and agents.
+
+### Crates
+
+- `pallets/orderbook` (`pallet-silt-orderbook`): the pallet.
+- `pallets/orderbook/runtime-api` (`silt-orderbook-runtime-api`): `OrderBookRuntimeApi`.
+- `pallets/orderbook/rpc` (`silt-orderbook-rpc`): the `orderbook_*` JSON-RPC methods.
+- `silt/NOTICE.md`: the Stellar SDEX design credit (the repo had no NOTICE file).
+
+### Calls
+
+| Index | Call |
+|---|---|
+| 0 | `place_offer(netuid, side, amount, price, stake_to, from_hotkey, on_limit)` |
+| 1 | `update_offer(offer_id, new_amount, new_price)` |
+| 2 | `cancel_offer(offer_id)` |
+
+### Runtime
+
+- `OrderBook: pallet_silt_orderbook = 34`. Its `HoldReason` (`OfferEscrow`, `OfferDeposit`)
+  joins `RuntimeHoldReason`.
+- Constants: `MaxCrossingsPerCall` 32, `MaxOffersPerAccount` 64, `MinOfferAmount` 1,000,000 rao
+  (0.001), `OfferDeposit` 10,000,000 rao (0.01 SILT).
+- pallet-subtensor's `PriceOracle` is now `OrderBook` (it was `()`).
+- `AlphaLedger = SubtensorModule`.
+- Proxy filters: a new `ProxyType::Trading` (index 23) allows place, update and cancel.
+  `NonCritical` allows the order book. `Staking` and `NonTransfer` may only cancel offers:
+  placing or updating an offer at a price the delegate picks can move value. `NonFungible`
+  has none of it.
+- Runtime API `OrderBookRuntimeApi` (`book`, `offer`, `offers_of`, `last_price`); node RPC
+  `orderbook_book`, `orderbook_offer`, `orderbook_offersOf`, `orderbook_lastPrice`.
+- Fee baselines are pinned for the three order-book calls and for `stake_alpha`,
+  `unstake_alpha` and `transfer_alpha` (179-181) at the current weights. Lee approved this for
+  the fork.
+- Benchmarks: `[pallet_silt_orderbook, OrderBook]` is in `define_benchmarks!`.
+
+### Behaviour
+
+- Matching, partial fills, rounding, dust, escrow and the oracle are as in section 4 and the
+  pallet README.
+- The fee for `place_offer` and `update_offer` is quoted at 32 crossings; the unused part is
+  refunded after dispatch.
+
+### Phase-2A test cleanup
+
+- Deleted three AlphaV2-migration tests of dust settlement through the pool (refund, deletion
+  and burn): `inclusive_threshold_refunds_and_converts_in_batches`,
+  `fractional_empty_share_is_removed_from_live_denominator` and
+  `insufficient_burn_account_ed_is_persisted_and_not_reported_complete`.
+- Fixed `retired_epochs_are_not_revived_or_cashed_out`: the converted row now stays in storage,
+  so the test checks that it is worth nothing and pays nothing out.
+- Fixed `test_cross_subnet_transfer_stake_keeps_signer_account_and_nonce`, now
+  `test_transfer_stake_keeps_signer_account_and_nonce`: the account-and-nonce regression is
+  kept behaviour, so it runs on a same-subnet transfer.
+
 ## Deviations
 
 1. Minimum stake and transfer amounts are checked in alpha rao. There is no pool price to
@@ -332,5 +391,27 @@ sets `NetworkBurnDecayInterval`.
    instead of being sold. With no price (oracle 0), nothing is cleared.
 7. The `CheckNonce` exemption for signers who hold only alpha stake is kept. Such a signer
    still cannot pay a fee, because fees are SILT only.
-8. The fee-baseline snapshots for the removed calls are deleted. The new calls (179-181) have
-   no fee snapshot yet: adding a baseline needs Lee's approval (`runtime/tests/fee_baseline.rs`).
+8. The fee-baseline snapshots for the removed calls are deleted. (2B: the new calls 179-181
+   now have snapshots.)
+
+Phase 2B:
+
+9. **Book key suffix and value.** The 8-byte suffix of a `Book` key is a time-priority
+   sequence (`Offer::seq`), drawn from the same counter as offer ids, and the value is the
+   offer id (not `()`). A new offer's `seq` equals its id. This lets `update_offer` send an
+   offer to the back of its price level (on a higher amount or a new price) while keeping its
+   id, so updating cannot jump the queue.
+10. `update_offer` has no `on_limit` argument: it always uses `Rest`.
+11. The deposit is held when the offer is placed, before matching, and released if the offer
+    does not rest. An account needs the deposit even for an offer that fills at once.
+12. `MaxOffersPerAccount` is checked when an offer is placed, even if it then fills at once.
+13. The oracle's mid needs both a bid and an ask. A one-sided book prices at 0.
+14. Self-trades are allowed (Stellar rejects them with `CROSS_SELF`). They conserve funds.
+15. `stake_to` on a sell or `from_hotkey` on a buy is rejected with `ArgumentNotForSide`.
+16. `cancel_offer` works when the subnet is not tradable, so escrow can always be withdrawn.
+17. A sell with `from_hotkey` unstakes into free alpha first. Cancelling it returns free alpha;
+    the alpha is not re-staked.
+18. Note, not specific to the order book: the runtime's `DispatchExtension`
+    (pallet-subtensor's coldkey-swap, rate-limit and other checks) adds its weight to every
+    call's declared weight. The order book's post-dispatch weight reports only its own work
+    (base plus crossings), as other pallets that return an actual weight do.
