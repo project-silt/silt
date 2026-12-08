@@ -193,3 +193,144 @@ These are also out of scope for phase 2:
 - A trading fee.
 - Real benchmarks.
 - The history-preserving migration from Silt mainnet.
+
+## Implemented (2A)
+
+Phase 2A is everything above except section 4 (the order-book pallet). The order book is built
+next. It must fill partially when it hits its per-call crossing limit (section 4); it must not
+reject the whole call.
+
+### Interface crate
+
+`primitives/market-interface` (`silt-market-interface`) replaces `primitives/swap-interface`.
+It holds `Price`, `Side`, `AlphaLedger` and `AlphaPriceOracle`. `()` implements the oracle as
+"no market" (price 0, no trade). There is no `MarketHooks` trait: subnets are never dissolved,
+so nothing calls it.
+
+### pallet-subtensor calls
+
+| Index | Call | Change |
+|---|---|---|
+| 179 | `stake_alpha(hotkey, netuid, amount)` | added: free alpha to stake |
+| 180 | `unstake_alpha(hotkey, netuid, amount)` | added: stake to free alpha, instant, no rate limit |
+| 181 | `transfer_alpha(dest_coldkey, netuid, amount)` | added: free alpha to another coldkey |
+| 2 | `add_stake` | removed (priced through the pool) |
+| 3 | `remove_stake` | removed |
+| 83 | `unstake_all` | removed |
+| 87 | `swap_stake` | removed |
+| 88 | `add_stake_limit` | removed |
+| 89 | `remove_stake_limit` | removed |
+| 90 | `swap_stake_limit` | removed |
+| 103 | `remove_stake_full_limit` | removed |
+| 132 | `add_stake_burn` | removed |
+| 149 | `move_stake_limit` | removed |
+| 166 | `mint_gamma` | removed (bought alpha with SILT through the pool) |
+| 61 | `dissolve_network` | removed: subnets are permanent |
+| 120 | `root_dissolve_network` | removed: subnets are permanent |
+
+Each removed call leaves a `// Silt: call_index N (...) removed` marker.
+`move_stake`, `transfer_stake` and `transfer_stake_and_hotkey` now work inside one subnet
+only. A cross-subnet request fails with `CrossSubnetStakeMoveDisabled`.
+
+### admin-utils calls removed
+
+- 29 `sudo_set_network_rate_limit`
+- 35 `sudo_set_network_immunity_period`
+- 36 `sudo_set_network_min_lock_cost`
+- 37 `sudo_set_subnet_limit`
+- 55 `sudo_set_dissolve_network_schedule_duration`
+
+38 `sudo_set_lock_reduction_interval` keeps its name and index for wire compatibility. It now
+sets `NetworkBurnDecayInterval`.
+
+### Storage
+
+- **Added:**
+  - `FreeAlpha (coldkey, netuid)`
+  - `NetworkLastBurnCost`
+  - `NetworkBurnDecayInterval`
+  - `SubnetRegistrationStartBlock`, a genesis field: `subnetRegistrationStartBlock`, 0 by
+    default and in the dev and local presets.
+- **Removed, pool items:**
+  - `SubnetTAO`
+  - `SubnetAlphaIn`
+  - `SubnetProtocolAlpha`
+  - `TotalStake`
+  - `SubnetTaoInEmission`, `SubnetAlphaInEmission` and `SubnetExcessTao`
+  - `TaoInRefundDeploymentBlock`
+- **Removed, lifecycle items:**
+  - `SubnetLimit`
+  - `NetworkRateLimit`
+  - `NetworkImmunityPeriod`
+  - `NetworkMinLockCost` and `NetworkLastLockCost`
+  - `NetworkLockReductionInterval`
+  - `SubnetLocked`
+  - `SubnetOwnerCutAccrued`
+  - `DissolveNetworkScheduleDuration`
+  - `DissolveCleanupQueue` and `CurrentDissolveCleanupStatus`
+  - `NetworkRegistrationQueue`, `NetworkRegistrationLockId` and `NetworkRegistrationEscrow`
+  - `NetworkRegistrationStartBlock` (replaced by `SubnetRegistrationStartBlock`)
+- **Config:**
+  - `SwapInterface` is replaced by `PriceOracle: AlphaPriceOracle` and
+    `SiltEmissionSink: OnUnbalanced<CreditOf<Self>>`.
+  - `InitialNetworkBurnDecayInterval` replaces the lock-cost, rate-limit, immunity and
+    dissolve-duration constants.
+- **Events:**
+  - Added: `AlphaStaked`, `AlphaUnstaked` and `AlphaTransferred`.
+  - Removed: `NetworkRemoved`, the rate-limit, immunity, min-lock and subnet-limit setter
+    events, the dissolve events, `AddStakeBurn` and `NetworkRegistrationQueued`.
+- **Errors:**
+  - Added: `NotEnoughFreeAlpha`, `CrossSubnetStakeMoveDisabled`,
+    `NotEnoughStakeForCollateral`, `NoAlphaPool` and `SubnetRegistrationNotOpen`.
+  - Removed: `SubnetLimitReached`, `NetworkDissolveAlreadyQueued`,
+    `WaitingForDissolvedSubnetCleanup` and `LockIdOverFlow`.
+
+### Behaviour
+
+- **Emissions:**
+  - A subnet's alpha emission goes only to participants (miners, validators and owner).
+  - The block's SILT credit goes to `SiltEmissionSink`. The runtime sets the sink to `()`, so
+    the credit is dropped and `TotalIssuance` is reduced to match. No SILT is minted for
+    subnets.
+  - The price EMAs read `PriceOracle`.
+- **Registration:**
+  - `register_network` burns `get_network_burn_cost()`. The first registration costs 1 SILT.
+  - Each registration sets the next peak to twice the last burn. The cost then falls linearly
+    back to 1 SILT over `NetworkBurnDecayInterval` blocks (14 days in the runtime).
+  - The burn reduces issuance. There is no lock, no refund, no queue and no subnet limit.
+  - Registering before `SubnetRegistrationStartBlock` fails with `SubnetRegistrationNotOpen`.
+  - New subnets start with no alpha.
+- **Dissolution:** none. Subnets are permanent, so the dissolution file, its queue, idle
+  cleanup, pruning and `cleanup.rs` are all removed.
+- **Fees:** SILT only. Transaction-fee no longer sells alpha to pay a fee.
+- **RPC:** pool fields in `dynamic_info` and `metagraph` return zeros marked `// Silt: phase-2`.
+  `get_stake_fee` returns 0.
+- **Chain extension:** functions 1-3, 7-11, 18, 19 and 37 are removed and their ids stay
+  reserved. `GetAlphaPriceV1` reads the oracle.
+- **Runtime:**
+  - `Swap` (28) is removed, along with its runtime API, node RPC, proxy-filter entries and
+    staking-fee rules for removed calls.
+  - The Staking proxy allows `stake_alpha`, `unstake_alpha`, `move_stake`, `add_collateral`
+    and `set_min_collateral`.
+  - The Transfer and SmallTransfer proxies allow `transfer_alpha`.
+
+## Deviations
+
+1. Minimum stake and transfer amounts are checked in alpha rao. There is no pool price to
+   convert them to SILT.
+2. Registration collateral is locked from stake the coldkey already holds on the hotkey,
+   valued at the moving price. It is waived when the subnet has no price. `add_collateral`
+   locks only from stake (a shortfall fails with `NotEnoughStakeForCollateral`) and ignores
+   `limit_price`.
+3. Gamma emission burns the subnet's own alpha, valued at its gamma mark, instead of selling it
+   for the target subnet's alpha through two pools. The fast-moving-price bounds on that sale
+   are gone. `sim_mint_gamma` returns `NoAlphaPool`.
+4. `move_stake_limit` (149) is removed, not kept as a same-subnet call.
+5. Not yet accepted: `SubnetEmissionEnabled` and the SILT flow storage (`SubnetTaoFlow`) are
+   kept. Registration burns no longer record a flow.
+6. A small nomination cleared below the nominator minimum moves to the nominator's free alpha
+   instead of being sold. With no price (oracle 0), nothing is cleared.
+7. The `CheckNonce` exemption for signers who hold only alpha stake is kept. Such a signer
+   still cannot pay a fee, because fees are SILT only.
+8. The fee-baseline snapshots for the removed calls are deleted. The new calls (179-181) have
+   no fee snapshot yet: adding a baseline needs Lee's approval (`runtime/tests/fee_baseline.rs`).
